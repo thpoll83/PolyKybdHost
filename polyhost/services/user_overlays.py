@@ -26,6 +26,7 @@ import copy
 import os
 import re
 import shutil
+import time
 
 import numpy as np
 
@@ -38,6 +39,10 @@ ALL_APPS = "*"
 SET_FILE = "set.yaml"
 MAX_BINDINGS = 400           # one set: 90 keys x a few modifiers is the useful range
 MAX_SETS = 100
+# Windows refuses to replace or remove a file another handle has open (an
+# overlay send reading the PNG, a virus scanner): PermissionError. Try again.
+REPLACE_TRIES = 3
+REPLACE_WAIT_S = 0.05
 _APP_RE = re.compile(r"[a-z0-9][a-z0-9 ._+-]{0,63}")
 
 # The file of each tier: the generator's suffixes (scripts/generate_app_overlays.py).
@@ -232,13 +237,24 @@ def save_set(app: str, bindings: list, root: str | None = None, keep=None) -> di
     for src, dst in staged:
         if src is None:
             if os.path.exists(dst):
-                os.remove(dst)      # a tier this set no longer draws
+                _retry(os.remove, dst)      # a tier this set no longer draws
             continue
-        os.replace(src, dst)
+        _retry(os.replace, src, dst)
         if dst.endswith(".png"):
             files.append(dst)
     return {"placed": [{"key": b["key"], "mods": b["mods"], "legend": b["legend"]}
                        for b in clean], "files": files}
+
+
+def _retry(fn, *args):
+    """fn(*args), tried REPLACE_TRIES times while it raises PermissionError."""
+    for attempt in range(REPLACE_TRIES):
+        try:
+            return fn(*args)
+        except PermissionError:
+            if attempt == REPLACE_TRIES - 1:
+                raise
+            time.sleep(REPLACE_WAIT_S)
 
 
 def remove_set(app: str, root: str | None = None) -> bool:

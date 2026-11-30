@@ -55,6 +55,28 @@ class StoreTest(unittest.TestCase):
                 uo.save_set("x", [{"key": "KC_R", "drawing": BOX}], self.root, keep=bindings)
         self.assertEqual(len(uo.load_set("x", self.root)["bindings"]), 3)
 
+    def test_a_locked_file_is_replaced_on_a_later_try(self):
+        # Windows: a send reading the PNG makes os.replace raise PermissionError.
+        real, calls = os.replace, []
+        def flaky(src, dst):
+            calls.append(dst)
+            if len(calls) <= 2:
+                raise PermissionError(13, "in use", dst)
+            return real(src, dst)
+        with mock.patch.object(uo.os, "replace", side_effect=flaky), \
+                mock.patch.object(uo.time, "sleep") as sleep:
+            uo.save_set("x", [{"key": "KC_Q", "drawing": BOX}], self.root)
+        self.assertEqual(sleep.call_count, 2)
+        self.assertEqual(len(uo.load_set("x", self.root)["bindings"]), 1)
+
+    def test_a_file_that_stays_locked_fails_the_save(self):
+        with mock.patch.object(uo.os, "replace", side_effect=PermissionError(13, "in use")), \
+                mock.patch.object(uo.time, "sleep") as sleep:
+            with self.assertRaises(PermissionError):
+                uo.save_set("x", [{"key": "KC_Q", "drawing": BOX}], self.root)
+        self.assertEqual(sleep.call_count, uo.REPLACE_TRIES - 1)
+        self.assertIsNone(uo.load_set("x", self.root))
+
     def test_an_empty_set_is_removed(self):
         uo.save_set("x", [{"key": "KC_Q", "drawing": BOX}], self.root)
         uo.save_set("x", [], self.root)
