@@ -124,8 +124,8 @@ class IconFillTest(unittest.TestCase):
     def test_icon_ids_above_2047_are_sent_wide_enough(self):
         """Field log 2026-11-09: id 2324 raised `needs 12 bits, which exceeds
         max_width=11` and the whole switch failed; 3 or 4 keys had an overlay.
-        The width follows the highest id sent: 12 bits up to id 4095, 13 bits for
-        the content-v9 library (ids up to 4618). Both sides accept 8..16."""
+        The width follows the highest id sent (12 bits for ids 2048..4095); both
+        sides accept 8..16."""
         index = PolyKybd._shipped_icon_library()[1]
         high = sorted(index, key=index.get)[-3:]
         self.assertGreaterEqual(min(index[f] for f in high), 2048)

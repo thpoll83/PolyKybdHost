@@ -224,6 +224,12 @@ autocheck job, the retry/verify logic and `polyctl fontpack` are in
   the append-only rule once. Retired icons follow the live ones with their own pixels,
   and the builder stops if a shipped frame does not match its key in `icon_ids.yaml`.
   Run it once, then rebuild without it again.
+  **Content v9 (2026-11-30) renumbered once more, with `--drop-retired`**
+  (maintainer's decision). It left out the 1,192 retired icons: 4,619 → 3,427 icons,
+  496,296 → 384,872 B. Ranking alone saved only 1.6 % of fill reports (5,165 → 5,084
+  over 7,214 overlay entries), because v8 had already ranked the common icons. 51
+  template images that matched a retired icon travel as bitmap uploads again. Every
+  later rebuild runs without both flags. The firmware requirement below applies again.
   ⚠️ **It needs firmware 1.11.5 (`PolyKybd-fw-v1.11.5`) or later on the keyboards
   that matter.** Each half draws a cmd 42 fill from its OWN library, and the version
   GET_ID reports is the master's alone until the master has read the slave's. With
