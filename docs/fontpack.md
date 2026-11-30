@@ -226,8 +226,9 @@ autocheck job, the retry/verify logic and `polyctl fontpack` are in
   Run it once, then rebuild without it again.
   **Content v9 (2026-11-30) renumbered once more, with `--drop-retired`**
   (maintainer's decision). It left out the 1,192 retired icons: 4,619 → 3,427 icons,
-  496,296 → 384,872 B. Ranking alone saved only 1.6 % of fill reports (5,165 → 5,084
-  over 7,214 overlay entries), because v8 had already ranked the common icons. 51
+  496,296 → 384,872 B. Over 7,214 overlay entries, ranking the same icon set saved
+  1.5 % of fill reports (5,165 → 5,088), because v8 had already ranked the common
+  icons; with the retired icons dropped as well it is 5,084 (-1.6 %). 51
   template images that matched a retired icon travel as bitmap uploads again. Every
   later rebuild runs without both flags. The firmware requirement below applies again.
   ⚠️ **It needs firmware 1.11.5 (`PolyKybd-fw-v1.11.5`) or later on the keyboards

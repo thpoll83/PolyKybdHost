@@ -241,8 +241,11 @@ class RenumberByUsageTest(unittest.TestCase):
 
     def test_drop_retired_needs_renumber_by_usage(self):
         bil = _builder()
-        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+        err = io.StringIO()
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(err):
             bil.main(["--drop-retired"])
+        # The option's own check, not argparse's "unrecognized arguments".
+        self.assertIn("--drop-retired removes ids, so it needs --renumber-by-usage", err.getvalue())
 
     def test_a_retired_frame_that_does_not_match_its_key_stops_the_build(self):
         """icon_ids.yaml out of step with icons.plyi must not write another
