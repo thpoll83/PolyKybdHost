@@ -599,11 +599,19 @@ and triggers start them.
 - **Lunch.** Trigger: 12:00. Sequence: frames that move LUNCH BREAK across the
   first row, 150 ms apart, then clear the scene.
 
-### Open (limits to settle with the maintainer)
+### Limits (maintainer, 2026-12-01)
 
-- Routines per assistant: 20 proposed, counted like the 50 assistant tutorials.
-- Longest run of one sequence: 10 minutes proposed, from its start.
-- Shortest wait between frames: 50 ms proposed, so the keyboard is not flooded.
+- At most 20 routines per assistant, counted like the 50 assistant tutorials.
+- One run of a sequence ends at the latest 10 minutes after it starts.
+- The shortest wait between two frames is 50 ms, so the keyboard is not flooded.
+
+### Relation to protocol 40
+
+Protocol 40 (2b, firmware #493) adds no command: it gives cmd 33 a `from` range
+(1456 + `row * MATRIX_COLS + col`) for an image per physical key. That image is
+drawn only where the key's keycode has no image, so an app's icon stays on top. The
+scene layer must be drawn over app icons and must show characters without an
+upload, so it is a new command in the protocol after 40.
 
 ## Not planned: live values on keys
 
