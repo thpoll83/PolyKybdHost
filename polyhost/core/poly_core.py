@@ -1291,11 +1291,21 @@ class PolyCore(Observable):
 
     def assistant_macro_set(self, macro_id, text, label=None, replace=False):
         """Set one macro's text (and label) for an AI assistant, and log it. A macro
-        that is not empty is replaced only with `replace`. (ok, {"id", "label"})."""
+        that is not empty is replaced only with `replace`. (ok, {"id", "label"}).
+
+        No newline or tab: a newline types Enter, so a macro could run a command in a
+        terminal with one key press. Without it the user sees the typed text and
+        presses Enter themselves (docs/mcp-server-plan.md, maintainer, 2026-12-01)."""
         try:
             macro_id = int(macro_id)
         except (TypeError, ValueError):
             return False, f"Invalid macro id: {macro_id!r}"
+        if not isinstance(text, str):
+            return False, "text is a string"
+        if "\n" in text or "\r" in text or "\t" in text:
+            return False, ("a macro from an AI assistant cannot contain a line break or a "
+                           "tab: the user presses Enter themselves. Add line breaks in "
+                           "the host's macro editor.")
         with self._assistant_lock:
             ok, before = self._macro_state(macro_id)
             if not ok:
@@ -1318,6 +1328,42 @@ class PolyCore(Observable):
                 return False, before
             ok, msg = self.macro_clear(macro_id)
             return self._log_macro(macro_id, before, ok, msg)
+
+    def assistant_macro_review(self):
+        """For the tray's "Made by AI assistants" dialog, never for the MCP server: the
+        macros an assistant wrote that still hold what it wrote, with their text and
+        the keys that play them. (ok, {"macros": [{id, label, text, keys}]})."""
+        from polyhost.services import assistant_changes, macro_body
+        newest = {}
+        for e in assistant_changes.load():
+            if e.get("kind") == "macro" and isinstance(e.get("target"), dict):
+                newest[e["target"].get("id")] = e
+        if not newest:
+            return True, {"macros": []}
+        ok, info = self.macro_list()
+        if not ok:
+            return False, info
+        ok, count = self.keymap_layer_count()
+        if not ok:
+            return False, count
+        ok, buffer = self.keymap_buffer()
+        if not ok or buffer is None:
+            return False, buffer or "cannot read the keymap"
+        rows, cols = self._matrix()
+        out = []
+        for m in info.get("macros") or []:
+            entry = newest.get(m["id"])
+            state = {"steps": m.get("steps") or [], "label": m.get("label", ""),
+                     "style": m.get("style", 0), "icon": m.get("icon", 0)}
+            if entry is None or not state["steps"] or state != entry.get("after"):
+                continue
+            code = macro_body.QK_MACRO + m["id"]
+            keys = [{"layer": i // (rows * cols), "row": i % (rows * cols) // cols,
+                     "col": i % cols}
+                    for i, kc in enumerate(buffer[:int(count) * rows * cols]) if kc == code]
+            out.append({"id": m["id"], "label": state["label"], "text": m.get("text"),
+                        "keys": keys})
+        return True, {"macros": out}
 
     def _log_macro(self, macro_id, before, write_ok, write_msg):
         """Log a macro write by what the keyboard now holds, also after a write that

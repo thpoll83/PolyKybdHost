@@ -1063,7 +1063,8 @@ TOOLS = {
                     "text a macro types is never shown.", _schema(), _READ),
     "set_macro": (set_macro,
                   "Make a macro type text. Put QK_MACRO_<id> on a key with set_key. A "
-                  "macro that is not empty is replaced only with replace: true.",
+                  "macro that is not empty is replaced only with replace: true. No line "
+                  "breaks or tabs: the user presses Enter themselves.",
                   _schema({"id": {"type": "integer", "minimum": 0},
                            "text": {"type": "string"},
                            "label": {"type": "string",

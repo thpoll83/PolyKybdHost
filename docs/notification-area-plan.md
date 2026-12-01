@@ -86,7 +86,7 @@ needs to know the difference.
 | MCP | tool `notify(text, level, id?, expires?)`, `clear_notification(id)` | any MCP client: Claude Code, Claude Desktop, ChatGPT desktop, Cursor |
 | Hookless agents | MCP tool `report_state(state)` (the "MCP shim" of the registry plan) | gives identity, `working` and `done`; never `waiting` |
 | Scripts | `polyctl notify "build done" --level attention` | `make && polyctl notify ...`, a CI watcher, a cron job |
-| Host | the host's own events: a firmware or host update, a font pack that failed to flash | today these are tray balloons, which macOS does not show |
+| Host | the host's own events: a firmware or host update, a font pack that failed to flash, an AI assistant that wrote a macro or put one on a key | today these are tray balloons, which macOS does not show |
 
 ### Rules
 

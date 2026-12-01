@@ -1,8 +1,9 @@
 """What AI assistants made through the MCP server, with Remove (docs/mcp-server-plan.md).
 
-Two sections: the user's overlay sets (version 2) and the tutorials an assistant
-saved (version 3). This dialog lets the user see and remove them without the
-assistant. Every core call goes through ``run_async(fn, done)``
+Three sections: the user's overlay sets (version 2), the tutorials an assistant
+saved (version 3), and the macros an assistant wrote, with the text they type and
+the keys that play them. This dialog lets the user see and remove them without the
+assistant. The macro text is shown here only: the MCP server never reads it. Every core call goes through ``run_async(fn, done)``
 (``host._core_click``), so it works in client mode without blocking the GUI thread.
 """
 import os
@@ -29,8 +30,34 @@ def tutorial_title(t):
     return str(title or t.get("id"))
 
 
+def key_label(k, table):
+    """A key as the MCP tools name it (L:X.Y), with its layer when that is not 0."""
+    name = table.name_at(k["row"], k["col"]) if table is not None else None
+    name = name or _f("row {row} column {col}", row=k["row"], col=k["col"])
+    return name if not k["layer"] else _f("layer {n}: {key}", n=k["layer"], key=name)
+
+
+def macro_rows(core):
+    """(macros, error): the macros an assistant wrote, each with "keys_text". A
+    keyboard that cannot be read leaves the other sections usable."""
+    ok, found = core.assistant_macro_review()
+    if not ok or not isinstance(found, dict):
+        return [], str(found)
+    try:
+        from polyhost.services.key_names import load_table
+        table = load_table()
+    except (KeyError, OSError, ValueError):
+        table = None
+    macros = []
+    for m in found.get("macros") or []:
+        keys = [key_label(k, table) for k in m.get("keys") or []]
+        macros.append({**m, "keys_text": ", ".join(keys)})
+    return macros, None
+
+
 def load_everything(core):
-    """Off the GUI thread: (ok, {"sets", "tutorials"}) or (False, the error).
+    """Off the GUI thread: (ok, {"sets", "tutorials", "macros", "macro_error"}) or
+    (False, the error).
 
     An assistant file the loader skipped (a broken script, or an id a shipped or
     user tutorial has) is listed too, with its reason, so it can be removed here."""
@@ -43,7 +70,9 @@ def load_everything(core):
         if e.get("source") == "assistant":
             tid = os.path.splitext(os.path.basename(str(e.get("path", ""))))[0]
             tutorials.append({"id": tid, "title": tid, "error": str(e.get("error"))})
-    return True, {"sets": sets, "tutorials": tutorials}
+    macros, macro_error = macro_rows(core)
+    return True, {"sets": sets, "tutorials": tutorials, "macros": macros,
+                  "macro_error": macro_error}
 
 
 class UserOverlaysDialog(QDialog):
@@ -57,8 +86,8 @@ class UserOverlaysDialog(QDialog):
         self.resize(520, 480)
         main = QVBoxLayout(self)
         intro = WrapLabel(_(
-            "Key drawings, overlay sets and tutorials that an AI assistant made through "
-            "the MCP server. A set for an app is drawn over that app's own icons; the "
+            "Key drawings, overlay sets, tutorials and macros that an AI assistant made "
+            "through the MCP server. A set for an app is drawn over that app's own icons; the "
             "set for every app fills the keys an app leaves empty."))
         main.addWidget(intro)
         self.scroll = QScrollArea()
@@ -117,6 +146,30 @@ class UserOverlaysDialog(QDialog):
             self._row(rows, title, detail,
                       _f("Remove the tutorial {title}.", title=title),
                       lambda i=tid: self.core.tutorial_delete(i))
+        heading = QLabel(_("Macros"))
+        heading.setStyleSheet("font-weight: 600;")
+        rows.addWidget(heading)
+        macros = found.get("macros") or []
+        if found.get("macro_error"):
+            empty = WrapLabel(_f("Cannot read the macros: {error}",
+                                 error=found["macro_error"]))
+            muted(empty)
+            rows.addWidget(empty)
+        elif not macros:
+            empty = WrapLabel(_("There are no macros from an AI assistant. A macro you "
+                                "changed after the assistant is not listed."))
+            muted(empty)
+            rows.addWidget(empty)
+        for m in macros:
+            mid = int(m["id"])
+            title = m.get("label") or _f("Macro {n}", n=mid)
+            text = m.get("text")
+            detail = (_f("Types: {text}", text=text) if text is not None
+                      else _("Types keys and waits."))
+            detail += "\n" + (_f("On keys: {keys}", keys=m["keys_text"]) if m.get("keys_text")
+                              else _("Not on a key."))
+            self._row(rows, title, detail, _f("Empty the macro {name}.", name=title),
+                      lambda i=mid: self.core.macro_clear(i))
         rows.addStretch(1)
         self.scroll.setWidget(page)
 
@@ -124,7 +177,8 @@ class UserOverlaysDialog(QDialog):
         box, inner = card()
         line = QHBoxLayout()
         text = QVBoxLayout()
-        # Plain text: an assistant wrote the tutorial titles and errors quote them.
+        # Plain text: an assistant wrote the titles, macro text and labels, and errors
+        # quote them.
         title = QLabel(title_text)
         title.setTextFormat(Qt.PlainText)
         title.setStyleSheet("font-weight: 600;")

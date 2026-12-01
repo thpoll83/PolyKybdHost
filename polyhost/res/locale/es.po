@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-01 08:50+0000\n"
+"POT-Creation-Date: 2026-12-01 17:10+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -637,7 +637,7 @@ msgstr "Copiar al portapapeles"
 #: polyhost/gui/hid_fw_up_dialog.py:487 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:96 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_overlays_dialog.py:72
+#: polyhost/gui/user_overlays_dialog.py:101
 msgid "Close"
 msgstr "Cerrar"
 
@@ -2236,7 +2236,7 @@ msgstr "Instalar"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:149
-#: polyhost/gui/user_overlays_dialog.py:137
+#: polyhost/gui/user_overlays_dialog.py:191
 msgid "Remove"
 msgstr "Quitar"
 
@@ -2741,10 +2741,6 @@ msgstr "(hay una copia local del firmware, pero no es más reciente)"
 #: polyhost/gui/layout_dialog/keycode_browser.py:66
 msgid "Layers && Mods"
 msgstr "Capas && modificadores"
-
-#: polyhost/gui/layout_dialog/keycode_browser.py:83
-msgid "Macros"
-msgstr "Macros"
 
 #: polyhost/gui/layout_dialog/keycode_browser.py:87
 msgid "Combos"
@@ -4811,69 +4807,121 @@ msgstr "Reiniciando para completar la actualización…"
 msgid "Updating from v{current} to v{version}"
 msgstr "Actualizando de v{current} a v{version}"
 
-#: polyhost/gui/user_overlays_dialog.py:22
+#: polyhost/gui/user_overlays_dialog.py:23
 msgid "Every app"
 msgstr "Todas las aplicaciones"
 
-#: polyhost/gui/user_overlays_dialog.py:55
+#: polyhost/gui/user_overlays_dialog.py:36
+#, python-brace-format
+msgid "row {row} column {col}"
+msgstr "fila {row} columna {col}"
+
+#: polyhost/gui/user_overlays_dialog.py:37
+#, python-brace-format
+msgid "layer {n}: {key}"
+msgstr "capa {n}: {key}"
+
+#: polyhost/gui/user_overlays_dialog.py:84
 msgid "Made by AI assistants"
 msgstr "Creado por asistentes de IA"
 
-#: polyhost/gui/user_overlays_dialog.py:60
-msgid "Key drawings, overlay sets and tutorials that an AI assistant made through the MCP server. A set for an app is drawn over that app's own icons; the set for every app fills the keys an app leaves empty."
-msgstr "Dibujos de teclas, conjuntos de superposiciones y tutoriales que un asistente de IA creó a través del servidor MCP. Un conjunto para una aplicación se dibuja sobre los iconos propios de esa aplicación; el conjunto para todas las aplicaciones rellena las teclas que una aplicación deja vacías."
+#: polyhost/gui/user_overlays_dialog.py:89
+msgid "Key drawings, overlay sets, tutorials and macros that an AI assistant made through the MCP server. A set for an app is drawn over that app's own icons; the set for every app fills the keys an app leaves empty."
+msgstr "Dibujos de teclas, conjuntos de superposiciones, tutoriales y macros que un asistente de IA creó a través del servidor MCP. Un conjunto para una aplicación se dibuja sobre los iconos propios de esa aplicación; el conjunto para todas las aplicaciones rellena las teclas que una aplicación deja vacías."
 
-#: polyhost/gui/user_overlays_dialog.py:79
+#: polyhost/gui/user_overlays_dialog.py:108
 msgid "Reading the overlay sets..."
 msgstr "Leyendo los conjuntos de superposiciones..."
 
-#: polyhost/gui/user_overlays_dialog.py:84
+#: polyhost/gui/user_overlays_dialog.py:113
 #, python-brace-format
 msgid "Cannot read the overlay sets: {error}"
 msgstr "No se pueden leer los conjuntos de superposiciones: {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:90
+#: polyhost/gui/user_overlays_dialog.py:119
 msgid "Overlay sets"
 msgstr "Conjuntos de superposiciones"
 
-#: polyhost/gui/user_overlays_dialog.py:94
+#: polyhost/gui/user_overlays_dialog.py:123
 msgid "There are no overlay sets. Ask an AI assistant that has the PolyKybd MCP server to draw on a key."
 msgstr "No hay conjuntos de superposiciones. Pida a un asistente de IA que tenga el servidor MCP de PolyKybd que dibuje en una tecla."
 
-#: polyhost/gui/user_overlays_dialog.py:100
+#: polyhost/gui/user_overlays_dialog.py:129
 #, python-brace-format
 msgid "Keys: {n}"
 msgstr "Teclas: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:101
+#: polyhost/gui/user_overlays_dialog.py:130
 #, python-brace-format
 msgid "Remove the overlay set for {app}."
 msgstr "Quitar el conjunto de superposiciones de {app}."
 
-#: polyhost/gui/user_overlays_dialog.py:104
+#: polyhost/gui/user_overlays_dialog.py:133
 msgid "Tutorials"
 msgstr "Tutoriales"
 
-#: polyhost/gui/user_overlays_dialog.py:108
+#: polyhost/gui/user_overlays_dialog.py:137
 msgid "There are no tutorials from an AI assistant. They show in Help & About → Tutorials too."
 msgstr "No hay tutoriales de un asistente de IA. También aparecen en Ayuda & Acerca de → Tutoriales."
 
-#: polyhost/gui/user_overlays_dialog.py:115
+#: polyhost/gui/user_overlays_dialog.py:144
 #, python-brace-format
 msgid "Not loaded: {reason}"
 msgstr "No cargado: {reason}"
 
-#: polyhost/gui/user_overlays_dialog.py:116
+#: polyhost/gui/user_overlays_dialog.py:145
 #, python-brace-format
 msgid "Steps: {n}"
 msgstr "Pasos: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:118
+#: polyhost/gui/user_overlays_dialog.py:147
 #, python-brace-format
 msgid "Remove the tutorial {title}."
 msgstr "Quitar el tutorial {title}."
 
-#: polyhost/gui/user_overlays_dialog.py:152
+#: polyhost/gui/layout_dialog/keycode_browser.py:83
+#: polyhost/gui/user_overlays_dialog.py:149
+msgid "Macros"
+msgstr "Macros"
+
+#: polyhost/gui/user_overlays_dialog.py:154
+#, python-brace-format
+msgid "Cannot read the macros: {error}"
+msgstr "No se pueden leer las macros: {error}"
+
+#: polyhost/gui/user_overlays_dialog.py:159
+msgid "There are no macros from an AI assistant. A macro you changed after the assistant is not listed."
+msgstr "No hay macros de un asistente de IA. Una macro que haya cambiado después del asistente no aparece."
+
+#: polyhost/gui/user_overlays_dialog.py:165
+#, python-brace-format
+msgid "Macro {n}"
+msgstr "Macro {n}"
+
+#: polyhost/gui/user_overlays_dialog.py:167
+#, python-brace-format
+msgid "Types: {text}"
+msgstr "Escribe: {text}"
+
+#: polyhost/gui/user_overlays_dialog.py:168
+msgid "Types keys and waits."
+msgstr "Pulsa teclas y espera."
+
+#: polyhost/gui/user_overlays_dialog.py:169
+#, python-brace-format
+msgid "On keys: {keys}"
+msgstr "En las teclas: {keys}"
+
+#: polyhost/gui/user_overlays_dialog.py:170
+msgid "Not on a key."
+msgstr "No está en ninguna tecla."
+
+#: polyhost/gui/user_overlays_dialog.py:171
+#, python-brace-format
+msgid "Empty the macro {name}."
+msgstr "Vaciar la macro {name}."
+
+#: polyhost/gui/user_overlays_dialog.py:206
 #, python-brace-format
 msgid "Cannot remove it: {error}"
 msgstr "No se puede quitar: {error}"

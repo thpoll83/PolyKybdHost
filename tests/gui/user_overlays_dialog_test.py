@@ -27,6 +27,10 @@ class _Core:
             {"path": "/cfg/assistant_tutorials/brightness.yaml", "source": "assistant",
              "error": "id 'brightness' belongs to a shipped tutorial"},
             {"path": "/cfg/tutorials/mine.yaml", "source": "user", "error": "not valid YAML"}]
+        self.macros = [{"id": 4, "label": "", "text": "git status",
+                        "keys": [{"layer": 0, "row": 2, "col": 2},
+                                 {"layer": 1, "row": 0, "col": 0}]}]
+        self.macro_error = None
         self.calls = []
         self.fail_delete = False
 
@@ -40,6 +44,16 @@ class _Core:
         self.calls.append(("clear", app))
         self.sets = []
         return True, {"removed": True}
+
+    def assistant_macro_review(self):
+        if self.macro_error:
+            return False, self.macro_error
+        return True, {"macros": list(self.macros)}
+
+    def macro_clear(self, mid):
+        self.calls.append(("macro_clear", mid))
+        self.macros = [m for m in self.macros if m["id"] != mid]
+        return True, {"id": mid}
 
     def tutorial_delete(self, tid):
         self.calls.append(("delete", tid))
@@ -106,6 +120,24 @@ class UserOverlaysDialogTest(unittest.TestCase):
         self.assertNotIn("Find Escape", self._labels(dlg))
         self._remove_button(dlg, "Every app").click()
         self.assertEqual(core.calls[-1], ("clear", "*"))
+
+    def test_an_assistant_macro_shows_its_text_and_keys(self):
+        from polyhost.services.key_names import load_table
+        core = _Core()
+        dlg = self._dialog(core)
+        detail = next(t for t in self._labels(dlg) if "git status" in t)
+        self.assertIn(load_table().name_at(2, 2), detail)
+        self.assertIn("layer 1", detail)
+        self._remove_button(dlg, "Macro 4").click()
+        self.assertEqual(core.calls, [("macro_clear", 4)])
+        self.assertFalse(any("git status" in t for t in self._labels(dlg)))
+
+    def test_an_unreadable_keyboard_keeps_the_other_sections(self):
+        core = _Core()
+        core.macro_error = "no keyboard"
+        labels = self._labels(self._dialog(core))
+        self.assertIn("Find Escape", labels)
+        self.assertTrue(any("no keyboard" in t for t in labels))
 
     def test_a_failed_removal_keeps_its_error(self):
         core = _Core()

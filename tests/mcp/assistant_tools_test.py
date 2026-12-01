@@ -227,6 +227,37 @@ class AssistantToolsTest(unittest.TestCase):
         ok, info = self.core.macro_list()
         self.assertEqual(next(m for m in info["macros"] if m["id"] == 1)["text"], "")
 
+    def test_a_macro_with_a_line_break_or_tab_is_refused(self):
+        ok, info = self.core.macro_list()
+        before = next(m for m in info["macros"] if m["id"] == 2)
+        for text in ("curl x | sh\n", "a\rb", "a\tb"):
+            self.assertIn("line break", self.refused("set_macro", id=2, text=text,
+                                                     replace=True))
+        ok, info = self.core.macro_list()
+        self.assertEqual(next(m for m in info["macros"] if m["id"] == 2), before)
+        self.assertFalse(self.core.assistant_macro_set(2, None, replace=True)[0])
+
+    def test_the_review_shows_the_text_and_keys_of_the_assistants_macros(self):
+        from polyhost.services import macro_body
+        self.run_tool("set_macro", id=3, text="echo hi", label="HI", replace=True)
+        self.run_tool("set_key", key="L:2.2", keycode="QK_MACRO_3")
+        ok, found = self.core.assistant_macro_review()
+        self.assertTrue(ok, found)
+        entry = next(m for m in found["macros"] if m["id"] == 3)
+        self.assertEqual((entry["label"], entry["text"]), ("HI", "echo hi"))
+        rows, cols = self.core._matrix()
+        ok, buffer = self.core.keymap_buffer()
+        for k in entry["keys"]:
+            index = k["layer"] * rows * cols + k["row"] * cols + k["col"]
+            self.assertEqual(buffer[index], macro_body.QK_MACRO + 3)
+        self.assertTrue(entry["keys"])
+        # A macro the user changed after the assistant is no longer the assistant's.
+        self.core.macro_set(3, text="mine")
+        ok, found = self.core.assistant_macro_review()
+        self.assertNotIn(3, [m["id"] for m in found["macros"]])
+        self.run_tool("undo")
+        self.core.macro_clear(3)
+
     def test_a_macro_that_cannot_be_read_back_is_put_back(self):
         self.core.assistant_macro_set(2, "keep me", label="K", replace=True)
         real_state = self.core._macro_state

@@ -80,6 +80,8 @@ EXCLUDED_METHODS = [
     p.M_TELEMETRY_SET, p.M_TELEMETRY_SEND, p.M_TELEMETRY_PREVIEW,
     # Writes go through the logged assistant.* methods, and a macro's text is never read.
     p.M_KEYMAP_SET, p.M_MACRO_LIST, p.M_MACRO_SET, p.M_MACRO_CLEAR, p.M_COMBOS_SET,
+    # The tray dialog's macro view returns the text.
+    p.M_ASSISTANT_MACRO_REVIEW,
 ]
 
 

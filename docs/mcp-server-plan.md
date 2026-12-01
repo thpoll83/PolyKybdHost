@@ -490,6 +490,15 @@ swap made of two `set_key` calls can fail half-way and leave no Ctrl key.
   `assistant.macros` returns the label, the size and whether the slot is empty.
   `set_macro` replaces a macro that is not empty only with `replace: true`. To undo a
   macro change, the log stores the old text in the config folder; no tool returns it.
+- **A macro from an assistant has no line break and no tab.** A line break types
+  Enter, so text that steers the model (a web page, a README) could put a command
+  plus Enter on a key, and one key press in a terminal would run it. Without it the
+  macro only types the text, and the user presses Enter after seeing it. The user
+  adds line breaks in the macro editor.
+- **Tray → Maintenance → "Made by AI assistants" lists each macro an assistant wrote**
+  that still holds what it wrote, with the text it types, the keys that play it
+  (`QK_MACRO_<n>`), and Remove (empties the macro). The text comes from
+  `assistant.macro.review`, which is not on the MCP allow-list.
 - **Lighting is not logged**: `set_lighting` returns the previous values, and the
   keyboard's own lighting keys change it as well.
 - `draw_key` on a keycode that no layer-0 key sends says which other layer has it.
@@ -508,6 +517,9 @@ swap made of two `set_key` calls can fail half-way and leave no Ctrl key.
   reports the row and column of the first press, only inside a session the user sees
   (the status display says "Press the key"). A key-press stream outside a visible
   session is not planned: it would be a key logger.
+- **A notification when an assistant writes a macro or puts `QK_MACRO_<n>` on a key**
+  ("An AI assistant set F13 to type a macro"). Planned as a host event of the
+  notification area (version 4, [`notification-area-plan.md`](notification-area-plan.md)).
 
 ### Decided (2026-12-01, maintainer)
 
@@ -516,6 +528,8 @@ swap made of two `set_key` calls can fail half-way and leave no Ctrl key.
   changes); lighting is not.
 - An assistant sees macro labels only, and may write any macro; replacing one that is
   not empty needs `replace: true`.
+- No line break or tab in a macro from an assistant; the tray dialog shows the text of
+  the assistant's macros. The allow-list stays: no 1:1 copy of `polyctl`.
 - A separate folder, not an id prefix, keeps shipped and user tutorials safe.
 - 64 KB per script and 50 scripts.
 

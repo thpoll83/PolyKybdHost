@@ -93,6 +93,8 @@ M_ASSISTANT_MACRO_SET = "assistant.macro.set"    # {"id", "text", "label"?, "rep
 M_ASSISTANT_MACRO_CLEAR = "assistant.macro.clear"  # {"id"} -> {id, label}
 M_ASSISTANT_CHANGES = "assistant.changes"        # {} -> {changes, max}
 M_ASSISTANT_UNDO = "assistant.undo"              # {} -> {undone, skipped}
+# The tray dialog's view, with macro text: never on the MCP allow-list.
+M_ASSISTANT_MACRO_REVIEW = "assistant.macro.review"  # {} -> {macros: [{id, label, text, keys}]}
 M_TAP_TERMS_GET = "tap_terms.get"  # {} -> (ok, {"tapping_term", "flow_tap_term", "flow_tap_available", "auto_shift_available", "auto_shift", "auto_shift_ms"})
 # AI agents on the number row (services/agents). No device I/O: the registry is
 # host state, so these work with the keyboard away and the feature off.

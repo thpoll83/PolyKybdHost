@@ -545,6 +545,10 @@ class RemoteCore(Observable):
     def macro_clear(self, macro_id):
         return self._device(p.M_MACRO_CLEAR, {"id": macro_id})
 
+    # The tray's "Made by AI assistants" dialog.
+    def assistant_macro_review(self):
+        return self._device(p.M_ASSISTANT_MACRO_REVIEW)
+
     # The user's overlay sets: the tray's list page works in client mode too.
     def user_overlay_list(self):
         return self._device(p.M_USER_OVERLAY_LIST)

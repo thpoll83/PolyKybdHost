@@ -36,7 +36,7 @@ from polyhost.services import macro_look as mk
 
 # QK_MACRO_0. The firmware owns this range outright -- via.c is the only core dispatcher
 # for it and VIA_ENABLE is unset -- so a macro key is an ordinary keycode assignment.
-QK_MACRO = 0x7700
+from polyhost.services.macro_body import QK_MACRO
 
 # 3, not 2: the icon controls sit under the preview now, and two buttons need a
 # sensible width to share. It also makes the half-size icon legible at a glance,
