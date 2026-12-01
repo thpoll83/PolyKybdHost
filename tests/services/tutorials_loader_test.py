@@ -257,6 +257,10 @@ class LoadAllTest(unittest.TestCase):
                          ("assistant", "shipped", "user"))
         self.assertEqual(sorted(os.path.basename(e["path"]) for e in errors),
                          ["a.yaml", "b.yaml"])
+        self.assertEqual({e["source"] for e in errors}, {"assistant"})
+        # The text names the other script's source, never its path.
+        self.assertTrue(all(self.user not in e["error"] and self.shipped not in e["error"]
+                            for e in errors))
 
 
     def test_a_missing_folder_is_empty(self):
@@ -301,6 +305,14 @@ class AssistantStoreTest(unittest.TestCase):
             with self.assertRaises(loader.ScriptError):
                 loader.save_assistant(self._yaml("c"), set(), self.dir)
         self.assertEqual(sorted(os.listdir(self.dir)), ["a.yaml", "b.yaml"])
+
+    def test_read_source_counts_bytes_not_characters(self):
+        t, _ = loader.save_assistant(self._yaml("wide"), set(), self.dir)
+        # Within the limit in characters, above it in UTF-8 bytes.
+        with open(t.path, "w", encoding="utf-8") as f:
+            f.write("# " + "é" * (loader.ASSISTANT_MAX_BYTES // 2 + 10) + "\n")
+        with self.assertRaises(loader.ScriptError):
+            loader.read_source(t)
 
     def test_delete_takes_an_id_not_a_path(self):
         for bad in ("../settings", "a/b", "", None):

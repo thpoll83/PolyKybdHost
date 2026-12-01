@@ -1103,12 +1103,15 @@ class PolyCore(Observable):
         }
 
     def tutorial_get(self, tutorial_id):
-        """One script's YAML text, for an assistant to read as an example. No device
-        I/O. (ok, {"id", "source", "yaml"} | msg)."""
+        """One script's YAML text, for an assistant to read as an example. A user's
+        own script is not returned: it may hold notes the tutorial never shows. No
+        device I/O. (ok, {"id", "source", "yaml"} | msg)."""
         from polyhost.services.tutorials import loader
         tutorial = _load_tutorials()[0].get(str(tutorial_id))
         if tutorial is None:
             return False, f"No tutorial {tutorial_id!r}"
+        if tutorial.user:
+            return False, f"{tutorial_id!r} is the user's own tutorial; read a shipped one"
         try:
             text = loader.read_source(tutorial)
         except loader.ScriptError as e:

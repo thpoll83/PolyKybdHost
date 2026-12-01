@@ -573,8 +573,9 @@ def list_tutorials(link, args):
     info = link.call(p.M_TUTORIALS_LIST) or {}
     return {"tutorials": [_tutorial_entry(t) for t in info.get("tutorials") or []],
             "keyboard_protocol": int(info.get("protocol") or 0),
+            # Only the assistant's own files: a user script's error names its path.
             "errors": [str(e.get("error")) for e in info.get("errors") or []
-                       if str(e.get("path", "")).find("assistant_tutorials") >= 0],
+                       if e.get("source") == "assistant"],
             "running": _run_state(info.get("running"))}
 
 

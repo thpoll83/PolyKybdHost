@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-01 08:22+0000\n"
+"POT-Creation-Date: 2026-12-01 08:50+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
@@ -616,13 +616,13 @@ msgstr "PolyKybd — 起動ループテスト"
 msgid "Reboots:"
 msgstr "再起動回数:"
 
-#: polyhost/gui/boot_loop_dialog.py:79 polyhost/gui/tutorials_dialog.py:161
+#: polyhost/gui/boot_loop_dialog.py:79 polyhost/gui/tutorials_dialog.py:164
 msgid "Start"
 msgstr "開始"
 
 #: polyhost/gui/boot_loop_dialog.py:84
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:491
-#: polyhost/gui/tutorials_dialog.py:224
+#: polyhost/gui/tutorials_dialog.py:229
 msgid "Stop"
 msgstr "停止"
 
@@ -637,7 +637,7 @@ msgstr "クリップボードにコピー"
 #: polyhost/gui/hid_fw_up_dialog.py:487 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:96 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_overlays_dialog.py:61
+#: polyhost/gui/user_overlays_dialog.py:72
 msgid "Close"
 msgstr "閉じる"
 
@@ -2229,7 +2229,7 @@ msgstr "インストール"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:149
-#: polyhost/gui/user_overlays_dialog.py:121
+#: polyhost/gui/user_overlays_dialog.py:137
 msgid "Remove"
 msgstr "削除"
 
@@ -3293,8 +3293,8 @@ msgstr "検索 (Ctrl+F)"
 msgid "Previous"
 msgstr "前へ"
 
-#: polyhost/gui/log_viewer.py:191 polyhost/gui/tutorials_dialog.py:221
-#: polyhost/gui/tutorials_dialog.py:257
+#: polyhost/gui/log_viewer.py:191 polyhost/gui/tutorials_dialog.py:226
+#: polyhost/gui/tutorials_dialog.py:262
 msgid "Next"
 msgstr "次へ"
 
@@ -4715,58 +4715,58 @@ msgid "A tutorial script has an error:"
 msgid_plural "{n} tutorial scripts have errors:"
 msgstr[0] "チュートリアルスクリプトにエラーがあります ({n} 件):"
 
-#: polyhost/gui/tutorials_dialog.py:149
+#: polyhost/gui/tutorials_dialog.py:152
 #, python-brace-format
 msgid "{n} step"
 msgid_plural "{n} steps"
 msgstr[0] "{n} ステップ"
 
-#: polyhost/gui/tutorials_dialog.py:151
+#: polyhost/gui/tutorials_dialog.py:154
 msgid "your script"
 msgstr "自分のスクリプト"
 
-#: polyhost/gui/tutorials_dialog.py:153
+#: polyhost/gui/tutorials_dialog.py:156
 msgid "made by an AI assistant"
 msgstr "AI アシスタントが作成"
 
-#: polyhost/gui/tutorials_dialog.py:156
+#: polyhost/gui/tutorials_dialog.py:159
 #, python-brace-format
 msgid "needs firmware protocol {protocol}"
 msgstr "ファームウェアプロトコル {protocol} が必要"
 
-#: polyhost/gui/tutorials_dialog.py:171
+#: polyhost/gui/tutorials_dialog.py:174
 msgid "Starting..."
 msgstr "開始しています..."
 
-#: polyhost/gui/tutorials_dialog.py:175
+#: polyhost/gui/tutorials_dialog.py:178
 #, python-brace-format
 msgid "Cannot start the tutorial: {error}"
 msgstr "チュートリアルを開始できません: {error}"
 
-#: polyhost/gui/tutorials_dialog.py:211
+#: polyhost/gui/tutorials_dialog.py:214
 msgid "What the keyboard's status display will show"
 msgstr "キーボードのステータスパネルに表示される内容"
 
-#: polyhost/gui/tutorials_dialog.py:219
+#: polyhost/gui/tutorials_dialog.py:224
 msgid "Back"
 msgstr "戻る"
 
-#: polyhost/gui/tutorials_dialog.py:242
+#: polyhost/gui/tutorials_dialog.py:247
 #, python-brace-format
 msgid "Step {step} of {steps}"
 msgstr "ステップ {step} / {steps}"
 
-#: polyhost/gui/tutorials_dialog.py:249
+#: polyhost/gui/tutorials_dialog.py:254
 #, python-brace-format
 msgid "The next step starts in {seconds} s."
 msgstr "次のステップは {seconds} s 後に始まります。"
 
-#: polyhost/gui/tutorials_dialog.py:252
+#: polyhost/gui/tutorials_dialog.py:257
 #, python-brace-format
 msgid "The keyboard cannot point at the key: {reason}"
 msgstr "キーボードがキーを指し示せません: {reason}"
 
-#: polyhost/gui/tutorials_dialog.py:257
+#: polyhost/gui/tutorials_dialog.py:262
 msgid "Finish"
 msgstr "完了"
 
@@ -4792,64 +4792,69 @@ msgstr "更新を完了するために再起動しています…"
 msgid "Updating from v{current} to v{version}"
 msgstr "v{current} から v{version} に更新しています"
 
-#: polyhost/gui/user_overlays_dialog.py:18
+#: polyhost/gui/user_overlays_dialog.py:22
 msgid "Every app"
 msgstr "すべてのアプリ"
 
-#: polyhost/gui/user_overlays_dialog.py:44
+#: polyhost/gui/user_overlays_dialog.py:55
 msgid "Made by AI assistants"
 msgstr "AI アシスタントが作成したもの"
 
-#: polyhost/gui/user_overlays_dialog.py:49
+#: polyhost/gui/user_overlays_dialog.py:60
 msgid "Key drawings, overlay sets and tutorials that an AI assistant made through the MCP server. A set for an app is drawn over that app's own icons; the set for every app fills the keys an app leaves empty."
 msgstr "AI アシスタントが MCP サーバーを通じて作成したキーの描画、オーバーレイのセット、チュートリアルです。アプリ用のセットは、そのアプリ自身のアイコンの上に描画されます。すべてのアプリ用のセットは、アプリが空けているキーを埋めます。"
 
-#: polyhost/gui/user_overlays_dialog.py:68
+#: polyhost/gui/user_overlays_dialog.py:79
 msgid "Reading the overlay sets..."
 msgstr "オーバーレイのセットを読み込んでいます..."
 
-#: polyhost/gui/user_overlays_dialog.py:73
+#: polyhost/gui/user_overlays_dialog.py:84
 #, python-brace-format
 msgid "Cannot read the overlay sets: {error}"
 msgstr "オーバーレイのセットを読み込めません: {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:79
+#: polyhost/gui/user_overlays_dialog.py:90
 msgid "Overlay sets"
 msgstr "オーバーレイのセット"
 
-#: polyhost/gui/user_overlays_dialog.py:83
+#: polyhost/gui/user_overlays_dialog.py:94
 msgid "There are no overlay sets. Ask an AI assistant that has the PolyKybd MCP server to draw on a key."
 msgstr "オーバーレイのセットはありません。PolyKybd MCP サーバーを使える AI アシスタントに、キーに描画するよう頼んでください。"
 
-#: polyhost/gui/user_overlays_dialog.py:89
+#: polyhost/gui/user_overlays_dialog.py:100
 #, python-brace-format
 msgid "Keys: {n}"
 msgstr "キー: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:90
+#: polyhost/gui/user_overlays_dialog.py:101
 #, python-brace-format
 msgid "Remove the overlay set for {app}."
 msgstr "{app} のオーバーレイのセットを削除します。"
 
-#: polyhost/gui/user_overlays_dialog.py:93
+#: polyhost/gui/user_overlays_dialog.py:104
 msgid "Tutorials"
 msgstr "チュートリアル"
 
-#: polyhost/gui/user_overlays_dialog.py:97
+#: polyhost/gui/user_overlays_dialog.py:108
 msgid "There are no tutorials from an AI assistant. They show in Help & About → Tutorials too."
 msgstr "AI アシスタントが作成したチュートリアルはありません。チュートリアルは ヘルプ & バージョン情報 → チュートリアル にも表示されます。"
 
-#: polyhost/gui/user_overlays_dialog.py:104
+#: polyhost/gui/user_overlays_dialog.py:115
+#, python-brace-format
+msgid "Not loaded: {reason}"
+msgstr "読み込まれていません: {reason}"
+
+#: polyhost/gui/user_overlays_dialog.py:116
 #, python-brace-format
 msgid "Steps: {n}"
 msgstr "ステップ: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:105
+#: polyhost/gui/user_overlays_dialog.py:118
 #, python-brace-format
 msgid "Remove the tutorial {title}."
 msgstr "チュートリアル {title} を削除します。"
 
-#: polyhost/gui/user_overlays_dialog.py:136
+#: polyhost/gui/user_overlays_dialog.py:152
 #, python-brace-format
 msgid "Cannot remove it: {error}"
 msgstr "削除できません: {error}"

@@ -442,7 +442,9 @@ whole tutorial for something the user asked about.
   leave a key ringing. A key without a display is refused before anything is sent.
   It is refused while a tutorial runs, because the tutorial owns the ring.
 - The assistant writes a script in the format of `tutorials-plan.md`, usually after
-  reading a shipped one with `get_tutorial`. The host checks it with the same
+  reading a shipped one with `get_tutorial`. `get_tutorial` returns shipped and
+  assistant scripts, never the user's own, which may hold notes the tutorial does not
+  show. `list_tutorials` returns errors only for the assistant's own files. The host checks it with the same
   `parse_script()` the shipped scripts pass, and the error names the field.
 
 ### Where an assistant's tutorials are stored
@@ -459,7 +461,8 @@ whole tutorial for something the user asked about.
   script and does not count as a new one.
 - `delete_tutorial` removes only files in this folder.
 - The tray dialog *Maintenance > Made by AI assistants…* lists these tutorials
-  beside the overlay sets, with Remove. *Help & About > Tutorials* shows them with
+  beside the overlay sets, with Remove, and also the files the loader skipped, with
+  the reason. Script texts are shown as plain text, never as rich text. *Help & About > Tutorials* shows them with
   the mark "made by an AI assistant".
 
 ### Decided (2026-12-01, maintainer)

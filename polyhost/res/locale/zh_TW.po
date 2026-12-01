@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-01 08:22+0000\n"
+"POT-Creation-Date: 2026-12-01 08:50+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hant_TW\n"
@@ -616,13 +616,13 @@ msgstr "PolyKybd — 開機循環測試"
 msgid "Reboots:"
 msgstr "重新啟動次數："
 
-#: polyhost/gui/boot_loop_dialog.py:79 polyhost/gui/tutorials_dialog.py:161
+#: polyhost/gui/boot_loop_dialog.py:79 polyhost/gui/tutorials_dialog.py:164
 msgid "Start"
 msgstr "開始"
 
 #: polyhost/gui/boot_loop_dialog.py:84
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:491
-#: polyhost/gui/tutorials_dialog.py:224
+#: polyhost/gui/tutorials_dialog.py:229
 msgid "Stop"
 msgstr "停止"
 
@@ -637,7 +637,7 @@ msgstr "複製到剪貼簿"
 #: polyhost/gui/hid_fw_up_dialog.py:487 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:96 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_overlays_dialog.py:61
+#: polyhost/gui/user_overlays_dialog.py:72
 msgid "Close"
 msgstr "關閉"
 
@@ -2229,7 +2229,7 @@ msgstr "安裝"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:149
-#: polyhost/gui/user_overlays_dialog.py:121
+#: polyhost/gui/user_overlays_dialog.py:137
 msgid "Remove"
 msgstr "移除"
 
@@ -3293,8 +3293,8 @@ msgstr "搜尋 (Ctrl+F)"
 msgid "Previous"
 msgstr "上一個"
 
-#: polyhost/gui/log_viewer.py:191 polyhost/gui/tutorials_dialog.py:221
-#: polyhost/gui/tutorials_dialog.py:257
+#: polyhost/gui/log_viewer.py:191 polyhost/gui/tutorials_dialog.py:226
+#: polyhost/gui/tutorials_dialog.py:262
 msgid "Next"
 msgstr "下一個"
 
@@ -4715,58 +4715,58 @@ msgid "A tutorial script has an error:"
 msgid_plural "{n} tutorial scripts have errors:"
 msgstr[0] "教學指令碼有錯誤（{n} 個）："
 
-#: polyhost/gui/tutorials_dialog.py:149
+#: polyhost/gui/tutorials_dialog.py:152
 #, python-brace-format
 msgid "{n} step"
 msgid_plural "{n} steps"
 msgstr[0] "{n} 步"
 
-#: polyhost/gui/tutorials_dialog.py:151
+#: polyhost/gui/tutorials_dialog.py:154
 msgid "your script"
 msgstr "您的指令碼"
 
-#: polyhost/gui/tutorials_dialog.py:153
+#: polyhost/gui/tutorials_dialog.py:156
 msgid "made by an AI assistant"
 msgstr "由 AI 助理製作"
 
-#: polyhost/gui/tutorials_dialog.py:156
+#: polyhost/gui/tutorials_dialog.py:159
 #, python-brace-format
 msgid "needs firmware protocol {protocol}"
 msgstr "需要韌體通訊協定 {protocol}"
 
-#: polyhost/gui/tutorials_dialog.py:171
+#: polyhost/gui/tutorials_dialog.py:174
 msgid "Starting..."
 msgstr "正在開始..."
 
-#: polyhost/gui/tutorials_dialog.py:175
+#: polyhost/gui/tutorials_dialog.py:178
 #, python-brace-format
 msgid "Cannot start the tutorial: {error}"
 msgstr "無法開始教學：{error}"
 
-#: polyhost/gui/tutorials_dialog.py:211
+#: polyhost/gui/tutorials_dialog.py:214
 msgid "What the keyboard's status display will show"
 msgstr "鍵盤狀態面板將顯示的內容"
 
-#: polyhost/gui/tutorials_dialog.py:219
+#: polyhost/gui/tutorials_dialog.py:224
 msgid "Back"
 msgstr "上一步"
 
-#: polyhost/gui/tutorials_dialog.py:242
+#: polyhost/gui/tutorials_dialog.py:247
 #, python-brace-format
 msgid "Step {step} of {steps}"
 msgstr "第 {step} 步，共 {steps} 步"
 
-#: polyhost/gui/tutorials_dialog.py:249
+#: polyhost/gui/tutorials_dialog.py:254
 #, python-brace-format
 msgid "The next step starts in {seconds} s."
 msgstr "下一步將在 {seconds} s 後開始。"
 
-#: polyhost/gui/tutorials_dialog.py:252
+#: polyhost/gui/tutorials_dialog.py:257
 #, python-brace-format
 msgid "The keyboard cannot point at the key: {reason}"
 msgstr "鍵盤無法指向該按鍵：{reason}"
 
-#: polyhost/gui/tutorials_dialog.py:257
+#: polyhost/gui/tutorials_dialog.py:262
 msgid "Finish"
 msgstr "完成"
 
@@ -4792,64 +4792,69 @@ msgstr "正在重新啟動以完成更新…"
 msgid "Updating from v{current} to v{version}"
 msgstr "正在從 v{current} 更新至 v{version}"
 
-#: polyhost/gui/user_overlays_dialog.py:18
+#: polyhost/gui/user_overlays_dialog.py:22
 msgid "Every app"
 msgstr "所有應用程式"
 
-#: polyhost/gui/user_overlays_dialog.py:44
+#: polyhost/gui/user_overlays_dialog.py:55
 msgid "Made by AI assistants"
 msgstr "AI 助理製作的內容"
 
-#: polyhost/gui/user_overlays_dialog.py:49
+#: polyhost/gui/user_overlays_dialog.py:60
 msgid "Key drawings, overlay sets and tutorials that an AI assistant made through the MCP server. A set for an app is drawn over that app's own icons; the set for every app fills the keys an app leaves empty."
 msgstr "AI 助理透過 MCP 伺服器製作的按鍵圖案、覆蓋圖組和教學。某個應用程式的組會繪製在該應用程式自己的圖示之上；所有應用程式的組會填滿應用程式留空的按鍵。"
 
-#: polyhost/gui/user_overlays_dialog.py:68
+#: polyhost/gui/user_overlays_dialog.py:79
 msgid "Reading the overlay sets..."
 msgstr "正在讀取覆蓋圖組..."
 
-#: polyhost/gui/user_overlays_dialog.py:73
+#: polyhost/gui/user_overlays_dialog.py:84
 #, python-brace-format
 msgid "Cannot read the overlay sets: {error}"
 msgstr "無法讀取覆蓋圖組：{error}"
 
-#: polyhost/gui/user_overlays_dialog.py:79
+#: polyhost/gui/user_overlays_dialog.py:90
 msgid "Overlay sets"
 msgstr "覆蓋圖組"
 
-#: polyhost/gui/user_overlays_dialog.py:83
+#: polyhost/gui/user_overlays_dialog.py:94
 msgid "There are no overlay sets. Ask an AI assistant that has the PolyKybd MCP server to draw on a key."
 msgstr "沒有覆蓋圖組。請讓裝有 PolyKybd MCP 伺服器的 AI 助理在按鍵上繪製。"
 
-#: polyhost/gui/user_overlays_dialog.py:89
+#: polyhost/gui/user_overlays_dialog.py:100
 #, python-brace-format
 msgid "Keys: {n}"
 msgstr "按鍵：{n}"
 
-#: polyhost/gui/user_overlays_dialog.py:90
+#: polyhost/gui/user_overlays_dialog.py:101
 #, python-brace-format
 msgid "Remove the overlay set for {app}."
 msgstr "移除 {app} 的覆蓋圖組。"
 
-#: polyhost/gui/user_overlays_dialog.py:93
+#: polyhost/gui/user_overlays_dialog.py:104
 msgid "Tutorials"
 msgstr "教學"
 
-#: polyhost/gui/user_overlays_dialog.py:97
+#: polyhost/gui/user_overlays_dialog.py:108
 msgid "There are no tutorials from an AI assistant. They show in Help & About → Tutorials too."
 msgstr "沒有 AI 助理製作的教學。教學也會顯示在 說明 & 關於 → 教學 中。"
 
-#: polyhost/gui/user_overlays_dialog.py:104
+#: polyhost/gui/user_overlays_dialog.py:115
+#, python-brace-format
+msgid "Not loaded: {reason}"
+msgstr "未載入：{reason}"
+
+#: polyhost/gui/user_overlays_dialog.py:116
 #, python-brace-format
 msgid "Steps: {n}"
 msgstr "步驟：{n}"
 
-#: polyhost/gui/user_overlays_dialog.py:105
+#: polyhost/gui/user_overlays_dialog.py:118
 #, python-brace-format
 msgid "Remove the tutorial {title}."
 msgstr "移除教學 {title}。"
 
-#: polyhost/gui/user_overlays_dialog.py:136
+#: polyhost/gui/user_overlays_dialog.py:152
 #, python-brace-format
 msgid "Cannot remove it: {error}"
 msgstr "無法移除：{error}"

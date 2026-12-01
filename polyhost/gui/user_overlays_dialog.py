@@ -5,11 +5,15 @@ saved (version 3). This dialog lets the user see and remove them without the
 assistant. Every core call goes through ``run_async(fn, done)``
 (``host._core_click``), so it works in client mode without blocking the GUI thread.
 """
+import os
+
+from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import (QDialog, QHBoxLayout, QLabel, QPushButton, QScrollArea,
                              QVBoxLayout, QWidget)
 
 from polyhost.gui.ui_kit import CARD_STYLE, WrapLabel, card, muted
-from polyhost.i18n import _, _f
+from polyhost.i18n import _, _f, current_language
+from polyhost.services.tutorials.loader import pick_text
 
 ALL_APPS = "*"
 
@@ -21,17 +25,24 @@ def set_title(app):
 def tutorial_title(t):
     title = t.get("title")
     if isinstance(title, dict):
-        title = title.get("en") or next(iter(title.values()), "")
+        title = pick_text(title, current_language())
     return str(title or t.get("id"))
 
 
 def load_everything(core):
-    """Off the GUI thread: (ok, {"sets", "tutorials"}) or (False, the error)."""
+    """Off the GUI thread: (ok, {"sets", "tutorials"}) or (False, the error).
+
+    An assistant file the loader skipped (a broken script, or an id a shipped or
+    user tutorial has) is listed too, with its reason, so it can be removed here."""
     ok, sets = core.user_overlay_list()
     if not ok:
         return False, sets
     info = core.tutorials_list() or {}
     tutorials = [t for t in info.get("tutorials") or [] if t.get("source") == "assistant"]
+    for e in info.get("errors") or []:
+        if e.get("source") == "assistant":
+            tid = os.path.splitext(os.path.basename(str(e.get("path", ""))))[0]
+            tutorials.append({"id": tid, "title": tid, "error": str(e.get("error"))})
     return True, {"sets": sets, "tutorials": tutorials}
 
 
@@ -101,7 +112,9 @@ class UserOverlaysDialog(QDialog):
         for t in tutorials:
             tid = str(t.get("id"))
             title = tutorial_title(t)
-            self._row(rows, title, _f("Steps: {n}", n=int(t.get("steps", 0))),
+            detail = (_f("Not loaded: {reason}", reason=t["error"]) if t.get("error")
+                      else _f("Steps: {n}", n=int(t.get("steps", 0))))
+            self._row(rows, title, detail,
                       _f("Remove the tutorial {title}.", title=title),
                       lambda i=tid: self.core.tutorial_delete(i))
         rows.addStretch(1)
@@ -111,10 +124,13 @@ class UserOverlaysDialog(QDialog):
         box, inner = card()
         line = QHBoxLayout()
         text = QVBoxLayout()
+        # Plain text: an assistant wrote the tutorial titles and errors quote them.
         title = QLabel(title_text)
+        title.setTextFormat(Qt.PlainText)
         title.setStyleSheet("font-weight: 600;")
         text.addWidget(title)
-        count = QLabel(detail)
+        count = WrapLabel(detail)
+        count.setTextFormat(Qt.PlainText)
         muted(count)
         text.addWidget(count)
         line.addLayout(text, 1)

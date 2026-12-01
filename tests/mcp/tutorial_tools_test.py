@@ -126,6 +126,19 @@ class TutorialToolsTest(unittest.TestCase):
         self.assertTrue(self.run_tool("delete_tutorial", id="ai-demo")["removed"])
         self.assertFalse(self.run_tool("delete_tutorial", id="ai-demo")["removed"])
 
+    def test_only_the_assistants_errors_are_listed(self):
+        os.makedirs(self.user, exist_ok=True)
+        os.makedirs(self.assistant, exist_ok=True)
+        self.addCleanup(os.remove, os.path.join(self.user, "private.yaml"))
+        with open(os.path.join(self.user, "private.yaml"), "w", encoding="utf-8") as f:
+            f.write("id: [broken\n")
+        with open(os.path.join(self.assistant, "brightness.yaml"), "w", encoding="utf-8") as f:
+            f.write(SCRIPT.replace("ai-demo", "brightness"))
+        errors = self.run_tool("list_tutorials")["errors"]
+        self.assertEqual(len(errors), 1)
+        self.assertIn("shipped", errors[0])
+        self.assertNotIn(self.tmp, errors[0])
+
     def test_save_refusals_write_nothing(self):
         self.assertIn("another id",
                       self.refused("save_tutorial", yaml=SCRIPT.replace("ai-demo", "brightness")))

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-01 08:22+0000\n"
+"POT-Creation-Date: 2026-12-01 08:50+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -616,13 +616,13 @@ msgstr "PolyKybd — opstartlustest"
 msgid "Reboots:"
 msgstr "Herstarts:"
 
-#: polyhost/gui/boot_loop_dialog.py:79 polyhost/gui/tutorials_dialog.py:161
+#: polyhost/gui/boot_loop_dialog.py:79 polyhost/gui/tutorials_dialog.py:164
 msgid "Start"
 msgstr "Starten"
 
 #: polyhost/gui/boot_loop_dialog.py:84
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:491
-#: polyhost/gui/tutorials_dialog.py:224
+#: polyhost/gui/tutorials_dialog.py:229
 msgid "Stop"
 msgstr "Stoppen"
 
@@ -637,7 +637,7 @@ msgstr "Kopiëren naar klembord"
 #: polyhost/gui/hid_fw_up_dialog.py:487 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:96 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_overlays_dialog.py:61
+#: polyhost/gui/user_overlays_dialog.py:72
 msgid "Close"
 msgstr "Sluiten"
 
@@ -2236,7 +2236,7 @@ msgstr "Installeren"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:149
-#: polyhost/gui/user_overlays_dialog.py:121
+#: polyhost/gui/user_overlays_dialog.py:137
 msgid "Remove"
 msgstr "Verwijderen"
 
@@ -3307,8 +3307,8 @@ msgstr "Zoeken (Ctrl+F)"
 msgid "Previous"
 msgstr "Vorige"
 
-#: polyhost/gui/log_viewer.py:191 polyhost/gui/tutorials_dialog.py:221
-#: polyhost/gui/tutorials_dialog.py:257
+#: polyhost/gui/log_viewer.py:191 polyhost/gui/tutorials_dialog.py:226
+#: polyhost/gui/tutorials_dialog.py:262
 msgid "Next"
 msgstr "Volgende"
 
@@ -4733,59 +4733,59 @@ msgid_plural "{n} tutorial scripts have errors:"
 msgstr[0] "Een tutorialscript bevat een fout:"
 msgstr[1] "{n} tutorialscripts bevatten fouten:"
 
-#: polyhost/gui/tutorials_dialog.py:149
+#: polyhost/gui/tutorials_dialog.py:152
 #, python-brace-format
 msgid "{n} step"
 msgid_plural "{n} steps"
 msgstr[0] "{n} stap"
 msgstr[1] "{n} stappen"
 
-#: polyhost/gui/tutorials_dialog.py:151
+#: polyhost/gui/tutorials_dialog.py:154
 msgid "your script"
 msgstr "uw script"
 
-#: polyhost/gui/tutorials_dialog.py:153
+#: polyhost/gui/tutorials_dialog.py:156
 msgid "made by an AI assistant"
 msgstr "gemaakt door een AI-assistent"
 
-#: polyhost/gui/tutorials_dialog.py:156
+#: polyhost/gui/tutorials_dialog.py:159
 #, python-brace-format
 msgid "needs firmware protocol {protocol}"
 msgstr "vereist firmwareprotocol {protocol}"
 
-#: polyhost/gui/tutorials_dialog.py:171
+#: polyhost/gui/tutorials_dialog.py:174
 msgid "Starting..."
 msgstr "Starten..."
 
-#: polyhost/gui/tutorials_dialog.py:175
+#: polyhost/gui/tutorials_dialog.py:178
 #, python-brace-format
 msgid "Cannot start the tutorial: {error}"
 msgstr "Kan de tutorial niet starten: {error}"
 
-#: polyhost/gui/tutorials_dialog.py:211
+#: polyhost/gui/tutorials_dialog.py:214
 msgid "What the keyboard's status display will show"
 msgstr "Wat het statusscherm van het toetsenbord toont"
 
-#: polyhost/gui/tutorials_dialog.py:219
+#: polyhost/gui/tutorials_dialog.py:224
 msgid "Back"
 msgstr "Terug"
 
-#: polyhost/gui/tutorials_dialog.py:242
+#: polyhost/gui/tutorials_dialog.py:247
 #, python-brace-format
 msgid "Step {step} of {steps}"
 msgstr "Stap {step} van {steps}"
 
-#: polyhost/gui/tutorials_dialog.py:249
+#: polyhost/gui/tutorials_dialog.py:254
 #, python-brace-format
 msgid "The next step starts in {seconds} s."
 msgstr "De volgende stap begint over {seconds} s."
 
-#: polyhost/gui/tutorials_dialog.py:252
+#: polyhost/gui/tutorials_dialog.py:257
 #, python-brace-format
 msgid "The keyboard cannot point at the key: {reason}"
 msgstr "Het toetsenbord kan de toets niet aanwijzen: {reason}"
 
-#: polyhost/gui/tutorials_dialog.py:257
+#: polyhost/gui/tutorials_dialog.py:262
 msgid "Finish"
 msgstr "Voltooien"
 
@@ -4811,64 +4811,69 @@ msgstr "Opnieuw starten om de update te voltooien…"
 msgid "Updating from v{current} to v{version}"
 msgstr "Bijwerken van v{current} naar v{version}"
 
-#: polyhost/gui/user_overlays_dialog.py:18
+#: polyhost/gui/user_overlays_dialog.py:22
 msgid "Every app"
 msgstr "Alle apps"
 
-#: polyhost/gui/user_overlays_dialog.py:44
+#: polyhost/gui/user_overlays_dialog.py:55
 msgid "Made by AI assistants"
 msgstr "Gemaakt door AI-assistenten"
 
-#: polyhost/gui/user_overlays_dialog.py:49
+#: polyhost/gui/user_overlays_dialog.py:60
 msgid "Key drawings, overlay sets and tutorials that an AI assistant made through the MCP server. A set for an app is drawn over that app's own icons; the set for every app fills the keys an app leaves empty."
 msgstr "Toetstekeningen, overlaysets en tutorials die een AI-assistent via de MCP-server heeft gemaakt. Een set voor een app wordt over de eigen pictogrammen van die app getekend; de set voor alle apps vult de toetsen die een app leeg laat."
 
-#: polyhost/gui/user_overlays_dialog.py:68
+#: polyhost/gui/user_overlays_dialog.py:79
 msgid "Reading the overlay sets..."
 msgstr "Overlaysets lezen..."
 
-#: polyhost/gui/user_overlays_dialog.py:73
+#: polyhost/gui/user_overlays_dialog.py:84
 #, python-brace-format
 msgid "Cannot read the overlay sets: {error}"
 msgstr "Kan de overlaysets niet lezen: {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:79
+#: polyhost/gui/user_overlays_dialog.py:90
 msgid "Overlay sets"
 msgstr "Overlaysets"
 
-#: polyhost/gui/user_overlays_dialog.py:83
+#: polyhost/gui/user_overlays_dialog.py:94
 msgid "There are no overlay sets. Ask an AI assistant that has the PolyKybd MCP server to draw on a key."
 msgstr "Er zijn geen overlaysets. Vraag een AI-assistent die de PolyKybd MCP-server heeft om op een toets te tekenen."
 
-#: polyhost/gui/user_overlays_dialog.py:89
+#: polyhost/gui/user_overlays_dialog.py:100
 #, python-brace-format
 msgid "Keys: {n}"
 msgstr "Toetsen: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:90
+#: polyhost/gui/user_overlays_dialog.py:101
 #, python-brace-format
 msgid "Remove the overlay set for {app}."
 msgstr "De overlayset voor {app} verwijderen."
 
-#: polyhost/gui/user_overlays_dialog.py:93
+#: polyhost/gui/user_overlays_dialog.py:104
 msgid "Tutorials"
 msgstr "Tutorials"
 
-#: polyhost/gui/user_overlays_dialog.py:97
+#: polyhost/gui/user_overlays_dialog.py:108
 msgid "There are no tutorials from an AI assistant. They show in Help & About → Tutorials too."
 msgstr "Er zijn geen tutorials van een AI-assistent. Ze worden ook getoond in Help & Over → Tutorials."
 
-#: polyhost/gui/user_overlays_dialog.py:104
+#: polyhost/gui/user_overlays_dialog.py:115
+#, python-brace-format
+msgid "Not loaded: {reason}"
+msgstr "Niet geladen: {reason}"
+
+#: polyhost/gui/user_overlays_dialog.py:116
 #, python-brace-format
 msgid "Steps: {n}"
 msgstr "Stappen: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:105
+#: polyhost/gui/user_overlays_dialog.py:118
 #, python-brace-format
 msgid "Remove the tutorial {title}."
 msgstr "De tutorial {title} verwijderen."
 
-#: polyhost/gui/user_overlays_dialog.py:136
+#: polyhost/gui/user_overlays_dialog.py:152
 #, python-brace-format
 msgid "Cannot remove it: {error}"
 msgstr "Kan niet worden verwijderd: {error}"

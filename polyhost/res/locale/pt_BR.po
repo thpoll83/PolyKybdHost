@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-01 08:22+0000\n"
+"POT-Creation-Date: 2026-12-01 08:50+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: pt_BR\n"
@@ -616,13 +616,13 @@ msgstr "PolyKybd — teste de loop de inicialização"
 msgid "Reboots:"
 msgstr "Reinícios:"
 
-#: polyhost/gui/boot_loop_dialog.py:79 polyhost/gui/tutorials_dialog.py:161
+#: polyhost/gui/boot_loop_dialog.py:79 polyhost/gui/tutorials_dialog.py:164
 msgid "Start"
 msgstr "Iniciar"
 
 #: polyhost/gui/boot_loop_dialog.py:84
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:491
-#: polyhost/gui/tutorials_dialog.py:224
+#: polyhost/gui/tutorials_dialog.py:229
 msgid "Stop"
 msgstr "Parar"
 
@@ -637,7 +637,7 @@ msgstr "Copiar para a área de transferência"
 #: polyhost/gui/hid_fw_up_dialog.py:487 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:96 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_overlays_dialog.py:61
+#: polyhost/gui/user_overlays_dialog.py:72
 msgid "Close"
 msgstr "Fechar"
 
@@ -2236,7 +2236,7 @@ msgstr "Instalar"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:149
-#: polyhost/gui/user_overlays_dialog.py:121
+#: polyhost/gui/user_overlays_dialog.py:137
 msgid "Remove"
 msgstr "Remover"
 
@@ -3307,8 +3307,8 @@ msgstr "Pesquisar (Ctrl+F)"
 msgid "Previous"
 msgstr "Anterior"
 
-#: polyhost/gui/log_viewer.py:191 polyhost/gui/tutorials_dialog.py:221
-#: polyhost/gui/tutorials_dialog.py:257
+#: polyhost/gui/log_viewer.py:191 polyhost/gui/tutorials_dialog.py:226
+#: polyhost/gui/tutorials_dialog.py:262
 msgid "Next"
 msgstr "Próximo"
 
@@ -4733,59 +4733,59 @@ msgid_plural "{n} tutorial scripts have errors:"
 msgstr[0] "Um script de tutorial tem um erro:"
 msgstr[1] "{n} scripts de tutorial têm erros:"
 
-#: polyhost/gui/tutorials_dialog.py:149
+#: polyhost/gui/tutorials_dialog.py:152
 #, python-brace-format
 msgid "{n} step"
 msgid_plural "{n} steps"
 msgstr[0] "{n} passo"
 msgstr[1] "{n} passos"
 
-#: polyhost/gui/tutorials_dialog.py:151
+#: polyhost/gui/tutorials_dialog.py:154
 msgid "your script"
 msgstr "seu script"
 
-#: polyhost/gui/tutorials_dialog.py:153
+#: polyhost/gui/tutorials_dialog.py:156
 msgid "made by an AI assistant"
 msgstr "criado por um assistente de IA"
 
-#: polyhost/gui/tutorials_dialog.py:156
+#: polyhost/gui/tutorials_dialog.py:159
 #, python-brace-format
 msgid "needs firmware protocol {protocol}"
 msgstr "requer o protocolo de firmware {protocol}"
 
-#: polyhost/gui/tutorials_dialog.py:171
+#: polyhost/gui/tutorials_dialog.py:174
 msgid "Starting..."
 msgstr "Iniciando..."
 
-#: polyhost/gui/tutorials_dialog.py:175
+#: polyhost/gui/tutorials_dialog.py:178
 #, python-brace-format
 msgid "Cannot start the tutorial: {error}"
 msgstr "Não foi possível iniciar o tutorial: {error}"
 
-#: polyhost/gui/tutorials_dialog.py:211
+#: polyhost/gui/tutorials_dialog.py:214
 msgid "What the keyboard's status display will show"
 msgstr "O que a tela de status do teclado vai mostrar"
 
-#: polyhost/gui/tutorials_dialog.py:219
+#: polyhost/gui/tutorials_dialog.py:224
 msgid "Back"
 msgstr "Voltar"
 
-#: polyhost/gui/tutorials_dialog.py:242
+#: polyhost/gui/tutorials_dialog.py:247
 #, python-brace-format
 msgid "Step {step} of {steps}"
 msgstr "Passo {step} de {steps}"
 
-#: polyhost/gui/tutorials_dialog.py:249
+#: polyhost/gui/tutorials_dialog.py:254
 #, python-brace-format
 msgid "The next step starts in {seconds} s."
 msgstr "O próximo passo começa em {seconds} s."
 
-#: polyhost/gui/tutorials_dialog.py:252
+#: polyhost/gui/tutorials_dialog.py:257
 #, python-brace-format
 msgid "The keyboard cannot point at the key: {reason}"
 msgstr "O teclado não consegue apontar a tecla: {reason}"
 
-#: polyhost/gui/tutorials_dialog.py:257
+#: polyhost/gui/tutorials_dialog.py:262
 msgid "Finish"
 msgstr "Concluir"
 
@@ -4811,64 +4811,69 @@ msgstr "Reiniciando para concluir a atualização…"
 msgid "Updating from v{current} to v{version}"
 msgstr "Atualizando de v{current} para v{version}"
 
-#: polyhost/gui/user_overlays_dialog.py:18
+#: polyhost/gui/user_overlays_dialog.py:22
 msgid "Every app"
 msgstr "Todos os aplicativos"
 
-#: polyhost/gui/user_overlays_dialog.py:44
+#: polyhost/gui/user_overlays_dialog.py:55
 msgid "Made by AI assistants"
 msgstr "Criado por assistentes de IA"
 
-#: polyhost/gui/user_overlays_dialog.py:49
+#: polyhost/gui/user_overlays_dialog.py:60
 msgid "Key drawings, overlay sets and tutorials that an AI assistant made through the MCP server. A set for an app is drawn over that app's own icons; the set for every app fills the keys an app leaves empty."
 msgstr "Desenhos de teclas, conjuntos de sobreposições e tutoriais que um assistente de IA criou pelo servidor MCP. Um conjunto para um aplicativo é desenhado sobre os ícones do próprio aplicativo; o conjunto para todos os aplicativos preenche as teclas que um aplicativo deixa vazias."
 
-#: polyhost/gui/user_overlays_dialog.py:68
+#: polyhost/gui/user_overlays_dialog.py:79
 msgid "Reading the overlay sets..."
 msgstr "Lendo os conjuntos de sobreposições..."
 
-#: polyhost/gui/user_overlays_dialog.py:73
+#: polyhost/gui/user_overlays_dialog.py:84
 #, python-brace-format
 msgid "Cannot read the overlay sets: {error}"
 msgstr "Não foi possível ler os conjuntos de sobreposições: {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:79
+#: polyhost/gui/user_overlays_dialog.py:90
 msgid "Overlay sets"
 msgstr "Conjuntos de sobreposições"
 
-#: polyhost/gui/user_overlays_dialog.py:83
+#: polyhost/gui/user_overlays_dialog.py:94
 msgid "There are no overlay sets. Ask an AI assistant that has the PolyKybd MCP server to draw on a key."
 msgstr "Não há conjuntos de sobreposições. Peça a um assistente de IA que tenha o servidor MCP do PolyKybd para desenhar em uma tecla."
 
-#: polyhost/gui/user_overlays_dialog.py:89
+#: polyhost/gui/user_overlays_dialog.py:100
 #, python-brace-format
 msgid "Keys: {n}"
 msgstr "Teclas: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:90
+#: polyhost/gui/user_overlays_dialog.py:101
 #, python-brace-format
 msgid "Remove the overlay set for {app}."
 msgstr "Remover o conjunto de sobreposições de {app}."
 
-#: polyhost/gui/user_overlays_dialog.py:93
+#: polyhost/gui/user_overlays_dialog.py:104
 msgid "Tutorials"
 msgstr "Tutoriais"
 
-#: polyhost/gui/user_overlays_dialog.py:97
+#: polyhost/gui/user_overlays_dialog.py:108
 msgid "There are no tutorials from an AI assistant. They show in Help & About → Tutorials too."
 msgstr "Não há tutoriais de um assistente de IA. Eles também aparecem em Ajuda & sobre → Tutoriais."
 
-#: polyhost/gui/user_overlays_dialog.py:104
+#: polyhost/gui/user_overlays_dialog.py:115
+#, python-brace-format
+msgid "Not loaded: {reason}"
+msgstr "Não carregado: {reason}"
+
+#: polyhost/gui/user_overlays_dialog.py:116
 #, python-brace-format
 msgid "Steps: {n}"
 msgstr "Etapas: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:105
+#: polyhost/gui/user_overlays_dialog.py:118
 #, python-brace-format
 msgid "Remove the tutorial {title}."
 msgstr "Remover o tutorial {title}."
 
-#: polyhost/gui/user_overlays_dialog.py:136
+#: polyhost/gui/user_overlays_dialog.py:152
 #, python-brace-format
 msgid "Cannot remove it: {error}"
 msgstr "Não foi possível remover: {error}"

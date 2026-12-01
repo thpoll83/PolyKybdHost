@@ -141,10 +141,13 @@ class TutorialsDialog(QDialog):
     def _card(self, t, protocol):
         frame, lay = card()
         title = QLabel(_text(t["title"]))
+        title.setTextFormat(Qt.PlainText)    # a script's text, maybe an assistant's
         title.setObjectName("tutorialTitle")
         lay.addWidget(title)
         if t.get("summary"):
-            lay.addWidget(WrapLabel(_text(t["summary"])))
+            summary = WrapLabel(_text(t["summary"]))
+            summary.setTextFormat(Qt.PlainText)
+            lay.addWidget(summary)
         row = QHBoxLayout()
         note = _nf("{n} step", "{n} steps", t["steps"])
         if t.get("user"):
@@ -211,6 +214,8 @@ class TutorialPanel(QWidget):
         self.oled.setToolTip(_("What the keyboard's status display will show"))
         lay.addWidget(self.oled)
         self.text = WrapLabel()
+        for label in (self.title, self.oled, self.text):
+            label.setTextFormat(Qt.PlainText)    # a script's text, maybe an assistant's
         lay.addWidget(self.text)
         self.note = WrapLabel()
         muted(self.note)

@@ -65,6 +65,12 @@ class TutorialCoreTest(unittest.TestCase):
         self.assertTrue(_call(core, "tutorial_start", "ai-demo")[0])
         self.assertEqual(_call(core, "tutorial_delete", "ai-demo"), (True, {"removed": True}))
 
+    def test_a_users_own_script_is_not_returned_to_an_assistant(self):
+        ok, msg = _call(_core(_Keyboard()), "tutorial_get", "demo")
+        self.assertFalse(ok)
+        self.assertNotIn("Last", msg)
+        self.assertTrue(_call(_core(_Keyboard()), "tutorial_get", "midi-layer")[0])
+
     def test_an_assistant_cannot_take_a_shipped_or_user_id(self):
         core = _core(_Keyboard())
         for tid in ("demo", "midi-layer"):

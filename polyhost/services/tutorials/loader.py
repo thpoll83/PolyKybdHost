@@ -421,7 +421,7 @@ def _yaml_files(directory: str) -> list:
 
 def load_all(shipped_dir: str = SHIPPED_DIR, user_directory: str | None = None,
              assistant_directory: str | None = None):
-    """(tutorials by id, errors). Each error is ``{"path", "error"}``. A user
+    """(tutorials by id, errors). Each error is ``{"path", "error", "source"}``. A user
     script replaces a shipped one with the same id; two files with the same id in
     one folder are an error for the second. An assistant script whose id a shipped
     or user script already has is an error, and is not loaded."""
@@ -433,18 +433,21 @@ def load_all(shipped_dir: str = SHIPPED_DIR, user_directory: str | None = None,
             continue
         seen_here = set()
         for path in _yaml_files(directory):
+            source = "assistant" if assistant else "user" if user else "shipped"
             try:
                 t = load_file(path, user, assistant)
             except ScriptError as e:
-                errors.append({"path": path, "error": str(e)})
+                errors.append({"path": path, "error": str(e), "source": source})
                 continue
             if assistant and t.id in found:
-                errors.append({"path": path, "error": f"id {t.id!r} belongs to "
-                                                      f"{found[t.id].path}"})
+                # No path in the text: an assistant reads it (list_tutorials).
+                errors.append({"path": path, "source": source,
+                               "error": f"id {t.id!r} belongs to a {found[t.id].source} "
+                                        "tutorial; this file is not loaded"})
                 continue
             if t.id in seen_here:
-                errors.append({"path": path, "error": f"id {t.id!r} is used by "
-                                                      f"{found[t.id].path} too"})
+                errors.append({"path": path, "source": source,
+                               "error": f"id {t.id!r} is used by {found[t.id].path} too"})
                 continue
             seen_here.add(t.id)
             found[t.id] = t
@@ -458,13 +461,16 @@ _STORE_LOCK = threading.Lock()
 def read_source(tutorial: Tutorial) -> str:
     """The YAML text of a loaded script, at most ASSISTANT_MAX_BYTES of it."""
     try:
-        with open(tutorial.path, encoding="utf-8") as f:
-            text = f.read(ASSISTANT_MAX_BYTES + 1)
-    except (OSError, UnicodeDecodeError) as e:
+        with open(tutorial.path, "rb") as f:
+            data = f.read(ASSISTANT_MAX_BYTES + 1)
+    except OSError as e:
         raise ScriptError(f"cannot read {tutorial.id}: {e}") from None
-    if len(text) > ASSISTANT_MAX_BYTES:
+    if len(data) > ASSISTANT_MAX_BYTES:
         raise ScriptError(f"{tutorial.id} is longer than {ASSISTANT_MAX_BYTES} bytes")
-    return text
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError as e:
+        raise ScriptError(f"cannot read {tutorial.id}: {e}") from None
 
 
 def save_assistant(text, taken, directory: str) -> tuple:
