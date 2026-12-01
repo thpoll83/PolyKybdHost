@@ -663,8 +663,9 @@ refuses an unknown kind, so an older keyboard NACKs the new kinds.
 - cmd 49 has one owner at a time. A tutorial start replaces the routine's
   conditions: a tutorial takes priority.
 
-**Open.** Whether the scene also shows while the app overlays are turned off. The
-proposal is yes: a reminder must show whatever the overlay setting is.
+**The scene also shows while the app overlays are turned off** (maintainer,
+2026-12-01): a reminder must show whatever the overlay setting is. The scene is
+drawn outside the `display_overlays` branch of `update_displays()`.
 
 ## Not planned: live values on keys
 
