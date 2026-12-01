@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-01 17:35+0000\n"
+"POT-Creation-Date: 2026-12-01 21:46+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: pl\n"
@@ -637,7 +637,7 @@ msgstr "Kopiuj do schowka"
 #: polyhost/gui/hid_fw_up_dialog.py:487 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:96 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_overlays_dialog.py:113
+#: polyhost/gui/user_overlays_dialog.py:114
 msgid "Close"
 msgstr "Zamknij"
 
@@ -2243,7 +2243,7 @@ msgstr "Zainstaluj"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:149
-#: polyhost/gui/user_overlays_dialog.py:203
+#: polyhost/gui/user_overlays_dialog.py:204
 msgid "Remove"
 msgstr "Usuń"
 
@@ -3004,8 +3004,8 @@ msgstr[1] "Nagrywanie — {n} kroki. Po zakończeniu kliknij Zatrzymaj (lub Esc)
 msgstr[2] "Nagrywanie — {n} kroków. Po zakończeniu kliknij Zatrzymaj (lub Esc)."
 
 #: polyhost/gui/layout_dialog/macro_tab.py:48
-msgid "stored unencrypted, readable by anything on the USB"
-msgstr "przechowywane bez szyfrowania, czytelne dla wszystkiego na USB"
+msgid "stored unencrypted, readable by anything on the USB; do not store passwords"
+msgstr "przechowywane bez szyfrowania, czytelne dla wszystkiego na USB; nie zapisuj haseł"
 
 #: polyhost/gui/layout_dialog/macro_tab.py:150
 #: polyhost/gui/layout_dialog/macro_tab.py:283
@@ -4826,125 +4826,125 @@ msgstr "Ponowne uruchamianie w celu dokończenia aktualizacji…"
 msgid "Updating from v{current} to v{version}"
 msgstr "Aktualizacja z v{current} do v{version}"
 
-#: polyhost/gui/user_overlays_dialog.py:23
+#: polyhost/gui/user_overlays_dialog.py:24
 msgid "Every app"
 msgstr "Wszystkie aplikacje"
 
-#: polyhost/gui/user_overlays_dialog.py:36
+#: polyhost/gui/user_overlays_dialog.py:37
 #, python-brace-format
 msgid "row {row} column {col}"
 msgstr "rząd {row}, kolumna {col}"
 
-#: polyhost/gui/user_overlays_dialog.py:37
+#: polyhost/gui/user_overlays_dialog.py:38
 #, python-brace-format
 msgid "layer {n}: {key}"
 msgstr "warstwa {n}: {key}"
 
-#: polyhost/gui/user_overlays_dialog.py:66
+#: polyhost/gui/user_overlays_dialog.py:67
 msgid "the macro changed since the list was read; it was not emptied"
 msgstr "makro zmieniło się od odczytania listy; nie zostało wyczyszczone"
 
-#: polyhost/gui/user_overlays_dialog.py:96
+#: polyhost/gui/user_overlays_dialog.py:97
 msgid "Made by AI assistants"
 msgstr "Utworzone przez asystentów AI"
 
-#: polyhost/gui/user_overlays_dialog.py:101
+#: polyhost/gui/user_overlays_dialog.py:102
 msgid "Key drawings, overlay sets, tutorials and macros that an AI assistant made through the MCP server. A set for an app is drawn over that app's own icons; the set for every app fills the keys an app leaves empty."
 msgstr "Rysunki klawiszy, zestawy nakładek, samouczki i makra, które asystent AI utworzył przez serwer MCP. Zestaw dla aplikacji jest rysowany na własnych ikonach tej aplikacji; zestaw dla wszystkich aplikacji wypełnia klawisze, które aplikacja pozostawia puste."
 
-#: polyhost/gui/user_overlays_dialog.py:120
+#: polyhost/gui/user_overlays_dialog.py:121
 msgid "Reading the overlay sets..."
 msgstr "Odczytywanie zestawów nakładek..."
 
-#: polyhost/gui/user_overlays_dialog.py:125
+#: polyhost/gui/user_overlays_dialog.py:126
 #, python-brace-format
 msgid "Cannot read the overlay sets: {error}"
 msgstr "Nie można odczytać zestawów nakładek: {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:131
+#: polyhost/gui/user_overlays_dialog.py:132
 msgid "Overlay sets"
 msgstr "Zestawy nakładek"
 
-#: polyhost/gui/user_overlays_dialog.py:135
+#: polyhost/gui/user_overlays_dialog.py:136
 msgid "There are no overlay sets. Ask an AI assistant that has the PolyKybd MCP server to draw on a key."
 msgstr "Brak zestawów nakładek. Poproś asystenta AI, który ma serwer MCP PolyKybd, aby narysował coś na klawiszu."
 
-#: polyhost/gui/user_overlays_dialog.py:141
+#: polyhost/gui/user_overlays_dialog.py:142
 #, python-brace-format
 msgid "Keys: {n}"
 msgstr "Klawisze: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:142
+#: polyhost/gui/user_overlays_dialog.py:143
 #, python-brace-format
 msgid "Remove the overlay set for {app}."
 msgstr "Usuń zestaw nakładek dla {app}."
 
-#: polyhost/gui/user_overlays_dialog.py:145
+#: polyhost/gui/user_overlays_dialog.py:146
 msgid "Tutorials"
 msgstr "Samouczki"
 
-#: polyhost/gui/user_overlays_dialog.py:149
+#: polyhost/gui/user_overlays_dialog.py:150
 msgid "There are no tutorials from an AI assistant. They show in Help & About → Tutorials too."
 msgstr "Brak samouczków od asystenta AI. Są one widoczne także w Pomoc & informacje → Samouczki."
 
-#: polyhost/gui/user_overlays_dialog.py:156
+#: polyhost/gui/user_overlays_dialog.py:157
 #, python-brace-format
 msgid "Not loaded: {reason}"
 msgstr "Nie wczytano: {reason}"
 
-#: polyhost/gui/user_overlays_dialog.py:157
+#: polyhost/gui/user_overlays_dialog.py:158
 #, python-brace-format
 msgid "Steps: {n}"
 msgstr "Kroki: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:159
+#: polyhost/gui/user_overlays_dialog.py:160
 #, python-brace-format
 msgid "Remove the tutorial {title}."
 msgstr "Usuń samouczek {title}."
 
 #: polyhost/gui/layout_dialog/keycode_browser.py:83
-#: polyhost/gui/user_overlays_dialog.py:161
+#: polyhost/gui/user_overlays_dialog.py:162
 msgid "Macros"
 msgstr "Makra"
 
-#: polyhost/gui/user_overlays_dialog.py:166
+#: polyhost/gui/user_overlays_dialog.py:167
 #, python-brace-format
 msgid "Cannot read the macros: {error}"
 msgstr "Nie można odczytać makr: {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:171
+#: polyhost/gui/user_overlays_dialog.py:172
 msgid "There are no macros from an AI assistant. A macro you changed after the assistant is not listed."
 msgstr "Brak makr od asystenta AI. Makro zmienione przez Ciebie po asystencie nie jest wyświetlane."
 
-#: polyhost/gui/user_overlays_dialog.py:177
+#: polyhost/gui/user_overlays_dialog.py:178
 #, python-brace-format
 msgid "Macro {n}"
 msgstr "Makro {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:179
+#: polyhost/gui/user_overlays_dialog.py:180
 #, python-brace-format
 msgid "Types: {text}"
 msgstr "Wpisuje: {text}"
 
-#: polyhost/gui/user_overlays_dialog.py:180
+#: polyhost/gui/user_overlays_dialog.py:181
 msgid "Types keys and waits."
 msgstr "Naciska klawisze i czeka."
 
-#: polyhost/gui/user_overlays_dialog.py:181
+#: polyhost/gui/user_overlays_dialog.py:182
 #, python-brace-format
 msgid "On keys: {keys}"
 msgstr "Na klawiszach: {keys}"
 
-#: polyhost/gui/user_overlays_dialog.py:182
+#: polyhost/gui/user_overlays_dialog.py:183
 msgid "Not on a key."
 msgstr "Nie jest przypisane do żadnego klawisza."
 
-#: polyhost/gui/user_overlays_dialog.py:183
+#: polyhost/gui/user_overlays_dialog.py:184
 #, python-brace-format
 msgid "Empty the macro {name}."
 msgstr "Wyczyść makro {name}."
 
-#: polyhost/gui/user_overlays_dialog.py:218
+#: polyhost/gui/user_overlays_dialog.py:221
 #, python-brace-format
 msgid "Cannot remove it: {error}"
 msgstr "Nie można usunąć: {error}"

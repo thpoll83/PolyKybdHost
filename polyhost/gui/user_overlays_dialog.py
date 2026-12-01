@@ -204,7 +204,7 @@ class UserOverlaysDialog(QDialog):
         remove = QPushButton(_("Remove"))
         # An assistant wrote the name in the tooltip: escaped inside <qt>, Qt shows it
         # as the characters it is, never as markup.
-        remove.setToolTip("<qt>" + html.escape(tooltip) + "</qt>")
+        remove.setToolTip("<qt>" + html.escape(tooltip) + "</qt>")  # i18n: skip
         remove.clicked.connect(lambda _checked=False, f=remove_fn, b=remove: self._remove(f, b))
         line.addWidget(remove)
         inner.addLayout(line)

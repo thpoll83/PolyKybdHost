@@ -45,7 +45,7 @@ PREVIEW_SCALE = 3
 
 # One line with the byte count -- both describe the body, and on its own the caveat
 # wrapped to two rows in a column the browser already under-allocates.
-BODY_CAVEAT = N_("stored unencrypted, readable by anything on the USB")
+BODY_CAVEAT = N_("stored unencrypted, readable by anything on the USB; do not store passwords")
 
 
 class MacroTab(QWidget):

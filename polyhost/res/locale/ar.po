@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-01 17:35+0000\n"
+"POT-Creation-Date: 2026-12-01 21:46+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ar\n"
@@ -637,7 +637,7 @@ msgstr "نسخ إلى الحافظة"
 #: polyhost/gui/hid_fw_up_dialog.py:487 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:96 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_overlays_dialog.py:113
+#: polyhost/gui/user_overlays_dialog.py:114
 msgid "Close"
 msgstr "إغلاق"
 
@@ -2264,7 +2264,7 @@ msgstr "تثبيت"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:149
-#: polyhost/gui/user_overlays_dialog.py:203
+#: polyhost/gui/user_overlays_dialog.py:204
 msgid "Remove"
 msgstr "إزالة"
 
@@ -3034,8 +3034,8 @@ msgstr[4] "جارٍ التسجيل — {n} خطوة. «إيقاف» (أو Esc) �
 msgstr[5] "جارٍ التسجيل — {n} خطوةً. «إيقاف» (أو Esc) عند الانتهاء."
 
 #: polyhost/gui/layout_dialog/macro_tab.py:48
-msgid "stored unencrypted, readable by anything on the USB"
-msgstr "مخزّن دون تشفير، ويمكن لأي شيء على USB قراءته"
+msgid "stored unencrypted, readable by anything on the USB; do not store passwords"
+msgstr "مخزّن دون تشفير، ويمكن لأي شيء على USB قراءته؛ لا تخزّن كلمات المرور"
 
 #: polyhost/gui/layout_dialog/macro_tab.py:150
 #: polyhost/gui/layout_dialog/macro_tab.py:283
@@ -4883,125 +4883,125 @@ msgstr "جارٍ إعادة التشغيل لإكمال التحديث…"
 msgid "Updating from v{current} to v{version}"
 msgstr "جارٍ التحديث من v{current} إلى v{version}"
 
-#: polyhost/gui/user_overlays_dialog.py:23
+#: polyhost/gui/user_overlays_dialog.py:24
 msgid "Every app"
 msgstr "كل التطبيقات"
 
-#: polyhost/gui/user_overlays_dialog.py:36
+#: polyhost/gui/user_overlays_dialog.py:37
 #, python-brace-format
 msgid "row {row} column {col}"
 msgstr "الصف {row} العمود {col}"
 
-#: polyhost/gui/user_overlays_dialog.py:37
+#: polyhost/gui/user_overlays_dialog.py:38
 #, python-brace-format
 msgid "layer {n}: {key}"
 msgstr "الطبقة {n}: {key}"
 
-#: polyhost/gui/user_overlays_dialog.py:66
+#: polyhost/gui/user_overlays_dialog.py:67
 msgid "the macro changed since the list was read; it was not emptied"
 msgstr "تغيّر الماكرو منذ قراءة القائمة؛ لم يتم إفراغه"
 
-#: polyhost/gui/user_overlays_dialog.py:96
+#: polyhost/gui/user_overlays_dialog.py:97
 msgid "Made by AI assistants"
 msgstr "أنشأها مساعدو الذكاء الاصطناعي"
 
-#: polyhost/gui/user_overlays_dialog.py:101
+#: polyhost/gui/user_overlays_dialog.py:102
 msgid "Key drawings, overlay sets, tutorials and macros that an AI assistant made through the MCP server. A set for an app is drawn over that app's own icons; the set for every app fills the keys an app leaves empty."
 msgstr "رسومات المفاتيح ومجموعات التراكبات والدروس التعليمية ووحدات الماكرو التي أنشأها مساعد ذكاء اصطناعي عبر خادم MCP. تُرسم مجموعة التطبيق فوق أيقونات ذلك التطبيق نفسه، وتملأ مجموعة كل التطبيقات المفاتيح التي يتركها التطبيق فارغة."
 
-#: polyhost/gui/user_overlays_dialog.py:120
+#: polyhost/gui/user_overlays_dialog.py:121
 msgid "Reading the overlay sets..."
 msgstr "جارٍ قراءة مجموعات التراكبات..."
 
-#: polyhost/gui/user_overlays_dialog.py:125
+#: polyhost/gui/user_overlays_dialog.py:126
 #, python-brace-format
 msgid "Cannot read the overlay sets: {error}"
 msgstr "تعذّرت قراءة مجموعات التراكبات: {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:131
+#: polyhost/gui/user_overlays_dialog.py:132
 msgid "Overlay sets"
 msgstr "مجموعات التراكبات"
 
-#: polyhost/gui/user_overlays_dialog.py:135
+#: polyhost/gui/user_overlays_dialog.py:136
 msgid "There are no overlay sets. Ask an AI assistant that has the PolyKybd MCP server to draw on a key."
 msgstr "لا توجد مجموعات تراكبات. اطلب من مساعد ذكاء اصطناعي لديه خادم PolyKybd MCP أن يرسم على مفتاح."
 
-#: polyhost/gui/user_overlays_dialog.py:141
+#: polyhost/gui/user_overlays_dialog.py:142
 #, python-brace-format
 msgid "Keys: {n}"
 msgstr "المفاتيح: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:142
+#: polyhost/gui/user_overlays_dialog.py:143
 #, python-brace-format
 msgid "Remove the overlay set for {app}."
 msgstr "إزالة مجموعة التراكبات للتطبيق {app}."
 
-#: polyhost/gui/user_overlays_dialog.py:145
+#: polyhost/gui/user_overlays_dialog.py:146
 msgid "Tutorials"
 msgstr "الدروس التعليمية"
 
-#: polyhost/gui/user_overlays_dialog.py:149
+#: polyhost/gui/user_overlays_dialog.py:150
 msgid "There are no tutorials from an AI assistant. They show in Help & About → Tutorials too."
 msgstr "لا توجد دروس تعليمية من مساعد ذكاء اصطناعي. تظهر أيضًا في التعليمات & حول ← الدروس التعليمية."
 
-#: polyhost/gui/user_overlays_dialog.py:156
+#: polyhost/gui/user_overlays_dialog.py:157
 #, python-brace-format
 msgid "Not loaded: {reason}"
 msgstr "لم يُحمَّل: {reason}"
 
-#: polyhost/gui/user_overlays_dialog.py:157
+#: polyhost/gui/user_overlays_dialog.py:158
 #, python-brace-format
 msgid "Steps: {n}"
 msgstr "الخطوات: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:159
+#: polyhost/gui/user_overlays_dialog.py:160
 #, python-brace-format
 msgid "Remove the tutorial {title}."
 msgstr "إزالة الدرس {title}."
 
 #: polyhost/gui/layout_dialog/keycode_browser.py:83
-#: polyhost/gui/user_overlays_dialog.py:161
+#: polyhost/gui/user_overlays_dialog.py:162
 msgid "Macros"
 msgstr "وحدات الماكرو"
 
-#: polyhost/gui/user_overlays_dialog.py:166
+#: polyhost/gui/user_overlays_dialog.py:167
 #, python-brace-format
 msgid "Cannot read the macros: {error}"
 msgstr "تعذّرت قراءة وحدات الماكرو: {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:171
+#: polyhost/gui/user_overlays_dialog.py:172
 msgid "There are no macros from an AI assistant. A macro you changed after the assistant is not listed."
 msgstr "لا توجد وحدات ماكرو من مساعد ذكاء اصطناعي. لا يُدرَج الماكرو الذي غيّرته بعد المساعد."
 
-#: polyhost/gui/user_overlays_dialog.py:177
+#: polyhost/gui/user_overlays_dialog.py:178
 #, python-brace-format
 msgid "Macro {n}"
 msgstr "ماكرو {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:179
+#: polyhost/gui/user_overlays_dialog.py:180
 #, python-brace-format
 msgid "Types: {text}"
 msgstr "يكتب: {text}"
 
-#: polyhost/gui/user_overlays_dialog.py:180
+#: polyhost/gui/user_overlays_dialog.py:181
 msgid "Types keys and waits."
 msgstr "يضغط مفاتيح وينتظر."
 
-#: polyhost/gui/user_overlays_dialog.py:181
+#: polyhost/gui/user_overlays_dialog.py:182
 #, python-brace-format
 msgid "On keys: {keys}"
 msgstr "على المفاتيح: {keys}"
 
-#: polyhost/gui/user_overlays_dialog.py:182
+#: polyhost/gui/user_overlays_dialog.py:183
 msgid "Not on a key."
 msgstr "ليس على أي مفتاح."
 
-#: polyhost/gui/user_overlays_dialog.py:183
+#: polyhost/gui/user_overlays_dialog.py:184
 #, python-brace-format
 msgid "Empty the macro {name}."
 msgstr "إفراغ الماكرو {name}."
 
-#: polyhost/gui/user_overlays_dialog.py:218
+#: polyhost/gui/user_overlays_dialog.py:221
 #, python-brace-format
 msgid "Cannot remove it: {error}"
 msgstr "تعذّرت الإزالة: {error}"

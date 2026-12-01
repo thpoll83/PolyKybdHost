@@ -1080,7 +1080,8 @@ TOOLS = {
     "set_macro": (set_macro,
                   "Make a macro type text. Put QK_MACRO_<id> on a key with set_key. A "
                   "macro that is not empty is replaced only with replace: true. No line "
-                  "breaks or tabs: the user presses Enter themselves.",
+                  "breaks or tabs: the user presses Enter themselves. Do not store a "
+                  "password: the keyboard keeps macros unencrypted.",
                   _schema({"id": {"type": "integer", "minimum": 0},
                            "text": {"type": "string"},
                            "label": {"type": "string",

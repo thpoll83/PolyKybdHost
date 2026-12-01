@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-01 17:35+0000\n"
+"POT-Creation-Date: 2026-12-01 21:46+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: pt_BR\n"
@@ -637,7 +637,7 @@ msgstr "Copiar para a área de transferência"
 #: polyhost/gui/hid_fw_up_dialog.py:487 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:96 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_overlays_dialog.py:113
+#: polyhost/gui/user_overlays_dialog.py:114
 msgid "Close"
 msgstr "Fechar"
 
@@ -2236,7 +2236,7 @@ msgstr "Instalar"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:149
-#: polyhost/gui/user_overlays_dialog.py:203
+#: polyhost/gui/user_overlays_dialog.py:204
 msgid "Remove"
 msgstr "Remover"
 
@@ -2994,8 +2994,8 @@ msgstr[0] "Gravando — {n} etapa. Clique em Parar (ou Esc) quando terminar."
 msgstr[1] "Gravando — {n} etapas. Clique em Parar (ou Esc) quando terminar."
 
 #: polyhost/gui/layout_dialog/macro_tab.py:48
-msgid "stored unencrypted, readable by anything on the USB"
-msgstr "armazenado sem criptografia, legível por qualquer coisa no USB"
+msgid "stored unencrypted, readable by anything on the USB; do not store passwords"
+msgstr "armazenado sem criptografia, legível por qualquer coisa no USB; não armazene senhas"
 
 #: polyhost/gui/layout_dialog/macro_tab.py:150
 #: polyhost/gui/layout_dialog/macro_tab.py:283
@@ -4807,125 +4807,125 @@ msgstr "Reiniciando para concluir a atualização…"
 msgid "Updating from v{current} to v{version}"
 msgstr "Atualizando de v{current} para v{version}"
 
-#: polyhost/gui/user_overlays_dialog.py:23
+#: polyhost/gui/user_overlays_dialog.py:24
 msgid "Every app"
 msgstr "Todos os aplicativos"
 
-#: polyhost/gui/user_overlays_dialog.py:36
+#: polyhost/gui/user_overlays_dialog.py:37
 #, python-brace-format
 msgid "row {row} column {col}"
 msgstr "linha {row} coluna {col}"
 
-#: polyhost/gui/user_overlays_dialog.py:37
+#: polyhost/gui/user_overlays_dialog.py:38
 #, python-brace-format
 msgid "layer {n}: {key}"
 msgstr "camada {n}: {key}"
 
-#: polyhost/gui/user_overlays_dialog.py:66
+#: polyhost/gui/user_overlays_dialog.py:67
 msgid "the macro changed since the list was read; it was not emptied"
 msgstr "a macro mudou desde que a lista foi lida; ela não foi esvaziada"
 
-#: polyhost/gui/user_overlays_dialog.py:96
+#: polyhost/gui/user_overlays_dialog.py:97
 msgid "Made by AI assistants"
 msgstr "Criado por assistentes de IA"
 
-#: polyhost/gui/user_overlays_dialog.py:101
+#: polyhost/gui/user_overlays_dialog.py:102
 msgid "Key drawings, overlay sets, tutorials and macros that an AI assistant made through the MCP server. A set for an app is drawn over that app's own icons; the set for every app fills the keys an app leaves empty."
 msgstr "Desenhos de teclas, conjuntos de sobreposições, tutoriais e macros que um assistente de IA criou pelo servidor MCP. Um conjunto para um aplicativo é desenhado sobre os ícones do próprio aplicativo; o conjunto para todos os aplicativos preenche as teclas que um aplicativo deixa vazias."
 
-#: polyhost/gui/user_overlays_dialog.py:120
+#: polyhost/gui/user_overlays_dialog.py:121
 msgid "Reading the overlay sets..."
 msgstr "Lendo os conjuntos de sobreposições..."
 
-#: polyhost/gui/user_overlays_dialog.py:125
+#: polyhost/gui/user_overlays_dialog.py:126
 #, python-brace-format
 msgid "Cannot read the overlay sets: {error}"
 msgstr "Não foi possível ler os conjuntos de sobreposições: {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:131
+#: polyhost/gui/user_overlays_dialog.py:132
 msgid "Overlay sets"
 msgstr "Conjuntos de sobreposições"
 
-#: polyhost/gui/user_overlays_dialog.py:135
+#: polyhost/gui/user_overlays_dialog.py:136
 msgid "There are no overlay sets. Ask an AI assistant that has the PolyKybd MCP server to draw on a key."
 msgstr "Não há conjuntos de sobreposições. Peça a um assistente de IA que tenha o servidor MCP do PolyKybd para desenhar em uma tecla."
 
-#: polyhost/gui/user_overlays_dialog.py:141
+#: polyhost/gui/user_overlays_dialog.py:142
 #, python-brace-format
 msgid "Keys: {n}"
 msgstr "Teclas: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:142
+#: polyhost/gui/user_overlays_dialog.py:143
 #, python-brace-format
 msgid "Remove the overlay set for {app}."
 msgstr "Remover o conjunto de sobreposições de {app}."
 
-#: polyhost/gui/user_overlays_dialog.py:145
+#: polyhost/gui/user_overlays_dialog.py:146
 msgid "Tutorials"
 msgstr "Tutoriais"
 
-#: polyhost/gui/user_overlays_dialog.py:149
+#: polyhost/gui/user_overlays_dialog.py:150
 msgid "There are no tutorials from an AI assistant. They show in Help & About → Tutorials too."
 msgstr "Não há tutoriais de um assistente de IA. Eles também aparecem em Ajuda & sobre → Tutoriais."
 
-#: polyhost/gui/user_overlays_dialog.py:156
+#: polyhost/gui/user_overlays_dialog.py:157
 #, python-brace-format
 msgid "Not loaded: {reason}"
 msgstr "Não carregado: {reason}"
 
-#: polyhost/gui/user_overlays_dialog.py:157
+#: polyhost/gui/user_overlays_dialog.py:158
 #, python-brace-format
 msgid "Steps: {n}"
 msgstr "Etapas: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:159
+#: polyhost/gui/user_overlays_dialog.py:160
 #, python-brace-format
 msgid "Remove the tutorial {title}."
 msgstr "Remover o tutorial {title}."
 
 #: polyhost/gui/layout_dialog/keycode_browser.py:83
-#: polyhost/gui/user_overlays_dialog.py:161
+#: polyhost/gui/user_overlays_dialog.py:162
 msgid "Macros"
 msgstr "Macros"
 
-#: polyhost/gui/user_overlays_dialog.py:166
+#: polyhost/gui/user_overlays_dialog.py:167
 #, python-brace-format
 msgid "Cannot read the macros: {error}"
 msgstr "Não foi possível ler as macros: {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:171
+#: polyhost/gui/user_overlays_dialog.py:172
 msgid "There are no macros from an AI assistant. A macro you changed after the assistant is not listed."
 msgstr "Não há macros de um assistente de IA. Uma macro que você alterou depois do assistente não é listada."
 
-#: polyhost/gui/user_overlays_dialog.py:177
+#: polyhost/gui/user_overlays_dialog.py:178
 #, python-brace-format
 msgid "Macro {n}"
 msgstr "Macro {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:179
+#: polyhost/gui/user_overlays_dialog.py:180
 #, python-brace-format
 msgid "Types: {text}"
 msgstr "Digita: {text}"
 
-#: polyhost/gui/user_overlays_dialog.py:180
+#: polyhost/gui/user_overlays_dialog.py:181
 msgid "Types keys and waits."
 msgstr "Pressiona teclas e aguarda."
 
-#: polyhost/gui/user_overlays_dialog.py:181
+#: polyhost/gui/user_overlays_dialog.py:182
 #, python-brace-format
 msgid "On keys: {keys}"
 msgstr "Nas teclas: {keys}"
 
-#: polyhost/gui/user_overlays_dialog.py:182
+#: polyhost/gui/user_overlays_dialog.py:183
 msgid "Not on a key."
 msgstr "Não está em nenhuma tecla."
 
-#: polyhost/gui/user_overlays_dialog.py:183
+#: polyhost/gui/user_overlays_dialog.py:184
 #, python-brace-format
 msgid "Empty the macro {name}."
 msgstr "Esvaziar a macro {name}."
 
-#: polyhost/gui/user_overlays_dialog.py:218
+#: polyhost/gui/user_overlays_dialog.py:221
 #, python-brace-format
 msgid "Cannot remove it: {error}"
 msgstr "Não foi possível remover: {error}"
