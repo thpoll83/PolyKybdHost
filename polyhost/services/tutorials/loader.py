@@ -410,13 +410,13 @@ def assistant_dir() -> str:
     return os.path.join(os.path.dirname(settings_path()), ASSISTANT_DIRNAME)
 
 
-def _yaml_files(directory: str) -> list:
+def _yaml_files(directory: str, suffixes=(".yaml", ".yml")) -> list:
     try:
         names = sorted(os.listdir(directory))
     except OSError:
         return []
     return [os.path.join(directory, n) for n in names
-            if n.endswith((".yaml", ".yml")) and not n.startswith(".")]
+            if n.endswith(suffixes) and not n.startswith(".")]
 
 
 def load_all(shipped_dir: str = SHIPPED_DIR, user_directory: str | None = None,
@@ -432,12 +432,19 @@ def load_all(shipped_dir: str = SHIPPED_DIR, user_directory: str | None = None,
         if not directory:
             continue
         seen_here = set()
-        for path in _yaml_files(directory):
+        # The assistant folder holds only <id>.yaml (save_assistant writes it so), so
+        # a file name always names the id that delete_assistant removes.
+        for path in _yaml_files(directory, (".yaml",) if assistant else (".yaml", ".yml")):
             source = "assistant" if assistant else "user" if user else "shipped"
             try:
                 t = load_file(path, user, assistant)
             except ScriptError as e:
                 errors.append({"path": path, "error": str(e), "source": source})
+                continue
+            if assistant and os.path.basename(path) != t.id + ".yaml":
+                errors.append({"path": path, "source": source,
+                               "error": f"the file name is not {t.id}.yaml; "
+                                        "this file is not loaded"})
                 continue
             if assistant and t.id in found:
                 # No path in the text: an assistant reads it (list_tutorials).
@@ -492,7 +499,7 @@ def save_assistant(text, taken, directory: str) -> tuple:
     # saves of one id would share the temp file.
     with _STORE_LOCK:
         replaced = os.path.exists(path)
-        if not replaced and len(_yaml_files(directory)) >= ASSISTANT_MAX_FILES:
+        if not replaced and len(_yaml_files(directory, (".yaml",))) >= ASSISTANT_MAX_FILES:
             raise ScriptError(f"there are already {ASSISTANT_MAX_FILES} assistant "
                               "tutorials; delete one first")
         os.makedirs(directory, exist_ok=True)
