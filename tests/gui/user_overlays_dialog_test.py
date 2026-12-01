@@ -113,11 +113,14 @@ class UserOverlaysDialogTest(unittest.TestCase):
         self.assertEqual(title.textFormat(), Qt.PlainText)
 
     def test_a_tooltip_shows_an_assistants_name_as_text(self):
+        from PyQt5.QtGui import QTextDocument
         core = _Core()
-        core.tutorials[1]["title"] = {"en": "<b>bold</b>"}
+        core.tutorials[1]["title"] = {"en": "<b>R&D</b>"}
         dlg = self._dialog(core)
-        button = self._remove_button(dlg, "&lt;b&gt;bold&lt;/b&gt;")
-        self.assertNotIn("<b>", button.toolTip())
+        button = self._remove_button(dlg, "&lt;b&gt;R&amp;D&lt;/b&gt;")
+        shown = QTextDocument()
+        shown.setHtml(button.toolTip())
+        self.assertIn("<b>R&D</b>", shown.toPlainText())
 
     def test_remove_a_tutorial_and_a_set(self):
         core = _Core()

@@ -202,9 +202,9 @@ class UserOverlaysDialog(QDialog):
         text.addWidget(count)
         line.addLayout(text, 1)
         remove = QPushButton(_("Remove"))
-        # A tooltip that looks like HTML is shown as rich text, and an assistant wrote
-        # the name in it.
-        remove.setToolTip(html.escape(tooltip))
+        # An assistant wrote the name in the tooltip: escaped inside <qt>, Qt shows it
+        # as the characters it is, never as markup.
+        remove.setToolTip("<qt>" + html.escape(tooltip) + "</qt>")
         remove.clicked.connect(lambda _checked=False, f=remove_fn, b=remove: self._remove(f, b))
         line.addWidget(remove)
         inner.addLayout(line)
