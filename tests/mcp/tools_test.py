@@ -193,7 +193,7 @@ class HostLinkTest(unittest.TestCase):
     def test_tools_that_do_more_when_repeated_are_not_marked_idempotent(self):
         hints = {t["name"]: t["annotations"].get("idempotentHint")
                  for t in tools.tool_list()}
-        for name in ("swap_keys", "undo", "tutorial_step"):
+        for name in ("swap_keys", "undo", "tutorial_step", "start_tutorial"):
             self.assertIs(hints[name], False, name)
         self.assertIs(hints["set_macro"], True)
 

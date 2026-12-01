@@ -913,7 +913,7 @@ _KEY_REF = {
 _WRITE = {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": True,
           "openWorldHint": False}
 # A second call with the same arguments does more: swap back, undo the next group,
-# go one more step.
+# go one more step, restart a tutorial the user has moved on in.
 _WRITE_ONCE = {**_WRITE, "idempotentHint": False}
 _SET_ONCE = {**_SET, "idempotentHint": False}
 _APP = {"type": "string",
@@ -1162,7 +1162,7 @@ TOOLS = {
                        "Start a tutorial on the keyboard. It rings keys, darkens the "
                        "others and shows text on the status display; the user follows "
                        "it with the keys and the host's panel.",
-                       _schema({"id": _ID_ARG}, ["id"]), _SET),
+                       _schema({"id": _ID_ARG}, ["id"]), _SET_ONCE),
     "tutorial_step": (tutorial_step,
                       "Go to the next or the previous step of the running tutorial, "
                       "or stop it.",
