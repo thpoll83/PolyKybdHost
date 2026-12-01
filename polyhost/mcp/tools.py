@@ -61,6 +61,16 @@ class MethodNotAllowed(ToolError):
 # The connection to the host
 # ---------------------------------------------------------------------------
 
+# Calls that do more when they run twice: a lost reply cannot tell whether the host
+# ran the first one, so these are not sent again after a reconnect.
+NOT_REPEATED = frozenset({
+    p.M_ASSISTANT_UNDO, p.M_TUTORIAL_ACTION, p.M_ASSISTANT_KEYS_SET,
+    p.M_ASSISTANT_COMBO_SET, p.M_ASSISTANT_MACRO_SET, p.M_ASSISTANT_MACRO_CLEAR,
+})
+LOST_REPLY = ("the connection to PolyKybdHost was lost during the call, so it may or may "
+              "not have run; check with list_changes or tutorial_status before trying again")
+
+
 class HostLink:
     """A lazily opened control-socket client that sends allowed methods only.
 
@@ -88,6 +98,8 @@ class HostLink:
             except (EOFError, OSError):
                 # The host restarted since the last call: reconnect once.
                 self.close()
+                if method in NOT_REPEATED:
+                    raise ToolError(LOST_REPLY) from None
                 if attempt:
                     raise HostUnavailable() from None
         raise HostUnavailable()

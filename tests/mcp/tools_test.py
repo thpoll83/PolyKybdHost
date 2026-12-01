@@ -190,6 +190,19 @@ class HostLinkTest(unittest.TestCase):
         self.assertEqual(link.call(p.M_LANG_LIST), ["enUS", "deDE"])
         self.assertTrue(first.closed)
 
+    def test_a_call_that_does_more_twice_is_not_sent_again(self):
+        for method in tools.NOT_REPEATED:
+            first = FakeClient(fail=EOFError())
+            second = FakeClient({method: {}})
+            clients = iter([first, second])
+            link = tools.HostLink(connect=lambda c=clients: next(c))
+            with self.assertRaises(tools.ToolError, msg=method) as caught:
+                link.call(method, {})
+            self.assertIn("may or may not have run", str(caught.exception))
+            self.assertEqual(second.calls, [], method)
+            # The next call uses a new connection.
+            self.assertEqual(link.call(method, {}), {})
+
     def test_a_host_of_another_version_is_named_not_reported_missing(self):
         def mismatch():
             raise polyctl.RpcError(p.ERR_VERSION_MISMATCH, "control protocol mismatch")
