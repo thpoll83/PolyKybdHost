@@ -84,6 +84,15 @@ M_TUTORIAL_STATE = "tutorial.state"   # {} -> state | None
 M_TUTORIAL_GET = "tutorial.get"       # {"id"} -> {"id", "source", "yaml"}
 M_TUTORIAL_SAVE = "tutorial.save"     # {"yaml"} -> {"tutorial", "replaced"}
 M_TUTORIAL_DELETE = "tutorial.delete"  # {"id"} -> {"removed"} (assistant scripts only)
+# Changes an AI assistant makes, each one logged for undo (services/assistant_changes).
+# The MCP server writes keys, combos and macros only through these.
+M_ASSISTANT_KEYS_SET = "assistant.keys.set"      # {"changes": [{layer,row,col,keycode}]} -> {changes}
+M_ASSISTANT_COMBO_SET = "assistant.combo.set"    # {"kind", "slot", "words"} -> {previous}
+M_ASSISTANT_MACROS = "assistant.macros"          # {} -> {capacity, used, macros} (no text)
+M_ASSISTANT_MACRO_SET = "assistant.macro.set"    # {"id", "text", "label"?, "replace"?} -> {id, label}
+M_ASSISTANT_MACRO_CLEAR = "assistant.macro.clear"  # {"id"} -> {id, label}
+M_ASSISTANT_CHANGES = "assistant.changes"        # {} -> {changes, max}
+M_ASSISTANT_UNDO = "assistant.undo"              # {} -> {undone, skipped}
 M_TAP_TERMS_GET = "tap_terms.get"  # {} -> (ok, {"tapping_term", "flow_tap_term", "flow_tap_available", "auto_shift_available", "auto_shift", "auto_shift_ms"})
 # AI agents on the number row (services/agents). No device I/O: the registry is
 # host state, so these work with the keyboard away and the feature off.

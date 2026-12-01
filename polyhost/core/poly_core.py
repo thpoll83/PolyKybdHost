@@ -304,6 +304,8 @@ class PolyCore(Observable):
         # connections each run on their own thread), and the hand-over of a changed
         # mapping to the tick thread.
         self._user_overlay_lock = threading.Lock()
+        # One assistant change (read, write, log) at a time (services/assistant_changes).
+        self._assistant_lock = threading.Lock()
         self._pending_mapping_lock = threading.Lock()
         # When THIS PROCESS started, which is what the logon race is measured
         # against — not when the keyboard connected. See _unicode_mode_is_ambiguous.
@@ -1131,6 +1133,227 @@ class PolyCore(Observable):
             return False, f"cannot write the tutorial: {e}"
         self.log.info("Assistant tutorial %s saved", tutorial.id)
         return True, {"tutorial": tutorial.to_dict(), "replaced": replaced}
+
+    # ---- changes an AI assistant makes, with undo (services/assistant_changes) -------
+
+    def _matrix(self):
+        ds = self.keeb.device_settings
+        return int(ds.MATRIX_ROWS), int(ds.MATRIX_COLUMNS)
+
+    def assistant_keys_set(self, changes):
+        """Write keys for an AI assistant (the MCP server's set_key, set_keys,
+        swap_keys). Every change is checked before the first write; a write that
+        fails puts the earlier ones back; the group goes into the undo log.
+        (ok, {"changes": [{layer, row, col, keycode, previous}]}) or (False, reason)."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        if not isinstance(changes, list) or not changes:
+            return False, "changes is a non-empty list"
+        with self._assistant_lock:
+            ok, count = self.keymap_layer_count()
+            if not ok:
+                return False, count
+            ok, buffer = self.keymap_buffer()
+            if not ok or buffer is None:
+                return False, buffer or "cannot read the keymap"
+            rows, cols = self._matrix()
+            plan, seen = [], set()
+            try:
+                for c in changes:
+                    layer, row, col, code = (int(c["layer"]), int(c["row"]), int(c["col"]),
+                                             int(c["keycode"]))
+                    if not (0 <= layer < int(count) and 0 <= row < rows and 0 <= col < cols
+                            and 0 <= code <= 0xFFFF):
+                        return False, f"key out of range: layer {layer}, row {row}, col {col}"
+                    if (layer, row, col) in seen:
+                        return False, f"the key at row {row}, col {col} is changed twice"
+                    seen.add((layer, row, col))
+                    previous = buffer[layer * rows * cols + row * cols + col]
+                    plan.append((layer, row, col, code, previous))
+            except (KeyError, TypeError, ValueError, IndexError) as e:
+                return False, f"invalid change: {e}"
+            for i, (layer, row, col, code, _prev) in enumerate(plan):
+                ok, msg = self._device_call(
+                    "keymap_set", lambda c, a=(layer, row, col, code):
+                    self.keeb.set_dynamic_keycode(*a))
+                if not ok:
+                    # A write whose reply was lost may have changed the key all the
+                    # same, so its own key is put back too.
+                    for l2, r2, c2, _code, prev in plan[:i + 1]:
+                        self._device_call("keymap_set", lambda c, a=(l2, r2, c2, prev):
+                                          self.keeb.set_dynamic_keycode(*a))
+                    return False, f"{msg}; no key was changed"
+            from polyhost.services import assistant_changes
+            assistant_changes.record([
+                {"kind": "key", "target": {"layer": l, "row": r, "col": c},
+                 "before": prev, "after": code} for l, r, c, code, prev in plan])
+            layer, row, col = plan[0][:3]
+            self._device_call("ring", lambda c: (self._ring_edited_key(layer, row, col),
+                                                 (True, "ok"))[1])
+            return True, {"changes": [{"layer": l, "row": r, "col": c, "keycode": code,
+                                       "previous": prev} for l, r, c, code, prev in plan]}
+
+    def assistant_combo_set(self, kind, slot, words):
+        """Write one combo (kind "combo": four keys and a result) or tap dance
+        ("tap_dance": four actions and a term) for an AI assistant, and log it.
+        All-zero words clear the slot. (ok, {"previous": [5 words]})."""
+        from polyhost.device.command_ids import Combos
+        kinds = {"combo": Combos.KIND_COMBO, "tap_dance": Combos.KIND_TAP_DANCE}
+        if kind not in kinds:
+            return False, "kind is combo or tap_dance"
+        try:
+            slot = int(slot)
+            words = [int(w) for w in words]
+        except (TypeError, ValueError):
+            return False, "slot and words must be numbers"
+        if len(words) != 5:
+            return False, "a record has five words"
+        with self._assistant_lock:
+            ok, before = self._device_call(
+                "combo_get", lambda c: self.keeb.get_combo_record(kinds[kind], slot))
+            if not ok:
+                return False, before
+            ok, msg = self._combos_write(kind, slot, words)
+            if not ok:
+                return False, msg
+            from polyhost.services import assistant_changes
+            assistant_changes.record([{"kind": kind, "target": {"slot": slot},
+                                       "before": list(before), "after": words}])
+            return True, {"previous": list(before)}
+
+    def _combos_write(self, kind, slot, words):
+        if kind == "combo":
+            keys = [w for w in words[:4] if w]
+            return self.combos_set(combos=[{"slot": slot, "keys": keys,
+                                            "result": words[4] if keys else 0}])
+        return self.combos_set(tap_dances=[dict(zip(
+            ("on_tap", "on_hold", "on_double_tap", "on_tap_hold", "term_ms"), words),
+            slot=slot)])
+
+    def assistant_macros(self):
+        """The macros as an AI assistant may see them: id, label, size, empty. Never
+        the text, which can hold a password. (ok, {"capacity", "used", "macros"})."""
+        ok, info = self.macro_list()
+        if not ok:
+            return False, info
+        return True, {"capacity": info.get("capacity"), "used": info.get("used"),
+                      "macros": [{"id": m["id"], "label": m.get("label", ""),
+                                  "bytes": m.get("bytes", 0), "empty": not m.get("steps")}
+                                 for m in info.get("macros") or []]}
+
+    def _macro_state(self, macro_id):
+        ok, info = self.macro_list()
+        if not ok:
+            return False, info
+        found = next((m for m in info.get("macros") or [] if m["id"] == macro_id), None)
+        if found is None:
+            return False, f"no macro {macro_id}"
+        return True, {"steps": found.get("steps") or [], "label": found.get("label", ""),
+                      "style": found.get("style", 0), "icon": found.get("icon", 0)}
+
+    def assistant_macro_set(self, macro_id, text, label=None, replace=False):
+        """Set one macro's text (and label) for an AI assistant, and log it. A macro
+        that is not empty is replaced only with `replace`. (ok, {"id", "label"})."""
+        try:
+            macro_id = int(macro_id)
+        except (TypeError, ValueError):
+            return False, f"Invalid macro id: {macro_id!r}"
+        with self._assistant_lock:
+            ok, before = self._macro_state(macro_id)
+            if not ok:
+                return False, before
+            if before["steps"] and not replace:
+                return False, (f"macro {macro_id} is not empty; pass replace to overwrite "
+                               "it, or pick an empty one (list_macros)")
+            ok, msg = self.macro_set(macro_id, text=text, label=label)
+            if not ok:
+                return False, msg
+            return self._log_macro(macro_id, before)
+
+    def assistant_macro_clear(self, macro_id):
+        """Empty one macro for an AI assistant, and log it."""
+        try:
+            macro_id = int(macro_id)
+        except (TypeError, ValueError):
+            return False, f"Invalid macro id: {macro_id!r}"
+        with self._assistant_lock:
+            ok, before = self._macro_state(macro_id)
+            if not ok:
+                return False, before
+            ok, msg = self.macro_clear(macro_id)
+            if not ok:
+                return False, msg
+            return self._log_macro(macro_id, before)
+
+    def _log_macro(self, macro_id, before):
+        from polyhost.services import assistant_changes
+        ok, after = self._macro_state(macro_id)
+        if not ok:
+            return False, after
+        assistant_changes.record([{"kind": "macro", "target": {"id": macro_id},
+                                   "before": before, "after": after}])
+        return True, {"id": macro_id, "label": after["label"]}
+
+    def assistant_changes(self):
+        """The undo log, newest last, without macro texts. No device I/O."""
+        from polyhost.services import assistant_changes
+        return True, {"changes": [assistant_changes.public(e)
+                                  for e in assistant_changes.load()],
+                      "max": assistant_changes.MAX_ENTRIES}
+
+    def assistant_undo(self):
+        """Put back the newest group of assistant changes. A change that something
+        else changed since is skipped and named. (ok, {"undone", "skipped"})."""
+        from polyhost.device.command_ids import Combos
+        from polyhost.services import assistant_changes
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        with self._assistant_lock:
+            group = assistant_changes.newest_group()
+            if not group:
+                return True, {"undone": [], "skipped": []}
+            undone, skipped = [], []
+            buffer = None
+            rows, cols = self._matrix()
+            for e in group:
+                kind, t = e["kind"], e["target"]
+                if kind == "key":
+                    if buffer is None:
+                        ok, buffer = self.keymap_buffer()
+                        if not ok or buffer is None:
+                            return False, buffer or "cannot read the keymap"
+                    now = buffer[t["layer"] * rows * cols + t["row"] * cols + t["col"]]
+                    if now != e["after"]:
+                        skipped.append(assistant_changes.public(e))
+                        continue
+                    ok, msg = self._device_call(
+                        "keymap_set", lambda c, a=(t["layer"], t["row"], t["col"], e["before"]):
+                        self.keeb.set_dynamic_keycode(*a))
+                elif kind in ("combo", "tap_dance"):
+                    k = Combos.KIND_COMBO if kind == "combo" else Combos.KIND_TAP_DANCE
+                    ok, now = self._device_call(
+                        "combo_get", lambda c, k=k, s=t["slot"]: self.keeb.get_combo_record(k, s))
+                    if not ok:
+                        return False, now
+                    if list(now) != list(e["after"]):
+                        skipped.append(assistant_changes.public(e))
+                        continue
+                    ok, msg = self._combos_write(kind, t["slot"], e["before"])
+                else:  # macro
+                    ok, now = self._macro_state(t["id"])
+                    if not ok:
+                        return False, now
+                    if now != e["after"]:
+                        skipped.append(assistant_changes.public(e))
+                        continue
+                    b = e["before"]
+                    ok, msg = self.macro_set(t["id"], steps=b["steps"], label=b["label"],
+                                             style=b["style"], icon=b["icon"])
+                if not ok:
+                    return False, f"undo stopped: {msg}"
+                undone.append(assistant_changes.public(e))
+            assistant_changes.drop_group(group[0]["group"])
+            return True, {"undone": undone, "skipped": skipped}
 
     def tutorial_delete(self, tutorial_id):
         """Remove an assistant tutorial; shipped and user scripts stay. No device

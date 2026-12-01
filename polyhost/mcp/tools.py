@@ -318,30 +318,260 @@ def show_layout(link, args):
     }
 
 
+UNDO_NOTE = ("The keyboard stores the change at once. undo puts back the last change "
+             "made through these tools, also in a later chat.")
+SET_KEYS_MAX = MATRIX_ROWS * MATRIX_COLUMNS   # one layer's keys in one call
+
+
+def _keycode(value, what="keycode"):
+    try:
+        return parse_keycode(str(value if value is not None else ""))
+    except ValueError as exc:
+        raise ToolError(f"{what}: {exc}") from None
+
+
+def _resolve_changes(link, items):
+    """[(name, layer, row, col, code)] for a list of {key, keycode, layer?}. Every
+    entry is checked before anything is written."""
+    if not isinstance(items, list) or not items:
+        raise ToolError("changes is a non-empty list of {key, keycode, layer}")
+    if len(items) > SET_KEYS_MAX:
+        raise ToolError(f"at most {SET_KEYS_MAX} keys in one call")
+    table = _table(link)
+    _count, buffer = _keymap(link, 0)
+    base = {pos: _code_at(buffer, 0, *pos) for pos in table.by_pos}
+    out = []
+    for i, item in enumerate(items):
+        if not isinstance(item, dict) or set(item) - {"key", "keycode", "layer"}:
+            raise ToolError(f"change {i + 1}: an object with key, keycode and layer")
+        layer = _layer_arg(item)
+        code = _keycode(item.get("keycode"), f"change {i + 1}")
+        try:
+            name = table.resolve(item.get("key"), base, parse_keycode)
+        except KeyRefError as exc:
+            raise ToolError(f"change {i + 1}: {exc}") from None
+        out.append((name, layer, *table.by_name[name], code))
+    return out
+
+
+def _write_keys(link, plan):
+    result = link.call(p.M_ASSISTANT_KEYS_SET, {"changes": [
+        {"layer": layer, "row": row, "col": col, "keycode": code}
+        for _name_, layer, row, col, code in plan]})
+    prev = {(c["layer"], c["row"], c["col"]): c["previous"]
+            for c in (result or {}).get("changes") or []}
+    return [{"key": name, "layer": layer, "keycode": _name(code),
+             "previous": _name(prev.get((layer, row, col), 0))}
+            for name, layer, row, col, code in plan]
+
+
 def set_key(link, args):
+    plan = _resolve_changes(link, [{k: args[k] for k in ("key", "keycode", "layer")
+                                    if k in args}])
+    done = _write_keys(link, plan)[0]
+    return {**done, "note": UNDO_NOTE}
+
+
+def set_keys(link, args):
+    """Several keys at once: all checked first, written together, undone together."""
+    return {"changes": _write_keys(link, _resolve_changes(link, args.get("changes"))),
+            "note": UNDO_NOTE}
+
+
+def swap_keys(link, args):
     layer = _layer_arg(args)
     table = _table(link)
-    try:
-        code = parse_keycode(str(args.get("keycode", "")))
-    except ValueError as exc:
-        raise ToolError(str(exc)) from None
     _count, buffer = _keymap(link, layer)
-    base = {pos: _code_at(buffer, 0, *pos) for pos in table.by_pos}
-    try:
-        name = table.resolve(args.get("key"), base, parse_keycode)
-    except KeyRefError as exc:
-        raise ToolError(str(exc)) from None
-    row, col = table.by_name[name]
-    previous = _code_at(buffer, layer, row, col)
-    link.call(p.M_KEYMAP_SET, {"layer": layer, "row": row, "col": col, "keycode": code})
-    return {
-        "key": name,
-        "layer": layer,
-        "keycode": _name(code),
-        "previous": _name(previous),
-        "note": ("previous is the keycode read just before the write. The keyboard "
-                 "stores the change at once. To undo it, set previous again."),
-    }
+    _c0, buffer0 = (_count, buffer) if layer == 0 else _keymap(link, 0)
+    base = {pos: _code_at(buffer0, 0, *pos) for pos in table.by_pos}
+    names = []
+    for ref in (args.get("a"), args.get("b")):
+        try:
+            names.append(table.resolve(ref, base, parse_keycode))
+        except KeyRefError as exc:
+            raise ToolError(str(exc)) from None
+    if names[0] == names[1]:
+        raise ToolError("a and b are the same key")
+    pos = [table.by_name[n] for n in names]
+    codes = [_code_at(buffer, layer, *xy) for xy in pos]
+    plan = [(names[0], layer, *pos[0], codes[1]), (names[1], layer, *pos[1], codes[0])]
+    return {"changes": _write_keys(link, plan), "note": UNDO_NOTE}
+
+
+def list_changes(link, args):
+    result = link.call(p.M_ASSISTANT_CHANGES) or {}
+    table = _table(link)
+    out = []
+    for e in result.get("changes") or []:
+        entry = {"group": int(e.get("group", 0)), "time": int(e.get("time", 0)),
+                 "kind": str(e.get("kind"))}
+        t = e.get("target") or {}
+        if entry["kind"] == "key":
+            entry.update(key=table.name_at(t.get("row", -1), t.get("col", -1)),
+                         layer=t.get("layer"), before=_name(e.get("before") or 0),
+                         after=_name(e.get("after") or 0))
+        elif entry["kind"] == "macro":
+            entry.update(macro=t.get("id"), before=e.get("before"), after=e.get("after"))
+        else:
+            entry.update(slot=t.get("slot"), before=_record(entry["kind"], e.get("before")),
+                         after=_record(entry["kind"], e.get("after")))
+        out.append(entry)
+    return {"changes": out, "kept": int(result.get("max") or 0)}
+
+
+def undo(link, args):
+    result = link.call(p.M_ASSISTANT_UNDO) or {}
+    return {"undone": len(result.get("undone") or []),
+            "skipped": [{"kind": str(e.get("kind")), "target": e.get("target")}
+                        for e in result.get("skipped") or []],
+            "note": ("A change that something else changed since is skipped. Call undo "
+                     "again for the group before.")}
+
+
+# -- lighting ------------------------------------------------------------------
+
+RGB_FIELDS = ("enabled", "effect", "brightness", "speed", "hue", "sat")
+
+
+def get_lighting(link, args):
+    state = link.call(p.M_RGB_MATRIX_GET) or {}
+    return {k: state.get(k) for k in RGB_FIELDS if k in state}
+
+
+def set_lighting(link, args):
+    values = {}
+    if "enabled" in args:
+        if not isinstance(args["enabled"], bool):
+            raise ToolError("enabled is true or false")
+        values["enabled"] = args["enabled"]
+    for k in RGB_FIELDS[1:]:
+        if k in args:
+            v = args[k]
+            if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= 255:
+                raise ToolError(f"{k} is a whole number from 0 to 255")
+            values[k] = v
+    if not values:
+        raise ToolError("give at least one of " + ", ".join(RGB_FIELDS))
+    if ("hue" in values) != ("sat" in values):
+        raise ToolError("hue and sat go together")
+    previous = get_lighting(link, {})
+    link.call(p.M_RGB_MATRIX_SET, values)
+    return {"set": values, "previous": previous}
+
+
+# -- combos and tap dances -------------------------------------------------------
+
+TAP_ACTIONS = ("on_tap", "on_hold", "on_double_tap", "on_tap_hold")
+
+
+def _record(kind, words):
+    words = list(words or [0] * 5)
+    if kind == "combo":
+        return {"keys": [_name(k) for k in words[:4] if k],
+                "result": _name(words[4]) if words[4] else None}
+    return {**{a: _name(w) if w else None for a, w in zip(TAP_ACTIONS, words)},
+            "term_ms": words[4]}
+
+
+def list_combos(link, args):
+    info = link.call(p.M_COMBOS_GET) or {}
+    if not info.get("available"):
+        return {"available": False, "combos": [], "tap_dances": []}
+    return {"available": True, "combo_term_ms": int(info.get("combo_term_ms") or 0),
+            "combos": [{"slot": c["slot"], **_record("combo", list(c.get("keys") or [])[:4]
+                                                     + [0] * (4 - len(c.get("keys") or []))
+                                                     + [c.get("result", 0)])}
+                       for c in info.get("combos") or [] if c.get("keys")],
+            "tap_dances": [{"slot": t["slot"], **_record("tap_dance", [
+                t.get(a, 0) for a in TAP_ACTIONS] + [t.get("term_ms", 0)])}
+                for t in info.get("tap_dances") or [] if any(t.get(a) for a in TAP_ACTIONS)]}
+
+
+def _slot(args, slots=16):
+    slot = args.get("slot")
+    if isinstance(slot, bool) or not isinstance(slot, int) or not 0 <= slot < slots:
+        raise ToolError(f"slot is a number from 0 to {slots - 1}")
+    return slot
+
+
+def set_combo(link, args):
+    slot = _slot(args)
+    keys = args.get("keys")
+    if not isinstance(keys, list) or not 2 <= len(keys) <= 4:
+        raise ToolError("keys is a list of 2 to 4 keycodes pressed together")
+    codes = [_keycode(k, "keys") for k in keys]
+    result = _keycode(args.get("result"), "result")
+    done = link.call(p.M_ASSISTANT_COMBO_SET, {"kind": "combo", "slot": slot,
+                                               "words": codes + [0] * (4 - len(codes)) + [result]})
+    return {"slot": slot, **_record("combo", codes + [0] * (4 - len(codes)) + [result]),
+            "previous": _record("combo", (done or {}).get("previous")), "note": UNDO_NOTE}
+
+
+def set_tap_dance(link, args):
+    slot = _slot(args)
+    words = [_keycode(args[a], a) if args.get(a) else 0 for a in TAP_ACTIONS]
+    if not any(words):
+        raise ToolError("give at least on_tap")
+    term = args.get("term_ms", 0)
+    if isinstance(term, bool) or not isinstance(term, int):
+        raise ToolError("term_ms is a number of milliseconds, 0 for the default")
+    done = link.call(p.M_ASSISTANT_COMBO_SET, {"kind": "tap_dance", "slot": slot,
+                                               "words": words + [term]})
+    return {"slot": slot, "key": f"TD({slot})", **_record("tap_dance", words + [term]),
+            "previous": _record("tap_dance", (done or {}).get("previous")),
+            "note": "Put the keycode TD(" + str(slot) + ") on a key with set_key. " + UNDO_NOTE}
+
+
+def clear_combo(link, args):
+    kind = args.get("kind", "combo")
+    if kind not in ("combo", "tap_dance"):
+        raise ToolError("kind is combo or tap_dance")
+    slot = _slot(args)
+    done = link.call(p.M_ASSISTANT_COMBO_SET, {"kind": kind, "slot": slot, "words": [0] * 5})
+    return {"kind": kind, "slot": slot,
+            "previous": _record(kind, (done or {}).get("previous")), "note": UNDO_NOTE}
+
+
+# -- macros ----------------------------------------------------------------------
+
+def list_macros(link, args):
+    info = link.call(p.M_ASSISTANT_MACROS) or {}
+    return {"macros": [{"id": int(m["id"]), "label": str(m.get("label", "")),
+                        "empty": bool(m.get("empty")), "bytes": int(m.get("bytes", 0))}
+                       for m in info.get("macros") or []],
+            "capacity": info.get("capacity"), "used": info.get("used"),
+            "note": "The text of a macro is not shown: it can hold a password."}
+
+
+def _macro_id(args):
+    mid = args.get("id")
+    if isinstance(mid, bool) or not isinstance(mid, int) or mid < 0:
+        raise ToolError("id is a macro number from list_macros")
+    return mid
+
+
+def set_macro(link, args):
+    mid = _macro_id(args)
+    text = args.get("text")
+    if not isinstance(text, str) or not text:
+        raise ToolError("text is what the macro types")
+    label = args.get("label")
+    if label is not None and not isinstance(label, str):
+        raise ToolError("label is the short caption on the key")
+    replace = args.get("replace", False)
+    if not isinstance(replace, bool):
+        raise ToolError("replace is true or false")
+    done = link.call(p.M_ASSISTANT_MACRO_SET, {"id": mid, "text": text, "label": label,
+                                               "replace": replace})
+    return {"id": mid, "label": str((done or {}).get("label", "")),
+            "key": f"QK_MACRO_{mid}",
+            "note": f"Put the keycode QK_MACRO_{mid} on a key with set_key. " + UNDO_NOTE}
+
+
+def clear_macro(link, args):
+    mid = _macro_id(args)
+    link.call(p.M_ASSISTANT_MACRO_CLEAR, {"id": mid})
+    return {"id": mid, "cleared": True, "note": UNDO_NOTE}
 
 
 def set_overlays(link, args):
@@ -420,7 +650,25 @@ def _binding(link, b, snapshot=None):
         raise ToolError(f"{key}: {exc}") from None
     out = {"key": key, "drawing": b["drawing"], "mods": b.get("mods") or [],
            "legend": b.get("legend", True)}
-    return out, shows_on, [f"{key}: {n}" for n in notes]
+    notes = [f"{key}: {n}" for n in notes]
+    if not shows_on:
+        notes.append(_not_on_layer0(link, key))
+    return out, shows_on, notes
+
+
+def _not_on_layer0(link, key):
+    """The note for an image whose keycode no layer-0 key sends."""
+    table = _table(link)
+    count, buffer = _keymap(link, 0)
+    code = parse_keycode(key)
+    where = [f"{table.by_pos[pos]} on layer {layer}" for layer in range(1, count)
+             for pos in table.by_pos if _code_at(buffer, layer, *pos) == code]
+    if where:
+        return (f"{key} is on no layer-0 key, so its image shows only while a layer "
+                f"with it is held: {', '.join(where[:6])}")
+    return (f"{key} is on no layer-0 key and on no other layer the keyboard stores; its "
+            f"image shows only on a fixed layer that has it (such as Settings), or "
+            f"once a key sends it")
 
 
 def find_icons(link, args):
@@ -691,8 +939,8 @@ TUTORIAL_HELP = (
     "Fields: id (lower-case letters, digits and '-'), category (layers, languages, "
     "light, emoji, editor or other), title, summary, min_protocol, steps. A step has "
     "say (1 or 2 short ASCII lines for the status display, together at most 128 px "
-    "wide), text (the longer panel text), point ({keycode: KC_X}, {key: [row, col]} "
-    "or {layer_key: Layer}; row and col as list_keys gives them) or guide_to_layer "
+    "wide), text (the longer panel text), point ({keycode: KC_X}, {key: L:1.1} (a "
+    "name from list_keys) or {layer_key: Layer}) or guide_to_layer "
     "(a layer name), spotlight (a list of points, or {layer: Name}, that stay lit; [] "
     "for only the ringed key), reveal ({from: <point>}) and wait (next, {seconds: N}, "
     "{layer: Name}, {press: KC_X}, {key: <point>} or {leave: Name}). The host checks "
@@ -743,7 +991,8 @@ TOOLS = {
                                  ["script"]), _SET),
     "set_key": (set_key,
                 "Change the keycode of one key on one layer. The keyboard stores it at "
-                "once. Returns the previous keycode, so the change can be undone.",
+                "once. Returns the previous keycode; undo puts it back. For several "
+                "keys use set_keys or swap_keys, so a refused key changes nothing.",
                 _schema({"layer": _LAYER, "key": _KEY_REF,
                          "keycode": {"type": "string",
                                      "description": "A QMK keycode name such as KC_MUTE, "
@@ -751,6 +1000,79 @@ TOOLS = {
                         ["key", "keycode"]),
                 {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": True,
                  "openWorldHint": False}),
+    "set_keys": (set_keys,
+                 "Change several keys at once. Every change is checked before the first "
+                 "is written, and a failed write puts the others back. undo reverts the "
+                 "whole call.",
+                 _schema({"changes": {"type": "array", "minItems": 1,
+                                      "maxItems": SET_KEYS_MAX, "items": {
+                                          "type": "object",
+                                          "properties": {"key": _KEY_REF,
+                                                         "keycode": {"type": "string"},
+                                                         "layer": _LAYER},
+                                          "required": ["key", "keycode"],
+                                          "additionalProperties": False}}},
+                         ["changes"]), _WRITE),
+    "swap_keys": (swap_keys,
+                  "Swap the keycodes of two keys on one layer, as one change.",
+                  _schema({"a": _KEY_REF, "b": _KEY_REF, "layer": _LAYER}, ["a", "b"]),
+                  _WRITE),
+    "list_changes": (list_changes,
+                     "The keys, combos, tap dances and macros changed through these tools, "
+                     "oldest first, kept by the host across chats. Changes with the same "
+                     "group were one call.", _schema(), _READ),
+    "undo": (undo,
+             "Put back the newest group in list_changes. A change that was changed again "
+             "since (by the user or another program) is skipped and named.",
+             _schema(), _WRITE),
+    "get_lighting": (get_lighting,
+                     "The key lighting (RGB matrix): on or off, effect number, brightness, "
+                     "speed, hue and saturation, each 0 to 255.", _schema(), _READ),
+    "set_lighting": (set_lighting,
+                     "Change the key lighting. hue and sat (0-255) go together: hue 0 is "
+                     "red, 85 green, 170 blue. effect 1 is one plain colour. Returns the "
+                     "previous values to set back.",
+                     _schema({"enabled": {"type": "boolean"},
+                              **{k: {"type": "integer", "minimum": 0, "maximum": 255}
+                                 for k in RGB_FIELDS[1:]}}), _SET),
+    "list_combos": (list_combos,
+                    "The combos (keys pressed together send another key) and tap dances "
+                    "(one key, other actions when held or tapped twice) in their slots.",
+                    _schema(), _READ),
+    "set_combo": (set_combo,
+                  "Set a combo: pressing 2 to 4 keycodes together sends result.",
+                  _schema({"slot": {"type": "integer", "minimum": 0, "maximum": 15},
+                           "keys": {"type": "array", "minItems": 2, "maxItems": 4,
+                                    "items": {"type": "string"}},
+                           "result": {"type": "string"}}, ["slot", "keys", "result"]),
+                  _WRITE),
+    "set_tap_dance": (set_tap_dance,
+                      "Set a tap dance: what key TD(slot) does when tapped, held, tapped "
+                      "twice, or tapped then held. Put TD(slot) on a key with set_key.",
+                      _schema({"slot": {"type": "integer", "minimum": 0, "maximum": 15},
+                               **{a: {"type": "string"} for a in TAP_ACTIONS},
+                               "term_ms": {"type": "integer", "minimum": 0}},
+                              ["slot", "on_tap"]), _WRITE),
+    "clear_combo": (clear_combo,
+                    "Empty one combo or tap dance slot.",
+                    _schema({"slot": {"type": "integer", "minimum": 0, "maximum": 15},
+                             "kind": {"type": "string", "enum": ["combo", "tap_dance"],
+                                      "default": "combo"}}, ["slot"]), _WRITE),
+    "list_macros": (list_macros,
+                    "The macro slots with their labels and whether they are empty. The "
+                    "text a macro types is never shown.", _schema(), _READ),
+    "set_macro": (set_macro,
+                  "Make a macro type text. Put QK_MACRO_<id> on a key with set_key. A "
+                  "macro that is not empty is replaced only with replace: true.",
+                  _schema({"id": {"type": "integer", "minimum": 0},
+                           "text": {"type": "string"},
+                           "label": {"type": "string",
+                                     "description": "A short caption for the key."},
+                           "replace": {"type": "boolean", "default": False}},
+                          ["id", "text"]), _WRITE),
+    "clear_macro": (clear_macro,
+                    "Empty one macro.", _schema({"id": {"type": "integer", "minimum": 0}},
+                                                ["id"]), _WRITE),
     "set_overlays": (set_overlays,
                      "Turn the per-application keycap overlays on or off.",
                      _schema({"enabled": {"type": "boolean"}}, ["enabled"]), _SET),
@@ -847,7 +1169,23 @@ TOOL_METHODS = {
     "set_brightness": {p.M_BRIGHTNESS_SET, p.M_SETTINGS_GET, p.M_DAYLIGHT_REFRESH},
     "set_idle_style": {p.M_IDLE_STYLE_SET},
     "set_glyph_script": {p.M_GLYPH_SCRIPT_SET},
-    "set_key": {p.M_STATUS_GET, p.M_KEYMAP_LAYER_COUNT, p.M_KEYMAP_BUFFER, p.M_KEYMAP_SET},
+    "set_key": {p.M_STATUS_GET, p.M_KEYMAP_LAYER_COUNT, p.M_KEYMAP_BUFFER,
+                p.M_ASSISTANT_KEYS_SET},
+    "set_keys": {p.M_STATUS_GET, p.M_KEYMAP_LAYER_COUNT, p.M_KEYMAP_BUFFER,
+                 p.M_ASSISTANT_KEYS_SET},
+    "swap_keys": {p.M_STATUS_GET, p.M_KEYMAP_LAYER_COUNT, p.M_KEYMAP_BUFFER,
+                  p.M_ASSISTANT_KEYS_SET},
+    "list_changes": {p.M_STATUS_GET, p.M_ASSISTANT_CHANGES},
+    "undo": {p.M_ASSISTANT_UNDO},
+    "get_lighting": {p.M_RGB_MATRIX_GET},
+    "set_lighting": {p.M_RGB_MATRIX_GET, p.M_RGB_MATRIX_SET},
+    "list_combos": {p.M_COMBOS_GET},
+    "set_combo": {p.M_ASSISTANT_COMBO_SET},
+    "set_tap_dance": {p.M_ASSISTANT_COMBO_SET},
+    "clear_combo": {p.M_ASSISTANT_COMBO_SET},
+    "list_macros": {p.M_ASSISTANT_MACROS},
+    "set_macro": {p.M_ASSISTANT_MACRO_SET},
+    "clear_macro": {p.M_ASSISTANT_MACRO_CLEAR},
     "set_overlays": {p.M_OVERLAY_ENABLE, p.M_OVERLAY_DISABLE},
     "find_icons": set(),
     "list_overlay_keys": {p.M_STATUS_GET, p.M_KEYMAP_LAYER_COUNT, p.M_KEYMAP_BUFFER},
@@ -886,6 +1224,19 @@ RESULT_FIELDS = {
     "set_idle_style": {"idle_style"},
     "set_glyph_script": {"glyph_script"},
     "set_key": {"key", "layer", "keycode", "previous", "note"},
+    "set_keys": {"changes", "note"},
+    "swap_keys": {"changes", "note"},
+    "list_changes": {"changes", "kept"},
+    "undo": {"undone", "skipped", "note"},
+    "get_lighting": set(RGB_FIELDS),
+    "set_lighting": {"set", "previous"},
+    "list_combos": {"available", "combo_term_ms", "combos", "tap_dances"},
+    "set_combo": {"slot", "keys", "result", "previous", "note"},
+    "set_tap_dance": {"slot", "key", *TAP_ACTIONS, "term_ms", "previous", "note"},
+    "clear_combo": {"kind", "slot", "previous", "note"},
+    "list_macros": {"macros", "capacity", "used", "note"},
+    "set_macro": {"id", "label", "key", "note"},
+    "clear_macro": {"id", "cleared", "note"},
     "set_overlays": {"overlays"},
     "find_icons": {"icons"},
     "list_overlay_keys": {"keys"},

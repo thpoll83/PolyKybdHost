@@ -276,12 +276,20 @@ def _layer_name(value, where: str) -> str:
 def _point(value, where: str) -> Point:
     if not isinstance(value, dict) or len(value) != 1 or next(iter(value)) not in _POINT_KINDS:
         raise ScriptError(f"{where}: one of {{keycode: ...}}, {{layer_key: ...}}, "
-                          f"{{key: [row, col]}}")
+                          f"{{key: [row, col]}}, {{key: L:1.1}}")
     kind, v = next(iter(value.items()))
     if kind == "keycode":
         return Point(kind, _keycode(v, f"{where}.keycode"))
     if kind == "layer_key":
         return Point(kind, _layer_name(v, f"{where}.layer_key"))
+    if isinstance(v, str):
+        # A key name as the MCP tools use it (L:X.Y, services/key_names), split72 only.
+        from polyhost.services.key_names import KeyRefError, load_table
+        try:
+            table = load_table()
+            return Point(kind, tuple(table.by_name[table.canonical(v)]))
+        except (KeyRefError, KeyError, OSError) as e:
+            raise ScriptError(f"{where}.key: {e}") from None
     if (not isinstance(v, list) or len(v) != 2
             or not all(isinstance(n, int) and not isinstance(n, bool) and n >= 0 for n in v)):
         raise ScriptError(f"{where}.key: [row, col], two numbers from 0")

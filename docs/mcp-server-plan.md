@@ -465,9 +465,57 @@ whole tutorial for something the user asked about.
   the reason. Script texts are shown as plain text, never as rich text. *Help & About > Tutorials* shows them with
   the mark "made by an AI assistant".
 
+### Keys changed together, undo, lighting, combos and macros
+
+Added after a run of user scenarios through the server (2026-12-01) showed that a
+swap made of two `set_key` calls can fail half-way and leave no Ctrl key.
+
+| Tool | Control methods | Kind |
+|---|---|---|
+| `set_key`, `set_keys(changes)`, `swap_keys(a, b)` | `assistant.keys.set` (new), the keymap reads | write |
+| `list_changes`, `undo` | `assistant.changes`, `assistant.undo` (new) | read, write |
+| `get_lighting`, `set_lighting` | `rgb.get`, `rgb.set` | read, write |
+| `list_combos`, `set_combo`, `set_tap_dance`, `clear_combo` | `combos.get`, `assistant.combo.set` (new) | read, write |
+| `list_macros`, `set_macro`, `clear_macro` | `assistant.macros`, `assistant.macro.set`, `assistant.macro.clear` (new) | read, write |
+
+- **Keys, combos and macros are written only through `assistant.*` methods.** The host
+  checks every change of a call before the first write, puts the earlier keys back
+  when a write fails, and records the call as one group in
+  `<config dir>/assistant_changes.json` (`services/assistant_changes.py`). `keymap.set`,
+  `combos.set` and the `macro.*` methods are not on the allow-list.
+- **`undo` puts back the newest group**, also in a later chat. A key, combo or macro
+  that was changed since (by the user or another program) is skipped and named. The
+  log keeps the newest 100 changes.
+- **An assistant never sees a macro's text**, which can hold a password:
+  `assistant.macros` returns the label, the size and whether the slot is empty.
+  `set_macro` replaces a macro that is not empty only with `replace: true`. To undo a
+  macro change, the log stores the old text in the config folder; no tool returns it.
+- **Lighting is not logged**: `set_lighting` returns the previous values, and the
+  keyboard's own lighting keys change it as well.
+- `draw_key` on a keycode that no layer-0 key sends says which other layer has it.
+- A tutorial script can name a key as `L:1.1`, as the tools do, besides `[row, col]`.
+
+### Not built yet
+
+- **Which key shows a letter in this language.** `res/preview/lang_lut.json` (exported
+  from the firmware) has each language's legend per keycode, so the host can answer
+  "which key shows Z in de-DE" without a firmware change. The export can be older than
+  the keyboard's firmware; a firmware query (a cmd 35-style read of one key's legend)
+  would always match the keyboard, and needs a protocol increase.
+- **"Which key did I just press?"** cmd 49 (protocol 35) reports a press only for keys,
+  keycodes or layers the host armed, at most 4 conditions, during a tutorial session.
+  Asking for any key needs a firmware change: a new condition kind "any key" that
+  reports the row and column of the first press, only inside a session the user sees
+  (the status display says "Press the key"). A key-press stream outside a visible
+  session is not planned: it would be a key logger.
+
 ### Decided (2026-12-01, maintainer)
 
 - Both the ring and tutorials are offered.
+- Keys, combos and macros changed through the MCP server are logged for undo (100
+  changes); lighting is not.
+- An assistant sees macro labels only, and may write any macro; replacing one that is
+  not empty needs `replace: true`.
 - A separate folder, not an id prefix, keeps shipped and user tutorials safe.
 - 64 KB per script and 50 scripts.
 

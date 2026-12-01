@@ -34,7 +34,20 @@ FROZEN_TOOL_METHODS = {
     "set_brightness": {"brightness.set", "settings.get", "brightness.daylight_refresh"},
     "set_idle_style": {"idle.style.set"},
     "set_glyph_script": {"glyph.script.set"},
-    "set_key": {"status.get", "keymap.layer_count", "keymap.buffer", "keymap.set"},
+    "set_key": {"status.get", "keymap.layer_count", "keymap.buffer", "assistant.keys.set"},
+    "set_keys": {"status.get", "keymap.layer_count", "keymap.buffer", "assistant.keys.set"},
+    "swap_keys": {"status.get", "keymap.layer_count", "keymap.buffer", "assistant.keys.set"},
+    "list_changes": {"status.get", "assistant.changes"},
+    "undo": {"assistant.undo"},
+    "get_lighting": {"rgb.get"},
+    "set_lighting": {"rgb.get", "rgb.set"},
+    "list_combos": {"combos.get"},
+    "set_combo": {"assistant.combo.set"},
+    "set_tap_dance": {"assistant.combo.set"},
+    "clear_combo": {"assistant.combo.set"},
+    "list_macros": {"assistant.macros"},
+    "set_macro": {"assistant.macro.set"},
+    "clear_macro": {"assistant.macro.clear"},
     "set_overlays": {"overlay.enable", "overlay.disable"},
     "find_icons": set(),
     "list_overlay_keys": {"status.get", "keymap.layer_count", "keymap.buffer"},
@@ -65,6 +78,8 @@ EXCLUDED_METHODS = [
     p.M_OVERLAY_RESET_MAPPING, p.M_OVERLAY_RESET_USAGE, p.M_OVERLAY_SET_ALL_USAGE,
     p.M_WINDOW_REPORT, p.M_AGENTS_LIST, p.M_AGENTS_REPORT, p.M_AGENTS_CLOUD_JOIN_CODE,
     p.M_TELEMETRY_SET, p.M_TELEMETRY_SEND, p.M_TELEMETRY_PREVIEW,
+    # Writes go through the logged assistant.* methods, and a macro's text is never read.
+    p.M_KEYMAP_SET, p.M_MACRO_LIST, p.M_MACRO_SET, p.M_MACRO_CLEAR, p.M_COMBOS_SET,
 ]
 
 
@@ -124,7 +139,8 @@ class AllowListTest(unittest.TestCase):
         reads = {"get_status", "list_languages", "get_keymap", "list_app_overlays",
                  "list_keys", "show_layout", "find_icons", "list_overlay_keys",
                  "list_user_overlays", "preview_overlay", "list_tutorials",
-                 "get_tutorial", "tutorial_status"}
+                 "get_tutorial", "tutorial_status", "list_changes", "get_lighting",
+                 "list_combos", "list_macros"}
         for entry in tools.tool_list():
             ann = entry["annotations"]
             if entry["name"] in reads:

@@ -268,6 +268,15 @@ class LoadAllTest(unittest.TestCase):
         self.assertEqual((found, errors), ({}, []))
 
 
+class KeyNameTest(unittest.TestCase):
+    def test_a_point_can_name_its_key(self):
+        t = parse_script(_step(point={"key": "L:1.1"}, wait={"key": {"key": "r:1.1"}}))
+        self.assertEqual(t.steps[0].point, Point("key", (0, 0)))
+        self.assertEqual(t.steps[0].wait.value, Point("key", (5, 7)))
+        with self.assertRaises(ScriptError):
+            parse_script(_step(point={"key": "L:9.9"}))
+
+
 class AssistantStoreTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()

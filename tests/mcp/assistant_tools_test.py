@@ -1,0 +1,212 @@
+"""MCP: keys changed together, the undo log, lighting, combos and macros, against the
+mock keyboard through a real ControlServer (docs/mcp-server-plan.md, version 3)."""
+import os
+import shutil
+import tempfile
+import threading
+import unittest
+import unittest.mock as mock
+
+from polyhost.cli import polyctl
+from polyhost.core.poly_core import PolyCore
+from polyhost.mcp import tools
+from polyhost.server import protocol as p
+from polyhost.server.control_server import ControlServer
+from polyhost.services import assistant_changes
+from polyhost.services.keycode_text import parse_keycode
+from polyhost.settings import PolySettings
+
+
+class AssistantToolsTest(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="polykybd-mcp-as-")
+        cls.log = os.path.join(cls.tmp, "assistant_changes.json")
+        real_get = PolySettings.get
+        values = {"dev_mock_primary": True, "dev_mock_protocol": 0, "dev_force_hid_link": False,
+                  p.MCP_SETTING: True, "generic_overlays_enabled": False}
+        cls._patches = [
+            mock.patch.object(PolySettings, "get",
+                              lambda s, name: values[name] if name in values else real_get(s, name)),
+            mock.patch.object(PolySettings, "save", lambda *a, **k: True),
+            mock.patch.object(PolyCore, "_compute_daylight_value", lambda self: 20),
+            mock.patch.object(assistant_changes, "log_path", lambda: cls.log),
+        ]
+        for patch in cls._patches:
+            patch.start()
+        cls.core = PolyCore(mock.MagicMock(), start_worker=False)
+        cls.core.worker.start()
+        cls.core.apply_reconnect(cls.core._reconnect_probe(threading.Event()))
+        cls.address = os.path.join(cls.tmp, "ctl.sock")
+        cls.server = ControlServer(cls.core, "test", mock.MagicMock(),
+                                   address=cls.address, authkey=b"mcp-test")
+        cls.server.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.stop()
+        cls.core.shutdown()
+        for patch in cls._patches:
+            patch.stop()
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def setUp(self):
+        if os.path.exists(self.log):
+            os.remove(self.log)
+        self.link = tools.HostLink(lambda: polyctl.connect(self.address, b"mcp-test"))
+        self.addCleanup(self.link.close)
+
+    def run_tool(self, name, **arguments):
+        result, error = tools.call_tool(self.link, name, arguments)
+        self.assertIsNone(error, f"{name}: {error}")
+        self.assertLessEqual(set(result), tools.RESULT_FIELDS[name], name)
+        return result
+
+    def refused(self, name, **arguments):
+        result, error = tools.call_tool(self.link, name, arguments)
+        self.assertIsNone(result, f"{name} {arguments}")
+        self.assertTrue(error)
+        return error
+
+    def keycode(self, key, layer=0):
+        return self.run_tool("get_keymap", layer=layer)["keys"][key]
+
+    # -- keys ---------------------------------------------------------------------
+
+    def test_a_refused_key_in_set_keys_changes_no_key(self):
+        before = self.run_tool("get_keymap")["keys"]
+        error = self.refused("set_keys", changes=[{"key": "L:1.5", "keycode": "KC_CAPS"},
+                                                   {"key": {"base": "KC_NO_SUCH"},
+                                                    "keycode": "KC_LCTL"}])
+        self.assertIn("change 2", error)
+        self.assertEqual(self.run_tool("get_keymap")["keys"], before)
+        self.assertEqual(self.run_tool("list_changes")["changes"], [])
+
+    def test_a_failed_write_puts_the_earlier_keys_back(self):
+        before = self.run_tool("get_keymap")["keys"]
+        real = self.core.keeb.set_dynamic_keycode
+        calls = []
+
+        def flaky(*a):
+            calls.append(a)
+            return (False, "no answer") if len(calls) == 2 else real(*a)
+        with mock.patch.object(self.core.keeb, "set_dynamic_keycode", side_effect=flaky):
+            self.refused("set_keys", changes=[{"key": "L:2.2", "keycode": "KC_A"},
+                                              {"key": "L:3.2", "keycode": "KC_B"}])
+        self.assertEqual(self.run_tool("get_keymap")["keys"], before)
+        self.assertEqual(self.run_tool("list_changes")["changes"], [])
+
+    def test_swap_and_undo(self):
+        q, w = self.keycode("L:2.2"), self.keycode("L:3.2")
+        done = self.run_tool("swap_keys", a="L:2.2", b="L:3.2")
+        self.assertEqual([c["keycode"] for c in done["changes"]], [w, q])
+        self.assertEqual((self.keycode("L:2.2"), self.keycode("L:3.2")), (w, q))
+        changes = self.run_tool("list_changes")["changes"]
+        self.assertEqual(len(changes), 2)
+        self.assertEqual({c["group"] for c in changes}, {changes[0]["group"]})
+        self.assertEqual({c["key"] for c in changes}, {"L:2.2", "L:3.2"})
+        self.assertEqual(self.run_tool("undo")["undone"], 2)
+        self.assertEqual((self.keycode("L:2.2"), self.keycode("L:3.2")), (q, w))
+        self.assertEqual(self.run_tool("list_changes")["changes"], [])
+        self.assertEqual(self.run_tool("undo")["undone"], 0)
+
+    def test_undo_skips_a_key_changed_since(self):
+        old = self.keycode("L:2.2")
+        self.run_tool("set_key", key="L:2.2", keycode="KC_Z")
+        self.core.keymap_set(0, 1, 1, parse_keycode("KC_X"))     # the user, in the editor
+        result = self.run_tool("undo")
+        self.assertEqual(result["undone"], 0)
+        self.assertEqual(len(result["skipped"]), 1)
+        self.assertEqual(self.keycode("L:2.2"), "KC_X")
+        self.core.keymap_set(0, 1, 1, parse_keycode(old))
+
+    # -- lighting -------------------------------------------------------------------
+
+    def test_lighting(self):
+        before = self.run_tool("get_lighting")
+        done = self.run_tool("set_lighting", enabled=True, effect=1, hue=170, sat=255)
+        self.assertEqual(done["previous"], before)
+        now = self.run_tool("get_lighting")
+        self.assertEqual((now["effect"], now["hue"], now["sat"]), (1, 170, 255))
+        for bad in ({"hue": 10}, {"effect": 300}, {"enabled": 1}, {}):
+            self.refused("set_lighting", **bad)
+
+    # -- combos ---------------------------------------------------------------------
+
+    def test_combo_and_tap_dance_with_undo(self):
+        done = self.run_tool("set_combo", slot=3, keys=["KC_J", "KC_K"], result="KC_ESC")
+        self.assertEqual(done["keys"], ["KC_J", "KC_K"])
+        combos = self.run_tool("list_combos")["combos"]
+        self.assertIn({"slot": 3, "keys": ["KC_J", "KC_K"], "result": "KC_ESCAPE"}, combos)
+        td = self.run_tool("set_tap_dance", slot=2, on_tap="KC_A", on_hold="KC_LCTL")
+        self.assertEqual(td["key"], "TD(2)")
+        self.run_tool("undo")
+        self.assertFalse(any(t["slot"] == 2 for t in self.run_tool("list_combos")["tap_dances"]))
+        self.run_tool("undo")
+        self.assertFalse(any(c["slot"] == 3 for c in self.run_tool("list_combos")["combos"]))
+        self.refused("set_combo", slot=3, keys=["KC_J"], result="KC_ESC")
+        self.refused("set_combo", slot=16, keys=["KC_J", "KC_K"], result="KC_ESC")
+
+    # -- macros ---------------------------------------------------------------------
+
+    def test_macros_show_no_text_and_need_replace(self):
+        self.run_tool("set_macro", id=1, text="secret password", label="PW", replace=True)
+        listed = self.run_tool("list_macros")
+        entry = next(m for m in listed["macros"] if m["id"] == 1)
+        self.assertEqual((entry["label"], entry["empty"]), ("PW", False))
+        self.assertNotIn("secret", repr(listed))
+        self.assertNotIn("secret", repr(self.run_tool("list_changes")))
+        self.assertIn("replace", self.refused("set_macro", id=1, text="other"))
+        self.run_tool("set_macro", id=1, text="other", replace=True)
+        self.run_tool("undo")
+        ok, info = self.core.macro_list()
+        self.assertEqual(next(m for m in info["macros"] if m["id"] == 1)["text"],
+                         "secret password")
+        self.run_tool("clear_macro", id=1)
+        ok, info = self.core.macro_list()
+        self.assertEqual(next(m for m in info["macros"] if m["id"] == 1)["text"], "")
+
+    # -- notes ----------------------------------------------------------------------
+
+    def test_a_drawing_on_a_keycode_off_layer_0_says_where_it_shows(self):
+        self.addCleanup(self.core.user_overlay_clear, "*")
+        done = self.run_tool("draw_key", app="*", key="KC_F5",
+                             drawing=[{"rect": [0, 0, 72, 40]}])
+        self.assertEqual(done["shows_on"], [])
+        self.assertTrue(any("KC_F5 is on no layer-0 key" in n for n in done["notes"]),
+                        done["notes"])
+
+
+class ChangeLogTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.path = os.path.join(self._tmp.name, "log.json")
+
+    def test_groups_the_cap_and_no_macro_text(self):
+        for i in range(assistant_changes.MAX_ENTRIES + 5):
+            assistant_changes.record([{"kind": "key", "target": {"layer": 0, "row": 0, "col": 0},
+                                       "before": i, "after": i + 1}], self.path)
+        entries = assistant_changes.load(self.path)
+        self.assertEqual(len(entries), assistant_changes.MAX_ENTRIES)
+        self.assertEqual(entries[-1]["before"], assistant_changes.MAX_ENTRIES + 4)
+        group = assistant_changes.record(
+            [{"kind": "macro", "target": {"id": 0},
+              "before": {"steps": [{"kind": "text", "code": 1, "ms": 0}], "label": "PW"},
+              "after": {"steps": [], "label": ""}}] * 2, self.path)
+        newest = assistant_changes.newest_group(self.path)
+        self.assertEqual([e["group"] for e in newest], [group, group])
+        self.assertNotIn("steps", repr(assistant_changes.public(newest[0])))
+        assistant_changes.drop_group(group, self.path)
+        self.assertEqual(len(assistant_changes.load(self.path)),
+                         assistant_changes.MAX_ENTRIES - 2)
+
+    def test_a_broken_file_is_an_empty_log(self):
+        with open(self.path, "w", encoding="utf-8") as f:
+            f.write("{not json")
+        self.assertEqual(assistant_changes.load(self.path), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
