@@ -23,9 +23,20 @@ from polyhost.services.game_assets import build
 from polyhost.services.game_assets.westwood_td import reader as westwood_td
 from polyhost.services.game_assets.westwood_td import westwood
 
+
+def setUpModule():
+    """The C&C Remastered spec names the player's key bindings (``bindings:
+    cncr``); a developer's own Player_TD_settings file would move icons here.
+    These tests check the art only (the keys: game_assets_cncr_keys_test.py)."""
+    patcher = mock.patch("polyhost.services.game_assets.cncr_keys.find", return_value=None)
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
+
+
 # --------------------------------------------------------------------------- #
 # encoders (test-only)
 # --------------------------------------------------------------------------- #
+
 
 def lcw_literal(data: bytes) -> bytes:
     """LCW with literal runs only, then the end marker."""

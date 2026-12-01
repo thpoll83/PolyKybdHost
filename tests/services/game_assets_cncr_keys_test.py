@@ -79,6 +79,14 @@ class ParseTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     keys.unpack(data)
 
+    def test_a_cut_off_file_is_refused(self):
+        """A truncated stream could still hold a whole block; its other
+        blocks would be missing, so the file is refused as a whole."""
+        whole = settings_file(block(0, QUOTE, SCATTER), block(2, QUOTE, SIDEBAR))
+        with self.assertRaises(ValueError):
+            keys.unpack(whole[:-6])
+        self.assertTrue(keys.unpack(whole))
+
     def test_data_that_unpacks_too_large_is_refused(self):
         data = b"CH" + bytes(34) + zlib.compress(bytes(keys.MAX_DATA + 1))
         with self.assertRaises(ValueError):

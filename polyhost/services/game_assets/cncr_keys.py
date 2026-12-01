@@ -71,6 +71,7 @@ def _steam_roots() -> list[Path]:
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as key:
                 roots.append(Path(winreg.QueryValueEx(key, "SteamPath")[0]))
         except OSError:
+            # No Steam registry key or value: the usual folders below are still searched.
             pass
     return roots + usual()
 
@@ -110,6 +111,8 @@ def unpack(data: bytes) -> bytes:
         raise ValueError(f"the settings data does not unpack: {e}") from e
     if stream.unconsumed_tail:
         raise ValueError("the settings data unpacks to more than this reader reads")
+    if not stream.eof:
+        raise ValueError("the settings data ends before its zlib stream does")
     return out
 
 
