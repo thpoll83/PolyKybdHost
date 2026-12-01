@@ -45,12 +45,26 @@ def load(path: str | None = None) -> list:
     return [e for e in entries if isinstance(e, dict) and e.get("kind") in KINDS]
 
 
+def _trim(entries: list) -> list:
+    """Drop whole oldest groups until at most MAX_ENTRIES remain, so undo always
+    reverts a complete call. The newest group is kept even when it alone is larger."""
+    while len(entries) > MAX_ENTRIES:
+        oldest = entries[0].get("group")
+        rest = [e for e in entries if e.get("group") != oldest]
+        if not rest:
+            break
+        entries = rest
+    return entries
+
+
 def _save(entries: list, path: str | None = None):
     path = path or log_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump({"entries": entries[-MAX_ENTRIES:]}, f, ensure_ascii=False)
+    # Owner-only: a macro entry holds the text the macro typed.
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump({"entries": _trim(entries)}, f, ensure_ascii=False)
     os.replace(tmp, path)
 
 
@@ -78,6 +92,13 @@ def newest_group(path: str | None = None) -> list:
         return []
     group = entries[-1].get("group")
     return [e for e in reversed(entries) if e.get("group") == group]
+
+
+def drop_entries(seqs, path: str | None = None):
+    """Remove single entries, for an undo that stopped part-way through a group."""
+    seqs = set(seqs)
+    with _LOCK:
+        _save([e for e in load(path) if e.get("seq") not in seqs], path)
 
 
 def drop_group(group, path: str | None = None):

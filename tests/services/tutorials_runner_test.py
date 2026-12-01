@@ -206,8 +206,9 @@ class PointTest(unittest.TestCase):
         run.start()
         self.assertEqual(run.state()["ring_error"], "no display")
         run.next()
-        # Nothing rang, so nothing is cancelled.
-        self.assertNotIn(("cancel",), kb.calls)
+        # The tutorial's ring was refused, but a ring started before the tutorial
+        # (ring_key) may still run: the step without a ring cancels it, once.
+        self.assertEqual(kb.rings(), [("ring", 0, 0, RING_COUNT, RING_PERIOD_MS), ("cancel",)])
 
     def test_a_step_without_a_ring_cancels_the_one_before(self):
         run, kb = _run([{"point": {"key": [0, 0]}}, {"say": "x"}])
@@ -248,6 +249,15 @@ class EarlierRingTest(unittest.TestCase):
         run, kb = _run([{"point": {"key": [0, 0]}}])
         run.start()
         self.assertNotIn(("cancel",), kb.rings())
+
+
+class RingFlagTest(unittest.TestCase):
+    def test_a_failed_cancel_is_tried_again_at_stop(self):
+        run, kb = _run([{"say": "x"}, {"say": "y"}])
+        kb.key_attention_cancel = lambda: (kb.calls.append(("cancel",)), (False, "busy"))[1]
+        run.start()
+        run.stop()
+        self.assertEqual(kb.rings(), [("cancel",), ("cancel",)])
 
 
 class StepsTest(unittest.TestCase):

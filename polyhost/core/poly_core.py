@@ -1172,6 +1172,7 @@ class PolyCore(Observable):
                     plan.append((layer, row, col, code, previous))
             except (KeyError, TypeError, ValueError, IndexError) as e:
                 return False, f"invalid change: {e}"
+            from polyhost.services import assistant_changes
             for i, (layer, row, col, code, _prev) in enumerate(plan):
                 ok, msg = self._device_call(
                     "keymap_set", lambda c, a=(layer, row, col, code):
@@ -1179,19 +1180,42 @@ class PolyCore(Observable):
                 if not ok:
                     # A write whose reply was lost may have changed the key all the
                     # same, so its own key is put back too.
-                    for l2, r2, c2, _code, prev in plan[:i + 1]:
-                        self._device_call("keymap_set", lambda c, a=(l2, r2, c2, prev):
-                                          self.keeb.set_dynamic_keycode(*a))
-                    return False, f"{msg}; no key was changed"
-            from polyhost.services import assistant_changes
-            assistant_changes.record([
-                {"kind": "key", "target": {"layer": l, "row": r, "col": c},
-                 "before": prev, "after": code} for l, r, c, code, prev in plan])
+                    return False, self._assistant_keys_put_back(plan[:i + 1], msg)
+            try:
+                assistant_changes.record([
+                    {"kind": "key", "target": {"layer": l, "row": r, "col": c},
+                     "before": prev, "after": code} for l, r, c, code, prev in plan])
+            except OSError as e:
+                # No undo record: the change must not stay on the keyboard.
+                return False, self._assistant_keys_put_back(
+                    plan, f"cannot write the undo log ({e})")
             layer, row, col = plan[0][:3]
             self._device_call("ring", lambda c: (self._ring_edited_key(layer, row, col),
                                                  (True, "ok"))[1])
             return True, {"changes": [{"layer": l, "row": r, "col": c, "keycode": code,
                                        "previous": prev} for l, r, c, code, prev in plan]}
+
+    def _assistant_keys_put_back(self, plan, reason):
+        """Write the previous keycodes of `plan` back. Returns the message for the
+        caller: "no key was changed", or the keys that could not be put back (those
+        go into the undo log, so undo can try again)."""
+        from polyhost.services import assistant_changes
+        left = []
+        for layer, row, col, code, prev in plan:
+            ok, _msg = self._device_call("keymap_set", lambda c, a=(layer, row, col, prev):
+                                         self.keeb.set_dynamic_keycode(*a))
+            if not ok:
+                left.append((layer, row, col, code, prev))
+        if not left:
+            return f"{reason}; no key was changed"
+        try:
+            assistant_changes.record([
+                {"kind": "key", "target": {"layer": l, "row": r, "col": c},
+                 "before": prev, "after": code} for l, r, c, code, prev in left])
+        except OSError:
+            pass
+        where = ", ".join(f"layer {l} row {r} col {c}" for l, r, c, _code, _p in left)
+        return f"{reason}; these keys may still be changed: {where} (undo tries again)"
 
     def assistant_combo_set(self, kind, slot, words):
         """Write one combo (kind "combo": four keys and a result) or tap dance
@@ -1208,6 +1232,10 @@ class PolyCore(Observable):
             return False, "slot and words must be numbers"
         if len(words) != 5:
             return False, "a record has five words"
+        if kind == "combo":
+            # The keyboard stores the keys without gaps; log what is written.
+            keys = [w for w in words[:4] if w]
+            words = keys + [0] * (4 - len(keys)) + [words[4] if keys else 0]
         with self._assistant_lock:
             ok, before = self._device_call(
                 "combo_get", lambda c: self.keeb.get_combo_record(kinds[kind], slot))
@@ -1217,8 +1245,14 @@ class PolyCore(Observable):
             if not ok:
                 return False, msg
             from polyhost.services import assistant_changes
-            assistant_changes.record([{"kind": kind, "target": {"slot": slot},
-                                       "before": list(before), "after": words}])
+            try:
+                assistant_changes.record([{"kind": kind, "target": {"slot": slot},
+                                           "before": list(before), "after": words}])
+            except OSError as e:
+                put_back, _m = self._combos_write(kind, slot, list(before))
+                return False, (f"cannot write the undo log ({e}); "
+                               + ("the slot was put back" if put_back
+                                  else "the slot may still be changed"))
             return True, {"previous": list(before)}
 
     def _combos_write(self, kind, slot, words):
@@ -1266,9 +1300,7 @@ class PolyCore(Observable):
                 return False, (f"macro {macro_id} is not empty; pass replace to overwrite "
                                "it, or pick an empty one (list_macros)")
             ok, msg = self.macro_set(macro_id, text=text, label=label)
-            if not ok:
-                return False, msg
-            return self._log_macro(macro_id, before)
+            return self._log_macro(macro_id, before, ok, msg)
 
     def assistant_macro_clear(self, macro_id):
         """Empty one macro for an AI assistant, and log it."""
@@ -1281,18 +1313,41 @@ class PolyCore(Observable):
             if not ok:
                 return False, before
             ok, msg = self.macro_clear(macro_id)
-            if not ok:
-                return False, msg
-            return self._log_macro(macro_id, before)
+            return self._log_macro(macro_id, before, ok, msg)
 
-    def _log_macro(self, macro_id, before):
+    def _log_macro(self, macro_id, before, write_ok, write_msg):
+        """Log a macro write by what the keyboard now holds, also after a write that
+        failed part-way (the body written, the look not), so undo can put `before`
+        back. A change that cannot be logged is put back."""
         from polyhost.services import assistant_changes
         ok, after = self._macro_state(macro_id)
         if not ok:
-            return False, after
-        assistant_changes.record([{"kind": "macro", "target": {"id": macro_id},
-                                   "before": before, "after": after}])
+            return False, (f"{write_msg if not write_ok else 'written'}; the macro could "
+                           f"not be read back ({after}), so the change is not in the undo log")
+        if after != before:
+            try:
+                assistant_changes.record([{"kind": "macro", "target": {"id": macro_id},
+                                           "before": before, "after": after}])
+            except OSError as e:
+                b = before
+                put_back, _m = self.macro_set(macro_id, steps=b["steps"], label=b["label"],
+                                              style=b["style"], icon=b["icon"])
+                return False, (f"cannot write the undo log ({e}); "
+                               + ("the macro was put back" if put_back
+                                  else "the macro may still be changed"))
+        if not write_ok:
+            return False, (f"{write_msg}; part of the change was written"
+                           + (" and is in the undo log" if after != before else ""))
         return True, {"id": macro_id, "label": after["label"]}
+
+    def _undo_key_worker(self, t, e):
+        """Worker: put back one logged key if it still holds what was written."""
+        ok, now = self.keeb.get_dynamic_keycode(t["layer"], t["row"], t["col"])
+        if not ok:
+            return False, f"cannot read the key at row {t['row']}, col {t['col']}"
+        if int(now) != int(e["after"]):
+            return True, "changed since"
+        return self.keeb.set_dynamic_keycode(t["layer"], t["row"], t["col"], e["before"])
 
     def assistant_changes(self):
         """The undo log, newest last, without macro texts. No device I/O."""
@@ -1313,22 +1368,16 @@ class PolyCore(Observable):
             if not group:
                 return True, {"undone": [], "skipped": []}
             undone, skipped = [], []
-            buffer = None
-            rows, cols = self._matrix()
             for e in group:
                 kind, t = e["kind"], e["target"]
                 if kind == "key":
-                    if buffer is None:
-                        ok, buffer = self.keymap_buffer()
-                        if not ok or buffer is None:
-                            return False, buffer or "cannot read the keymap"
-                    now = buffer[t["layer"] * rows * cols + t["row"] * cols + t["col"]]
-                    if now != e["after"]:
+                    # Read, compare and write in one worker call, so no other keymap
+                    # write can come between the comparison and the restore.
+                    ok, msg = self._device_call(
+                        "keymap_undo", lambda c, t=t, e=e: self._undo_key_worker(t, e))
+                    if ok and msg == "changed since":
                         skipped.append(assistant_changes.public(e))
                         continue
-                    ok, msg = self._device_call(
-                        "keymap_set", lambda c, a=(t["layer"], t["row"], t["col"], e["before"]):
-                        self.keeb.set_dynamic_keycode(*a))
                 elif kind in ("combo", "tap_dance"):
                     k = Combos.KIND_COMBO if kind == "combo" else Combos.KIND_TAP_DANCE
                     ok, now = self._device_call(
@@ -1350,7 +1399,10 @@ class PolyCore(Observable):
                     ok, msg = self.macro_set(t["id"], steps=b["steps"], label=b["label"],
                                              style=b["style"], icon=b["icon"])
                 if not ok:
-                    return False, f"undo stopped: {msg}"
+                    # What was put back leaves the log, so a retry does not report it
+                    # as changed since.
+                    assistant_changes.drop_entries([u["seq"] for u in undone])
+                    return False, f"undo stopped after {len(undone)} change(s): {msg}"
                 undone.append(assistant_changes.public(e))
             assistant_changes.drop_group(group[0]["group"])
             return True, {"undone": undone, "skipped": skipped}

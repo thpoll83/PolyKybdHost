@@ -121,6 +121,29 @@ class AssistantToolsTest(unittest.TestCase):
         self.assertEqual(self.keycode("L:2.2"), "KC_X")
         self.core.keymap_set(0, 1, 1, parse_keycode(old))
 
+    def test_a_key_that_cannot_be_put_back_is_named_and_logged(self):
+        real = self.core.keeb.set_dynamic_keycode
+        calls = []
+
+        def flaky(*a):
+            calls.append(a)
+            return real(*a) if len(calls) == 1 else (False, "no answer")
+        before = self.keycode("L:2.2")
+        with mock.patch.object(self.core.keeb, "set_dynamic_keycode", side_effect=flaky):
+            error = self.refused("set_keys", changes=[{"key": "L:2.2", "keycode": "KC_A"},
+                                                      {"key": "L:3.2", "keycode": "KC_B"}])
+        self.assertIn("may still be changed", error)
+        self.assertEqual(self.keycode("L:2.2"), "KC_A")
+        self.assertEqual(self.run_tool("undo")["undone"], 1)
+        self.assertEqual(self.keycode("L:2.2"), before)
+
+    def test_keys_go_back_when_the_undo_log_cannot_be_written(self):
+        before = self.run_tool("get_keymap")["keys"]
+        with mock.patch.object(assistant_changes, "record", side_effect=OSError("disk full")):
+            error = self.refused("set_key", key="L:2.2", keycode="KC_A")
+        self.assertIn("undo log", error)
+        self.assertEqual(self.run_tool("get_keymap")["keys"], before)
+
     # -- lighting -------------------------------------------------------------------
 
     def test_lighting(self):
@@ -146,6 +169,12 @@ class AssistantToolsTest(unittest.TestCase):
         self.run_tool("undo")
         self.assertFalse(any(c["slot"] == 3 for c in self.run_tool("list_combos")["combos"]))
         self.refused("set_combo", slot=3, keys=["KC_J"], result="KC_ESC")
+        # A record with a gap is logged as the keyboard stores it, so undo finds it.
+        ok, _ = self.core.assistant_combo_set("combo", 5, [parse_keycode("KC_J"), 0,
+                                                           parse_keycode("KC_K"), 0,
+                                                           parse_keycode("KC_ESC")])
+        self.assertTrue(ok)
+        self.assertEqual(self.run_tool("undo")["undone"], 1)
         self.refused("set_combo", slot=16, keys=["KC_J", "KC_K"], result="KC_ESC")
 
     # -- macros ---------------------------------------------------------------------
@@ -160,6 +189,20 @@ class AssistantToolsTest(unittest.TestCase):
         self.assertIn("replace", self.refused("set_macro", id=1, text="other"))
         self.run_tool("set_macro", id=1, text="other", replace=True)
         self.run_tool("undo")
+        ok, info = self.core.macro_list()
+        self.assertEqual(next(m for m in info["macros"] if m["id"] == 1)["text"],
+                         "secret password")
+        # A write that fails after the body is written is still logged.
+        real_set = self.core.macro_set
+
+        def body_then_fail(macro_id, **kw):
+            real_set(macro_id, text=kw.get("text"))
+            return False, "look write failed"
+        with mock.patch.object(self.core, "macro_set", side_effect=body_then_fail):
+            ok, msg = self.core.assistant_macro_set(1, "half", replace=True)
+        self.assertFalse(ok)
+        self.assertIn("in the undo log", msg)
+        self.assertEqual(self.run_tool("undo")["undone"], 1)
         ok, info = self.core.macro_list()
         self.assertEqual(next(m for m in info["macros"] if m["id"] == 1)["text"],
                          "secret password")
@@ -201,6 +244,17 @@ class ChangeLogTest(unittest.TestCase):
         assistant_changes.drop_group(group, self.path)
         self.assertEqual(len(assistant_changes.load(self.path)),
                          assistant_changes.MAX_ENTRIES - 2)
+
+    def test_the_cap_drops_whole_groups(self):
+        one = [{"kind": "key", "target": {"layer": 0, "row": 0, "col": c},
+                "before": 0, "after": 1} for c in range(60)]
+        assistant_changes.record(one, self.path)
+        assistant_changes.record(one, self.path)
+        entries = assistant_changes.load(self.path)
+        self.assertEqual(len(entries), 60)
+        self.assertEqual({e["group"] for e in entries}, {2})
+        if os.name == "posix":
+            self.assertEqual(os.stat(self.path).st_mode & 0o777, 0o600)
 
     def test_a_broken_file_is_an_empty_log(self):
         with open(self.path, "w", encoding="utf-8") as f:
