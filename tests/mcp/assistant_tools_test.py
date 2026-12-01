@@ -227,6 +227,24 @@ class AssistantToolsTest(unittest.TestCase):
         ok, info = self.core.macro_list()
         self.assertEqual(next(m for m in info["macros"] if m["id"] == 1)["text"], "")
 
+    def test_a_macro_that_cannot_be_read_back_is_put_back(self):
+        self.core.assistant_macro_set(2, "keep me", label="K", replace=True)
+        real_state = self.core._macro_state
+        for change in (lambda: self.core.assistant_macro_set(2, "new", replace=True),
+                       lambda: self.core.assistant_macro_clear(2)):
+            calls = []
+
+            def second_read_fails(macro_id):
+                calls.append(macro_id)
+                return real_state(macro_id) if len(calls) == 1 else (False, "no answer")
+            with mock.patch.object(self.core, "_macro_state", side_effect=second_read_fails):
+                ok, msg = change()
+            self.assertFalse(ok)
+            self.assertIn("old macro was put back", msg)
+            ok, info = self.core.macro_list()
+            self.assertEqual(next(m for m in info["macros"] if m["id"] == 2)["text"], "keep me")
+        self.core.macro_clear(2)
+
     # -- notes ----------------------------------------------------------------------
 
     def test_a_drawing_on_a_keycode_off_layer_0_says_where_it_shows(self):

@@ -1326,8 +1326,15 @@ class PolyCore(Observable):
         from polyhost.services import assistant_changes
         ok, after = self._macro_state(macro_id)
         if not ok:
-            return False, (f"{write_msg if not write_ok else 'written'}; the macro could "
-                           f"not be read back ({after}), so the change is not in the undo log")
+            # Without a read-back the change cannot be logged, so the old macro is
+            # written back: it is the state before this call, safe in every case.
+            b = before
+            put_back, _m = self.macro_set(macro_id, steps=b["steps"], label=b["label"],
+                                          style=b["style"], icon=b["icon"])
+            return False, (f"the macro could not be read back ({after}), so the change "
+                           "could not be logged for undo; "
+                           + ("the old macro was put back, try again"
+                              if put_back else "putting the old macro back failed too"))
         if after != before:
             try:
                 assistant_changes.record([{"kind": "macro", "target": {"id": macro_id},
