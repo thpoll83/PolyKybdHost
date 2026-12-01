@@ -352,8 +352,12 @@ MAX_KEY_FILE = 16 * 1024 * 1024      # the largest bindings file read here; each
 
 def _snapshot(path: Path) -> bytes:
     """One read of a bindings file; ValueError for one larger than
-    MAX_KEY_FILE, before anything parses it."""
-    data = Path(path).read_bytes() if os.path.getsize(path) <= MAX_KEY_FILE else None
+    MAX_KEY_FILE, before anything parses it. At most MAX_KEY_FILE + 1 bytes
+    are read, also when the game makes the file larger after the size check."""
+    data = None
+    if os.path.getsize(path) <= MAX_KEY_FILE:
+        with open(path, "rb") as f:
+            data = f.read(MAX_KEY_FILE + 1)
     if data is None or len(data) > MAX_KEY_FILE:
         raise ValueError(f"{Path(path).name} is larger than this reader opens")
     return data

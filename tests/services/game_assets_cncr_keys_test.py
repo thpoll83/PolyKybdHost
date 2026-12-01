@@ -105,6 +105,28 @@ class ParseTest(unittest.TestCase):
         self.assertIsNone(keys.bindings(None))
 
 
+class SnapshotTest(unittest.TestCase):
+    """build._snapshot, which reads the settings file once for the hash and
+    the parse (CodeRabbit on PolyKybdHost#1087)."""
+
+    def test_a_file_that_grows_after_the_size_check_is_read_with_a_bound(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "Player_TD_settings_1.bin"
+            p.write_bytes(bytes(100))
+            with mock.patch.object(build, "MAX_KEY_FILE", 10), \
+                 mock.patch.object(build.os.path, "getsize", return_value=5), \
+                 mock.patch.object(Path, "read_bytes", side_effect=AssertionError("unbounded read")):
+                with self.assertRaises(ValueError):
+                    build._snapshot(p)
+
+    def test_a_file_within_the_limit_is_read_whole(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "Player_TD_settings_1.bin"
+            data = settings_file(block(0, QUOTE, SCATTER))
+            p.write_bytes(data)
+            self.assertEqual(build._snapshot(p), data)
+
+
 class CommandTableTest(unittest.TestCase):
 
     @classmethod
