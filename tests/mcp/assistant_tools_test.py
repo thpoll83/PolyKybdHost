@@ -137,6 +137,23 @@ class AssistantToolsTest(unittest.TestCase):
         self.assertEqual(self.run_tool("undo")["undone"], 1)
         self.assertEqual(self.keycode("L:2.2"), before)
 
+    def test_a_failed_restore_and_a_failed_log_name_the_old_keycodes(self):
+        real = self.core.keeb.set_dynamic_keycode
+        calls = []
+
+        def flaky(*a):
+            calls.append(a)
+            return real(*a) if len(calls) == 1 else (False, "no answer")
+        before = self.keycode("L:2.2")
+        with mock.patch.object(self.core.keeb, "set_dynamic_keycode", side_effect=flaky), \
+                mock.patch.object(assistant_changes, "record", side_effect=OSError("disk full")):
+            error = self.refused("set_keys", changes=[{"key": "L:2.2", "keycode": "KC_A"},
+                                                      {"key": "L:3.2", "keycode": "KC_B"}])
+        self.assertIn("set them back by hand", error)
+        self.assertIn(f"row 1 col 1 was {before}", error)
+        self.assertNotIn("undo tries again", error)
+        self.core.keymap_set(0, 1, 1, parse_keycode(before))
+
     def test_keys_go_back_when_the_undo_log_cannot_be_written(self):
         before = self.run_tool("get_keymap")["keys"]
         with mock.patch.object(assistant_changes, "record", side_effect=OSError("disk full")):

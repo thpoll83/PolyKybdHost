@@ -1208,13 +1208,17 @@ class PolyCore(Observable):
                 left.append((layer, row, col, code, prev))
         if not left:
             return f"{reason}; no key was changed"
+        where = ", ".join(f"layer {l} row {r} col {c}" for l, r, c, _code, _p in left)
         try:
             assistant_changes.record([
                 {"kind": "key", "target": {"layer": l, "row": r, "col": c},
                  "before": prev, "after": code} for l, r, c, code, prev in left])
-        except OSError:
-            pass
-        where = ", ".join(f"layer {l} row {r} col {c}" for l, r, c, _code, _p in left)
+        except OSError as e:
+            from polyhost.services.keycode_text import keycode_text
+            old = ", ".join(f"layer {l} row {r} col {c} was {keycode_text(p, empty='KC_NO')}"
+                            for l, r, c, _code, p in left)
+            return (f"{reason}; these keys may still be changed and the undo log cannot "
+                    f"be written ({e}), so set them back by hand: {old}")
         return f"{reason}; these keys may still be changed: {where} (undo tries again)"
 
     def assistant_combo_set(self, kind, slot, words):
