@@ -77,6 +77,9 @@ class TutorialRun:
             self._cmd49 = ok
             if not ok:
                 self.log.info("Tutorial %s: no cmd 49 (%s); ring only", self.tutorial.id, info)
+        # A ring started before the tutorial (ring_key, polyctl attention) can run for
+        # minutes. Treat it as ours, so a first step that rings no key cancels it.
+        self._ringing = True
         self._show(0)
         return True, "started"
 

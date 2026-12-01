@@ -124,9 +124,10 @@ class StartTest(unittest.TestCase):
     def test_a_step_without_a_ring_reads_no_keymap(self):
         run, kb = _run([{"say": "x"}, {"point": {"key": [1, 2]}}])
         self.assertTrue(run.start()[0])
-        self.assertEqual(kb.calls, [])
+        # Only the cancel of a ring started before the tutorial; no keymap read.
+        self.assertEqual(kb.calls, [("cancel",)])
         run.next()
-        self.assertEqual(kb.calls, [("ring", 1, 2, RING_COUNT, RING_PERIOD_MS)])
+        self.assertEqual(kb.calls, [("cancel",), ("ring", 1, 2, RING_COUNT, RING_PERIOD_MS)])
 
 
 class FixedLayersTest(unittest.TestCase):
@@ -233,7 +234,20 @@ class GuideTest(unittest.TestCase):
         run, kb = _run([{"guide_to_layer": "Base"}])
         run.start()
         self.assertIsNotNone(run.state()["ring_error"])
-        self.assertEqual(kb.rings(), [])
+        self.assertEqual(kb.rings(), [("cancel",)])     # no ring; an earlier one ends
+
+
+class EarlierRingTest(unittest.TestCase):
+    def test_a_first_step_without_a_ring_ends_a_ring_started_before(self):
+        # ring_key can ring a key for minutes; the tutorial must not keep it.
+        run, kb = _run([{"say": "x"}])
+        run.start()
+        self.assertEqual(kb.rings(), [("cancel",)])
+
+    def test_a_first_step_with_a_ring_replaces_it_without_a_cancel(self):
+        run, kb = _run([{"point": {"key": [0, 0]}}])
+        run.start()
+        self.assertNotIn(("cancel",), kb.rings())
 
 
 class StepsTest(unittest.TestCase):
