@@ -6,6 +6,7 @@ the keys that play them. This dialog lets the user see and remove them without t
 assistant. The macro text is shown here only: the MCP server never reads it. Every core call goes through ``run_async(fn, done)``
 (``host._core_click``), so it works in client mode without blocking the GUI thread.
 """
+import html
 import os
 
 from PyQt5.QtCore import Qt
@@ -201,7 +202,9 @@ class UserOverlaysDialog(QDialog):
         text.addWidget(count)
         line.addLayout(text, 1)
         remove = QPushButton(_("Remove"))
-        remove.setToolTip(tooltip)
+        # A tooltip that looks like HTML is shown as rich text, and an assistant wrote
+        # the name in it.
+        remove.setToolTip(html.escape(tooltip))
         remove.clicked.connect(lambda _checked=False, f=remove_fn, b=remove: self._remove(f, b))
         line.addWidget(remove)
         inner.addLayout(line)

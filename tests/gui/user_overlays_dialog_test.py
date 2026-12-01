@@ -112,6 +112,13 @@ class UserOverlaysDialogTest(unittest.TestCase):
                      if w.text() == "<b>bold</b>")
         self.assertEqual(title.textFormat(), Qt.PlainText)
 
+    def test_a_tooltip_shows_an_assistants_name_as_text(self):
+        core = _Core()
+        core.tutorials[1]["title"] = {"en": "<b>bold</b>"}
+        dlg = self._dialog(core)
+        button = self._remove_button(dlg, "&lt;b&gt;bold&lt;/b&gt;")
+        self.assertNotIn("<b>", button.toolTip())
+
     def test_remove_a_tutorial_and_a_set(self):
         core = _Core()
         dlg = self._dialog(core)
