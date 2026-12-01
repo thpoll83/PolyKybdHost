@@ -383,6 +383,7 @@ class PolyHost(QApplication):
         # device) running. Offer an explicit "stop the daemon too" action — only
         # meaningful as a client; in-process Quit already stops everything.
         self.exit_with_daemon = None
+        self._daemon_stop_pending = False   # a shutdown request is waiting for its reply
         if client_mode:
             self.exit_with_daemon = QAction(get_icon("power_off.svg"),
                                             _("Quit && stop background daemon"), parent=self)
@@ -1744,18 +1745,17 @@ class PolyHost(QApplication):
                   "log."))
             return
         self.log.info("Switching to forwarder mode: restarting.")
+
+        def restart():
+            # The relaunch repeats this run's options. --connect and --no-forwarder would
+            # make the new process a keyboard client again, so drop them for this restart.
+            sys.argv[1:] = start_mode.strip_options(sys.argv[1:], connect=True)
+            self.wants_restart = True
+            self.quit_app()
         if self.exit_with_daemon is not None:
-            try:
-                result = self.core.request_host_shutdown()
-                if isinstance(result, dict) and result.get("error"):
-                    self.log.warning("Daemon shutdown request returned: %s", result["error"])
-            except Exception as e:  # noqa: BLE001 - best effort; restart regardless
-                self.log.warning("Could not ask the core daemon to shut down: %s", e)
-        # The relaunch repeats this run's options. --connect and --no-forwarder would
-        # make the new process a keyboard client again, so drop them for this restart.
-        sys.argv[1:] = start_mode.strip_options(sys.argv[1:], connect=True)
-        self.wants_restart = True
-        self.quit_app()
+            self._stop_daemon_then(restart)
+        else:
+            restart()
 
     def _restart_for_language(self):
         """Restart the tray (main_app re-execs once the loop unwinds). In
@@ -3483,13 +3483,46 @@ class PolyHost(QApplication):
         keeps working for the next GUI launch / other clients. Must run BEFORE
         quit_app closes the client sockets — the request travels over them."""
         self.log.info("Quit requested including the background daemon.")
-        try:
-            result = self.core.request_host_shutdown()
-            if isinstance(result, dict) and result.get("error"):
+        self._stop_daemon_then(self.quit_app)
+
+    #: Seconds a click waits for the daemon's reply to "shut down" before the tray quits
+    #: or restarts anyway. The daemon replies before it tears anything down, so a healthy
+    #: one answers in milliseconds. 5 s is the bound `MenuFetcher.wait_idle` already uses.
+    DAEMON_SHUTDOWN_WAIT_S = 5.0
+
+    def _stop_daemon_then(self, then):
+        """Client mode: ask the core daemon to exit, then call `then()` on the GUI thread.
+
+        The request is an RPC with no timeout of its own, so it runs off the GUI thread
+        (a daemon that stalls must not freeze the tray). `then` runs when the reply
+        arrives, or after DAEMON_SHUTDOWN_WAIT_S if it does not, whichever is first. The
+        wait matters: quit_app closes the client sockets, and the request travels over them.
+        A second click while one is waiting does nothing."""
+        if self._daemon_stop_pending:
+            return
+        self._daemon_stop_pending = True
+        state = {"done": False}
+        timer = QTimer(self)
+        timer.setSingleShot(True)
+
+        def finish(result):
+            if state["done"]:
+                return              # the reply came after the wait ended
+            state["done"] = True
+            timer.stop()
+            if isinstance(result, Exception):
+                self.log.warning("Could not ask the core daemon to shut down: %s", result)
+            elif isinstance(result, dict) and result.get("error"):
                 self.log.warning("Daemon shutdown request returned: %s", result["error"])
-        except Exception as e:  # noqa: BLE001 — best effort; quit the GUI regardless
-            self.log.warning("Could not ask the core daemon to shut down: %s", e)
-        self.quit_app()
+            then()
+
+        def timed_out():
+            self.log.warning("The core daemon did not answer the shutdown request within "
+                             "%.0f s; continuing without it.", self.DAEMON_SHUTDOWN_WAIT_S)
+            finish(None)
+        timer.timeout.connect(timed_out)
+        timer.start(int(self.DAEMON_SHUTDOWN_WAIT_S * 1000))
+        self._menu_fetch.call(self.core.request_host_shutdown, finish)
 
     def quit_app(self):
         self.icon_manager.set_disconnected()
