@@ -190,6 +190,13 @@ class HostLinkTest(unittest.TestCase):
         self.assertEqual(link.call(p.M_LANG_LIST), ["enUS", "deDE"])
         self.assertTrue(first.closed)
 
+    def test_tools_that_do_more_when_repeated_are_not_marked_idempotent(self):
+        hints = {t["name"]: t["annotations"].get("idempotentHint")
+                 for t in tools.tool_list()}
+        for name in ("swap_keys", "undo", "tutorial_step"):
+            self.assertIs(hints[name], False, name)
+        self.assertIs(hints["set_macro"], True)
+
     def test_a_call_that_does_more_twice_is_not_sent_again(self):
         for method in tools.NOT_REPEATED:
             first = FakeClient(fail=EOFError())

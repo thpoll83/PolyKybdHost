@@ -64,7 +64,7 @@ class MethodNotAllowed(ToolError):
 # Calls that do more when they run twice: a lost reply cannot tell whether the host
 # ran the first one, so these are not sent again after a reconnect.
 NOT_REPEATED = frozenset({
-    p.M_ASSISTANT_UNDO, p.M_TUTORIAL_ACTION, p.M_ASSISTANT_KEYS_SET,
+    p.M_ASSISTANT_UNDO, p.M_TUTORIAL_ACTION, p.M_TUTORIAL_START, p.M_ASSISTANT_KEYS_SET,
     p.M_ASSISTANT_COMBO_SET, p.M_ASSISTANT_MACRO_SET, p.M_ASSISTANT_MACRO_CLEAR,
 })
 LOST_REPLY = ("the connection to PolyKybdHost was lost during the call, so it may or may "
@@ -912,6 +912,10 @@ _KEY_REF = {
 
 _WRITE = {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": True,
           "openWorldHint": False}
+# A second call with the same arguments does more: swap back, undo the next group,
+# go one more step.
+_WRITE_ONCE = {**_WRITE, "idempotentHint": False}
+_SET_ONCE = {**_SET, "idempotentHint": False}
 _APP = {"type": "string",
         "description": "The app's process name in lowercase (see list_app_overlays), "
                        "or \"*\" for every app."}
@@ -1028,7 +1032,7 @@ TOOLS = {
     "swap_keys": (swap_keys,
                   "Swap the keycodes of two keys on one layer, as one change.",
                   _schema({"a": _KEY_REF, "b": _KEY_REF, "layer": _LAYER}, ["a", "b"]),
-                  _WRITE),
+                  _WRITE_ONCE),
     "list_changes": (list_changes,
                      "The keys, combos, tap dances and macros changed through these tools, "
                      "oldest first, kept by the host across chats. Changes with the same "
@@ -1036,7 +1040,7 @@ TOOLS = {
     "undo": (undo,
              "Put back the newest group in list_changes. A change that was changed again "
              "since (by the user or another program) is skipped and named.",
-             _schema(), _WRITE),
+             _schema(), _WRITE_ONCE),
     "get_lighting": (get_lighting,
                      "The key lighting (RGB matrix): on or off, effect number, brightness, "
                      "speed, hue and saturation, each 0 to 255.", _schema(), _READ),
@@ -1164,7 +1168,7 @@ TOOLS = {
                       "or stop it.",
                       _schema({"action": {"type": "string",
                                           "enum": ["next", "back", "stop"]}}, ["action"]),
-                      _SET),
+                      _SET_ONCE),
     "tutorial_status": (tutorial_status,
                         "The running tutorial's step and what it waits for, or null.",
                         _schema(), _READ),
