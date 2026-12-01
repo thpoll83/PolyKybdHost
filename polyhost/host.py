@@ -1727,8 +1727,13 @@ class PolyHost(QApplication):
     def _switch_to_forwarder(self):
         """Set start_as_forwarder and restart: this computer then reports its windows to
         the keyboard computer instead of controlling a keyboard. A background daemon that
-        owns the keyboard is stopped too, because the forwarder has no use for it."""
+        owns the keyboard is asked to stop too, because the forwarder has no use for it.
+        That request is best effort: if the daemon does not answer within
+        DAEMON_SHUTDOWN_WAIT_S the restart goes on, and the daemon keeps the keyboard until
+        it is stopped by hand."""
         from polyhost.services import start_mode
+        if self._daemon_stop_pending:
+            return              # a Quit that stops the daemon is already waiting
         answer = QMessageBox.question(
             None, _("Switch to Forwarder"),
             _("Use this computer as a forwarder? It will stop controlling a keyboard, and "
@@ -3522,7 +3527,11 @@ class PolyHost(QApplication):
             finish(None)
         timer.timeout.connect(timed_out)
         timer.start(int(self.DAEMON_SHUTDOWN_WAIT_S * 1000))
-        self._menu_fetch.call(self.core.request_host_shutdown, finish)
+        # Its own thread (fetch, not call): `call` runs clicks one at a time, so a slow earlier
+        # click would hold the request back until the wait had ended and quit_app had closed
+        # the sockets. (An RPC another thread has in flight still holds the client's RPC
+        # lock; then the wait ends and the quit goes on, as for a daemon that never answers.)
+        self._menu_fetch.fetch("daemon_stop", self.core.request_host_shutdown, finish)
 
     def quit_app(self):
         self.icon_manager.set_disconnected()

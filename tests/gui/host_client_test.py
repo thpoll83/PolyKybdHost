@@ -261,6 +261,9 @@ class TestPolyHostModes(unittest.TestCase):
         # (0.6 s here, DAEMON_SHUTDOWN_WAIT_S in the app), and a second click while one
         # is waiting adds nothing.
         stop = json.loads(_grab(proc.stdout, "CLIENT_DAEMON_STOP"))
+        for label in ("quit_answered", "quit_stalled", "switch_answered", "switch_stalled"):
+            self.assertEqual(stop[label]["requests"], 1, label)
+        self.assertEqual(stop["switch_during_quit"], {"saved": 0, "quit": 1})
         for label in ("quit_answered", "switch_answered"):
             self.assertEqual(stop[label]["quit"], 1, label)
             self.assertLess(stop[label]["waited"], 0.4, label)
@@ -474,10 +477,11 @@ def _daemon_stop_scenarios(app):
                 mock.patch.object(host_mod.QMessageBox, "question",
                                   return_value=host_mod.QMessageBox.Yes):
             action()
+            action()        # a second click while the first still waits: no second request
             pump_until(lambda: quits)
             waited = time.monotonic() - started
-            action()                         # a click while none is waiting: nothing queued
-            results[label] = {"quit": len(quits), "waited": round(waited, 2)}
+            results[label] = {"quit": len(quits), "waited": round(waited, 2),
+                              "requests": len(calls)}
 
     calls = []
     release = threading.Event()
@@ -493,15 +497,34 @@ def _daemon_stop_scenarios(app):
     saved_argv = list(sys.argv)
     try:
         run("quit_answered", app.quit_app_and_daemon, answers)
-        results["quit_answered"]["requests"] = len(calls)
         calls.clear()
         run("quit_stalled", app.quit_app_and_daemon, never_answers)
         release.set()
-        calls.clear()
+        app._menu_fetch.wait_idle(timeout=3.0)  # the blocked request thread finishes
         release.clear()
+        calls.clear()
         run("switch_answered", app._switch_to_forwarder, answers)
         calls.clear()
         run("switch_stalled", app._switch_to_forwarder, never_answers)
+        release.set()
+        app._menu_fetch.wait_idle(timeout=3.0)
+        # A Switch click while a Quit that stops the daemon waits must not save the setting
+        # (the restart would never follow, and the next launch would be a forwarder).
+        release.clear()
+        calls.clear()
+        quits.clear()
+        saved = []
+        app._daemon_stop_pending = False
+        with mock.patch.object(app.core, "request_host_shutdown", never_answers), \
+                mock.patch.object(app, "quit_app", lambda: quits.append(1)), \
+                mock.patch.object(start_mode, "set_start_as_forwarder",
+                                  lambda *a, **k: saved.append(1) or True), \
+                mock.patch.object(host_mod.QMessageBox, "question",
+                                  return_value=host_mod.QMessageBox.Yes):
+            app.quit_app_and_daemon()
+            app._switch_to_forwarder()
+            pump_until(lambda: quits)
+        results["switch_during_quit"] = {"saved": len(saved), "quit": len(quits)}
     finally:
         release.set()
         sys.argv[:] = saved_argv
