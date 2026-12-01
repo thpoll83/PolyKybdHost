@@ -33,7 +33,6 @@ The overlay spec names this source with ``bindings: cncr`` in its
 from __future__ import annotations
 
 import json
-import os
 import re
 import struct
 import sys
@@ -53,6 +52,7 @@ HEADER = 36                     # bytes before the zlib stream
 STEAM_APP = 1213210
 PATTERN = "Player_TD_settings_*.bin"
 COMMANDS = Path(__file__).with_name("cncr_commands.json")
+CACHE_FILES = (COMMANDS,)       # a new table in a release rebuilds the copy (build.bindings_source)
 
 MODIFIERS = {0: (), 2: ("CTRL",), 4: ("ALT",), 6: ("ALT", "CTRL")}
 
@@ -146,9 +146,9 @@ def bindings(path, data: bytes | None = None) -> dict | None:
     if path is None:
         return None
     path = Path(path)
-    size = os.path.getsize(path) if data is None else len(data)
-    if size > MAX_FILE:
-        raise ValueError(f"{path.name} is larger than this reader opens")
     if data is None:
-        data = path.read_bytes()
+        with open(path, "rb") as f:
+            data = f.read(MAX_FILE + 1)     # bounded, also if the file grows meanwhile
+    if len(data) > MAX_FILE:
+        raise ValueError(f"{path.name} is larger than this reader opens")
     return parse(unpack(data), commands())

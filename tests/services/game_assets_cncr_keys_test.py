@@ -92,12 +92,22 @@ class ParseTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             keys.unpack(data)
 
-    def test_a_huge_file_is_refused_before_it_is_read(self):
+    def test_a_huge_file_is_refused_with_a_bounded_read(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "Player_TD_settings_1.bin"
             with open(p, "wb") as f:
                 f.truncate(keys.MAX_FILE + 1)
             with mock.patch.object(Path, "read_bytes", side_effect=AssertionError("read")):
+                with self.assertRaises(ValueError):
+                    keys.bindings(p)
+
+    def test_a_file_that_grows_after_a_size_check_is_read_with_a_bound(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "Player_TD_settings_1.bin"
+            p.write_bytes(bytes(100))
+            with mock.patch.object(keys, "MAX_FILE", 10), \
+                 mock.patch("os.path.getsize", return_value=5), \
+                 mock.patch.object(Path, "read_bytes", side_effect=AssertionError("unbounded read")):
                 with self.assertRaises(ValueError):
                     keys.bindings(p)
 
@@ -125,6 +135,23 @@ class SnapshotTest(unittest.TestCase):
             data = settings_file(block(0, QUOTE, SCATTER))
             p.write_bytes(data)
             self.assertEqual(build._snapshot(p), data)
+
+
+class CacheKeyTest(unittest.TestCase):
+    """A new command table in a release must rebuild the copy (Sourcery on
+    PolyKybdHost#1087)."""
+
+    def test_the_command_table_keys_the_copy(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "Player_TD_settings_1.bin"
+            p.write_bytes(settings_file(block(0, QUOTE, SCATTER)))
+            spec = build.load_spec(SPEC)
+            with mock.patch.object(keys, "find", return_value=p):
+                player, complete, files, digests = build.bindings_source(spec, None, {})
+        self.assertEqual(player, {"COMMAND_CNC_SCATTER": ["QUOTE"]})
+        self.assertFalse(complete)
+        self.assertEqual(files, [p, keys.COMMANDS])
+        self.assertEqual(len(digests), 1)
 
 
 class CommandTableTest(unittest.TestCase):
