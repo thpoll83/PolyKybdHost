@@ -5,7 +5,7 @@ the front end for :mod:`polyhost.services.shell_title` and
 Terminals lists each shell this computer has (bash, zsh, PowerShell 7, Windows
 PowerShell 5.1) with its startup file and whether the title line is in it.
 Editors lists each editor (Vim, Neovim, Emacs, GDB, DaVinci Resolve, the JetBrains
-IDEs, FreeCAD, Blender, Maya, QGIS, Bitwig Studio, VS Code, Cursor, Windsurf,
+IDEs, FreeCAD, Blender, Maya, QGIS, Bitwig Studio, VS Code, Cursor, Windsurf, VSCodium,
 JupyterLab, Godot, Unity, Obsidian) with the folder or init file its plugin goes
 to. The status runs on a thread because asking PowerShell for ``$PROFILE``
 starts a PowerShell process, and VS Code for its extensions starts ``code``.
@@ -16,11 +16,11 @@ JupyterLab shows the ``pip`` command to run, with a Copy button.
 """
 
 from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import (QApplication, QCheckBox, QFileDialog, QHBoxLayout, QMessageBox,
+from PyQt5.QtWidgets import (QApplication, QFileDialog, QHBoxLayout, QMessageBox,
                              QPushButton, QWidget)
 
 from polyhost.gui.integrations_dialog import RowsPage
-from polyhost.gui.ui_kit import WrapLabel, muted
+from polyhost.gui.ui_kit import WrapLabel, muted, wrapped_checkbox
 from polyhost.i18n import _, _f, translate_message
 from polyhost.services import editor_plugins, editor_targets, shell_title
 
@@ -84,6 +84,7 @@ def editor_label(editor):
             editor_plugins.VSCODE: "VS Code",
             editor_plugins.CURSOR: "Cursor",
             editor_plugins.WINDSURF: "Windsurf",
+            editor_plugins.VSCODIUM: "VSCodium",
             editor_plugins.JUPYTERLAB: "JupyterLab",
             editor_plugins.GODOT: "Godot",
             editor_plugins.UNITY: "Unity",
@@ -192,8 +193,9 @@ class TerminalsPage(RowsPage):
         self._statuses = []
         # Codex replaces the title with its own, which does not name it; the
         # option makes the installed line wrap the codex command.
-        self.codex_box = QCheckBox(_("Also show Codex in the title (wraps the codex command)"))
-        self.codex_box.setToolTip(_(
+        self.codex_box, codex_row = wrapped_checkbox(
+            _("Also show Codex in the title (wraps the codex command)"))
+        codex_row.setToolTip(_(
             "Codex replaces the terminal title with the thread and project name, so "
             "the keyboard cannot tell that it is running. With this option the codex "
             "command starts Codex with a title that begins with \"codex\". A codex "
@@ -202,7 +204,7 @@ class TerminalsPage(RowsPage):
         self._codex_touched = False
         # noinspection PyUnresolvedReferences
         self.codex_box.clicked.connect(self._on_codex_clicked)
-        self.extra.addWidget(self.codex_box)
+        self.extra.addWidget(codex_row)
         self.refresh()
 
     def status_error_text(self, exc):

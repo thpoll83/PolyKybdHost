@@ -156,7 +156,7 @@ and relative links were adjusted to suit a standalone file.
       overrides the method, and the base constructor sets every attribute itself
       (`HidHelper._enumerate()` / `_open()`, overridden by `MockHidHelper`).
 
-- **GUI tests need a display**: `tests/gui/host_client_test.py` constructs the real `PolyHost` (default + `--connect` client mode) in a subprocess (one `QApplication`/process; `pynput` needs X) with Qt forced to `offscreen`. They **skip unless `DISPLAY` is set** — run them under a virtual X server: `xvfb-run -a .venv/bin/python -m unittest tests.gui.host_client_test`. `host.py` can't even be *imported* without an X server (pynput at module load), so plain `unittest discover` skips them. Installing `x11-xserver-utils` (xrandr) lets the in-process path construct under xvfb too (pywinctl/pymonctl `sys.exit(1)` without it).
+- **GUI tests need a display**: `tests/gui/host_client_test.py` constructs the real `PolyHost` (default + `--connect` client mode) in a subprocess (one `QApplication`/process; `pynput` needs X) with Qt forced to `offscreen`. They **skip unless `DISPLAY` is set** — run them under a virtual X server: `xvfb-run -a .venv/bin/python -m unittest tests.gui.host_client_test`. `host.py` can't even be *imported* without an X server (pynput at module load), so plain `unittest discover` skips them. Installing `x11-xserver-utils` (xrandr) lets the in-process path construct under xvfb too (pywinctl/pymonctl `sys.exit(1)` without it). `tests/gui/forwarder_host_test.py` does the same for the real `PolyForwarder` (needs `pywinctl` too, else it skips): one subprocess runs the host setup scenarios (`--host`, `--host-file`, a found address, the unpaired and detection-off cases), the watcher calls on a window change and on a failed send, and the legacy relay against a fake socket. Nothing in it uses the network or the connection table.
   - ⚠️ **`tests/handler/active_window_test.py` needs a display too.** Without one
     every test in it SKIPS ("active_window needs a display: Bad display name") and
     the run still prints `OK`: 129 skips on 2026-10-24, including the app-name
@@ -183,6 +183,17 @@ and relative links were adjusted to suit a standalone file.
       platform reports an 800×600 screen — so anything taller than 400 px is
       silently cropped. The developer-mode menu lost its last row that way, with no
       warning and no error; only looking at the PNG caught it.
+    - **Does a dialog fit at its smallest size? Measure, then look.** Show it at its
+      minimum size (offscreen), then compare
+      `scroll.widget().minimumSizeHint().width()` with `scroll.viewport().width()`.
+      When the first is larger, something forces a width the window cannot give:
+      a sideways scroll bar if the policy allows one, otherwise clipped text on the
+      right. To find it, loop over `page.findChildren(QWidget)` and print the ones
+      with a large `minimumSizeHint().width()`. Then save `dlg.grab()` as a PNG and
+      `Read` it. Three causes in the Integrations dialog (2026-11-21): a `QCheckBox`
+      with a long text (a `QCheckBox` cannot wrap: use `ui_kit.wrapped_checkbox`),
+      a line edit beside two buttons, and a long path label (give it
+      `QSizePolicy.Ignored`).
     - **`tools/render_layout_editor.py` is the same trick for the LAYOUT EDITOR**,
       and the docs site's `using/keymap-editor` screenshots come out of it. It
       builds the real `KbLayoutDialog` against a fake core whose keymap is parsed
@@ -190,7 +201,7 @@ and relative links were adjusted to suit a standalone file.
       `keyboard.json`'s matrix positions — so every key shows what the keyboard
       really has there. `--compare` additionally writes a Symbol/Preview/Real
       close-up.
-      - ⚠️ **The layer TABS come from `layer_names.c`, not from `layers.h`.** A
+      - ⚠️ **The layer TABS come from `layer_names.c`, not from `keys_com/layers.h`.** A
         real editor draws `DYNAMIC_KEYMAP_UPDATE_MAX_LAYER_COUNT` (8) tabs named
         `Qwerty`/`ColemkDH`/`Fn`; the enum has 12 entries named `_L0`/`_ADDLANG1`.
         Rendering from the enum therefore produces a screenshot with four tabs too
@@ -362,6 +373,52 @@ and relative links were adjusted to suit a standalone file.
     the accept thread out *without* `stop()` and then asserts `stop()` returns —
     i.e. it pins the race, not the symptom, and it fails against the old
     implementation.
+
+## Property and fuzz tests (`tests/fuzz`)
+
+`tests/fuzz/*_fuzz_test.py` use Hypothesis on the code that reads bytes or text from
+the keyboard, from files, from the network or from other processes: PRC images, mapping
+bit packing, font packs, macro bodies, keycode text, crash-log markers, log-bundle line
+parsers, the HID and serial reply parsers, the local control socket's request dispatch,
+the network window-report endpoint and its shortcut list, accelerator strings from other applications' accessibility trees, agent
+hook payloads and network agent reports, the cloud relay's WebSocket frames, sealed
+reports, join codes and channel file, tutorial scripts, the Westwood and StarCraft game
+file formats and the game key-binding files. Each test checks a round trip where an
+encoder exists, that a decoder given arbitrary input raises nothing except its
+documented exception, or that what a parser accepts matches a model of the format
+written in the test.
+
+`tests/fuzz/profile.py` defines four profiles: `default`, `fuzz`, `nightly` (200000
+examples, the scheduled CI run) and `paths` (fixed seed, used by `scripts/fuzz_paths.py`).
+The normal suite uses `default` (50
+examples per test, 2 s deadline, no example database), so the runner needs nothing
+extra. For a long run, select `fuzz` (20000 examples per test, no deadline):
+
+```bash
+POLYKYBD_HYPOTHESIS_PROFILE=fuzz .venv/bin/python -m unittest discover -s tests/fuzz -t . -p "*_fuzz_test.py"
+POLYKYBD_HYPOTHESIS_PROFILE=fuzz .venv/bin/python -m unittest tests.fuzz.macro_body_fuzz_test
+```
+
+The whole long run takes about 30 minutes. Use `-m unittest` for it, not
+`scripts/run_tests.py`: some tests take longer than the runner's 120 s per-test
+watchdog. The `fuzz` profile keeps failing examples in `.hypothesis/` (ignored by git)
+and replays them first on the next run. When a run finds a bug, fix it in its own
+commit and add the shrunk example as an ordinary test next to the module's other tests.
+
+### In CI (`.github/workflows/host-fuzz.yml`)
+
+- **On a PR** that changes a `polyhost` module the fuzz tests import, `tests/fuzz/`, the
+  requirements or the workflow: the whole package on the default profile (about 1 s),
+  and `python scripts/fuzz_paths.py --check`, which fails when the workflow's `paths:`
+  list no longer matches what `tests/fuzz` imports. After adding a fuzz module or an
+  import, run `python scripts/fuzz_paths.py` and copy its list into `paths:`.
+- **Every Wednesday and Sunday at 02:17 UTC** on `main`: one job per module on the
+  `nightly` profile (200000 examples per test). Each job keeps its `.hypothesis/`
+  example database in the Actions cache, so an example that failed once is tried first
+  next time. A failed module opens an issue `Fuzz failure: <module>` with the label
+  `fuzz-crash`; the job log shows the falsifying example.
+- **From the Actions tab** (*Host fuzz* → *Run workflow*): the same long run, with the
+  `nightly` or `fuzz` profile.
 
 ## Tests (the CLAUDE.md summary)
 

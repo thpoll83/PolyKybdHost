@@ -52,14 +52,16 @@ _IS_WAYLAND = os.getenv("XDG_SESSION_TYPE") == "wayland"
 if IS_PLASMA:
     import polyhost.handler.kde_win_reporter as pwc
 elif _IS_WAYLAND:
-    # pywinctl can't see native Wayland windows; use the GNOME Shell extension
-    # reporter (untested — needs the 'Window Calls' extension). X11 is unaffected.
+    # pywinctl can't see native Wayland windows; use the PolyKybd Window Reporter
+    # GNOME Shell extension (Integrations -> GNOME installs it). X11 is unaffected.
     import polyhost.handler.gnome_wayland_reporter as pwc
 else:
     import pywinctl as pwc
 
 UPDATE_CYCLE_MSEC = 250
 HEARTBEAT_MSEC = 15000  # resend current window state periodically so the host can catch up
+# The reason a report fails while the forwarder has no host to send to yet.
+NO_HOST_REASON = "no host to report to"
 # While this machine has agents on the keyboard's keys, the host asks for a report
 # every second: a key press for one of them reaches this forwarder only in a reply
 # (services/agents/remote.py), so the heartbeat is the raise's latency.
@@ -75,7 +77,8 @@ AGENT_HEARTBEAT_MSEC = 1000
 # `log_detail` sets this machine's log level at startup (main_app.resolve_dev).
 FORWARDER_SETTING_KEYS = ("ui_theme", "ui_language", "shortcut_icons_enabled",
                           "shortcut_enable_accessibility", "log_detail",
-                          "agents_raise_here") + tuple(_URL_SETTINGS)
+                          "agents_raise_here", "agents_anonymize",
+                          "forwarder_detect_host", "start_as_forwarder") + tuple(_URL_SETTINGS)
 
 from polyhost.util.log_util import DEBUG_DETAILED, make_stream_handler, make_collapse_handler  # noqa: F401  (registers debug_detailed on import)
 from polyhost.handler.active_window import log_env_info
@@ -95,7 +98,8 @@ class _UpdateBridge(QObject):
 
 class PolyForwarder(QApplication):
     def __init__(self, log_level, host=None, host_file=None,
-                 report_rpc=False, report_port=None, report_authkey_file=None):
+                 report_rpc=False, report_port=None, report_authkey_file=None,
+                 detect_host=False, launched_by_setting=False):
         super().__init__(sys.argv)
         # Tray-only app: keep it out of the macOS Dock (no-op elsewhere).
         from polyhost.util.macos_ui import hide_dock_icon
@@ -110,6 +114,17 @@ class PolyForwarder(QApplication):
         install_front_on_show(self)
         self.host = host
         self.host_file = os.path.expanduser(host_file) if host_file else None
+        # The keyboard computer's address from the remote-desktop connection to this
+        # computer (services/session_peer.py): --detect-host, or the setting
+        # forwarder_detect_host. The watcher is made on first use.
+        self._detect_flag = bool(detect_host)
+        # True when this is a forwarder only because the start_as_forwarder setting is on
+        # (services/start_mode.py). Then "Switch to Keyboard Mode" can undo it; a
+        # forwarder started with --host, --host-file or --detect-host is switched back by
+        # taking the option out of the startup command.
+        self._launched_by_setting = bool(launched_by_setting)
+        self._detect_checked = (0.0, False)
+        self._client_watcher = None
 
         # H4d: optionally push the active window over the authenticated network
         # window-report endpoint instead of the plaintext TCP relay. ⚠️ The RPC
@@ -223,6 +238,10 @@ class PolyForwarder(QApplication):
         # and never logs it itself.
         self._relay = RelayHealth()
         self._send_error = None
+        # True after a report failed for lack of a host (no host file yet, or no
+        # remote-desktop client found yet): the current window is sent again as soon as
+        # a host exists, not at the next window change or heartbeat.
+        self._resend_when_host = False
         # app name -> what the local OS says it is. One lookup per app; see
         # _identity_for. Unbounded is fine here: the keys are app names from
         # THIS machine's own window manager, not remote input.
@@ -299,6 +318,14 @@ class PolyForwarder(QApplication):
         # noinspection PyUnresolvedReferences
         self.pair_action.triggered.connect(self._pair_clicked)
         self.menu.addAction(self.pair_action)
+
+        self.keyboard_mode_action = None
+        if self._launched_by_setting:
+            self.keyboard_mode_action = QAction(get_icon("keyboard.svg"),
+                                                _("Switch to Keyboard Mode…"), parent=self)
+            # noinspection PyUnresolvedReferences
+            self.keyboard_mode_action.triggered.connect(self._switch_to_keyboard_mode)
+            self.menu.addAction(self.keyboard_mode_action)
 
         # The same Integrations dialog as the tray app, for THIS computer: the
         # forwarder reports its window titles and the browser URL from its own
@@ -377,6 +404,11 @@ class PolyForwarder(QApplication):
         self.refresh_status()
 
         QTimer.singleShot(1000, self.active_window_reporter)
+        if self._launched_by_setting:
+            from polyhost.services import start_mode
+            # Always consumed, offered only while unpaired.
+            if start_mode.take_pair_prompt() and not self._report_rpc:
+                QTimer.singleShot(1500, self._offer_to_pair)
 
     # ------------------------------------------------------------------
     # Status row, tray tooltip and the pause switch
@@ -386,6 +418,10 @@ class PolyForwarder(QApplication):
         host = self._resolve_host()
         if host:
             return host
+        if self._detect_enabled():
+            if not self._report_rpc:
+                return _("no host (finding the keyboard computer needs a paired forwarder)")
+            return _("no host (waiting for a Remote Desktop or NoMachine connection)")
         if self.host_file:
             return _f("no host (waiting for {path})", path=self.host_file)
         return _("no host configured")
@@ -466,16 +502,80 @@ class PolyForwarder(QApplication):
         but set a bool — no Qt objects, no send from off the main thread."""
         self._url_dirty = True
 
+    def _warn_detect_unpaired(self):
+        if not getattr(self, "_warned_detect_unpaired", False):
+            self._warned_detect_unpaired = True
+            self.log.warning("Finding the keyboard computer from the connection needs the "
+                             "authenticated connection: pair this forwarder with the "
+                             "keyboard computer, or start it with --report-rpc. Not using "
+                             "a found address.")
+
+    def _detect_enabled(self) -> bool:
+        """--detect-host, or the setting forwarder_detect_host (read at most every
+        5 seconds: this is asked for every report)."""
+        if self._detect_flag:
+            return True
+        import time
+        checked, value = self._detect_checked
+        now = time.monotonic()
+        if now - checked >= 5.0:
+            value = bool(read_setting("forwarder_detect_host", False))
+            self._detect_checked = (now, value)
+        return value
+
+    def _host_file_text(self):
+        """The text of --host-file, or None when there is none or it is absent (no
+        active session)."""
+        if not self.host_file:
+            return None
+        try:
+            with open(self.host_file) as f:
+                return f.read()
+        except OSError:
+            return None
+
+    def _watcher(self):
+        """The watcher that finds the keyboard computer, or None when the detection is
+        off or this forwarder is not on the authenticated connection.
+
+        ⚠️ A found address is used only over the authenticated connection (paired, or
+        --report-rpc): any computer that can reach port 3389 or 4000 gets a TCP
+        connection before it authenticates, and the legacy relay would send it the
+        window titles."""
+        from polyhost.services import session_peer
+        if not self._detect_enabled():
+            return None
+        if not self._report_rpc:
+            self._warn_detect_unpaired()
+            return None
+        if self._client_watcher is None:
+            self._client_watcher = session_peer.ClientAddressWatcher()
+        return self._client_watcher
+
     def _resolve_host(self):
-        """Return the target host string (from --host or the host-file), or None."""
-        host = self.host
-        if self.host_file:
-            try:
-                with open(self.host_file) as f:
-                    host = f.read().strip()
-            except OSError:
-                return None  # file absent means no active session
-        return host or None
+        """Return the target host string, or None: the host-file (priority) or --host,
+        and with the detection on and neither naming one, the address of the
+        remote-desktop client connected to this computer."""
+        from polyhost.services import session_peer
+        return session_peer.resolve_host(
+            self.host, bool(self.host_file), self._host_file_text(),
+            self._detect_enabled(), self._watcher(), authenticated=self._report_rpc)
+
+    def _waiting_for_found_address(self):
+        """True when the target is meant to come from the remote-desktop connection and
+        none has been found yet."""
+        from polyhost.services import session_peer
+        return bool(self._detect_enabled() and self._report_rpc
+                    and not session_peer.named_host(
+                        self.host, bool(self.host_file), self._host_file_text()))
+
+    def _found_address_in_use(self):
+        """True when reports go to an address found from the connection."""
+        from polyhost.services import session_peer
+        watcher = self._watcher()
+        return bool(watcher and watcher.address()
+                    and not session_peer.named_host(
+                        self.host, bool(self.host_file), self._host_file_text()))
 
     def _send_via_rpc(self, handle, title, name, url=None):
         """Push the active window over the authenticated window-report endpoint
@@ -490,7 +590,7 @@ class PolyForwarder(QApplication):
             if self._report_session is not None:
                 self._report_session.close()
             self._note_agent_target(None)
-            return self._note_send_failure("no host to report to")
+            return self._note_send_failure(NO_HOST_REASON)
         ident = self._identity_for(name)
         try:
             result = self._report_session.report(
@@ -730,6 +830,10 @@ class PolyForwarder(QApplication):
             self._say(self._relay.tick(now))
             return False
         ok = self._send_to_host(handle, title, name, url=url)
+        if not ok and self._found_address_in_use():
+            self._client_watcher.request_look()    # the client may have changed
+        if not ok and self._send_error == NO_HOST_REASON:
+            self._resend_when_host = True
         self._say(self._relay.note(ok, now, self._send_error))
         if ok != self.relay_ok:
             self.relay_ok = ok
@@ -741,6 +845,9 @@ class PolyForwarder(QApplication):
         if not verdict:
             return
         level, message = verdict
+        if level == "error" and self._send_error == NO_HOST_REASON \
+                and self._waiting_for_found_address():
+            level = "info"      # expected while no remote-desktop client is connected
         getattr(self.log, level)(
             "Window %s (%s)", message, self._resolve_host() or "no host set")
 
@@ -754,7 +861,7 @@ class PolyForwarder(QApplication):
             return self._send_via_rpc(handle, title, name, url=url)
         host = self._resolve_host()
         if not host:
-            return self._note_send_failure("no host to report to")
+            return self._note_send_failure(NO_HOST_REASON)
         try:
             ip = ipaddress.ip_address(host)
         except ValueError:
@@ -794,7 +901,8 @@ class PolyForwarder(QApplication):
         """
         return problem_report.forwarder_diagnostics(
             __version__, host=self.host, host_file=self.host_file,
-            report_rpc=self._report_rpc, report_port=self._report_port)
+            report_rpc=self._report_rpc, report_port=self._report_port,
+            detect_host=self._detect_enabled())
 
     def open_report_problem(self):
         """Guided problem report (retained instance — see PolyHost.open_report_problem)."""
@@ -908,6 +1016,41 @@ class PolyForwarder(QApplication):
             self.wants_restart = True
             self.quit_app()
 
+    def _switch_to_keyboard_mode(self):
+        """Clear start_as_forwarder and restart: this computer then starts as the tray app
+        that owns a keyboard (main_app re-execs once the loop unwinds)."""
+        from polyhost.services import start_mode
+        from polyhost.settings import PolySettings
+        answer = QMessageBox.question(
+            None, _("Switch to Keyboard Mode"),
+            _("This computer will stop reporting its windows to a keyboard computer, and "
+              "start as the PolyKybd tray app for a keyboard plugged in here. Restart now?"))
+        if answer != QMessageBox.Yes:
+            return
+        if not start_mode.set_start_as_forwarder(PolySettings(), False,
+                                                 source="Switch to Keyboard Mode"):
+            message_box.warning(
+                None, _("Switch to Keyboard Mode"),
+                _("The settings could not be saved to the settings file, so they will not take "
+                  "effect. Another program may be holding it open. Try again, or see the "
+                  "log."))
+            return
+        self.log.info("Switching to keyboard mode: restarting.")
+        self.wants_restart = True
+        self.quit_app()
+
+    def _offer_to_pair(self):
+        """After "Switch to Forwarder": a forwarder finds the keyboard computer only over
+        the paired connection, so offer to pair now instead of leaving the status row at
+        "needs a paired forwarder"."""
+        answer = QMessageBox.question(
+            None, _("Pair with the Keyboard Computer"),
+            _("This computer now reports its windows to a keyboard computer. Pair it with "
+              "that computer now? You need the code from AI Agents → Pair a Forwarder… in "
+              "the keyboard computer's tray menu."))
+        if answer == QMessageBox.Yes:
+            self._pair_clicked()
+
     def _restart_for_language(self):
         """Restart the forwarder (main_app re-execs once the loop unwinds)."""
         self.log.info("Restarting the forwarder to apply the UI language.")
@@ -932,6 +1075,9 @@ class PolyForwarder(QApplication):
         ]
         if self.host_file:
             rows.append(_f("<b>Host file:</b> {path}", path=self.host_file))
+        if self._found_address_in_use():
+            rows.append(_("<b>Keyboard computer:</b> found from the Remote Desktop or "
+                          "NoMachine connection"))
         return about_dialog.rows_html(rows)
 
     def _about_env_html(self):
@@ -1098,6 +1244,27 @@ class PolyForwarder(QApplication):
         self.quit()
 
     def active_window_reporter(self):
+        """One tick of the window reporter, which never raises.
+
+        ⚠️ This is a self-re-arming QTimer loop. PyQt5 turns an exception in a slot into
+        `sys.excepthook` and then `qFatal()`, and the re-arm sits at the END of the tick,
+        so one exception ended the forwarder for good: 2026-11-25, the GNOME/Wayland
+        reporter returned a reply the window backend could not read, the call at the top
+        of the tick raised, and the process died at 11:26:49 with the keyboard machine
+        left on the last window."""
+        try:
+            self._active_window_tick()
+        except Exception as e:  # noqa: BLE001 - one bad tick must not end the loop
+            now = time.monotonic()
+            if now - getattr(self, "_reporter_error_at", float("-inf")) >= 60.0:
+                self._reporter_error_at = now
+                self.log.warning("Window reporter tick failed: %s: %s "
+                                 "(logged at most once a minute)", type(e).__name__, e,
+                                 exc_info=True)
+            if not self.is_closing:
+                QTimer.singleShot(UPDATE_CYCLE_MSEC, self.active_window_reporter)
+
+    def _active_window_tick(self):
         if self.paused:
             # Keep the timer alive but send nothing. The window state is
             # deliberately NOT tracked while paused: self.win/self.title stay
@@ -1162,11 +1329,25 @@ class PolyForwarder(QApplication):
                     )
                     heartbeat = (AGENT_HEARTBEAT_MSEC if getattr(self, "_agents_fast", False)
                                  else HEARTBEAT_MSEC)
-                    if changed or self.heartbeat_msec >= heartbeat:
+                    resend = False
+                    if self._resend_when_host and self._resolve_host():
+                        # A host exists now, and the last report found none: send this
+                        # window at once. The relay's backoff is cleared on purpose,
+                        # because the host it was waiting for has just appeared.
+                        self._resend_when_host = False
+                        self._relay.reset()
+                        resend = True
+                    if changed or resend or self.heartbeat_msec >= heartbeat:
                         self.win = win
                         self.title = win.title
                         self._url_dirty = False
                         handle = win.getHandle()
+                        if changed:
+                            # Someone uses this computer: let the watcher look for
+                            # the connection (a heartbeat does not count).
+                            watcher = self._watcher()
+                            if watcher:
+                                watcher.touch()
                         self.send_to_host(handle, self.title, app_name, url=url)
                         if changed:
                             # ⚠️ %s, never %d -- the handle is a TUPLE on macOS

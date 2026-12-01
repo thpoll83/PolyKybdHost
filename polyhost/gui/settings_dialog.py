@@ -3,7 +3,7 @@ import os
 import re
 import string
 
-from PyQt5.QtCore import QRectF, QSize, Qt
+from PyQt5.QtCore import QRectF, QSize, Qt, pyqtSignal
 from PyQt5.QtGui import QColor, QCursor, QFont, QGuiApplication, QPainter, QPalette, QPen
 from PyQt5.QtWidgets import (
     QAbstractScrollArea, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFrame,
@@ -82,6 +82,7 @@ SECTIONS = (
         (N_("Idle display"), (kbd.IDLE_STYLE, kbd.IDLE_TIMEOUT)),
         (N_("Keycaps"), (kbd.GLYPH_SCRIPT, kbd.GLYPH_PLACEMENT, kbd.GLYPH_SIZE)),
         (N_("Tap-Hold Timing"), kbd.TAP_KEYS),
+        (N_("Key lighting"), kbd.RGB_KEYS),
         (N_("Unicode input"), ("unicode_send_composition_mode",)),
         (N_("Font packs"), ("fontpack_auto_flash", "fontpack_path")),
         (N_("Emoji search"), ("emoji_search_dict", "emoji_search_dict_file")),
@@ -89,7 +90,8 @@ SECTIONS = (
     ("connections", N_("Connections"), (
         (N_("Browser extension"), ("browser_report_local_enabled",
                                    "browser_report_port", "browser_report_token")),
-        (N_("Forwarders"), ("window_report_network_enabled",)),
+        (N_("Forwarders"), ("window_report_network_enabled", "forwarder_detect_host",
+                            "start_as_forwarder")),
         (N_("USB transport"), ("hid_reconnect_retries", "max_hid_message_before_delay",
                                "delay_time_after_max_hid_messages")),
     )),
@@ -103,7 +105,8 @@ SECTIONS = (
     ("agents", N_("AI agents"), (
         (None, ("agents_enabled", "agents_title_scan", "agents_download_fonts",
                 "agents_dictation_shortcut",
-                "agents_remote_enabled", "agents_raise_here", "agents_stale_minutes",
+                "agents_remote_enabled", "agents_raise_here", "agents_anonymize",
+                "agents_stale_minutes",
                 "agents_forget_minutes")),
     )),
     ("games", N_("Games"), (
@@ -127,6 +130,7 @@ OTHER_SECTION = ("other", N_("Other"))
 ADVANCED_SETTINGS = frozenset((
     "irradiance_min", "irradiance_max", "irradiance_prescaler", "brightness_gamma",
     kbd.GLYPH_PLACEMENT, kbd.FLOW_TAP_TERM, kbd.AUTO_SHIFT_MS,
+    kbd.RGB_EFFECT, kbd.RGB_SPEED, kbd.RGB_HUE, kbd.RGB_SAT,
     "fontpack_path", "emoji_search_dict_file",
     "browser_report_port", "browser_report_token", "hid_reconnect_retries",
     "max_hid_message_before_delay", "delay_time_after_max_hid_messages",
@@ -147,6 +151,13 @@ SETTING_LABELS = {
     kbd.FLOW_TAP_TERM: N_("Flow Tap term"),
     kbd.AUTO_SHIFT: N_("Auto Shift"),
     kbd.AUTO_SHIFT_MS: N_("Auto Shift timeout"),
+    kbd.RGB_ENABLED: N_("Lights on"),
+    kbd.RGB_BRIGHTNESS: N_("Lighting brightness"),
+    kbd.RGB_EFFECT: N_("Lighting effect"),
+    kbd.RGB_SPEED: N_("Effect speed"),
+    kbd.RGB_HUE: N_("Lighting hue"),
+    kbd.RGB_SAT: N_("Lighting saturation"),
+    kbd.RGB_INDICATE: N_("Find this keyboard"),
     "brightness_set_daylight_dependent": N_("Follow daylight"),
     "brightness_allow_online_irradiance_request": N_("Online sunlight data"),
     "brightness_allow_online_location_lookup": N_("Online location lookup"),
@@ -176,6 +187,8 @@ SETTING_LABELS = {
     "dev_force_hid_link": N_("Force the HID link"),
     "daemon_mode": N_("Background service"),
     "window_report_network_enabled": N_("Accept forwarders"),
+    "forwarder_detect_host": N_("Find the keyboard computer from the connection"),
+    "start_as_forwarder": N_("Start as a forwarder"),
     "fontpack_auto_flash": N_("Send font packs on connect"),
     "emoji_search_dict": N_("Search language"),
     "emoji_search_dict_file": N_("Own dictionary file"),
@@ -197,6 +210,7 @@ SETTING_LABELS = {
     "agents_dictation_shortcut": N_("Dictation shortcut"),
     "agents_remote_enabled": N_("Agents from other computers"),
     "agents_raise_here": N_("Raise agent windows on this computer"),
+    "agents_anonymize": N_("Hide agent titles and folders"),
     "agents_stale_minutes": N_("Stale after (minutes)"),
     "agents_forget_minutes": N_("Remove idle agents after (minutes)"),
 }
@@ -237,6 +251,28 @@ SETTING_DESCRIPTIONS = {
         "Auto Shift timeout types its shifted character."),
     kbd.AUTO_SHIFT_MS: N_("How long you hold a key before Auto Shift types its shifted "
                           "character."),
+    kbd.RGB_ENABLED: N_(
+        "Switches the LEDs under the keys on or off. The keyboard keeps the change until "
+        "it restarts, then uses its stored setting again. Needs keyboard firmware with "
+        "protocol 39."),
+    kbd.RGB_BRIGHTNESS: N_(
+        "How bright the LEDs under the keys are, from 0 to 255. The keyboard keeps the "
+        "change until it restarts."),
+    kbd.RGB_EFFECT: N_(
+        "The number of the lighting animation, from 1. The keyboard uses the nearest one "
+        "it has. It keeps the change until it restarts."),
+    kbd.RGB_SPEED: N_(
+        "How fast the lighting animation runs, from 0 to 255. The keyboard keeps the "
+        "change until it restarts."),
+    kbd.RGB_HUE: N_(
+        "The colour of the lighting, from 0 to 255 around the colour wheel. The keyboard "
+        "keeps the change until it restarts."),
+    kbd.RGB_SAT: N_(
+        "How strong the lighting colour is, from 0 (white) to 255. The keyboard keeps the "
+        "change until it restarts."),
+    kbd.RGB_INDICATE: N_(
+        "Blinks the LEDs under the keys three times, so you can see which keyboard this "
+        "dialog changes."),
     "agents_enabled": N_(
         "Shows the state of AI coding agents on the number row and, while the AI key "
         "is pressed, one card per agent. Needs keyboard firmware with protocol 31. "
@@ -258,6 +294,11 @@ SETTING_DESCRIPTIONS = {
         "On a computer with the forwarder: a key press on one of this computer's "
         "agents also brings the agent's own window forward here. Off: only the "
         "viewer on the keyboard's computer comes forward."),
+    "agents_anonymize": N_(
+        "On a computer with the forwarder: this computer's agents send no title, no "
+        "folder name and no path to the keyboard's computer, so their keys show only the "
+        "agent's name. The computer's name still goes with the report. Applies to agents "
+        "that start after the change."),
     "agents_stale_minutes": N_(
         "A working agent that reports nothing for this many minutes shows as stale "
         "(dim white). 0: never."),
@@ -375,6 +416,18 @@ SETTING_DESCRIPTIONS = {
         "computer, for example one you use through remote desktop, so the keyboard "
         "shows the icons of that computer's apps. Opens a network port. Applies after "
         "a restart."),
+    "forwarder_detect_host": N_(
+        "On a computer with the forwarder that you reach through NoMachine or Remote "
+        "Desktop: the forwarder reports to the computer that is connected to this one, "
+        "found from the connection on port 4000 or 3389. It is used when no host or "
+        "host file names an address, and only over the paired connection (or "
+        "--report-rpc). Applies within a few seconds."),
+    "start_as_forwarder": N_(
+        "Start this computer as a forwarder instead of the tray app for a keyboard: it "
+        "reports its windows to the keyboard computer, found from the NoMachine or Remote "
+        "Desktop connection. The tray's Switch to Forwarder and Switch to Keyboard Mode "
+        "set it and restart. A start option such as --host or --headless wins over it. "
+        "Applies after a restart."),
     "emoji_search_dict": N_(
         "The language of the words the keyboard's emoji search matches. The "
         "dictionary is sent to the keyboard when you click OK, and when it connects "
@@ -931,6 +984,9 @@ class _Section(ColorSection):
 
 
 class SettingsDialog(QDialog):
+    # The Find this keyboard button was clicked (Settings > Keyboard > Key lighting).
+    indicate_requested = pyqtSignal()
+
     # The sections whose Advanced switch is on, kept while the app runs, so
     # the next Settings window opens the same way.
     advanced_sections = set()
@@ -1135,8 +1191,17 @@ class SettingsDialog(QDialog):
         self._rows[key] = row
         return row
 
-    @staticmethod
-    def _keyboard_editor(key):
+    def _keyboard_editor(self, key):
+        if key == kbd.RGB_INDICATE:
+            button = QPushButton(_("Blink"))
+            button.clicked.connect(lambda _c=False: self.indicate_requested.emit())
+            return button
+        if key == kbd.RGB_ENABLED:
+            return ToggleSwitch()
+        if key in kbd.RGB_RANGES:
+            spin = SettingSpinBox()
+            spin.setRange(*kbd.RGB_RANGES[key])
+            return spin
         if key == kbd.BRIGHTNESS:
             return kbd.make_brightness_editor()
         if key == kbd.IDLE_STYLE:
@@ -1172,7 +1237,11 @@ class SettingsDialog(QDialog):
         return spin
 
     @staticmethod
-    def _keyboard_value(editor):
+    def _keyboard_value(editor, key=None):
+        if isinstance(editor, QPushButton):
+            return None                       # an action, not a value
+        if key in kbd.RGB_RANGES:
+            return editor.value()             # a byte, not a time on the 10 ms grid
         if isinstance(editor, kbd.TileChoice):
             return editor.value()
         if isinstance(editor, QComboBox):
@@ -1204,6 +1273,8 @@ class SettingsDialog(QDialog):
                     editor.setCurrentIndex(index)
                 elif isinstance(editor, QCheckBox):
                     editor.setChecked(bool(value))
+                elif isinstance(editor, QPushButton):
+                    pass
                 else:
                     editor.setValue(int(value))
                 editor.setEnabled(True)
@@ -1217,6 +1288,12 @@ class SettingsDialog(QDialog):
         if auto is not None and auto_ms is not None and kbd.AUTO_SHIFT in values:
             auto_ms.setEnabled(auto.isChecked())
             auto.toggled.connect(auto_ms.setEnabled)
+        rgb_on = self.keyboard_widgets.get(kbd.RGB_ENABLED)
+        effect = self.keyboard_widgets.get(kbd.RGB_EFFECT)
+        if rgb_on is not None and effect is not None and kbd.RGB_ENABLED in values:
+            # The effect is the animation of a lit matrix; switched off it reads 0.
+            effect.setEnabled(rgb_on.isChecked())
+            rgb_on.toggled.connect(effect.setEnabled)
         if self._keyboard_section is not None:
             if not values:
                 note = _("Connect the keyboard to change the settings stored on it.")
@@ -1227,6 +1304,10 @@ class SettingsDialog(QDialog):
                 note = ""
             self._keyboard_section.set_note(note)
 
+    def keyboard_read(self):
+        """{pseudo key: value} as read from the keyboard when the dialog opened."""
+        return dict(self._keyboard_read)
+
     def keyboard_changes(self):
         """{pseudo key: new value} for each keyboard row the user changed."""
         out = {}
@@ -1234,7 +1315,7 @@ class SettingsDialog(QDialog):
             editor = self.keyboard_widgets.get(key)
             if editor is None:
                 continue
-            value = self._keyboard_value(editor)
+            value = self._keyboard_value(editor, key)
             if value is not None and value != before:
                 out[key] = value
         return out

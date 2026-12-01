@@ -283,6 +283,13 @@ class PolyCore(Observable):
         self._wincompose_thread = None
         self._wincompose_fast_until = 0.0
         self._wincompose_lock = threading.Lock()
+        # macOS: the keyboard event tap behind InputMethod.MacCompose. Created here,
+        # once, because the mode push runs on several threads (post-connect,
+        # settings change, refresh_unicode_mode) and a lazy creation there could
+        # make two taps (Revix on #1009). Creating it starts no thread and imports
+        # no pyobjc; MacComposeTap.start() has its own lock.
+        from polyhost.input.mac_compose import MacComposeTap
+        self._mac_compose = MacComposeTap(log=self.log)
         # combos_set reads, writes and commits the keyboard's RAM records in several
         # calls; a second save in between would see and restore the first one's records.
         self._combos_lock = threading.Lock()
@@ -568,6 +575,7 @@ class PolyCore(Observable):
         # flag: otherwise a reconnect landing here concurrently would clear the
         # stop Event and start a fresh watcher AFTER shutdown, which would then
         # hold the core and submit to a stopped worker for up to 15 minutes.
+        self._mac_compose.stop()
         with self._wincompose_lock:
             self._wincompose_shutting_down = True
             self._wincompose_stop.set()
@@ -1692,6 +1700,24 @@ class PolyCore(Observable):
         return (sys.platform == "win32" and mode is InputMethod.Windows
                 and time.monotonic() - self._started_at < self.WINCOMPOSE_FAST_SECONDS)
 
+    def _unicode_mode_for_keyboard(self, mode):
+        """The mode to push for the host's reading ``mode``: MacCompose in place
+        of Mac when the keyboard and the event tap can do it.
+
+        MacCompose (firmware protocol 38+) has the keyboard hold F20 instead of
+        Option, and the host's event tap types the character, so Unicode works
+        with every input source. Plain Mac needs "Unicode Hex Input" selected,
+        which the host's language switching deselects. Without the tap (no
+        Accessibility grant, no pyobjc) or on older firmware it stays Mac.
+
+        Reads the CACHED protocol, like _apply_unicode_mode: no device I/O here.
+        Starting the tap waits at most 0.5 s, once."""
+        from polyhost.input.unicode_input import InputMethod
+        if (mode is not InputMethod.Mac or sys.platform != "darwin"
+                or not protocol_supports(self.keeb.protocol_version, "mac_compose")):
+            return mode
+        return InputMethod.MacCompose if self._mac_compose.start() else mode
+
     def _apply_unicode_mode(self, mode):
         """Push ``mode``, letting the ambiguity rule decide whether it is STORED.
 
@@ -1713,6 +1739,7 @@ class PolyCore(Observable):
         Reads the CACHED protocol (``protocol_supports``) rather than
         ``keeb.supports()``, which lazily does device I/O — this runs on the
         settle watcher's own thread, which must never touch the device."""
+        mode = self._unicode_mode_for_keyboard(mode)
         if not self._unicode_mode_is_ambiguous(mode):
             return self._push_unicode_mode(mode, persist=True)
         if protocol_supports(self.keeb.protocol_version, "unicode_mode_volatile"):
@@ -2281,6 +2308,14 @@ class PolyCore(Observable):
             # (the steady-state event, unlike status.get, otherwise omits them).
             "protocol": self.keeb.get_protocol_version(),
             "capabilities": self._reported_capabilities(),
+            # ⚠️ The device identity, on every event. A client seeds these from
+            # status.get once, at start; without them here a firmware update
+            # never reached the client's cache, so its update check compared the
+            # PRE-flash version with the latest release and offered the update
+            # just installed, again and again, until the tray app restarted.
+            "name": self.keeb.get_name(),
+            "fw_version": self.keeb.get_sw_version(),
+            "hw_version": self.keeb.get_hw_version(),
             # Newer-firmware safe mode + whether the user still needs to be
             # prompted (drives the client's newer-firmware dialog off the status
             # seam — no separate event needed, and a late-attaching client sees it).
@@ -3246,7 +3281,7 @@ class PolyCore(Observable):
         if not self.poly_settings.get("unicode_send_composition_mode"):
             return False, "Sending the unicode composition mode is disabled in the settings."
         from polyhost.input.unicode_input import get_input_method
-        mode = get_input_method()
+        mode = self._unicode_mode_for_keyboard(get_input_method())
         if mode == self._last_pushed_unicode_mode and not self._last_push_was_volatile:
             # The tray re-sends on its first menu open (see host.py
             # _refresh_wincompose_action); say so, since "persist" reads as a
@@ -3332,6 +3367,63 @@ class PolyCore(Observable):
     def get_hw_ids(self):
         """The flash unique IDs of both halves (cmd 50, v37+), read now."""
         return self._device_call("hw_ids_get", lambda c: self.keeb.get_hw_ids())
+
+    # --- VIA values (legacy raw HID ids, protocol v39+) ---------------------
+
+    # VIA's device indication: six toggles, 200 ms apart, so the RGB matrix ends
+    # as it started.
+    INDICATE_TOGGLES = 6
+    INDICATE_INTERVAL_S = 0.2
+
+    def get_rgb_matrix(self):
+        """The RGB matrix state: enabled, effect, brightness, speed, hue, sat."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        return self._device_call("rgb_matrix_get", lambda c: self.keeb.get_rgb_matrix())
+
+    def set_rgb_matrix(self, values):
+        """Change the RGB matrix in RAM. ``values`` is a dict of enabled, effect,
+        brightness, speed, hue, sat (PolyKybd.set_rgb_matrix). A reboot restores the
+        stored settings."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        values = dict(values)
+        return self._device_call("rgb_matrix_set", lambda c: self.keeb.set_rgb_matrix(**values))
+
+    def get_uptime_ms(self):
+        """Milliseconds since boot of the half the host talks to."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        return self._device_call("uptime_get", lambda c: self.keeb.get_uptime_ms())
+
+    def indicate_device(self):
+        """Blink the RGB matrix so the user can see which keyboard this is."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        def blink(c):
+            ok, before = self.keeb.get_rgb_matrix()
+            if not ok:
+                return False, before
+            for i in range(self.INDICATE_TOGGLES):
+                if i:
+                    time.sleep(self.INDICATE_INTERVAL_S)
+                ok, msg = self.keeb.indicate_device(i)
+                if not ok:
+                    # A refused or lost reply can follow an applied toggle: read the
+                    # state and switch it back only if it differs, never toggle blind.
+                    ok_now, now = self.keeb.get_rgb_matrix()
+                    if ok_now and now.get("enabled") != before.get("enabled"):
+                        self.keeb.set_rgb_matrix(enabled=bool(before.get("enabled")))
+                    return False, msg
+            return True, "ok"
+        return self._device_call("indicate_device", blink)
+
+    def get_switch_matrix(self):
+        """Which keys are down, one int per matrix row. The keyboard answers only
+        while its debug mode is on."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        return self._device_call("switch_matrix_get", lambda c: self.keeb.get_switch_matrix())
 
     # Reads per connection: the first, plus retries after a failed read or when
     # the other half appears later (a slave that joins after the master).

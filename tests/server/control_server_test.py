@@ -128,6 +128,10 @@ class FakeCore:
         self.calls.append(("fontpack_bundle_status",))
         return (True, {"shipped": True, "bundles": []})
 
+    def set_rgb_matrix(self, values):
+        self.calls.append(("set_rgb_matrix", values))
+        return True, "ok"
+
     def reset_dynamic_keymap(self):
         return (True, "keymap reset")
 
@@ -285,6 +289,27 @@ class ControlServerTest(unittest.TestCase):
         self.assertEqual(resp["error"]["code"], p.ERR_DEVICE)
         self.assertEqual(resp["error"]["message"], "device busy")
 
+    def test_rgb_set_passes_only_the_rgb_keys(self):
+        conn = self._connect()
+        self._hello_then(conn)
+        resp = self._call(conn, 11, p.M_RGB_MATRIX_SET, {"enabled": False, "brightness": 9})
+        self.assertEqual(resp["result"], "ok")
+        self.assertIn(("set_rgb_matrix", {"enabled": False, "brightness": 9}), self.core.calls)
+
+    def test_rgb_set_refuses_an_unknown_key(self):
+        conn = self._connect()
+        self._hello_then(conn)
+        resp = self._call(conn, 12, p.M_RGB_MATRIX_SET, {"colour": 3})
+        self.assertEqual(resp["error"]["code"], p.ERR_INVALID_PARAMS)
+        self.assertFalse([c for c in self.core.calls if c[0] == "set_rgb_matrix"])
+
+    def test_rgb_set_refuses_a_non_bool_enabled(self):
+        conn = self._connect()
+        self._hello_then(conn)
+        resp = self._call(conn, 13, p.M_RGB_MATRIX_SET, {"enabled": 0, "brightness": 50})
+        self.assertEqual(resp["error"]["code"], p.ERR_INVALID_PARAMS)
+        self.assertFalse([c for c in self.core.calls if c[0] == "set_rgb_matrix"])
+
     def test_unknown_method(self):
         conn = self._connect()
         self._hello_then(conn)
@@ -299,6 +324,35 @@ class ControlServerTest(unittest.TestCase):
         resp = self._call(conn, 10, p.M_LANG_SET, {})
         self.assertIn("error", resp)
         self.assertEqual(resp["error"]["code"], p.ERR_INVALID_PARAMS)
+
+    def test_params_that_are_not_an_object(self):
+        # A list or a number reached params.get() and came back as an internal
+        # error with a traceback in the log. It is invalid params, and the core is
+        # not called, also for a method that ignores its params.
+        conn = self._connect()
+        self._hello_then(conn)
+        for req_id, (method, params) in enumerate(
+                [(p.M_LANG_SET, ["deDE"]), (p.M_STATUS_GET, 1),
+                 (p.M_AGENTS_CLOUD_JOIN, "code"), (p.M_STATUS_GET, []),
+                 (p.M_STATUS_GET, None), (p.M_STATUS_GET, False), (p.M_STATUS_GET, 0),
+                 (p.M_STATUS_GET, "")],
+                start=20):
+            with self.subTest(method=method, params=params):
+                p.send_message(conn, {"jsonrpc": "2.0", "id": req_id, "method": method,
+                                      "params": params})
+                resp = self._recv(conn)
+                self.assertEqual(resp["id"], req_id)
+                self.assertEqual(resp["error"]["code"], p.ERR_INVALID_PARAMS)
+                self.assertEqual(resp["error"]["message"], "params must be an object")
+        self.assertEqual(self.core.calls, [])
+
+    def test_omitted_params_means_no_params(self):
+        conn = self._connect()
+        self._hello_then(conn)
+        p.send_message(conn, {"jsonrpc": "2.0", "id": 30, "method": p.M_STATUS_GET})
+        resp = self._recv(conn)
+        self.assertEqual(resp["id"], 30)
+        self.assertEqual(resp["result"], self.core.get_status())
 
     def test_overlay_send_queued(self):
         conn = self._connect()

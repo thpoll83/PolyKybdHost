@@ -164,6 +164,15 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
                              'GUI-spawned headless daemon so it does not touch the GUI autostart entry.')
     parser.add_argument('--host', help='Specify a host where the PolyKybd is physically connected to')
     parser.add_argument('--host-file', help='Path to a file containing the host IP, written by a session hook (see folder autorun_forwarder for examples). This option has higher priority than `--host`.')
+    parser.add_argument('--detect-host', default=False, action='store_true',
+                        help='Forwarder: find the keyboard computer\'s address from the '
+                             'NoMachine (port 4000) or Remote Desktop (port 3389) connection '
+                             'to this computer. Use it instead of --host or --host-file; '
+                             'with one of them, it only fills in when they name no host.')
+    parser.add_argument('--no-forwarder', default=False, action='store_true',
+                        help='Ignore the start_as_forwarder setting for this run and start in '
+                             'keyboard mode. --host, --host-file and --detect-host still '
+                             'start a forwarder.')
     parser.add_argument('--report-rpc', default=False, action='store_true',
                         help='Forwarder: push the active window over the authenticated, '
                              'version-gated window-report network endpoint (H4d) instead of the '
@@ -178,7 +187,6 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
                              'copied from the keyboard machine). Required across machines; if '
                              "omitted, this machine's local key is used (same-machine only).")
     args=parser.parse_args()
-
     # Developer mode + log verbosity (see resolve_dev): the flag overrides the
     # persisted developer_mode and log_detail settings in both directions; with
     # no flag each setting decides its own half. A GUI-spawned daemon gets no
@@ -186,6 +194,17 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
     # the file-only helper — PolySettings() would create/rewrite the config and
     # dump every key before we even know the launch path.
     from polyhost.settings import read_setting  # Qt-free
+    # A forwarder: it reports to a keyboard computer named, or found, by one of these,
+    # or because the start_as_forwarder setting is on and no option names a mode
+    # (services/start_mode.py). ⚠️ Decided before anything reads forwarder_mode.
+    from polyhost.services import start_mode
+    forwarder_by_setting = start_mode.forwarder_from_setting(
+        host=args.host, host_file=args.host_file, detect_host=args.detect_host,
+        headless=args.headless, connect=args.connect, no_forwarder=args.no_forwarder,
+        setting=read_setting(start_mode.SETTING, False))
+    if forwarder_by_setting:
+        args.detect_host = True
+    forwarder_mode = bool(args.host or args.host_file or args.detect_host)
     verbosity, developer, dev_source = resolve_dev(
         args.dev, args.debug_legacy, read_setting("developer_mode", False),
         read_setting("log_detail", "normal"))
@@ -214,6 +233,12 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
     # reports the same number. Two short git calls when the install is a checkout.
     from polyhost.services.build_info import banner as _build_banner  # Qt-free
     slog.info("%s", _build_banner())
+    if sys.version_info < (3, 11):
+        # requirements.txt keeps Pillow on 12.x here: 13.x needs Python 3.11+.
+        slog.warning("Python %s: Pillow 13 (CVE fixes up to 12.3.0) needs Python 3.11 or "
+                     "newer, so this install stays on Pillow 12.x. Create the virtual "
+                     "environment with Python 3.11+ to get the fixes.",
+                     _platform.python_version())
     # Crash capture, as early as possible: under pythonw an unhandled exception
     # (PyQt aborts after the hook) or a hard fault leaves NO trace at all, which
     # is why a vanished tray icon could not be told apart from a live process
@@ -259,7 +284,7 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
     # daemon's cold import doesn't contend with PyQt5 for CPU/disk/AV). None
     # means "no spawn pending".
     pending_daemon_spawn = None
-    is_plain_gui = not (args.headless or explicit_connect or args.host or args.host_file)
+    is_plain_gui = not (args.headless or explicit_connect or forwarder_mode)
     # One tray icon per user, and the check happens HERE — before the spawn
     # decision below, not around it. Under daemon-by-default the GUI is a client
     # and never owns the control endpoint, so the endpoint lock cannot see a
@@ -273,7 +298,7 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
     # The forwarder gets the same one-per-user rule from a lock of its own (it
     # may run beside the tray app). Held in `gui_claim` so the post-update
     # relaunch below drops it before the replacement starts.
-    if (args.host or args.host_file) and not args.headless:
+    if forwarder_mode and not args.headless:
         from polyhost.server.instance import claim_forwarder, EndpointBusy
         try:
             gui_claim = claim_forwarder()
@@ -349,7 +374,9 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
 
         def _register_autostart():
             try:
-                method = setup_autostart_for_app(__file__, sys.argv[1:])
+                from polyhost.services import start_mode
+                method = setup_autostart_for_app(
+                    __file__, start_mode.strip_options(sys.argv[1:]))
                 slog.info("Autostart registration: %s", method)
             except Exception:
                 slog.exception("Autostart registration failed")
@@ -374,7 +401,7 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
     # The claim is passed to run_headless rather than re-taken there: one
     # process, one claim (a second would block on this process's own lock).
     instance_claim = None
-    if not (args.host or args.host_file or client_mode or daemon_handled_instance):
+    if not (forwarder_mode or client_mode or daemon_handled_instance):
         from polyhost.server.instance import claim_instance, EndpointBusy, LIVE, LOCKED
         try:
             instance_claim = claim_instance()
@@ -447,9 +474,10 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
     from polyhost.gui import i18n_qt
     i18n_qt.prepare(read_setting("ui_language", i18n.SETTING_AUTO))
 
-    if args.host or args.host_file:
+    if forwarder_mode:
         from polyhost.forwarder import PolyForwarder
-        addr = args.host or f"IP set in {args.host_file}"
+        addr = (args.host or (f"IP set in {args.host_file}" if args.host_file
+                              else "the Remote Desktop or NoMachine client"))
         slog.info("Launch path: forwarder -> %s", addr)
         print(f"Executing Forwarder. Sending to {addr}.")
         # A forwarder paired with the keyboard computer (services/forwarder_pairing.py)
@@ -463,7 +491,9 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
             slog.info("Forwarder: paired with the keyboard computer, using RPC mode")
         app = PolyForwarder(log_level_for(verbosity), args.host, args.host_file,
                             report_rpc=report_rpc, report_port=args.report_port,
-                            report_authkey_file=authkey_file)
+                            report_authkey_file=authkey_file,
+                            detect_host=args.detect_host,
+                            launched_by_setting=forwarder_by_setting)
     else:
         from polyhost.host import PolyHost
         # Spawn the deferred daemon now — AFTER the heavy GUI imports above, so

@@ -192,9 +192,10 @@ class RemoteCore(Observable):
 
     def status_snapshot(self):
         """The cached status (seeded from status.get, kept fresh by
-        status_changed). Carries the device fields — name/fw_version/protocol/
-        hw_version — that the steady-state status_changed events omit, so the
-        client can render a descriptive status without an RPC per event."""
+        status_changed). Carries the device fields (name/fw_version/protocol/
+        hw_version), so the client can render a descriptive status without an
+        RPC per event. Every status_changed carries them too, so a firmware
+        update reaches this cache without a client restart."""
         with self._status_lock:
             return dict(self._status)
 
@@ -458,6 +459,21 @@ class RemoteCore(Observable):
 
     def get_hw_ids(self):
         return self._device(p.M_HW_IDS_GET)
+
+    def get_rgb_matrix(self):
+        return self._device(p.M_RGB_MATRIX_GET)
+
+    def set_rgb_matrix(self, values):
+        return self._device(p.M_RGB_MATRIX_SET, dict(values))
+
+    def get_uptime_ms(self):
+        return self._device(p.M_UPTIME_GET)
+
+    def indicate_device(self):
+        return self._device(p.M_INDICATE)
+
+    def get_switch_matrix(self):
+        return self._device(p.M_SWITCH_MATRIX_GET)
 
     # -- overlays -----------------------------------------------------------
     def send_overlay_data(self, files):

@@ -256,6 +256,15 @@ class TestRemoteCore(unittest.TestCase):
         self.assertTrue(_wait(lambda: any(n == "status_changed" for n, _ in seen)))
         self.assertFalse(self.rc.connected)        # cache updated from the event
 
+    def test_a_flashed_firmware_version_reaches_the_client(self):
+        """The update check reads kb_sw_version. Seeded once from status.get, it
+        kept the pre-flash version, and the tray offered the update it had just
+        installed again on every check."""
+        self.assertEqual(self.rc.kb_sw_version, "0.8.0")
+        self.core.emit("status_changed", {"connected": True, "device_present": True,
+                                          "fw_version": "0.9.0"})
+        self.assertTrue(_wait(lambda: self.rc.kb_sw_version == "0.9.0"))
+
     def test_dropped_rpc_connection_degrades_and_reconnects(self):
         # Simulate a transient transport drop: close the underlying request
         # connection out from under the call. The GUI must NOT see a raw

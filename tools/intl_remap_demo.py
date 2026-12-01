@@ -19,7 +19,7 @@ then the picker gives each its own accent, and the final board shows
 `é è ê ë` sitting on four different keys at once.
 
 Faithful to the firmware, and the two-step prompt is the part worth being careful
-about (poly_keymap.c render_key(), the LATIN_REMAP_* branch):
+about (keys_com/render_key.c render_key(), the LATIN_REMAP_* branch):
   * PICKKEY blanks everything that is not a TARGET. Targets are the 26 letters AND
     the twelve printable punctuation keycodes KC_MINUS..KC_SLASH, so `; ' ` , . /`
     and friends stay lit here — a key that is masked KC_NO on _ADDLANG1 simply
@@ -137,9 +137,9 @@ def main():
         raise SystemExit(f"no MO(_ADDLANG1) on [{args.layer}]")
     intl_pos = max(intl_all, key=lambda mp: int(mp.split(',')[0]))
 
-    static_map = parse_static_text_map(fw_file(pk, 'keymap/keycode_helper.c'))
+    static_map = parse_static_text_map(fw_file(pk, 'keys_com/keycode_helper.c'))
     named = load_named_glyphs(os.path.join(pk, 'lang', 'named_glyphs.h'))
-    named.update(load_named_glyphs(fw_file(pk, 'keymap/keycode_helper.h')))
+    named.update(load_named_glyphs(fw_file(pk, 'keys_com/keycode_helper.h')))
     for alias in ("kc_os_gui_icon()", "kc_os_gui_icon())"):
         named[alias] = named[args.gui_icon]
     L = Lang(os.path.join(pk, 'lang', 'lang_lut.xlsx'), named)
