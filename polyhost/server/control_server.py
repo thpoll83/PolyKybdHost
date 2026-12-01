@@ -318,6 +318,9 @@ class ControlServer(MpcListenerServer):
             p.M_TUTORIAL_ACTION: lambda conn, params: _unwrap(
                 c.tutorial_action(params["action"])),
             p.M_TUTORIAL_STATE: lambda conn, params: c.tutorial_state(),
+            p.M_TUTORIAL_GET: lambda conn, params: _unwrap(c.tutorial_get(params["id"])),
+            p.M_TUTORIAL_SAVE: lambda conn, params: _unwrap(c.tutorial_save(params["yaml"])),
+            p.M_TUTORIAL_DELETE: lambda conn, params: _unwrap(c.tutorial_delete(params["id"])),
             p.M_AGENTS_LIST: lambda conn, params: c.agents_list(),
             p.M_AGENTS_REPORT: lambda conn, params: _unwrap(c.agents_report(params)),
             p.M_AGENTS_LABEL: lambda conn, params: _unwrap(c.agents_label(

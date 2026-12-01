@@ -2,7 +2,9 @@
 
 Shipped scripts are in ``polyhost/res/tutorials/``; a user puts more in
 ``<config dir>/tutorials/``, beside ``settings.yaml``. A user script with the same
-``id`` as a shipped one replaces it. A script never runs code: every field is data,
+``id`` as a shipped one replaces it. An AI assistant saves its scripts through the
+MCP server in ``<config dir>/assistant_tutorials/`` (``save_assistant``); such a
+script never replaces a shipped or user script with the same ``id``. A script never runs code: every field is data,
 and a field this loader does not know is an error, so a typo cannot make a step wait
 for ever.
 
@@ -11,9 +13,11 @@ Qt-free. The texts stay ``{language code: text}`` dicts; the GUI picks one with
 """
 from __future__ import annotations
 
+import dataclasses
 import math
 import os
 import re
+import threading
 from dataclasses import dataclass, field
 
 import yaml
@@ -23,6 +27,11 @@ from polyhost.services.keycode_text import parse_keycode
 SHIPPED_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__)))), "res", "tutorials")
 USER_DIRNAME = "tutorials"
+ASSISTANT_DIRNAME = "assistant_tutorials"
+# Limits for scripts an assistant saves (maintainer's choice, 2026-12-01). The
+# largest shipped script is about 2 KB.
+ASSISTANT_MAX_BYTES = 64 * 1024
+ASSISTANT_MAX_FILES = 50
 
 CATEGORIES = ("layers", "languages", "light", "emoji", "editor", "other")
 SOURCE_LANGUAGE = "en"
@@ -89,12 +98,18 @@ class Tutorial:
     steps: tuple
     path: str = ""
     user: bool = False
+    assistant: bool = False
+
+    @property
+    def source(self) -> str:
+        return "assistant" if self.assistant else "user" if self.user else "shipped"
 
     def to_dict(self) -> dict:
         """The JSON-serializable listing entry (control socket, dialog)."""
         return {"id": self.id, "category": self.category, "title": self.title,
                 "summary": self.summary, "min_protocol": self.min_protocol,
-                "steps": len(self.steps), "user": self.user, "path": self.path}
+                "steps": len(self.steps), "user": self.user, "source": self.source,
+                "path": self.path}
 
 
 def pick_text(texts: dict, code: str | None) -> str:
@@ -334,7 +349,8 @@ def _step(raw, where: str) -> Step:
         wait=_wait(raw["wait"], f"{where}.wait") if "wait" in raw else Wait("next"))
 
 
-def parse_script(raw, path: str = "", user: bool = False) -> Tutorial:
+def parse_script(raw, path: str = "", user: bool = False,
+                 assistant: bool = False) -> Tutorial:
     """A Tutorial from the parsed YAML `raw`. Raises ScriptError."""
     if not isinstance(raw, dict):
         raise ScriptError("the file is not a map of script fields")
@@ -360,27 +376,38 @@ def parse_script(raw, path: str = "", user: bool = False) -> Tutorial:
         id=tid, category=raw["category"], title=_texts(raw["title"], "title"),
         summary=_texts(raw["summary"], "summary") if "summary" in raw else {},
         min_protocol=max(BASE_PROTOCOL, min_protocol), steps=parsed,
-        path=path, user=user)
+        path=path, user=user, assistant=assistant)
 
 
-def load_file(path: str, user: bool = False) -> Tutorial:
-    """Read and parse one script. Raises ScriptError, with the reason."""
+def _parse_yaml(text):
     try:
-        with open(path, encoding="utf-8") as f:
-            raw = yaml.safe_load(f)
-    except OSError as e:
-        raise ScriptError(f"cannot read: {e}") from None
+        return yaml.safe_load(text)
     except (yaml.YAMLError, ValueError) as e:
         # ValueError: PyYAML builds a date from `2001-13-01` and lets the
         # datetime error through instead of a YAMLError.
         raise ScriptError(f"not valid YAML: {e}") from None
-    return parse_script(raw, path, user)
+
+
+def load_file(path: str, user: bool = False, assistant: bool = False) -> Tutorial:
+    """Read and parse one script. Raises ScriptError, with the reason."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+    except (OSError, UnicodeDecodeError) as e:
+        raise ScriptError(f"cannot read: {e}") from None
+    return parse_script(_parse_yaml(text), path, user, assistant)
 
 
 def user_dir() -> str:
     """``<config dir>/tutorials``, beside settings.yaml."""
     from polyhost.settings import settings_path
     return os.path.join(os.path.dirname(settings_path()), USER_DIRNAME)
+
+
+def assistant_dir() -> str:
+    """``<config dir>/assistant_tutorials``: the scripts an AI assistant saved."""
+    from polyhost.settings import settings_path
+    return os.path.join(os.path.dirname(settings_path()), ASSISTANT_DIRNAME)
 
 
 def _yaml_files(directory: str) -> list:
@@ -392,20 +419,28 @@ def _yaml_files(directory: str) -> list:
             if n.endswith((".yaml", ".yml")) and not n.startswith(".")]
 
 
-def load_all(shipped_dir: str = SHIPPED_DIR, user_directory: str | None = None):
+def load_all(shipped_dir: str = SHIPPED_DIR, user_directory: str | None = None,
+             assistant_directory: str | None = None):
     """(tutorials by id, errors). Each error is ``{"path", "error"}``. A user
     script replaces a shipped one with the same id; two files with the same id in
-    one folder are an error for the second."""
+    one folder are an error for the second. An assistant script whose id a shipped
+    or user script already has is an error, and is not loaded."""
     found, errors = {}, []
-    for directory, user in ((shipped_dir, False), (user_directory, True)):
+    for directory, user, assistant in ((shipped_dir, False, False),
+                                       (user_directory, True, False),
+                                       (assistant_directory, False, True)):
         if not directory:
             continue
         seen_here = set()
         for path in _yaml_files(directory):
             try:
-                t = load_file(path, user)
+                t = load_file(path, user, assistant)
             except ScriptError as e:
                 errors.append({"path": path, "error": str(e)})
+                continue
+            if assistant and t.id in found:
+                errors.append({"path": path, "error": f"id {t.id!r} belongs to "
+                                                      f"{found[t.id].path}"})
                 continue
             if t.id in seen_here:
                 errors.append({"path": path, "error": f"id {t.id!r} is used by "
@@ -414,3 +449,62 @@ def load_all(shipped_dir: str = SHIPPED_DIR, user_directory: str | None = None):
             seen_here.add(t.id)
             found[t.id] = t
     return found, errors
+
+
+# -- the assistant's scripts (MCP server, docs/mcp-server-plan.md) ------------
+
+_STORE_LOCK = threading.Lock()
+
+def read_source(tutorial: Tutorial) -> str:
+    """The YAML text of a loaded script, at most ASSISTANT_MAX_BYTES of it."""
+    try:
+        with open(tutorial.path, encoding="utf-8") as f:
+            text = f.read(ASSISTANT_MAX_BYTES + 1)
+    except (OSError, UnicodeDecodeError) as e:
+        raise ScriptError(f"cannot read {tutorial.id}: {e}") from None
+    if len(text) > ASSISTANT_MAX_BYTES:
+        raise ScriptError(f"{tutorial.id} is longer than {ASSISTANT_MAX_BYTES} bytes")
+    return text
+
+
+def save_assistant(text, taken, directory: str) -> tuple:
+    """Check `text` as a tutorial script and write it to `directory` as <id>.yaml.
+
+    `taken` is the set of ids shipped and user scripts have; such an id is refused.
+    Returns (Tutorial, replaced). Raises ScriptError with the reason."""
+    if not isinstance(text, str) or not text.strip():
+        raise ScriptError("the script is empty")
+    data = text.encode("utf-8")
+    if len(data) > ASSISTANT_MAX_BYTES:
+        raise ScriptError(f"a script has at most {ASSISTANT_MAX_BYTES} bytes")
+    tutorial = parse_script(_parse_yaml(text), assistant=True)
+    if tutorial.id in taken:
+        raise ScriptError(f"id {tutorial.id!r} is a shipped or user tutorial; "
+                          "choose another id")
+    path = os.path.join(directory, tutorial.id + ".yaml")
+    # One writer at a time: the count check and the write belong together, and two
+    # saves of one id would share the temp file.
+    with _STORE_LOCK:
+        replaced = os.path.exists(path)
+        if not replaced and len(_yaml_files(directory)) >= ASSISTANT_MAX_FILES:
+            raise ScriptError(f"there are already {ASSISTANT_MAX_FILES} assistant "
+                              "tutorials; delete one first")
+        os.makedirs(directory, exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "wb") as f:
+            f.write(data)
+        os.replace(tmp, path)
+    return dataclasses.replace(tutorial, path=path), replaced
+
+
+def delete_assistant(tutorial_id, directory: str) -> bool:
+    """Remove the assistant script `tutorial_id`. False when there is none."""
+    if not isinstance(tutorial_id, str) or not _ID.fullmatch(tutorial_id):
+        raise ScriptError("id: lower-case letters, digits and '-'")
+    path = os.path.join(directory, tutorial_id + ".yaml")
+    with _STORE_LOCK:
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            return False
+    return True

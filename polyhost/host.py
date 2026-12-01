@@ -744,12 +744,12 @@ class PolyHost(QApplication):
                                                   _("Switch to Forwarder…"), parent=self)
         # noinspection PyUnresolvedReferences
         self.switch_to_forwarder_action.triggered.connect(self._switch_to_forwarder)
-        # Overlay sets an AI assistant made (gui/user_overlays_dialog.py), so the
+        # Overlay sets and tutorials an AI assistant made (gui/user_overlays_dialog.py), so the
         # user can remove them without the assistant. Under Maintenance: the top
         # level stays the simplified set (tests/gui/host_client_test.py). Core
         # calls go through _core_click; no device I/O, so always enabled.
         self.user_overlays_action = QAction(get_icon("edit.svg"),
-                                            _("Overlays made by AI assistants…"), parent=self)
+                                            _("Made by AI assistants…"), parent=self)
         # noinspection PyUnresolvedReferences
         self.user_overlays_action.triggered.connect(self.open_user_overlays)
         self.user_overlays_dialog = None

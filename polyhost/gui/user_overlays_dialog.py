@@ -1,9 +1,9 @@
-"""The list of the user's overlay sets, with Remove (docs/mcp-server-plan.md, v2).
+"""What AI assistants made through the MCP server, with Remove (docs/mcp-server-plan.md).
 
-An AI assistant makes these sets through the MCP server (`polyctl mcp`); this
-dialog lets the user see and remove them without the assistant. Every core call
-goes through ``run_async(fn, done)`` (``host._core_click``), so it works in client
-mode without blocking the GUI thread.
+Two sections: the user's overlay sets (version 2) and the tutorials an assistant
+saved (version 3). This dialog lets the user see and remove them without the
+assistant. Every core call goes through ``run_async(fn, done)``
+(``host._core_click``), so it works in client mode without blocking the GUI thread.
 """
 from PyQt5.QtWidgets import (QDialog, QHBoxLayout, QLabel, QPushButton, QScrollArea,
                              QVBoxLayout, QWidget)
@@ -18,20 +18,37 @@ def set_title(app):
     return _("Every app") if app == ALL_APPS else app
 
 
+def tutorial_title(t):
+    title = t.get("title")
+    if isinstance(title, dict):
+        title = title.get("en") or next(iter(title.values()), "")
+    return str(title or t.get("id"))
+
+
+def load_everything(core):
+    """Off the GUI thread: (ok, {"sets", "tutorials"}) or (False, the error)."""
+    ok, sets = core.user_overlay_list()
+    if not ok:
+        return False, sets
+    info = core.tutorials_list() or {}
+    tutorials = [t for t in info.get("tutorials") or [] if t.get("source") == "assistant"]
+    return True, {"sets": sets, "tutorials": tutorials}
+
+
 class UserOverlaysDialog(QDialog):
 
     def __init__(self, core, run_async, parent=None):
         super().__init__(parent)
         self.core = core
         self.run_async = run_async
-        self.setWindowTitle(_("Overlays made by AI assistants"))
+        self.setWindowTitle(_("Made by AI assistants"))
         self.setStyleSheet(CARD_STYLE)
-        self.resize(520, 420)
+        self.resize(520, 480)
         main = QVBoxLayout(self)
         intro = WrapLabel(_(
-            "Key drawings and overlay sets that an AI assistant made through the MCP "
-            "server. A set for an app is drawn over that app's own icons; the set for "
-            "every app fills the keys an app leaves empty."))
+            "Key drawings, overlay sets and tutorials that an AI assistant made through "
+            "the MCP server. A set for an app is drawn over that app's own icons; the "
+            "set for every app fills the keys an app leaves empty."))
         main.addWidget(intro)
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
@@ -47,17 +64,21 @@ class UserOverlaysDialog(QDialog):
         main.addLayout(buttons)
 
     def load(self):
-        """Read the list off the GUI thread; called after show()."""
+        """Read the lists off the GUI thread; called after show()."""
         self.status.setText(_("Reading the overlay sets..."))
-        self.run_async(self.core.user_overlay_list, self._loaded)
+        self.run_async(lambda: load_everything(self.core), self._loaded)
 
-    def _loaded(self, ok, sets):
-        if not ok or not isinstance(sets, list):
-            self.status.setText(_f("Cannot read the overlay sets: {error}", error=sets))
+    def _loaded(self, ok, found):
+        if not ok or not isinstance(found, dict):
+            self.status.setText(_f("Cannot read the overlay sets: {error}", error=found))
             return
         self.status.setText("")
         page = QWidget()
         rows = QVBoxLayout(page)
+        sets = found.get("sets") or []
+        heading = QLabel(_("Overlay sets"))
+        heading.setStyleSheet("font-weight: 600;")
+        rows.addWidget(heading)
         if not sets:
             empty = WrapLabel(_("There are no overlay sets. Ask an AI assistant that has "
                                 "the PolyKybd MCP server to draw on a key."))
@@ -65,34 +86,54 @@ class UserOverlaysDialog(QDialog):
             rows.addWidget(empty)
         for s in sets:
             app = str(s.get("app"))
-            box, inner = card()
-            line = QHBoxLayout()
-            text = QVBoxLayout()
-            title = QLabel(set_title(app))
-            title.setStyleSheet("font-weight: 600;")
-            text.addWidget(title)
-            count = QLabel(_f("Keys: {n}", n=int(s.get("keys", 0))))
-            muted(count)
-            text.addWidget(count)
-            line.addLayout(text, 1)
-            remove = QPushButton(_("Remove"))
-            remove.setToolTip(_f("Remove the overlay set for {app}.", app=set_title(app)))
-            remove.clicked.connect(lambda _checked=False, a=app, b=remove: self._remove(a, b))
-            line.addWidget(remove)
-            inner.addLayout(line)
-            rows.addWidget(box)
+            self._row(rows, set_title(app), _f("Keys: {n}", n=int(s.get("keys", 0))),
+                      _f("Remove the overlay set for {app}.", app=set_title(app)),
+                      lambda a=app: self.core.user_overlay_clear(a))
+        tutorials = found.get("tutorials") or []
+        heading = QLabel(_("Tutorials"))
+        heading.setStyleSheet("font-weight: 600;")
+        rows.addWidget(heading)
+        if not tutorials:
+            empty = WrapLabel(_("There are no tutorials from an AI assistant. They show in "
+                                "Help & About → Tutorials too."))
+            muted(empty)
+            rows.addWidget(empty)
+        for t in tutorials:
+            tid = str(t.get("id"))
+            title = tutorial_title(t)
+            self._row(rows, title, _f("Steps: {n}", n=int(t.get("steps", 0))),
+                      _f("Remove the tutorial {title}.", title=title),
+                      lambda i=tid: self.core.tutorial_delete(i))
         rows.addStretch(1)
         self.scroll.setWidget(page)
 
-    def _remove(self, app, button):
+    def _row(self, rows, title_text, detail, tooltip, remove_fn):
+        box, inner = card()
+        line = QHBoxLayout()
+        text = QVBoxLayout()
+        title = QLabel(title_text)
+        title.setStyleSheet("font-weight: 600;")
+        text.addWidget(title)
+        count = QLabel(detail)
+        muted(count)
+        text.addWidget(count)
+        line.addLayout(text, 1)
+        remove = QPushButton(_("Remove"))
+        remove.setToolTip(tooltip)
+        remove.clicked.connect(lambda _checked=False, f=remove_fn, b=remove: self._remove(f, b))
+        line.addWidget(remove)
+        inner.addLayout(line)
+        rows.addWidget(box)
+
+    def _remove(self, remove_fn, button):
         button.setEnabled(False)
-        self.run_async(lambda: self.core.user_overlay_clear(app), self._removed)
+        self.run_async(remove_fn, self._removed)
 
     def _removed(self, ok, result):
         if not ok:
-            # Keep the error visible: a refresh would overwrite it. The row's button
-            # is enabled again by reloading the list only after a success.
-            self.status.setText(_f("Cannot remove the overlay set: {error}", error=result))
+            # Keep the error visible: a refresh would overwrite it. The buttons are
+            # enabled again here; the list reloads only after a success.
+            self.status.setText(_f("Cannot remove it: {error}", error=result))
             for button in self.scroll.widget().findChildren(QPushButton):
                 button.setEnabled(True)
             return

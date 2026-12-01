@@ -44,6 +44,15 @@ FROZEN_TOOL_METHODS = {
     "clear_key": {"status.get", "keymap.layer_count", "keymap.buffer", "user_overlay.clear"},
     "delete_overlay": {"user_overlay.clear"},
     "preview_overlay": {"user_overlay.preview"},
+    "ring_key": {"status.get", "keymap.layer_count", "keymap.buffer", "tutorial.state",
+                 "key.attention"},
+    "list_tutorials": {"tutorials.list"},
+    "get_tutorial": {"tutorial.get"},
+    "save_tutorial": {"tutorial.save", "status.get"},
+    "delete_tutorial": {"tutorial.delete"},
+    "start_tutorial": {"tutorial.start"},
+    "tutorial_step": {"tutorial.action"},
+    "tutorial_status": {"tutorial.state"},
 }
 
 # docs/mcp-server-plan.md -> Not exposed, on purpose.
@@ -114,7 +123,8 @@ class AllowListTest(unittest.TestCase):
     def test_read_tools_are_read_only_and_write_tools_say_what_they_do(self):
         reads = {"get_status", "list_languages", "get_keymap", "list_app_overlays",
                  "list_keys", "show_layout", "find_icons", "list_overlay_keys",
-                 "list_user_overlays", "preview_overlay"}
+                 "list_user_overlays", "preview_overlay", "list_tutorials",
+                 "get_tutorial", "tutorial_status"}
         for entry in tools.tool_list():
             ann = entry["annotations"]
             if entry["name"] in reads:

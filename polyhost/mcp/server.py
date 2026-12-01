@@ -29,7 +29,9 @@ INSTRUCTIONS = (
     "legend the user sees: with a German layout KC_Y shows Z. Ask the user when "
     "the language matters. Overlay images (draw_key, create_overlay) belong to "
     "keycodes and show while their app is focused; call preview_overlay after a "
-    "change.")
+    "change. To show the user a key, ring it (ring_key). To teach a few steps, write "
+    "a tutorial: read a shipped one with get_tutorial, then save_tutorial and "
+    "start_tutorial.")
 
 ERR_PARSE = -32700
 ERR_INVALID_REQUEST = -32600

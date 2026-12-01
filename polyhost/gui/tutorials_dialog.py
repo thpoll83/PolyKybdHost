@@ -149,6 +149,8 @@ class TutorialsDialog(QDialog):
         note = _nf("{n} step", "{n} steps", t["steps"])
         if t.get("user"):
             note += " · " + _("your script")
+        elif t.get("source") == "assistant":
+            note += " · " + _("made by an AI assistant")
         ready = protocol >= t["min_protocol"]
         if not ready:
             note += " · " + _f("needs firmware protocol {protocol}",

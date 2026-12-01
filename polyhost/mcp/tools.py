@@ -503,6 +503,124 @@ def preview_overlay(link, args):
     return {"app": app, "mods": mods, "image": str(result.get("png_base64", ""))}
 
 
+# -- the attention ring and tutorials (docs/mcp-server-plan.md, version 3) -----
+
+RING_COUNT_MAX = 255     # the count is one byte in cmd 47; 0 (ring until cancelled)
+                         # is not offered, so an assistant cannot leave a key ringing
+
+
+def _physical_key(link, ref):
+    """(name, row, col) of a key reference in any form draw_key takes."""
+    table = _table(link)
+    _count, buffer = _keymap(link, 0)
+    base = {pos: _code_at(buffer, 0, *pos) for pos in table.by_pos}
+    try:
+        name = table.resolve(ref, base, parse_keycode)
+    except KeyRefError as exc:
+        raise ToolError(str(exc)) from None
+    if name in table.no_display:
+        raise ToolError(f"{name} has no display, so it cannot ring; pick a key with one")
+    row, col = table.by_name[name]
+    return name, row, col
+
+
+def ring_key(link, args):
+    if link.call(p.M_TUTORIAL_STATE):
+        raise ToolError("a tutorial is running and owns the ring; use tutorial_step "
+                        "or stop it first")
+    if args.get("stop"):
+        link.call(p.M_KEY_ATTENTION, {"cancel": True})
+        return {"stopped": True}
+    count = args.get("count", 3)
+    if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= RING_COUNT_MAX:
+        raise ToolError(f"count is a whole number from 1 to {RING_COUNT_MAX}")
+    name, row, col = _physical_key(link, args.get("key"))
+    link.call(p.M_KEY_ATTENTION, {"row": row, "col": col, "count": count})
+    return {"key": name, "count": count}
+
+
+def _text(value):
+    """English (or the first) text of a {language: text} dict."""
+    if isinstance(value, dict):
+        return str(value.get("en") or next(iter(value.values()), ""))
+    return str(value or "")
+
+
+def _tutorial_entry(t):
+    return {"id": str(t.get("id")), "source": str(t.get("source", "shipped")),
+            "category": str(t.get("category")), "title": _text(t.get("title")),
+            "summary": _text(t.get("summary")), "steps": int(t.get("steps", 0)),
+            "min_protocol": int(t.get("min_protocol", 0))}
+
+
+def _run_state(state):
+    if not state:
+        return None
+    return {"id": str(state.get("id")), "step": int(state.get("step", 0)),
+            "steps": int(state.get("steps", 0)), "say": list(state.get("say") or []),
+            "text": _text(state.get("text")), "waits_for": dict(state.get("wait") or {}),
+            "finished": bool(state.get("finished"))}
+
+
+def _tutorial_id(args):
+    tid = args.get("id")
+    if not isinstance(tid, str) or not tid:
+        raise ToolError("id is a tutorial id from list_tutorials")
+    return tid
+
+
+def list_tutorials(link, args):
+    info = link.call(p.M_TUTORIALS_LIST) or {}
+    return {"tutorials": [_tutorial_entry(t) for t in info.get("tutorials") or []],
+            "keyboard_protocol": int(info.get("protocol") or 0),
+            "errors": [str(e.get("error")) for e in info.get("errors") or []
+                       if str(e.get("path", "")).find("assistant_tutorials") >= 0],
+            "running": _run_state(info.get("running"))}
+
+
+def get_tutorial(link, args):
+    result = link.call(p.M_TUTORIAL_GET, {"id": _tutorial_id(args)})
+    return {"id": str(result.get("id")), "source": str(result.get("source")),
+            "yaml": str(result.get("yaml", ""))}
+
+
+def save_tutorial(link, args):
+    text = args.get("yaml")
+    if not isinstance(text, str) or not text.strip():
+        raise ToolError("yaml is the whole tutorial script as YAML text")
+    result = link.call(p.M_TUTORIAL_SAVE, {"yaml": text})
+    entry = _tutorial_entry(result.get("tutorial") or {})
+    out = {"id": entry["id"], "steps": entry["steps"], "min_protocol": entry["min_protocol"],
+           "replaced": bool(result.get("replaced")), "notes": []}
+    protocol = int((link.call(p.M_STATUS_GET) or {}).get("protocol") or 0)
+    if protocol and protocol < entry["min_protocol"]:
+        out["notes"].append(f"the keyboard has firmware protocol {protocol}; this "
+                            f"tutorial needs {entry['min_protocol']} and will not start")
+    return out
+
+
+def delete_tutorial(link, args):
+    result = link.call(p.M_TUTORIAL_DELETE, {"id": _tutorial_id(args)})
+    return {"id": args["id"], "removed": bool(result.get("removed"))}
+
+
+def start_tutorial(link, args):
+    state = link.call(p.M_TUTORIAL_START, {"id": _tutorial_id(args)})
+    return {"running": _run_state(state)}
+
+
+def tutorial_step(link, args):
+    action = args.get("action")
+    if action not in ("next", "back", "stop"):
+        raise ToolError("action is \"next\", \"back\" or \"stop\"")
+    state = link.call(p.M_TUTORIAL_ACTION, {"action": action})
+    return {"running": _run_state(state)}
+
+
+def tutorial_status(link, args):
+    return {"running": _run_state(link.call(p.M_TUTORIAL_STATE))}
+
+
 def _placed(result):
     return [{"key": str(x.get("key")), "mods": list(x.get("mods") or []),
              "legend": bool(x.get("legend", True))} for x in (result or {}).get("placed", [])]
@@ -565,6 +683,20 @@ _BINDING = {
 def _schema(properties=None, required=()):
     return {"type": "object", "properties": properties or {}, "required": list(required),
             "additionalProperties": False}
+
+
+TUTORIAL_HELP = (
+    "A tutorial is a YAML script; get_tutorial shows a shipped one to copy from. "
+    "Fields: id (lower-case letters, digits and '-'), category (layers, languages, "
+    "light, emoji, editor or other), title, summary, min_protocol, steps. A step has "
+    "say (1 or 2 short ASCII lines for the status display, together at most 128 px "
+    "wide), text (the longer panel text), point ({keycode: KC_X}, {key: [row, col]} "
+    "or {layer_key: Layer}; row and col as list_keys gives them) or guide_to_layer "
+    "(a layer name), spotlight (a list of points, or {layer: Name}, that stay lit; [] "
+    "for only the ringed key), reveal ({from: <point>}) and wait (next, {seconds: N}, "
+    "{layer: Name}, {press: KC_X}, {key: <point>} or {leave: Name}). The host checks "
+    "every field and says what is wrong.")
+_ID_ARG = {"type": "string", "description": "A tutorial id from list_tutorials."}
 
 
 # name -> (handler, description, input schema, annotations)
@@ -662,6 +794,44 @@ TOOLS = {
                         "stays; the real legend depends on the language.",
                         _schema({"app": _APP, "mods": _BINDING["properties"]["mods"]},
                                 ["app"]), _READ),
+    "ring_key": (ring_key,
+                 "Ring one key: an animation on its display that draws the user's eye, "
+                 "count times, one every 4 s. stop: true ends a ring. Refused while a "
+                 "tutorial runs.",
+                 _schema({"key": _KEY_REF,
+                          "count": {"type": "integer", "minimum": 1,
+                                    "maximum": RING_COUNT_MAX, "default": 3},
+                          "stop": {"type": "boolean", "default": False}}),
+                 _SET),
+    "list_tutorials": (list_tutorials,
+                       "The keyboard tutorials (shipped, the user's own, and those an "
+                       "assistant saved), the keyboard's firmware protocol, errors in "
+                       "assistant scripts, and the running tutorial.", _schema(), _READ),
+    "get_tutorial": (get_tutorial,
+                     "One tutorial's YAML script. Read a shipped one before writing a "
+                     "new one.", _schema({"id": _ID_ARG}, ["id"]), _READ),
+    "save_tutorial": (save_tutorial,
+                      "Check and save a tutorial script that you wrote. It cannot use "
+                      "the id of a shipped or user tutorial; saving an id you saved "
+                      "before replaces it. " + TUTORIAL_HELP,
+                      _schema({"yaml": {"type": "string"}}, ["yaml"]), _WRITE),
+    "delete_tutorial": (delete_tutorial,
+                        "Remove a tutorial an assistant saved. Shipped and user "
+                        "tutorials stay.", _schema({"id": _ID_ARG}, ["id"]), _WRITE),
+    "start_tutorial": (start_tutorial,
+                       "Start a tutorial on the keyboard. It rings keys, darkens the "
+                       "others and shows text on the status display; the user follows "
+                       "it with the keys and the host's panel.",
+                       _schema({"id": _ID_ARG}, ["id"]), _SET),
+    "tutorial_step": (tutorial_step,
+                      "Go to the next or the previous step of the running tutorial, "
+                      "or stop it.",
+                      _schema({"action": {"type": "string",
+                                          "enum": ["next", "back", "stop"]}}, ["action"]),
+                      _SET),
+    "tutorial_status": (tutorial_status,
+                        "The running tutorial's step and what it waits for, or null.",
+                        _schema(), _READ),
 }
 
 # The control methods each tool may reach. Frozen by tests/mcp/tools_test.py.
@@ -689,6 +859,15 @@ TOOL_METHODS = {
                   p.M_USER_OVERLAY_CLEAR},
     "delete_overlay": {p.M_USER_OVERLAY_CLEAR},
     "preview_overlay": {p.M_USER_OVERLAY_PREVIEW},
+    "ring_key": {p.M_STATUS_GET, p.M_KEYMAP_LAYER_COUNT, p.M_KEYMAP_BUFFER,
+                 p.M_TUTORIAL_STATE, p.M_KEY_ATTENTION},
+    "list_tutorials": {p.M_TUTORIALS_LIST},
+    "get_tutorial": {p.M_TUTORIAL_GET},
+    "save_tutorial": {p.M_TUTORIAL_SAVE, p.M_STATUS_GET},
+    "delete_tutorial": {p.M_TUTORIAL_DELETE},
+    "start_tutorial": {p.M_TUTORIAL_START},
+    "tutorial_step": {p.M_TUTORIAL_ACTION},
+    "tutorial_status": {p.M_TUTORIAL_STATE},
 }
 ALLOWED_METHODS = frozenset().union(*TOOL_METHODS.values())
 
@@ -715,6 +894,14 @@ RESULT_FIELDS = {
     "clear_key": {"app", "key", "removed"},
     "delete_overlay": {"app", "removed"},
     "preview_overlay": {"app", "mods", "image"},
+    "ring_key": {"key", "count", "stopped"},
+    "list_tutorials": {"tutorials", "keyboard_protocol", "errors", "running"},
+    "get_tutorial": {"id", "source", "yaml"},
+    "save_tutorial": {"id", "steps", "min_protocol", "replaced", "notes"},
+    "delete_tutorial": {"id", "removed"},
+    "start_tutorial": {"running"},
+    "tutorial_step": {"running"},
+    "tutorial_status": {"running"},
 }
 LIST_KEYS_FIELDS = {"key", "row", "col", "thumb", "has_display", "keycode", "base"}
 

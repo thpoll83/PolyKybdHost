@@ -376,6 +376,15 @@ class RemoteCore(Observable):
     def tutorial_action(self, action):
         return self._device(p.M_TUTORIAL_ACTION, {"action": action})
 
+    def tutorial_get(self, tutorial_id):
+        return self._device(p.M_TUTORIAL_GET, {"id": tutorial_id})
+
+    def tutorial_save(self, text):
+        return self._device(p.M_TUTORIAL_SAVE, {"yaml": text})
+
+    def tutorial_delete(self, tutorial_id):
+        return self._device(p.M_TUTORIAL_DELETE, {"id": tutorial_id})
+
     def agents_list(self):
         return self._rpc_call(p.M_AGENTS_LIST) or {}
 

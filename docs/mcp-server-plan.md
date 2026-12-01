@@ -410,16 +410,68 @@ Version 2a is built first. 2b needs a firmware release, then the host release.
 - A user set for an app that has a shipped set is laid OVER it: the user's keys
   first, the shipped images on every other key.
 - The tray gets a page that lists the user sets, with Remove. Built as a dialog,
-  *Maintenance > Overlays made by AI assistants…* in the tray menu (the top level
+  *Maintenance > Made by AI assistants…* in the tray menu (the top level
   stays the simplified set `tests/gui/host_client_test.py` pins), not as a Settings
   page:
   `tests/gui/settings_dialog_test.py` allows no push button in Settings besides OK,
   Cancel and Generate.
 
-## Version 3: notifications (concept)
+## Version 3: the attention ring and tutorials
+
+Built. The keyboard can point at a key and guide the user through steps: the
+attention ring (cmd 47, firmware protocol 32) and the host's tutorials
+([`tutorials-plan.md`](tutorials-plan.md): ring, spotlight and status text, cmd 49,
+protocol 35). An assistant uses both: it rings one key to show it, or writes a
+whole tutorial for something the user asked about.
+
+### Tools
+
+| Tool | Control methods | Kind |
+|---|---|---|
+| `ring_key(key, count=3)`, `ring_key(stop=true)` | `key.attention`, `tutorial.state`, the keymap reads | write |
+| `list_tutorials` | `tutorials.list` | read |
+| `get_tutorial(id)` | `tutorial.get` (new) | read |
+| `save_tutorial(yaml)` | `tutorial.save` (new), `status.get` | write |
+| `delete_tutorial(id)` | `tutorial.delete` (new) | write |
+| `start_tutorial(id)` | `tutorial.start` | write |
+| `tutorial_step(next\|back\|stop)` | `tutorial.action` | write |
+| `tutorial_status` | `tutorial.state` | read |
+
+- `ring_key` takes a key in every form `draw_key` takes. `count` is 1 to 255 (one
+  byte in cmd 47); 0, "until cancelled", is not offered, so an assistant cannot
+  leave a key ringing. A key without a display is refused before anything is sent.
+  It is refused while a tutorial runs, because the tutorial owns the ring.
+- The assistant writes a script in the format of `tutorials-plan.md`, usually after
+  reading a shipped one with `get_tutorial`. The host checks it with the same
+  `parse_script()` the shipped scripts pass, and the error names the field.
+
+### Where an assistant's tutorials are stored
+
+- In their own folder, `<config dir>/assistant_tutorials/<id>.yaml`, beside the
+  user's `tutorials/` folder. The host picks the file name from the checked `id`;
+  the assistant never passes a path.
+- An assistant script never replaces a shipped or user script. `save_tutorial`
+  refuses an id that one of them has, and the loader skips an assistant file whose
+  id they have (for example after a host update ships that id) and lists it as an
+  error.
+- At most 64 KB per script (the largest shipped one is about 2 KB) and 50 scripts
+  (`ASSISTANT_MAX_BYTES`, `ASSISTANT_MAX_FILES`). Saving an id again replaces that
+  script and does not count as a new one.
+- `delete_tutorial` removes only files in this folder.
+- The tray dialog *Maintenance > Made by AI assistants…* lists these tutorials
+  beside the overlay sets, with Remove. *Help & About > Tutorials* shows them with
+  the mark "made by an AI assistant".
+
+### Decided (2026-12-01, maintainer)
+
+- Both the ring and tutorials are offered.
+- A separate folder, not an id prefix, keeps shipped and user tutorials safe.
+- 64 KB per script and 50 scripts.
+
+## Version 4: notifications (concept)
 
 An assistant can say what it learned ("the tests failed") only by calling a tool,
-and the agent keys cannot know that from hooks. Version 3 adds `notify`,
+and the agent keys cannot know that from hooks. Version 4 adds `notify`,
 `clear_notification`, `list_notifications` and `report_state` (the MCP shim for
 agents without hooks), on a notification area that the agent keys, the MCP server,
 `polyctl notify` and the host's own events share. The plan, with how the agent

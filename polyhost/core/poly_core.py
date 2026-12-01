@@ -156,6 +156,13 @@ def focused_entry(handler):
                 getattr(rh, "current_url", None))
     return entry, getattr(handler, "app_name", None), getattr(handler, "current_url", None)
 
+def _load_tutorials(assistant=True):
+    """(tutorials by id, errors) from the shipped, user and assistant folders."""
+    from polyhost.services.tutorials import loader
+    return loader.load_all(user_directory=loader.user_dir(),
+                           assistant_directory=loader.assistant_dir() if assistant else None)
+
+
 class PolyCore(Observable):
     """Operational facade: commands in, events out. No Qt, no widgets."""
 
@@ -1084,15 +1091,55 @@ class PolyCore(Observable):
         """The tutorial scripts, read from disk on each call so a file just put in
         the user folder shows up. No device I/O."""
         from polyhost.services.tutorials import loader
-        found, errors = loader.load_all(user_directory=loader.user_dir())
+        found, errors = _load_tutorials()
         return {
             "tutorials": [t.to_dict() for t in sorted(found.values(),
                                                       key=lambda t: (t.category, t.id))],
             "errors": errors,
             "protocol": self.keeb.get_protocol_version(),
             "user_dir": loader.user_dir(),
+            "assistant_dir": loader.assistant_dir(),
             "running": self._tutorial_state,
         }
+
+    def tutorial_get(self, tutorial_id):
+        """One script's YAML text, for an assistant to read as an example. No device
+        I/O. (ok, {"id", "source", "yaml"} | msg)."""
+        from polyhost.services.tutorials import loader
+        tutorial = _load_tutorials()[0].get(str(tutorial_id))
+        if tutorial is None:
+            return False, f"No tutorial {tutorial_id!r}"
+        try:
+            text = loader.read_source(tutorial)
+        except loader.ScriptError as e:
+            return False, str(e)
+        return True, {"id": tutorial.id, "source": tutorial.source, "yaml": text}
+
+    def tutorial_save(self, text):
+        """Check `text` as a script and save it as an assistant tutorial. No device
+        I/O. (ok, {"tutorial", "replaced"} | the reason it was refused)."""
+        from polyhost.services.tutorials import loader
+        taken = set(_load_tutorials(assistant=False)[0])
+        try:
+            tutorial, replaced = loader.save_assistant(text, taken, loader.assistant_dir())
+        except loader.ScriptError as e:
+            return False, str(e)
+        except OSError as e:
+            return False, f"cannot write the tutorial: {e}"
+        self.log.info("Assistant tutorial %s saved", tutorial.id)
+        return True, {"tutorial": tutorial.to_dict(), "replaced": replaced}
+
+    def tutorial_delete(self, tutorial_id):
+        """Remove an assistant tutorial; shipped and user scripts stay. No device
+        I/O. (ok, {"removed"} | msg)."""
+        from polyhost.services.tutorials import loader
+        try:
+            removed = loader.delete_assistant(tutorial_id, loader.assistant_dir())
+        except loader.ScriptError as e:
+            return False, str(e)
+        except OSError as e:
+            return False, f"cannot remove the tutorial: {e}"
+        return True, {"removed": removed}
 
     def tutorial_state(self):
         """The running tutorial's state, or None. No device I/O."""
@@ -1102,8 +1149,7 @@ class PolyCore(Observable):
         """Start the tutorial `tutorial_id`, ending one that runs. (ok, state|msg)."""
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
-        from polyhost.services.tutorials import loader
-        found, _errors = loader.load_all(user_directory=loader.user_dir())
+        found, _errors = _load_tutorials()
         tutorial = found.get(str(tutorial_id))
         if tutorial is None:
             return False, f"No tutorial {tutorial_id!r}"

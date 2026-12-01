@@ -80,6 +80,10 @@ M_TUTORIALS_LIST = "tutorials.list"   # {} -> {"tutorials", "errors", "protocol"
 M_TUTORIAL_START = "tutorial.start"   # {"id"} -> (ok, state)
 M_TUTORIAL_ACTION = "tutorial.action"  # {"action": "next"|"back"|"stop"} -> (ok, state)
 M_TUTORIAL_STATE = "tutorial.state"   # {} -> state | None
+# An AI assistant's own scripts (<config>/assistant_tutorials, docs/mcp-server-plan.md).
+M_TUTORIAL_GET = "tutorial.get"       # {"id"} -> {"id", "source", "yaml"}
+M_TUTORIAL_SAVE = "tutorial.save"     # {"yaml"} -> {"tutorial", "replaced"}
+M_TUTORIAL_DELETE = "tutorial.delete"  # {"id"} -> {"removed"} (assistant scripts only)
 M_TAP_TERMS_GET = "tap_terms.get"  # {} -> (ok, {"tapping_term", "flow_tap_term", "flow_tap_available", "auto_shift_available", "auto_shift", "auto_shift_ms"})
 # AI agents on the number row (services/agents). No device I/O: the registry is
 # host state, so these work with the keyboard away and the feature off.
