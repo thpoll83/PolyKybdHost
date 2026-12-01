@@ -543,6 +543,68 @@ agents without hooks), on a notification area that the agent keys, the MCP serve
 keys, the MCP server and drawn keys work together, is
 [`notification-area-plan.md`](notification-area-plan.md).
 
+## Version 5: scene layer, sequences and triggers (concept)
+
+Three requests showed what the tools cannot do today: "after 60 minutes, blank the
+keys, write STAND UP on the middle row, blink it 3 times, then restore", "when a
+task is done, ring space and write DONE on it; a long press focuses the task's
+window", and "at 12:00, scroll LUNCH BREAK across the first row". Each step is a
+tool call, so a model turn of a few seconds, and each new image is an upload of
+about 73 ms per report plus about 1 s per mapping report. A blink or a scroll cannot
+be built from those calls. The MCP server also has no timer.
+
+The answer is primitives that compose, not a banner effect: the next person may
+want something else. The keyboard draws, the host runs the steps without the model,
+and triggers start them.
+
+### Keyboard (one new HID command, the next protocol after 40)
+
+- **Scene layer.** A temporary top layer per physical key, drawn over the legend
+  and over app overlays. It never changes a keycode. A key in the scene shows one
+  of: a character drawn with the keyboard's own fonts (no image upload), a pool
+  image, blank, or nothing (what is underneath shows). One report sets many keys.
+  "Clear scene" brings every key back, so no caller has to remember the state
+  before. The 2b per-key image table (#493) is close to this and may be extended.
+- **Key hold event.** The host arms up to 4 keys for "tap" or "held at least n ms".
+  The keyboard reports only those keys, and only while the scene shows something
+  on them, as the cmd 49 tutorial conditions do. It cannot record typing.
+- **Ring:** cmd 47, as today.
+- **A tutorial takes priority** over the scene on every key it uses (maintainer,
+  2026-12-01).
+
+### Host (no model per step)
+
+- **Sequence.** Steps the host runs by itself: set scene keys, clear the scene,
+  ring, stop the ring, wait n ms, repeat n times. A blink is show, wait, hide, wait,
+  repeated. A scroll is frames with waits; a frame is one short report of character
+  codes. The tutorial runner already steps through scripts with waits and may be
+  reused.
+- **Trigger.** Starts a sequence: at a time of day, after a delay, when a registry
+  agent becomes `done`, or on an armed key event. Triggers are stored as files and
+  **survive a host restart** (maintainer, 2026-12-01). A delay is stored as the time
+  it ends.
+- **Actions** a sequence can take besides drawing: focus the window of a registry
+  agent (the agent keys do this already) and dismiss. No action runs a command.
+- **The assistant's routines** (a trigger with its sequence) are listed in Tray →
+  Maintenance → "Made by AI assistants" with their trigger and Remove, as tutorials
+  are, because they run later without the assistant.
+
+### The three requests as compositions
+
+- **Stand up.** Trigger: after 60 minutes. Sequence: blank all keys; STAND UP on the
+  middle row; repeat 3 times: hide 400 ms, show 400 ms; clear the scene.
+- **Done.** Trigger: agent X becomes `done`. Sequence: ring space and show DONE on
+  it; arm space for "held 600 ms"; after 5 s stop the ring. A second trigger, space
+  held: focus agent X, stop the ring, clear the scene.
+- **Lunch.** Trigger: 12:00. Sequence: frames that move LUNCH BREAK across the
+  first row, 150 ms apart, then clear the scene.
+
+### Open (limits to settle with the maintainer)
+
+- Routines per assistant: 20 proposed, counted like the 50 assistant tutorials.
+- Longest run of one sequence: 10 minutes proposed, from its start.
+- Shortest wait between frames: 50 ms proposed, so the keyboard is not flooded.
+
 ## Not planned: live values on keys
 
 Keysible shows live data on keys (CPU temperature, stock prices, song lyrics). On
