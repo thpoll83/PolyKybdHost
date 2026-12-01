@@ -216,6 +216,35 @@ class AssistantToolsTest(unittest.TestCase):
                              (False, "refused"))
         self.assertEqual(assistant_changes.load(), [])
 
+    def test_an_unreadable_slot_that_cannot_be_put_back_is_logged(self):
+        from polyhost.services import assistant_changes
+        words = [parse_keycode("KC_U"), parse_keycode("KC_I"), 0, 0, parse_keycode("KC_ESC")]
+        real_write = self.core._combos_write
+        writes, inside = [], []
+
+        def first_lands_rest_fail(kind, slot, w):
+            writes.append(list(w))
+            if len(writes) == 1:
+                inside.append(True)
+                real_write(kind, slot, w)
+                inside.pop()
+            return False, "no answer"
+        real_call = self.core._device_call
+
+        def read_back_fails(name, fn, *a, **k):
+            # The read before the write works; the read-back after it does not.
+            if name == "combo_get" and writes and not inside:
+                return False, "no answer"
+            return real_call(name, fn, *a, **k)
+        with mock.patch.object(self.core, "_combos_write", side_effect=first_lands_rest_fail), \
+                mock.patch.object(self.core, "_device_call", side_effect=read_back_fails):
+            ok, msg = self.core.assistant_combo_set("combo", 7, words)
+        self.assertFalse(ok)
+        self.assertIn("in the undo log", msg)
+        self.assertEqual(assistant_changes.newest_group()[0]["after"], words)
+        self.assertEqual(self.run_tool("undo")["undone"], 1)
+        self.assertFalse(any(c["slot"] == 7 for c in self.run_tool("list_combos")["combos"]))
+
     # -- macros ---------------------------------------------------------------------
 
     def test_macros_show_no_text_and_need_replace(self):

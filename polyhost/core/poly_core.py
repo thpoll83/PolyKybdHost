@@ -1255,12 +1255,18 @@ class PolyCore(Observable):
                     "combo_get", lambda c: self.keeb.get_combo_record(kinds[kind], slot))
                 if not read_ok:
                     put_back, _m = self._combos_write(kind, slot, list(before))
-                    return False, (f"{msg}; the slot could not be read back, "
-                                   + ("so the old record was put back" if put_back
-                                      else "and putting the old record back failed too"))
-                if list(now) == list(before):
+                    if put_back:
+                        return False, (f"{msg}; the slot could not be read back, so the "
+                                       "old record was put back")
+                    # The new record may be on the keyboard: log it as written, so a
+                    # later undo puts `before` back if the slot holds it, and skips
+                    # the slot if it does not.
+                    msg = (f"{msg}; the slot could not be read back and putting the "
+                           "old record back failed too")
+                elif list(now) == list(before):
                     return False, msg
-                after = list(now)
+                else:
+                    after = list(now)
             from polyhost.services import assistant_changes
             try:
                 assistant_changes.record([{"kind": kind, "target": {"slot": slot},
