@@ -55,6 +55,18 @@ def macro_rows(core):
     return macros, None
 
 
+def remove_macro(core, macro_id, text):
+    """Off the GUI thread: empty the macro only while it still types the text the
+    dialog showed, so a macro changed since the list was read stays."""
+    ok, found = core.assistant_macro_review()
+    if not ok:
+        return False, found
+    if not any(m.get("id") == macro_id and m.get("text") == text
+               for m in (found or {}).get("macros") or []):
+        return False, _("the macro changed since the list was read; it was not emptied")
+    return core.macro_clear(macro_id)
+
+
 def load_everything(core):
     """Off the GUI thread: (ok, {"sets", "tutorials", "macros", "macro_error"}) or
     (False, the error).
@@ -169,7 +181,7 @@ class UserOverlaysDialog(QDialog):
             detail += "\n" + (_f("On keys: {keys}", keys=m["keys_text"]) if m.get("keys_text")
                               else _("Not on a key."))
             self._row(rows, title, detail, _f("Empty the macro {name}.", name=title),
-                      lambda i=mid: self.core.macro_clear(i))
+                      lambda i=mid, t=text: remove_macro(self.core, i, t))
         rows.addStretch(1)
         self.scroll.setWidget(page)
 

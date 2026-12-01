@@ -194,6 +194,28 @@ class AssistantToolsTest(unittest.TestCase):
         self.assertEqual(self.run_tool("undo")["undone"], 1)
         self.refused("set_combo", slot=16, keys=["KC_J", "KC_K"], result="KC_ESC")
 
+    def test_a_failed_combo_write_that_reached_the_keyboard_is_logged(self):
+        from polyhost.services import assistant_changes
+        words = [parse_keycode("KC_J"), parse_keycode("KC_K"), 0, 0, parse_keycode("KC_ESC")]
+        real_write = self.core._combos_write
+
+        def write_then_fail(kind, slot, w):
+            real_write(kind, slot, w)
+            return False, "the commit got no answer"
+        with mock.patch.object(self.core, "_combos_write", side_effect=write_then_fail):
+            ok, msg = self.core.assistant_combo_set("combo", 6, words)
+        self.assertFalse(ok)
+        self.assertIn("in the undo log", msg)
+        self.assertEqual(assistant_changes.newest_group()[0]["after"], words)
+        self.assertEqual(self.run_tool("undo")["undone"], 1)
+        self.assertFalse(any(c["slot"] == 6 for c in self.run_tool("list_combos")["combos"]))
+        # A write the keyboard refused changed nothing, so nothing is logged.
+        with mock.patch.object(self.core, "_combos_write",
+                               return_value=(False, "refused")):
+            self.assertEqual(self.core.assistant_combo_set("combo", 6, words),
+                             (False, "refused"))
+        self.assertEqual(assistant_changes.load(), [])
+
     # -- macros ---------------------------------------------------------------------
 
     def test_macros_show_no_text_and_need_replace(self):
@@ -275,6 +297,14 @@ class AssistantToolsTest(unittest.TestCase):
             ok, info = self.core.macro_list()
             self.assertEqual(next(m for m in info["macros"] if m["id"] == 2)["text"], "keep me")
         self.core.macro_clear(2)
+
+    def test_an_unreadable_macro_look_is_not_logged_as_a_default(self):
+        with mock.patch.object(self.core.keeb, "get_macro_look",
+                               return_value=(False, "no answer")):
+            ok, msg = self.core._macro_state(0)
+            self.assertFalse(ok)
+            self.assertIn("look of macro", msg)
+            self.assertTrue(self.core.macro_list()[0])
 
     # -- notes ----------------------------------------------------------------------
 

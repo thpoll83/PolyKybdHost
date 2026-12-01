@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-01 17:10+0000\n"
+"POT-Creation-Date: 2026-12-01 17:35+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: tr\n"
@@ -637,7 +637,7 @@ msgstr "Panoya Kopyala"
 #: polyhost/gui/hid_fw_up_dialog.py:487 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:96 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_overlays_dialog.py:101
+#: polyhost/gui/user_overlays_dialog.py:113
 msgid "Close"
 msgstr "Kapat"
 
@@ -2229,7 +2229,7 @@ msgstr "Yükle"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:149
-#: polyhost/gui/user_overlays_dialog.py:191
+#: polyhost/gui/user_overlays_dialog.py:203
 msgid "Remove"
 msgstr "Kaldır"
 
@@ -4802,107 +4802,111 @@ msgstr "satır {row} sütun {col}"
 msgid "layer {n}: {key}"
 msgstr "katman {n}: {key}"
 
-#: polyhost/gui/user_overlays_dialog.py:84
+#: polyhost/gui/user_overlays_dialog.py:66
+msgid "the macro changed since the list was read; it was not emptied"
+msgstr "liste okunduktan sonra makro değişti; boşaltılmadı"
+
+#: polyhost/gui/user_overlays_dialog.py:96
 msgid "Made by AI assistants"
 msgstr "Yapay zekâ asistanlarının yaptıkları"
 
-#: polyhost/gui/user_overlays_dialog.py:89
+#: polyhost/gui/user_overlays_dialog.py:101
 msgid "Key drawings, overlay sets, tutorials and macros that an AI assistant made through the MCP server. A set for an app is drawn over that app's own icons; the set for every app fills the keys an app leaves empty."
 msgstr "Bir yapay zekâ asistanının MCP sunucusu üzerinden yaptığı tuş çizimleri, kaplama setleri, eğitimler ve makrolar. Bir uygulamanın seti, o uygulamanın kendi simgelerinin üzerine çizilir; tüm uygulamalar için olan set, bir uygulamanın boş bıraktığı tuşları doldurur."
 
-#: polyhost/gui/user_overlays_dialog.py:108
+#: polyhost/gui/user_overlays_dialog.py:120
 msgid "Reading the overlay sets..."
 msgstr "Kaplama setleri okunuyor..."
 
-#: polyhost/gui/user_overlays_dialog.py:113
+#: polyhost/gui/user_overlays_dialog.py:125
 #, python-brace-format
 msgid "Cannot read the overlay sets: {error}"
 msgstr "Kaplama setleri okunamıyor: {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:119
+#: polyhost/gui/user_overlays_dialog.py:131
 msgid "Overlay sets"
 msgstr "Kaplama setleri"
 
-#: polyhost/gui/user_overlays_dialog.py:123
+#: polyhost/gui/user_overlays_dialog.py:135
 msgid "There are no overlay sets. Ask an AI assistant that has the PolyKybd MCP server to draw on a key."
 msgstr "Hiç kaplama seti yok. PolyKybd MCP sunucusuna sahip bir yapay zekâ asistanından bir tuşa çizim yapmasını isteyin."
 
-#: polyhost/gui/user_overlays_dialog.py:129
+#: polyhost/gui/user_overlays_dialog.py:141
 #, python-brace-format
 msgid "Keys: {n}"
 msgstr "Tuşlar: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:130
+#: polyhost/gui/user_overlays_dialog.py:142
 #, python-brace-format
 msgid "Remove the overlay set for {app}."
 msgstr "{app} için kaplama setini kaldır."
 
-#: polyhost/gui/user_overlays_dialog.py:133
+#: polyhost/gui/user_overlays_dialog.py:145
 msgid "Tutorials"
 msgstr "Eğitimler"
 
-#: polyhost/gui/user_overlays_dialog.py:137
+#: polyhost/gui/user_overlays_dialog.py:149
 msgid "There are no tutorials from an AI assistant. They show in Help & About → Tutorials too."
 msgstr "Bir yapay zekâ asistanından gelen eğitim yok. Eğitimler Yardım & Hakkında → Eğitimler altında da görünür."
 
-#: polyhost/gui/user_overlays_dialog.py:144
+#: polyhost/gui/user_overlays_dialog.py:156
 #, python-brace-format
 msgid "Not loaded: {reason}"
 msgstr "Yüklenmedi: {reason}"
 
-#: polyhost/gui/user_overlays_dialog.py:145
+#: polyhost/gui/user_overlays_dialog.py:157
 #, python-brace-format
 msgid "Steps: {n}"
 msgstr "Adımlar: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:147
+#: polyhost/gui/user_overlays_dialog.py:159
 #, python-brace-format
 msgid "Remove the tutorial {title}."
 msgstr "{title} eğitimini kaldır."
 
 #: polyhost/gui/layout_dialog/keycode_browser.py:83
-#: polyhost/gui/user_overlays_dialog.py:149
+#: polyhost/gui/user_overlays_dialog.py:161
 msgid "Macros"
 msgstr "Makrolar"
 
-#: polyhost/gui/user_overlays_dialog.py:154
+#: polyhost/gui/user_overlays_dialog.py:166
 #, python-brace-format
 msgid "Cannot read the macros: {error}"
 msgstr "Makrolar okunamıyor: {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:159
+#: polyhost/gui/user_overlays_dialog.py:171
 msgid "There are no macros from an AI assistant. A macro you changed after the assistant is not listed."
 msgstr "Bir yapay zekâ asistanından gelen makro yok. Asistandan sonra değiştirdiğiniz bir makro listelenmez."
 
-#: polyhost/gui/user_overlays_dialog.py:165
+#: polyhost/gui/user_overlays_dialog.py:177
 #, python-brace-format
 msgid "Macro {n}"
 msgstr "Makro {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:167
+#: polyhost/gui/user_overlays_dialog.py:179
 #, python-brace-format
 msgid "Types: {text}"
 msgstr "Yazdığı metin: {text}"
 
-#: polyhost/gui/user_overlays_dialog.py:168
+#: polyhost/gui/user_overlays_dialog.py:180
 msgid "Types keys and waits."
 msgstr "Tuşlara basar ve bekler."
 
-#: polyhost/gui/user_overlays_dialog.py:169
+#: polyhost/gui/user_overlays_dialog.py:181
 #, python-brace-format
 msgid "On keys: {keys}"
 msgstr "Tuşlarda: {keys}"
 
-#: polyhost/gui/user_overlays_dialog.py:170
+#: polyhost/gui/user_overlays_dialog.py:182
 msgid "Not on a key."
 msgstr "Hiçbir tuşta değil."
 
-#: polyhost/gui/user_overlays_dialog.py:171
+#: polyhost/gui/user_overlays_dialog.py:183
 #, python-brace-format
 msgid "Empty the macro {name}."
 msgstr "{name} makrosunu boşalt."
 
-#: polyhost/gui/user_overlays_dialog.py:206
+#: polyhost/gui/user_overlays_dialog.py:218
 #, python-brace-format
 msgid "Cannot remove it: {error}"
 msgstr "Kaldırılamıyor: {error}"

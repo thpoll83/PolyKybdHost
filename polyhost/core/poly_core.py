@@ -1246,17 +1246,32 @@ class PolyCore(Observable):
             if not ok:
                 return False, before
             ok, msg = self._combos_write(kind, slot, words)
+            after = words
             if not ok:
-                return False, msg
+                # A failed write can still have reached the keyboard (a commit with
+                # no answer keeps the new record in RAM), so the slot is read back
+                # and logged when it changed. A refused record leaves it as it was.
+                read_ok, now = self._device_call(
+                    "combo_get", lambda c: self.keeb.get_combo_record(kinds[kind], slot))
+                if not read_ok:
+                    put_back, _m = self._combos_write(kind, slot, list(before))
+                    return False, (f"{msg}; the slot could not be read back, "
+                                   + ("so the old record was put back" if put_back
+                                      else "and putting the old record back failed too"))
+                if list(now) == list(before):
+                    return False, msg
+                after = list(now)
             from polyhost.services import assistant_changes
             try:
                 assistant_changes.record([{"kind": kind, "target": {"slot": slot},
-                                           "before": list(before), "after": words}])
+                                           "before": list(before), "after": after}])
             except OSError as e:
                 put_back, _m = self._combos_write(kind, slot, list(before))
                 return False, (f"cannot write the undo log ({e}); "
                                + ("the slot was put back" if put_back
                                   else "the slot may still be changed"))
+            if not ok:
+                return False, f"{msg}; the slot changed and the change is in the undo log"
             return True, {"previous": list(before)}
 
     def _combos_write(self, kind, slot, words):
@@ -1280,7 +1295,7 @@ class PolyCore(Observable):
                                  for m in info.get("macros") or []]}
 
     def _macro_state(self, macro_id):
-        ok, info = self.macro_list()
+        ok, info = self.macro_list(strict=True)
         if not ok:
             return False, info
         found = next((m for m in info.get("macros") or [] if m["id"] == macro_id), None)
@@ -1340,7 +1355,7 @@ class PolyCore(Observable):
                 newest[e["target"].get("id")] = e
         if not newest:
             return True, {"macros": []}
-        ok, info = self.macro_list()
+        ok, info = self.macro_list(strict=True)
         if not ok:
             return False, info
         ok, count = self.keymap_layer_count()
@@ -4180,8 +4195,11 @@ class PolyCore(Observable):
     # it, editing in memory and writing it back is the only shape that cannot corrupt a
     # neighbour, and at ~2 KB it is a handful of reports either way.
 
-    def macro_list(self):
+    def macro_list(self, strict=False):
         """Every macro: label, decoded steps, and the plain text when it is text.
+
+        A look that cannot be read shows as no label; with `strict` it fails the call
+        instead, for the assistant's undo log, which must not record a made-up look.
 
         One call, because an editor needs all of it to draw a list and the alternative
         is sixteen round trips through the worker for something that is two reads.
@@ -4201,6 +4219,8 @@ class PolyCore(Observable):
             ok_l, look = self._device_call(
                 "macro_look_get", lambda c, i=i: self.keeb.get_macro_look(i))
             if not ok_l or not isinstance(look, dict):
+                if strict:
+                    return False, f"cannot read the look of macro {i}: {look}"
                 look = {"label": "", "style": 0, "icon": 0}
             steps = macro_body.decode(body)
             macros.append({

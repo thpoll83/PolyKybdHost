@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-01 17:10+0000\n"
+"POT-Creation-Date: 2026-12-01 17:35+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
@@ -637,7 +637,7 @@ msgstr "クリップボードにコピー"
 #: polyhost/gui/hid_fw_up_dialog.py:487 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:96 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_overlays_dialog.py:101
+#: polyhost/gui/user_overlays_dialog.py:113
 msgid "Close"
 msgstr "閉じる"
 
@@ -2229,7 +2229,7 @@ msgstr "インストール"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:149
-#: polyhost/gui/user_overlays_dialog.py:191
+#: polyhost/gui/user_overlays_dialog.py:203
 msgid "Remove"
 msgstr "削除"
 
@@ -4802,107 +4802,111 @@ msgstr "{row} 行 {col} 列"
 msgid "layer {n}: {key}"
 msgstr "レイヤー {n}: {key}"
 
-#: polyhost/gui/user_overlays_dialog.py:84
+#: polyhost/gui/user_overlays_dialog.py:66
+msgid "the macro changed since the list was read; it was not emptied"
+msgstr "一覧を読み込んだ後にマクロが変更されたため、空にしませんでした"
+
+#: polyhost/gui/user_overlays_dialog.py:96
 msgid "Made by AI assistants"
 msgstr "AI アシスタントが作成したもの"
 
-#: polyhost/gui/user_overlays_dialog.py:89
+#: polyhost/gui/user_overlays_dialog.py:101
 msgid "Key drawings, overlay sets, tutorials and macros that an AI assistant made through the MCP server. A set for an app is drawn over that app's own icons; the set for every app fills the keys an app leaves empty."
 msgstr "AI アシスタントが MCP サーバーを通じて作成したキーの描画、オーバーレイのセット、チュートリアル、マクロです。アプリ用のセットは、そのアプリ自身のアイコンの上に描画されます。すべてのアプリ用のセットは、アプリが空けているキーを埋めます。"
 
-#: polyhost/gui/user_overlays_dialog.py:108
+#: polyhost/gui/user_overlays_dialog.py:120
 msgid "Reading the overlay sets..."
 msgstr "オーバーレイのセットを読み込んでいます..."
 
-#: polyhost/gui/user_overlays_dialog.py:113
+#: polyhost/gui/user_overlays_dialog.py:125
 #, python-brace-format
 msgid "Cannot read the overlay sets: {error}"
 msgstr "オーバーレイのセットを読み込めません: {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:119
+#: polyhost/gui/user_overlays_dialog.py:131
 msgid "Overlay sets"
 msgstr "オーバーレイのセット"
 
-#: polyhost/gui/user_overlays_dialog.py:123
+#: polyhost/gui/user_overlays_dialog.py:135
 msgid "There are no overlay sets. Ask an AI assistant that has the PolyKybd MCP server to draw on a key."
 msgstr "オーバーレイのセットはありません。PolyKybd MCP サーバーを使える AI アシスタントに、キーに描画するよう頼んでください。"
 
-#: polyhost/gui/user_overlays_dialog.py:129
+#: polyhost/gui/user_overlays_dialog.py:141
 #, python-brace-format
 msgid "Keys: {n}"
 msgstr "キー: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:130
+#: polyhost/gui/user_overlays_dialog.py:142
 #, python-brace-format
 msgid "Remove the overlay set for {app}."
 msgstr "{app} のオーバーレイのセットを削除します。"
 
-#: polyhost/gui/user_overlays_dialog.py:133
+#: polyhost/gui/user_overlays_dialog.py:145
 msgid "Tutorials"
 msgstr "チュートリアル"
 
-#: polyhost/gui/user_overlays_dialog.py:137
+#: polyhost/gui/user_overlays_dialog.py:149
 msgid "There are no tutorials from an AI assistant. They show in Help & About → Tutorials too."
 msgstr "AI アシスタントが作成したチュートリアルはありません。チュートリアルは ヘルプ & バージョン情報 → チュートリアル にも表示されます。"
 
-#: polyhost/gui/user_overlays_dialog.py:144
+#: polyhost/gui/user_overlays_dialog.py:156
 #, python-brace-format
 msgid "Not loaded: {reason}"
 msgstr "読み込まれていません: {reason}"
 
-#: polyhost/gui/user_overlays_dialog.py:145
+#: polyhost/gui/user_overlays_dialog.py:157
 #, python-brace-format
 msgid "Steps: {n}"
 msgstr "ステップ: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:147
+#: polyhost/gui/user_overlays_dialog.py:159
 #, python-brace-format
 msgid "Remove the tutorial {title}."
 msgstr "チュートリアル {title} を削除します。"
 
 #: polyhost/gui/layout_dialog/keycode_browser.py:83
-#: polyhost/gui/user_overlays_dialog.py:149
+#: polyhost/gui/user_overlays_dialog.py:161
 msgid "Macros"
 msgstr "マクロ"
 
-#: polyhost/gui/user_overlays_dialog.py:154
+#: polyhost/gui/user_overlays_dialog.py:166
 #, python-brace-format
 msgid "Cannot read the macros: {error}"
 msgstr "マクロを読み込めません: {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:159
+#: polyhost/gui/user_overlays_dialog.py:171
 msgid "There are no macros from an AI assistant. A macro you changed after the assistant is not listed."
 msgstr "AI アシスタントによるマクロはありません。アシスタントの後に変更したマクロは表示されません。"
 
-#: polyhost/gui/user_overlays_dialog.py:165
+#: polyhost/gui/user_overlays_dialog.py:177
 #, python-brace-format
 msgid "Macro {n}"
 msgstr "マクロ {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:167
+#: polyhost/gui/user_overlays_dialog.py:179
 #, python-brace-format
 msgid "Types: {text}"
 msgstr "入力: {text}"
 
-#: polyhost/gui/user_overlays_dialog.py:168
+#: polyhost/gui/user_overlays_dialog.py:180
 msgid "Types keys and waits."
 msgstr "キーを入力して待機します。"
 
-#: polyhost/gui/user_overlays_dialog.py:169
+#: polyhost/gui/user_overlays_dialog.py:181
 #, python-brace-format
 msgid "On keys: {keys}"
 msgstr "割り当てキー: {keys}"
 
-#: polyhost/gui/user_overlays_dialog.py:170
+#: polyhost/gui/user_overlays_dialog.py:182
 msgid "Not on a key."
 msgstr "どのキーにも割り当てられていません。"
 
-#: polyhost/gui/user_overlays_dialog.py:171
+#: polyhost/gui/user_overlays_dialog.py:183
 #, python-brace-format
 msgid "Empty the macro {name}."
 msgstr "マクロ {name} を空にします。"
 
-#: polyhost/gui/user_overlays_dialog.py:206
+#: polyhost/gui/user_overlays_dialog.py:218
 #, python-brace-format
 msgid "Cannot remove it: {error}"
 msgstr "削除できません: {error}"

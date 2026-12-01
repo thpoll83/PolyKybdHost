@@ -132,6 +132,14 @@ class UserOverlaysDialogTest(unittest.TestCase):
         self.assertEqual(core.calls, [("macro_clear", 4)])
         self.assertFalse(any("git status" in t for t in self._labels(dlg)))
 
+    def test_a_macro_changed_since_the_list_was_read_is_kept(self):
+        core = _Core()
+        dlg = self._dialog(core)
+        core.macros[0]["text"] = "rm -rf ~"
+        self._remove_button(dlg, "Macro 4").click()
+        self.assertEqual(core.calls, [])
+        self.assertIn("changed since", dlg.status.text())
+
     def test_an_unreadable_keyboard_keeps_the_other_sections(self):
         core = _Core()
         core.macro_error = "no keyboard"

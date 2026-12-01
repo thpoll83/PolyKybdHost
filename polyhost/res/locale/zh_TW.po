@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-01 17:10+0000\n"
+"POT-Creation-Date: 2026-12-01 17:35+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hant_TW\n"
@@ -637,7 +637,7 @@ msgstr "複製到剪貼簿"
 #: polyhost/gui/hid_fw_up_dialog.py:487 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:96 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_overlays_dialog.py:101
+#: polyhost/gui/user_overlays_dialog.py:113
 msgid "Close"
 msgstr "關閉"
 
@@ -2229,7 +2229,7 @@ msgstr "安裝"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:149
-#: polyhost/gui/user_overlays_dialog.py:191
+#: polyhost/gui/user_overlays_dialog.py:203
 msgid "Remove"
 msgstr "移除"
 
@@ -4802,107 +4802,111 @@ msgstr "第 {row} 列第 {col} 欄"
 msgid "layer {n}: {key}"
 msgstr "第 {n} 層：{key}"
 
-#: polyhost/gui/user_overlays_dialog.py:84
+#: polyhost/gui/user_overlays_dialog.py:66
+msgid "the macro changed since the list was read; it was not emptied"
+msgstr "讀取清單後巨集已變更，未清空"
+
+#: polyhost/gui/user_overlays_dialog.py:96
 msgid "Made by AI assistants"
 msgstr "AI 助理製作的內容"
 
-#: polyhost/gui/user_overlays_dialog.py:89
+#: polyhost/gui/user_overlays_dialog.py:101
 msgid "Key drawings, overlay sets, tutorials and macros that an AI assistant made through the MCP server. A set for an app is drawn over that app's own icons; the set for every app fills the keys an app leaves empty."
 msgstr "AI 助理透過 MCP 伺服器製作的按鍵圖案、覆蓋圖組、教學和巨集。某個應用程式的組會繪製在該應用程式自己的圖示之上；所有應用程式的組會填滿應用程式留空的按鍵。"
 
-#: polyhost/gui/user_overlays_dialog.py:108
+#: polyhost/gui/user_overlays_dialog.py:120
 msgid "Reading the overlay sets..."
 msgstr "正在讀取覆蓋圖組..."
 
-#: polyhost/gui/user_overlays_dialog.py:113
+#: polyhost/gui/user_overlays_dialog.py:125
 #, python-brace-format
 msgid "Cannot read the overlay sets: {error}"
 msgstr "無法讀取覆蓋圖組：{error}"
 
-#: polyhost/gui/user_overlays_dialog.py:119
+#: polyhost/gui/user_overlays_dialog.py:131
 msgid "Overlay sets"
 msgstr "覆蓋圖組"
 
-#: polyhost/gui/user_overlays_dialog.py:123
+#: polyhost/gui/user_overlays_dialog.py:135
 msgid "There are no overlay sets. Ask an AI assistant that has the PolyKybd MCP server to draw on a key."
 msgstr "沒有覆蓋圖組。請讓裝有 PolyKybd MCP 伺服器的 AI 助理在按鍵上繪製。"
 
-#: polyhost/gui/user_overlays_dialog.py:129
+#: polyhost/gui/user_overlays_dialog.py:141
 #, python-brace-format
 msgid "Keys: {n}"
 msgstr "按鍵：{n}"
 
-#: polyhost/gui/user_overlays_dialog.py:130
+#: polyhost/gui/user_overlays_dialog.py:142
 #, python-brace-format
 msgid "Remove the overlay set for {app}."
 msgstr "移除 {app} 的覆蓋圖組。"
 
-#: polyhost/gui/user_overlays_dialog.py:133
+#: polyhost/gui/user_overlays_dialog.py:145
 msgid "Tutorials"
 msgstr "教學"
 
-#: polyhost/gui/user_overlays_dialog.py:137
+#: polyhost/gui/user_overlays_dialog.py:149
 msgid "There are no tutorials from an AI assistant. They show in Help & About → Tutorials too."
 msgstr "沒有 AI 助理製作的教學。教學也會顯示在 說明 & 關於 → 教學 中。"
 
-#: polyhost/gui/user_overlays_dialog.py:144
+#: polyhost/gui/user_overlays_dialog.py:156
 #, python-brace-format
 msgid "Not loaded: {reason}"
 msgstr "未載入：{reason}"
 
-#: polyhost/gui/user_overlays_dialog.py:145
+#: polyhost/gui/user_overlays_dialog.py:157
 #, python-brace-format
 msgid "Steps: {n}"
 msgstr "步驟：{n}"
 
-#: polyhost/gui/user_overlays_dialog.py:147
+#: polyhost/gui/user_overlays_dialog.py:159
 #, python-brace-format
 msgid "Remove the tutorial {title}."
 msgstr "移除教學 {title}。"
 
 #: polyhost/gui/layout_dialog/keycode_browser.py:83
-#: polyhost/gui/user_overlays_dialog.py:149
+#: polyhost/gui/user_overlays_dialog.py:161
 msgid "Macros"
 msgstr "巨集"
 
-#: polyhost/gui/user_overlays_dialog.py:154
+#: polyhost/gui/user_overlays_dialog.py:166
 #, python-brace-format
 msgid "Cannot read the macros: {error}"
 msgstr "無法讀取巨集：{error}"
 
-#: polyhost/gui/user_overlays_dialog.py:159
+#: polyhost/gui/user_overlays_dialog.py:171
 msgid "There are no macros from an AI assistant. A macro you changed after the assistant is not listed."
 msgstr "沒有來自 AI 助理的巨集。在助理之後被您修改過的巨集不會列出。"
 
-#: polyhost/gui/user_overlays_dialog.py:165
+#: polyhost/gui/user_overlays_dialog.py:177
 #, python-brace-format
 msgid "Macro {n}"
 msgstr "巨集 {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:167
+#: polyhost/gui/user_overlays_dialog.py:179
 #, python-brace-format
 msgid "Types: {text}"
 msgstr "輸入：{text}"
 
-#: polyhost/gui/user_overlays_dialog.py:168
+#: polyhost/gui/user_overlays_dialog.py:180
 msgid "Types keys and waits."
 msgstr "輸入按鍵並等待。"
 
-#: polyhost/gui/user_overlays_dialog.py:169
+#: polyhost/gui/user_overlays_dialog.py:181
 #, python-brace-format
 msgid "On keys: {keys}"
 msgstr "所在按鍵：{keys}"
 
-#: polyhost/gui/user_overlays_dialog.py:170
+#: polyhost/gui/user_overlays_dialog.py:182
 msgid "Not on a key."
 msgstr "不在任何按鍵上。"
 
-#: polyhost/gui/user_overlays_dialog.py:171
+#: polyhost/gui/user_overlays_dialog.py:183
 #, python-brace-format
 msgid "Empty the macro {name}."
 msgstr "清空巨集 {name}。"
 
-#: polyhost/gui/user_overlays_dialog.py:206
+#: polyhost/gui/user_overlays_dialog.py:218
 #, python-brace-format
 msgid "Cannot remove it: {error}"
 msgstr "無法移除：{error}"
