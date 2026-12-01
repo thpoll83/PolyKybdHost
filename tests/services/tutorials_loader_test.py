@@ -309,14 +309,20 @@ class AssistantStoreTest(unittest.TestCase):
     def test_the_assistant_folder_loads_only_id_dot_yaml(self):
         # So the file a skipped entry names is the file delete_assistant removes.
         os.makedirs(self.dir)
-        for name, tid in (("a.yaml", "a"), ("b.yml", "b"), ("c.yaml", "other")):
+        for name, tid in (("a.yaml", "a"), ("b.yml", "b"), ("b.yaml", "b"),
+                          ("c.yaml", "other"), ("bad_name.yaml", "bad")):
             with open(os.path.join(self.dir, name), "w", encoding="utf-8") as f:
                 f.write(self._yaml(tid))
         found, errors = loader.load_all(None, None, self.dir)
-        self.assertEqual(sorted(found), ["a"])
+        self.assertEqual(sorted(found), ["a", "b"])
+        self.assertEqual(found["b"].path, os.path.join(self.dir, "b.yaml"))
+        # c.yaml is listed (its id is not its name); b.yml and bad_name.yaml are
+        # not names save_assistant writes, so they are neither listed nor counted.
         self.assertEqual([os.path.basename(e["path"]) for e in errors], ["c.yaml"])
-        self.assertFalse(loader.delete_assistant("b", self.dir))
+        self.assertTrue(loader.delete_assistant("b", self.dir))
         self.assertTrue(os.path.exists(os.path.join(self.dir, "b.yml")))
+        with mock.patch.object(loader, "ASSISTANT_MAX_FILES", 3):
+            loader.save_assistant(self._yaml("d"), set(), self.dir)   # a, c, d
 
     def test_read_source_counts_bytes_not_characters(self):
         t, _ = loader.save_assistant(self._yaml("wide"), set(), self.dir)

@@ -419,6 +419,14 @@ def _yaml_files(directory: str, suffixes=(".yaml", ".yml")) -> list:
             if n.endswith(suffixes) and not n.startswith(".")]
 
 
+def _assistant_files(directory: str) -> list:
+    """The files of the assistant folder: only <id>.yaml with a valid id, the names
+    save_assistant writes, so each one is a file delete_assistant can remove. Any
+    other file there is not loaded, listed or counted."""
+    return [path for path in _yaml_files(directory, (".yaml",))
+            if _ID.fullmatch(os.path.basename(path)[:-len(".yaml")])]
+
+
 def load_all(shipped_dir: str = SHIPPED_DIR, user_directory: str | None = None,
              assistant_directory: str | None = None):
     """(tutorials by id, errors). Each error is ``{"path", "error", "source"}``. A user
@@ -432,9 +440,7 @@ def load_all(shipped_dir: str = SHIPPED_DIR, user_directory: str | None = None,
         if not directory:
             continue
         seen_here = set()
-        # The assistant folder holds only <id>.yaml (save_assistant writes it so), so
-        # a file name always names the id that delete_assistant removes.
-        for path in _yaml_files(directory, (".yaml",) if assistant else (".yaml", ".yml")):
+        for path in _assistant_files(directory) if assistant else _yaml_files(directory):
             source = "assistant" if assistant else "user" if user else "shipped"
             try:
                 t = load_file(path, user, assistant)
@@ -499,7 +505,7 @@ def save_assistant(text, taken, directory: str) -> tuple:
     # saves of one id would share the temp file.
     with _STORE_LOCK:
         replaced = os.path.exists(path)
-        if not replaced and len(_yaml_files(directory, (".yaml",))) >= ASSISTANT_MAX_FILES:
+        if not replaced and len(_assistant_files(directory)) >= ASSISTANT_MAX_FILES:
             raise ScriptError(f"there are already {ASSISTANT_MAX_FILES} assistant "
                               "tutorials; delete one first")
         os.makedirs(directory, exist_ok=True)
