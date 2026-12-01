@@ -557,7 +557,7 @@ The answer is primitives that compose, not a banner effect: the next person may
 want something else. The keyboard draws, the host runs the steps without the model,
 and triggers start them.
 
-### Keyboard (one new HID command, the next protocol after 40)
+### Keyboard (protocol 41, no new command: see "Wire format" below)
 
 - **Scene layer.** A temporary top layer per physical key, drawn over the legend
   and over app overlays. It never changes a keycode. A key in the scene shows one
@@ -605,13 +605,66 @@ and triggers start them.
 - One run of a sequence ends at the latest 10 minutes after it starts.
 - The shortest wait between two frames is 50 ms, so the keyboard is not flooded.
 
-### Relation to protocol 40
+### Wire format: no new command (protocol 41)
 
-Protocol 40 (2b, firmware #493) adds no command: it gives cmd 33 a `from` range
-(1456 + `row * MATRIX_COLS + col`) for an image per physical key. That image is
-drawn only where the key's keycode has no image, so an app's icon stays on top. The
-scene layer must be drawn over app icons and must show characters without an
-upload, so it is a new command in the protocol after 40.
+Both keyboard parts use value ranges that existing commands leave unused (checked
+in the firmware of #493, 2026-12-01). An older keyboard ignores or refuses them, so
+nothing is misread; the host still sends them only to protocol 41 or newer.
+
+**Scene entries ride in cmd 33.** In a cmd 33 report, `from` 0..1439 is a keycode
+position, 1440..1455 names nothing (the host pads with 1440), and 1456..1535 is a
+physical key (v40). `map_codec_from_index()` returns no index for every other
+value, so the pair is skipped. A `to` of 1200 or more is dropped too, after the
+no-legend split.
+
+- `from` 1536 + `row * MATRIX_COLS + col` (1536..1615) is the scene entry of that
+  key.
+- Its `to`: 0..599 a pool slot; 1200 blank; 1201 clear this key; 4096 + a Unicode
+  codepoint for U+0000..U+EFFF, drawn with the keyboard's fonts. 600..1199 and
+  1202..4095 stay reserved.
+- `from` 1441 with `to` 1201 clears the whole scene.
+- A character needs a value width of 16 bits (bits 0..4 of byte 2, 8..16 allowed).
+  A report then holds 15 pairs: a whole row of letters in one report.
+
+**Storage.** The scene is its own table of 80 entries, not part of
+`display_to_pool[]`. `MAPPING_RESET` (`reset_display_to_pool()`) resets the whole
+`display_to_pool[]`, the v40 key range included, on every app switch with the
+reset flag. A scene stored there would vanish on the next app switch.
+
+**Pool slots.** The host reuses pool slots for the next app's images. A scene that
+shows a pool image needs slots the host keeps out of that reuse. Characters and
+blank need no slot.
+
+**Drawing.** `update_displays()` draws the scene last, after the app image, the v40
+key image and the built-in hints, where the focus ripple is drawn today. Characters
+go through `kdisp_write_gfx_text_cy()`, which takes codepoints and falls back
+through every font. A key hidden by the host tutorial spotlight
+(`host_tutorial_key_hidden()`) and every key during the first-run tutorial
+(`tutorial_active()`) skip the scene: a tutorial takes priority.
+
+**The other half.** The master forwards cmd 33 chunks over the bridge as today. The
+repair pass packs at 11 bits (`OVERLAY_MAP_REPAIR_WIDTH`) and walks only
+`display_to_pool[]`; a character value needs 16 bits, so the scene needs its own
+repair pass.
+
+**The hold event rides in cmd 49 ARM.** A condition is three bytes `{kind, a, b}`;
+kinds 1..3 exist (key, layer, keycode), at most 4 conditions. `host_tut_parse_arm()`
+refuses an unknown kind, so an older keyboard NACKs the new kinds.
+
+- Kinds 16..31: the key at row `a`, col `b` is held at least `(kind - 15) * 100` ms,
+  so 100..1600 ms.
+- The master refuses these kinds on a key without a scene entry. The rule that only
+  a key showing something reports is enforced in the firmware, not only in the
+  host.
+- The host learns of a match by POLL (`[5]` matched bits), as the tutorial runner
+  does. The firmware sends no unsolicited reports. The session ends after 10 s
+  without a cmd 49 report (`HOST_TUT_WATCHDOG_MS`), so the sequence runner polls
+  while a key is armed.
+- cmd 49 has one owner at a time. A tutorial start replaces the routine's
+  conditions: a tutorial takes priority.
+
+**Open.** Whether the scene also shows while the app overlays are turned off. The
+proposal is yes: a reminder must show whatever the overlay setting is.
 
 ## Not planned: live values on keys
 
