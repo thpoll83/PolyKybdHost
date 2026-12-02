@@ -124,6 +124,18 @@ class AssistantToolsTest(unittest.TestCase):
         self.run_tool("swap_keys", a="L:2.2", b="L:3.2")
         self.assertEqual(len(self.run_tool("list_changes")["changes"]), 4)
 
+    def test_restricted_mode_refuses_every_assistant_write(self):
+        from polyhost.core.poly_core import SAFE_MODE_REFUSAL
+        self.core.safe_mode = True
+        self.addCleanup(setattr, self.core, "safe_mode", False)
+        for call in (lambda: self.core.assistant_macro_set(0, "x"),
+                     lambda: self.core.assistant_macro_clear(0),
+                     lambda: self.core.assistant_combo_set("combo", 0, [0] * 5),
+                     lambda: self.core.assistant_keys_set([]),
+                     lambda: self.core.assistant_undo()):
+            self.assertEqual(call(), (False, SAFE_MODE_REFUSAL))
+        self.assertEqual(self.run_tool("list_changes")["changes"], [])
+
     def test_forget_is_for_the_user_only(self):
         self.run_tool("swap_keys", a="L:2.2", b="L:3.2")
         self.assertEqual(self.core.assistant_forget("x")[0], False)

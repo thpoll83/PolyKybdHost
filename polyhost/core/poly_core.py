@@ -1225,6 +1225,8 @@ class PolyCore(Observable):
         """Write one combo (kind "combo": four keys and a result) or tap dance
         ("tap_dance": four actions and a term) for an AI assistant, and log it.
         All-zero words clear the slot. (ok, {"previous": [5 words]})."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
         from polyhost.device.command_ids import Combos
         kinds = {"combo": Combos.KIND_COMBO, "tap_dance": Combos.KIND_TAP_DANCE}
         if kind not in kinds:
@@ -1317,6 +1319,8 @@ class PolyCore(Observable):
         No newline or tab: a newline types Enter, so a macro could run a command in a
         terminal with one key press. Without it the user sees the typed text and
         presses Enter themselves (docs/mcp-server-plan.md, maintainer, 2026-12-01)."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
         try:
             macro_id = int(macro_id)
         except (TypeError, ValueError):
@@ -1339,6 +1343,8 @@ class PolyCore(Observable):
 
     def assistant_macro_clear(self, macro_id):
         """Empty one macro for an AI assistant, and log it."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
         try:
             macro_id = int(macro_id)
         except (TypeError, ValueError):
