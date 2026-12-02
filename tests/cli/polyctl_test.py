@@ -13,6 +13,7 @@ import json
 import os
 import sys
 import threading
+import time
 import unittest
 from unittest import mock
 from multiprocessing import Pipe
@@ -617,6 +618,127 @@ class MacroScriptTest(unittest.TestCase):
         self.assertEqual(rc, 0, err)
         self.assertIn("script: {+KC_LEFT_CTRL}{KC_A}{-KC_LEFT_CTRL}", out)
         self.assertIn("down", out)      # the rows are still there
+
+
+class RpcCallTimeoutTest(unittest.TestCase):
+    """RpcClient.call(timeout=...): gives up when no reply comes, and stays usable."""
+
+    def setUp(self):
+        client_conn, self.server = Pipe()
+        protocol.send_message(self.server, protocol.make_notification(
+            protocol.HELLO, protocol.hello_params("9.9.9")))
+        self.client = polyctl.RpcClient(client_conn)
+
+    def tearDown(self):
+        self.client.close()
+        self.server.close()
+
+    def _call_bounded(self, *args, limit=5.0, client=None, **kw):
+        """Run client.call on a thread. A regression that waits for ever then fails here
+        after `limit` s instead of hanging the suite. Returns (outcome, finished)."""
+        box = []
+
+        def run():
+            try:
+                box.append((client or self.client).call(*args, **kw))
+            except Exception as exc:  # noqa: BLE001 - the test inspects it
+                box.append(exc)
+        thread = threading.Thread(target=run, daemon=True)
+        thread.start()
+        thread.join(limit)
+        return (box[0] if box else None), not thread.is_alive()
+
+    def test_a_reply_in_time_is_returned(self):
+        protocol.send_message(self.server, protocol.make_response(1, {"ok": True}))
+        self.assertEqual(self.client.call(protocol.M_STATUS_GET, timeout=2), {"ok": True})
+
+    def test_no_reply_raises_unavailable_after_the_timeout(self):
+        started = time.monotonic()
+        outcome, finished = self._call_bounded(protocol.M_STATUS_GET, timeout=0.2)
+        waited = time.monotonic() - started
+        self.assertTrue(finished, "call did not give up")
+        self.assertIsInstance(outcome, polyctl.RpcError)
+        self.assertEqual(outcome.code, protocol.ERR_UNAVAILABLE)
+        self.assertIn("did not answer", outcome.message)
+        self.assertGreaterEqual(waited, 0.15)
+        self.assertLess(waited, 2.0)
+
+    def test_the_late_reply_is_skipped_by_the_next_call(self):
+        with self.assertRaises(polyctl.RpcError):
+            self.client.call("a", timeout=0.1)         # request id 1, never answered in time
+        protocol.send_message(self.server, protocol.make_response(1, "late"))
+        protocol.send_message(self.server, protocol.make_response(2, "second"))
+        self.assertEqual(self.client.call("b", timeout=2), "second")
+
+    def test_events_do_not_extend_the_deadline(self):
+        stop = threading.Event()
+
+        def chatter():
+            while not stop.is_set():
+                try:
+                    protocol.send_message(self.server, protocol.make_event("tick", {}))
+                except OSError:
+                    return
+                time.sleep(0.03)
+        thread = threading.Thread(target=chatter, daemon=True)
+        thread.start()
+        try:
+            started = time.monotonic()
+            outcome, finished = self._call_bounded(protocol.M_STATUS_GET, timeout=0.3,
+                                                   limit=3.0)
+            self.assertTrue(finished, "events kept the call waiting past its deadline")
+            self.assertIsInstance(outcome, polyctl.RpcError)
+            self.assertLess(time.monotonic() - started, 1.5)
+        finally:
+            stop.set()
+            thread.join(2)
+
+    def test_a_queue_that_never_empties_does_not_extend_the_deadline(self):
+        """poll() is true while any message is waiting, so a connection that always has
+        one ready (events, none of them the reply) must still hit the deadline."""
+        hello = json.dumps(protocol.make_notification(
+            protocol.HELLO, protocol.hello_params("9.9.9"))).encode()
+        event = json.dumps(protocol.make_event("tick", {})).encode()
+
+        class Busy:
+            def __init__(self):
+                self.sent = 0
+
+            def send_bytes(self, data):
+                self.sent += 1
+
+            def poll(self, timeout=None):
+                return True             # always something to read
+
+            def recv_bytes(self):
+                if self.sent == 0:
+                    return hello
+                time.sleep(0.02)
+                return event
+        client = polyctl.RpcClient(Busy())
+        started = time.monotonic()
+        outcome, finished = self._call_bounded("m", timeout=0.15, limit=3.0, client=client)
+        self.assertTrue(finished, "queued events kept the call waiting past its deadline")
+        self.assertIsInstance(outcome, polyctl.RpcError)
+        self.assertLess(time.monotonic() - started, 1.0)
+
+    def test_without_a_timeout_the_connection_needs_no_poll(self):
+        """The CLI waits for ever and its test fakes have no poll()."""
+        class Conn:
+            def __init__(self):
+                self.out = []
+
+            def send_bytes(self, data):
+                self.out.append(data)
+
+            def recv_bytes(self):
+                if len(self.out) == 0:
+                    return protocol_hello
+                return json.dumps(protocol.make_response(1, "x")).encode()
+        protocol_hello = json.dumps(protocol.make_notification(
+            protocol.HELLO, protocol.hello_params("9.9.9"))).encode()
+        client = polyctl.RpcClient(Conn())
+        self.assertEqual(client.call("m"), "x")
 
 
 if __name__ == "__main__":

@@ -25,6 +25,25 @@ from polyhost.server import protocol as p
 from polyhost.util.observable import Observable
 
 
+#: Seconds a call waits for the daemon's reply before it raises RpcError. An RPC without a
+#: limit froze the tray for good when the daemon stalled, because the GUI thread holds the
+#: RPC lock while it waits. 10 s is twice PolyCore.DEVICE_CALL_TIMEOUT: a call that reaches
+#: the keyboard has answered, or reported its own timeout, within that bound. A call that
+#: times out here may still run on the daemon (see RpcClient.call).
+RPC_TIMEOUT_S = 10.0
+#: The calls that do network work on the daemon's thread with no device bound: the update
+#: check (a few requests of 5 s each) and the cloud relay calls (HTTP_TIMEOUT_S, 15 s each:
+#: connect, join, disconnect, and forgetting a cloud agent, which deletes its session on
+#: the relay). 20 s is the relay's bound plus 5 s. ⚠️ Remove All Inactive deletes one
+#: session per cloud agent, so with a dead relay it can take longer than this; the daemon
+#: finishes it either way. A new method that waits on the network belongs in this set.
+RPC_LONG_TIMEOUT_S = 20.0
+LONG_RPC_METHODS = frozenset({p.M_UPDATE_CHECK, p.M_UPDATE_INSTALL,
+                              p.M_AGENTS_CLOUD_CONNECT, p.M_AGENTS_CLOUD_JOIN,
+                              p.M_AGENTS_CLOUD_DISCONNECT, p.M_AGENTS_FORGET,
+                              p.M_AGENTS_FORGET_INACTIVE})
+
+
 def _close_quietly(*conns):
     """Best-effort close of any non-None connections (partial-connect cleanup)."""
     for c in conns:
@@ -192,9 +211,10 @@ class RemoteCore(Observable):
 
     def status_snapshot(self):
         """The cached status (seeded from status.get, kept fresh by
-        status_changed). Carries the device fields — name/fw_version/protocol/
-        hw_version — that the steady-state status_changed events omit, so the
-        client can render a descriptive status without an RPC per event."""
+        status_changed). Carries the device fields (name/fw_version/protocol/
+        hw_version), so the client can render a descriptive status without an
+        RPC per event. Every status_changed carries them too, so a firmware
+        update reaches this cache without a client restart."""
         with self._status_lock:
             return dict(self._status)
 
@@ -266,6 +286,7 @@ class RemoteCore(Observable):
             return False
 
     def _rpc_call(self, method, params=None):
+        timeout = RPC_LONG_TIMEOUT_S if method in LONG_RPC_METHODS else RPC_TIMEOUT_S
         with self._rpc_lock:
             if self._rpc is None:
                 # Deferred mode: the background connector hasn't dialed through
@@ -273,7 +294,7 @@ class RemoteCore(Observable):
                 # their RpcError handling instead of hitting an AttributeError.
                 raise RpcError(p.ERR_UNAVAILABLE, "the core daemon is still starting")
             try:
-                return self._rpc.call(method, params)
+                return self._rpc.call(method, params, timeout=timeout)
             except (EOFError, OSError) as e:
                 # The request pipe dropped (e.g. a transient Windows named-pipe
                 # break). The daemon may have already executed this call, so we

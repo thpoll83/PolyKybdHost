@@ -4,6 +4,7 @@
     python scripts/build_icon_library.py            # rebuild, bump content_version if bytes change
     python scripts/build_icon_library.py --check    # fail if the shipped files disagree with the id table
     python scripts/build_icon_library.py --renumber-by-usage   # ONE-TIME, see renumber_by_usage()
+    python scripts/build_icon_library.py --renumber-by-usage --drop-retired   # ONE-TIME, content v9
 
 REBUILD IN BATCHES, not per overlay change. Every rebuild bumps content_version,
 and every keyboard re-flashes the 256 KiB slot on its next connect. A new icon
@@ -193,9 +194,11 @@ def select_with_usage() -> tuple[dict[bytes, str], dict[bytes, int]]:
 # a test fixture that writes one must use this text too.
 IDS_HEADER = (
     "# Overlay icon ids (HID cmd 42). Written by scripts/build_icon_library.py.\n"
-    "# APPEND-ONLY: an id never changes and a retired icon keeps its entry. The one\n"
-    "# exception was content v8 (2026-11-10), which renumbered every id once by usage\n"
-    "# (--renumber-by-usage, docs/fontpack.md). Never pass that flag again.\n")
+    "# APPEND-ONLY: an id never changes and a retired icon keeps its entry. Two\n"
+    "# exceptions: content v8 (2026-11-10) renumbered every id by usage\n"
+    "# (--renumber-by-usage), and content v9 (2026-11-30) did it again and dropped\n"
+    "# the retired icons (--drop-retired). See docs/fontpack.md. Never pass either\n"
+    "# flag again without the maintainer's decision.\n")
 
 
 def _key(frame: bytes) -> str:
@@ -240,7 +243,8 @@ def assign_ids(selected: dict[bytes, str], ids_doc: list,
 
 
 def renumber_by_usage(selected: dict[bytes, str], usage: dict[bytes, int],
-                      ids_doc: list, previous: list[bytes]) -> tuple[list, list[bytes]]:
+                      ids_doc: list, previous: list[bytes],
+                      drop_retired: bool = False) -> tuple[list, list[bytes]]:
     """A ONE-TIME renumbering: ids in order of how many apps draw the icon.
 
     A cmd 42 report packs every (pool slot, icon id) pair at the width its
@@ -257,14 +261,15 @@ def renumber_by_usage(selected: dict[bytes, str], usage: dict[bytes, int],
     library then draws the wrong icon for a renumbered id, where append-only
     ids only ever miss. Firmware 1.11.4+ refuses such fills; docs/fontpack.md
     names the firmware the renumbering needs. Live icons get ids 0..n-1 by (-apps, name, key); retired icons
-    keep their entries and follow, in their old order. After this, new icons
+    keep their entries and follow, in their old order, unless ``drop_retired``
+    removes them (content v9: 1192 retired icons, 111 KB). After this, new icons
     are appended as before."""
     frames_by_key = {_key(f): f for f in selected}
     live = sorted(selected, key=lambda f: (-usage.get(f, 0), selected[f], _key(f)))
     table = [{"id": i, "key": _key(f), "name": selected[f]} for i, f in enumerate(live)]
     frames = list(live)
     for e in ids_doc:
-        if e["key"] in frames_by_key:
+        if e["key"] in frames_by_key or drop_retired:
             continue
         frame = _retired_frame(e, previous)
         table.append({"id": len(table), "key": e["key"], "name": e["name"]})
@@ -280,9 +285,13 @@ def main(argv=None) -> int:
     ap.add_argument("--renumber-by-usage", action="store_true",
                     help="ONE-TIME: renumber every id by how many apps use the icon "
                          "(renumber_by_usage); only with a planned library rebuild")
+    ap.add_argument("--drop-retired", action="store_true",
+                    help="ONE-TIME, only with --renumber-by-usage: leave out the retired icons")
     args = ap.parse_args(argv)
     if args.check and args.renumber_by_usage:
         ap.error("--renumber-by-usage rebuilds the library; it cannot run with --check")
+    if args.drop_retired and not args.renumber_by_usage:
+        ap.error("--drop-retired removes ids, so it needs --renumber-by-usage")
 
     ids_doc = []
     if IDS_FILE.exists():
@@ -300,7 +309,8 @@ def main(argv=None) -> int:
         selected = {f: n for f, n in selected.items() if _key(f) in known}
     previous = icon_library.parse(PLYI_FILE.read_bytes())[1] if PLYI_FILE.exists() else []
     if args.renumber_by_usage:
-        table, frames = renumber_by_usage(selected, usage, ids_doc, previous)
+        table, frames = renumber_by_usage(selected, usage, ids_doc, previous,
+                                          drop_retired=args.drop_retired)
     else:
         table, frames = assign_ids(selected, ids_doc, previous)
 

@@ -224,6 +224,29 @@ class RenumberByUsageTest(unittest.TestCase):
         self.assertEqual(frames, [b, c, a, gone])
         self.assertEqual(table[3]["key"], bil._key(gone))
 
+    def test_drop_retired_leaves_only_the_live_icons(self):
+        bil = _builder()
+        a, b, c, gone = box(0, 0, 4, 4), box(10, 0, 4, 4), box(20, 0, 4, 4), box(30, 0, 4, 4)
+        ids_doc = [{"id": 0, "key": bil._key(a), "name": "a.png"},
+                   {"id": 1, "key": bil._key(gone), "name": "gone.png"},
+                   {"id": 2, "key": bil._key(b), "name": "b.png"}]
+        selected = {a: "a.png", b: "b.png", c: "c.png"}
+        usage = {a: 2, b: 9, c: 5}
+        # previous lacks `gone`: a dropped icon's pixels are never looked up.
+        table, frames = bil.renumber_by_usage(selected, usage, ids_doc, [a, b],
+                                              drop_retired=True)
+        self.assertEqual([e["name"] for e in table], ["b.png", "c.png", "a.png"])
+        self.assertEqual([e["id"] for e in table], [0, 1, 2])
+        self.assertEqual(frames, [b, c, a])
+
+    def test_drop_retired_needs_renumber_by_usage(self):
+        bil = _builder()
+        err = io.StringIO()
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(err):
+            bil.main(["--drop-retired"])
+        # The option's own check, not argparse's "unrecognized arguments".
+        self.assertIn("--drop-retired removes ids, so it needs --renumber-by-usage", err.getvalue())
+
     def test_a_retired_frame_that_does_not_match_its_key_stops_the_build(self):
         """icon_ids.yaml out of step with icons.plyi must not write another
         icon's pixels under a retired id, in either assignment path."""

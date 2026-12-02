@@ -2359,7 +2359,7 @@ class PolyKybd:
         its report and every later report go back to the caller as uploads."""
         data_bytes = self.device_settings.OVERLAY_MAPPING_W_DATA_BYTES
         # ⚠️ Icon ids are not bounded by the pool: the shipped library has ids
-        # up to 3526, which need 12 bits. The key mapping's 11-bit limit made
+        # up to 3426 (content v9), which need 12 bits. The key mapping's 11-bit limit made
         # every switch that filled one such icon raise and abort (field log
         # 2026-11-09, `pair (31, 2324) needs 12 bits`). The firmware accepts
         # 8..16 (OVERLAY_MAP_WIDTH_MAX, both halves, since cmd 42 exists).

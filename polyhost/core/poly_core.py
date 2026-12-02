@@ -2395,6 +2395,14 @@ class PolyCore(Observable):
             # (the steady-state event, unlike status.get, otherwise omits them).
             "protocol": self.keeb.get_protocol_version(),
             "capabilities": self._reported_capabilities(),
+            # ⚠️ The device identity, on every event. A client seeds these from
+            # status.get once, at start; without them here a firmware update
+            # never reached the client's cache, so its update check compared the
+            # PRE-flash version with the latest release and offered the update
+            # just installed, again and again, until the tray app restarted.
+            "name": self.keeb.get_name(),
+            "fw_version": self.keeb.get_sw_version(),
+            "hw_version": self.keeb.get_hw_version(),
             # Newer-firmware safe mode + whether the user still needs to be
             # prompted (drives the client's newer-firmware dialog off the status
             # seam — no separate event needed, and a late-attaching client sees it).
