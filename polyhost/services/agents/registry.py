@@ -285,12 +285,17 @@ class AgentRegistry:
             return True
 
     def mark_seen(self, vendor_id: str, session_id: str) -> None:
-        """The user looked at the agent: DONE becomes IDLE."""
+        """The user looked at the agent: DONE and WAITING become IDLE, so its key
+        stops ringing. A session that still waits rings again with its next
+        report; one that never reports again (a cloud session that ended while
+        it waited) no longer rings until the relay forgets it."""
         with self._lock:
             agent = self._agents.get((vendor_id, session_id))
-            if agent is not None and agent.state == AgentState.DONE:
+            if agent is not None and agent.state in (AgentState.DONE, AgentState.WAITING):
                 agent.state = AgentState.IDLE
                 agent.since = self._clock()
+                agent.waiting_inferred = False
+                agent.pending_tool_since = 0.0
                 self.version += 1
 
     def drop_missing_titles(self, present_ids: set) -> None:

@@ -114,6 +114,21 @@ class RegistryTest(unittest.TestCase):
         self.r.report("claude-code", "a", "done", event="idle_prompt")
         self.assertEqual(self.r.agents()[0].state, AgentState.IDLE)
 
+    def test_mark_seen_turns_waiting_into_idle(self):
+        # A press stops the ring of a waiting session too (a cloud session that
+        # ended while it waited never reports again). Its next report counts.
+        self.r.report("claude-code", "a", "waiting")
+        self.r.mark_seen("claude-code", "a")
+        self.assertEqual(self.r.agents()[0].state, AgentState.IDLE)
+        self.assertEqual(self.r.waiting(), [])
+        self.r.report("claude-code", "a", "waiting")
+        self.assertEqual(self.r.agents()[0].state, AgentState.WAITING)
+
+    def test_mark_seen_leaves_working_alone(self):
+        self.r.report("claude-code", "a", "working")
+        self.r.mark_seen("claude-code", "a")
+        self.assertEqual(self.r.agents()[0].state, AgentState.WORKING)
+
     def test_inferred_waiting_for_vendors_without_a_permission_event(self):
         self.r.report("antigravity", "a", "working", event="pretool")
         self.r.report("claude-code", "b", "working", event="pretool")

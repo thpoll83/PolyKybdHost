@@ -2934,8 +2934,9 @@ class PolyCore(Observable):
         """A cloud session's key press (on its own thread, never the worker):
         the browser extension switches to the tab with the session's exact URL,
         then the window that now shows it comes to the front (the extension's
-        own focus can be refused by Windows). Without the extension: a window
-        whose title names the session, else the Claude desktop app."""
+        own focus can be refused by Windows). Without the extension: a browser
+        window whose title names the session. Nothing found: the caller offers to
+        open the session's page (controller._raise_cloud)."""
         from polyhost.services.agents.cloud_relay import is_session_url
         from polyhost.services.agents.raiser import raise_cloud
         found, tab_title = None, ""
@@ -2951,7 +2952,7 @@ class PolyCore(Observable):
         self.log.info("Cloud key %s: %s", agent.session_id[:8], extension)
         if found:
             time.sleep(0.3)     # the window title follows the new active tab
-            result = raise_cloud(agent, app_fallback=False, tab_title=tab_title)
+            result = raise_cloud(agent, tab_title=tab_title)
             if result is False:
                 # The tab is active, but no window with its title came forward:
                 # not "raised", and no question either (the page is open).

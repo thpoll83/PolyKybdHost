@@ -155,14 +155,12 @@ def bring_to_front(target, from_system: bool = True):
 
 # The Claude desktop app's window title. It is the same for every session, so
 # it tells nothing about which session the app shows.
-CLAUDE_APP_TITLE = "Claude"
-
-
-def raise_cloud(agent, windows=None, app_fallback=True, tab_title=""):
+def raise_cloud(agent, windows=None, tab_title=""):
     """Bring a cloud session forward without opening anything (machine "cloud",
-    services/agents/cloud_relay.py): a window whose title contains the session
-    title (a browser showing that session's tab), else, with `app_fallback`, the
-    Claude desktop app. True, False when neither is open, or a text."""
+    services/agents/cloud_relay.py): a browser window whose title contains the
+    session title. True, False when none is open (the caller then offers to open
+    the session's page), or a text. Never the Claude desktop app: its window
+    title is always "Claude", so the host cannot tell which session it shows."""
     if os.environ.get("WAYLAND_DISPLAY") and not os.environ.get("DISPLAY"):
         return "windows cannot be listed on Wayland"
     from_system = windows is None
@@ -187,9 +185,6 @@ def raise_cloud(agent, windows=None, app_fallback=True, tab_title=""):
         target = next((w for w in windows
                        if text in (w.title or "").lower() and is_browser_app(_app_of(w))),
                       None)
-    if target is None and app_fallback:
-        target = next((w for w in windows
-                       if (w.title or "").strip() == CLAUDE_APP_TITLE), None)
     if target is None:
         return False
     return bring_to_front(target, from_system)

@@ -142,8 +142,9 @@ layout with `tools/oled_preview.py`: 0 pixels outside 72×40.
 | `stale` | no event for a long time, the process may be gone | dim white | `?` |
 | (empty) | no agent on this key | RGB effect unchanged | normal legend |
 
-- `done` becomes `idle` when the user raises that agent, from the key or by focusing
-  its window (the host sees the focus change).
+- `done` and `waiting` become `idle` when the user raises that agent from its key or
+  the tray (`AgentRegistry.mark_seen`), so the key stops blinking. A session that
+  still waits blinks again with its next report.
 - Only `waiting` blinks, as in #276.
 - When a page that is not shown has an agent in `waiting`, the ESC LED blinks red in
   AI mode. Outside AI mode the ripple runs from the AI key every 4 s (v36, split72).

@@ -108,7 +108,9 @@ class AgentKeysCoreTest(unittest.TestCase):
         self._pass(core)
         self.assertTrue(raised.wait(5))
         listing = core.agents_list()
-        self.assertEqual(listing["agents"][0]["state"], "waiting")   # waiting is not "seen"
+        # A press stops the blink of a waiting agent too: it becomes idle until its
+        # next report (a cloud session that ended while it waited reports nothing).
+        self.assertEqual(listing["agents"][0]["state"], "idle")
         self.assertTrue(listing["active"])
 
     def test_cloud_sessions_connect_status_disconnect(self):
