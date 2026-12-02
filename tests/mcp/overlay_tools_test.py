@@ -173,6 +173,12 @@ class OverlayToolsTest(unittest.TestCase):
         self.assertEqual(seen[1][0], full[0])        # transparent: the layer-0 key
         self.assertEqual(seen[1][1], 4)              # its own key stays
         count = self.core.keymap_layer_count()[1]
+        with mock.patch.object(self.core, "keymap_default_layer",
+                               return_value=(False, "no reply")):
+            result, error = tools.call_tool(self.link, "preview_overlay",
+                                            {"app": "x", "layer": 1})
+        self.assertIsNone(result)
+        self.assertIn("no reply", error)
         for layer in (count, -1):
             result, error = tools.call_tool(self.link, "preview_overlay",
                                             {"app": "x", "layer": layer})

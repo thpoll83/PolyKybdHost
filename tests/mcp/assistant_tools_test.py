@@ -501,6 +501,15 @@ class ChangeLogTest(unittest.TestCase):
             f.write("{not json")
         self.assertEqual(assistant_changes.load(self.path), [])
 
+    def test_an_entry_with_a_broken_number_is_dropped(self):
+        import json
+        good = {"seq": 1, "group": 1, "kind": "key", "target": {}, "before": 0, "after": 1}
+        bad = [dict(good, group=None), dict(good, group="2"), dict(good, seq=True)]
+        with open(self.path, "w", encoding="utf-8") as f:
+            json.dump({"entries": [good] + bad, "next_group": "x"}, f)
+        self.assertEqual(assistant_changes.load(self.path), [good])
+        self.assertEqual(assistant_changes.record([self._key(0, 1, 2)], self.path), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

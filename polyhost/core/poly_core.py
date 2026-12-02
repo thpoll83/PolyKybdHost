@@ -4628,7 +4628,10 @@ class PolyCore(Observable):
             # over the default layer, that is the default layer's key.
             from polyhost.device.keys import KeyCode
             ok, base = self.keymap_default_layer()
-            base = int(base) if ok and isinstance(base, int) and 0 <= base < int(count) else 0
+            if not ok:
+                return False, base
+            if isinstance(base, bool) or not isinstance(base, int) or not 0 <= base < int(count):
+                return False, f"the keyboard reported default layer {base!r}"
             under = full[base * cells:(base + 1) * cells]
             buffer = [under[i] if code == KeyCode.KC_TRANSPARENT.value and i < len(under)
                       else code for i, code in enumerate(buffer)]

@@ -37,6 +37,10 @@ def log_path() -> str:
     return os.path.join(os.path.dirname(settings_path()), LOG_FILE)
 
 
+def _is_int(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def _read(path: str | None = None) -> tuple:
     """(entries oldest first, the next group number). A missing or broken file is an
     empty log."""
@@ -48,9 +52,10 @@ def _read(path: str | None = None) -> tuple:
     entries = data.get("entries") if isinstance(data, dict) else None
     if not isinstance(entries, list):
         return [], 1
-    entries = [e for e in entries if isinstance(e, dict) and e.get("kind") in KINDS]
+    entries = [e for e in entries if isinstance(e, dict) and e.get("kind") in KINDS
+               and _is_int(e.get("group")) and _is_int(e.get("seq"))]
     stored = data.get("next_group")
-    stored = stored if isinstance(stored, int) and not isinstance(stored, bool) else 1
+    stored = stored if _is_int(stored) else 1
     newest = max((int(e.get("group", 0)) for e in entries), default=0)
     return entries, max(stored, newest + 1)
 
