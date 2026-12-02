@@ -397,6 +397,15 @@ class RemoteCore(Observable):
     def tutorial_action(self, action):
         return self._device(p.M_TUTORIAL_ACTION, {"action": action})
 
+    def tutorial_get(self, tutorial_id):
+        return self._device(p.M_TUTORIAL_GET, {"id": tutorial_id})
+
+    def tutorial_save(self, text):
+        return self._device(p.M_TUTORIAL_SAVE, {"yaml": text})
+
+    def tutorial_delete(self, tutorial_id):
+        return self._device(p.M_TUTORIAL_DELETE, {"id": tutorial_id})
+
     def agents_list(self):
         return self._rpc_call(p.M_AGENTS_LIST) or {}
 
@@ -556,6 +565,23 @@ class RemoteCore(Observable):
 
     def macro_clear(self, macro_id):
         return self._device(p.M_MACRO_CLEAR, {"id": macro_id})
+
+    # The tray's "Made by AI assistants" dialog.
+    def assistant_macro_review(self):
+        return self._device(p.M_ASSISTANT_MACRO_REVIEW)
+
+    def assistant_changes(self):
+        return self._device(p.M_ASSISTANT_CHANGES)
+
+    def assistant_forget(self, group=None):
+        return self._device(p.M_ASSISTANT_FORGET, {"group": group})
+
+    # The user's overlay sets: the tray's list page works in client mode too.
+    def user_overlay_list(self):
+        return self._device(p.M_USER_OVERLAY_LIST)
+
+    def user_overlay_clear(self, app, key=None, mods=None):
+        return self._device(p.M_USER_OVERLAY_CLEAR, {"app": app, "key": key, "mods": mods})
 
     # -- commands / firmware / update --------------------------------------
     def execute_commands(self, lines):

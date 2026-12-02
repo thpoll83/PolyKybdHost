@@ -1,0 +1,589 @@
+"""MCP: keys changed together, the undo log, lighting, combos and macros, against the
+mock keyboard through a real ControlServer (docs/mcp-server-plan.md, version 3)."""
+import os
+import shutil
+import tempfile
+import threading
+import unittest
+import unittest.mock as mock
+
+from polyhost.cli import polyctl
+from polyhost.core.poly_core import PolyCore
+from polyhost.mcp import tools
+from polyhost.server import protocol as p
+from polyhost.server.control_server import ControlServer
+from polyhost import settings as settings_module
+from polyhost.services import assistant_changes, user_overlays
+from polyhost.services.keycode_text import parse_keycode
+from polyhost.settings import PolySettings
+
+
+class AssistantToolsTest(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        # Each resource registers its cleanup as it is acquired, so a failure later
+        # in this method still stops what started (tearDownClass would not run).
+        cls.tmp = tempfile.mkdtemp(prefix="polykybd-mcp-as-")
+        cls.addClassCleanup(shutil.rmtree, cls.tmp, ignore_errors=True)
+        cls.log = os.path.join(cls.tmp, "assistant_changes.json")
+        overlays = os.path.join(cls.tmp, "user_overlays")
+        os.makedirs(overlays)
+        real_get = PolySettings.get
+        values = {"dev_mock_primary": True, "dev_mock_protocol": 0, "dev_force_hid_link": False,
+                  p.MCP_SETTING: True, "generic_overlays_enabled": False}
+        for patch in (
+                # The developer's own config folder is never read or written:
+                # PolySettings and settings_path() both resolve it here.
+                mock.patch.object(settings_module, "user_config_dir", lambda app: cls.tmp),
+                mock.patch.object(user_overlays, "root_dir", lambda: overlays),
+                mock.patch.object(PolySettings, "get",
+                                  lambda s, name: values[name] if name in values
+                                  else real_get(s, name)),
+                mock.patch.object(PolySettings, "save", lambda *a, **k: True),
+                mock.patch.object(PolyCore, "_compute_daylight_value", lambda self: 20),
+                mock.patch.object(assistant_changes, "log_path", lambda: cls.log)):
+            patch.start()
+            cls.addClassCleanup(patch.stop)
+        cls.core = PolyCore(mock.MagicMock(), start_worker=False)
+        cls.addClassCleanup(cls.core.shutdown)
+        cls.core.worker.start()
+        cls.core.apply_reconnect(cls.core._reconnect_probe(threading.Event()))
+        cls.address = os.path.join(cls.tmp, "ctl.sock")
+        cls.server = ControlServer(cls.core, "test", mock.MagicMock(),
+                                   address=cls.address, authkey=b"mcp-test")
+        # Registered first: start() runs the event sender before it binds, and
+        # stop() never raises, so a failed bind still stops the sender.
+        cls.addClassCleanup(cls.server.stop)
+        cls.server.start()
+
+    def setUp(self):
+        if os.path.exists(self.log):
+            os.remove(self.log)
+        self.link = tools.HostLink(lambda: polyctl.connect(self.address, b"mcp-test"))
+        self.addCleanup(self.link.close)
+        # The keyboard is shared by every test: put back what a test changed, also
+        # when one of its assertions failed.
+        ok, keys = self.core.keymap_buffer()
+        self.assertTrue(ok, keys)
+        self.addCleanup(self._put_back, list(keys), self._macros())
+
+    def _macros(self):
+        ok, info = self.core.macro_list(strict=True)
+        self.assertTrue(ok, info)
+        return {m["id"]: {"steps": m.get("steps") or [], "label": m.get("label", ""),
+                          "style": m.get("style", 0), "icon": m.get("icon", 0)}
+                for m in info["macros"]}
+
+    def _put_back(self, keys, macros):
+        self.core.safe_mode = False
+        rows, cols = self.core._matrix()
+        ok, now = self.core.keymap_buffer()
+        for i, code in enumerate(keys):
+            if ok and i < len(now) and now[i] != code:
+                layer, rest = divmod(i, rows * cols)
+                self.core.keymap_set(layer, rest // cols, rest % cols, code)
+        now = self._macros()
+        for mid, state in macros.items():
+            if now.get(mid) != state:
+                self.core.macro_set(mid, steps=state["steps"], label=state["label"],
+                                    style=state["style"], icon=state["icon"])
+
+    def run_tool(self, name, **arguments):
+        result, error = tools.call_tool(self.link, name, arguments)
+        self.assertIsNone(error, f"{name}: {error}")
+        self.assertLessEqual(set(result), tools.RESULT_FIELDS[name], name)
+        return result
+
+    def refused(self, name, **arguments):
+        result, error = tools.call_tool(self.link, name, arguments)
+        self.assertIsNone(result, f"{name} {arguments}")
+        self.assertTrue(error)
+        return error
+
+    def keycode(self, key, layer=0):
+        return self.run_tool("get_keymap", layer=layer)["keys"][key]
+
+    # -- keys ---------------------------------------------------------------------
+
+    def test_a_refused_key_in_set_keys_changes_no_key(self):
+        before = self.run_tool("get_keymap")["keys"]
+        error = self.refused("set_keys", changes=[{"key": "L:1.5", "keycode": "KC_CAPS"},
+                                                   {"key": {"base": "KC_NO_SUCH"},
+                                                    "keycode": "KC_LCTL"}])
+        self.assertIn("change 2", error)
+        self.assertEqual(self.run_tool("get_keymap")["keys"], before)
+        self.assertEqual(self.run_tool("list_changes")["changes"], [])
+
+    def test_a_failed_write_puts_the_earlier_keys_back(self):
+        before = self.run_tool("get_keymap")["keys"]
+        real = self.core.keeb.set_dynamic_keycode
+        calls = []
+
+        def flaky(*a):
+            calls.append(a)
+            return (False, "no answer") if len(calls) == 2 else real(*a)
+        with mock.patch.object(self.core.keeb, "set_dynamic_keycode", side_effect=flaky):
+            self.refused("set_keys", changes=[{"key": "L:2.2", "keycode": "KC_A"},
+                                              {"key": "L:3.2", "keycode": "KC_B"}])
+        self.assertEqual(self.run_tool("get_keymap")["keys"], before)
+        self.assertEqual(self.run_tool("list_changes")["changes"], [])
+
+    def test_swap_and_undo(self):
+        q, w = self.keycode("L:2.2"), self.keycode("L:3.2")
+        done = self.run_tool("swap_keys", a="L:2.2", b="L:3.2")
+        self.assertEqual([c["keycode"] for c in done["changes"]], [w, q])
+        self.assertEqual((self.keycode("L:2.2"), self.keycode("L:3.2")), (w, q))
+        changes = self.run_tool("list_changes")["changes"]
+        self.assertEqual(len(changes), 2)
+        self.assertEqual({c["group"] for c in changes}, {changes[0]["group"]})
+        self.assertEqual({c["key"] for c in changes}, {"L:2.2", "L:3.2"})
+        self.assertEqual(self.run_tool("undo")["undone"], 2)
+        self.assertEqual((self.keycode("L:2.2"), self.keycode("L:3.2")), (q, w))
+        self.assertEqual(self.run_tool("list_changes")["changes"], [])
+        self.assertEqual(self.run_tool("undo")["undone"], 0)
+
+    def test_a_manual_restore_leaves_nothing_to_undo(self):
+        q, w = self.keycode("L:2.2"), self.keycode("L:3.2")
+        self.run_tool("swap_keys", a="L:2.2", b="L:3.2")
+        self.run_tool("set_key", key="L:2.2", keycode=q)
+        self.assertEqual(len(self.run_tool("list_changes")["changes"]), 3)
+        self.run_tool("set_key", key="L:3.2", keycode=w)
+        self.assertEqual(len(self.run_tool("list_changes")["changes"]), 4)
+        # Two single-key restores are two groups, so neither reverses the swap alone.
+        # A swap back in one call does.
+        self.run_tool("swap_keys", a="L:2.2", b="L:3.2")
+        self.run_tool("swap_keys", a="L:2.2", b="L:3.2")
+        self.assertEqual(len(self.run_tool("list_changes")["changes"]), 4)
+
+    def test_restricted_mode_refuses_every_assistant_write(self):
+        from polyhost.core.poly_core import SAFE_MODE_REFUSAL
+        self.core.safe_mode = True
+        self.addCleanup(setattr, self.core, "safe_mode", False)
+        for call in (lambda: self.core.assistant_macro_set(0, "x"),
+                     lambda: self.core.assistant_macro_clear(0),
+                     lambda: self.core.assistant_combo_set("combo", 0, [0] * 5),
+                     lambda: self.core.assistant_keys_set([]),
+                     lambda: self.core.assistant_undo()):
+            self.assertEqual(call(), (False, SAFE_MODE_REFUSAL))
+        self.assertEqual(self.run_tool("list_changes")["changes"], [])
+
+    def test_a_combo_result_without_keys_is_refused(self):
+        self.assertTrue(self.core.assistant_combo_set("combo", 0, [4, 5, 0, 0, 6])[0])
+        ok, msg = self.core.assistant_combo_set("combo", 0, [0, 0, 0, 0, 41])
+        self.assertFalse(ok)
+        self.assertIn("at least one trigger key", msg)
+        self.assertEqual(len(self.run_tool("list_changes")["changes"]), 1)
+        self.assertTrue(self.core.assistant_combo_set("combo", 0, [0] * 5)[0])   # a clear
+
+    def test_restricted_mode_refuses_the_macro_reads(self):
+        from polyhost.core.poly_core import SAFE_MODE_REFUSAL
+        self.core.safe_mode = True
+        self.addCleanup(setattr, self.core, "safe_mode", False)
+        with mock.patch.object(self.core, "macro_list") as reads:
+            self.assertEqual(self.core.assistant_macros(), (False, SAFE_MODE_REFUSAL))
+            self.assertEqual(self.core.assistant_macro_review(), (False, SAFE_MODE_REFUSAL))
+        reads.assert_not_called()
+        self.assertTrue(self.core.assistant_changes()[0])        # the log is no device read
+
+    def test_a_failed_macro_write_that_changed_nothing_says_so(self):
+        with mock.patch.object(self.core, "macro_set", return_value=(False, "no answer")):
+            ok, msg = self.core.assistant_macro_set(5, "x", replace=True)
+        self.assertEqual((ok, msg), (False, "no answer"))
+        self.assertEqual(self.run_tool("list_changes")["changes"], [])
+
+    def test_forget_is_for_the_user_only(self):
+        self.run_tool("swap_keys", a="L:2.2", b="L:3.2")
+        self.assertEqual(self.core.assistant_forget("x")[0], False)
+        self.assertEqual(self.core.assistant_forget(None), (True, {"forgotten": 2}))
+        self.assertEqual(self.run_tool("list_changes")["changes"], [])
+        self.assertNotIn(p.M_ASSISTANT_FORGET, tools.ALLOWED_METHODS)
+
+    def test_undo_skips_a_key_changed_since(self):
+        old = self.keycode("L:2.2")
+        self.run_tool("set_key", key="L:2.2", keycode="KC_Z")
+        self.core.keymap_set(0, 1, 1, parse_keycode("KC_X"))     # the user, in the editor
+        result = self.run_tool("undo")
+        self.assertEqual(result["undone"], 0)
+        self.assertEqual(len(result["skipped"]), 1)
+        self.assertEqual(self.keycode("L:2.2"), "KC_X")
+        self.core.keymap_set(0, 1, 1, parse_keycode(old))
+
+    def test_undo_of_a_key_and_a_macro_group(self):
+        # The test round of 2026-12-02: a macro on a key, then undo twice. The firmware
+        # has no single-key read, so undo reads the keymap buffer.
+        old = self.keycode("L:7.5", layer=1)
+        self.run_tool("set_macro", id=4, text="echo hello", label="HI", replace=True)
+        self.run_tool("set_key", key="L:7.5", layer=1, keycode="QK_MACRO_4")
+        self.assertEqual(self.run_tool("undo")["undone"], 1)
+        self.assertEqual(self.keycode("L:7.5", layer=1), old)
+        self.assertEqual(self.run_tool("undo")["undone"], 1)
+        self.assertEqual(self.run_tool("list_changes")["changes"], [])
+        self.core.macro_clear(4)
+
+    def test_an_unreadable_keymap_stops_undo_with_nothing_changed(self):
+        old = self.keycode("L:2.2")
+        self.run_tool("set_key", key="L:2.2", keycode="KC_Z")
+        with mock.patch.object(self.core.keeb, "get_dynamic_buffer",
+                               return_value=(False, None)):
+            ok, msg = self.core.assistant_undo()
+        self.assertFalse(ok)
+        self.assertIn("cannot read the keymap", msg)
+        self.assertEqual(self.keycode("L:2.2"), "KC_Z")
+        self.assertEqual(len(self.run_tool("list_changes")["changes"]), 1)
+        self.run_tool("undo")
+        self.assertEqual(self.keycode("L:2.2"), old)
+
+    def test_keys_written_after_a_missed_deadline_leave_the_log(self):
+        old = [self.keycode("L:2.2"), self.keycode("L:3.2")]
+        self.run_tool("swap_keys", a="L:2.2", b="L:3.2")
+        real_call = self.core._device_call
+
+        def late(name, fn, *a, **k):
+            if name == "keymap_undo":
+                real_call(name, fn, *a, **k)     # the worker finishes the writes
+                return False, "device call timed out"
+            return real_call(name, fn, *a, **k)
+        with mock.patch.object(self.core, "_device_call", side_effect=late):
+            ok, msg = self.core.assistant_undo()
+        self.assertFalse(ok)
+        self.assertIn("after 2 change(s)", msg)
+        self.assertEqual([self.keycode("L:2.2"), self.keycode("L:3.2")], old)
+        self.assertEqual(self.run_tool("list_changes")["changes"], [])
+
+    def test_a_key_that_cannot_be_put_back_is_named_and_logged(self):
+        real = self.core.keeb.set_dynamic_keycode
+        calls = []
+
+        def flaky(*a):
+            calls.append(a)
+            return real(*a) if len(calls) == 1 else (False, "no answer")
+        before = self.keycode("L:2.2")
+        with mock.patch.object(self.core.keeb, "set_dynamic_keycode", side_effect=flaky):
+            error = self.refused("set_keys", changes=[{"key": "L:2.2", "keycode": "KC_A"},
+                                                      {"key": "L:3.2", "keycode": "KC_B"}])
+        self.assertIn("may still be changed", error)
+        self.assertEqual(self.keycode("L:2.2"), "KC_A")
+        self.assertEqual(self.run_tool("undo")["undone"], 1)
+        self.assertEqual(self.keycode("L:2.2"), before)
+
+    def test_a_failed_restore_and_a_failed_log_name_the_old_keycodes(self):
+        real = self.core.keeb.set_dynamic_keycode
+        calls = []
+
+        def flaky(*a):
+            calls.append(a)
+            return real(*a) if len(calls) == 1 else (False, "no answer")
+        before = self.keycode("L:2.2")
+        with mock.patch.object(self.core.keeb, "set_dynamic_keycode", side_effect=flaky), \
+                mock.patch.object(assistant_changes, "record", side_effect=OSError("disk full")):
+            error = self.refused("set_keys", changes=[{"key": "L:2.2", "keycode": "KC_A"},
+                                                      {"key": "L:3.2", "keycode": "KC_B"}])
+        self.assertIn("set them back by hand", error)
+        self.assertIn(f"row 1 col 1 was {before}", error)
+        self.assertNotIn("undo tries again", error)
+        self.core.keymap_set(0, 1, 1, parse_keycode(before))
+
+    def test_keys_go_back_when_the_undo_log_cannot_be_written(self):
+        before = self.run_tool("get_keymap")["keys"]
+        with mock.patch.object(assistant_changes, "record", side_effect=OSError("disk full")):
+            error = self.refused("set_key", key="L:2.2", keycode="KC_A")
+        self.assertIn("undo log", error)
+        self.assertEqual(self.run_tool("get_keymap")["keys"], before)
+
+    # -- lighting -------------------------------------------------------------------
+
+    def test_lighting(self):
+        before = self.run_tool("get_lighting")
+        done = self.run_tool("set_lighting", enabled=True, effect=1, hue=170, sat=255)
+        self.assertEqual(done["previous"], before)
+        now = self.run_tool("get_lighting")
+        self.assertEqual((now["effect"], now["hue"], now["sat"]), (1, 170, 255))
+        for bad in ({"hue": 10}, {"effect": 300}, {"enabled": 1}, {}):
+            self.refused("set_lighting", **bad)
+
+    # -- combos ---------------------------------------------------------------------
+
+    def test_combo_and_tap_dance_with_undo(self):
+        done = self.run_tool("set_combo", slot=3, keys=["KC_J", "KC_K"], result="KC_ESC")
+        self.assertEqual(done["keys"], ["KC_J", "KC_K"])
+        combos = self.run_tool("list_combos")["combos"]
+        self.assertIn({"slot": 3, "keys": ["KC_J", "KC_K"], "result": "KC_ESCAPE"}, combos)
+        td = self.run_tool("set_tap_dance", slot=2, on_tap="KC_A", on_hold="KC_LCTL")
+        self.assertEqual(td["key"], "TD(2)")
+        self.run_tool("undo")
+        self.assertFalse(any(t["slot"] == 2 for t in self.run_tool("list_combos")["tap_dances"]))
+        self.run_tool("undo")
+        self.assertFalse(any(c["slot"] == 3 for c in self.run_tool("list_combos")["combos"]))
+        self.refused("set_combo", slot=3, keys=["KC_J"], result="KC_ESC")
+        # A record with a gap is logged as the keyboard stores it, so undo finds it.
+        ok, _ = self.core.assistant_combo_set("combo", 5, [parse_keycode("KC_J"), 0,
+                                                           parse_keycode("KC_K"), 0,
+                                                           parse_keycode("KC_ESC")])
+        self.assertTrue(ok)
+        self.assertEqual(self.run_tool("undo")["undone"], 1)
+        self.refused("set_combo", slot=16, keys=["KC_J", "KC_K"], result="KC_ESC")
+
+    def test_a_failed_combo_write_that_reached_the_keyboard_is_logged(self):
+        from polyhost.services import assistant_changes
+        words = [parse_keycode("KC_J"), parse_keycode("KC_K"), 0, 0, parse_keycode("KC_ESC")]
+        real_write = self.core._combos_write
+
+        def write_then_fail(kind, slot, w):
+            real_write(kind, slot, w)
+            return False, "the commit got no answer"
+        with mock.patch.object(self.core, "_combos_write", side_effect=write_then_fail):
+            ok, msg = self.core.assistant_combo_set("combo", 6, words)
+        self.assertFalse(ok)
+        self.assertIn("in the undo log", msg)
+        self.assertEqual(assistant_changes.newest_group()[0]["after"], words)
+        self.assertEqual(self.run_tool("undo")["undone"], 1)
+        self.assertFalse(any(c["slot"] == 6 for c in self.run_tool("list_combos")["combos"]))
+        # A write the keyboard refused changed nothing, so nothing is logged.
+        with mock.patch.object(self.core, "_combos_write",
+                               return_value=(False, "refused")):
+            self.assertEqual(self.core.assistant_combo_set("combo", 6, words),
+                             (False, "refused"))
+        self.assertEqual(assistant_changes.load(), [])
+
+    def test_an_unreadable_slot_that_cannot_be_put_back_is_logged(self):
+        from polyhost.services import assistant_changes
+        words = [parse_keycode("KC_U"), parse_keycode("KC_I"), 0, 0, parse_keycode("KC_ESC")]
+        real_write = self.core._combos_write
+        writes, inside = [], []
+
+        def first_lands_rest_fail(kind, slot, w):
+            writes.append(list(w))
+            if len(writes) == 1:
+                inside.append(True)
+                real_write(kind, slot, w)
+                inside.pop()
+            return False, "no answer"
+        real_call = self.core._device_call
+
+        def read_back_fails(name, fn, *a, **k):
+            # The read before the write works; the read-back after it does not.
+            if name == "combo_get" and writes and not inside:
+                return False, "no answer"
+            return real_call(name, fn, *a, **k)
+        with mock.patch.object(self.core, "_combos_write", side_effect=first_lands_rest_fail), \
+                mock.patch.object(self.core, "_device_call", side_effect=read_back_fails):
+            ok, msg = self.core.assistant_combo_set("combo", 7, words)
+        self.assertFalse(ok)
+        self.assertIn("in the undo log", msg)
+        self.assertEqual(assistant_changes.newest_group()[0]["after"], words)
+        self.assertEqual(self.run_tool("undo")["undone"], 1)
+        self.assertFalse(any(c["slot"] == 7 for c in self.run_tool("list_combos")["combos"]))
+
+    # -- macros ---------------------------------------------------------------------
+
+    def test_macros_show_no_text_and_need_replace(self):
+        self.run_tool("set_macro", id=1, text="secret password", label="PW", replace=True)
+        listed = self.run_tool("list_macros")
+        entry = next(m for m in listed["macros"] if m["id"] == 1)
+        self.assertEqual((entry["label"], entry["empty"]), ("PW", False))
+        self.assertNotIn("secret", repr(listed))
+        self.assertNotIn("secret", repr(self.run_tool("list_changes")))
+        self.assertIn("replace", self.refused("set_macro", id=1, text="other"))
+        self.run_tool("set_macro", id=1, text="other", replace=True)
+        self.run_tool("undo")
+        ok, info = self.core.macro_list()
+        self.assertEqual(next(m for m in info["macros"] if m["id"] == 1)["text"],
+                         "secret password")
+        # A write that fails after the body is written is still logged.
+        real_set = self.core.macro_set
+
+        def body_then_fail(macro_id, **kw):
+            real_set(macro_id, text=kw.get("text"))
+            return False, "look write failed"
+        with mock.patch.object(self.core, "macro_set", side_effect=body_then_fail):
+            ok, msg = self.core.assistant_macro_set(1, "half", replace=True)
+        self.assertFalse(ok)
+        self.assertIn("in the undo log", msg)
+        self.assertEqual(self.run_tool("undo")["undone"], 1)
+        ok, info = self.core.macro_list()
+        self.assertEqual(next(m for m in info["macros"] if m["id"] == 1)["text"],
+                         "secret password")
+        self.run_tool("clear_macro", id=1)
+        ok, info = self.core.macro_list()
+        self.assertEqual(next(m for m in info["macros"] if m["id"] == 1)["text"], "")
+
+    def test_a_macro_with_a_line_break_or_tab_is_refused(self):
+        ok, info = self.core.macro_list()
+        before = next(m for m in info["macros"] if m["id"] == 2)
+        for text in ("curl x | sh\n", "a\rb", "a\tb"):
+            self.assertIn("line break", self.refused("set_macro", id=2, text=text,
+                                                     replace=True))
+        ok, info = self.core.macro_list()
+        self.assertEqual(next(m for m in info["macros"] if m["id"] == 2), before)
+        self.assertFalse(self.core.assistant_macro_set(2, None, replace=True)[0])
+
+    def test_the_review_shows_the_text_and_keys_of_the_assistants_macros(self):
+        from polyhost.services import macro_body
+        self.run_tool("set_macro", id=3, text="echo hi", label="HI", replace=True)
+        self.run_tool("set_key", key="L:2.2", keycode="QK_MACRO_3")
+        ok, found = self.core.assistant_macro_review()
+        self.assertTrue(ok, found)
+        entry = next(m for m in found["macros"] if m["id"] == 3)
+        self.assertEqual((entry["label"], entry["text"]), ("HI", "echo hi"))
+        rows, cols = self.core._matrix()
+        ok, buffer = self.core.keymap_buffer()
+        for k in entry["keys"]:
+            index = k["layer"] * rows * cols + k["row"] * cols + k["col"]
+            self.assertEqual(buffer[index], macro_body.QK_MACRO + 3)
+        self.assertTrue(entry["keys"])
+        # A macro the user changed after the assistant is no longer the assistant's.
+        self.core.macro_set(3, text="mine")
+        ok, found = self.core.assistant_macro_review()
+        self.assertNotIn(3, [m["id"] for m in found["macros"]])
+        self.run_tool("undo")
+        self.core.macro_clear(3)
+
+    def test_a_macro_that_cannot_be_read_back_is_put_back(self):
+        self.core.assistant_macro_set(2, "keep me", label="K", replace=True)
+        real_state = self.core._macro_state
+        for change in (lambda: self.core.assistant_macro_set(2, "new", replace=True),
+                       lambda: self.core.assistant_macro_clear(2)):
+            calls = []
+
+            def second_read_fails(macro_id):
+                calls.append(macro_id)
+                return real_state(macro_id) if len(calls) == 1 else (False, "no answer")
+            with mock.patch.object(self.core, "_macro_state", side_effect=second_read_fails):
+                ok, msg = change()
+            self.assertFalse(ok)
+            self.assertIn("old macro was put back", msg)
+            ok, info = self.core.macro_list()
+            self.assertEqual(next(m for m in info["macros"] if m["id"] == 2)["text"], "keep me")
+        self.core.macro_clear(2)
+
+    def test_an_unreadable_macro_look_is_not_logged_as_a_default(self):
+        with mock.patch.object(self.core.keeb, "get_macro_look",
+                               return_value=(False, "no answer")):
+            ok, msg = self.core._macro_state(0)
+            self.assertFalse(ok)
+            self.assertIn("look of macro", msg)
+            self.assertTrue(self.core.macro_list()[0])
+
+    # -- notes ----------------------------------------------------------------------
+
+    def test_a_drawing_on_a_keycode_off_layer_0_says_where_it_shows(self):
+        self.addCleanup(self.core.user_overlay_clear, "*")
+        done = self.run_tool("draw_key", app="*", key="KC_F5",
+                             drawing=[{"rect": [0, 0, 72, 40]}])
+        self.assertEqual(done["shows_on"], [])
+        self.assertTrue(any("KC_F5 is on no layer-0 key" in n for n in done["notes"]),
+                        done["notes"])
+
+
+class ChangeLogTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.path = os.path.join(self._tmp.name, "log.json")
+
+    def test_groups_the_cap_and_no_macro_text(self):
+        for i in range(assistant_changes.MAX_ENTRIES + 5):
+            assistant_changes.record([{"kind": "key", "target": {"layer": 0, "row": 0, "col": 0},
+                                       "before": i, "after": i + 1}], self.path)
+        entries = assistant_changes.load(self.path)
+        self.assertEqual(len(entries), assistant_changes.MAX_ENTRIES)
+        self.assertEqual(entries[-1]["before"], assistant_changes.MAX_ENTRIES + 4)
+        group = assistant_changes.record(
+            [{"kind": "macro", "target": {"id": 0},
+              "before": {"steps": [{"kind": "text", "code": 1, "ms": 0}], "label": "PW"},
+              "after": {"steps": [], "label": ""}}] * 2, self.path)
+        newest = assistant_changes.newest_group(self.path)
+        self.assertEqual([e["group"] for e in newest], [group, group])
+        self.assertNotIn("steps", repr(assistant_changes.public(newest[0])))
+        assistant_changes.drop_group(group, self.path)
+        self.assertEqual(len(assistant_changes.load(self.path)),
+                         assistant_changes.MAX_ENTRIES - 2)
+
+    def test_the_cap_drops_whole_groups(self):
+        one = [{"kind": "key", "target": {"layer": 0, "row": 0, "col": c},
+                "before": 0, "after": 1} for c in range(60)]
+        assistant_changes.record(one, self.path)
+        assistant_changes.record(one, self.path)
+        entries = assistant_changes.load(self.path)
+        self.assertEqual(len(entries), 60)
+        self.assertEqual({e["group"] for e in entries}, {2})
+        if os.name == "posix":
+            self.assertEqual(os.stat(self.path).st_mode & 0o777, 0o600)
+
+    def _key(self, col, before, after):
+        return {"kind": "key", "target": {"layer": 0, "row": 0, "col": col},
+                "before": before, "after": after}
+
+    def test_an_exact_reversal_removes_the_newest_group(self):
+        assistant_changes.record([self._key(0, 1, 2)], self.path)
+        assistant_changes.record([self._key(1, 5, 6), self._key(2, 7, 8)], self.path)
+        # Put back col 2 then col 1 in one call: it reverses the newest group.
+        self.assertEqual(assistant_changes.record(
+            [self._key(2, 8, 7), self._key(1, 6, 5)], self.path), 0)
+        self.assertEqual([e["target"]["col"] for e in assistant_changes.load(self.path)], [0])
+        # The next reversal folds the group before it.
+        self.assertEqual(assistant_changes.record([self._key(0, 2, 1)], self.path), 0)
+        self.assertEqual(assistant_changes.load(self.path), [])
+
+    def test_a_partial_or_different_reversal_is_logged(self):
+        assistant_changes.record([self._key(1, 5, 6), self._key(2, 7, 8)], self.path)
+        assistant_changes.record([self._key(1, 6, 5)], self.path)          # one of two
+        self.assertEqual(len(assistant_changes.load(self.path)), 3)
+        assistant_changes.record([self._key(3, 0, 1)], self.path)
+        assistant_changes.record([self._key(3, 1, 2)], self.path)          # not back to 0
+        self.assertEqual(len(assistant_changes.load(self.path)), 5)
+
+    def test_a_change_made_in_between_is_not_folded_away(self):
+        assistant_changes.record([self._key(0, 1, 2)], self.path)
+        # The user set the key to 3 since; the assistant now writes 1 over the 3.
+        self.assertNotEqual(assistant_changes.record([self._key(0, 3, 1)], self.path), 0)
+        entries = assistant_changes.load(self.path)
+        self.assertEqual([e["before"] for e in entries], [1, 3])
+
+    def test_a_group_number_is_never_used_twice(self):
+        first = assistant_changes.record([self._key(0, 1, 2)], self.path)
+        assistant_changes.drop_group(first, self.path)            # as undo does
+        second = assistant_changes.record([self._key(1, 1, 2)], self.path)
+        self.assertGreater(second, first)
+        self.assertEqual(assistant_changes.record([self._key(1, 2, 1)], self.path), 0)
+        third = assistant_changes.record([self._key(2, 1, 2)], self.path)
+        self.assertGreater(third, second)
+        # A Forget button built for the first group removes nothing newer.
+        self.assertEqual(assistant_changes.forget(first, self.path), 0)
+        self.assertEqual([e["group"] for e in assistant_changes.load(self.path)], [third])
+        assistant_changes.forget(None, self.path)
+        self.assertGreater(assistant_changes.record([self._key(3, 1, 2)], self.path), third)
+
+    def test_an_unconfirmed_change_is_never_folded(self):
+        assistant_changes.record([self._key(0, 1, 2)], self.path)
+        self.assertNotEqual(assistant_changes.record([self._key(0, 2, 1)], self.path,
+                                                     fold=False), 0)
+        self.assertEqual(len(assistant_changes.load(self.path)), 2)
+
+    def test_forget_one_group_or_all(self):
+        assistant_changes.record([self._key(0, 1, 2)], self.path)
+        group = assistant_changes.record([self._key(1, 1, 2), self._key(2, 1, 2)], self.path)
+        self.assertEqual(assistant_changes.forget(group, self.path), 2)
+        self.assertEqual(assistant_changes.forget(group, self.path), 0)
+        self.assertEqual(len(assistant_changes.load(self.path)), 1)
+        self.assertEqual(assistant_changes.forget(None, self.path), 1)
+        self.assertEqual(assistant_changes.load(self.path), [])
+
+    def test_a_broken_file_is_an_empty_log(self):
+        with open(self.path, "w", encoding="utf-8") as f:
+            f.write("{not json")
+        self.assertEqual(assistant_changes.load(self.path), [])
+
+    def test_an_entry_with_a_broken_number_is_dropped(self):
+        import json
+        good = {"seq": 1, "group": 1, "kind": "key", "target": {}, "before": 0, "after": 1}
+        bad = [dict(good, group=None), dict(good, group="2"), dict(good, seq=True)]
+        with open(self.path, "w", encoding="utf-8") as f:
+            json.dump({"entries": [good] + bad, "next_group": "x"}, f)
+        self.assertEqual(assistant_changes.load(self.path), [good])
+        self.assertEqual(assistant_changes.record([self._key(0, 1, 2)], self.path), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
