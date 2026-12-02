@@ -363,10 +363,12 @@ class TestRpcTimeoutChoice(unittest.TestCase):
     def test_the_network_calls_get_the_long_timeout(self):
         from polyhost.server import protocol as p
         for method in (p.M_UPDATE_CHECK, p.M_UPDATE_INSTALL,
-                       p.M_AGENTS_CLOUD_CONNECT, p.M_AGENTS_CLOUD_JOIN):
+                       p.M_AGENTS_CLOUD_CONNECT, p.M_AGENTS_CLOUD_JOIN,
+                       p.M_AGENTS_CLOUD_DISCONNECT, p.M_AGENTS_FORGET,
+                       p.M_AGENTS_FORGET_INACTIVE):
             self.assertIn(method, remote_core.LONG_RPC_METHODS)
             self.assertEqual(self._timeouts(method), remote_core.RPC_LONG_TIMEOUT_S)
-        self.assertEqual(len(remote_core.LONG_RPC_METHODS), 4)
+        self.assertEqual(len(remote_core.LONG_RPC_METHODS), 7)
 
     def test_the_values_stay_above_what_the_daemon_takes(self):
         from polyhost.core.poly_core import PolyCore

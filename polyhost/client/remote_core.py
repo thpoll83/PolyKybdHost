@@ -32,11 +32,16 @@ from polyhost.util.observable import Observable
 #: times out here may still run on the daemon (see RpcClient.call).
 RPC_TIMEOUT_S = 10.0
 #: The calls that do network work on the daemon's thread with no device bound: the update
-#: check (a few requests of 5 s each) and the cloud relay (HTTP_TIMEOUT_S, 15 s). 20 s is
-#: the relay's bound plus 5 s.
+#: check (a few requests of 5 s each) and the cloud relay calls (HTTP_TIMEOUT_S, 15 s each:
+#: connect, join, disconnect, and forgetting a cloud agent, which deletes its session on
+#: the relay). 20 s is the relay's bound plus 5 s. ⚠️ Remove All Inactive deletes one
+#: session per cloud agent, so with a dead relay it can take longer than this; the daemon
+#: finishes it either way. A new method that waits on the network belongs in this set.
 RPC_LONG_TIMEOUT_S = 20.0
 LONG_RPC_METHODS = frozenset({p.M_UPDATE_CHECK, p.M_UPDATE_INSTALL,
-                              p.M_AGENTS_CLOUD_CONNECT, p.M_AGENTS_CLOUD_JOIN})
+                              p.M_AGENTS_CLOUD_CONNECT, p.M_AGENTS_CLOUD_JOIN,
+                              p.M_AGENTS_CLOUD_DISCONNECT, p.M_AGENTS_FORGET,
+                              p.M_AGENTS_FORGET_INACTIVE})
 
 
 def _close_quietly(*conns):

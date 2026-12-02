@@ -76,10 +76,13 @@ class RpcClient:
         protocol.send_message(self._conn, protocol.make_request(req_id, method, params))
         deadline = None if timeout is None else time.monotonic() + timeout
         while True:
-            if deadline is not None and not self._conn.poll(
-                    max(0.0, deadline - time.monotonic())):
-                raise RpcError(protocol.ERR_UNAVAILABLE,
-                               f"the core did not answer {method!r} within {timeout:g} s")
+            if deadline is not None:
+                left = deadline - time.monotonic()
+                # poll(0) says only whether a message is ready, so queued events would
+                # keep the loop going past the deadline: test the clock first.
+                if left <= 0 or not self._conn.poll(left):
+                    raise RpcError(protocol.ERR_UNAVAILABLE,
+                                   f"the core did not answer {method!r} within {timeout:g} s")
             msg = protocol.recv_message(self._conn)
             if msg.get("id") != req_id:
                 # Interleaved event notification (or stray) — skip it.

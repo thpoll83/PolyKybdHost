@@ -633,14 +633,14 @@ class RpcCallTimeoutTest(unittest.TestCase):
         self.client.close()
         self.server.close()
 
-    def _call_bounded(self, *args, limit=5.0, **kw):
+    def _call_bounded(self, *args, limit=5.0, client=None, **kw):
         """Run client.call on a thread. A regression that waits for ever then fails here
         after `limit` s instead of hanging the suite. Returns (outcome, finished)."""
         box = []
 
         def run():
             try:
-                box.append(self.client.call(*args, **kw))
+                box.append((client or self.client).call(*args, **kw))
             except Exception as exc:  # noqa: BLE001 - the test inspects it
                 box.append(exc)
         thread = threading.Thread(target=run, daemon=True)
@@ -692,6 +692,35 @@ class RpcCallTimeoutTest(unittest.TestCase):
         finally:
             stop.set()
             thread.join(2)
+
+    def test_a_queue_that_never_empties_does_not_extend_the_deadline(self):
+        """poll() is true while any message is waiting, so a connection that always has
+        one ready (events, none of them the reply) must still hit the deadline."""
+        hello = json.dumps(protocol.make_notification(
+            protocol.HELLO, protocol.hello_params("9.9.9"))).encode()
+        event = json.dumps(protocol.make_event("tick", {})).encode()
+
+        class Busy:
+            def __init__(self):
+                self.sent = 0
+
+            def send_bytes(self, data):
+                self.sent += 1
+
+            def poll(self, timeout=None):
+                return True             # always something to read
+
+            def recv_bytes(self):
+                if self.sent == 0:
+                    return hello
+                time.sleep(0.02)
+                return event
+        client = polyctl.RpcClient(Busy())
+        started = time.monotonic()
+        outcome, finished = self._call_bounded("m", timeout=0.15, limit=3.0, client=client)
+        self.assertTrue(finished, "queued events kept the call waiting past its deadline")
+        self.assertIsInstance(outcome, polyctl.RpcError)
+        self.assertLess(time.monotonic() - started, 1.0)
 
     def test_without_a_timeout_the_connection_needs_no_poll(self):
         """The CLI waits for ever and its test fakes have no poll()."""
