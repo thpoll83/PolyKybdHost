@@ -22,7 +22,8 @@ class SetupTextTest(unittest.TestCase):
             text = setup.setup_text()
         absolute = os.path.abspath("bin/polyctl")
         self.assertEqual(self._entry(text), {"command": absolute, "args": ["mcp"]})
-        self.assertIn(f"claude mcp add polykybd -- {absolute} mcp", text)
+        self.assertIn(f"claude mcp add polykybd -- {setup.command_line([absolute, 'mcp'])}",
+                      text)
 
     def test_without_polyctl_on_the_path_this_python_runs_it(self):
         with mock.patch("shutil.which", return_value=None):
@@ -31,12 +32,21 @@ class SetupTextTest(unittest.TestCase):
                          {"command": sys.executable,
                           "args": ["-m", "polyhost.cli.polyctl", "mcp"]})
 
-    def test_a_windows_path_is_quoted_in_the_claude_command(self):
-        exe = r"C:\Users\me\Repos\PolyKybdHost\.venv\Scripts\polyctl.exe"
+    def test_a_windows_path_with_a_space_is_quoted_in_the_claude_command(self):
+        exe = r"C:\Users\Thomas P\Repos\PolyKybdHost\.venv\Scripts\polyctl.exe"
         with mock.patch.object(setup, "polyctl_argv", return_value=[exe]):
-            text = setup.setup_text()
+            text = setup.setup_text(windows=True)
         self.assertIn(f'claude mcp add polykybd -- "{exe}" mcp', text)
         self.assertEqual(self._entry(text)["command"], exe)
+
+    def test_a_posix_path_with_an_apostrophe_stays_one_word(self):
+        import shlex
+        exe = "/home/me/O'Brien/.venv/bin/polyctl"
+        with mock.patch.object(setup, "polyctl_argv", return_value=[exe]):
+            text = setup.setup_text(windows=False)
+        line = next(ln for ln in text.splitlines() if "claude mcp add" in ln)
+        self.assertEqual(shlex.split(line), ["claude", "mcp", "add", "polykybd", "--", exe,
+                                             "mcp"])
 
 
 class PolyctlSetupFlagTest(unittest.TestCase):

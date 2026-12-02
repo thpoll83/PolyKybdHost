@@ -9,8 +9,11 @@ hooks do (services/agents/hook_install.polyctl_argv). Stdlib only, like polyctl.
 from __future__ import annotations
 
 import json
+import os
+import shlex
+import subprocess
 
-from polyhost.services.agents.hook_install import _shell_command, polyctl_argv
+from polyhost.services.agents.hook_install import polyctl_argv
 
 SERVER_NAME = "polykybd"
 
@@ -20,12 +23,20 @@ def server_argv() -> list[str]:
     return polyctl_argv() + ["mcp"]
 
 
-def setup_text() -> str:
+def command_line(argv: list[str], windows: bool | None = None) -> str:
+    """argv as one line to paste: Windows quoting (cmd, PowerShell) on Windows, POSIX
+    shell quoting elsewhere, so a path with a space or an apostrophe stays one word."""
+    if windows is None:
+        windows = os.name == "nt"
+    return subprocess.list2cmdline(argv) if windows else shlex.join(argv)
+
+
+def setup_text(windows: bool | None = None) -> str:
     argv = server_argv()
     entry = json.dumps({SERVER_NAME: {"command": argv[0], "args": argv[1:]}})
     return "\n".join([
         "Claude Code:",
-        f"  claude mcp add {SERVER_NAME} -- {_shell_command(argv)}",
+        f"  claude mcp add {SERVER_NAME} -- {command_line(argv, windows)}",
         "",
         "Other MCP clients, as an entry in their list of servers:",
         f"  {entry}",

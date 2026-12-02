@@ -197,6 +197,18 @@ class HostLinkTest(unittest.TestCase):
             self.assertIs(hints[name], False, name)
         self.assertIs(hints["set_macro"], True)
 
+    def test_list_changes_without_key_entries_needs_no_key_table(self):
+        macro = {"seq": 1, "group": 1, "time": 5, "kind": "macro", "target": {"id": 2},
+                 "before": {"label": "", "empty": True},
+                 "after": {"label": "HI", "empty": False}}
+        client = FakeClient({p.M_ASSISTANT_CHANGES: {"changes": [macro], "max": 100},
+                             p.M_STATUS_GET: {"name": "PolyKybd split42"}})
+        link = tools.HostLink(connect=lambda: client)
+        result, error = tools.call_tool(link, "list_changes", {})
+        self.assertIsNone(error)
+        self.assertEqual(result["changes"][0]["macro"], 2)
+        self.assertNotIn(p.M_STATUS_GET, [m for m, _ in client.calls])
+
     def test_a_call_that_does_more_twice_is_not_sent_again(self):
         for method in tools.NOT_REPEATED:
             first = FakeClient(fail=EOFError())

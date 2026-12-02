@@ -412,13 +412,14 @@ def swap_keys(link, args):
 
 def list_changes(link, args):
     result = link.call(p.M_ASSISTANT_CHANGES) or {}
-    table = _table(link)
+    table = None   # loaded for the first key entry: combos and macros need no key names
     out = []
     for e in result.get("changes") or []:
         entry = {"group": int(e.get("group", 0)), "time": int(e.get("time", 0)),
                  "kind": str(e.get("kind"))}
         t = e.get("target") or {}
         if entry["kind"] == "key":
+            table = table or _table(link)
             entry.update(key=table.name_at(t.get("row", -1), t.get("col", -1)),
                          layer=t.get("layer"), before=_name(e.get("before") or 0),
                          after=_name(e.get("after") or 0))
