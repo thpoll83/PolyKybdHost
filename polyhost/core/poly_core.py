@@ -1210,9 +1210,11 @@ class PolyCore(Observable):
             return f"{reason}; no key was changed"
         where = ", ".join(f"layer {l} row {r} col {c}" for l, r, c, _code, _p in left)
         try:
+            # Unconfirmed: the key may hold either value, so this never folds.
             assistant_changes.record([
                 {"kind": "key", "target": {"layer": l, "row": r, "col": c},
-                 "before": prev, "after": code} for l, r, c, code, prev in left])
+                 "before": prev, "after": code} for l, r, c, code, prev in left],
+                fold=False)
         except OSError as e:
             from polyhost.services.keycode_text import keycode_text
             old = ", ".join(f"layer {l} row {r} col {c} was {keycode_text(p, empty='KC_NO')}"
@@ -1241,6 +1243,9 @@ class PolyCore(Observable):
         if kind == "combo":
             # The keyboard stores the keys without gaps; log what is written.
             keys = [w for w in words[:4] if w]
+            if not keys and words[4]:
+                return False, ("a combo needs at least one trigger key; send all zeros "
+                               "to clear the slot")
             words = keys + [0] * (4 - len(keys)) + [words[4] if keys else 0]
         with self._assistant_lock:
             ok, before = self._device_call(
@@ -1249,6 +1254,7 @@ class PolyCore(Observable):
                 return False, before
             ok, msg = self._combos_write(kind, slot, words)
             after = words
+            confirmed = True
             if not ok:
                 # A failed write can still have reached the keyboard (a commit with
                 # no answer keeps the new record in RAM), so the slot is read back
@@ -1265,6 +1271,7 @@ class PolyCore(Observable):
                     # the slot if it does not.
                     msg = (f"{msg}; the slot could not be read back and putting the "
                            "old record back failed too")
+                    confirmed = False
                 elif list(now) == list(before):
                     return False, msg
                 else:
@@ -1272,7 +1279,8 @@ class PolyCore(Observable):
             from polyhost.services import assistant_changes
             try:
                 assistant_changes.record([{"kind": kind, "target": {"slot": slot},
-                                           "before": list(before), "after": after}])
+                                           "before": list(before), "after": after}],
+                                         fold=confirmed)
             except OSError as e:
                 put_back, _m = self._combos_write(kind, slot, list(before))
                 return False, (f"cannot write the undo log ({e}); "
@@ -1294,6 +1302,8 @@ class PolyCore(Observable):
     def assistant_macros(self):
         """The macros as an AI assistant may see them: id, label, size, empty. Never
         the text, which can hold a password. (ok, {"capacity", "used", "macros"})."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
         ok, info = self.macro_list()
         if not ok:
             return False, info
@@ -1362,6 +1372,8 @@ class PolyCore(Observable):
         the keys that play them. (ok, {"macros": [{id, label, text, keys}]})."""
         from polyhost.services import assistant_changes, macro_body
         newest = {}
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
         for e in assistant_changes.load():
             if e.get("kind") == "macro" and isinstance(e.get("target"), dict):
                 newest[e["target"].get("id")] = e
@@ -1420,8 +1432,9 @@ class PolyCore(Observable):
                                + ("the macro was put back" if put_back
                                   else "the macro may still be changed"))
         if not write_ok:
-            return False, (f"{write_msg}; part of the change was written"
-                           + (" and is in the undo log" if after != before else ""))
+            if after == before:
+                return False, write_msg
+            return False, f"{write_msg}; part of the change was written and is in the undo log"
         return True, {"id": macro_id, "label": after["label"]}
 
     def _undo_keys_worker(self, entries):

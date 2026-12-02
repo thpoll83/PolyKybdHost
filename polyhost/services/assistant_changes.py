@@ -112,13 +112,14 @@ def _reverses(changes: list, group: list) -> bool:
         seen[k][0] == logged[k][1] and seen[k][1] == logged[k][0] for k in seen)
 
 
-def record(changes: list, path: str | None = None) -> int:
+def record(changes: list, path: str | None = None, fold: bool = True) -> int:
     """Append `changes` (dicts with kind, target, before, after) as one group.
     Returns the group number, or 0 when the changes reversed the newest group
-    and removed it instead."""
+    and removed it instead. `fold=False` for a change the keyboard did not
+    confirm (a failed write whose put-back also failed): it is always logged."""
     with _LOCK:
         entries, group = _read(path)
-        if entries:
+        if fold and entries:
             newest = entries[-1].get("group")
             group_entries = [e for e in entries if e.get("group") == newest]
             if _reverses(changes, group_entries):

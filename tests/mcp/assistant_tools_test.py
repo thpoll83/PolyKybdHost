@@ -12,7 +12,8 @@ from polyhost.core.poly_core import PolyCore
 from polyhost.mcp import tools
 from polyhost.server import protocol as p
 from polyhost.server.control_server import ControlServer
-from polyhost.services import assistant_changes
+from polyhost import settings as settings_module
+from polyhost.services import assistant_changes, user_overlays
 from polyhost.services.keycode_text import parse_keycode
 from polyhost.settings import PolySettings
 
@@ -21,41 +22,70 @@ class AssistantToolsTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        # Each resource registers its cleanup as it is acquired, so a failure later
+        # in this method still stops what started (tearDownClass would not run).
         cls.tmp = tempfile.mkdtemp(prefix="polykybd-mcp-as-")
+        cls.addClassCleanup(shutil.rmtree, cls.tmp, ignore_errors=True)
         cls.log = os.path.join(cls.tmp, "assistant_changes.json")
+        overlays = os.path.join(cls.tmp, "user_overlays")
+        os.makedirs(overlays)
         real_get = PolySettings.get
         values = {"dev_mock_primary": True, "dev_mock_protocol": 0, "dev_force_hid_link": False,
                   p.MCP_SETTING: True, "generic_overlays_enabled": False}
-        cls._patches = [
-            mock.patch.object(PolySettings, "get",
-                              lambda s, name: values[name] if name in values else real_get(s, name)),
-            mock.patch.object(PolySettings, "save", lambda *a, **k: True),
-            mock.patch.object(PolyCore, "_compute_daylight_value", lambda self: 20),
-            mock.patch.object(assistant_changes, "log_path", lambda: cls.log),
-        ]
-        for patch in cls._patches:
+        for patch in (
+                # The developer's own config folder is never read or written.
+                mock.patch.object(settings_module, "settings_path",
+                                  lambda: os.path.join(cls.tmp, "settings.json")),
+                mock.patch.object(user_overlays, "root_dir", lambda: overlays),
+                mock.patch.object(PolySettings, "get",
+                                  lambda s, name: values[name] if name in values
+                                  else real_get(s, name)),
+                mock.patch.object(PolySettings, "save", lambda *a, **k: True),
+                mock.patch.object(PolyCore, "_compute_daylight_value", lambda self: 20),
+                mock.patch.object(assistant_changes, "log_path", lambda: cls.log)):
             patch.start()
+            cls.addClassCleanup(patch.stop)
         cls.core = PolyCore(mock.MagicMock(), start_worker=False)
+        cls.addClassCleanup(cls.core.shutdown)
         cls.core.worker.start()
         cls.core.apply_reconnect(cls.core._reconnect_probe(threading.Event()))
         cls.address = os.path.join(cls.tmp, "ctl.sock")
         cls.server = ControlServer(cls.core, "test", mock.MagicMock(),
                                    address=cls.address, authkey=b"mcp-test")
         cls.server.start()
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.server.stop()
-        cls.core.shutdown()
-        for patch in cls._patches:
-            patch.stop()
-        shutil.rmtree(cls.tmp, ignore_errors=True)
+        cls.addClassCleanup(cls.server.stop)
 
     def setUp(self):
         if os.path.exists(self.log):
             os.remove(self.log)
         self.link = tools.HostLink(lambda: polyctl.connect(self.address, b"mcp-test"))
         self.addCleanup(self.link.close)
+        # The keyboard is shared by every test: put back what a test changed, also
+        # when one of its assertions failed.
+        ok, keys = self.core.keymap_buffer()
+        self.assertTrue(ok, keys)
+        self.addCleanup(self._put_back, list(keys), self._macros())
+
+    def _macros(self):
+        ok, info = self.core.macro_list(strict=True)
+        self.assertTrue(ok, info)
+        return {m["id"]: {"steps": m.get("steps") or [], "label": m.get("label", ""),
+                          "style": m.get("style", 0), "icon": m.get("icon", 0)}
+                for m in info["macros"]}
+
+    def _put_back(self, keys, macros):
+        self.core.safe_mode = False
+        rows, cols = self.core._matrix()
+        ok, now = self.core.keymap_buffer()
+        for i, code in enumerate(keys):
+            if ok and i < len(now) and now[i] != code:
+                layer, rest = divmod(i, rows * cols)
+                self.core.keymap_set(layer, rest // cols, rest % cols, code)
+        now = self._macros()
+        for mid, state in macros.items():
+            if now.get(mid) != state:
+                self.core.macro_set(mid, steps=state["steps"], label=state["label"],
+                                    style=state["style"], icon=state["icon"])
 
     def run_tool(self, name, **arguments):
         result, error = tools.call_tool(self.link, name, arguments)
@@ -134,6 +164,30 @@ class AssistantToolsTest(unittest.TestCase):
                      lambda: self.core.assistant_keys_set([]),
                      lambda: self.core.assistant_undo()):
             self.assertEqual(call(), (False, SAFE_MODE_REFUSAL))
+        self.assertEqual(self.run_tool("list_changes")["changes"], [])
+
+    def test_a_combo_result_without_keys_is_refused(self):
+        self.assertTrue(self.core.assistant_combo_set("combo", 0, [4, 5, 0, 0, 6])[0])
+        ok, msg = self.core.assistant_combo_set("combo", 0, [0, 0, 0, 0, 41])
+        self.assertFalse(ok)
+        self.assertIn("at least one trigger key", msg)
+        self.assertEqual(len(self.run_tool("list_changes")["changes"]), 1)
+        self.assertTrue(self.core.assistant_combo_set("combo", 0, [0] * 5)[0])   # a clear
+
+    def test_restricted_mode_refuses_the_macro_reads(self):
+        from polyhost.core.poly_core import SAFE_MODE_REFUSAL
+        self.core.safe_mode = True
+        self.addCleanup(setattr, self.core, "safe_mode", False)
+        with mock.patch.object(self.core, "macro_list") as reads:
+            self.assertEqual(self.core.assistant_macros(), (False, SAFE_MODE_REFUSAL))
+            self.assertEqual(self.core.assistant_macro_review(), (False, SAFE_MODE_REFUSAL))
+        reads.assert_not_called()
+        self.assertTrue(self.core.assistant_changes()[0])        # the log is no device read
+
+    def test_a_failed_macro_write_that_changed_nothing_says_so(self):
+        with mock.patch.object(self.core, "macro_set", return_value=(False, "no answer")):
+            ok, msg = self.core.assistant_macro_set(5, "x", replace=True)
+        self.assertEqual((ok, msg), (False, "no answer"))
         self.assertEqual(self.run_tool("list_changes")["changes"], [])
 
     def test_forget_is_for_the_user_only(self):
@@ -498,6 +552,12 @@ class ChangeLogTest(unittest.TestCase):
         self.assertEqual([e["group"] for e in assistant_changes.load(self.path)], [third])
         assistant_changes.forget(None, self.path)
         self.assertGreater(assistant_changes.record([self._key(3, 1, 2)], self.path), third)
+
+    def test_an_unconfirmed_change_is_never_folded(self):
+        assistant_changes.record([self._key(0, 1, 2)], self.path)
+        self.assertNotEqual(assistant_changes.record([self._key(0, 2, 1)], self.path,
+                                                     fold=False), 0)
+        self.assertEqual(len(assistant_changes.load(self.path)), 2)
 
     def test_forget_one_group_or_all(self):
         assistant_changes.record([self._key(0, 1, 2)], self.path)
