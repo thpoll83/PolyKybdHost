@@ -4620,7 +4620,18 @@ class PolyCore(Observable):
         if not ok:
             return False, buffer
         rows, cols = self._matrix()
-        buffer = list(buffer or [])[layer * rows * cols:(layer + 1) * rows * cols]
+        cells = rows * cols
+        full = list(buffer or [])
+        buffer = full[layer * cells:(layer + 1) * cells]
+        if layer:
+            # A transparent key shows the key of the layer below. With one layer held
+            # over the default layer, that is the default layer's key.
+            from polyhost.device.keys import KeyCode
+            ok, base = self.keymap_default_layer()
+            base = int(base) if ok and isinstance(base, int) and 0 <= base < int(count) else 0
+            under = full[base * cells:(base + 1) * cells]
+            buffer = [under[i] if code == KeyCode.KC_TRANSPARENT.value and i < len(under)
+                      else code for i, code in enumerate(buffer)]
         files = []
         if app != user_overlays.ALL_APPS:
             entry = self.mapping.get(overlay_preview.entry_key(app, self.mapping) or "", {})

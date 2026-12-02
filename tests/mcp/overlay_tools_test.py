@@ -155,15 +155,23 @@ class OverlayToolsTest(unittest.TestCase):
             seen.append(list(buffer))
             return real(files, buffer, mod)
 
+        # Layer 1: one transparent key and one key of its own.
+        for col, code in ((0, 1), (1, 4)):
+            self.assertTrue(self.core.keymap_set(1, 0, col, code)[0])
+            self.addCleanup(self.core.keymap_set, 1, 0, col, 0)
         ok, full = self.core.keymap_buffer()
         self.assertTrue(ok)
         rows, cols = self.core._matrix()
         with mock.patch.object(overlay_preview, "render_board", capture):
             self.assertEqual(self.run_tool("preview_overlay", app="x")["layer"], 0)
             self.assertEqual(self.run_tool("preview_overlay", app="x", layer=1)["layer"], 1)
-        self.assertEqual(seen[0], list(full[:rows * cols]))
-        self.assertEqual(seen[1], list(full[rows * cols:2 * rows * cols]))
-        self.assertNotEqual(seen[0], seen[1])
+        cells = rows * cols
+        self.assertEqual(seen[0], list(full[:cells]))
+        # Layer 1 as the keyboard shows it: a transparent key shows the layer-0 key.
+        want = [full[i] if full[cells + i] == 1 else full[cells + i] for i in range(cells)]
+        self.assertEqual(seen[1], want)
+        self.assertEqual(seen[1][0], full[0])        # transparent: the layer-0 key
+        self.assertEqual(seen[1][1], 4)              # its own key stays
         count = self.core.keymap_layer_count()[1]
         for layer in (count, -1):
             result, error = tools.call_tool(self.link, "preview_overlay",
