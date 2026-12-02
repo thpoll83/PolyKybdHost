@@ -138,6 +138,20 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(self.r.mark_seen_where(lambda a: 1 / 0), [])
         self.assertEqual(self.r.agents()[3].state, AgentState.WAITING)
 
+    def test_mark_seen_where_skips_an_agent_reported_during_the_check(self):
+        self.r.report("claude-code", "a", "waiting", cwd="/ws/old")
+        self.r.report("claude-code", "b", "waiting", cwd="/ws/b")
+
+        def shows(agent):
+            # A report moves "a" to another folder while the check runs.
+            self.r.report("claude-code", "a", "waiting", cwd="/ws/new")
+            return True
+
+        changed = self.r.mark_seen_where(shows)
+        self.assertEqual([a.session_id for a in changed], ["b"])
+        states = {a.session_id: a.state for a in self.r.agents()}
+        self.assertEqual(states, {"a": AgentState.WAITING, "b": AgentState.IDLE})
+
     def test_mark_seen_leaves_working_alone(self):
         self.r.report("claude-code", "a", "working")
         self.r.mark_seen("claude-code", "a")

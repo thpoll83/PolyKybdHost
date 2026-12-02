@@ -301,22 +301,24 @@ class AgentRegistry:
     def mark_seen_where(self, shows) -> list:
         """Every DONE or WAITING agent for which `shows(agent)` is True becomes
         IDLE: its window or tab is in front, so its key does not blink. Returns
-        the agents changed. `shows` runs outside the lock (it can read processes)."""
+        the agents changed. `shows` runs outside the lock (it can read processes).
+        An agent whose state or matching fields changed during the check is left
+        as it is: the check was made with the old values."""
         with self._lock:
-            candidates = [a for a in self._agents.values()
+            candidates = [(a, _focus_fields(a)) for a in self._agents.values()
                           if a.state in (AgentState.DONE, AgentState.WAITING)]
         seen = []
-        for agent in candidates:
+        for agent, fields in candidates:
             try:
                 if shows(agent):
-                    seen.append(agent)
+                    seen.append((agent, fields))
             except Exception:   # noqa: BLE001 - a failed check leaves the blink
                 continue
         changed = []
         with self._lock:
-            for agent in seen:
+            for agent, fields in seen:
                 current = self._agents.get(agent.key)
-                if current is agent and agent.state in (AgentState.DONE, AgentState.WAITING):
+                if current is agent and _focus_fields(agent) == fields:
                     agent.state = AgentState.IDLE
                     agent.since = self._clock()
                     agent.waiting_inferred = False
@@ -559,6 +561,13 @@ class AgentRegistry:
             if agent.slot != 0:
                 agent.slot = 0
                 self.version += 1
+
+
+def _focus_fields(agent) -> tuple:
+    """What mark_seen_where's check reads. A change between the check and the
+    commit means the check is out of date."""
+    return (agent.state, agent.window, agent.pid, agent.url, agent.label,
+            agent.headline, agent.cwd, agent.machine)
 
 
 def _log_removed(agent, reason: str, verb: str = "removed") -> None:
