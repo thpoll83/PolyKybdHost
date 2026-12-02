@@ -491,6 +491,17 @@ swap made of two `set_key` calls can fail half-way and leave no Ctrl key.
 - **`undo` puts back the newest group**, also in a later chat. A key, combo or macro
   that was changed since (by the user or another program) is skipped and named. The
   log keeps the newest 100 changes.
+- **A group that exactly reverses the newest group removes it** instead of being
+  logged: the same keys, combos or macros, each put back to the value it had before
+  that group. A restore by hand then leaves nothing for `undo` to apply again. A
+  partial reversal is logged as a normal group. `clear_macro` writes the look the
+  firmware gives an empty slot (its Mayan numeral over "Macro"), so clearing a macro
+  an assistant wrote into an empty slot folds too.
+- **Only the user forgets log entries**: Forget and Forget all in Tray → Maintenance →
+  "Made by AI assistants", and `polyctl assistant changes` / `polyctl assistant forget
+  <group>|--all`. `assistant.forget` is not on the allow-list: an assistant cannot
+  remove the user's way back from its changes. Forgetting changes nothing on the
+  keyboard.
 - **An assistant never sees a macro's text**, which can hold a password:
   `assistant.macros` returns the label, the size and whether the slot is empty.
   `set_macro` replaces a macro that is not empty only with `replace: true`. To undo a
@@ -531,6 +542,8 @@ swap made of two `set_key` calls can fail half-way and leave no Ctrl key.
 - Both the ring and tutorials are offered.
 - Keys, combos and macros changed through the MCP server are logged for undo (100
   changes); lighting is not.
+- An exact reversal of the newest group removes it from the log; the user can forget
+  groups in the tray dialog and with polyctl, an assistant cannot (2026-12-02).
 - An assistant sees macro labels only, and may write any macro; replacing one that is
   not empty needs `replace: true`.
 - No line break or tab in a macro from an assistant; the tray dialog shows the text of

@@ -335,6 +335,8 @@ class ControlServer(MpcListenerServer):
             p.M_ASSISTANT_UNDO: lambda conn, params: _unwrap(c.assistant_undo()),
             p.M_ASSISTANT_MACRO_REVIEW: lambda conn, params: _unwrap(
                 c.assistant_macro_review()),
+            p.M_ASSISTANT_FORGET: lambda conn, params: _unwrap(
+                c.assistant_forget(params.get("group"))),
             p.M_AGENTS_LIST: lambda conn, params: c.agents_list(),
             p.M_AGENTS_REPORT: lambda conn, params: _unwrap(c.agents_report(params)),
             p.M_AGENTS_LABEL: lambda conn, params: _unwrap(c.agents_label(

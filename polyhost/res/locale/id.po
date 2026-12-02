@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-01 21:46+0000\n"
+"POT-Creation-Date: 2026-12-02 14:50+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: id\n"
@@ -637,7 +637,7 @@ msgstr "Salin ke Papan Klip"
 #: polyhost/gui/hid_fw_up_dialog.py:487 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:96 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_overlays_dialog.py:114
+#: polyhost/gui/user_overlays_dialog.py:144
 msgid "Close"
 msgstr "Tutup"
 
@@ -2236,7 +2236,7 @@ msgstr "Instal"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:149
-#: polyhost/gui/user_overlays_dialog.py:204
+#: polyhost/gui/user_overlays_dialog.py:268
 msgid "Remove"
 msgstr "Hapus"
 
@@ -4807,125 +4807,170 @@ msgstr "Memulai ulang untuk menyelesaikan pembaruan…"
 msgid "Updating from v{current} to v{version}"
 msgstr "Memperbarui dari v{current} ke v{version}"
 
-#: polyhost/gui/user_overlays_dialog.py:24
+#: polyhost/gui/user_overlays_dialog.py:25
 msgid "Every app"
 msgstr "Semua aplikasi"
 
-#: polyhost/gui/user_overlays_dialog.py:37
+#: polyhost/gui/user_overlays_dialog.py:38
 #, python-brace-format
 msgid "row {row} column {col}"
 msgstr "baris {row} kolom {col}"
 
-#: polyhost/gui/user_overlays_dialog.py:38
+#: polyhost/gui/user_overlays_dialog.py:39
 #, python-brace-format
 msgid "layer {n}: {key}"
 msgstr "lapisan {n}: {key}"
 
-#: polyhost/gui/user_overlays_dialog.py:67
+#: polyhost/gui/user_overlays_dialog.py:68
 msgid "the macro changed since the list was read; it was not emptied"
 msgstr "makro berubah sejak daftar dibaca; makro tidak dikosongkan"
 
-#: polyhost/gui/user_overlays_dialog.py:97
-msgid "Made by AI assistants"
-msgstr "Buatan asisten AI"
-
-#: polyhost/gui/user_overlays_dialog.py:102
-msgid "Key drawings, overlay sets, tutorials and macros that an AI assistant made through the MCP server. A set for an app is drawn over that app's own icons; the set for every app fills the keys an app leaves empty."
-msgstr "Gambar tombol, set overlay, tutorial, dan makro yang dibuat asisten AI melalui server MCP. Set untuk suatu aplikasi digambar di atas ikon aplikasi itu sendiri; set untuk semua aplikasi mengisi tombol yang dibiarkan kosong oleh aplikasi."
-
-#: polyhost/gui/user_overlays_dialog.py:121
-msgid "Reading the overlay sets..."
-msgstr "Membaca set overlay..."
-
-#: polyhost/gui/user_overlays_dialog.py:126
-#, python-brace-format
-msgid "Cannot read the overlay sets: {error}"
-msgstr "Tidak dapat membaca set overlay: {error}"
-
-#: polyhost/gui/user_overlays_dialog.py:132
-msgid "Overlay sets"
-msgstr "Set overlay"
-
-#: polyhost/gui/user_overlays_dialog.py:136
-msgid "There are no overlay sets. Ask an AI assistant that has the PolyKybd MCP server to draw on a key."
-msgstr "Tidak ada set overlay. Minta asisten AI yang memiliki server MCP PolyKybd untuk menggambar pada tombol."
-
-#: polyhost/gui/user_overlays_dialog.py:142
+#: polyhost/gui/user_overlays_dialog.py:88
+#: polyhost/gui/user_overlays_dialog.py:172
 #, python-brace-format
 msgid "Keys: {n}"
 msgstr "Tombol: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:143
+#: polyhost/gui/user_overlays_dialog.py:90
+#, python-brace-format
+msgid "Macros: {n}"
+msgstr "Makro: {n}"
+
+#: polyhost/gui/user_overlays_dialog.py:92
+#, python-brace-format
+msgid "Combos: {n}"
+msgstr "Combos: {n}"
+
+#: polyhost/gui/user_overlays_dialog.py:94
+#, python-brace-format
+msgid "Tap dances: {n}"
+msgstr "Tap dances: {n}"
+
+#: polyhost/gui/user_overlays_dialog.py:127
+msgid "Made by AI assistants"
+msgstr "Buatan asisten AI"
+
+#: polyhost/gui/user_overlays_dialog.py:132
+msgid "Key drawings, overlay sets, tutorials and macros that an AI assistant made through the MCP server. A set for an app is drawn over that app's own icons; the set for every app fills the keys an app leaves empty."
+msgstr "Gambar tombol, set overlay, tutorial, dan makro yang dibuat asisten AI melalui server MCP. Set untuk suatu aplikasi digambar di atas ikon aplikasi itu sendiri; set untuk semua aplikasi mengisi tombol yang dibiarkan kosong oleh aplikasi."
+
+#: polyhost/gui/user_overlays_dialog.py:151
+msgid "Reading the overlay sets..."
+msgstr "Membaca set overlay..."
+
+#: polyhost/gui/user_overlays_dialog.py:156
+#, python-brace-format
+msgid "Cannot read the overlay sets: {error}"
+msgstr "Tidak dapat membaca set overlay: {error}"
+
+#: polyhost/gui/user_overlays_dialog.py:162
+msgid "Overlay sets"
+msgstr "Set overlay"
+
+#: polyhost/gui/user_overlays_dialog.py:166
+msgid "There are no overlay sets. Ask an AI assistant that has the PolyKybd MCP server to draw on a key."
+msgstr "Tidak ada set overlay. Minta asisten AI yang memiliki server MCP PolyKybd untuk menggambar pada tombol."
+
+#: polyhost/gui/user_overlays_dialog.py:173
 #, python-brace-format
 msgid "Remove the overlay set for {app}."
 msgstr "Hapus set overlay untuk {app}."
 
-#: polyhost/gui/user_overlays_dialog.py:146
+#: polyhost/gui/user_overlays_dialog.py:176
 msgid "Tutorials"
 msgstr "Tutorial"
 
-#: polyhost/gui/user_overlays_dialog.py:150
+#: polyhost/gui/user_overlays_dialog.py:180
 msgid "There are no tutorials from an AI assistant. They show in Help & About → Tutorials too."
 msgstr "Tidak ada tutorial dari asisten AI. Tutorial juga muncul di Bantuan & Tentang → Tutorial."
 
-#: polyhost/gui/user_overlays_dialog.py:157
+#: polyhost/gui/user_overlays_dialog.py:187
 #, python-brace-format
 msgid "Not loaded: {reason}"
 msgstr "Tidak dimuat: {reason}"
 
-#: polyhost/gui/user_overlays_dialog.py:158
+#: polyhost/gui/user_overlays_dialog.py:188
 #, python-brace-format
 msgid "Steps: {n}"
 msgstr "Langkah: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:160
+#: polyhost/gui/user_overlays_dialog.py:190
 #, python-brace-format
 msgid "Remove the tutorial {title}."
 msgstr "Hapus tutorial {title}."
 
 #: polyhost/gui/layout_dialog/keycode_browser.py:83
-#: polyhost/gui/user_overlays_dialog.py:162
+#: polyhost/gui/user_overlays_dialog.py:192
 msgid "Macros"
 msgstr "Makro"
 
-#: polyhost/gui/user_overlays_dialog.py:167
+#: polyhost/gui/user_overlays_dialog.py:197
 #, python-brace-format
 msgid "Cannot read the macros: {error}"
 msgstr "Tidak dapat membaca makro: {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:172
+#: polyhost/gui/user_overlays_dialog.py:202
 msgid "There are no macros from an AI assistant. A macro you changed after the assistant is not listed."
 msgstr "Tidak ada makro dari asisten AI. Makro yang Anda ubah setelah asisten tidak dicantumkan."
 
-#: polyhost/gui/user_overlays_dialog.py:178
+#: polyhost/gui/user_overlays_dialog.py:208
 #, python-brace-format
 msgid "Macro {n}"
 msgstr "Makro {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:180
+#: polyhost/gui/user_overlays_dialog.py:210
 #, python-brace-format
 msgid "Types: {text}"
 msgstr "Mengetik: {text}"
 
-#: polyhost/gui/user_overlays_dialog.py:181
+#: polyhost/gui/user_overlays_dialog.py:211
 msgid "Types keys and waits."
 msgstr "Menekan tombol dan menunggu."
 
-#: polyhost/gui/user_overlays_dialog.py:182
+#: polyhost/gui/user_overlays_dialog.py:212
 #, python-brace-format
 msgid "On keys: {keys}"
 msgstr "Pada tombol: {keys}"
 
-#: polyhost/gui/user_overlays_dialog.py:183
+#: polyhost/gui/user_overlays_dialog.py:213
 msgid "Not on a key."
 msgstr "Tidak ada di tombol mana pun."
 
-#: polyhost/gui/user_overlays_dialog.py:184
+#: polyhost/gui/user_overlays_dialog.py:214
 #, python-brace-format
 msgid "Empty the macro {name}."
 msgstr "Kosongkan makro {name}."
 
 #: polyhost/gui/user_overlays_dialog.py:221
+msgid "Logged changes"
+msgstr "Perubahan tercatat"
+
+#: polyhost/gui/user_overlays_dialog.py:224
+msgid "Undo in the AI assistant puts back the newest group. Forget removes a group from the log; the keyboard does not change."
+msgstr "Undo di asisten AI mengembalikan grup terbaru. Lupakan menghapus satu grup dari log; keyboard tidak berubah."
+
+#: polyhost/gui/user_overlays_dialog.py:230
+#, python-brace-format
+msgid "Cannot read the logged changes: {error}"
+msgstr "Tidak dapat membaca perubahan tercatat: {error}"
+
+#: polyhost/gui/user_overlays_dialog.py:235
+msgid "There are no logged changes."
+msgstr "Tidak ada perubahan tercatat."
+
+#: polyhost/gui/user_overlays_dialog.py:241
+msgid "Forget this group. The keyboard does not change."
+msgstr "Lupakan grup ini. Keyboard tidak berubah."
+
+#: polyhost/gui/user_overlays_dialog.py:242
+msgid "Forget"
+msgstr "Lupakan"
+
+#: polyhost/gui/user_overlays_dialog.py:246
+msgid "Forget all"
+msgstr "Lupakan semua"
+
+#: polyhost/gui/user_overlays_dialog.py:285
 #, python-brace-format
 msgid "Cannot remove it: {error}"
 msgstr "Tidak dapat menghapusnya: {error}"

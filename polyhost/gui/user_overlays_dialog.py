@@ -1,13 +1,14 @@
 """What AI assistants made through the MCP server, with Remove (docs/mcp-server-plan.md).
 
-Three sections: the user's overlay sets (version 2), the tutorials an assistant
-saved (version 3), and the macros an assistant wrote, with the text they type and
-the keys that play them. This dialog lets the user see and remove them without the
-assistant. The macro text is shown here only: the MCP server never reads it. Every core call goes through ``run_async(fn, done)``
+Four sections: the user's overlay sets (version 2), the tutorials an assistant
+saved (version 3), the macros an assistant wrote, with the text they type and
+the keys that play them, and the undo log with Forget. This dialog lets the user
+see and remove them without the assistant. The macro text is shown here only: the MCP server never reads it. Every core call goes through ``run_async(fn, done)``
 (``host._core_click``), so it works in client mode without blocking the GUI thread.
 """
 import html
 import os
+import time
 
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import (QDialog, QHBoxLayout, QLabel, QPushButton, QScrollArea,
@@ -68,6 +69,32 @@ def remove_macro(core, macro_id, text):
     return core.macro_clear(macro_id)
 
 
+def change_groups(changes):
+    """The undo log as groups, newest first: [{"group", "time", "counts"}], where
+    counts maps a kind to its number of entries."""
+    groups = {}
+    for c in changes or []:
+        g = groups.setdefault(c.get("group"), {"group": c.get("group"),
+                                               "time": c.get("time") or 0, "counts": {}})
+        kind = str(c.get("kind"))
+        g["counts"][kind] = g["counts"].get(kind, 0) + 1
+    return [groups[k] for k in sorted(groups, key=lambda k: int(k or 0), reverse=True)]
+
+
+def group_detail(counts):
+    parts = []
+    for kind, n in counts.items():
+        if kind == "key":
+            parts.append(_f("Keys: {n}", n=n))
+        elif kind == "macro":
+            parts.append(_f("Macros: {n}", n=n))
+        elif kind == "combo":
+            parts.append(_f("Combos: {n}", n=n))
+        else:
+            parts.append(_f("Tap dances: {n}", n=n))
+    return ", ".join(parts)
+
+
 def load_everything(core):
     """Off the GUI thread: (ok, {"sets", "tutorials", "macros", "macro_error"}) or
     (False, the error).
@@ -84,8 +111,11 @@ def load_everything(core):
             tid = os.path.splitext(os.path.basename(str(e.get("path", ""))))[0]
             tutorials.append({"id": tid, "title": tid, "error": str(e.get("error"))})
     macros, macro_error = macro_rows(core)
+    ok, log = core.assistant_changes()
+    changes, change_error = ((log or {}).get("changes") or [], None) if ok else ([], str(log))
     return True, {"sets": sets, "tutorials": tutorials, "macros": macros,
-                  "macro_error": macro_error}
+                  "macro_error": macro_error, "groups": change_groups(changes),
+                  "change_error": change_error}
 
 
 class UserOverlaysDialog(QDialog):
@@ -183,10 +213,44 @@ class UserOverlaysDialog(QDialog):
                               else _("Not on a key."))
             self._row(rows, title, detail, _f("Empty the macro {name}.", name=title),
                       lambda i=mid, t=text: remove_macro(self.core, i, t))
+        self._changes(rows, found)
         rows.addStretch(1)
         self.scroll.setWidget(page)
 
-    def _row(self, rows, title_text, detail, tooltip, remove_fn):
+    def _changes(self, rows, found):
+        heading = QLabel(_("Logged changes"))
+        heading.setStyleSheet("font-weight: 600;")
+        rows.addWidget(heading)
+        about = WrapLabel(_("Undo in the AI assistant puts back the newest group. Forget "
+                            "removes a group from the log; the keyboard does not change."))
+        muted(about)
+        rows.addWidget(about)
+        groups = found.get("groups") or []
+        if found.get("change_error"):
+            empty = WrapLabel(_f("Cannot read the logged changes: {error}",
+                                 error=found["change_error"]))
+            muted(empty)
+            rows.addWidget(empty)
+        elif not groups:
+            empty = WrapLabel(_("There are no logged changes."))
+            muted(empty)
+            rows.addWidget(empty)
+        for g in groups:
+            when = time.strftime("%Y-%m-%d %H:%M", time.localtime(g["time"]))
+            self._row(rows, when, group_detail(g["counts"]),
+                      _("Forget this group. The keyboard does not change."),
+                      lambda n=g["group"]: self.core.assistant_forget(n), _("Forget"))
+        if groups:
+            line = QHBoxLayout()
+            line.addStretch(1)
+            forget_all = QPushButton(_("Forget all"))
+            forget_all.clicked.connect(
+                lambda _checked=False, b=forget_all:
+                self._remove(lambda: self.core.assistant_forget(None), b))
+            line.addWidget(forget_all)
+            rows.addLayout(line)
+
+    def _row(self, rows, title_text, detail, tooltip, remove_fn, button_text=None):
         box, inner = card()
         line = QHBoxLayout()
         text = QVBoxLayout()
@@ -201,7 +265,7 @@ class UserOverlaysDialog(QDialog):
         muted(count)
         text.addWidget(count)
         line.addLayout(text, 1)
-        remove = QPushButton(_("Remove"))
+        remove = QPushButton(button_text or _("Remove"))
         # An assistant wrote the name in the tooltip: escaped inside <qt>, Qt shows it
         # as the characters it is, never as markup.
         remove.setToolTip("<qt>" + html.escape(tooltip) + "</qt>")  # i18n: skip

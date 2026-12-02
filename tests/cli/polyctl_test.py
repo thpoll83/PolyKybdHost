@@ -619,5 +619,50 @@ class MacroScriptTest(unittest.TestCase):
         self.assertIn("down", out)      # the rows are still there
 
 
+
+class AssistantCommandTest(unittest.TestCase):
+    """polyctl assistant changes / forget: the user's side of the undo log."""
+
+    class _Client:
+        def __init__(self, replies):
+            self.replies, self.calls = replies, []
+
+        def call(self, method, params=None):
+            self.calls.append((method, params))
+            return self.replies.get(method)
+
+    def _run(self, argv, replies):
+        client = self._Client(replies)
+        args = polyctl.build_parser().parse_args(argv)
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = args.func(client, args)
+        return code, out.getvalue(), err.getvalue(), client.calls
+
+    def test_forget_one_group_or_all(self):
+        reply = {protocol.M_ASSISTANT_FORGET: {"forgotten": 2}}
+        code, out, _, calls = self._run(["assistant", "forget", "3"], reply)
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, [(protocol.M_ASSISTANT_FORGET, {"group": 3})])
+        self.assertIn("forgot 2", out)
+        _, _, _, calls = self._run(["assistant", "forget", "--all"], reply)
+        self.assertEqual(calls, [(protocol.M_ASSISTANT_FORGET, {"group": None})])
+
+    def test_forget_needs_exactly_one_of_group_and_all(self):
+        for argv in (["assistant", "forget"], ["assistant", "forget", "3", "--all"]):
+            code, _, err, calls = self._run(argv, {})
+            self.assertEqual((code, calls), (2, []))
+            self.assertIn("--all", err)
+
+    def test_changes_lists_groups_newest_first(self):
+        changes = [{"group": 1, "time": 0, "kind": "key"}, {"group": 1, "time": 0, "kind": "key"},
+                   {"group": 2, "time": 0, "kind": "macro"}]
+        _, out, _, _ = self._run(["assistant", "changes"],
+                                 {protocol.M_ASSISTANT_CHANGES: {"changes": changes}})
+        lines = out.splitlines()
+        self.assertTrue(lines[0].startswith("group 2"), out)
+        self.assertIn("2 change(s): key", lines[1])
+
+
 if __name__ == "__main__":
     unittest.main()

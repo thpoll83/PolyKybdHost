@@ -111,6 +111,26 @@ class AssistantToolsTest(unittest.TestCase):
         self.assertEqual(self.run_tool("list_changes")["changes"], [])
         self.assertEqual(self.run_tool("undo")["undone"], 0)
 
+    def test_a_manual_restore_leaves_nothing_to_undo(self):
+        q, w = self.keycode("L:2.2"), self.keycode("L:3.2")
+        self.run_tool("swap_keys", a="L:2.2", b="L:3.2")
+        self.run_tool("set_key", key="L:2.2", keycode=q)
+        self.assertEqual(len(self.run_tool("list_changes")["changes"]), 3)
+        self.run_tool("set_key", key="L:3.2", keycode=w)
+        self.assertEqual(len(self.run_tool("list_changes")["changes"]), 4)
+        # Two single-key restores are two groups, so neither reverses the swap alone.
+        # A swap back in one call does.
+        self.run_tool("swap_keys", a="L:2.2", b="L:3.2")
+        self.run_tool("swap_keys", a="L:2.2", b="L:3.2")
+        self.assertEqual(len(self.run_tool("list_changes")["changes"]), 4)
+
+    def test_forget_is_for_the_user_only(self):
+        self.run_tool("swap_keys", a="L:2.2", b="L:3.2")
+        self.assertEqual(self.core.assistant_forget("x")[0], False)
+        self.assertEqual(self.core.assistant_forget(None), (True, {"forgotten": 2}))
+        self.assertEqual(self.run_tool("list_changes")["changes"], [])
+        self.assertNotIn(p.M_ASSISTANT_FORGET, tools.ALLOWED_METHODS)
+
     def test_undo_skips_a_key_changed_since(self):
         old = self.keycode("L:2.2")
         self.run_tool("set_key", key="L:2.2", keycode="KC_Z")
@@ -422,6 +442,38 @@ class ChangeLogTest(unittest.TestCase):
         self.assertEqual({e["group"] for e in entries}, {2})
         if os.name == "posix":
             self.assertEqual(os.stat(self.path).st_mode & 0o777, 0o600)
+
+    def _key(self, col, before, after):
+        return {"kind": "key", "target": {"layer": 0, "row": 0, "col": col},
+                "before": before, "after": after}
+
+    def test_an_exact_reversal_removes_the_newest_group(self):
+        assistant_changes.record([self._key(0, 1, 2)], self.path)
+        assistant_changes.record([self._key(1, 5, 6), self._key(2, 7, 8)], self.path)
+        # Put back col 2 then col 1 in one call: it reverses the newest group.
+        self.assertEqual(assistant_changes.record(
+            [self._key(2, 8, 7), self._key(1, 6, 5)], self.path), 0)
+        self.assertEqual([e["target"]["col"] for e in assistant_changes.load(self.path)], [0])
+        # The next reversal folds the group before it.
+        self.assertEqual(assistant_changes.record([self._key(0, 2, 1)], self.path), 0)
+        self.assertEqual(assistant_changes.load(self.path), [])
+
+    def test_a_partial_or_different_reversal_is_logged(self):
+        assistant_changes.record([self._key(1, 5, 6), self._key(2, 7, 8)], self.path)
+        assistant_changes.record([self._key(1, 6, 5)], self.path)          # one of two
+        self.assertEqual(len(assistant_changes.load(self.path)), 3)
+        assistant_changes.record([self._key(3, 0, 1)], self.path)
+        assistant_changes.record([self._key(3, 1, 2)], self.path)          # not back to 0
+        self.assertEqual(len(assistant_changes.load(self.path)), 5)
+
+    def test_forget_one_group_or_all(self):
+        assistant_changes.record([self._key(0, 1, 2)], self.path)
+        group = assistant_changes.record([self._key(1, 1, 2), self._key(2, 1, 2)], self.path)
+        self.assertEqual(assistant_changes.forget(group, self.path), 2)
+        self.assertEqual(assistant_changes.forget(group, self.path), 0)
+        self.assertEqual(len(assistant_changes.load(self.path)), 1)
+        self.assertEqual(assistant_changes.forget(None, self.path), 1)
+        self.assertEqual(assistant_changes.load(self.path), [])
 
     def test_a_broken_file_is_an_empty_log(self):
         with open(self.path, "w", encoding="utf-8") as f:

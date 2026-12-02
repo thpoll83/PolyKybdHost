@@ -31,6 +31,11 @@ class _Core:
                         "keys": [{"layer": 0, "row": 2, "col": 2},
                                  {"layer": 1, "row": 0, "col": 0}]}]
         self.macro_error = None
+        self.changes = [
+            {"seq": 1, "group": 1, "time": 1700000000, "kind": "key"},
+            {"seq": 2, "group": 1, "time": 1700000000, "kind": "key"},
+            {"seq": 4, "group": 1, "time": 1700000000, "kind": "key"},
+            {"seq": 3, "group": 2, "time": 1700000100, "kind": "macro"}]
         self.calls = []
         self.fail_delete = False
 
@@ -54,6 +59,15 @@ class _Core:
         self.calls.append(("macro_clear", mid))
         self.macros = [m for m in self.macros if m["id"] != mid]
         return True, {"id": mid}
+
+    def assistant_changes(self):
+        return True, {"changes": list(self.changes), "max": 100}
+
+    def assistant_forget(self, group=None):
+        self.calls.append(("forget", group))
+        before = len(self.changes)
+        self.changes = [c for c in self.changes if group is not None and c["group"] != group]
+        return True, {"forgotten": before - len(self.changes)}
 
     def tutorial_delete(self, tid):
         self.calls.append(("delete", tid))
@@ -166,6 +180,38 @@ class UserOverlaysDialogTest(unittest.TestCase):
         self.assertIn("the file is in use", dlg.status.text())
         self.assertTrue(button.isEnabled())
 
+
+    def _button(self, dlg, text):
+        return [b for b in dlg.scroll.widget().findChildren(QPushButton) if b.text() == text]
+
+    def test_logged_groups_are_listed_newest_first_with_forget(self):
+        core = _Core()
+        dlg = self._dialog(core)
+        labels = self._labels(dlg)
+        self.assertIn("Keys: 3", labels)
+        self.assertIn("Macros: 1", labels)
+        self.assertLess(labels.index("Macros: 1"), labels.index("Keys: 3"))
+        forget = self._button(dlg, "Forget")
+        self.assertEqual(len(forget), 2)
+        forget[0].click()
+        self.assertEqual(core.calls, [("forget", 2)])
+        self.assertNotIn("Macros: 1", self._labels(dlg))
+        self.assertIn("Keys: 3", self._labels(dlg))
+
+    def test_forget_all_empties_the_log(self):
+        core = _Core()
+        dlg = self._dialog(core)
+        self._button(dlg, "Forget all")[0].click()
+        self.assertEqual(core.calls, [("forget", None)])
+        self.assertIn("There are no logged changes.", self._labels(dlg))
+        self.assertEqual(self._button(dlg, "Forget all"), [])
+
+    def test_an_unreadable_log_leaves_the_other_sections(self):
+        core = _Core()
+        core.assistant_changes = lambda: (False, "broken")
+        labels = self._labels(self._dialog(core))
+        self.assertIn("Cannot read the logged changes: broken", labels)
+        self.assertIn("Find Escape", labels)
 
 if __name__ == "__main__":
     unittest.main()

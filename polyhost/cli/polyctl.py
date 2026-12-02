@@ -1840,6 +1840,36 @@ def _cmd_mcp(client, args):
     return mcp_main()
 
 
+def _cmd_assistant(client, args):
+    """The undo log of changes AI assistants made (docs/mcp-server-plan.md)."""
+    if args.assistant_action == "changes":
+        info = client.call(protocol.M_ASSISTANT_CHANGES) or {}
+        changes = info.get("changes") or []
+        if args.json:
+            print(json.dumps(info, indent=2))
+            return 0
+        if not changes:
+            print("no logged changes")
+            return 0
+        groups = {}
+        for c in changes:
+            groups.setdefault(c.get("group"), []).append(c)
+        for group in sorted(groups, reverse=True):
+            entries = groups[group]
+            when = time.strftime("%Y-%m-%d %H:%M", time.localtime(entries[0].get("time") or 0))
+            kinds = ", ".join(sorted({str(e.get("kind")) for e in entries}))
+            print(f"group {group}  {when}  {len(entries)} change(s): {kinds}")
+        return 0
+    if args.all == (args.group is not None):
+        print("error: give a GROUP number or --all", file=sys.stderr)
+        return 2
+    result = client.call(protocol.M_ASSISTANT_FORGET,
+                         {"group": None if args.all else args.group}) or {}
+    print(f"forgot {int(result.get('forgotten', 0))} logged change(s); "
+          "the keyboard is unchanged")
+    return 0
+
+
 def _cmd_shutdown(client, args):
     _print_result(client.call(protocol.M_HOST_SHUTDOWN))
     return 0
@@ -1868,6 +1898,18 @@ def build_parser():
                        help="print the commands that register this server with an AI "
                             "client, with polyctl's absolute path, and exit")
     p_mcp.set_defaults(func=_cmd_mcp)
+
+    p_asst = sub.add_parser(
+        "assistant", help="list or forget the logged changes AI assistants made")
+    asst_sub = p_asst.add_subparsers(dest="assistant_action", required=True)
+    p_asst_changes = asst_sub.add_parser("changes", help="list the logged groups, newest first")
+    p_asst_changes.add_argument("--json", action="store_true",
+                                help="print the log as JSON (macro texts left out)")
+    p_asst_forget = asst_sub.add_parser(
+        "forget", help="remove one group, or --all, from the log; the keyboard is unchanged")
+    p_asst_forget.add_argument("group", type=int, nargs="?", help="the group number")
+    p_asst_forget.add_argument("--all", action="store_true", help="remove every entry")
+    p_asst.set_defaults(func=_cmd_assistant)
 
     p_lang = sub.add_parser("lang", help="list or set the keyboard language")
     lang_sub = p_lang.add_subparsers(dest="lang_action", required=True)

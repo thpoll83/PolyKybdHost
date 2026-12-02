@@ -53,7 +53,7 @@ CORE_CALLS = {
     # The MCP server's logged writes; each sweep writes its undo log to a temp file.
     "assistant_keys_set": ([{"layer": 0, "row": 0, "col": 0, "keycode": 4}],),
     "assistant_combo_set": ("combo", 1, [0x0D, 0x0E, 0, 0, 0x29]),
-    "assistant_undo": (), "assistant_macro_review": (),
+    "assistant_undo": (), "assistant_macro_review": (), "assistant_forget": (),
     "list_languages": (), "set_language": ("enUS",),
     "macro_list": (),
     "refresh_unicode_mode": (),

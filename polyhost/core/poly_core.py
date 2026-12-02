@@ -1466,6 +1466,21 @@ class PolyCore(Observable):
                                   for e in assistant_changes.load()],
                       "max": assistant_changes.MAX_ENTRIES}
 
+    def assistant_forget(self, group=None):
+        """For the user only (the tray dialog, polyctl): remove one group of the undo
+        log, or the whole log when `group` is None. Nothing on the keyboard changes.
+        (ok, {"forgotten": entries removed})."""
+        from polyhost.services import assistant_changes
+        if group is not None:
+            if isinstance(group, bool):
+                return False, f"Invalid group: {group!r}"
+            try:
+                group = int(group)
+            except (TypeError, ValueError):
+                return False, f"Invalid group: {group!r}"
+        with self._assistant_lock:
+            return True, {"forgotten": assistant_changes.forget(group)}
+
     def assistant_undo(self):
         """Put back the newest group of assistant changes. A change that something
         else changed since is skipped and named. (ok, {"undone", "skipped"})."""

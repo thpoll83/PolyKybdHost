@@ -82,6 +82,8 @@ EXCLUDED_METHODS = [
     p.M_KEYMAP_SET, p.M_MACRO_LIST, p.M_MACRO_SET, p.M_MACRO_CLEAR, p.M_COMBOS_SET,
     # The tray dialog's macro view returns the text.
     p.M_ASSISTANT_MACRO_REVIEW,
+    # Only the user forgets undo log entries.
+    p.M_ASSISTANT_FORGET,
 ]
 
 

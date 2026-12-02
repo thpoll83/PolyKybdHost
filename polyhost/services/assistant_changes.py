@@ -6,6 +6,11 @@ returns: what was there before and what was written. `undo` restores the newest
 group of changes, also in a later chat, because the log is a file in the config
 folder. Qt-free and device-free; PolyCore does the device writes.
 
+A group that exactly reverses the newest group (the same targets, each put back
+to the value it had before that group) removes that group instead of being
+added: a manual restore leaves nothing behind for `undo` to re-apply. Only the
+user forgets entries (`forget`): the tray dialog and polyctl, never the MCP server.
+
 An entry: {"seq", "group", "time", "kind", "target", "before", "after"}.
 - kind "key": target {"layer", "row", "col"}, before/after a keycode.
 - kind "combo" / "tap_dance": target {"slot"}, before/after the five words of the record.
@@ -68,11 +73,34 @@ def _save(entries: list, path: str | None = None):
     os.replace(tmp, path)
 
 
+def _target_key(change: dict) -> str:
+    return json.dumps([change.get("kind"), change.get("target")], sort_keys=True)
+
+
+def _reverses(changes: list, group: list) -> bool:
+    """True when `changes` touch exactly the targets of `group` and put each one
+    back to the value it had before `group`."""
+    if not changes or not group:
+        return False
+    before = {_target_key(e): e.get("before") for e in group}
+    after = {}
+    for c in changes:
+        after[_target_key(c)] = c.get("after")
+    return set(after) == set(before) and all(after[k] == before[k] for k in after)
+
+
 def record(changes: list, path: str | None = None) -> int:
     """Append `changes` (dicts with kind, target, before, after) as one group.
-    Returns the group number."""
+    Returns the group number, or 0 when the changes reversed the newest group
+    and removed it instead."""
     with _LOCK:
         entries = load(path)
+        if entries:
+            newest = entries[-1].get("group")
+            group_entries = [e for e in entries if e.get("group") == newest]
+            if _reverses(changes, group_entries):
+                _save([e for e in entries if e.get("group") != newest], path)
+                return 0
         seq = max((int(e.get("seq", 0)) for e in entries), default=0)
         group = max((int(e.get("group", 0)) for e in entries), default=0) + 1
         now = time.time()
@@ -104,6 +132,18 @@ def drop_entries(seqs, path: str | None = None):
 def drop_group(group, path: str | None = None):
     with _LOCK:
         _save([e for e in load(path) if e.get("group") != group], path)
+
+
+def forget(group=None, path: str | None = None) -> int:
+    """For the user only: remove one group from the log, or every entry when
+    `group` is None. Nothing on the keyboard changes. Returns the number of
+    entries removed."""
+    with _LOCK:
+        entries = load(path)
+        keep = [] if group is None else [e for e in entries if e.get("group") != group]
+        if len(keep) != len(entries):
+            _save(keep, path)
+        return len(entries) - len(keep)
 
 
 def public(entry: dict) -> dict:

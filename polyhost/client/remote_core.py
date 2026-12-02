@@ -549,6 +549,12 @@ class RemoteCore(Observable):
     def assistant_macro_review(self):
         return self._device(p.M_ASSISTANT_MACRO_REVIEW)
 
+    def assistant_changes(self):
+        return self._device(p.M_ASSISTANT_CHANGES)
+
+    def assistant_forget(self, group=None):
+        return self._device(p.M_ASSISTANT_FORGET, {"group": group})
+
     # The user's overlay sets: the tray's list page works in client mode too.
     def user_overlay_list(self):
         return self._device(p.M_USER_OVERLAY_LIST)
