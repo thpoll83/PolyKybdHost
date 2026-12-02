@@ -1832,6 +1832,10 @@ def _cmd_mcp(client, args):
 
     Local: it connects to the host for each tool call itself, so it starts and
     lists its tools while no host runs. Imported only here: polyctl stays stdlib-only."""
+    if getattr(args, "setup", False):
+        from polyhost.mcp.setup import setup_text
+        print(setup_text())
+        return 0
     from polyhost.mcp.server import main as mcp_main
     return mcp_main()
 
@@ -1857,9 +1861,13 @@ def build_parser():
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("status", help="print device/host status").set_defaults(func=_cmd_status)
-    sub.add_parser(
-        "mcp", help="run the MCP server for AI assistants on stdin/stdout "
-                    "(claude mcp add polykybd -- polyctl mcp)").set_defaults(func=_cmd_mcp)
+    p_mcp = sub.add_parser(
+        "mcp", help="run the MCP server for AI assistants on stdin/stdout; "
+                    "--setup prints the command to register it with a client")
+    p_mcp.add_argument("--setup", action="store_true",
+                       help="print the commands that register this server with an AI "
+                            "client, with polyctl's absolute path, and exit")
+    p_mcp.set_defaults(func=_cmd_mcp)
 
     p_lang = sub.add_parser("lang", help="list or set the keyboard language")
     lang_sub = p_lang.add_subparsers(dest="lang_action", required=True)

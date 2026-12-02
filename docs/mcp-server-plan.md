@@ -11,20 +11,19 @@ why it waits. Security record: HOST-9 in `polykybd-ctnd/docs/SECURITY_AUDIT.md`.
 
 Start PolyKybdHost (tray or daemon) and turn on *Settings > Connections > Allow AI
 assistants (MCP)* (`polyctl settings set mcp_enabled true`). It is off by default.
-Then add the server to the AI client. For Claude Code:
+Then register the server with the AI client. Run this in the shell where `polyctl`
+works (with the venv active, if it is in one):
 
 ```bash
-claude mcp add polykybd -- polyctl mcp
+polyctl mcp --setup
 ```
 
-Any client that starts a local MCP server over stdio takes the same command
-(`polyctl mcp`, or `python -m polyhost.mcp` where `polyctl` is not on the `PATH`).
-A client does not start the command in the shell that activated the venv. When
-`polyctl` is installed only in a venv, give the full path to the venv's copy, for
-example `C:/Users/<you>/Repos/PolyKybdHost/.venv/Scripts/polyctl.exe` with the
-argument `mcp` on Windows, or `.../PolyKybdHost/.venv/bin/polyctl mcp` on Linux and
-macOS. With `python -m polyhost.mcp` it must be the venv's Python. Otherwise the
-start fails at once and the client reports "Connection closed".
+It prints the `claude mcp add` command for Claude Code and the JSON entry for other
+clients, both with the absolute path of `polyctl` (or of the venv's Python with
+`-m polyhost.cli.polyctl`). Use them as printed. A client does not start the command
+in your shell, so a bare `polyctl` that is installed only in a venv is not on its
+`PATH`: the start fails at once and the client reports "Connection closed".
+
 The server starts and lists its tools while the host is not running; each tool then
 answers "PolyKybdHost is not running". While the setting is off, each tool answers
 that AI assistants are turned off, and names the setting.
@@ -686,8 +685,8 @@ time. It needs its own plan, with a measurement on hardware.
 ## Process and transport
 
 - **Started by the AI client over stdio**, the usual way for a local MCP server:
-  `polyctl mcp`, or `python -m polyhost.mcp`. For Claude Code:
-  `claude mcp add polykybd -- polyctl mcp`. The server opens no port.
+  `polyctl mcp`, or `python -m polyhost.mcp`, by its absolute path, which
+  `polyctl mcp --setup` prints (see "Using it"). The server opens no port.
 - **It needs a running host** (daemon or tray). Without one, every tool returns
   "PolyKybdHost is not running", and the server still starts, so the client shows
   the tools.
