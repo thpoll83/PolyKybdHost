@@ -33,9 +33,9 @@ class AssistantToolsTest(unittest.TestCase):
         values = {"dev_mock_primary": True, "dev_mock_protocol": 0, "dev_force_hid_link": False,
                   p.MCP_SETTING: True, "generic_overlays_enabled": False}
         for patch in (
-                # The developer's own config folder is never read or written.
-                mock.patch.object(settings_module, "settings_path",
-                                  lambda: os.path.join(cls.tmp, "settings.json")),
+                # The developer's own config folder is never read or written:
+                # PolySettings and settings_path() both resolve it here.
+                mock.patch.object(settings_module, "user_config_dir", lambda app: cls.tmp),
                 mock.patch.object(user_overlays, "root_dir", lambda: overlays),
                 mock.patch.object(PolySettings, "get",
                                   lambda s, name: values[name] if name in values
