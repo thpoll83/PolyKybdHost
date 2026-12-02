@@ -105,6 +105,10 @@ strings can be extracted into the translation catalogues.
 - Shipped: `polyhost/res/tutorials/*.yaml`.
 - User: `<config dir>/tutorials/*.yaml`, beside `settings.yaml`. A user file with the
   same `id` as a shipped one replaces it.
+- AI assistant: `<config dir>/assistant_tutorials/<id>.yaml`, written only by the
+  MCP server's `save_tutorial` ([`mcp-server-plan.md`](mcp-server-plan.md), version
+  3). Such a file never replaces a shipped or user script with the same `id`; the
+  loader lists it as an error instead.
 
 ```yaml
 id: brightness

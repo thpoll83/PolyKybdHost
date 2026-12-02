@@ -9,16 +9,21 @@ why it waits. Security record: HOST-9 in `polykybd-ctnd/docs/SECURITY_AUDIT.md`.
 
 ## Using it
 
-Start PolyKybdHost (tray or daemon) and turn on *Settings > Connections > Allow AI
+Start PolyKybdHost (tray or daemon) and turn on *Settings > Connections > AI assistants > Allow AI
 assistants (MCP)* (`polyctl settings set mcp_enabled true`). It is off by default.
-Then add the server to the AI client. For Claude Code:
+Then register the server with the AI client. Run this in the shell where `polyctl`
+works (with the venv active, if it is in one):
 
 ```bash
-claude mcp add polykybd -- polyctl mcp
+polyctl mcp --setup
 ```
 
-Any client that starts a local MCP server over stdio takes the same command
-(`polyctl mcp`, or `python -m polyhost.mcp` where `polyctl` is not on the `PATH`).
+It prints the `claude mcp add` command for Claude Code and the JSON entry for other
+clients, both with the absolute path of `polyctl` (or of the venv's Python with
+`-m polyhost.cli.polyctl`). Use them as printed. A client does not start the command
+in your shell, so a bare `polyctl` that is installed only in a venv is not on its
+`PATH`: the start fails at once and the client reports "Connection closed".
+
 The server starts and lists its tools while the host is not running; each tool then
 answers "PolyKybdHost is not running". While the setting is off, each tool answers
 that AI assistants are turned off, and names the setting.
@@ -293,7 +298,7 @@ Nothing in version 2 needs a firmware change or a protocol version increase.
 | `list_user_overlays()` | The user's sets, by app, with their key counts. |
 | `draw_key(app, key, drawing, mods=[], legend=true, follow="keycode")` | Adds or replaces one binding in the user set for `app` (`"*"` for every app, see below) and regenerates it. `follow` applies to `"*"` only. |
 | `clear_key(app, key, mods=[])`, `delete_overlay(app)` | Remove one binding, or the whole user set and its mapping entry. Only sets in `user_overlays/` can be removed. |
-| `preview_overlay(app, mods=[])` | Both halves with every key's image at 2× scale, as an MCP image, with the keycode name on keys that have no image. A key drawn with its legend is marked, and the cut the firmware makes into the legend is shown as a 3 px outline. |
+| `preview_overlay(app, mods=[], layer=0)` | Both halves with every key's image while `layer` is held, at 2× scale, as an MCP image, with the keycode name on keys that have no image. A key drawn with its legend is marked, and the cut the firmware makes into the legend is shown as a 3 px outline. |
 
 - **`key`** is a key reference as in version 1 (`"L:3.2"`, `{"base": "KC_Q"}`) or a
   keycode name (`"KC_F5"`). A physical key resolves to its keycode on layer 0. The
@@ -410,21 +415,277 @@ Version 2a is built first. 2b needs a firmware release, then the host release.
 - A user set for an app that has a shipped set is laid OVER it: the user's keys
   first, the shipped images on every other key.
 - The tray gets a page that lists the user sets, with Remove. Built as a dialog,
-  *Maintenance > Overlays made by AI assistants…* in the tray menu (the top level
+  *Maintenance > Made by AI assistants…* in the tray menu (the top level
   stays the simplified set `tests/gui/host_client_test.py` pins), not as a Settings
   page:
   `tests/gui/settings_dialog_test.py` allows no push button in Settings besides OK,
   Cancel and Generate.
 
-## Version 3: notifications (concept)
+## Version 3: the attention ring and tutorials
+
+Built. The keyboard can point at a key and guide the user through steps: the
+attention ring (cmd 47, firmware protocol 32) and the host's tutorials
+([`tutorials-plan.md`](tutorials-plan.md): ring, spotlight and status text, cmd 49,
+protocol 35). An assistant uses both: it rings one key to show it, or writes a
+whole tutorial for something the user asked about.
+
+### Tools
+
+| Tool | Control methods | Kind |
+|---|---|---|
+| `ring_key(key, count=3)`, `ring_key(stop=true)` | `key.attention`, `tutorial.state`, the keymap reads | write |
+| `list_tutorials` | `tutorials.list` | read |
+| `get_tutorial(id)` | `tutorial.get` (new) | read |
+| `save_tutorial(yaml)` | `tutorial.save` (new), `status.get` | write |
+| `delete_tutorial(id)` | `tutorial.delete` (new) | write |
+| `start_tutorial(id)` | `tutorial.start` | write |
+| `tutorial_step(next\|back\|stop)` | `tutorial.action` | write |
+| `tutorial_status` | `tutorial.state` | read |
+
+- `ring_key` takes a key in every form `draw_key` takes. `count` is 1 to 255 (one
+  byte in cmd 47); 0, "until cancelled", is not offered, so an assistant cannot
+  leave a key ringing. A key without a display is refused before anything is sent.
+  It is refused while a tutorial runs, because the tutorial owns the ring.
+- The assistant writes a script in the format of `tutorials-plan.md`, usually after
+  reading a shipped one with `get_tutorial`. `get_tutorial` returns shipped and
+  assistant scripts, never the user's own, which may hold notes the tutorial does not
+  show. `list_tutorials` returns errors only for the assistant's own files. The host checks it with the same
+  `parse_script()` the shipped scripts pass, and the error names the field.
+
+### Where an assistant's tutorials are stored
+
+- In their own folder, `<config dir>/assistant_tutorials/<id>.yaml`, beside the
+  user's `tutorials/` folder. The host picks the file name from the checked `id`;
+  the assistant never passes a path.
+- An assistant script never replaces a shipped or user script. `save_tutorial`
+  refuses an id that one of them has, and the loader skips an assistant file whose
+  id they have (for example after a host update ships that id) and lists it as an
+  error.
+- At most 64 KB per script (the largest shipped one is about 2 KB) and 50 scripts
+  (`ASSISTANT_MAX_BYTES`, `ASSISTANT_MAX_FILES`). Saving an id again replaces that
+  script and does not count as a new one.
+- `delete_tutorial` removes only files in this folder.
+- The tray dialog *Maintenance > Made by AI assistants…* lists these tutorials
+  beside the overlay sets, with Remove, and also the files the loader skipped, with
+  the reason. Script texts are shown as plain text, never as rich text. *Help & About > Tutorials* shows them with
+  the mark "made by an AI assistant".
+
+### Keys changed together, undo, lighting, combos and macros
+
+Added after a run of user scenarios through the server (2026-12-01) showed that a
+swap made of two `set_key` calls can fail half-way and leave no Ctrl key.
+
+| Tool | Control methods | Kind |
+|---|---|---|
+| `set_key`, `set_keys(changes)`, `swap_keys(a, b)` | `assistant.keys.set` (new), the keymap reads | write |
+| `list_changes`, `undo` | `assistant.changes`, `assistant.undo` (new) | read, write |
+| `get_lighting`, `set_lighting` | `rgb.get`, `rgb.set` | read, write |
+| `list_combos`, `set_combo`, `set_tap_dance`, `clear_combo` | `combos.get`, `assistant.combo.set` (new) | read, write |
+| `list_macros`, `set_macro`, `clear_macro` | `assistant.macros`, `assistant.macro.set`, `assistant.macro.clear` (new) | read, write |
+
+- **Keys, combos and macros are written only through `assistant.*` methods.** The host
+  checks every change of a call before the first write, puts the earlier keys back
+  when a write fails, and records the call as one group in
+  `<config dir>/assistant_changes.json` (`services/assistant_changes.py`). `keymap.set`,
+  `combos.set` and the `macro.*` methods are not on the allow-list.
+- **`undo` puts back the newest group**, also in a later chat. A key, combo or macro
+  that was changed since (by the user or another program) is skipped and named. The
+  log keeps the newest 100 changes.
+- **A group that exactly reverses the newest group removes it** instead of being
+  logged: the same keys, combos or macros, each found at the value that group wrote
+  and put back to the value it had before. A value someone changed in between stays
+  in the log. Group numbers are never used twice, so a stale Forget button cannot
+  remove a newer group. A restore by hand then leaves nothing for `undo` to apply again. A
+  partial reversal is logged as a normal group. `clear_macro` writes the look the
+  firmware gives an empty slot (its Mayan numeral over "Macro"), so clearing a macro
+  an assistant wrote into an empty slot folds too.
+- **Only the user forgets log entries**: Forget and Forget all in Tray → Maintenance →
+  "Made by AI assistants", and `polyctl assistant changes` / `polyctl assistant forget
+  <group>|--all`. `assistant.forget` is not on the allow-list: an assistant cannot
+  remove the user's way back from its changes. Forgetting changes nothing on the
+  keyboard.
+- **An assistant never sees a macro's text**, which can hold a password:
+  `assistant.macros` returns the label, the size and whether the slot is empty.
+  `set_macro` replaces a macro that is not empty only with `replace: true`. To undo a
+  macro change, the log stores the old text in the config folder; no tool returns it.
+- **A macro from an assistant has no line break and no tab.** A line break types
+  Enter, so text that steers the model (a web page, a README) could put a command
+  plus Enter on a key, and one key press in a terminal would run it. Without it the
+  macro only types the text, and the user presses Enter after seeing it. The user
+  adds line breaks in the macro editor.
+- **Tray → Maintenance → "Made by AI assistants" lists each macro an assistant wrote**
+  that still holds what it wrote, with the text it types, the keys that play it
+  (`QK_MACRO_<n>`), and Remove (empties the macro). The text comes from
+  `assistant.macro.review`, which is not on the MCP allow-list.
+- **Lighting is not logged**: `set_lighting` returns the previous values, and the
+  keyboard's own lighting keys change it as well.
+- `draw_key` on a keycode that no layer-0 key sends says which other layer has it.
+- A tutorial script can name a key as `L:1.1`, as the tools do, besides `[row, col]`.
+
+### Not built yet
+
+- **Which key shows a letter in this language.** `res/preview/lang_lut.json` (exported
+  from the firmware) has each language's legend per keycode, so the host can answer
+  "which key shows Z in de-DE" without a firmware change. The export can be older than
+  the keyboard's firmware; a firmware query (a cmd 35-style read of one key's legend)
+  would always match the keyboard, and needs a protocol increase.
+- **"Which key did I just press?"** cmd 49 (protocol 35) reports a press only for keys,
+  keycodes or layers the host armed, at most 4 conditions, during a tutorial session.
+  Asking for any key needs a firmware change: a new condition kind "any key" that
+  reports the row and column of the first press, only inside a session the user sees
+  (the status display says "Press the key"). A key-press stream outside a visible
+  session is not planned: it would be a key logger.
+- **A notification when an assistant writes a macro or puts `QK_MACRO_<n>` on a key**
+  ("An AI assistant set F13 to type a macro"). Planned as a host event of the
+  notification area (version 4, [`notification-area-plan.md`](notification-area-plan.md)).
+
+### Decided (2026-12-01, maintainer)
+
+- Both the ring and tutorials are offered.
+- Keys, combos and macros changed through the MCP server are logged for undo (100
+  changes); lighting is not.
+- An exact reversal of the newest group removes it from the log; the user can forget
+  groups in the tray dialog and with polyctl, an assistant cannot (2026-12-02).
+- An assistant sees macro labels only, and may write any macro; replacing one that is
+  not empty needs `replace: true`.
+- No line break or tab in a macro from an assistant; the tray dialog shows the text of
+  the assistant's macros. The allow-list stays: no 1:1 copy of `polyctl`.
+- A separate folder, not an id prefix, keeps shipped and user tutorials safe.
+- 64 KB per script and 50 scripts.
+
+## Version 4: notifications (concept)
 
 An assistant can say what it learned ("the tests failed") only by calling a tool,
-and the agent keys cannot know that from hooks. Version 3 adds `notify`,
+and the agent keys cannot know that from hooks. Version 4 adds `notify`,
 `clear_notification`, `list_notifications` and `report_state` (the MCP shim for
 agents without hooks), on a notification area that the agent keys, the MCP server,
 `polyctl notify` and the host's own events share. The plan, with how the agent
 keys, the MCP server and drawn keys work together, is
 [`notification-area-plan.md`](notification-area-plan.md).
+
+## Version 5: scene layer, sequences and triggers (concept)
+
+Three requests showed what the tools cannot do today: "after 60 minutes, blank the
+keys, write STAND UP on the middle row, blink it 3 times, then restore", "when a
+task is done, ring space and write DONE on it; a long press focuses the task's
+window", and "at 12:00, scroll LUNCH BREAK across the first row". Each step is a
+tool call, so a model turn of a few seconds, and each new image is an upload of
+about 73 ms per report plus about 1 s per mapping report. A blink or a scroll cannot
+be built from those calls. The MCP server also has no timer.
+
+The answer is primitives that compose, not a banner effect: the next person may
+want something else. The keyboard draws, the host runs the steps without the model,
+and triggers start them.
+
+### Keyboard (protocol 41, no new command: see "Wire format" below)
+
+- **Scene layer.** A temporary top layer per physical key, drawn over the legend
+  and over app overlays. It never changes a keycode. A key in the scene shows one
+  of: a character drawn with the keyboard's own fonts (no image upload), a pool
+  image, blank, or nothing (what is underneath shows). One report sets many keys.
+  "Clear scene" brings every key back, so no caller has to remember the state
+  before. The 2b per-key image table (#493) is close to this and may be extended.
+- **Key hold event.** The host arms up to 4 keys for "tap" or "held at least n ms".
+  The keyboard reports only those keys, and only while the scene shows something
+  on them, as the cmd 49 tutorial conditions do. It cannot record typing.
+- **Ring:** cmd 47, as today.
+- **A tutorial takes priority** over the scene on every key it uses (maintainer,
+  2026-12-01).
+
+### Host (no model per step)
+
+- **Sequence.** Steps the host runs by itself: set scene keys, clear the scene,
+  ring, stop the ring, wait n ms, repeat n times. A blink is show, wait, hide, wait,
+  repeated. A scroll is frames with waits; a frame is one short report of character
+  codes. The tutorial runner already steps through scripts with waits and may be
+  reused.
+- **Trigger.** Starts a sequence: at a time of day, after a delay, when a registry
+  agent becomes `done`, or on an armed key event. Triggers are stored as files and
+  **survive a host restart** (maintainer, 2026-12-01). A delay is stored as the time
+  it ends.
+- **Actions** a sequence can take besides drawing: focus the window of a registry
+  agent (the agent keys do this already) and dismiss. No action runs a command.
+- **The assistant's routines** (a trigger with its sequence) are listed in Tray →
+  Maintenance → "Made by AI assistants" with their trigger and Remove, as tutorials
+  are, because they run later without the assistant.
+
+### The three requests as compositions
+
+- **Stand up.** Trigger: after 60 minutes. Sequence: blank all keys; STAND UP on the
+  middle row; repeat 3 times: hide 400 ms, show 400 ms; clear the scene.
+- **Done.** Trigger: agent X becomes `done`. Sequence: ring space and show DONE on
+  it; arm space for "held 600 ms"; after 5 s stop the ring. A second trigger, space
+  held: focus agent X, stop the ring, clear the scene.
+- **Lunch.** Trigger: 12:00. Sequence: frames that move LUNCH BREAK across the
+  first row, 150 ms apart, then clear the scene.
+
+### Limits (maintainer, 2026-12-01)
+
+- At most 20 routines per assistant, counted like the 50 assistant tutorials.
+- One run of a sequence ends at the latest 10 minutes after it starts.
+- The shortest wait between two frames is 50 ms, so the keyboard is not flooded.
+
+### Wire format: no new command (protocol 41)
+
+Both keyboard parts use value ranges that existing commands leave unused (checked
+in the firmware of #493, 2026-12-01). An older keyboard ignores or refuses them, so
+nothing is misread; the host still sends them only to protocol 41 or newer.
+
+**Scene entries ride in cmd 33.** In a cmd 33 report, `from` 0..1439 is a keycode
+position, 1440..1455 names nothing (the host pads with 1440), and 1456..1535 is a
+physical key (v40). `map_codec_from_index()` returns no index for every other
+value, so the pair is skipped. A `to` of 1200 or more is dropped too, after the
+no-legend split.
+
+- `from` 1536 + `row * MATRIX_COLS + col` (1536..1615) is the scene entry of that
+  key.
+- Its `to`: 0..599 a pool slot; 1200 blank; 1201 clear this key; 4096 + a Unicode
+  codepoint for U+0000..U+EFFF, drawn with the keyboard's fonts. 600..1199 and
+  1202..4095 stay reserved.
+- `from` 1441 with `to` 1201 clears the whole scene.
+- A character needs a value width of 16 bits (bits 0..4 of byte 2, 8..16 allowed).
+  A report then holds 15 pairs: a whole row of letters in one report.
+
+**Storage.** The scene is its own table of 80 entries, not part of
+`display_to_pool[]`. `MAPPING_RESET` (`reset_display_to_pool()`) resets the whole
+`display_to_pool[]`, the v40 key range included, on every app switch with the
+reset flag. A scene stored there would vanish on the next app switch.
+
+**Pool slots.** The host reuses pool slots for the next app's images. A scene that
+shows a pool image needs slots the host keeps out of that reuse. Characters and
+blank need no slot.
+
+**Drawing.** `update_displays()` draws the scene last, after the app image, the v40
+key image and the built-in hints, where the focus ripple is drawn today. Characters
+go through `kdisp_write_gfx_text_cy()`, which takes codepoints and falls back
+through every font. A key hidden by the host tutorial spotlight
+(`host_tutorial_key_hidden()`) and every key during the first-run tutorial
+(`tutorial_active()`) skip the scene: a tutorial takes priority.
+
+**The other half.** The master forwards cmd 33 chunks over the bridge as today. The
+repair pass packs at 11 bits (`OVERLAY_MAP_REPAIR_WIDTH`) and walks only
+`display_to_pool[]`; a character value needs 16 bits, so the scene needs its own
+repair pass.
+
+**The hold event rides in cmd 49 ARM.** A condition is three bytes `{kind, a, b}`;
+kinds 1..3 exist (key, layer, keycode), at most 4 conditions. `host_tut_parse_arm()`
+refuses an unknown kind, so an older keyboard NACKs the new kinds.
+
+- Kinds 16..31: the key at row `a`, col `b` is held at least `(kind - 15) * 100` ms,
+  so 100..1600 ms.
+- The master refuses these kinds on a key without a scene entry. The rule that only
+  a key showing something reports is enforced in the firmware, not only in the
+  host.
+- The host learns of a match by POLL (`[5]` matched bits), as the tutorial runner
+  does. The firmware sends no unsolicited reports. The session ends after 10 s
+  without a cmd 49 report (`HOST_TUT_WATCHDOG_MS`), so the sequence runner polls
+  while a key is armed.
+- cmd 49 has one owner at a time. A tutorial start replaces the routine's
+  conditions: a tutorial takes priority.
+
+**The scene also shows while the app overlays are turned off** (maintainer,
+2026-12-01): a reminder must show whatever the overlay setting is. The scene is
+drawn outside the `display_overlays` branch of `update_displays()`.
 
 ## Not planned: live values on keys
 
@@ -439,8 +700,8 @@ time. It needs its own plan, with a measurement on hardware.
 ## Process and transport
 
 - **Started by the AI client over stdio**, the usual way for a local MCP server:
-  `polyctl mcp`, or `python -m polyhost.mcp`. For Claude Code:
-  `claude mcp add polykybd -- polyctl mcp`. The server opens no port.
+  `polyctl mcp`, or `python -m polyhost.mcp`, by its absolute path, which
+  `polyctl mcp --setup` prints (see "Using it"). The server opens no port.
 - **It needs a running host** (daemon or tray). Without one, every tool returns
   "PolyKybdHost is not running", and the server still starts, so the client shows
   the tools.

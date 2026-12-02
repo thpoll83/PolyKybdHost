@@ -3188,15 +3188,6 @@ class PolyKybd:
             pass
         return False, 0
 
-    def get_dynamic_keycode(self, layer: int, row: int, col: int) -> tuple[bool, int | bytearray]:
-        req = HidId.ID_DYNAMIC_KEYMAP_GET_KEYCODE
-        result, reply = self.hid.send_and_read_validate(
-            compose_request(req, layer, row, col), 50, expectReq(req))
-        if result:
-            return True, int.from_bytes(reply[4:6])
-        else:
-            return False, reply
-
     def get_dynamic_layer_count(self) -> tuple[bool, int | bytearray]:
         if self.num_layers is not None:
             return True, self.num_layers

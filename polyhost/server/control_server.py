@@ -34,8 +34,8 @@ from polyhost.server.mpc_listener import MpcListenerServer, RpcError
 
 
 MCP_DISABLED_MESSAGE = ("AI assistants are turned off in PolyKybdHost. Turn on "
-                        "Settings > Connections > Allow AI assistants (MCP), or run "
-                        "`polyctl settings set mcp_enabled true`.")
+                        "Settings > Connections > AI assistants > Allow AI assistants "
+                        "(MCP), or run `polyctl settings set mcp_enabled true`.")
 
 _RGB_KEYS = ("enabled", "effect", "brightness", "speed", "hue", "sat")
 
@@ -298,7 +298,7 @@ class ControlServer(MpcListenerServer):
             p.M_USER_OVERLAY_CLEAR: lambda conn, params: _unwrap(c.user_overlay_clear(
                 params["app"], params.get("key"), params.get("mods"))),
             p.M_USER_OVERLAY_PREVIEW: lambda conn, params: _unwrap(c.user_overlay_preview(
-                params["app"], params.get("mods"))),
+                params["app"], params.get("mods"), params.get("layer", 0))),
             p.M_STATUS_GET: lambda conn, params: c.get_status(),
             p.M_LANG_LIST: lambda conn, params: c.list_languages(),
             p.M_LANG_SET: lambda conn, params: _unwrap(c.set_language(params["lang"])),
@@ -326,6 +326,25 @@ class ControlServer(MpcListenerServer):
             p.M_TUTORIAL_ACTION: lambda conn, params: _unwrap(
                 c.tutorial_action(params["action"])),
             p.M_TUTORIAL_STATE: lambda conn, params: c.tutorial_state(),
+            p.M_TUTORIAL_GET: lambda conn, params: _unwrap(c.tutorial_get(params["id"])),
+            p.M_TUTORIAL_SAVE: lambda conn, params: _unwrap(c.tutorial_save(params["yaml"])),
+            p.M_TUTORIAL_DELETE: lambda conn, params: _unwrap(c.tutorial_delete(params["id"])),
+            p.M_ASSISTANT_KEYS_SET: lambda conn, params: _unwrap(
+                c.assistant_keys_set(params["changes"])),
+            p.M_ASSISTANT_COMBO_SET: lambda conn, params: _unwrap(c.assistant_combo_set(
+                params["kind"], params["slot"], params["words"])),
+            p.M_ASSISTANT_MACROS: lambda conn, params: _unwrap(c.assistant_macros()),
+            p.M_ASSISTANT_MACRO_SET: lambda conn, params: _unwrap(c.assistant_macro_set(
+                params["id"], params["text"], params.get("label"),
+                _opt_bool_param(params, "replace"))),
+            p.M_ASSISTANT_MACRO_CLEAR: lambda conn, params: _unwrap(
+                c.assistant_macro_clear(params["id"])),
+            p.M_ASSISTANT_CHANGES: lambda conn, params: _unwrap(c.assistant_changes()),
+            p.M_ASSISTANT_UNDO: lambda conn, params: _unwrap(c.assistant_undo()),
+            p.M_ASSISTANT_MACRO_REVIEW: lambda conn, params: _unwrap(
+                c.assistant_macro_review()),
+            p.M_ASSISTANT_FORGET: lambda conn, params: _unwrap(
+                c.assistant_forget(params.get("group"))),
             p.M_AGENTS_LIST: lambda conn, params: c.agents_list(),
             p.M_AGENTS_REPORT: lambda conn, params: _unwrap(c.agents_report(params)),
             p.M_AGENTS_LABEL: lambda conn, params: _unwrap(c.agents_label(

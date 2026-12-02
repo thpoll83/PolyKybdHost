@@ -34,7 +34,20 @@ FROZEN_TOOL_METHODS = {
     "set_brightness": {"brightness.set", "settings.get", "brightness.daylight_refresh"},
     "set_idle_style": {"idle.style.set"},
     "set_glyph_script": {"glyph.script.set"},
-    "set_key": {"status.get", "keymap.layer_count", "keymap.buffer", "keymap.set"},
+    "set_key": {"status.get", "keymap.layer_count", "keymap.buffer", "assistant.keys.set"},
+    "set_keys": {"status.get", "keymap.layer_count", "keymap.buffer", "assistant.keys.set"},
+    "swap_keys": {"status.get", "keymap.layer_count", "keymap.buffer", "assistant.keys.set"},
+    "list_changes": {"status.get", "assistant.changes"},
+    "undo": {"assistant.undo"},
+    "get_lighting": {"rgb.get"},
+    "set_lighting": {"rgb.get", "rgb.set"},
+    "list_combos": {"combos.get"},
+    "set_combo": {"assistant.combo.set"},
+    "set_tap_dance": {"assistant.combo.set"},
+    "clear_combo": {"assistant.combo.set"},
+    "list_macros": {"assistant.macros"},
+    "set_macro": {"assistant.macro.set"},
+    "clear_macro": {"assistant.macro.clear"},
     "set_overlays": {"overlay.enable", "overlay.disable"},
     "find_icons": set(),
     "list_overlay_keys": {"status.get", "keymap.layer_count", "keymap.buffer"},
@@ -44,6 +57,15 @@ FROZEN_TOOL_METHODS = {
     "clear_key": {"status.get", "keymap.layer_count", "keymap.buffer", "user_overlay.clear"},
     "delete_overlay": {"user_overlay.clear"},
     "preview_overlay": {"user_overlay.preview"},
+    "ring_key": {"status.get", "keymap.layer_count", "keymap.buffer", "tutorial.state",
+                 "key.attention"},
+    "list_tutorials": {"tutorials.list"},
+    "get_tutorial": {"tutorial.get"},
+    "save_tutorial": {"tutorial.save", "status.get"},
+    "delete_tutorial": {"tutorial.delete"},
+    "start_tutorial": {"tutorial.start"},
+    "tutorial_step": {"tutorial.action"},
+    "tutorial_status": {"tutorial.state"},
 }
 
 # docs/mcp-server-plan.md -> Not exposed, on purpose.
@@ -56,6 +78,12 @@ EXCLUDED_METHODS = [
     p.M_OVERLAY_RESET_MAPPING, p.M_OVERLAY_RESET_USAGE, p.M_OVERLAY_SET_ALL_USAGE,
     p.M_WINDOW_REPORT, p.M_AGENTS_LIST, p.M_AGENTS_REPORT, p.M_AGENTS_CLOUD_JOIN_CODE,
     p.M_TELEMETRY_SET, p.M_TELEMETRY_SEND, p.M_TELEMETRY_PREVIEW,
+    # Writes go through the logged assistant.* methods, and a macro's text is never read.
+    p.M_KEYMAP_SET, p.M_MACRO_LIST, p.M_MACRO_SET, p.M_MACRO_CLEAR, p.M_COMBOS_SET,
+    # The tray dialog's macro view returns the text.
+    p.M_ASSISTANT_MACRO_REVIEW,
+    # Only the user forgets undo log entries.
+    p.M_ASSISTANT_FORGET,
 ]
 
 
@@ -114,7 +142,9 @@ class AllowListTest(unittest.TestCase):
     def test_read_tools_are_read_only_and_write_tools_say_what_they_do(self):
         reads = {"get_status", "list_languages", "get_keymap", "list_app_overlays",
                  "list_keys", "show_layout", "find_icons", "list_overlay_keys",
-                 "list_user_overlays", "preview_overlay"}
+                 "list_user_overlays", "preview_overlay", "list_tutorials",
+                 "get_tutorial", "tutorial_status", "list_changes", "get_lighting",
+                 "list_combos", "list_macros"}
         for entry in tools.tool_list():
             ann = entry["annotations"]
             if entry["name"] in reads:
@@ -161,6 +191,38 @@ class HostLinkTest(unittest.TestCase):
         link = tools.HostLink(connect=lambda: next(clients))
         self.assertEqual(link.call(p.M_LANG_LIST), ["enUS", "deDE"])
         self.assertTrue(first.closed)
+
+    def test_tools_that_do_more_when_repeated_are_not_marked_idempotent(self):
+        hints = {t["name"]: t["annotations"].get("idempotentHint")
+                 for t in tools.tool_list()}
+        for name in ("swap_keys", "undo", "tutorial_step", "start_tutorial"):
+            self.assertIs(hints[name], False, name)
+        self.assertIs(hints["set_macro"], True)
+
+    def test_list_changes_without_key_entries_needs_no_key_table(self):
+        macro = {"seq": 1, "group": 1, "time": 5, "kind": "macro", "target": {"id": 2},
+                 "before": {"label": "", "empty": True},
+                 "after": {"label": "HI", "empty": False}}
+        client = FakeClient({p.M_ASSISTANT_CHANGES: {"changes": [macro], "max": 100},
+                             p.M_STATUS_GET: {"name": "PolyKybd split42"}})
+        link = tools.HostLink(connect=lambda: client)
+        result, error = tools.call_tool(link, "list_changes", {})
+        self.assertIsNone(error)
+        self.assertEqual(result["changes"][0]["macro"], 2)
+        self.assertNotIn(p.M_STATUS_GET, [m for m, _ in client.calls])
+
+    def test_a_call_that_does_more_twice_is_not_sent_again(self):
+        for method in tools.NOT_REPEATED:
+            first = FakeClient(fail=EOFError())
+            second = FakeClient({method: {}})
+            clients = iter([first, second])
+            link = tools.HostLink(connect=lambda c=clients: next(c))
+            with self.assertRaises(tools.ToolError, msg=method) as caught:
+                link.call(method, {})
+            self.assertIn("may or may not have run", str(caught.exception))
+            self.assertEqual(second.calls, [], method)
+            # The next call uses a new connection.
+            self.assertEqual(link.call(method, {}), {})
 
     def test_a_host_of_another_version_is_named_not_reported_missing(self):
         def mismatch():
@@ -291,6 +353,9 @@ class MockKeyboardTest(unittest.TestCase):
                                                 if name == "set_overlays" else {})
                 self.assertIsNone(result, name)
                 self.assertIn("turned off", error)
+                # The command that works on this computer, not a bare polyctl.
+                here = error.split("On this computer:")[1]
+                self.assertIn("settings set mcp_enabled true", here)
         finally:
             self.values[p.MCP_SETTING] = True
         self.run_tool("get_status")  # the same connection, no restart

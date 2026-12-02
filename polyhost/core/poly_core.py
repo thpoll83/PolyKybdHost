@@ -156,6 +156,13 @@ def focused_entry(handler):
                 getattr(rh, "current_url", None))
     return entry, getattr(handler, "app_name", None), getattr(handler, "current_url", None)
 
+def _load_tutorials(assistant=True):
+    """(tutorials by id, errors) from the shipped, user and assistant folders."""
+    from polyhost.services.tutorials import loader
+    return loader.load_all(user_directory=loader.user_dir(),
+                           assistant_directory=loader.assistant_dir() if assistant else None)
+
+
 class PolyCore(Observable):
     """Operational facade: commands in, events out. No Qt, no widgets."""
 
@@ -297,6 +304,8 @@ class PolyCore(Observable):
         # connections each run on their own thread), and the hand-over of a changed
         # mapping to the tick thread.
         self._user_overlay_lock = threading.Lock()
+        # One assistant change (read, write, log) at a time (services/assistant_changes).
+        self._assistant_lock = threading.Lock()
         self._pending_mapping_lock = threading.Lock()
         # When THIS PROCESS started, which is what the logon race is measured
         # against — not when the keyboard connected. See _unicode_mode_is_ambiguous.
@@ -1084,15 +1093,486 @@ class PolyCore(Observable):
         """The tutorial scripts, read from disk on each call so a file just put in
         the user folder shows up. No device I/O."""
         from polyhost.services.tutorials import loader
-        found, errors = loader.load_all(user_directory=loader.user_dir())
+        found, errors = _load_tutorials()
         return {
             "tutorials": [t.to_dict() for t in sorted(found.values(),
                                                       key=lambda t: (t.category, t.id))],
             "errors": errors,
             "protocol": self.keeb.get_protocol_version(),
             "user_dir": loader.user_dir(),
+            "assistant_dir": loader.assistant_dir(),
             "running": self._tutorial_state,
         }
+
+    def tutorial_get(self, tutorial_id):
+        """One script's YAML text, for an assistant to read as an example. A user's
+        own script is not returned: it may hold notes the tutorial never shows. No
+        device I/O. (ok, {"id", "source", "yaml"} | msg)."""
+        from polyhost.services.tutorials import loader
+        tutorial = _load_tutorials()[0].get(str(tutorial_id))
+        if tutorial is None:
+            return False, f"No tutorial {tutorial_id!r}"
+        if tutorial.user:
+            return False, f"{tutorial_id!r} is the user's own tutorial; read a shipped one"
+        try:
+            text = loader.read_source(tutorial)
+        except loader.ScriptError as e:
+            return False, str(e)
+        return True, {"id": tutorial.id, "source": tutorial.source, "yaml": text}
+
+    def tutorial_save(self, text):
+        """Check `text` as a script and save it as an assistant tutorial. No device
+        I/O. (ok, {"tutorial", "replaced"} | the reason it was refused)."""
+        from polyhost.services.tutorials import loader
+        taken = set(_load_tutorials(assistant=False)[0])
+        try:
+            tutorial, replaced = loader.save_assistant(text, taken, loader.assistant_dir())
+        except loader.ScriptError as e:
+            return False, str(e)
+        except OSError as e:
+            return False, f"cannot write the tutorial: {e}"
+        self.log.info("Assistant tutorial %s saved", tutorial.id)
+        return True, {"tutorial": tutorial.to_dict(), "replaced": replaced}
+
+    # ---- changes an AI assistant makes, with undo (services/assistant_changes) -------
+
+    def _matrix(self):
+        ds = self.keeb.device_settings
+        return int(ds.MATRIX_ROWS), int(ds.MATRIX_COLUMNS)
+
+    def assistant_keys_set(self, changes):
+        """Write keys for an AI assistant (the MCP server's set_key, set_keys,
+        swap_keys). Every change is checked before the first write; a write that
+        fails puts the earlier ones back; the group goes into the undo log.
+        (ok, {"changes": [{layer, row, col, keycode, previous}]}) or (False, reason)."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        if not isinstance(changes, list) or not changes:
+            return False, "changes is a non-empty list"
+        with self._assistant_lock:
+            ok, count = self.keymap_layer_count()
+            if not ok:
+                return False, count
+            ok, buffer = self.keymap_buffer()
+            if not ok or buffer is None:
+                return False, buffer or "cannot read the keymap"
+            rows, cols = self._matrix()
+            plan, seen = [], set()
+            try:
+                for c in changes:
+                    layer, row, col, code = (int(c["layer"]), int(c["row"]), int(c["col"]),
+                                             int(c["keycode"]))
+                    if not (0 <= layer < int(count) and 0 <= row < rows and 0 <= col < cols
+                            and 0 <= code <= 0xFFFF):
+                        return False, f"key out of range: layer {layer}, row {row}, col {col}"
+                    if (layer, row, col) in seen:
+                        return False, f"the key at row {row}, col {col} is changed twice"
+                    seen.add((layer, row, col))
+                    previous = buffer[layer * rows * cols + row * cols + col]
+                    plan.append((layer, row, col, code, previous))
+            except (KeyError, TypeError, ValueError, IndexError) as e:
+                return False, f"invalid change: {e}"
+            from polyhost.services import assistant_changes
+            for i, (layer, row, col, code, _prev) in enumerate(plan):
+                ok, msg = self._device_call(
+                    "keymap_set", lambda c, a=(layer, row, col, code):
+                    self.keeb.set_dynamic_keycode(*a))
+                if not ok:
+                    # A write whose reply was lost may have changed the key all the
+                    # same, so its own key is put back too.
+                    return False, self._assistant_keys_put_back(plan[:i + 1], msg)
+            try:
+                assistant_changes.record([
+                    {"kind": "key", "target": {"layer": l, "row": r, "col": c},
+                     "before": prev, "after": code} for l, r, c, code, prev in plan])
+            except OSError as e:
+                # No undo record: the change must not stay on the keyboard.
+                return False, self._assistant_keys_put_back(
+                    plan, f"cannot write the undo log ({e})")
+            layer, row, col = plan[0][:3]
+            self._device_call("ring", lambda c: (self._ring_edited_key(layer, row, col),
+                                                 (True, "ok"))[1])
+            return True, {"changes": [{"layer": l, "row": r, "col": c, "keycode": code,
+                                       "previous": prev} for l, r, c, code, prev in plan]}
+
+    def _assistant_keys_put_back(self, plan, reason):
+        """Write the previous keycodes of `plan` back. Returns the message for the
+        caller: "no key was changed", or the keys that could not be put back (those
+        go into the undo log, so undo can try again)."""
+        from polyhost.services import assistant_changes
+        left = []
+        for layer, row, col, code, prev in plan:
+            ok, _msg = self._device_call("keymap_set", lambda c, a=(layer, row, col, prev):
+                                         self.keeb.set_dynamic_keycode(*a))
+            if not ok:
+                left.append((layer, row, col, code, prev))
+        if not left:
+            return f"{reason}; no key was changed"
+        where = ", ".join(f"layer {l} row {r} col {c}" for l, r, c, _code, _p in left)
+        try:
+            # Unconfirmed: the key may hold either value, so this never folds.
+            assistant_changes.record([
+                {"kind": "key", "target": {"layer": l, "row": r, "col": c},
+                 "before": prev, "after": code} for l, r, c, code, prev in left],
+                fold=False)
+        except OSError as e:
+            from polyhost.services.keycode_text import keycode_text
+            old = ", ".join(f"layer {l} row {r} col {c} was {keycode_text(p, empty='KC_NO')}"
+                            for l, r, c, _code, p in left)
+            return (f"{reason}; these keys may still be changed and the undo log cannot "
+                    f"be written ({e}), so set them back by hand: {old}")
+        return f"{reason}; these keys may still be changed: {where} (undo tries again)"
+
+    def assistant_combo_set(self, kind, slot, words):
+        """Write one combo (kind "combo": four keys and a result) or tap dance
+        ("tap_dance": four actions and a term) for an AI assistant, and log it.
+        All-zero words clear the slot. (ok, {"previous": [5 words]})."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        from polyhost.device.command_ids import Combos
+        kinds = {"combo": Combos.KIND_COMBO, "tap_dance": Combos.KIND_TAP_DANCE}
+        if kind not in kinds:
+            return False, "kind is combo or tap_dance"
+        try:
+            slot = int(slot)
+            words = [int(w) for w in words]
+        except (TypeError, ValueError):
+            return False, "slot and words must be numbers"
+        if len(words) != 5:
+            return False, "a record has five words"
+        if kind == "combo":
+            # The keyboard stores the keys without gaps; log what is written.
+            keys = [w for w in words[:4] if w]
+            if not keys and words[4]:
+                return False, ("a combo needs at least one trigger key; send all zeros "
+                               "to clear the slot")
+            words = keys + [0] * (4 - len(keys)) + [words[4] if keys else 0]
+        with self._assistant_lock:
+            ok, before = self._device_call(
+                "combo_get", lambda c: self.keeb.get_combo_record(kinds[kind], slot))
+            if not ok:
+                return False, before
+            ok, msg = self._combos_write(kind, slot, words)
+            after = words
+            confirmed = True
+            if not ok:
+                # A failed write can still have reached the keyboard (a commit with
+                # no answer keeps the new record in RAM), so the slot is read back
+                # and logged when it changed. A refused record leaves it as it was.
+                read_ok, now = self._device_call(
+                    "combo_get", lambda c: self.keeb.get_combo_record(kinds[kind], slot))
+                if not read_ok:
+                    put_back, _m = self._combos_write(kind, slot, list(before))
+                    if put_back:
+                        return False, (f"{msg}; the slot could not be read back, so the "
+                                       "old record was put back")
+                    # The new record may be on the keyboard: log it as written, so a
+                    # later undo puts `before` back if the slot holds it, and skips
+                    # the slot if it does not.
+                    msg = (f"{msg}; the slot could not be read back and putting the "
+                           "old record back failed too")
+                    confirmed = False
+                elif list(now) == list(before):
+                    return False, msg
+                else:
+                    after = list(now)
+            from polyhost.services import assistant_changes
+            try:
+                assistant_changes.record([{"kind": kind, "target": {"slot": slot},
+                                           "before": list(before), "after": after}],
+                                         fold=confirmed)
+            except OSError as e:
+                put_back, _m = self._combos_write(kind, slot, list(before))
+                return False, (f"cannot write the undo log ({e}); "
+                               + ("the slot was put back" if put_back
+                                  else "the slot may still be changed"))
+            if not ok:
+                return False, f"{msg}; the slot changed and the change is in the undo log"
+            return True, {"previous": list(before)}
+
+    def _combos_write(self, kind, slot, words):
+        if kind == "combo":
+            keys = [w for w in words[:4] if w]
+            return self.combos_set(combos=[{"slot": slot, "keys": keys,
+                                            "result": words[4] if keys else 0}])
+        return self.combos_set(tap_dances=[dict(zip(
+            ("on_tap", "on_hold", "on_double_tap", "on_tap_hold", "term_ms"), words),
+            slot=slot)])
+
+    def assistant_macros(self):
+        """The macros as an AI assistant may see them: id, label, size, empty. Never
+        the text, which can hold a password. (ok, {"capacity", "used", "macros"})."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        ok, info = self.macro_list()
+        if not ok:
+            return False, info
+        return True, {"capacity": info.get("capacity"), "used": info.get("used"),
+                      "macros": [{"id": m["id"], "label": m.get("label", ""),
+                                  "bytes": m.get("bytes", 0), "empty": not m.get("steps")}
+                                 for m in info.get("macros") or []]}
+
+    def _macro_state(self, macro_id):
+        ok, info = self.macro_list(strict=True)
+        if not ok:
+            return False, info
+        found = next((m for m in info.get("macros") or [] if m["id"] == macro_id), None)
+        if found is None:
+            return False, f"no macro {macro_id}"
+        return True, {"steps": found.get("steps") or [], "label": found.get("label", ""),
+                      "style": found.get("style", 0), "icon": found.get("icon", 0)}
+
+    def assistant_macro_set(self, macro_id, text, label=None, replace=False):
+        """Set one macro's text (and label) for an AI assistant, and log it. A macro
+        that is not empty is replaced only with `replace`. (ok, {"id", "label"}).
+
+        No newline or tab: a newline types Enter, so a macro could run a command in a
+        terminal with one key press. Without it the user sees the typed text and
+        presses Enter themselves (docs/mcp-server-plan.md, maintainer, 2026-12-01)."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        try:
+            macro_id = int(macro_id)
+        except (TypeError, ValueError):
+            return False, f"Invalid macro id: {macro_id!r}"
+        if not isinstance(text, str):
+            return False, "text is a string"
+        if "\n" in text or "\r" in text or "\t" in text:
+            return False, ("a macro from an AI assistant cannot contain a line break or a "
+                           "tab: the user presses Enter themselves. Add line breaks in "
+                           "the host's macro editor.")
+        with self._assistant_lock:
+            ok, before = self._macro_state(macro_id)
+            if not ok:
+                return False, before
+            if before["steps"] and not replace:
+                return False, (f"macro {macro_id} is not empty; pass replace to overwrite "
+                               "it, or pick an empty one (list_macros)")
+            ok, msg = self.macro_set(macro_id, text=text, label=label)
+            return self._log_macro(macro_id, before, ok, msg)
+
+    def assistant_macro_clear(self, macro_id):
+        """Empty one macro for an AI assistant, and log it."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        try:
+            macro_id = int(macro_id)
+        except (TypeError, ValueError):
+            return False, f"Invalid macro id: {macro_id!r}"
+        with self._assistant_lock:
+            ok, before = self._macro_state(macro_id)
+            if not ok:
+                return False, before
+            ok, msg = self.macro_clear(macro_id)
+            return self._log_macro(macro_id, before, ok, msg)
+
+    def assistant_macro_review(self):
+        """For the tray's "Made by AI assistants" dialog, never for the MCP server: the
+        macros an assistant wrote that still hold what it wrote, with their text and
+        the keys that play them. (ok, {"macros": [{id, label, text, keys}]})."""
+        from polyhost.services import assistant_changes, macro_body
+        newest = {}
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        for e in assistant_changes.load():
+            if e.get("kind") == "macro" and isinstance(e.get("target"), dict):
+                newest[e["target"].get("id")] = e
+        if not newest:
+            return True, {"macros": []}
+        ok, info = self.macro_list(strict=True)
+        if not ok:
+            return False, info
+        ok, count = self.keymap_layer_count()
+        if not ok:
+            return False, count
+        ok, buffer = self.keymap_buffer()
+        if not ok or buffer is None:
+            return False, buffer or "cannot read the keymap"
+        rows, cols = self._matrix()
+        out = []
+        for m in info.get("macros") or []:
+            entry = newest.get(m["id"])
+            state = {"steps": m.get("steps") or [], "label": m.get("label", ""),
+                     "style": m.get("style", 0), "icon": m.get("icon", 0)}
+            if entry is None or not state["steps"] or state != entry.get("after"):
+                continue
+            code = macro_body.QK_MACRO + m["id"]
+            keys = [{"layer": i // (rows * cols), "row": i % (rows * cols) // cols,
+                     "col": i % cols}
+                    for i, kc in enumerate(buffer[:int(count) * rows * cols]) if kc == code]
+            out.append({"id": m["id"], "label": state["label"], "text": m.get("text"),
+                        "keys": keys})
+        return True, {"macros": out}
+
+    def _log_macro(self, macro_id, before, write_ok, write_msg):
+        """Log a macro write by what the keyboard now holds, also after a write that
+        failed part-way (the body written, the look not), so undo can put `before`
+        back. A change that cannot be logged is put back."""
+        from polyhost.services import assistant_changes
+        ok, after = self._macro_state(macro_id)
+        if not ok:
+            # Without a read-back the change cannot be logged, so the old macro is
+            # written back: it is the state before this call, safe in every case.
+            b = before
+            put_back, _m = self.macro_set(macro_id, steps=b["steps"], label=b["label"],
+                                          style=b["style"], icon=b["icon"])
+            return False, (f"the macro could not be read back ({after}), so the change "
+                           "could not be logged for undo; "
+                           + ("the old macro was put back, try again"
+                              if put_back else "putting the old macro back failed too"))
+        if after != before:
+            try:
+                assistant_changes.record([{"kind": "macro", "target": {"id": macro_id},
+                                           "before": before, "after": after}])
+            except OSError as e:
+                b = before
+                put_back, _m = self.macro_set(macro_id, steps=b["steps"], label=b["label"],
+                                              style=b["style"], icon=b["icon"])
+                return False, (f"cannot write the undo log ({e}); "
+                               + ("the macro was put back" if put_back
+                                  else "the macro may still be changed"))
+        if not write_ok:
+            if after == before:
+                return False, write_msg
+            return False, f"{write_msg}; part of the change was written and is in the undo log"
+        return True, {"id": macro_id, "label": after["label"]}
+
+    def _undo_keys_worker(self, entries):
+        """Worker: put back the logged keys that still hold what was written. One
+        buffer read for all of them (the firmware has no single-key read), and the
+        comparison and every write in this one call, so no other keymap write comes
+        between. (True, {"results": ["undone" | "skipped", ...], "error": None | msg})."""
+        ok, buffer = self.keeb.get_dynamic_buffer()
+        if not ok or buffer is None:
+            return True, {"results": [], "error": "cannot read the keymap"}
+        rows, cols = self._matrix()
+        results = []
+        for e in entries:
+            t = e["target"]
+            index = t["layer"] * rows * cols + t["row"] * cols + t["col"]
+            if index >= len(buffer) or int(buffer[index]) != int(e["after"]):
+                results.append("skipped")
+                continue
+            ok, msg = self.keeb.set_dynamic_keycode(t["layer"], t["row"], t["col"],
+                                                    e["before"])
+            if not ok:
+                return True, {"results": results,
+                              "error": msg or f"cannot write the key at row {t['row']}, "
+                                              f"col {t['col']}"}
+            results.append("undone")
+        return True, {"results": results, "error": None}
+
+    def _undo_keys_put_back(self, entries):
+        """The logged keys that hold their old value now, read after an undo call that
+        failed. Empty when the keymap cannot be read either."""
+        ok, buffer = self.keymap_buffer()
+        if not ok or buffer is None:
+            return []
+        rows, cols = self._matrix()
+        done = []
+        for e in entries:
+            t = e["target"]
+            index = t["layer"] * rows * cols + t["row"] * cols + t["col"]
+            if (index < len(buffer) and int(e["before"]) != int(e["after"])
+                    and int(buffer[index]) == int(e["before"])):
+                done.append(e)
+        return done
+
+    def assistant_changes(self):
+        """The undo log, newest last, without macro texts. No device I/O."""
+        from polyhost.services import assistant_changes
+        return True, {"changes": [assistant_changes.public(e)
+                                  for e in assistant_changes.load()],
+                      "max": assistant_changes.MAX_ENTRIES}
+
+    def assistant_forget(self, group=None):
+        """For the user only (the tray dialog, polyctl): remove one group of the undo
+        log, or the whole log when `group` is None. Nothing on the keyboard changes.
+        (ok, {"forgotten": entries removed})."""
+        from polyhost.services import assistant_changes
+        if group is not None:
+            if isinstance(group, bool):
+                return False, f"Invalid group: {group!r}"
+            try:
+                group = int(group)
+            except (TypeError, ValueError):
+                return False, f"Invalid group: {group!r}"
+        with self._assistant_lock:
+            return True, {"forgotten": assistant_changes.forget(group)}
+
+    def assistant_undo(self):
+        """Put back the newest group of assistant changes. A change that something
+        else changed since is skipped and named. (ok, {"undone", "skipped"})."""
+        from polyhost.device.command_ids import Combos
+        from polyhost.services import assistant_changes
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        with self._assistant_lock:
+            group = assistant_changes.newest_group()
+            if not group:
+                return True, {"undone": [], "skipped": []}
+            undone, skipped = [], []
+            keys = [e for e in group if e["kind"] == "key"]
+            if keys:
+                ok, res = self._device_call(
+                    "keymap_undo", lambda c, k=keys: self._undo_keys_worker(k))
+                if not ok:
+                    # A missed deadline does not stop the worker: it can still write
+                    # keys. The worker runs one job at a time, so this read runs after
+                    # it, and every key that now holds its old value leaves the log.
+                    done = self._undo_keys_put_back(keys)
+                    assistant_changes.drop_entries([e["seq"] for e in done])
+                    return False, f"undo stopped after {len(done)} change(s): {res}"
+                for e, outcome in zip(keys, res["results"]):
+                    (undone if outcome == "undone" else skipped).append(
+                        assistant_changes.public(e))
+                if res["error"]:
+                    assistant_changes.drop_entries([u["seq"] for u in undone])
+                    return False, f"undo stopped after {len(undone)} change(s): {res['error']}"
+            for e in group:
+                kind, t = e["kind"], e["target"]
+                if kind == "key":
+                    continue
+                if kind in ("combo", "tap_dance"):
+                    k = Combos.KIND_COMBO if kind == "combo" else Combos.KIND_TAP_DANCE
+                    ok, now = self._device_call(
+                        "combo_get", lambda c, k=k, s=t["slot"]: self.keeb.get_combo_record(k, s))
+                    if not ok:
+                        return False, now
+                    if list(now) != list(e["after"]):
+                        skipped.append(assistant_changes.public(e))
+                        continue
+                    ok, msg = self._combos_write(kind, t["slot"], e["before"])
+                else:  # macro
+                    ok, now = self._macro_state(t["id"])
+                    if not ok:
+                        return False, now
+                    if now != e["after"]:
+                        skipped.append(assistant_changes.public(e))
+                        continue
+                    b = e["before"]
+                    ok, msg = self.macro_set(t["id"], steps=b["steps"], label=b["label"],
+                                             style=b["style"], icon=b["icon"])
+                if not ok:
+                    # What was put back leaves the log, so a retry does not report it
+                    # as changed since.
+                    assistant_changes.drop_entries([u["seq"] for u in undone])
+                    return False, f"undo stopped after {len(undone)} change(s): {msg}"
+                undone.append(assistant_changes.public(e))
+            assistant_changes.drop_group(group[0]["group"])
+            return True, {"undone": undone, "skipped": skipped}
+
+    def tutorial_delete(self, tutorial_id):
+        """Remove an assistant tutorial; shipped and user scripts stay. No device
+        I/O. (ok, {"removed"} | msg)."""
+        from polyhost.services.tutorials import loader
+        try:
+            removed = loader.delete_assistant(tutorial_id, loader.assistant_dir())
+        except loader.ScriptError as e:
+            return False, str(e)
+        except OSError as e:
+            return False, f"cannot remove the tutorial: {e}"
+        return True, {"removed": removed}
 
     def tutorial_state(self):
         """The running tutorial's state, or None. No device I/O."""
@@ -1102,8 +1582,7 @@ class PolyCore(Observable):
         """Start the tutorial `tutorial_id`, ending one that runs. (ok, state|msg)."""
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
-        from polyhost.services.tutorials import loader
-        found, _errors = loader.load_all(user_directory=loader.user_dir())
+        found, _errors = _load_tutorials()
         tutorial = found.get(str(tutorial_id))
         if tutorial is None:
             return False, f"No tutorial {tutorial_id!r}"
@@ -3807,8 +4286,11 @@ class PolyCore(Observable):
     # it, editing in memory and writing it back is the only shape that cannot corrupt a
     # neighbour, and at ~2 KB it is a handful of reports either way.
 
-    def macro_list(self):
+    def macro_list(self, strict=False):
         """Every macro: label, decoded steps, and the plain text when it is text.
+
+        A look that cannot be read shows as no label; with `strict` it fails the call
+        instead, for the assistant's undo log, which must not record a made-up look.
 
         One call, because an editor needs all of it to draw a list and the alternative
         is sixteen round trips through the worker for something that is two reads.
@@ -3828,6 +4310,8 @@ class PolyCore(Observable):
             ok_l, look = self._device_call(
                 "macro_look_get", lambda c, i=i: self.keeb.get_macro_look(i))
             if not ok_l or not isinstance(look, dict):
+                if strict:
+                    return False, f"cannot read the look of macro {i}: {look}"
                 look = {"label": "", "style": 0, "icon": 0}
             steps = macro_body.decode(body)
             macros.append({
@@ -3905,9 +4389,22 @@ class PolyCore(Observable):
                 return False, msg
         return True, "ok"
 
+    # The look the firmware gives an empty slot (poly_macro_seed_defaults() in
+    # keys_com/poly_macro.c): the slot's Mayan numeral (U+1D2E0 + id) over "Macro".
+    # The firmware seeds it only at boot, so a clear writes it itself.
+    STOCK_MACRO_LABEL = "Macro"
+    STOCK_MACRO_ICON_BASE = 0x1D2E0
+
     def macro_clear(self, macro_id):
-        """Empty one macro's body and its whole keycap look."""
-        return self.macro_set(macro_id, text="", label="", style=0, icon=0)
+        """Empty one macro's body and give its keycap the stock look back."""
+        from polyhost.device.command_ids import MacroStyle
+        try:
+            macro_id = int(macro_id)
+        except (TypeError, ValueError):
+            return False, f"Invalid macro id: {macro_id!r}"
+        return self.macro_set(macro_id, text="", label=self.STOCK_MACRO_LABEL,
+                              style=MacroStyle.ICON.value,
+                              icon=self.STOCK_MACRO_ICON_BASE + macro_id)
 
     def mock_keycaps(self, modifier=0):
         """What the mock keyboard shows on its keycaps under ``modifier``, for the
@@ -4129,18 +4626,42 @@ class PolyCore(Observable):
         user_overlays.save_set(app, keep)
         return True
 
-    def user_overlay_preview(self, app, mods=None):
+    def user_overlay_preview(self, app, mods=None, layer=0):
         """PNG bytes (base64) of both halves as `app` would show them: the image of
-        every key, layer 0. Reads the keymap from the keyboard."""
+        every key while `layer` is active. Reads the keymap from the keyboard."""
         from polyhost.services import user_overlays, overlay_preview
         try:
             app = user_overlays.check_app(app)
             mod = user_overlays.modifier(mods)
+            layer = int(layer or 0)
         except user_overlays.UserOverlayError as e:
             return False, str(e)
+        except (TypeError, ValueError):
+            return False, f"Invalid layer: {layer!r}"
+        ok, count = self.keymap_layer_count()
+        if not ok:
+            return False, count
+        if not 0 <= layer < int(count):
+            return False, f"layer {layer} out of range (0..{int(count) - 1})"
         ok, buffer = self.keymap_buffer()
         if not ok:
             return False, buffer
+        rows, cols = self._matrix()
+        cells = rows * cols
+        full = list(buffer or [])
+        buffer = full[layer * cells:(layer + 1) * cells]
+        if layer:
+            # A transparent key shows the key of the layer below. With one layer held
+            # over the default layer, that is the default layer's key.
+            from polyhost.device.keys import KeyCode
+            ok, base = self.keymap_default_layer()
+            if not ok:
+                return False, base
+            if isinstance(base, bool) or not isinstance(base, int) or not 0 <= base < int(count):
+                return False, f"the keyboard reported default layer {base!r}"
+            under = full[base * cells:(base + 1) * cells]
+            buffer = [under[i] if code == KeyCode.KC_TRANSPARENT.value and i < len(under)
+                      else code for i, code in enumerate(buffer)]
         files = []
         if app != user_overlays.ALL_APPS:
             entry = self.mapping.get(overlay_preview.entry_key(app, self.mapping) or "", {})
@@ -4149,7 +4670,7 @@ class PolyCore(Observable):
             files = [get_overlay_path(n) for n in names]
         files = self._with_star_set(files)
         try:
-            png = overlay_preview.render_board(files, list(buffer or []), mod)
+            png = overlay_preview.render_board(files, buffer, mod)
         except Exception as e:  # noqa: BLE001 -- a preview must not take the core down
             self.log.warning("Overlay preview failed: %s", e)
             return False, f"the preview failed: {e}"

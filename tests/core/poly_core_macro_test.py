@@ -84,7 +84,11 @@ class MacroCoreTest(unittest.TestCase):
         ok, info = self.core.macro_list()
         self.assertTrue(ok)
         self.assertEqual(info["macros"][2]["text"], "")
-        self.assertEqual(info["macros"][2]["label"], "")
+        # The keycap gets the look the firmware gives an empty slot: the slot's
+        # Mayan numeral over "Macro" (poly_macro_seed_defaults()).
+        self.assertEqual(info["macros"][2]["label"], "Macro")
+        self.assertEqual(info["macros"][2]["style"], 1)
+        self.assertEqual(info["macros"][2]["icon"], 0x1D2E0 + 2)
 
     def test_untypeable_text_is_refused_before_anything_is_written(self):
         self.assertTrue(self.core.macro_set(0, text="safe")[0])

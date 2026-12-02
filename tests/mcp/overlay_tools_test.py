@@ -146,6 +146,45 @@ class OverlayToolsTest(unittest.TestCase):
         self.assertTrue(base64.b64decode(content[0]["data"]).startswith(b"\x89PNG"))
         self.assertNotIn("image", content[1]["text"])
 
+    def test_preview_draws_the_keycodes_of_the_layer_asked_for(self):
+        from polyhost.services import overlay_preview
+        seen = []
+        real = overlay_preview.render_board
+
+        def capture(files, buffer, mod):
+            seen.append(list(buffer))
+            return real(files, buffer, mod)
+
+        # Layer 1: one transparent key and one key of its own.
+        for col, code in ((0, 1), (1, 4)):
+            self.assertTrue(self.core.keymap_set(1, 0, col, code)[0])
+            self.addCleanup(self.core.keymap_set, 1, 0, col, 0)
+        ok, full = self.core.keymap_buffer()
+        self.assertTrue(ok)
+        rows, cols = self.core._matrix()
+        with mock.patch.object(overlay_preview, "render_board", capture):
+            self.assertEqual(self.run_tool("preview_overlay", app="x")["layer"], 0)
+            self.assertEqual(self.run_tool("preview_overlay", app="x", layer=1)["layer"], 1)
+        cells = rows * cols
+        self.assertEqual(seen[0], list(full[:cells]))
+        # Layer 1 as the keyboard shows it: a transparent key shows the layer-0 key.
+        want = [full[i] if full[cells + i] == 1 else full[cells + i] for i in range(cells)]
+        self.assertEqual(seen[1], want)
+        self.assertEqual(seen[1][0], full[0])        # transparent: the layer-0 key
+        self.assertEqual(seen[1][1], 4)              # its own key stays
+        count = self.core.keymap_layer_count()[1]
+        with mock.patch.object(self.core, "keymap_default_layer",
+                               return_value=(False, "no reply")):
+            result, error = tools.call_tool(self.link, "preview_overlay",
+                                            {"app": "x", "layer": 1})
+        self.assertIsNone(result)
+        self.assertIn("no reply", error)
+        for layer in (count, -1):
+            result, error = tools.call_tool(self.link, "preview_overlay",
+                                            {"app": "x", "layer": layer})
+            self.assertIsNone(result)
+            self.assertIn("layer", error)
+
     def test_list_overlay_keys_and_find_icons(self):
         keys = {k["keycode"]: k["on_layer_0"] for k in self.run_tool("list_overlay_keys")["keys"]}
         self.assertEqual(keys["KC_ESCAPE"], ["L:1.1"])

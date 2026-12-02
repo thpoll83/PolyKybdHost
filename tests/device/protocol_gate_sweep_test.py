@@ -151,7 +151,7 @@ CALLS = {
     "send_overlay_for_keycode_compressed": _each_encoding,
     "send_overlay_roi_for_keycode": _each_encoding,
     "execute_commands": [(["wait 0", "press 0x04", "release 0x04"],)],
-    "get_default_layer": [()], "get_dynamic_keycode": [(0, 0, 0)],
+    "get_default_layer": [()], 
     "get_dynamic_layer_count": [()], "reset_dynamic_keymap": [()],
     "set_dynamic_keycode": [(0, 0, 0, 0x04)], "get_dynamic_buffer": [()],
 }
