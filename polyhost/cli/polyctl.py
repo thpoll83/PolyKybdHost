@@ -63,12 +63,23 @@ class RpcClient:
         if not ok:
             raise RpcError(protocol.ERR_VERSION_MISMATCH, why)
 
-    def call(self, method, params=None):
-        """Send a request and return its result, raising RpcError on error."""
+    def call(self, method, params=None, timeout=None):
+        """Send a request and return its result, raising RpcError on error.
+
+        `timeout` (seconds) bounds the wait for the reply; None waits for ever, which is
+        what the CLI wants. When it runs out the call raises RpcError(ERR_UNAVAILABLE).
+        ⚠️ The server may still run the request, so a caller must not repeat a command
+        that is not safe to apply twice. The late reply is skipped by the next call,
+        which ignores every message whose id is not its own."""
         req_id = self._next_id
         self._next_id += 1
         protocol.send_message(self._conn, protocol.make_request(req_id, method, params))
+        deadline = None if timeout is None else time.monotonic() + timeout
         while True:
+            if deadline is not None and not self._conn.poll(
+                    max(0.0, deadline - time.monotonic())):
+                raise RpcError(protocol.ERR_UNAVAILABLE,
+                               f"the core did not answer {method!r} within {timeout:g} s")
             msg = protocol.recv_message(self._conn)
             if msg.get("id") != req_id:
                 # Interleaved event notification (or stray) — skip it.

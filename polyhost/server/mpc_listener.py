@@ -252,6 +252,7 @@ class MpcListenerServer:
             # A notification. Nothing client->server is expected as one, and
             # answering would desync every following response id — drop it.
             return
+        started = time.monotonic()
         try:
             reply = self.dispatch(conn, req_id, method, params)
         except RpcError as e:
@@ -261,6 +262,9 @@ class MpcListenerServer:
         except Exception as e:  # noqa: BLE001 — last-resort guard
             self.log.exception("%s: handler for %r failed", type(self).__name__, method)
             reply = p.make_error(req_id, p.ERR_INTERNAL, f"{type(e).__name__}: {e}")
+        # How long each request took: the field figure that RPC_TIMEOUT_S (remote_core) is
+        # checked against.
+        self.log.debug("RPC %s took %.0f ms", method, (time.monotonic() - started) * 1000)
         self._reply(conn, reply)
         self.after_dispatch(conn, method)
 
