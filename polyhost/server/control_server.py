@@ -26,6 +26,7 @@ Core events are fanned out to every connection that has sent
 """
 import queue
 import threading
+import time
 
 from polyhost.handler.common import with_underlays
 from polyhost.server import protocol as p
@@ -186,7 +187,14 @@ class ControlServer(MpcListenerServer):
             # A frame's params can be any JSON value. A list or a number reached
             # params.get() and was answered as an internal error with a traceback.
             return p.make_error(req_id, p.ERR_INVALID_PARAMS, "params must be an object")
-        return p.make_response(req_id, handler(conn, params))
+        started = time.monotonic()
+        try:
+            return p.make_response(req_id, handler(conn, params))
+        finally:
+            # How long each request took: the field figure that RPC_TIMEOUT_S
+            # (client/remote_core.py) is checked against. This server only: the
+            # window report server's requests are frequent and not what that limit bounds.
+            self.log.debug("RPC %s took %.0f ms", method, (time.monotonic() - started) * 1000)
 
     def after_dispatch(self, conn, method):
         # host.shutdown defers teardown to here so the reply is on the wire
