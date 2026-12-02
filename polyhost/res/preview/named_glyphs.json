@@ -1,5 +1,5 @@
 {
- "fw_version": "1.13.7",
+ "fw_version": "1.13.43",
  "named": {
   "ACUTE_ACCENT": [
    180
@@ -3329,6 +3329,9 @@
   "ICON_HINT_ACCESSIBILITY": [
    1048871
   ],
+  "ICON_HINT_APP_EXPOSE": [
+   1048887
+  ],
   "ICON_HINT_APP_SWITCH": [
    1048846
   ],
@@ -3371,6 +3374,9 @@
   "ICON_HINT_FEEDBACK": [
    1048880
   ],
+  "ICON_HINT_FORCE_QUIT": [
+   1048885
+  ],
   "ICON_HINT_FULLSCREEN": [
    1048841
   ],
@@ -3388,6 +3394,9 @@
   ],
   "ICON_HINT_LOCK": [
    1048863
+  ],
+  "ICON_HINT_LOG_OUT": [
+   1048886
   ],
   "ICON_HINT_MAXIMIZE": [
    1048840
@@ -3425,6 +3434,9 @@
   "ICON_HINT_SCREENSHOT": [
    1048859
   ],
+  "ICON_HINT_SCREENSHOT_CLIP": [
+   1048883
+  ],
   "ICON_HINT_SCREEN_RECORD": [
    1048861
   ],
@@ -3445,6 +3457,9 @@
   ],
   "ICON_HINT_SNIP": [
    1048860
+  ],
+  "ICON_HINT_SNIP_CLIP": [
+   1048884
   ],
   "ICON_HINT_SPEECH_REC": [
    1048873

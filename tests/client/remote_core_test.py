@@ -14,7 +14,10 @@ import threading
 import time
 import unittest
 
+import unittest.mock as mock
+
 from polyhost.cli import polyctl
+from polyhost.client import remote_core
 from polyhost.client.remote_core import RemoteCore
 from polyhost.server.control_server import ControlServer
 
@@ -256,6 +259,15 @@ class TestRemoteCore(unittest.TestCase):
         self.assertTrue(_wait(lambda: any(n == "status_changed" for n, _ in seen)))
         self.assertFalse(self.rc.connected)        # cache updated from the event
 
+    def test_a_flashed_firmware_version_reaches_the_client(self):
+        """The update check reads kb_sw_version. Seeded once from status.get, it
+        kept the pre-flash version, and the tray offered the update it had just
+        installed again on every check."""
+        self.assertEqual(self.rc.kb_sw_version, "0.8.0")
+        self.core.emit("status_changed", {"connected": True, "device_present": True,
+                                          "fw_version": "0.9.0"})
+        self.assertTrue(_wait(lambda: self.rc.kb_sw_version == "0.9.0"))
+
     def test_dropped_rpc_connection_degrades_and_reconnects(self):
         # Simulate a transient transport drop: close the underlying request
         # connection out from under the call. The GUI must NOT see a raw
@@ -271,11 +283,108 @@ class TestRemoteCore(unittest.TestCase):
         self.assertEqual(payload2, "enUS")
 
 
+class _StallingCore(FakeCore):
+    """A core whose set_language does not answer until the test lets it."""
+
+    def __init__(self):
+        super().__init__()
+        self.release = threading.Event()
+
+    def set_language(self, lang):
+        self.release.wait(5.0)
+        return super().set_language(lang)
+
+
+class TestRpcTimeout(unittest.TestCase):
+    """A daemon that stalls must not hold the GUI thread (and the RPC lock) for ever."""
+
+    def setUp(self):
+        self.core = _StallingCore()
+        self.addr, self.key = _addr(), b"k"
+        self.srv = ControlServer(self.core, "9.9.9", _quiet(),
+                                 address=self.addr, authkey=self.key)
+        self.srv.start()
+        self.rc = RemoteCore(polyctl.connect(self.addr, self.key),
+                             polyctl.connect(self.addr, self.key), _quiet(),
+                             address=self.addr, authkey=self.key)
+
+    def tearDown(self):
+        self.core.release.set()
+        try:
+            self.rc.shutdown()
+        finally:
+            self.srv.stop()
+
+    def test_a_stalled_call_gives_up_and_the_next_call_works(self):
+        rpc_before = self.rc._rpc
+        with mock.patch.object(remote_core, "RPC_TIMEOUT_S", 0.3):
+            started = time.monotonic()
+            ok, msg = self.rc.set_language("deDE")
+            waited = time.monotonic() - started
+        self.assertFalse(ok)
+        self.assertIn("did not answer", msg)
+        self.assertGreaterEqual(waited, 0.25)
+        self.assertLess(waited, 2.0)
+        # A timeout is not a dropped pipe: no reconnect, so the late reply is skipped
+        # by the next call on the same connection instead.
+        self.assertIs(self.rc._rpc, rpc_before)
+        self.core.release.set()
+        ok2, payload2 = self.rc.set_language("enUS")
+        self.assertTrue(ok2)
+        self.assertEqual(payload2, "enUS")
+
+    def test_the_lock_is_free_after_a_timeout(self):
+        with mock.patch.object(remote_core, "RPC_TIMEOUT_S", 0.3):
+            self.rc.set_language("deDE")
+        self.assertTrue(self.rc._rpc_lock.acquire(timeout=0.1))
+        self.rc._rpc_lock.release()
+
+
+class TestRpcTimeoutChoice(unittest.TestCase):
+    """Which timeout each method gets, and how it relates to the daemon's own bounds."""
+
+    def _timeouts(self, method):
+        seen = []
+
+        class Rpc:
+            def call(self, m, params=None, timeout=None):
+                seen.append(timeout)
+                return {}
+        rc = RemoteCore.__new__(RemoteCore)
+        rc._rpc = Rpc()
+        rc._rpc_lock = threading.RLock()
+        rc._rpc_call(method)
+        return seen[0]
+
+    def test_a_plain_call_gets_the_default(self):
+        from polyhost.server import protocol as p
+        self.assertEqual(self._timeouts(p.M_LANG_SET), remote_core.RPC_TIMEOUT_S)
+
+    def test_the_network_calls_get_the_long_timeout(self):
+        from polyhost.server import protocol as p
+        for method in (p.M_UPDATE_CHECK, p.M_UPDATE_INSTALL,
+                       p.M_AGENTS_CLOUD_CONNECT, p.M_AGENTS_CLOUD_JOIN,
+                       p.M_AGENTS_CLOUD_DISCONNECT, p.M_AGENTS_FORGET,
+                       p.M_AGENTS_FORGET_INACTIVE):
+            self.assertIn(method, remote_core.LONG_RPC_METHODS)
+            self.assertEqual(self._timeouts(method), remote_core.RPC_LONG_TIMEOUT_S)
+        self.assertEqual(len(remote_core.LONG_RPC_METHODS), 7)
+
+    def test_the_values_stay_above_what_the_daemon_takes(self):
+        from polyhost.core.poly_core import PolyCore
+        from polyhost.services.agents import cloud_relay
+        # A device call has answered, or reported its own timeout, within
+        # DEVICE_CALL_TIMEOUT; the client must not give up before that.
+        self.assertGreaterEqual(remote_core.RPC_TIMEOUT_S, 2 * PolyCore.DEVICE_CALL_TIMEOUT)
+        self.assertGreaterEqual(remote_core.RPC_LONG_TIMEOUT_S,
+                                cloud_relay.HTTP_TIMEOUT_S + 5)
+
+
 class _FakeRpc:
     def __init__(self, status):
         self._status = status
 
-    def call(self, method, params=None):
+    def call(self, method, params=None, timeout=None):
         from polyhost.server import protocol as p
         return dict(self._status) if method == p.M_STATUS_GET else {}
 

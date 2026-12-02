@@ -62,6 +62,7 @@ on:
       - 'polyhost/services/game_assets/__init__.py'
       - 'polyhost/services/game_assets/apex_keys.py'
       - 'polyhost/services/game_assets/build.py'
+      - 'polyhost/services/game_assets/cncr_keys.py'
       - 'polyhost/services/game_assets/dither.py'
       - 'polyhost/services/game_assets/generals/__init__.py'
       - 'polyhost/services/game_assets/key_files.py'
