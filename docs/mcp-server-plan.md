@@ -19,6 +19,12 @@ claude mcp add polykybd -- polyctl mcp
 
 Any client that starts a local MCP server over stdio takes the same command
 (`polyctl mcp`, or `python -m polyhost.mcp` where `polyctl` is not on the `PATH`).
+A client does not start the command in the shell that activated the venv. When
+`polyctl` is installed only in a venv, give the full path to the venv's copy, for
+example `C:/Users/<you>/Repos/PolyKybdHost/.venv/Scripts/polyctl.exe` with the
+argument `mcp` on Windows, or `.../PolyKybdHost/.venv/bin/polyctl mcp` on Linux and
+macOS. With `python -m polyhost.mcp` it must be the venv's Python. Otherwise the
+start fails at once and the client reports "Connection closed".
 The server starts and lists its tools while the host is not running; each tool then
 answers "PolyKybdHost is not running". While the setting is off, each tool answers
 that AI assistants are turned off, and names the setting.
