@@ -492,8 +492,10 @@ swap made of two `set_key` calls can fail half-way and leave no Ctrl key.
   that was changed since (by the user or another program) is skipped and named. The
   log keeps the newest 100 changes.
 - **A group that exactly reverses the newest group removes it** instead of being
-  logged: the same keys, combos or macros, each put back to the value it had before
-  that group. A restore by hand then leaves nothing for `undo` to apply again. A
+  logged: the same keys, combos or macros, each found at the value that group wrote
+  and put back to the value it had before. A value someone changed in between stays
+  in the log. Group numbers are never used twice, so a stale Forget button cannot
+  remove a newer group. A restore by hand then leaves nothing for `undo` to apply again. A
   partial reversal is logged as a normal group. `clear_macro` writes the look the
   firmware gives an empty slot (its Mayan numeral over "Macro"), so clearing a macro
   an assistant wrote into an empty slot folds too.

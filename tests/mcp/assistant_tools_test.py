@@ -466,6 +466,27 @@ class ChangeLogTest(unittest.TestCase):
         assistant_changes.record([self._key(3, 1, 2)], self.path)          # not back to 0
         self.assertEqual(len(assistant_changes.load(self.path)), 5)
 
+    def test_a_change_made_in_between_is_not_folded_away(self):
+        assistant_changes.record([self._key(0, 1, 2)], self.path)
+        # The user set the key to 3 since; the assistant now writes 1 over the 3.
+        self.assertNotEqual(assistant_changes.record([self._key(0, 3, 1)], self.path), 0)
+        entries = assistant_changes.load(self.path)
+        self.assertEqual([e["before"] for e in entries], [1, 3])
+
+    def test_a_group_number_is_never_used_twice(self):
+        first = assistant_changes.record([self._key(0, 1, 2)], self.path)
+        assistant_changes.drop_group(first, self.path)            # as undo does
+        second = assistant_changes.record([self._key(1, 1, 2)], self.path)
+        self.assertGreater(second, first)
+        self.assertEqual(assistant_changes.record([self._key(1, 2, 1)], self.path), 0)
+        third = assistant_changes.record([self._key(2, 1, 2)], self.path)
+        self.assertGreater(third, second)
+        # A Forget button built for the first group removes nothing newer.
+        self.assertEqual(assistant_changes.forget(first, self.path), 0)
+        self.assertEqual([e["group"] for e in assistant_changes.load(self.path)], [third])
+        assistant_changes.forget(None, self.path)
+        self.assertGreater(assistant_changes.record([self._key(3, 1, 2)], self.path), third)
+
     def test_forget_one_group_or_all(self):
         assistant_changes.record([self._key(0, 1, 2)], self.path)
         group = assistant_changes.record([self._key(1, 1, 2), self._key(2, 1, 2)], self.path)

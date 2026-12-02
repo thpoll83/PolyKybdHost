@@ -6,9 +6,9 @@ returns: what was there before and what was written. `undo` restores the newest
 group of changes, also in a later chat, because the log is a file in the config
 folder. Qt-free and device-free; PolyCore does the device writes.
 
-A group that exactly reverses the newest group (the same targets, each put back
-to the value it had before that group) removes that group instead of being
-added: a manual restore leaves nothing behind for `undo` to re-apply. Only the
+A group that exactly reverses the newest group (the same targets, each found at
+the value that group wrote and put back to the value it had before) removes that
+group instead of being added: a manual restore leaves nothing behind for `undo` to re-apply. Only the
 user forgets entries (`forget`): the tray dialog and polyctl, never the MCP server.
 
 An entry: {"seq", "group", "time", "kind", "target", "before", "after"}.
@@ -37,17 +37,27 @@ def log_path() -> str:
     return os.path.join(os.path.dirname(settings_path()), LOG_FILE)
 
 
-def load(path: str | None = None) -> list:
-    """The entries, oldest first. A missing or broken file is an empty log."""
+def _read(path: str | None = None) -> tuple:
+    """(entries oldest first, the next group number). A missing or broken file is an
+    empty log."""
     try:
         with open(path or log_path(), encoding="utf-8") as f:
             data = json.load(f)
     except (OSError, ValueError):
-        return []
+        return [], 1
     entries = data.get("entries") if isinstance(data, dict) else None
     if not isinstance(entries, list):
-        return []
-    return [e for e in entries if isinstance(e, dict) and e.get("kind") in KINDS]
+        return [], 1
+    entries = [e for e in entries if isinstance(e, dict) and e.get("kind") in KINDS]
+    stored = data.get("next_group")
+    stored = stored if isinstance(stored, int) and not isinstance(stored, bool) else 1
+    newest = max((int(e.get("group", 0)) for e in entries), default=0)
+    return entries, max(stored, newest + 1)
+
+
+def load(path: str | None = None) -> list:
+    """The entries, oldest first. A missing or broken file is an empty log."""
+    return _read(path)[0]
 
 
 def _trim(entries: list) -> list:
@@ -62,14 +72,19 @@ def _trim(entries: list) -> list:
     return entries
 
 
-def _save(entries: list, path: str | None = None):
+def _save(entries: list, path: str | None = None, next_group: int | None = None):
+    """Write the log. `next_group` is kept in the file, so a group number is never
+    used twice: a Forget button the dialog built earlier cannot hit a newer group."""
     path = path or log_path()
+    if next_group is None:
+        next_group = _read(path)[1]
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
     # Owner-only: a macro entry holds the text the macro typed.
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump({"entries": _trim(entries)}, f, ensure_ascii=False)
+        json.dump({"entries": _trim(entries), "next_group": next_group}, f,
+                  ensure_ascii=False)
     os.replace(tmp, path)
 
 
@@ -78,15 +93,18 @@ def _target_key(change: dict) -> str:
 
 
 def _reverses(changes: list, group: list) -> bool:
-    """True when `changes` touch exactly the targets of `group` and put each one
-    back to the value it had before `group`."""
+    """True when `changes` touch exactly the targets of `group`, find each one at the
+    value `group` wrote, and put it back to the value it had before `group`. A
+    target someone changed in between does not match, so its new value stays in
+    the log for undo."""
     if not changes or not group:
         return False
-    before = {_target_key(e): e.get("before") for e in group}
-    after = {}
+    logged = {_target_key(e): (e.get("before"), e.get("after")) for e in group}
+    seen = {}
     for c in changes:
-        after[_target_key(c)] = c.get("after")
-    return set(after) == set(before) and all(after[k] == before[k] for k in after)
+        seen[_target_key(c)] = (c.get("before"), c.get("after"))
+    return set(seen) == set(logged) and all(
+        seen[k][0] == logged[k][1] and seen[k][1] == logged[k][0] for k in seen)
 
 
 def record(changes: list, path: str | None = None) -> int:
@@ -94,22 +112,21 @@ def record(changes: list, path: str | None = None) -> int:
     Returns the group number, or 0 when the changes reversed the newest group
     and removed it instead."""
     with _LOCK:
-        entries = load(path)
+        entries, group = _read(path)
         if entries:
             newest = entries[-1].get("group")
             group_entries = [e for e in entries if e.get("group") == newest]
             if _reverses(changes, group_entries):
-                _save([e for e in entries if e.get("group") != newest], path)
+                _save([e for e in entries if e.get("group") != newest], path, group)
                 return 0
         seq = max((int(e.get("seq", 0)) for e in entries), default=0)
-        group = max((int(e.get("group", 0)) for e in entries), default=0) + 1
         now = time.time()
         for c in changes:
             seq += 1
             entries.append({"seq": seq, "group": group, "time": round(now),
                             "kind": c["kind"], "target": c["target"],
                             "before": c["before"], "after": c["after"]})
-        _save(entries, path)
+        _save(entries, path, group + 1)
         return group
 
 
