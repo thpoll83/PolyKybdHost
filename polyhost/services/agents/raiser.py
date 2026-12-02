@@ -12,7 +12,8 @@ found by that title instead. With several such windows the one whose title names
 the headline is taken first.
 
 A cloud session (machine "cloud") has no process here: raise_cloud() looks for
-its browser tab's window, then the Claude desktop app.
+its browser tab's window only, never the Claude desktop app (its title does not
+say which session it shows).
 
 Limits (docs/agent-registry-plan.md): a terminal tab or an IDE panel is not a
 window, so the raise brings the window forward and stops there. Native Wayland
@@ -87,10 +88,14 @@ def shows_agent(agent, handle="", pid=None, title="", url="", browser=False) -> 
     needs, a wrong False only leaves the blink as it was."""
     title = (title or "").lower()
     if agent.machine == "cloud":
-        if url and agent.url and url == agent.url:
-            return True
-        text = (agent.label or agent.headline or "").strip().lower().rstrip("…").rstrip()
-        return bool(browser and text and text in title)
+        if url:
+            # The browser reported the tab's address: that alone decides, so a tab
+            # whose title only happens to contain the session's words never counts.
+            return bool(agent.url) and url == agent.url
+        if not browser:
+            return False
+        texts = {t.strip().lower().rstrip("…").rstrip() for t in (agent.label, agent.headline)}
+        return any(t and t in title for t in texts)
     if agent.machine and agent.machine != "local":
         return False         # its window is on another computer
     if agent.window and handle and agent.window == str(handle):

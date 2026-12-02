@@ -900,22 +900,29 @@ class PolyCore(Observable):
         would make it. Checked only when the focused window or an agent changed."""
         agents = getattr(self, "agents", None)
         if agents is None or not self.poly_settings.get("agents_enabled"):
+            self._agent_focus_key = None
             return
+        from polyhost.services.agents.model import AgentState
         handle = str(getattr(handler, "handle", "") or "")
         title = str(getattr(handler, "title", "") or "")
         url = str(getattr(handler, "current_url", "") or "")
-        key = (handle, title, url, agents.version)
+        # Everything the match reads, of every agent it could change: a new window,
+        # pid or address does not change the registry's version.
+        key = (handle, title, url, tuple(
+            (a.key, a.state, a.window, a.pid, a.url, a.label, a.headline, a.cwd, a.machine)
+            for a in agents.agents() if a.state in (AgentState.DONE, AgentState.WAITING)))
         if key == getattr(self, "_agent_focus_key", None):
             return
         from polyhost.handler.browser_url import is_browser_app
         from polyhost.services.agents.raiser import shows_agent
         pid = handler._win_pid() if handle and hasattr(handler, "_win_pid") else None
         browser = is_browser_app(str(getattr(handler, "app_name", "") or ""))
-        for agent in agents.mark_seen_where(
-                lambda a: shows_agent(a, handle, pid, title, url, browser)):
+        seen = agents.mark_seen_where(lambda a: shows_agent(a, handle, pid, title, url, browser))
+        for agent in seen:
             self.log.info("Agents: %s %s is in front, so it is seen", agent.vendor,
                           agent.display_headline)
-        self._agent_focus_key = (handle, title, url, agents.version)
+        # After a change the next tick looks again (with the agents as they are then).
+        self._agent_focus_key = None if seen else key
 
     def _track_keycap_face(self, handler):
         """Queue the focused entry's keycap face (or the user's own) when it changes.

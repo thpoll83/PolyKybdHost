@@ -345,6 +345,16 @@ class AgentFocusTest(unittest.TestCase):
         self._tick(core, handle="42", title="bash")
         self.assertEqual(core.agents.agents()[1].state.name, "IDLE")
 
+    def test_a_new_window_for_an_unchanged_agent_is_looked_at(self):
+        # A new window id does not change the registry's version; the check still runs.
+        core = self._core()
+        core.agents.report("claude-code", "s1", "waiting", window="42")
+        self._tick(core, handle="43", title="bash")
+        self.assertEqual(core.agents.agents()[0].state.name, "WAITING")
+        core.agents.report("claude-code", "s1", None, window="43")
+        self._tick(core, handle="43", title="bash")
+        self.assertEqual(core.agents.agents()[0].state.name, "IDLE")
+
     def test_nothing_while_the_agent_keys_are_off(self):
         core = self._core(enabled=False)
         core.agents.report("claude-code", "s1", "done", window="42")

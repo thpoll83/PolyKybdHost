@@ -1390,12 +1390,18 @@ class ControllerTest(unittest.TestCase):
         for sid in ("s3", "s11"):
             self.r.report("claude-code", sid, "waiting")
         self.c.sync(self.kb)
-        for expected_page, expected in ((0, "s3"), (1, "s11"), (0, "s3")):
+        for expected_page, expected in ((0, "s3"), (1, "s11")):
             self.kb.press(NEXT_WAITING_KEY)
             self.c.note_console("ai ev")
             self.c.sync(self.kb)
             self.assertEqual(self.raised[-1], expected)
             self.assertEqual(self.c.page, expected_page)
+        # Each raised agent is seen, as a number key's press makes it: no one waits now.
+        self.assertEqual(self.r.waiting(), [])
+        self.kb.press(NEXT_WAITING_KEY)
+        self.c.note_console("ai ev")
+        self.c.sync(self.kb)
+        self.assertEqual(self.raised, ["s3", "s11"])
 
     def test_minus_dictates(self):
         self.c.sync(self.kb)
@@ -1629,6 +1635,19 @@ class RaiserTest(unittest.TestCase):
         self.assertFalse(shows_agent(agent, url="https://claude.ai/code/session_02xyz",
                                      title="Something else - Chrome", browser=True))
         self.assertFalse(shows_agent(agent, title="Polykybd debug keyboard - notes.md"))
+        # A tab whose address is another session's never counts, whatever its title.
+        self.assertFalse(shows_agent(agent, url="https://claude.ai/code/session_02xyz",
+                                     title="Polykybd debug keyboard - Chrome", browser=True))
+
+    def test_shows_agent_tries_the_session_title_beside_a_label(self):
+        from polyhost.services.agents.raiser import shows_agent
+        r = AgentRegistry()
+        r.report("claude-code", "c" * 32, "waiting", machine="cloud",
+                 url="https://claude.ai/code/session_01abc", headline="Fix the relay")
+        r.label("claude-code", "c" * 32, "relay")
+        agent = r.agents()[0]
+        self.assertTrue(shows_agent(agent, title="Fix the relay - Claude - Chrome", browser=True))
+        self.assertTrue(shows_agent(agent, title="my relay notes - Chrome", browser=True))
 
     def test_one_process_with_several_windows_prefers_the_agents_folder(self):
         # VS Code: one main process owns every window; the folder picks the window.
