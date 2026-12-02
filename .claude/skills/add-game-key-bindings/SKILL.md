@@ -23,6 +23,7 @@ Done on 2026-11-14/15 (PolyKybdHost#869, #874, #898, and the free-to-play batch)
 | Team Fortress 2 | `tf/cfg/config.cfg` (`bind "<key>" "<command>"`) | `reader: keys` + `bindings: tf2` → `tf2_keys.py` | yes: `unbindall`, then every bind |
 | Apex Legends | `Saved Games/Respawn/Apex/local/settings.cfg` (`bind_US_standard`) | `reader: keys` + `bindings: apex` → `apex_keys.py` | no: not known |
 | Path of Exile 1 and 2 | `[ACTION_KEYS]` (PoE 2: or `[WASD_ACTION_KEYS]`) of the config INI, VK codes | `reader: keys` + `bindings: poe` / `poe2` | no: the actions change per league |
+| C&C Remastered (Tiberian Dawn) | binary `Player_TD_settings_<n>.bin` in the Steam cloud folder: zlib, a block per changed binding with a command NUMBER; the names come from ClientG.exe (`cnc_remastered/command_table.py` → `game_assets/cncr_commands.json`) | spec `bindings: cncr` → `cncr_keys.py` | no: only changes are written |
 
 ## 1. Find the two sources
 

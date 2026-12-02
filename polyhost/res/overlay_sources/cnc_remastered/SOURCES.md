@@ -179,3 +179,37 @@ The last two are the reader's own settings (`polyhost/services/game_assets/westw
 `polyctl settings set game_cnc_faction nod` switches the faction; the copy is
 rebuilt on a background thread and the overlay is sent again. Copies are cached
 by game file size and time, faction, shipped overlay, spec and `RENDER_VERSION`.
+
+## The player's key bindings
+
+The icons follow the player's own Tiberian Dawn key bindings
+(`game_assets/cncr_keys.py`, named with `bindings: cncr` in the spec's
+`game_assets:` block). This also works without the classic game files: then
+the shipped overlay is remapped (`build.keys_only`).
+
+The client saves the bindings in `Player_TD_settings_<n>.bin`. With Steam
+Cloud on (Steam's default) the file is in
+`<Steam>\userdata\<account>\1213210\remote\`, where a user found it. Without
+the cloud it is said to be in `Documents\CnCRemastered`; that was not seen. The
+newest file in either place is read.
+
+The file is a 36-byte header that starts with `CH`, then one zlib stream. Each
+binding the player changed is one block of four fields (an id byte, a length
+byte, a 32-bit value): 0x73F64985, the modifiers (2 Ctrl, 4 Alt), the Windows
+virtual-key code and the command number. A file with the default keys has no
+block, so a command missing from the file keeps its default key. The Shift bit
+was never seen: a binding with any other modifier bit is left out.
+
+The numbers are the ones ClientG.exe registers for each command name.
+`command_table.py` reads them from the exe and writes
+`polyhost/services/game_assets/cncr_commands.json` (657
+commands; the 50 `COMMAND_CNC_*` commands are 4096 to 4145). Only the names and
+numbers are kept. Every `command:` in `cnc_remastered.yaml` is in the table.
+Checked on a user's files (2026-11-15): the default file, and one with Classic
+graphics on Alt+', Scatter on ' and Toggle sidebar on Ctrl+', which moves those
+three icons from Space, X and Ctrl+S.
+
+Red Alert writes `Player_RA_settings_<n>.bin`, probably in the same format. No
+file was seen, so the Red Alert overlays keep the default keys. A key moved
+between the primary and the `.combo` file (for example to Ctrl+Alt) keeps its
+default (`build.remap`).
