@@ -4347,9 +4347,22 @@ class PolyCore(Observable):
                 return False, msg
         return True, "ok"
 
+    # The look the firmware gives an empty slot (poly_macro_seed_defaults() in
+    # keys_com/poly_macro.c): the slot's Mayan numeral (U+1D2E0 + id) over "Macro".
+    # The firmware seeds it only at boot, so a clear writes it itself.
+    STOCK_MACRO_LABEL = "Macro"
+    STOCK_MACRO_ICON_BASE = 0x1D2E0
+
     def macro_clear(self, macro_id):
-        """Empty one macro's body and its whole keycap look."""
-        return self.macro_set(macro_id, text="", label="", style=0, icon=0)
+        """Empty one macro's body and give its keycap the stock look back."""
+        from polyhost.device.command_ids import MacroStyle
+        try:
+            macro_id = int(macro_id)
+        except (TypeError, ValueError):
+            return False, f"Invalid macro id: {macro_id!r}"
+        return self.macro_set(macro_id, text="", label=self.STOCK_MACRO_LABEL,
+                              style=MacroStyle.ICON.value,
+                              icon=self.STOCK_MACRO_ICON_BASE + macro_id)
 
     def mock_keycaps(self, modifier=0):
         """What the mock keyboard shows on its keycaps under ``modifier``, for the
@@ -4571,18 +4584,28 @@ class PolyCore(Observable):
         user_overlays.save_set(app, keep)
         return True
 
-    def user_overlay_preview(self, app, mods=None):
+    def user_overlay_preview(self, app, mods=None, layer=0):
         """PNG bytes (base64) of both halves as `app` would show them: the image of
-        every key, layer 0. Reads the keymap from the keyboard."""
+        every key while `layer` is active. Reads the keymap from the keyboard."""
         from polyhost.services import user_overlays, overlay_preview
         try:
             app = user_overlays.check_app(app)
             mod = user_overlays.modifier(mods)
+            layer = int(layer or 0)
         except user_overlays.UserOverlayError as e:
             return False, str(e)
+        except (TypeError, ValueError):
+            return False, f"Invalid layer: {layer!r}"
+        ok, count = self.keymap_layer_count()
+        if not ok:
+            return False, count
+        if not 0 <= layer < int(count):
+            return False, f"layer {layer} out of range (0..{int(count) - 1})"
         ok, buffer = self.keymap_buffer()
         if not ok:
             return False, buffer
+        rows, cols = self._matrix()
+        buffer = list(buffer or [])[layer * rows * cols:(layer + 1) * rows * cols]
         files = []
         if app != user_overlays.ALL_APPS:
             entry = self.mapping.get(overlay_preview.entry_key(app, self.mapping) or "", {})
@@ -4591,7 +4614,7 @@ class PolyCore(Observable):
             files = [get_overlay_path(n) for n in names]
         files = self._with_star_set(files)
         try:
-            png = overlay_preview.render_board(files, list(buffer or []), mod)
+            png = overlay_preview.render_board(files, buffer, mod)
         except Exception as e:  # noqa: BLE001 -- a preview must not take the core down
             self.log.warning("Overlay preview failed: %s", e)
             return False, f"the preview failed: {e}"

@@ -298,7 +298,7 @@ Nothing in version 2 needs a firmware change or a protocol version increase.
 | `list_user_overlays()` | The user's sets, by app, with their key counts. |
 | `draw_key(app, key, drawing, mods=[], legend=true, follow="keycode")` | Adds or replaces one binding in the user set for `app` (`"*"` for every app, see below) and regenerates it. `follow` applies to `"*"` only. |
 | `clear_key(app, key, mods=[])`, `delete_overlay(app)` | Remove one binding, or the whole user set and its mapping entry. Only sets in `user_overlays/` can be removed. |
-| `preview_overlay(app, mods=[])` | Both halves with every key's image at 2× scale, as an MCP image, with the keycode name on keys that have no image. A key drawn with its legend is marked, and the cut the firmware makes into the legend is shown as a 3 px outline. |
+| `preview_overlay(app, mods=[], layer=0)` | Both halves with every key's image while `layer` is held, at 2× scale, as an MCP image, with the keycode name on keys that have no image. A key drawn with its legend is marked, and the cut the firmware makes into the legend is shown as a 3 px outline. |
 
 - **`key`** is a key reference as in version 1 (`"L:3.2"`, `{"base": "KC_Q"}`) or a
   keycode name (`"KC_F5"`). A physical key resolves to its keycode on layer 0. The

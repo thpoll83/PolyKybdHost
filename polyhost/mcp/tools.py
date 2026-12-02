@@ -697,7 +697,8 @@ def _not_on_layer0(link, key):
              for pos in table.by_pos if _code_at(buffer, layer, *pos) == code]
     if where:
         return (f"{key} is on no layer-0 key, so its image shows only while a layer "
-                f"with it is held: {', '.join(where[:6])}")
+                f"with it is held: {', '.join(where[:6])}. preview_overlay with that "
+                f"layer shows it")
     return (f"{key} is on no layer-0 key and on no other layer the keyboard stores; its "
             f"image shows only on a fixed layer that has it (such as Settings), or "
             f"once a key sends it")
@@ -779,8 +780,10 @@ def delete_overlay(link, args):
 def preview_overlay(link, args):
     app = _app_arg(args)
     mods = args.get("mods") or []
-    result = link.call(p.M_USER_OVERLAY_PREVIEW, {"app": app, "mods": mods})
-    return {"app": app, "mods": mods, "image": str(result.get("png_base64", ""))}
+    layer = _layer_arg(args)
+    result = link.call(p.M_USER_OVERLAY_PREVIEW, {"app": app, "mods": mods, "layer": layer})
+    return {"app": app, "mods": mods, "layer": layer,
+            "image": str(result.get("png_base64", ""))}
 
 
 # -- the attention ring and tutorials (docs/mcp-server-plan.md, version 3) -----
@@ -1110,7 +1113,8 @@ TOOLS = {
                            "replace": {"type": "boolean", "default": False}},
                           ["id", "text"]), _WRITE),
     "clear_macro": (clear_macro,
-                    "Empty one macro.", _schema({"id": {"type": "integer", "minimum": 0}},
+                    "Empty one macro. Its keycap gets the look of an empty slot back: "
+                    "the slot number over \"Macro\".", _schema({"id": {"type": "integer", "minimum": 0}},
                                                 ["id"]), _WRITE),
     "set_overlays": (set_overlays,
                      "Turn the per-application keycap overlays on or off.",
@@ -1152,10 +1156,12 @@ TOOLS = {
                        _schema({"app": _APP}, ["app"]), _WRITE),
     "preview_overlay": (preview_overlay,
                         "A picture of both halves with the image each key shows for an app "
-                        "(layer 0). Keys show their keycode name in grey where the legend "
-                        "stays; the real legend depends on the language.",
-                        _schema({"app": _APP, "mods": _BINDING["properties"]["mods"]},
-                                ["app"]), _READ),
+                        "while a layer is held (default 0). Use the layer draw_key names "
+                        "for a keycode that is not on layer 0. Keys show their keycode "
+                        "name in grey where the legend stays; the real legend depends on "
+                        "the language.",
+                        _schema({"app": _APP, "mods": _BINDING["properties"]["mods"],
+                                 "layer": _LAYER}, ["app"]), _READ),
     "ring_key": (ring_key,
                  "Ring one key: an animation on its display that draws the user's eye, "
                  "count times, one every 4 s. stop: true ends a ring. Refused while a "
@@ -1284,7 +1290,7 @@ RESULT_FIELDS = {
     "draw_key": {"app", "key", "mods", "legend", "shows_on", "notes"},
     "clear_key": {"app", "key", "removed"},
     "delete_overlay": {"app", "removed"},
-    "preview_overlay": {"app", "mods", "image"},
+    "preview_overlay": {"app", "mods", "layer", "image"},
     "ring_key": {"key", "count", "stopped"},
     "list_tutorials": {"tutorials", "keyboard_protocol", "errors", "running"},
     "get_tutorial": {"id", "source", "yaml"},

@@ -224,7 +224,7 @@ M_USER_OVERLAY_LIST = "user_overlay.list"        # {} -> [{app, keys}]
 M_USER_OVERLAY_GET = "user_overlay.get"          # {"app"} -> [binding] | None
 M_USER_OVERLAY_SET = "user_overlay.set"          # {"app", "bindings", "merge"?} -> {placed, files}
 M_USER_OVERLAY_CLEAR = "user_overlay.clear"      # {"app", "key"?, "mods"?} -> {removed}
-M_USER_OVERLAY_PREVIEW = "user_overlay.preview"  # {"app", "mods"?} -> {png_base64}
+M_USER_OVERLAY_PREVIEW = "user_overlay.preview"  # {"app", "mods"?, "layer"?} -> {png_base64}
 M_CLIENT_IDENTIFY = "client.identify"  # {"client": "mcp"} -> {"client": "mcp", "allowed": bool}
 MCP_SETTING = "mcp_enabled"
 
