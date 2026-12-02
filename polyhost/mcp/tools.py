@@ -71,6 +71,15 @@ LOST_REPLY = ("the connection to PolyKybdHost was lost during the call, so it ma
               "not have run; check with list_changes or tutorial_status before trying again")
 
 
+def _disabled_message(message: str) -> str:
+    """The host's refusal, with the polyctl command that works here: this server was
+    started with it, and a bare polyctl is often not on the PATH (a venv install)."""
+    from polyhost.mcp.setup import command_line
+    from polyhost.services.agents.hook_install import polyctl_argv
+    command = command_line(polyctl_argv() + ["settings", "set", "mcp_enabled", "true"])
+    return f"{message} On this computer: {command}"
+
+
 class HostLink:
     """A lazily opened control-socket client that sends allowed methods only.
 
@@ -94,6 +103,8 @@ class HostLink:
             try:
                 return client.call(method, params)
             except RpcError as exc:
+                if exc.code == p.ERR_MCP_DISABLED:
+                    raise ToolError(_disabled_message(exc.message)) from None
                 raise ToolError(exc.message) from None
             except (EOFError, OSError):
                 # The host restarted since the last call: reconnect once.
@@ -191,6 +202,14 @@ def _short_name(code):
     if not any(c in name for c in "()") and code in _SHORT:
         name = _SHORT[code]
     return name[3:] if name.startswith("KC_") else name
+
+
+KEY_LOOKUP_HINT = "; list_keys shows every key with its name and keycode"
+
+
+def _key_error(exc) -> str:
+    """A key that could not be found, with where to look the key up."""
+    return f"{exc}{KEY_LOOKUP_HINT}"
 
 
 def _table(link):
@@ -361,7 +380,7 @@ def _resolve_changes(link, items):
         try:
             name = table.resolve(item.get("key"), base, parse_keycode)
         except KeyRefError as exc:
-            raise ToolError(f"change {i + 1}: {exc}") from None
+            raise ToolError(f"change {i + 1}: {_key_error(exc)}") from None
         out.append((name, layer, *table.by_name[name], code))
     return out
 
@@ -401,7 +420,7 @@ def swap_keys(link, args):
         try:
             names.append(table.resolve(ref, base, parse_keycode))
         except KeyRefError as exc:
-            raise ToolError(str(exc)) from None
+            raise ToolError(_key_error(exc)) from None
     if names[0] == names[1]:
         raise ToolError("a and b are the same key")
     pos = [table.by_name[n] for n in names]
@@ -622,7 +641,7 @@ def _overlay_key(link, ref, snapshot=None):
         try:
             name = table.resolve(ref, base, parse_keycode)
         except KeyRefError as exc:
-            raise ToolError(str(exc)) from None
+            raise ToolError(_key_error(exc)) from None
         code = base[table.by_name[name]]
     else:
         try:
@@ -778,7 +797,7 @@ def _physical_key(link, ref):
     try:
         name = table.resolve(ref, base, parse_keycode)
     except KeyRefError as exc:
-        raise ToolError(str(exc)) from None
+        raise ToolError(_key_error(exc)) from None
     if name in table.no_display:
         raise ToolError(f"{name} has no display, so it cannot ring; pick a key with one")
     row, col = table.by_name[name]
@@ -1047,8 +1066,9 @@ TOOLS = {
                      "speed, hue and saturation, each 0 to 255.", _schema(), _READ),
     "set_lighting": (set_lighting,
                      "Change the key lighting. hue and sat (0-255) go together: hue 0 is "
-                     "red, 85 green, 170 blue. effect 1 is one plain colour. Returns the "
-                     "previous values to set back.",
+                     "red, 85 green, 170 blue. effect 1 is one plain colour. effect 0 "
+                     "is off, so setting another effect turns the lighting on. Returns "
+                     "the previous values to set back.",
                      _schema({"enabled": {"type": "boolean"},
                               **{k: {"type": "integer", "minimum": 0, "maximum": 255}
                                  for k in RGB_FIELDS[1:]}}), _SET),

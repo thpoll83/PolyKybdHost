@@ -418,15 +418,6 @@ class TestDynamicKeymap(unittest.TestCase, LockCheckMixin):
         self.assertFalse(ok)
         self.assertEqual(layer, 0)
 
-    def test_get_dynamic_keycode(self):
-        reply = pad(bytes([4, 1, 2, 3, 0x12, 0x34]))   # echo + keycode hi/lo
-        keeb, device = make_keeb(replies=[reply])
-        ok, keycode = keeb.get_dynamic_keycode(1, 2, 3)
-        self.assertTrue(ok)
-        self.assertEqual(keycode, 0x1234)
-        self.assertEqual(device.payloads()[0][:4], bytes([4, 1, 2, 3]))
-        self.assert_lock_free(keeb)
-
     def test_set_dynamic_keycode_payload(self):
         keeb, device = make_keeb(auto_ack=True)   # echo reply validates
         ok, _ = keeb.set_dynamic_keycode(2, 4, 6, 0x1234)

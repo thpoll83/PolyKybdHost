@@ -33,8 +33,8 @@ from polyhost.server.mpc_listener import MpcListenerServer, RpcError
 
 
 MCP_DISABLED_MESSAGE = ("AI assistants are turned off in PolyKybdHost. Turn on "
-                        "Settings > Connections > Allow AI assistants (MCP), or run "
-                        "`polyctl settings set mcp_enabled true`.")
+                        "Settings > Connections > AI assistants > Allow AI assistants "
+                        "(MCP), or run `polyctl settings set mcp_enabled true`.")
 
 _RGB_KEYS = ("enabled", "effect", "brightness", "speed", "hue", "sat")
 

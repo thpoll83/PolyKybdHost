@@ -121,6 +121,31 @@ class AssistantToolsTest(unittest.TestCase):
         self.assertEqual(self.keycode("L:2.2"), "KC_X")
         self.core.keymap_set(0, 1, 1, parse_keycode(old))
 
+    def test_undo_of_a_key_and_a_macro_group(self):
+        # The test round of 2026-12-02: a macro on a key, then undo twice. The firmware
+        # has no single-key read, so undo reads the keymap buffer.
+        old = self.keycode("L:7.5", layer=1)
+        self.run_tool("set_macro", id=4, text="echo hello", label="HI", replace=True)
+        self.run_tool("set_key", key="L:7.5", layer=1, keycode="QK_MACRO_4")
+        self.assertEqual(self.run_tool("undo")["undone"], 1)
+        self.assertEqual(self.keycode("L:7.5", layer=1), old)
+        self.assertEqual(self.run_tool("undo")["undone"], 1)
+        self.assertEqual(self.run_tool("list_changes")["changes"], [])
+        self.core.macro_clear(4)
+
+    def test_an_unreadable_keymap_stops_undo_with_nothing_changed(self):
+        old = self.keycode("L:2.2")
+        self.run_tool("set_key", key="L:2.2", keycode="KC_Z")
+        with mock.patch.object(self.core.keeb, "get_dynamic_buffer",
+                               return_value=(False, None)):
+            ok, msg = self.core.assistant_undo()
+        self.assertFalse(ok)
+        self.assertIn("cannot read the keymap", msg)
+        self.assertEqual(self.keycode("L:2.2"), "KC_Z")
+        self.assertEqual(len(self.run_tool("list_changes")["changes"]), 1)
+        self.run_tool("undo")
+        self.assertEqual(self.keycode("L:2.2"), old)
+
     def test_a_key_that_cannot_be_put_back_is_named_and_logged(self):
         real = self.core.keeb.set_dynamic_keycode
         calls = []

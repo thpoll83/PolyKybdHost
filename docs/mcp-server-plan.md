@@ -9,7 +9,7 @@ why it waits. Security record: HOST-9 in `polykybd-ctnd/docs/SECURITY_AUDIT.md`.
 
 ## Using it
 
-Start PolyKybdHost (tray or daemon) and turn on *Settings > Connections > Allow AI
+Start PolyKybdHost (tray or daemon) and turn on *Settings > Connections > AI assistants > Allow AI
 assistants (MCP)* (`polyctl settings set mcp_enabled true`). It is off by default.
 Then register the server with the AI client. Run this in the shell where `polyctl`
 works (with the venv active, if it is in one):

@@ -351,6 +351,9 @@ class MockKeyboardTest(unittest.TestCase):
                                                 if name == "set_overlays" else {})
                 self.assertIsNone(result, name)
                 self.assertIn("turned off", error)
+                # The command that works on this computer, not a bare polyctl.
+                here = error.split("On this computer:")[1]
+                self.assertIn("settings set mcp_enabled true", here)
         finally:
             self.values[p.MCP_SETTING] = True
         self.run_tool("get_status")  # the same connection, no restart

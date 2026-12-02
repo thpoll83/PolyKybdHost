@@ -1418,14 +1418,30 @@ class PolyCore(Observable):
                            + (" and is in the undo log" if after != before else ""))
         return True, {"id": macro_id, "label": after["label"]}
 
-    def _undo_key_worker(self, t, e):
-        """Worker: put back one logged key if it still holds what was written."""
-        ok, now = self.keeb.get_dynamic_keycode(t["layer"], t["row"], t["col"])
-        if not ok:
-            return False, f"cannot read the key at row {t['row']}, col {t['col']}"
-        if int(now) != int(e["after"]):
-            return True, "changed since"
-        return self.keeb.set_dynamic_keycode(t["layer"], t["row"], t["col"], e["before"])
+    def _undo_keys_worker(self, entries):
+        """Worker: put back the logged keys that still hold what was written. One
+        buffer read for all of them (the firmware has no single-key read), and the
+        comparison and every write in this one call, so no other keymap write comes
+        between. (True, {"results": ["undone" | "skipped", ...], "error": None | msg})."""
+        ok, buffer = self.keeb.get_dynamic_buffer()
+        if not ok or buffer is None:
+            return True, {"results": [], "error": "cannot read the keymap"}
+        rows, cols = self._matrix()
+        results = []
+        for e in entries:
+            t = e["target"]
+            index = t["layer"] * rows * cols + t["row"] * cols + t["col"]
+            if index >= len(buffer) or int(buffer[index]) != int(e["after"]):
+                results.append("skipped")
+                continue
+            ok, msg = self.keeb.set_dynamic_keycode(t["layer"], t["row"], t["col"],
+                                                    e["before"])
+            if not ok:
+                return True, {"results": results,
+                              "error": msg or f"cannot write the key at row {t['row']}, "
+                                              f"col {t['col']}"}
+            results.append("undone")
+        return True, {"results": results, "error": None}
 
     def assistant_changes(self):
         """The undo log, newest last, without macro texts. No device I/O."""
@@ -1446,17 +1462,23 @@ class PolyCore(Observable):
             if not group:
                 return True, {"undone": [], "skipped": []}
             undone, skipped = [], []
+            keys = [e for e in group if e["kind"] == "key"]
+            if keys:
+                ok, res = self._device_call(
+                    "keymap_undo", lambda c, k=keys: self._undo_keys_worker(k))
+                if not ok:
+                    return False, f"undo stopped after 0 change(s): {res}"
+                for e, outcome in zip(keys, res["results"]):
+                    (undone if outcome == "undone" else skipped).append(
+                        assistant_changes.public(e))
+                if res["error"]:
+                    assistant_changes.drop_entries([u["seq"] for u in undone])
+                    return False, f"undo stopped after {len(undone)} change(s): {res['error']}"
             for e in group:
                 kind, t = e["kind"], e["target"]
                 if kind == "key":
-                    # Read, compare and write in one worker call, so no other keymap
-                    # write can come between the comparison and the restore.
-                    ok, msg = self._device_call(
-                        "keymap_undo", lambda c, t=t, e=e: self._undo_key_worker(t, e))
-                    if ok and msg == "changed since":
-                        skipped.append(assistant_changes.public(e))
-                        continue
-                elif kind in ("combo", "tap_dance"):
+                    continue
+                if kind in ("combo", "tap_dance"):
                     k = Combos.KIND_COMBO if kind == "combo" else Combos.KIND_TAP_DANCE
                     ok, now = self._device_call(
                         "combo_get", lambda c, k=k, s=t["slot"]: self.keeb.get_combo_record(k, s))
