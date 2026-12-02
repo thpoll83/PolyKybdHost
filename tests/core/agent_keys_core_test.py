@@ -311,5 +311,46 @@ class AgentKeysCoreTest(unittest.TestCase):
         self.assertEqual(core.agents_list()["enabled"], False)
 
 
+class AgentFocusTest(unittest.TestCase):
+    """PolyCore._track_agent_focus: an agent whose window is in front does not blink."""
+
+    def _tick(self, core, handle="", title="", url="", app=""):
+        import types
+        from polyhost.core.poly_core import PolyCore
+        handler = types.SimpleNamespace(handle=handle, title=title, current_url=url,
+                                        app_name=app, _win_pid=lambda: None)
+        PolyCore._track_agent_focus(core, handler)
+
+    def _core(self, enabled=True):
+        import types
+        from polyhost.services.agents.registry import AgentRegistry
+        return types.SimpleNamespace(
+            agents=AgentRegistry(), log=mock.MagicMock(),
+            poly_settings=types.SimpleNamespace(get=lambda k: enabled))
+
+    def test_the_agent_in_front_is_seen_others_still_blink(self):
+        core = self._core()
+        url = "https://claude.ai/code/session_01abc"
+        core.agents.report("claude-code", "a" * 32, "waiting", machine="cloud", url=url,
+                           headline="Polykybd debug keyboard")
+        core.agents.report("claude-code", "s1", "done", window="42")
+        self._tick(core, handle="9", title="Polykybd debug keyboard - Claude - Google Chrome",
+                   url=url, app="chrome")
+        states = {a.session_id: a.state.name for a in core.agents.agents()}
+        self.assertEqual(states, {"a" * 32: "IDLE", "s1": "DONE"})
+        self._tick(core, handle="42", title="bash")
+        self.assertEqual(core.agents.agents()[1].state.name, "IDLE")
+        # Turning waiting while in front: seen at the next tick.
+        core.agents.report("claude-code", "s1", "waiting", window="42")
+        self._tick(core, handle="42", title="bash")
+        self.assertEqual(core.agents.agents()[1].state.name, "IDLE")
+
+    def test_nothing_while_the_agent_keys_are_off(self):
+        core = self._core(enabled=False)
+        core.agents.report("claude-code", "s1", "done", window="42")
+        self._tick(core, handle="42")
+        self.assertEqual(core.agents.agents()[0].state.name, "DONE")
+
+
 if __name__ == "__main__":
     unittest.main()

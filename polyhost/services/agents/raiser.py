@@ -78,6 +78,33 @@ def _title(agent) -> str:
     return getattr(agent, "base_headline", None) or agent.display_headline or ""
 
 
+def shows_agent(agent, handle="", pid=None, title="", url="", browser=False) -> bool:
+    """True when the focused window (its handle, pid, title, the browser tab's URL)
+    is the agent's own, the window a key press would raise. Then the agent needs
+    no blink: the user already looks at it.
+
+    Narrower than raise_agent on purpose: a wrong True would hide a blink the user
+    needs, a wrong False only leaves the blink as it was."""
+    title = (title or "").lower()
+    if agent.machine == "cloud":
+        if url and agent.url and url == agent.url:
+            return True
+        text = (agent.label or agent.headline or "").strip().lower().rstrip("…").rstrip()
+        return bool(browser and text and text in title)
+    if agent.machine and agent.machine != "local":
+        return False         # its window is on another computer
+    if agent.window and handle and agent.window == str(handle):
+        return True
+    if agent.pid and pid and int(pid) in _ancestors(agent.pid):
+        # One process can own several windows (VS Code): then the title has to
+        # name the agent's folder or title, as raise_agent prefers.
+        hints = [h.lower() for h in (_title(agent),
+                                     agent.cwd.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+                                     if agent.cwd else "") if h]
+        return not hints or any(h in title for h in hints)
+    return False
+
+
 def raise_agent(agent, windows=None):
     """True when a window was brought to the front; False when none was found; a
     text when one was found but the system kept the focus elsewhere, or when this

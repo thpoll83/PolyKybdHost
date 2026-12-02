@@ -890,8 +890,32 @@ class PolyCore(Observable):
             self._track_active_os(handler)
             self._track_keycap_face(handler)
             self._track_midi_guide(handler)
+            self._track_agent_focus(handler)
         elif self.poly_settings.get("dev_run_window_detection_if_not_connected_to_poly_kybd"):
             handler.handle_active_window(update_cycle_msec, new_window_accept_msec)
+
+    def _track_agent_focus(self, handler):
+        """An agent whose window or browser tab is in front does not blink: it
+        becomes seen (idle) as soon as it turns done or waiting, as a key press
+        would make it. Checked only when the focused window or an agent changed."""
+        agents = getattr(self, "agents", None)
+        if agents is None or not self.poly_settings.get("agents_enabled"):
+            return
+        handle = str(getattr(handler, "handle", "") or "")
+        title = str(getattr(handler, "title", "") or "")
+        url = str(getattr(handler, "current_url", "") or "")
+        key = (handle, title, url, agents.version)
+        if key == getattr(self, "_agent_focus_key", None):
+            return
+        from polyhost.handler.browser_url import is_browser_app
+        from polyhost.services.agents.raiser import shows_agent
+        pid = handler._win_pid() if handle and hasattr(handler, "_win_pid") else None
+        browser = is_browser_app(str(getattr(handler, "app_name", "") or ""))
+        for agent in agents.mark_seen_where(
+                lambda a: shows_agent(a, handle, pid, title, url, browser)):
+            self.log.info("Agents: %s %s is in front, so it is seen", agent.vendor,
+                          agent.display_headline)
+        self._agent_focus_key = (handle, title, url, agents.version)
 
     def _track_keycap_face(self, handler):
         """Queue the focused entry's keycap face (or the user's own) when it changes.

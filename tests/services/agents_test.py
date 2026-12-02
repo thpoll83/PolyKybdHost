@@ -124,6 +124,20 @@ class RegistryTest(unittest.TestCase):
         self.r.report("claude-code", "a", "waiting")
         self.assertEqual(self.r.agents()[0].state, AgentState.WAITING)
 
+    def test_mark_seen_where_only_done_or_waiting_in_front(self):
+        self.r.report("claude-code", "a", "waiting")
+        self.r.report("claude-code", "b", "done")
+        self.r.report("claude-code", "c", "working")
+        self.r.report("claude-code", "d", "waiting")
+        changed = self.r.mark_seen_where(lambda a: a.session_id in ("a", "b", "c"))
+        self.assertEqual(sorted(a.session_id for a in changed), ["a", "b"])
+        states = {a.session_id: a.state for a in self.r.agents()}
+        self.assertEqual(states, {"a": AgentState.IDLE, "b": AgentState.IDLE,
+                                  "c": AgentState.WORKING, "d": AgentState.WAITING})
+        # A check that raises leaves the blink as it was.
+        self.assertEqual(self.r.mark_seen_where(lambda a: 1 / 0), [])
+        self.assertEqual(self.r.agents()[3].state, AgentState.WAITING)
+
     def test_mark_seen_leaves_working_alone(self):
         self.r.report("claude-code", "a", "working")
         self.r.mark_seen("claude-code", "a")
@@ -1582,6 +1596,39 @@ class RaiserTest(unittest.TestCase):
         self.assertTrue(wins[2].active)
         r.report("x", "d", "done", headline="nowhere")
         self.assertFalse(raise_agent(r.agents()[3], windows=wins))
+
+    def test_shows_agent_for_the_window_in_front(self):
+        import os
+        from polyhost.services.agents.raiser import shows_agent
+        r = AgentRegistry()
+        r.report("claude-code", "w", "waiting", window="77")
+        r.report("claude-code", "p", "waiting", pid=os.getpid(), cwd="/ws/qmk_firmware")
+        r.report("claude-code", "f", "waiting", machine="laptop", window="77")
+        by = {a.session_id: a for a in r.agents()}
+        self.assertTrue(shows_agent(by["w"], handle="77"))
+        self.assertFalse(shows_agent(by["w"], handle="78"))
+        # The process owns the window; with several windows the title names the folder.
+        self.assertTrue(shows_agent(by["p"], pid=os.getpid(), title="qmk_firmware - Code"))
+        self.assertFalse(shows_agent(by["p"], pid=os.getpid(), title="other - Code"))
+        self.assertFalse(shows_agent(by["p"], pid=1, title="qmk_firmware - Code"))
+        # An agent on a forwarder's computer is never this computer's window.
+        self.assertFalse(shows_agent(by["f"], handle="77"))
+
+    def test_shows_agent_for_a_cloud_session_in_its_tab(self):
+        from polyhost.services.agents.raiser import shows_agent
+        url = "https://claude.ai/code/session_01abc"
+        r = AgentRegistry()
+        r.report("claude-code", "c" * 32, "waiting", machine="cloud", url=url,
+                 headline="Polykybd debug keyboard")
+        agent = r.agents()[0]
+        self.assertTrue(shows_agent(agent, url=url))
+        self.assertTrue(shows_agent(agent, title="Polykybd debug keyboard - Claude - Chrome",
+                                    browser=True))
+        # The Claude app's window (title "Claude") and other tabs are not the session.
+        self.assertFalse(shows_agent(agent, title="Claude"))
+        self.assertFalse(shows_agent(agent, url="https://claude.ai/code/session_02xyz",
+                                     title="Something else - Chrome", browser=True))
+        self.assertFalse(shows_agent(agent, title="Polykybd debug keyboard - notes.md"))
 
     def test_one_process_with_several_windows_prefers_the_agents_folder(self):
         # VS Code: one main process owns every window; the folder picks the window.

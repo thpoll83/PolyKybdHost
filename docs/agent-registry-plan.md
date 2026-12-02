@@ -145,6 +145,12 @@ layout with `tools/oled_preview.py`: 0 pixels outside 72×40.
 - `done` and `waiting` become `idle` when the user raises that agent from its key or
   the tray (`AgentRegistry.mark_seen`), so the key stops blinking. A session that
   still waits blinks again with its next report.
+- An agent whose window or browser tab is already in front does not blink at all: the
+  window tick (`PolyCore._track_agent_focus`, `raiser.shows_agent`) makes it `idle` as
+  soon as it turns `done` or `waiting`. The match is the window handle, the process
+  that owns the window (with the folder or title in the window title when one process
+  has several windows), or for a cloud session the browser tab's exact URL or title.
+  The Claude desktop app never counts: its title does not say which session it shows.
 - Only `waiting` blinks, as in #276.
 - When a page that is not shown has an agent in `waiting`, the ESC LED blinks red in
   AI mode. Outside AI mode the ripple runs from the AI key every 4 s (v36, split72).
