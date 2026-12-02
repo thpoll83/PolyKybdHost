@@ -146,6 +146,23 @@ class AssistantToolsTest(unittest.TestCase):
         self.run_tool("undo")
         self.assertEqual(self.keycode("L:2.2"), old)
 
+    def test_keys_written_after_a_missed_deadline_leave_the_log(self):
+        old = [self.keycode("L:2.2"), self.keycode("L:3.2")]
+        self.run_tool("swap_keys", a="L:2.2", b="L:3.2")
+        real_call = self.core._device_call
+
+        def late(name, fn, *a, **k):
+            if name == "keymap_undo":
+                real_call(name, fn, *a, **k)     # the worker finishes the writes
+                return False, "device call timed out"
+            return real_call(name, fn, *a, **k)
+        with mock.patch.object(self.core, "_device_call", side_effect=late):
+            ok, msg = self.core.assistant_undo()
+        self.assertFalse(ok)
+        self.assertIn("after 2 change(s)", msg)
+        self.assertEqual([self.keycode("L:2.2"), self.keycode("L:3.2")], old)
+        self.assertEqual(self.run_tool("list_changes")["changes"], [])
+
     def test_a_key_that_cannot_be_put_back_is_named_and_logged(self):
         real = self.core.keeb.set_dynamic_keycode
         calls = []

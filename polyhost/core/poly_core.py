@@ -1443,6 +1443,22 @@ class PolyCore(Observable):
             results.append("undone")
         return True, {"results": results, "error": None}
 
+    def _undo_keys_put_back(self, entries):
+        """The logged keys that hold their old value now, read after an undo call that
+        failed. Empty when the keymap cannot be read either."""
+        ok, buffer = self.keymap_buffer()
+        if not ok or buffer is None:
+            return []
+        rows, cols = self._matrix()
+        done = []
+        for e in entries:
+            t = e["target"]
+            index = t["layer"] * rows * cols + t["row"] * cols + t["col"]
+            if (index < len(buffer) and int(e["before"]) != int(e["after"])
+                    and int(buffer[index]) == int(e["before"])):
+                done.append(e)
+        return done
+
     def assistant_changes(self):
         """The undo log, newest last, without macro texts. No device I/O."""
         from polyhost.services import assistant_changes
@@ -1467,7 +1483,12 @@ class PolyCore(Observable):
                 ok, res = self._device_call(
                     "keymap_undo", lambda c, k=keys: self._undo_keys_worker(k))
                 if not ok:
-                    return False, f"undo stopped after 0 change(s): {res}"
+                    # A missed deadline does not stop the worker: it can still write
+                    # keys. The worker runs one job at a time, so this read runs after
+                    # it, and every key that now holds its old value leaves the log.
+                    done = self._undo_keys_put_back(keys)
+                    assistant_changes.drop_entries([e["seq"] for e in done])
+                    return False, f"undo stopped after {len(done)} change(s): {res}"
                 for e, outcome in zip(keys, res["results"]):
                     (undone if outcome == "undone" else skipped).append(
                         assistant_changes.public(e))
