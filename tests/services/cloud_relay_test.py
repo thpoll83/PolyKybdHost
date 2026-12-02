@@ -504,12 +504,13 @@ class RaiseCloudTest(unittest.TestCase):
             result = raise_cloud(agent, wins)
         return result, [w.title for w in wins if w.activated]
 
-    def test_the_browser_tab_first_then_the_app(self):
+    def test_the_browser_tab_and_never_the_claude_app(self):
         both = ["Claude", "Fix the build - Claude - Google Chrome", "Terminal"]
         self.assertEqual(self.raise_(self.agent(), both),
                          (True, ["Fix the build - Claude - Google Chrome"]))
-        self.assertEqual(self.raise_(self.agent(), ["Terminal", "Claude"]),
-                         (True, ["Claude"]))
+        # The app cannot be told which session to show: not found, so the caller
+        # offers to open the session's page.
+        self.assertEqual(self.raise_(self.agent(), ["Terminal", "Claude"]), (False, []))
         self.assertEqual(self.raise_(self.agent(), ["Terminal"]), (False, []))
 
     def test_only_a_browser_window_counts(self):
@@ -517,7 +518,7 @@ class RaiseCloudTest(unittest.TestCase):
         self.assertEqual(self.raise_(self.agent(), ["Fix the build - notes.md - Code"]),
                          (False, []))
         self.assertEqual(self.raise_(self.agent(), ["Fix the build - notes.md - Code", "Claude"]),
-                         (True, ["Claude"]))
+                         (False, []))
 
     def test_the_folder_name_alone_does_not_match(self):
         # display_headline falls back to the folder: an editor showing that folder
@@ -531,7 +532,7 @@ class RaiseCloudTest(unittest.TestCase):
                 self.Win("Refactor relay - Claude - Google Chrome", "chrome")]
         with mock.patch.dict(os.environ, {"DISPLAY": ":0"}):
             self.assertTrue(raise_cloud(self.agent(headline="first prompt words"), wins,
-                                        app_fallback=False, tab_title="Refactor relay - Claude"))
+                                        tab_title="Refactor relay - Claude"))
         self.assertEqual([w.title for w in wins if w.activated],
                          ["Refactor relay - Claude - Google Chrome"])
 
@@ -565,8 +566,8 @@ class CoreRaiseChainTest(unittest.TestCase):
         core = types.SimpleNamespace(log=mock.MagicMock(), browser_url_source=types.SimpleNamespace(
             focus_tab=lambda url: asked.append(url) or (found, "Fix the build - Claude")))
         agent = Agent("claude-code", "a" * 32, machine="cloud", headline="x", url=URL)
-        def fake_raise(a, app_fallback=True, tab_title=""):
-            calls.append(app_fallback)
+        def fake_raise(a, tab_title=""):
+            calls.append(tab_title)
             self.tab_titles.append(tab_title)
             return window_result
         self.tab_titles = []
@@ -576,17 +577,16 @@ class CoreRaiseChainTest(unittest.TestCase):
         return result, asked, calls
 
     def test_found_by_the_extension(self):
-        # The tab is active now; its window is raised by the tab's own title,
-        # never the Claude app.
-        self.assertEqual(self.run_chain(True, True), (True, [URL], [False]))
-        self.assertEqual(self.tab_titles, ["Fix the build - Claude"])
+        # The tab is active now; its window is raised by the tab's own title.
+        self.assertEqual(self.run_chain(True, True),
+                         (True, [URL], ["Fix the build - Claude"]))
         result, _asked, calls = self.run_chain(True, False)
         self.assertIn("not brought forward", result)      # not "raised"
-        self.assertEqual(calls, [False])
+        self.assertEqual(calls, ["Fix the build - Claude"])
 
-    def test_not_found_or_no_extension_falls_back(self):
-        self.assertEqual(self.run_chain(False, False), (False, [URL], [True]))
-        self.assertEqual(self.run_chain(None, True), (True, [URL], [True]))
+    def test_not_found_or_no_extension_looks_for_a_browser_window(self):
+        self.assertEqual(self.run_chain(False, False), (False, [URL], [""]))
+        self.assertEqual(self.run_chain(None, True), (True, [URL], [""]))
 
 
 if __name__ == "__main__":

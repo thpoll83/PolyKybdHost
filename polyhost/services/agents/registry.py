@@ -10,6 +10,7 @@ is left (_close_gaps, _first_key_if_alone). A new agent takes the lowest free sl
 """
 from __future__ import annotations
 
+import copy
 import logging
 import threading
 import time
@@ -285,13 +286,49 @@ class AgentRegistry:
             return True
 
     def mark_seen(self, vendor_id: str, session_id: str) -> None:
-        """The user looked at the agent: DONE becomes IDLE."""
+        """The user looked at the agent: DONE and WAITING become IDLE, so its key
+        stops ringing. A session that still waits rings again with its next
+        report; one that never reports again (a cloud session that ended while
+        it waited) no longer rings until the relay forgets it."""
         with self._lock:
             agent = self._agents.get((vendor_id, session_id))
-            if agent is not None and agent.state == AgentState.DONE:
+            if agent is not None and agent.state in (AgentState.DONE, AgentState.WAITING):
                 agent.state = AgentState.IDLE
                 agent.since = self._clock()
+                agent.waiting_inferred = False
+                agent.pending_tool_since = 0.0
                 self.version += 1
+
+    def mark_seen_where(self, shows) -> list:
+        """Every DONE or WAITING agent for which `shows(agent)` is True becomes
+        IDLE: its window or tab is in front, so its key does not blink. Returns
+        the agents changed. `shows` runs outside the lock (it can read processes).
+        `shows` gets a copy taken under the lock. An agent whose state or matching
+        fields changed during the check is left as it is: the check was made with
+        the old values."""
+        with self._lock:
+            candidates = [(a, copy.copy(a)) for a in self._agents.values()
+                          if a.state in (AgentState.DONE, AgentState.WAITING)]
+        seen = []
+        for agent, snapshot in candidates:
+            try:
+                if shows(snapshot):
+                    seen.append((agent, _focus_fields(snapshot)))
+            except Exception:   # noqa: BLE001 - a failed check leaves the blink
+                continue
+        changed = []
+        with self._lock:
+            for agent, fields in seen:
+                current = self._agents.get(agent.key)
+                if current is agent and _focus_fields(agent) == fields:
+                    agent.state = AgentState.IDLE
+                    agent.since = self._clock()
+                    agent.waiting_inferred = False
+                    agent.pending_tool_since = 0.0
+                    changed.append(agent)
+            if changed:
+                self.version += 1
+        return changed
 
     def drop_missing_titles(self, present_ids: set) -> None:
         """Remove title-scan entries whose window is gone."""
@@ -526,6 +563,13 @@ class AgentRegistry:
             if agent.slot != 0:
                 agent.slot = 0
                 self.version += 1
+
+
+def _focus_fields(agent) -> tuple:
+    """What mark_seen_where's check reads. A change between the check and the
+    commit means the check is out of date."""
+    return (agent.state, agent.window, agent.pid, agent.url, agent.label,
+            agent.headline, agent.cwd, agent.machine)
 
 
 def _log_removed(agent, reason: str, verb: str = "removed") -> None:

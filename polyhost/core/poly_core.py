@@ -890,8 +890,39 @@ class PolyCore(Observable):
             self._track_active_os(handler)
             self._track_keycap_face(handler)
             self._track_midi_guide(handler)
+            self._track_agent_focus(handler)
         elif self.poly_settings.get("dev_run_window_detection_if_not_connected_to_poly_kybd"):
             handler.handle_active_window(update_cycle_msec, new_window_accept_msec)
+
+    def _track_agent_focus(self, handler):
+        """An agent whose window or browser tab is in front does not blink: it
+        becomes seen (idle) as soon as it turns done or waiting, as a key press
+        would make it. Checked only when the focused window or an agent changed."""
+        agents = getattr(self, "agents", None)
+        if agents is None or not self.poly_settings.get("agents_enabled"):
+            self._agent_focus_key = None
+            return
+        from polyhost.services.agents.model import AgentState
+        handle = str(getattr(handler, "handle", "") or "")
+        title = str(getattr(handler, "title", "") or "")
+        url = str(getattr(handler, "current_url", "") or "")
+        # Everything the match reads, of every agent it could change: a new window,
+        # pid or address does not change the registry's version.
+        key = (handle, title, url, tuple(
+            (a.key, a.state, a.window, a.pid, a.url, a.label, a.headline, a.cwd, a.machine)
+            for a in agents.agents() if a.state in (AgentState.DONE, AgentState.WAITING)))
+        if key == getattr(self, "_agent_focus_key", None):
+            return
+        from polyhost.handler.browser_url import is_browser_app
+        from polyhost.services.agents.raiser import shows_agent
+        pid = handler._win_pid() if handle and hasattr(handler, "_win_pid") else None
+        browser = is_browser_app(str(getattr(handler, "app_name", "") or ""))
+        seen = agents.mark_seen_where(lambda a: shows_agent(a, handle, pid, title, url, browser))
+        for agent in seen:
+            self.log.info("Agents: %s %s is in front, so it is seen", agent.vendor,
+                          agent.display_headline)
+        # After a change the next tick looks again (with the agents as they are then).
+        self._agent_focus_key = None if seen else key
 
     def _track_keycap_face(self, handler):
         """Queue the focused entry's keycap face (or the user's own) when it changes.
@@ -2934,8 +2965,9 @@ class PolyCore(Observable):
         """A cloud session's key press (on its own thread, never the worker):
         the browser extension switches to the tab with the session's exact URL,
         then the window that now shows it comes to the front (the extension's
-        own focus can be refused by Windows). Without the extension: a window
-        whose title names the session, else the Claude desktop app."""
+        own focus can be refused by Windows). Without the extension: a browser
+        window whose title names the session. Nothing found: the caller offers to
+        open the session's page (controller._raise_cloud)."""
         from polyhost.services.agents.cloud_relay import is_session_url
         from polyhost.services.agents.raiser import raise_cloud
         found, tab_title = None, ""
@@ -2951,7 +2983,7 @@ class PolyCore(Observable):
         self.log.info("Cloud key %s: %s", agent.session_id[:8], extension)
         if found:
             time.sleep(0.3)     # the window title follows the new active tab
-            result = raise_cloud(agent, app_fallback=False, tab_title=tab_title)
+            result = raise_cloud(agent, tab_title=tab_title)
             if result is False:
                 # The tab is active, but no window with its title came forward:
                 # not "raised", and no question either (the page is open).
