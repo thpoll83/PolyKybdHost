@@ -464,8 +464,10 @@ YAML config persisted to XDG config dir via `platformdirs`. Covers unicode compo
     `strings.py`) or the loose files that replace them; run on the English
     files of the Steam release of Zero Hour). `openra_keys.py` reads the
     player's OpenRA hotkeys from OpenRA's settings.yaml and `sc2_keys.py` the
-    active StarCraft II hotkey profile (`.SC2Hotkeys`); a spec names one with
-    `bindings: openra` or `bindings: sc2`, a bindings source kept apart from the
+    active StarCraft II hotkey profile (`.SC2Hotkeys`), and `cncr_keys.py` the
+    C&C Remastered Tiberian Dawn bindings (`Player_TD_settings_<n>.bin`, the
+    command numbers in `cncr_commands.json`); a spec names one with
+    `bindings: openra`, `bindings: sc2` or `bindings: cncr`, a bindings source kept apart from the
     art reader (`build.bindings_source`). When the art reader finds no game
     files, `build.keys_only` still remaps the shipped overlay to such a
     source's keys. The `keys` reader (`keys/`) finds no art and adds no

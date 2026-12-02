@@ -40,7 +40,8 @@ files, every changed key drawn white on black beside the shipped icon:
 ## The player's key bindings for the other game readers
 
 **Status:** built for UT2004, Warcraft III, the three OpenRA mods
-(2026-11-14), StarCraft II and Command & Conquer Generals (2026-11-15). A
+(2026-11-14), StarCraft II and Command & Conquer Generals (2026-11-15) and
+the C&C Remastered Collection's Tiberian Dawn (2026-12-01). A
 reader with a `bindings(files)` function returns the player's {command:
 [key, ...]}, and `build.remap` moves every icon whose spec binding names a
 `command:` to those keys (`game_assets/build.py`; the UT2004 reader parses
@@ -56,12 +57,11 @@ source and the `keys` reader, which reads no art (`tf2_keys.py`,
 
 **What is left.**
 
-- C&C Remastered Collection: the client keeps its settings, the hotkeys
-  probably among them, in `Player_TD_settings_1.bin` and
-  `Player_RA_settings_1.bin` (Documents\CnCRemastered, or the Steam cloud
-  folder `userdata\<id>\1213210\remote`). The format is binary and not
-  described anywhere public; the open-source DLL receives commands, not keys.
-  It needs a real file with a known rebind to work out.
+- C&C Remastered Collection, Red Alert: the Tiberian Dawn bindings are read
+  (`cncr_keys.py`, 2026-12-01). Red Alert's `Player_RA_settings_<n>.bin` is
+  probably the same format, but no file has been seen; the Shift modifier bit
+  of a binding is not known either. A user file with a Red Alert rebind and
+  one with a Shift rebind would settle both.
 - StarCraft II: the profile was parsed from TheCoreLite's files, not from an
   install; the values of `hotkeyprofile=` for the built-in Grid and
   left-handed profiles are not known (a name that starts with `0_` is taken
