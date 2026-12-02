@@ -52,8 +52,10 @@ class AssistantToolsTest(unittest.TestCase):
         cls.address = os.path.join(cls.tmp, "ctl.sock")
         cls.server = ControlServer(cls.core, "test", mock.MagicMock(),
                                    address=cls.address, authkey=b"mcp-test")
-        cls.server.start()
+        # Registered first: start() runs the event sender before it binds, and
+        # stop() never raises, so a failed bind still stops the sender.
         cls.addClassCleanup(cls.server.stop)
+        cls.server.start()
 
     def setUp(self):
         if os.path.exists(self.log):
