@@ -10,12 +10,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shlex
-import subprocess
 
 from polyhost.services.agents.hook_install import polyctl_argv
 
 SERVER_NAME = "polykybd"
+_WINDOWS_SPECIAL = re.compile(r"[\s&|<>^()%!,;=]")
 
 
 def server_argv() -> list[str]:
@@ -28,7 +29,11 @@ def command_line(argv: list[str], windows: bool | None = None) -> str:
     shell quoting elsewhere, so a path with a space or an apostrophe stays one word."""
     if windows is None:
         windows = os.name == "nt"
-    return subprocess.list2cmdline(argv) if windows else shlex.join(argv)
+    if not windows:
+        return shlex.join(argv)
+    # cmd.exe splits at & | < > ^ and expands %; a Windows path cannot contain ", so
+    # double quotes around every argument with such a character keep it one word.
+    return " ".join(f'"{a}"' if not a or _WINDOWS_SPECIAL.search(a) else a for a in argv)
 
 
 def setup_text(windows: bool | None = None) -> str:

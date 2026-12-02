@@ -39,6 +39,13 @@ class SetupTextTest(unittest.TestCase):
         self.assertIn(f'claude mcp add polykybd -- "{exe}" mcp', text)
         self.assertEqual(self._entry(text)["command"], exe)
 
+    def test_a_windows_path_with_an_ampersand_is_quoted(self):
+        exe = r"C:\Users\R&D\.venv\Scripts\polyctl.exe"
+        line = setup.command_line([exe, "mcp"], windows=True)
+        self.assertEqual(line, f'"{exe}" mcp')
+        plain = r"C:\Users\me\.venv\Scripts\polyctl.exe"
+        self.assertEqual(setup.command_line([plain, "mcp"], windows=True), f"{plain} mcp")
+
     def test_a_posix_path_with_an_apostrophe_stays_one_word(self):
         import shlex
         exe = "/home/me/O'Brien/.venv/bin/polyctl"
