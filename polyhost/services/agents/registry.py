@@ -10,6 +10,7 @@ is left (_close_gaps, _first_key_if_alone). A new agent takes the lowest free sl
 """
 from __future__ import annotations
 
+import copy
 import logging
 import threading
 import time
@@ -302,16 +303,17 @@ class AgentRegistry:
         """Every DONE or WAITING agent for which `shows(agent)` is True becomes
         IDLE: its window or tab is in front, so its key does not blink. Returns
         the agents changed. `shows` runs outside the lock (it can read processes).
-        An agent whose state or matching fields changed during the check is left
-        as it is: the check was made with the old values."""
+        `shows` gets a copy taken under the lock. An agent whose state or matching
+        fields changed during the check is left as it is: the check was made with
+        the old values."""
         with self._lock:
-            candidates = [(a, _focus_fields(a)) for a in self._agents.values()
+            candidates = [(a, copy.copy(a)) for a in self._agents.values()
                           if a.state in (AgentState.DONE, AgentState.WAITING)]
         seen = []
-        for agent, fields in candidates:
+        for agent, snapshot in candidates:
             try:
-                if shows(agent):
-                    seen.append((agent, fields))
+                if shows(snapshot):
+                    seen.append((agent, _focus_fields(snapshot)))
             except Exception:   # noqa: BLE001 - a failed check leaves the blink
                 continue
         changed = []

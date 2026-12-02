@@ -152,6 +152,23 @@ class RegistryTest(unittest.TestCase):
         states = {a.session_id: a.state for a in self.r.agents()}
         self.assertEqual(states, {"a": AgentState.WAITING, "b": AgentState.IDLE})
 
+    def test_mark_seen_where_checks_the_values_it_will_compare(self):
+        # The window moves A -> B -> A while the check runs. The check must see
+        # the snapshot (A), not the live agent (B).
+        self.r.report("claude-code", "a", "waiting", window="A")
+        seen_windows = []
+
+        def shows(agent):
+            self.r.report("claude-code", "a", "waiting", window="B")
+            seen_windows.append(agent.window)
+            matched = agent.window == "B"
+            self.r.report("claude-code", "a", "waiting", window="A")
+            return matched
+
+        self.assertEqual(self.r.mark_seen_where(shows), [])
+        self.assertEqual(seen_windows, ["A"])
+        self.assertEqual(self.r.agents()[0].state, AgentState.WAITING)
+
     def test_mark_seen_leaves_working_alone(self):
         self.r.report("claude-code", "a", "working")
         self.r.mark_seen("claude-code", "a")
