@@ -784,6 +784,7 @@ class PolyCore(Observable):
         with self._pending_mapping_lock:
             self._headless_sent = rec = list(files)
             self._headless_retry_at = None
+            self._headless_gen = getattr(self, "_headless_gen", 0) + 1
             self.worker.submit("overlay",
                                lambda cancel: self._overlay_send_job(files, cancel, rec),
                                coalesce_key="overlay", on_done=self.emit)
@@ -809,8 +810,9 @@ class PolyCore(Observable):
             rec = getattr(self, "_headless_sent", None)
             if retry_due and getattr(self, "_headless_retry_action", None) == "disable":
                 self._headless_retry_at = None      # the job reports again
+                gen = getattr(self, "_headless_gen", 0)
                 self.worker.submit("overlay", lambda c: self._overlay_cmd_job(
-                    OverlayCommand.DISABLE, c, rec, "disable"), coalesce_key="overlay")
+                    OverlayCommand.DISABLE, c, rec, "disable", gen), coalesce_key="overlay")
                 return
             if rec is None:
                 return      # a pending DISABLE retry stays scheduled
@@ -822,8 +824,9 @@ class PolyCore(Observable):
                                    lambda cancel: self._overlay_send_job(files, cancel, rec),
                                    coalesce_key="overlay", on_done=self.emit)
             else:   # nothing left to show; the record stays for a later set change
+                gen = getattr(self, "_headless_gen", 0)
                 self.worker.submit("overlay", lambda c: self._overlay_cmd_job(
-                    OverlayCommand.DISABLE, c, rec, "refresh"), coalesce_key="overlay")
+                    OverlayCommand.DISABLE, c, rec, "refresh", gen), coalesce_key="overlay")
 
     def _expire_user_overlays(self):
         """End the timed user-overlay bindings whose time has come (on the tick).
@@ -2623,8 +2626,9 @@ class PolyCore(Observable):
             with self._pending_mapping_lock:
                 self._headless_sent = None
                 self._headless_retry_at = None
+                gen = getattr(self, "_headless_gen", 0)
                 self.worker.submit("overlay", lambda c: self._overlay_cmd_job(
-                    cmd, c, None, "disable"), coalesce_key="overlay")
+                    cmd, c, None, "disable", gen), coalesce_key="overlay")
             return
         self.worker.submit("overlay", lambda c, cmd=cmd: self._overlay_cmd_job(cmd, c),
                            coalesce_key="overlay")
@@ -2670,7 +2674,7 @@ class PolyCore(Observable):
         # so the next reconnect probe skips it (avoids the EMPTY REPLY).
         self._last_overlay_activity = time.monotonic()
 
-    def _overlay_cmd_job(self, cmd, cancel, rec=None, retry=None):
+    def _overlay_cmd_job(self, cmd, cancel, rec=None, retry=None, gen=None):
         """Worker-thread enable/disable of overlays on every device entry.
 
         On a confirmed device-call FAILURE, re-arm the window handler (revert
@@ -2679,6 +2683,10 @@ class PolyCore(Observable):
         a failed DISABLE must not leave the keyboard showing overlays while the
         host believes they are off (and vice-versa). Success advances the state
         the handler already set, so nothing to do."""
+        if gen is not None:
+            with self._pending_mapping_lock:
+                if getattr(self, "_headless_gen", 0) != gen:
+                    return      # a send or a confirmed ENABLE came after it was queued
         ok = True
         for entry in self.device_mgr.all_entries:
             if cancel.is_set():
@@ -4692,8 +4700,10 @@ class PolyCore(Observable):
         return self._device_call("enable_overlays", job)
 
     def _cancel_headless_disable_retry(self):
-        """On the worker: a confirmed ENABLE ends a pending DISABLE retry."""
+        """On the worker: a confirmed ENABLE ends a pending DISABLE retry, and a
+        DISABLE queued before it no longer runs (the generation changes)."""
         with self._pending_mapping_lock:
+            self._headless_gen = getattr(self, "_headless_gen", 0) + 1
             if getattr(self, "_headless_retry_action", None) == "disable":
                 self._headless_retry_at = None
 

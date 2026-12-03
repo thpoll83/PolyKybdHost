@@ -666,6 +666,16 @@ class OverlayToolsTest(unittest.TestCase):
         core.worker.run()                             # ... and a queued ENABLE ends it
         self.assertIsNone(core._headless_retry_at)
 
+    def test_headless_a_queued_disable_does_not_run_after_a_confirmed_enable(self):
+        core, device = self._headless_core()
+        core.send_overlay_files(["a.png"])
+        core.worker.run()
+        core.submit_overlay_cmd(OverlayCommand.DISABLE)   # queued, not run yet
+        core.keeb.enable_overlays.return_value = (True, None)
+        core.enable_overlays()                            # runs first (front of queue)
+        core.worker.run()
+        device.disable_overlays.assert_not_called()
+
     def test_headless_sends_with_a_handler_are_not_recorded(self):
         core, device = self._headless_core()
         core.overlay_handler = mock.MagicMock()
