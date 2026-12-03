@@ -346,11 +346,12 @@ def save_set(app: str, bindings: list, root: str | None = None, keep=None,
 def expire(now: float, root: str | None = None) -> dict:
     """End every timed binding whose time has come: put back the binding it
     replaced, or remove it. Returns {"changed": [app, ...], "failed": [app, ...],
-    "next_at": the time the next timed binding ends, or None}. A set that cannot be
+    "next_at": the time the next timed binding ends, or None, "later_at": the same
+    without the failed sets' past due times}. A set that cannot be
     read is skipped. A set whose files cannot be written (OSError, such as a PNG
     another process holds open on Windows) is listed in "failed" and keeps its due
     time in next_at, so the caller tries it again."""
-    changed, failed, next_at = [], [], None
+    changed, failed, next_at, later_at = [], [], None, None
     for s in list_sets(root):
         app = s["app"]
         try:
@@ -370,6 +371,7 @@ def expire(now: float, root: str | None = None) -> dict:
             new.append(b)
             if isinstance(at, (int, float)) and not isinstance(at, bool):
                 next_at = at if next_at is None else min(next_at, at)
+                later_at = at if later_at is None else min(later_at, at)
         if ended:
             try:
                 save_set(app, new, root)
@@ -385,7 +387,8 @@ def expire(now: float, root: str | None = None) -> dict:
                 next_at = due if next_at is None else min(next_at, due)
                 continue
             changed.append(app)
-    return {"changed": changed, "failed": failed, "next_at": next_at}
+    return {"changed": changed, "failed": failed, "next_at": next_at,
+            "later_at": later_at}
 
 
 def next_expiry(root: str | None = None) -> float | None:

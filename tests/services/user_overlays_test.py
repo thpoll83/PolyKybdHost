@@ -167,8 +167,9 @@ class ExpiryTest(unittest.TestCase):
         self.assertEqual(len(b), 1)
         self.assertEqual(b[0]["restore"]["drawing"], self.lasting)
         self.assertEqual(uo.next_expiry(self.root), 100.0)
-        self.assertEqual(uo.expire(99.0, self.root), {"changed": [], "failed": [], "next_at": 100.0})
-        self.assertEqual(uo.expire(100.0, self.root), {"changed": ["x"], "failed": [], "next_at": None})
+        self.assertEqual(uo.expire(99.0, self.root), {"changed": [], "failed": [], "next_at": 100.0, "later_at": 100.0})
+        self.assertEqual(uo.expire(100.0, self.root),
+                         {"changed": ["x"], "failed": [], "next_at": None, "later_at": None})
         b = self._bindings()
         self.assertEqual(b, [{"key": "KC_Q", "mods": [], "drawing": self.lasting,
                               "legend": True}])
@@ -195,7 +196,8 @@ class ExpiryTest(unittest.TestCase):
         uo.save_set("x", [{"key": "KC_A", "drawing": BOX}], self.root)
         self._merge([{"key": "KC_Q", "drawing": BOX}], 100.0)
         self._merge([{"key": "KC_W", "drawing": BOX}], 300.0)
-        self.assertEqual(uo.expire(150.0, self.root), {"changed": ["x"], "failed": [], "next_at": 300.0})
+        self.assertEqual(uo.expire(150.0, self.root),
+                         {"changed": ["x"], "failed": [], "next_at": 300.0, "later_at": 300.0})
         self.assertEqual([b["key"] for b in self._bindings()], ["KC_A", "KC_W"])
 
     def test_a_lasting_binding_replaces_a_timed_one(self):
@@ -210,10 +212,11 @@ class ExpiryTest(unittest.TestCase):
         self._merge([{"key": "KC_W", "drawing": BOX}], 300.0)
         with mock.patch.object(uo, "save_set", side_effect=PermissionError("in use")):
             self.assertEqual(uo.expire(150.0, self.root),
-                             {"changed": [], "failed": ["x"], "next_at": 100.0})
+                             {"changed": [], "failed": ["x"], "next_at": 100.0,
+                              "later_at": 300.0})
         self.assertEqual(len(self._bindings()), 2)          # nothing lost
         self.assertEqual(uo.expire(150.0, self.root),
-                         {"changed": ["x"], "failed": [], "next_at": 300.0})
+                         {"changed": ["x"], "failed": [], "next_at": 300.0, "later_at": 300.0})
 
     def test_a_set_removed_before_its_folder_failed_counts_as_changed(self):
         self._merge([{"key": "KC_Q", "drawing": BOX}], 100.0)
@@ -224,7 +227,8 @@ class ExpiryTest(unittest.TestCase):
 
         with mock.patch.object(uo, "save_set", half_remove):
             self.assertEqual(uo.expire(150.0, self.root),
-                             {"changed": ["x"], "failed": [], "next_at": None})
+                             {"changed": ["x"], "failed": [], "next_at": None,
+                              "later_at": None})
 
     def test_images_left_without_set_yaml_are_not_sent(self):
         self._merge([{"key": "KC_Q", "drawing": BOX}], 100.0, app="*")

@@ -368,11 +368,15 @@ class OverlayToolsTest(unittest.TestCase):
         from polyhost.core import poly_core
         self.run_tool("draw_key", app="x", key="KC_Q", drawing=BOX, expires_in_s=5)
         now = [time_module.time() + 6]
-        saves = []
+        real_save = user_overlays.save_set
+
+        def save_set(app, *a, **k):         # only the set of "x" cannot be written
+            if app == "x":
+                raise PermissionError("in use")
+            return real_save(app, *a, **k)
+
         with mock.patch("polyhost.core.poly_core.time.time", side_effect=lambda: now[0]):
-            with mock.patch.object(user_overlays, "save_set",
-                                   side_effect=lambda *a, **k: saves.append(1) or
-                                   (_ for _ in ()).throw(PermissionError("in use"))), \
+            with mock.patch.object(user_overlays, "save_set", save_set), \
                     mock.patch.object(self.core, "log") as log:
                 waits = []
                 for _ in range(9):
@@ -380,12 +384,22 @@ class OverlayToolsTest(unittest.TestCase):
                     waits.append(round(self.core._overlay_expiry_at - now[0]))
                     self.core._expire_user_overlays()   # not due yet: no write
                     now[0] = self.core._overlay_expiry_at
-            self.assertEqual(waits, [1, 2, 4, 8, 16, 32, 60, 60, 60])
-            self.assertEqual(waits[-1], poly_core.EXPIRY_RETRY_MAX_S)
-            self.assertEqual(len(saves), 9)
+                self.assertEqual(waits, [1, 2, 4, 8, 16, 32, 60, 60, 60])
+                self.assertEqual(waits[-1], poly_core.EXPIRY_RETRY_MAX_S)
+                # Another set's drawing that ends during the wait still ends on time.
+                self.run_tool("draw_key", app="y", key="KC_W", drawing=BOX, expires_in_s=5)
+                due = user_overlays.load_set("y", self.root)["bindings"][0]["expires_at"]
+                self.assertEqual(due, now[0] + 5)
+                self.core._overlay_expiry_at = now[0]
+                self.core._expire_user_overlays()       # x fails again: wait 60 s
+                self.assertEqual(self.core._overlay_expiry_at, due)
+                now[0] = due
+                self.core._expire_user_overlays()       # y ends; x still fails
+                self.assertIsNone(user_overlays.load_set("y", self.root))
+                self.assertTrue(user_overlays.load_set("x", self.root))
             self.assertEqual(log.warning.call_count, 1)  # the same failure: logged once
             self.assertIn("not ended yet", log.warning.call_args[0][0])
-            self.assertTrue(user_overlays.load_set("x", self.root))
+            self.core._overlay_expiry_at = now[0]
             self.core._expire_user_overlays()           # the write works now
         self.assertIsNone(user_overlays.load_set("x", self.root))
         self.assertIsNone(self.core._overlay_expiry_at)
@@ -443,6 +457,38 @@ class OverlayToolsTest(unittest.TestCase):
             core.send_overlay_files.assert_not_called()
             core.submit_overlay_cmd.assert_not_called()
             self.assertIsNone(core._pending_mapping)
+
+    def test_headless_a_failed_send_is_tried_again_after_a_growing_wait(self):
+        core = self._headless_core(["a.png"])
+        core._pending_mapping = None
+        now = [1000.0]
+        with mock.patch("polyhost.core.poly_core.time.time", side_effect=lambda: now[0]):
+            core._note_headless_send_result(False)
+            self.assertEqual(core._headless_retry_at, 1001.0)
+            core._refresh_headless_overlays()            # not due yet
+            core.send_overlay_files.assert_not_called()
+            now[0] = 1001.0
+            core._refresh_headless_overlays()
+            core.send_overlay_files.assert_called_once_with(["a.png"])
+            self.assertIsNone(core._headless_retry_at)
+            core._note_headless_send_result(False)       # failed again: 2 s
+            self.assertEqual(core._headless_retry_at, 1003.0)
+            core._note_headless_send_result(True)
+            self.assertEqual(core._headless_send_failures, 0)
+
+    def test_headless_a_confirmed_disable_or_reset_forgets_the_send(self):
+        core = PolyCore.__new__(PolyCore)
+        core.overlay_handler = None
+        for method, call in (("disable_overlays", "disable_overlays"),
+                             ("reset_overlays", "reset_overlays_and_usage")):
+            for ok, forgotten in ((False, False), (True, True)):
+                core._headless_sent = ["a.png"]
+                core._headless_retry_at = 5.0
+                with mock.patch.object(core, "_device_call",
+                                       return_value=(ok, None), create=True) as dc:
+                    self.assertEqual(getattr(core, method)(), (ok, None))
+                self.assertEqual(dc.call_args[0][0], call)
+                self.assertEqual(core._headless_sent is None, forgotten, (method, ok))
 
     def test_headless_sends_and_disable_are_recorded(self):
         core = PolyCore.__new__(PolyCore)

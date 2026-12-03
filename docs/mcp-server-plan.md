@@ -316,9 +316,12 @@ Nothing in version 2 needs a firmware change or a protocol version increase.
   the binding, when the time comes. The time is in the set file, so a drawing also
   ends after a restart. A set file that cannot be written when it expires is tried
   again after 1 s, then after a wait that doubles up to 60 s (`EXPIRY_RETRY_FIRST_S`,
-  `EXPIRY_RETRY_MAX_S`). Without a window handler (headless), the tick sends the last
+  `EXPIRY_RETRY_MAX_S`); a drawing of another set that ends sooner still ends on time.
+  Without a window handler (headless), the tick sends the last
   explicit overlay send again after any change to the user's sets, so an expired "*"
-  drawing also leaves the keyboard (`_refresh_headless_overlays`). A timed drawing
+  drawing also leaves the keyboard (`_refresh_headless_overlays`). A send that fails
+  is tried again after the same growing wait. A disable or reset the keyboard
+  confirmed ends this: nothing is sent again until the next explicit send. A timed drawing
   over a timed drawing restores the lasting
   one under both; the first timed drawing does not come back. This is the stopgap
   for "show it for a while"; version 5 replaces it.

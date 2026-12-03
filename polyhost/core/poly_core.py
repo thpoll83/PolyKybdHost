@@ -73,6 +73,11 @@ UPDATE_CYCLE_MSEC = 250
 #: (maintainer's choice, 2026-12-03).
 EXPIRY_RETRY_FIRST_S = 1
 EXPIRY_RETRY_MAX_S = 60
+
+
+def _retry_wait(retries):
+    """Seconds to wait before retry number `retries` + 1 (0-based)."""
+    return min(EXPIRY_RETRY_FIRST_S * 2 ** retries, EXPIRY_RETRY_MAX_S)
 PERIODIC_10MIN_CYCLE_MSEC = 1000 * 60 * 10
 # A window-tracking tick slower than this, or a pause this long between two
 # ticks, is logged as a warning. Nothing else in the log can tell "the tick
@@ -741,6 +746,18 @@ class PolyCore(Observable):
             self.submit_overlay_cmd(OverlayCommand.DISABLE)
             self._note_overlay_state(False)
 
+    def _note_headless_send_result(self, ok):
+        """On the worker, without a window handler: a failed send is tried again
+        by the tick after the expiry retry wait (1 s doubling to 60 s)."""
+        if getattr(self, "overlay_handler", None) is not None:
+            return
+        if ok:
+            self._headless_send_failures = 0
+            return
+        failures = getattr(self, "_headless_send_failures", 0)
+        self._headless_send_failures = failures + 1
+        self._headless_retry_at = time.time() + _retry_wait(failures)
+
     def _note_headless_send(self, files):
         if getattr(self, "overlay_handler", None) is None:
             self._headless_sent = list(files)
@@ -751,10 +768,13 @@ class PolyCore(Observable):
         overlay send again so the keyboard gets the new "*" set, or take the
         overlays down when nothing is left to send. Nothing is sent when no
         explicit send put anything on the keyboard."""
+        retry_at = getattr(self, "_headless_retry_at", None)
         if getattr(self, "_pending_mapping", None) is None:
-            return
+            if retry_at is None or time.time() < retry_at:
+                return
         with self._pending_mapping_lock:
             self._pending_mapping = None
+        self._headless_retry_at = None
         sent = getattr(self, "_headless_sent", None)
         if sent is None or not self.connected or self.safe_mode:
             return
@@ -776,14 +796,16 @@ class PolyCore(Observable):
                     self._apply_user_overlays()     # sets _overlay_expiry_at
                 # A set that could not be written keeps its due time (next_at is
                 # then in the past). Try it again after a growing wait, not on every
-                # tick; a set due meanwhile ends on that retry.
+                # tick; a binding of another set that ends sooner still ends on time.
                 at = result["next_at"]
                 if result["failed"]:
                     retries = getattr(self, "_overlay_expiry_retries", 0)
-                    wait = min(EXPIRY_RETRY_FIRST_S * 2 ** retries, EXPIRY_RETRY_MAX_S)
                     self._overlay_expiry_retries = retries + 1
                     if at is None or at <= now:
-                        at = now + wait
+                        at = now + _retry_wait(retries)
+                        later = result.get("later_at")
+                        if later is not None:
+                            at = min(at, later)
                 else:
                     self._overlay_expiry_retries = 0
                 self._overlay_expiry_at = at
@@ -2557,6 +2579,7 @@ class PolyCore(Observable):
         """Queue an enable/disable of overlays (coalesces with sends)."""
         if cmd == OverlayCommand.DISABLE and getattr(self, "overlay_handler", None) is None:
             self._headless_sent = None
+            self._headless_retry_at = None
         self.worker.submit("overlay", lambda c, cmd=cmd: self._overlay_cmd_job(cmd, c),
                            coalesce_key="overlay")
 
@@ -2575,7 +2598,9 @@ class PolyCore(Observable):
                 if cancel.is_set():
                     return
                 entry.device.send_overlays_mru(self._with_star_set(files), entry.cache, cancel)
+            self._note_headless_send_result(True)
         except Exception as e:
+            self._note_headless_send_result(False)
             msg = f"Failed to send overlays '{files}': {e}"
             self.log.warning(msg)
             # Runs on the worker thread — clients marshal this to their own
@@ -2897,6 +2922,7 @@ class PolyCore(Observable):
                 # application. Latent since the mark shipped.
                 self._generic_on_device = None
                 self._headless_sent = None      # the keyboard's pool is cleared
+                self._headless_retry_at = None
                 if self.overlay_handler is not None:
                     self.overlay_handler.force_resend()
                 self.needs_overlay_reset = True
@@ -4597,11 +4623,20 @@ class PolyCore(Observable):
         return self._device_call("enable_overlays", lambda c: self.keeb.enable_overlays())
 
     def disable_overlays(self):
-        return self._device_call("disable_overlays", lambda c: self.keeb.disable_overlays())
+        return self._forget_headless_send(
+            self._device_call("disable_overlays", lambda c: self.keeb.disable_overlays()))
 
     def reset_overlays(self):
-        return self._device_call(
-            "reset_overlays_and_usage", lambda c: self.keeb.reset_overlays_and_usage())
+        return self._forget_headless_send(self._device_call(
+            "reset_overlays_and_usage", lambda c: self.keeb.reset_overlays_and_usage()))
+
+    def _forget_headless_send(self, result):
+        """After a disable or reset the keyboard confirmed, nothing the host sent is
+        shown: a later set change must not send it again."""
+        if result[0] and getattr(self, "overlay_handler", None) is None:
+            self._headless_sent = None
+            self._headless_retry_at = None
+        return result
 
     def keymap_layer_count(self):
         return self._device_call(
