@@ -424,9 +424,12 @@ def remove_set(app: str, root: str | None = None) -> bool:
 
 def files_for(app: str, root: str | None = None) -> list[str]:
     """The drawn files of `app`'s set, absolute, in tier order, the physical-key
-    file last. [] for no set."""
+    file last. [] for no set, also when only images are left: a folder whose
+    set.yaml is gone (remove_set failed half way) is not a set."""
     from polyhost.device.key_images import KEY_IMAGE_SUFFIX
     folder = set_dir(app, root)
+    if not os.path.isfile(os.path.join(folder, SET_FILE)):
+        return []
     stem = "user_" + slug(check_app(app))
     suffixes = [suffix for _t, suffix, _c in TIERS] + [KEY_IMAGE_SUFFIX]
     return [p for p in (os.path.join(folder, stem + suffix) for suffix in suffixes)

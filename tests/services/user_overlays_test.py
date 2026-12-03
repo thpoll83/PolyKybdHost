@@ -226,6 +226,14 @@ class ExpiryTest(unittest.TestCase):
             self.assertEqual(uo.expire(150.0, self.root),
                              {"changed": ["x"], "failed": [], "next_at": None})
 
+    def test_images_left_without_set_yaml_are_not_sent(self):
+        self._merge([{"key": "KC_Q", "drawing": BOX}], 100.0, app="*")
+        self.assertTrue(uo.star_files(self.root))
+        os.remove(os.path.join(uo.set_dir("*", self.root), uo.SET_FILE))
+        self.assertTrue(any(f.endswith(".png") for f in os.listdir(uo.set_dir("*", self.root))))
+        self.assertEqual(uo.star_files(self.root), [])
+        self.assertEqual(uo.files_for("*", self.root), [])
+
     def test_stored_fields_are_checked(self):
         lasting = {"key": "KC_Q", "drawing": BOX}
         for b in ({**lasting, "expires_at": "soon"}, {**lasting, "expires_at": True},
