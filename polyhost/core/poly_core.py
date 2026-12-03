@@ -760,7 +760,8 @@ class PolyCore(Observable):
 
     def _note_headless_send(self, files):
         if getattr(self, "overlay_handler", None) is None:
-            self._headless_sent = list(files)
+            with self._pending_mapping_lock:
+                self._headless_sent = list(files)
 
     def _refresh_headless_overlays(self):
         """On the tick, without a window handler: after a change to the user's
@@ -2577,9 +2578,6 @@ class PolyCore(Observable):
 
     def submit_overlay_cmd(self, cmd):
         """Queue an enable/disable of overlays (coalesces with sends)."""
-        if cmd == OverlayCommand.DISABLE and getattr(self, "overlay_handler", None) is None:
-            self._headless_sent = None
-            self._headless_retry_at = None
         self.worker.submit("overlay", lambda c, cmd=cmd: self._overlay_cmd_job(cmd, c),
                            coalesce_key="overlay")
 
@@ -2594,11 +2592,22 @@ class PolyCore(Observable):
             # (slot, variant) indices, so the high modifier variants would all
             # fold onto pool slot 0. Mapping is therefore mandatory, and the
             # per-device toggles that used to select between the two are gone.
+            if (getattr(self, "overlay_handler", None) is None
+                    and getattr(self, "_headless_sent", None) is None):
+                # A disable or reset ran ahead of this queued send (run_sync jumps
+                # the queue): the send was forgotten, so it must not turn the
+                # overlays on again.
+                return
+            ok = True
             for entry in self.device_mgr.all_entries:
                 if cancel.is_set():
                     return
-                entry.device.send_overlays_mru(self._with_star_set(files), entry.cache, cancel)
-            self._note_headless_send_result(True)
+                if entry.device.send_overlays_mru(self._with_star_set(files), entry.cache,
+                                                  cancel) is False:
+                    ok = False
+            if cancel.is_set():
+                return
+            self._note_headless_send_result(ok)
         except Exception as e:
             self._note_headless_send_result(False)
             msg = f"Failed to send overlays '{files}': {e}"
@@ -2646,6 +2655,11 @@ class PolyCore(Observable):
             # Revert to the pre-command state (failed DISABLE -> "enabled",
             # failed ENABLE -> "disabled") so the next tick retries.
             self.overlay_handler.note_overlay_state(cmd == OverlayCommand.DISABLE)
+        if cmd == OverlayCommand.DISABLE and self.overlay_handler is None:
+            if ok:      # confirmed: nothing the host sent is shown any more
+                self._headless_sent = None
+                self._headless_retry_at = None
+            self._note_headless_send_result(ok)     # a failed one is tried again
         # enable/disable force-syncs state to the slave too — same deaf window.
         self._last_overlay_activity = time.monotonic()
 
@@ -4623,19 +4637,26 @@ class PolyCore(Observable):
         return self._device_call("enable_overlays", lambda c: self.keeb.enable_overlays())
 
     def disable_overlays(self):
+        before = getattr(self, "_headless_sent", None)
         return self._forget_headless_send(
+            before,
             self._device_call("disable_overlays", lambda c: self.keeb.disable_overlays()))
 
     def reset_overlays(self):
-        return self._forget_headless_send(self._device_call(
+        before = getattr(self, "_headless_sent", None)
+        return self._forget_headless_send(before, self._device_call(
             "reset_overlays_and_usage", lambda c: self.keeb.reset_overlays_and_usage()))
 
-    def _forget_headless_send(self, result):
+    def _forget_headless_send(self, before, result):
         """After a disable or reset the keyboard confirmed, nothing the host sent is
-        shown: a later set change must not send it again."""
+        shown: a later set change must not send it again. `before` is the send
+        recorded when the call started; a newer one recorded meanwhile (each send
+        stores a new list) is kept."""
         if result[0] and getattr(self, "overlay_handler", None) is None:
-            self._headless_sent = None
-            self._headless_retry_at = None
+            with self._pending_mapping_lock:
+                if getattr(self, "_headless_sent", None) is before:
+                    self._headless_sent = None
+                    self._headless_retry_at = None
         return result
 
     def keymap_layer_count(self):
