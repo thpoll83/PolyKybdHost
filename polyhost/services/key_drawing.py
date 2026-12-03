@@ -10,11 +10,17 @@ Shapes (coordinates in pixels, [0, 0] at the top left):
     {"ellipse": [x, y, w, h], "fill": false, "width": 1}
     {"line": [x0, y0, x1, y1], "width": 1}
     {"polygon": [[x, y], ...], "fill": false, "width": 1}
-    {"text": "F5", "at": [x, y], "size": 14, "align": "left"|"center"|"right"}
+    {"text": "F5", "at": [x, y], "size": 14, "align": "left"|"center"|"right",
+     "valign": "top"|"middle"|"bottom"}
+    {"clear": true}
     {"icon": "concept:material:content_copy", "at": [x, y]}
     {"bitmap": ["..##..", "######"], "at": [x, y], "scale": 1}
 
 Any shape may add "erase": true to draw black, cutting into what is below it.
+For text, `at` is the anchor: x is the left edge, the centre or the right edge (by
+`align`), y is the top, the middle or the bottom of the letters (by `valign`,
+default middle). {"clear": true} makes the whole key black; a drawing of only
+that shows an empty key.
 
 Text uses Pillow's built-in scalable font (Aileron), which has Latin letters only,
 so text outside U+0020..U+00FF is refused. Icons come from the shipped overlay icon
@@ -41,17 +47,19 @@ _FONTPACK = pathlib.Path(__file__).resolve().parent.parent / "res" / "fontpack"
 ICON_LIBRARY = _FONTPACK / "icons.plyi"
 ICON_IDS = _FONTPACK / "icon_ids.yaml"
 
-_KINDS = ("rect", "ellipse", "line", "polygon", "text", "icon", "bitmap")
+_KINDS = ("rect", "ellipse", "line", "polygon", "text", "icon", "bitmap", "clear")
 _COMMON = {"erase"}
 _ALLOWED = {
     "rect": {"rect", "fill", "width"},
     "ellipse": {"ellipse", "fill", "width"},
     "line": {"line", "width"},
     "polygon": {"polygon", "fill", "width"},
-    "text": {"text", "at", "size", "align"},
+    "text": {"text", "at", "size", "align", "valign"},
     "icon": {"icon", "at"},
     "bitmap": {"bitmap", "at", "scale"},
+    "clear": {"clear"},
 }
+_VALIGN = {"top": "t", "middle": "m", "bottom": "b"}
 
 
 class DrawingError(ValueError):
@@ -193,6 +201,11 @@ def render(shapes) -> tuple[np.ndarray, list[str]]:
         kind = _kind(shape, i)
         ink = 0 if _bool(shape, "erase") else 1
         before = np.asarray(img, dtype=bool).copy()
+        if kind == "clear":
+            if shape["clear"] is not True:
+                raise DrawingError("clear is true")
+            draw.rectangle([0, 0, W - 1, H - 1], fill=0)
+            continue
         if kind in ("rect", "ellipse"):
             x, y, w, h = _ints(shape[kind], 4, kind)
             if w <= 0 or h <= 0:
@@ -219,11 +232,21 @@ def render(shapes) -> tuple[np.ndarray, list[str]]:
             x, y = _ints(shape.get("at", [0, 0]), 2, "at")
             size = _int(shape.get("size", 14), "size", *TEXT_SIZES)
             align = shape.get("align", "left")
-            anchor = ({"left": "lm", "center": "mm", "right": "rm"}.get(align)
-                      if isinstance(align, str) else None)
-            if anchor is None:
+            h = ({"left": "l", "center": "m", "right": "r"}.get(align)
+                 if isinstance(align, str) else None)
+            if h is None:
                 raise DrawingError("align is left, center or right")
-            draw.text((x, y), text, fill=ink, font=_font(size), anchor=anchor)
+            valign = shape.get("valign", "middle")
+            v = _VALIGN.get(valign) if isinstance(valign, str) else None
+            if v is None:
+                raise DrawingError("valign is top, middle or bottom")
+            draw.text((x, y), text, fill=ink, font=_font(size), anchor=h + v)
+            left, top, right, bottom = draw.textbbox((x, y), text, font=_font(size),
+                                                     anchor=h + v)
+            if left < 0 or top < 0 or right > W or bottom > H:
+                notes.append(f"shape {i + 1} (text) runs past the key edge and is cut: "
+                             f"it covers x {left}..{right - 1} and y {top}..{bottom - 1} "
+                             f"of 0..{W - 1} and 0..{H - 1}")
         elif kind == "icon":
             mask = icon_mask(shape["icon"])
             if "at" in shape:

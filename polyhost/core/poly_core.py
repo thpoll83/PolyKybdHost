@@ -304,6 +304,9 @@ class PolyCore(Observable):
         # connections each run on their own thread), and the hand-over of a changed
         # mapping to the tick thread.
         self._user_overlay_lock = threading.Lock()
+        # time.time() at which the next timed user-overlay binding ends, or None
+        # (services/user_overlays.expire); the tick checks it.
+        self._overlay_expiry_at = None
         # One assistant change (read, write, log) at a time (services/assistant_changes).
         self._assistant_lock = threading.Lock()
         self._pending_mapping_lock = threading.Lock()
@@ -684,6 +687,11 @@ class PolyCore(Observable):
         except Exception as e:  # noqa: BLE001 -- a broken user set must not stop the app
             self.log.warning("User overlay sets not applied: %s", e)
             self.mapping = dict(getattr(self, "_shipped_mapping", {}) or {})
+        try:
+            self._overlay_expiry_at = user_overlays.next_expiry()
+        except Exception as e:  # noqa: BLE001 -- as above
+            self.log.warning("Timed user overlays not read: %s", e)
+            self._overlay_expiry_at = None
         # Entries with `game_assets:` are redrawn from installed games on first send.
         game_assets.register_mapping(self.mapping)
         # ⚠️ Not handed to the window handler here: a control-socket thread calls
@@ -717,11 +725,36 @@ class PolyCore(Observable):
             self.submit_overlay_cmd(OverlayCommand.DISABLE)
             self._note_overlay_state(False)
 
-    def _with_star_set(self, files):
+    def _expire_user_overlays(self):
+        """End the timed user-overlay bindings whose time has come (on the tick).
+        Cheap while none is due: one comparison."""
+        at = getattr(self, "_overlay_expiry_at", None)
+        if at is None or time.time() < at:
+            return
+        from polyhost.services import user_overlays
+        try:
+            with self._user_overlay_lock:
+                result = user_overlays.expire(time.time())
+                if result["changed"]:
+                    self._apply_user_overlays()     # sets _overlay_expiry_at
+                else:
+                    self._overlay_expiry_at = result["next_at"]
+        except Exception as e:  # noqa: BLE001 -- the tick must go on
+            self.log.warning("Timed user overlays not ended: %s", e)
+            self._overlay_expiry_at = None
+
+    def _overlay_expiry_in_s(self):
+        at = getattr(self, "_overlay_expiry_at", None)
+        return None if at is None else max(0, round(at - time.time()))
+
+    def _with_star_set(self, files, star=None):
         """`files` with the user's "*" set in FRONT: the send keeps the last image
         per key, so every app image wins over it and it fills the keys they leave
-        empty (docs/mcp-server-plan.md, version 2)."""
+        empty (docs/mcp-server-plan.md, version 2). `star` replaces the stored set's
+        files (a preview of bindings not stored)."""
         from polyhost.services import user_overlays
+        if star is not None:
+            return list(star) + [f for f in files if f not in star]
         try:
             star = user_overlays.star_files()
         except Exception as e:  # noqa: BLE001
@@ -869,6 +902,8 @@ class PolyCore(Observable):
 
     def _tick_window_tracking(self, update_cycle_msec, new_window_accept_msec):
         """The body of `tick_window_tracking`, which adds the timing warnings."""
+        # Before the handler check: a timed drawing ends also without a display.
+        self._expire_user_overlays()
         handler = self.overlay_handler
         if handler is None:
             return
@@ -3643,7 +3678,25 @@ class PolyCore(Observable):
             "transport": self.keeb.get_transport(),
             "link_rate_mbps": self.keeb.get_link_rate_mbps(),
             "pipe": self.keeb.get_pipe_info(),
+            "overlays": self._overlay_status(),
         }
+
+    def _overlay_status(self):
+        """What the overlay side shows now, from cached state (no device I/O):
+        `shown` is whether overlays are switched on on the keyboard (None without a
+        window handler), `app` the focused app the handler matched."""
+        handler = self.overlay_handler
+        shown, app = None, None
+        if handler is not None:
+            shown = bool(getattr(handler, "overlays_enabled", False))
+            try:
+                app = handler.focused_app()[0]
+            except Exception:  # noqa: BLE001 -- a status read must not fail on this
+                app = None
+        return {"shown": shown, "app": app,
+                "generic_overlays_enabled": bool(
+                    self.poly_settings.get("generic_overlays_enabled")),
+                "next_expiry_in_s": self._overlay_expiry_in_s()}
 
     def list_languages(self):
         """Cached language list from the last enumeration (no device I/O)."""
@@ -4608,10 +4661,23 @@ class PolyCore(Observable):
             return False, str(e)
         return True, (data or {}).get("bindings")
 
-    def user_overlay_set(self, app, bindings, merge=False):
+    def user_overlay_set(self, app, bindings, merge=False, expires_in_s=None):
         """Write `app`'s set (merge: add to it, a binding for the same key and
-        modifiers replaces the old one) and send it if that app is in front."""
+        modifiers replaces the old one) and send it if that app is in front.
+
+        `expires_in_s` (1..MAX_EXPIRY_S) makes the new bindings timed: they are
+        merged in, and after that many seconds the binding each replaced comes back
+        (user_overlays.expire, run by the tick). The time is stored in the set file,
+        so it also ends after a restart."""
         from polyhost.services import user_overlays
+        expires_at = None
+        if expires_in_s is not None:
+            limit = user_overlays.MAX_EXPIRY_S
+            if (isinstance(expires_in_s, bool) or not isinstance(expires_in_s, (int, float))
+                    or not 1 <= expires_in_s <= limit):
+                return False, f"expires_in_s is a number of seconds from 1 to {limit}"
+            expires_at = time.time() + expires_in_s
+            merge = True
         try:
             # The whole load-merge-save under one lock: two connections merging at
             # once would otherwise both read the old set and one binding be lost.
@@ -4622,7 +4688,8 @@ class PolyCore(Observable):
                 if merge:
                     keep = (user_overlays.load_set(app) or {}).get("bindings") or []
                     bindings = list(bindings or [])
-                result = user_overlays.save_set(app, bindings, keep=keep)
+                result = user_overlays.save_set(app, bindings, keep=keep,
+                                                expires_at=expires_at)
                 self._apply_user_overlays()
         except user_overlays.UserOverlayError as e:
             return False, str(e)
@@ -4652,9 +4719,12 @@ class PolyCore(Observable):
         # A keycode name with mods, or a physical key name (follow "key").
         return user_overlays.remove_binding(app, key, mods)
 
-    def user_overlay_preview(self, app, mods=None, layer=0):
+    def user_overlay_preview(self, app, mods=None, layer=0, bindings=None):
         """PNG bytes (base64) of both halves as `app` would show them: the image of
-        every key while `layer` is active. Reads the keymap from the keyboard."""
+        every key while `layer` is active. Reads the keymap from the keyboard.
+
+        `bindings` (a dry run) are drawn as if merged into `app`'s set, in a temporary
+        folder: nothing is stored and nothing is sent to the keyboard."""
         from polyhost.services import user_overlays, overlay_preview
         try:
             app = user_overlays.check_app(app)
@@ -4664,6 +4734,25 @@ class PolyCore(Observable):
             return False, str(e)
         except (TypeError, ValueError):
             return False, f"Invalid layer: {layer!r}"
+        if bindings is not None:
+            import tempfile
+            with tempfile.TemporaryDirectory(prefix="polykybd-preview-") as tmp:
+                try:
+                    keep = (user_overlays.load_set(app) or {}).get("bindings") or []
+                    user_overlays.save_set(app, list(bindings), root=tmp, keep=keep)
+                    trial = user_overlays.files_for(app, tmp)
+                    stored = user_overlays.files_for(app)
+                except user_overlays.UserOverlayError as e:
+                    return False, str(e)
+                except OSError as e:
+                    return False, f"cannot draw the preview: {e}"
+                return self._user_overlay_preview(app, mod, layer, stored, trial)
+        return self._user_overlay_preview(app, mod, layer)
+
+    def _user_overlay_preview(self, app, mod, layer, stored=(), trial=None):
+        """The body of user_overlay_preview. With `trial`, those files take the
+        place of the stored set's files (`stored`)."""
+        from polyhost.services import user_overlays, overlay_preview
         ok, count = self.keymap_layer_count()
         if not ok:
             return False, count
@@ -4694,7 +4783,13 @@ class PolyCore(Observable):
             names = entry.get("overlay") or []
             names = [names] if isinstance(names, str) else list(names)
             files = [get_overlay_path(n) for n in names]
-        files = self._with_star_set(files)
+        star = None
+        if trial is not None:
+            if app == user_overlays.ALL_APPS:
+                star = trial
+            else:
+                files = [f for f in files if f not in stored] + list(trial)
+        files = self._with_star_set(files, star)
         try:
             png = overlay_preview.render_board(files, buffer, mod)
         except Exception as e:  # noqa: BLE001 -- a preview must not take the core down

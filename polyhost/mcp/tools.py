@@ -258,7 +258,21 @@ def get_status(link, args):
         "current_language": s.get("current_lang"),
         "host_version": s.get("host_version"),
         "safe_mode": bool(s.get("safe_mode")),
+        "overlays": _overlay_status(s.get("overlays")),
     }
+
+
+def _overlay_status(o):
+    """The overlay part of get_status; None from a host without it."""
+    if not isinstance(o, dict):
+        return None
+    shown = o.get("shown")
+    expiry = o.get("next_expiry_in_s")
+    return {"shown": None if shown is None else bool(shown),
+            "app": None if o.get("app") is None else str(o.get("app")),
+            "generic_overlays_enabled": bool(o.get("generic_overlays_enabled")),
+            "next_expiry_in_s": expiry if isinstance(expiry, int)
+                                and not isinstance(expiry, bool) else None}
 
 
 def list_languages(link, args):
@@ -651,8 +665,10 @@ def _overlay_key(link, ref, snapshot=None):
     try:
         kc = user_overlays.check_key(_name(code))
     except user_overlays.UserOverlayError as exc:
-        raise ToolError(f"{exc}. Images belong to keycodes, and this key sends "
-                        f"{_name(code)}.") from None
+        raise _Undrawable(f"{exc}. Images belong to keycodes, and this key sends "
+                        f"{_name(code)}. To draw on this physical key anyway, use app "
+                        f"\"*\" with follow \"key\" (keyboard firmware protocol "
+                        f"{KEY_OVERLAY_PROTOCOL} or newer).") from None
     shows_on = sorted((table.by_pos[pos] for pos, c in base.items() if c == kc.value),
                       key=table.names().index)
     return kc.name, shows_on
@@ -666,15 +682,25 @@ def _app_arg(args):
         raise ToolError(str(exc)) from None
 
 
-def _binding(link, b, snapshot=None):
+def _binding(link, b, snapshot=None, app=None):
     """A binding for the host, with its key resolved and its drawing checked here,
-    so a bad shape is reported before anything is written."""
+    so a bad shape is reported before anything is written. Returns
+    (binding, physical keys it shows on, notes)."""
     from polyhost.services import key_drawing
     if not isinstance(b, dict):
-        raise ToolError("a binding is an object with key, drawing, mods and legend")
-    extra = set(b) - {"key", "drawing", "mods", "legend"}
+        raise ToolError("a binding is an object with key, drawing, mods, legend and follow")
+    extra = set(b) - {"key", "drawing", "mods", "legend", "follow"}
     if extra:
         raise ToolError(f"unknown binding fields: {sorted(extra)}")
+    follow = b.get("follow", "keycode")
+    if follow not in ("keycode", "key"):
+        raise ToolError("follow is \"keycode\" or \"key\"")
+    if follow == "key":
+        if app != "*":
+            raise ToolError("follow \"key\" is for app \"*\" (every app); an app's own "
+                            "set follows the keycode")
+        cb, notes = _physical_binding(link, b, snapshot)
+        return cb, [cb["key"]], notes
     key, shows_on = _overlay_key(link, b.get("key"), snapshot)
     try:
         _mask, notes = key_drawing.render(b.get("drawing"))
@@ -735,20 +761,51 @@ def create_overlay(link, args):
     bindings = args.get("bindings")
     if not isinstance(bindings, list) or not bindings:
         raise ToolError("bindings is a non-empty list")
-    clean, notes = [], []
+    expires = _expires_arg(args)
+    clean, notes, skipped = [], [], []
     snapshot = _layer0(link)        # one keymap read for the whole set
     for b in bindings:
-        cb, _shows_on, n = _binding(link, b, snapshot)
+        try:
+            cb, _shows_on, n = _binding(link, b, snapshot, app)
+        except _Undrawable as exc:
+            # A key whose keycode can have no image: the others are still placed.
+            skipped.append({"key": b.get("key") if isinstance(b.get("key"), str)
+                            else json.dumps(b.get("key")), "reason": str(exc)})
+            continue
         clean.append(cb)
         notes += n
-    result = link.call(p.M_USER_OVERLAY_SET, {"app": app, "bindings": clean, "merge": False})
-    return {"app": app, "placed": _placed(result), "notes": notes}
+    if not clean:
+        raise ToolError("no binding could be placed: "
+                        + "; ".join(f"{x['key']}: {x['reason']}" for x in skipped))
+    params = {"app": app, "bindings": clean, "merge": False}
+    if expires is not None:
+        params["expires_in_s"] = expires
+    result = link.call(p.M_USER_OVERLAY_SET, params)
+    out = {"app": app, "placed": _placed(result), "notes": notes, "skipped": skipped}
+    if expires is not None:
+        out["expires_in_s"] = expires
+    return out
+
+
+class _Undrawable(ToolError):
+    """A key whose keycode can have no image (create_overlay skips it)."""
+
+
+def _expires_arg(args):
+    """expires_in_s, or None. The host checks the range too."""
+    from polyhost.services.user_overlays import MAX_EXPIRY_S
+    value = args.get("expires_in_s")
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= MAX_EXPIRY_S:
+        raise ToolError(f"expires_in_s is a whole number of seconds from 1 to {MAX_EXPIRY_S}")
+    return value
 
 
 KEY_OVERLAY_PROTOCOL = 40   # device/poly_kybd.py KEY_OVERLAY_MIN_PROTOCOL
 
 
-def _physical_binding(link, args):
+def _physical_binding(link, args, snapshot=None):
     """A follow-"key" binding: one physical key of the "*" set (firmware v40+)."""
     from polyhost.services import key_drawing
     status = link.call(p.M_STATUS_GET)
@@ -759,12 +816,10 @@ def _physical_binding(link, args):
                         f"Use follow \"keycode\", or update the firmware.")
     if args.get("mods"):
         raise ToolError("a drawing on a physical key shows with every modifier; leave mods out")
-    table = _table(link)
     ref = args.get("key")
     if isinstance(ref, str) and not ref.strip().startswith(_PHYSICAL):
         raise ToolError("follow \"key\" needs a physical key, for example \"L:1.1\"")
-    _count, buffer = _keymap(link, 0)
-    base = {pos: _code_at(buffer, 0, *pos) for pos in table.by_pos}
+    table, base = snapshot or _layer0(link)
     try:
         name = table.resolve(ref, base, parse_keycode)
     except KeyRefError as exc:
@@ -786,18 +841,27 @@ def draw_key(link, args):
         if app != "*":
             raise ToolError("follow \"key\" is for app \"*\" (every app); an app's own "
                             "set follows the keycode")
+    expires = _expires_arg(args)
+    params = {"app": app, "merge": True}
+    if expires is not None:
+        params["expires_in_s"] = expires
+    timed = {"expires_in_s": expires} if expires is not None else {}
+    if follow == "key":
+        if app != "*":
+            raise ToolError("follow \"key\" is for app \"*\" (every app); an app's own "
+                            "set follows the keycode")
         cb, notes = _physical_binding(link, args)
-        link.call(p.M_USER_OVERLAY_SET, {"app": app, "bindings": [cb], "merge": True})
+        link.call(p.M_USER_OVERLAY_SET, {**params, "bindings": [cb]})
         return {"app": app, "key": cb["key"], "mods": [], "legend": cb["legend"],
-                "shows_on": [cb["key"]], "notes": notes}
+                "shows_on": [cb["key"]], "notes": notes, **timed}
     binding = {k: args[k] for k in ("key", "drawing", "mods", "legend") if k in args}
     cb, shows_on, notes = _binding(link, binding)
-    result = link.call(p.M_USER_OVERLAY_SET, {"app": app, "bindings": [cb], "merge": True})
+    result = link.call(p.M_USER_OVERLAY_SET, {**params, "bindings": [cb]})
     from polyhost.services.user_overlays import mod_names, modifier
     want = mod_names(modifier(cb["mods"]))
     placed = [x for x in _placed(result) if x["key"] == cb["key"] and x["mods"] == want]
     return {"app": app, "key": cb["key"], "mods": placed[0]["mods"] if placed else cb["mods"],
-            "legend": cb["legend"], "shows_on": shows_on, "notes": notes}
+            "legend": cb["legend"], "shows_on": shows_on, "notes": notes, **timed}
 
 
 def clear_key(link, args):
@@ -839,8 +903,20 @@ def preview_overlay(link, args):
     app = _app_arg(args)
     mods = args.get("mods") or []
     layer = _layer_arg(args)
-    result = link.call(p.M_USER_OVERLAY_PREVIEW, {"app": app, "mods": mods, "layer": layer})
-    return {"app": app, "mods": mods, "layer": layer,
+    params = {"app": app, "mods": mods, "layer": layer}
+    notes = []
+    bindings = args.get("bindings")
+    if bindings is not None:
+        if not isinstance(bindings, list) or not bindings:
+            raise ToolError("bindings is a non-empty list")
+        snapshot = _layer0(link)
+        params["bindings"] = []
+        for b in bindings:
+            cb, _shows_on, n = _binding(link, b, snapshot, app)
+            params["bindings"].append(cb)
+            notes += n
+    result = link.call(p.M_USER_OVERLAY_PREVIEW, params)
+    return {"app": app, "mods": mods, "layer": layer, "notes": notes,
             "image": str(result.get("png_base64", ""))}
 
 
@@ -1005,8 +1081,12 @@ DRAWING_HELP = (
     "left: {\"rect\": [x,y,w,h], \"fill\": bool, \"width\": n}, {\"ellipse\": [x,y,w,h], "
     "...}, {\"line\": [x0,y0,x1,y1], \"width\": n}, {\"polygon\": [[x,y],...]}, "
     "{\"text\": \"F5\", \"at\": [x,y], \"size\": 6-40, \"align\": "
-    "\"left|center|right\"} (Latin letters only), {\"icon\": name from find_icons, "
-    "\"at\": [x,y]}, {\"bitmap\": [\"#..#\", ...], \"at\": [x,y], \"scale\": 1-4}; "
+    "\"left|center|right\", \"valign\": \"top|middle|bottom\"} (Latin letters only; "
+    "`at` is the left/centre/right edge and the top/middle/bottom of the letters, "
+    "default left and middle; a note says when text runs past the key edge), "
+    "{\"icon\": name from find_icons, "
+    "\"at\": [x,y]}, {\"bitmap\": [\"#..#\", ...], \"at\": [x,y], \"scale\": 1-4}, "
+    "{\"clear\": true} (the whole key black; with legend false, an empty key); "
     "add \"erase\": true to draw black. With legend true the key's legend stays and "
     "the firmware cuts 3 px around the drawing; keep the drawing to one side then. "
     "Call preview_overlay to see the result.")
@@ -1021,9 +1101,17 @@ _BINDING = {
                  "description": "Show the drawing while these modifiers are held."},
         "legend": {"type": "boolean", "default": True,
                    "description": "false: the drawing replaces the key's legend."},
+        "follow": {"type": "string", "enum": ["keycode", "key"], "default": "keycode",
+                   "description": "keycode: on every key that sends this keycode. key: "
+                                  "on this physical key only, app \"*\" only, keyboard "
+                                  "firmware protocol 40 or newer."},
     },
     "required": ["key", "drawing"],
 }
+_EXPIRES = {"type": "integer", "minimum": 1, "maximum": 600,
+            "description": "Take the drawing away after this many seconds and put back "
+                           "what was on the key before (a lasting drawing; an earlier "
+                           "timed one does not come back). Also ends after a restart."}
 
 
 def _schema(properties=None, required=()):
@@ -1048,8 +1136,9 @@ _ID_ARG = {"type": "string", "description": "A tutorial id from list_tutorials."
 # name -> (handler, description, input schema, annotations)
 TOOLS = {
     "get_status": (get_status,
-                   "Whether the PolyKybd keyboard is connected, its firmware version and "
-                   "its current language.", _schema(), _READ),
+                   "Whether the PolyKybd keyboard is connected, its firmware version, "
+                   "its current language, and whether overlays are shown now (with the "
+                   "focused app and when the next timed drawing ends).", _schema(), _READ),
     "list_languages": (list_languages,
                        "The language codes the keyboard can show on its keycaps.",
                        _schema(), _READ),
@@ -1191,20 +1280,18 @@ TOOLS = {
     "create_overlay": (create_overlay,
                        "Make the user's overlay set for an app, replacing the set made "
                        "before. It is laid over the app's shipped icons: the user's keys "
-                       "win, the shipped icons stay on the others. " + DRAWING_HELP,
-                       _schema({"app": _APP, "bindings": {"type": "array", "items": _BINDING}},
+                       "win, the shipped icons stay on the others. A key whose keycode "
+                       "can have no image is skipped and listed in `skipped`. With "
+                       "expires_in_s the bindings are added to the set for that time "
+                       "instead of replacing it. " + DRAWING_HELP,
+                       _schema({"app": _APP, "bindings": {"type": "array", "items": _BINDING},
+                                "expires_in_s": _EXPIRES},
                                ["app", "bindings"]), _WRITE),
     "draw_key": (draw_key,
                  "Draw a picture on one key, for one app or for every app (app \"*\"), "
                  "with or without the key's legend. Replaces an earlier drawing on that "
                  "key and modifiers. " + DRAWING_HELP,
-                 _schema({"app": _APP, **_BINDING["properties"],
-                          "follow": {"type": "string", "enum": ["keycode", "key"],
-                                     "default": "keycode",
-                                     "description": "keycode: on every key that sends "
-                                                    "this keycode. key: on this physical "
-                                                    "key only, app \"*\" only, keyboard "
-                                                    "firmware protocol 40 or newer."}},
+                 _schema({"app": _APP, **_BINDING["properties"], "expires_in_s": _EXPIRES},
                          ["app", "key", "drawing"]), _WRITE),
     "clear_key": (clear_key,
                   "Remove the drawing on one key (and modifiers) from an app's user set. "
@@ -1221,9 +1308,13 @@ TOOLS = {
                         "while a layer is held (default 0). Use the layer draw_key names "
                         "for a keycode that is not on layer 0. Keys show their keycode "
                         "name in grey where the legend stays; the real legend depends on "
-                        "the language.",
+                        "the language. With bindings, a dry run: they are drawn as if "
+                        "draw_key had added them, but nothing is stored or sent to the "
+                        "keyboard.",
                         _schema({"app": _APP, "mods": _BINDING["properties"]["mods"],
-                                 "layer": _LAYER}, ["app"]), _READ),
+                                 "layer": _LAYER,
+                                 "bindings": {"type": "array", "items": _BINDING}},
+                                ["app"]), _READ),
     "ring_key": (ring_key,
                  "Ring one key: an animation on its display that draws the user's eye, "
                  "count times, one every 4 s. stop: true ends a ring. Refused while a "
@@ -1304,7 +1395,8 @@ TOOL_METHODS = {
     "clear_key": {p.M_STATUS_GET, p.M_KEYMAP_LAYER_COUNT, p.M_KEYMAP_BUFFER,
                   p.M_USER_OVERLAY_CLEAR},
     "delete_overlay": {p.M_USER_OVERLAY_CLEAR},
-    "preview_overlay": {p.M_USER_OVERLAY_PREVIEW},
+    "preview_overlay": {p.M_STATUS_GET, p.M_KEYMAP_LAYER_COUNT, p.M_KEYMAP_BUFFER,
+                        p.M_USER_OVERLAY_PREVIEW},
     "ring_key": {p.M_STATUS_GET, p.M_KEYMAP_LAYER_COUNT, p.M_KEYMAP_BUFFER,
                  p.M_TUTORIAL_STATE, p.M_KEY_ATTENTION},
     "list_tutorials": {p.M_TUTORIALS_LIST},
@@ -1320,7 +1412,8 @@ ALLOWED_METHODS = frozenset().union(*TOOL_METHODS.values())
 # The fields each tool's result may have. Checked by tests/mcp/tools_test.py.
 RESULT_FIELDS = {
     "get_status": {"connected", "device_present", "paused", "keyboard", "fw_version",
-                   "protocol", "hw_version", "current_language", "host_version", "safe_mode"},
+                   "protocol", "hw_version", "current_language", "host_version", "safe_mode",
+                   "overlays"},
     "list_languages": {"languages"},
     "get_keymap": {"layer", "layer_count", "keys"},
     "list_app_overlays": {"apps"},
@@ -1348,11 +1441,11 @@ RESULT_FIELDS = {
     "find_icons": {"icons"},
     "list_overlay_keys": {"keys"},
     "list_user_overlays": {"sets"},
-    "create_overlay": {"app", "placed", "notes"},
-    "draw_key": {"app", "key", "mods", "legend", "shows_on", "notes"},
+    "create_overlay": {"app", "placed", "notes", "skipped", "expires_in_s"},
+    "draw_key": {"app", "key", "mods", "legend", "shows_on", "notes", "expires_in_s"},
     "clear_key": {"app", "key", "removed"},
     "delete_overlay": {"app", "removed"},
-    "preview_overlay": {"app", "mods", "layer", "image"},
+    "preview_overlay": {"app", "mods", "layer", "notes", "image"},
     "ring_key": {"key", "count", "stopped"},
     "list_tutorials": {"tutorials", "keyboard_protocol", "errors", "running"},
     "get_tutorial": {"id", "source", "yaml"},

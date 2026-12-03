@@ -145,6 +145,81 @@ class StoreTest(unittest.TestCase):
             self.assertTrue(os.path.realpath(path).startswith(os.path.realpath(self.root)))
 
 
+class ExpiryTest(unittest.TestCase):
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="polykybd-uo-")
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.lasting = [{"rect": [0, 0, 4, 4], "fill": True}]
+
+    def _bindings(self, app="x"):
+        return uo.load_set(app, self.root)["bindings"]
+
+    def _merge(self, bindings, at, app="x"):
+        keep = (uo.load_set(app, self.root) or {}).get("bindings") or []
+        return uo.save_set(app, bindings, self.root, keep=keep, expires_at=at)
+
+    def test_a_timed_binding_ends_and_the_lasting_one_comes_back(self):
+        uo.save_set("x", [{"key": "KC_Q", "drawing": self.lasting}], self.root)
+        placed = self._merge([{"key": "KC_Q", "drawing": BOX, "legend": False}], 100.0)
+        self.assertEqual(placed["placed"][0]["expires_at"], 100.0)
+        b = self._bindings()
+        self.assertEqual(len(b), 1)
+        self.assertEqual(b[0]["restore"]["drawing"], self.lasting)
+        self.assertEqual(uo.next_expiry(self.root), 100.0)
+        self.assertEqual(uo.expire(99.0, self.root), {"changed": [], "next_at": 100.0})
+        self.assertEqual(uo.expire(100.0, self.root), {"changed": ["x"], "next_at": None})
+        b = self._bindings()
+        self.assertEqual(b, [{"key": "KC_Q", "mods": [], "drawing": self.lasting,
+                              "legend": True}])
+        self.assertIsNone(uo.next_expiry(self.root))
+
+    def test_a_timed_binding_on_an_empty_key_is_removed(self):
+        self._merge([{"key": "KC_Q", "drawing": BOX}], 50.0, app="*")
+        self.assertTrue(uo.star_files(self.root))
+        self.assertEqual(uo.expire(60.0, self.root)["changed"], ["*"])
+        self.assertEqual(uo.list_sets(self.root), [])       # the empty set is removed
+
+    def test_a_second_timed_binding_restores_the_lasting_one_not_the_first(self):
+        uo.save_set("x", [{"key": "KC_Q", "drawing": self.lasting}], self.root)
+        self._merge([{"key": "KC_Q", "drawing": BOX}], 100.0)
+        self._merge([{"key": "KC_Q", "drawing": BOX, "legend": False}], 200.0)
+        b = self._bindings()
+        self.assertEqual(b[0]["expires_at"], 200.0)
+        self.assertEqual(b[0]["restore"]["drawing"], self.lasting)
+        self.assertNotIn("restore", b[0]["restore"])
+        uo.expire(200.0, self.root)
+        self.assertEqual(self._bindings()[0]["drawing"], self.lasting)
+
+    def test_other_keys_and_timed_keys_not_due_stay(self):
+        uo.save_set("x", [{"key": "KC_A", "drawing": BOX}], self.root)
+        self._merge([{"key": "KC_Q", "drawing": BOX}], 100.0)
+        self._merge([{"key": "KC_W", "drawing": BOX}], 300.0)
+        self.assertEqual(uo.expire(150.0, self.root), {"changed": ["x"], "next_at": 300.0})
+        self.assertEqual([b["key"] for b in self._bindings()], ["KC_A", "KC_W"])
+
+    def test_a_lasting_binding_replaces_a_timed_one(self):
+        self._merge([{"key": "KC_Q", "drawing": BOX}], 100.0)
+        uo.save_set("x", [{"key": "KC_Q", "drawing": self.lasting}], self.root,
+                    keep=self._bindings())
+        self.assertNotIn("expires_at", self._bindings()[0])
+        self.assertEqual(uo.expire(1000.0, self.root)["changed"], [])
+
+    def test_stored_fields_are_checked(self):
+        lasting = {"key": "KC_Q", "drawing": BOX}
+        for b in ({**lasting, "expires_at": "soon"}, {**lasting, "expires_at": True},
+                  {**lasting, "expires_at": 0},
+                  {**lasting, "restore": lasting},                       # without expires_at
+                  {**lasting, "expires_at": 5.0, "restore": {"key": "KC_W", "drawing": BOX}},
+                  {**lasting, "expires_at": 5.0,
+                   "restore": {**lasting, "expires_at": 4.0}}):
+            with self.assertRaises(uo.UserOverlayError, msg=repr(b)):
+                uo.check_binding(b)
+        # A new binding cannot bring its own expiry or restore.
+        with self.assertRaises(uo.UserOverlayError):
+            uo.save_set("x", [{**lasting, "expires_at": 9.0}], self.root, expires_at=5.0)
+
+
 class MergeTest(unittest.TestCase):
 
     def setUp(self):

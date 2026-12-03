@@ -3,6 +3,7 @@ real ControlServer (docs/mcp-server-plan.md, version 2), and the core's handling
 the user's "*" set."""
 import base64
 import os
+import pathlib
 import shutil
 import tempfile
 import threading
@@ -256,6 +257,123 @@ class OverlayToolsTest(unittest.TestCase):
             self.assertIsNone(result, name)
             self.assertTrue(error, name)
         self.assertEqual(user_overlays.list_sets(self.root), [])
+
+
+    # -- valign and clear, create_overlay skipping, the preview dry run, the overlay
+    # -- state in get_status and timed drawings
+
+    def test_valign_and_clear_shapes_pass_the_tool(self):
+        done = self.run_tool("draw_key", app="x", key="KC_Q", legend=False, drawing=[
+            {"clear": True}, {"text": "Q", "at": [36, 2], "align": "center", "valign": "top"}])
+        self.assertEqual(done["notes"], [])
+        done = self.run_tool("draw_key", app="x", key="KC_W",
+                             drawing=[{"text": "WIDE TEXT", "at": [0, 0], "size": 20}])
+        self.assertTrue(any("runs past the key edge" in n for n in done["notes"]))
+
+    def test_create_overlay_skips_a_key_without_an_image_and_places_the_rest(self):
+        done = self.run_tool("create_overlay", app="x", bindings=[
+            {"key": "KC_Q", "drawing": BOX}, {"key": "L:1.3", "drawing": BOX}])   # MO(5)
+        self.assertEqual([b["key"] for b in done["placed"]], ["KC_Q"])
+        self.assertEqual(len(done["skipped"]), 1)
+        self.assertEqual(done["skipped"][0]["key"], "L:1.3")
+        self.assertIn("follow", done["skipped"][0]["reason"])
+        result, error = tools.call_tool(self.link, "create_overlay", {
+            "app": "y", "bindings": [{"key": "L:1.3", "drawing": BOX}]})
+        self.assertIsNone(result)
+        self.assertIn("no binding could be placed", error)
+        # A bad drawing is still an error for the whole call.
+        result, error = tools.call_tool(self.link, "create_overlay", {
+            "app": "y", "bindings": [{"key": "KC_Q", "drawing": [{"text": "Ω"}]}]})
+        self.assertIsNone(result)
+        self.assertEqual([s["app"] for s in user_overlays.list_sets(self.root)], ["x"])
+
+    def test_the_undrawable_key_error_names_follow_key(self):
+        result, error = tools.call_tool(self.link, "draw_key",
+                                        {"app": "x", "key": "L:1.3", "drawing": BOX})
+        self.assertIsNone(result)
+        self.assertIn("follow \"key\"", error)
+
+    def test_create_overlay_takes_follow_key_in_the_star_set_only(self):
+        done = self.run_tool("create_overlay", app="*", bindings=[
+            {"key": "L:1.3", "follow": "key", "drawing": BOX}, {"key": "KC_Q", "drawing": BOX}])
+        self.assertEqual(sorted(b["key"] for b in done["placed"]), ["KC_Q", "L:1.3"])
+        result, error = tools.call_tool(self.link, "create_overlay", {
+            "app": "x", "bindings": [{"key": "L:1.3", "follow": "key", "drawing": BOX}]})
+        self.assertIsNone(result)
+        self.assertIn("follow", error)
+
+    def test_a_preview_with_bindings_stores_and_sends_nothing(self):
+        from polyhost.services import overlay_preview
+        self.run_tool("draw_key", app="x", key="KC_W", drawing=BOX)
+        seen = []
+        real = overlay_preview.render_board
+
+        def capture(files, buffer, mod):
+            seen.append([(os.path.basename(f), pathlib.Path(f).read_bytes()) for f in files])
+            return real(files, buffer, mod)
+
+        before = user_overlays.load_set("x", self.root)
+        sends = mock.patch.object(self.core, "send_overlay_files",
+                                  side_effect=AssertionError("sent"))
+        with mock.patch.object(overlay_preview, "render_board", capture), sends:
+            plain = self.run_tool("preview_overlay", app="x")
+            trial = self.run_tool("preview_overlay", app="x", bindings=[
+                {"key": "KC_Q", "drawing": BOX, "legend": False}])
+        self.assertTrue(trial["image"])
+        self.assertNotEqual(plain["image"], trial["image"])
+        self.assertEqual(user_overlays.load_set("x", self.root), before)
+        user = [f for f in seen[1] if f[0].startswith("user_")]
+        self.assertTrue(user)              # the trial files replace the stored ones
+        self.assertNotEqual([f for f in seen[0] if f[0].startswith("user_")], user)
+        result, error = tools.call_tool(self.link, "preview_overlay",
+                                        {"app": "x", "bindings": [{"key": "KC_Q"}]})
+        self.assertIsNone(result)
+        self.assertTrue(error)
+
+    def test_get_status_reports_the_overlay_state(self):
+        status = self.run_tool("get_status")
+        self.assertEqual(set(status["overlays"]),
+                         {"shown", "app", "generic_overlays_enabled", "next_expiry_in_s"})
+        self.assertIsNone(status["overlays"]["next_expiry_in_s"])
+        self.run_tool("draw_key", app="x", key="KC_Q", drawing=BOX, expires_in_s=60)
+        left = self.run_tool("get_status")["overlays"]["next_expiry_in_s"]
+        self.assertTrue(55 <= left <= 60, left)
+
+    def test_a_timed_drawing_ends_on_the_tick_and_the_old_one_comes_back(self):
+        import time as time_module
+        lasting = [{"rect": [0, 0, 4, 4], "fill": True}]
+        self.run_tool("draw_key", app="x", key="KC_Q", drawing=lasting)
+        done = self.run_tool("draw_key", app="x", key="KC_Q", drawing=BOX, expires_in_s=5)
+        self.assertEqual(done["expires_in_s"], 5)
+        self.assertEqual(user_overlays.load_set("x", self.root)["bindings"][0]["drawing"], BOX)
+        self.core._expire_user_overlays()           # not due: nothing changes
+        self.assertEqual(user_overlays.load_set("x", self.root)["bindings"][0]["drawing"], BOX)
+        later = time_module.time() + 6
+        with mock.patch("polyhost.core.poly_core.time.time", return_value=later):
+            self.core._expire_user_overlays()
+        self.assertEqual(user_overlays.load_set("x", self.root)["bindings"],
+                         [{"key": "KC_Q", "mods": [], "drawing": lasting, "legend": True}])
+        self.assertIsNone(self.core._overlay_expiry_at)
+        # create_overlay with a time adds to the set instead of replacing it.
+        done = self.run_tool("create_overlay", app="x", expires_in_s=30,
+                             bindings=[{"key": "KC_W", "drawing": BOX}])
+        self.assertEqual(sorted(b["key"] for b in done["placed"]), ["KC_Q", "KC_W"])
+
+    def test_expires_in_s_refusals(self):
+        for value in (0, 601, True, "5", 2.5):
+            result, error = tools.call_tool(self.link, "draw_key", {
+                "app": "x", "key": "KC_Q", "drawing": BOX, "expires_in_s": value})
+            self.assertIsNone(result, value)
+            self.assertIn("expires_in_s", error)
+        for value in (0, 601, True, "5"):
+            ok, msg = self.core.user_overlay_set("x", [{"key": "KC_Q", "drawing": BOX}],
+                                                 expires_in_s=value)
+            self.assertFalse(ok, value)
+        self.assertEqual(user_overlays.list_sets(self.root), [])
+
+    def test_the_schema_bound_matches_the_store(self):
+        schema = tools.TOOLS["draw_key"][2]["properties"]["expires_in_s"]
+        self.assertEqual(schema["maximum"], user_overlays.MAX_EXPIRY_S)
 
 
 class FollowKeyNeedsV40Test(unittest.TestCase):
