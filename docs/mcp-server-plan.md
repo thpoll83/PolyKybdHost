@@ -296,11 +296,11 @@ Nothing in version 2 needs a firmware change or a protocol version increase.
 |---|---|
 | `find_icons(query)` | Searches the icon library names (`res/fontpack/icon_ids.yaml`, 3556 entries such as `concept:material:content_copy`) and returns up to 20, each with its size in pixels. |
 | `list_overlay_keys()` | The 90 keys that can have an image, by key name, and which physical keys send each one on layer 0. |
-| `create_overlay(app, bindings)` | Writes or replaces the user set for `app`. `bindings` is a list of `{key, drawing, mods, legend}`; a label or an icon is a `text` or `icon` shape. Returns the placed keys; any refused binding refuses the whole call, with the reason. |
+| `create_overlay(app, bindings, expires_in_s=none)` | Writes or replaces the user set for `app`. `bindings` is a list of `{key, drawing, mods, legend, follow}`; a label or an icon is a `text` or `icon` shape, and `follow` `"key"` is for `"*"` only. A key whose keycode can have no image (a layer key, a macro) is left out and listed in `skipped` with the reason; any other refused binding refuses the whole call. Returns the placed keys. |
 | `list_user_overlays()` | The user's sets, by app, with their key counts. |
-| `draw_key(app, key, drawing, mods=[], legend=true, follow="keycode")` | Adds or replaces one binding in the user set for `app` (`"*"` for every app, see below) and regenerates it. `follow` applies to `"*"` only. |
+| `draw_key(app, key, drawing, mods=[], legend=true, follow="keycode", expires_in_s=none)` | Adds or replaces one binding in the user set for `app` (`"*"` for every app, see below) and regenerates it. `follow` applies to `"*"` only. |
 | `clear_key(app, key, mods=[])`, `delete_overlay(app)` | Remove one binding, or the whole user set and its mapping entry. Only sets in `user_overlays/` can be removed. |
-| `preview_overlay(app, mods=[], layer=0)` | Both halves with every key's image while `layer` is held, at 2× scale, as an MCP image, with the keycode name on keys that have no image. A key drawn with its legend is marked, and the cut the firmware makes into the legend is shown as a 3 px outline. |
+| `preview_overlay(app, mods=[], layer=0, bindings=none)` | Both halves with every key's image while `layer` is held, at 2× scale, as an MCP image, with the keycode name on keys that have no image. A key drawn with its legend is marked, and the cut the firmware makes into the legend is shown as a 3 px outline. With `bindings`, a dry run: they are drawn as `draw_key` would add them, in a temporary folder; nothing is stored and nothing is sent to the keyboard. |
 
 - **`key`** is a key reference as in version 1 (`"L:3.2"`, `{"base": "KC_Q"}`) or a
   keycode name (`"KC_F5"`). A physical key resolves to its keycode on layer 0. The
@@ -309,6 +309,27 @@ Nothing in version 2 needs a firmware change or a protocol version increase.
 - **`legend`** false draws the picture without the key's legend.
 - **`app`** is a name from `list_app_overlays`, or any process name the window
   matcher sees (the lowercased name up to the first dot).
+- **`expires_in_s`** (1 to 600, `MAX_EXPIRY_S`, the bound decided for version 5)
+  makes the drawings timed. They are merged into the set, also by `create_overlay`.
+  Each binding stores `expires_at` and, in `restore`, the lasting binding it
+  replaced. The core's tick (`_expire_user_overlays`) puts `restore` back, or removes
+  the binding, when the time comes. The time is in the set file, so a drawing also
+  ends after a restart. A set file that cannot be written when it expires is tried
+  again after 1 s, then after a wait that doubles up to 60 s (`EXPIRY_RETRY_FIRST_S`,
+  `EXPIRY_RETRY_MAX_S`); a drawing of another set that ends sooner still ends on time.
+  Without a window handler (headless), the tick sends the last
+  explicit overlay send again after any change to the user's sets, so an expired "*"
+  drawing also leaves the keyboard (`_refresh_headless_overlays`). A send or disable
+  that fails is tried again after the same growing wait. A disable ends this:
+  nothing is sent again until the next explicit send, and a send already queued for
+  the forgotten send is dropped. Each queued job carries the send it was queued for
+  and does nothing once a newer send or a disable replaced it. A timed drawing
+  over a timed drawing restores the lasting
+  one under both; the first timed drawing does not come back. This is the stopgap
+  for "show it for a while"; version 5 replaces it.
+- **`get_status`** has `overlays`: `shown` (overlays are on on the keyboard, as the
+  window handler last sent; null without a display), `app` (the focused app the
+  handler matched), `generic_overlays_enabled` and `next_expiry_in_s`.
 
 ### The drawing format
 
@@ -322,16 +343,24 @@ shapes, drawn in order:
   {"line": [6, 34, 66, 6], "width": 3},
   {"ellipse": [24, 8, 24, 24], "fill": true},
   {"polygon": [[36, 4], [60, 36], [12, 36]], "fill": false},
-  {"text": "F5", "at": [36, 20], "size": 18, "align": "center"},
+  {"text": "F5", "at": [36, 20], "size": 18, "align": "center", "valign": "middle"},
   {"icon": "concept:material:content_copy", "at": [44, 12]},
   {"bitmap": ["..##..", ".####.", "######"], "at": [0, 0], "scale": 2},
   {"erase": true, "rect": [30, 0, 12, 40]}
 ]
 ```
 
+`{"clear": true}` erases the shapes before it. A drawing with no lit pixel is not an
+image: the loader skips a black cell and `OverlayData` sends only the lit pixels, so
+the key keeps its own image and legend, and the result has a note. An empty key
+needs a firmware change (version 5).
+
 - Coordinates are pixels, `[0, 0]` at the top left. `rect` and `ellipse` take
   `[x, y, w, h]`. Every shape is clipped to the canvas; a shape outside it draws
   nothing and the result says so.
+- `text` is placed by its anchor: `at` x is the left edge, the centre or the right
+  edge (`align`), `at` y is the top, the middle or the bottom of the letters
+  (`valign`, default middle). A note says when the text runs past the key edge.
 - `text` is drawn with Pillow's built-in scalable font (Aileron, Pillow 10.1 or
   newer, `ImageFont.load_default(size)`), without anti-aliasing. It is the same on
   every platform and needs no file. It has Latin letters only: Greek, Cyrillic or

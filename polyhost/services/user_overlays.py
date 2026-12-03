@@ -44,6 +44,9 @@ ALL_APPS = "*"
 SET_FILE = "set.yaml"
 MAX_BINDINGS = 400           # one set: 90 keys x a few modifiers is the useful range
 MAX_SETS = 100
+# A timed drawing (expires_in_s) lasts at most this long: the bound decided for
+# version 5's scene layer (docs/mcp-server-plan.md).
+MAX_EXPIRY_S = 600
 # Windows refuses to replace or remove a file another handle has open (an
 # overlay send reading the PNG, a virus scanner): PermissionError. Try again.
 REPLACE_TRIES = 3
@@ -153,7 +156,7 @@ def check_binding(b, app=None) -> dict:
     """A clean copy of binding `b`, with its drawing checked. Raises UserOverlayError."""
     if not isinstance(b, dict):
         raise UserOverlayError("a binding is an object with key, mods, drawing and legend")
-    extra = set(b) - {"key", "mods", "drawing", "legend", "follow"}
+    extra = set(b) - {"key", "mods", "drawing", "legend", "follow", "expires_at", "restore"}
     if extra:
         raise UserOverlayError(f"unknown binding fields: {sorted(extra)}")
     follow = b.get("follow", FOLLOW_KEYCODE)
@@ -178,6 +181,21 @@ def check_binding(b, app=None) -> dict:
     except key_drawing.DrawingError as exc:
         raise UserOverlayError(f"{label}: {exc}") from None
     out.update({"drawing": b["drawing"], "legend": legend})
+    # A timed binding (save_set's expires_at): the time it ends, and the binding
+    # that was at its place before, which comes back then. Only save_set writes
+    # these; the tools never pass them through.
+    if "expires_at" in b:
+        at = b["expires_at"]
+        if isinstance(at, bool) or not isinstance(at, (int, float)) or at <= 0:
+            raise UserOverlayError(f"{label}: expires_at is a time in seconds")
+        out["expires_at"] = float(at)
+        if b.get("restore") is not None:
+            restore = check_binding(b["restore"], app)
+            if "expires_at" in restore or binding_place(restore) != binding_place(out):
+                raise UserOverlayError(f"{label}: restore is a lasting binding of the same key")
+            out["restore"] = restore
+    elif "restore" in b:
+        raise UserOverlayError(f"{label}: restore needs expires_at")
     return out
 
 
@@ -251,12 +269,16 @@ def list_sets(root: str | None = None) -> list[dict]:
     return out
 
 
-def save_set(app: str, bindings: list, root: str | None = None, keep=None) -> dict:
+def save_set(app: str, bindings: list, root: str | None = None, keep=None,
+             expires_at: float | None = None) -> dict:
     """Write `bindings` as the whole set for `app` and draw its files.
 
     `keep` (a merge) is the stored set's bindings, placed first; a binding in
     `bindings` for the same place (binding_place) replaces its entry. The limit
     counts the set that results, so a replacement in a full set is accepted.
+    `expires_at` (a time.time() value) makes every binding in `bindings` timed:
+    expire() takes it away then and puts back the lasting binding it replaced
+    (a timed binding it replaced does not come back).
     Returns {"placed": [...], "files": [...]}. An empty result removes the set."""
     app = check_app(app)
     if not isinstance(bindings, list) or not isinstance(keep or [], list):
@@ -264,9 +286,19 @@ def save_set(app: str, bindings: list, root: str | None = None, keep=None) -> di
     if len(bindings) > MAX_BINDINGS:
         raise UserOverlayError(f"a set has at most {MAX_BINDINGS} bindings")
     clean, seen = [], {}
-    for b in list(keep or []) + bindings:
+    kept = len(keep or [])
+    for n, b in enumerate(list(keep or []) + bindings):
         cb = check_binding(b, app)
         where = binding_place(cb)
+        if expires_at is not None and n >= kept:
+            if not isinstance(b, dict) or {"expires_at", "restore"} & set(b):
+                raise UserOverlayError("a new binding has no expires_at or restore")
+            prev = clean[seen[where]] if where in seen else None
+            restore = (prev.get("restore") if prev is not None and "expires_at" in prev
+                       else prev)
+            cb["expires_at"] = float(expires_at)
+            if restore is not None:
+                cb["restore"] = restore
         if where in seen:
             clean[seen[where]] = cb      # the later binding for a key wins
         else:
@@ -301,9 +333,77 @@ def save_set(app: str, bindings: list, root: str | None = None, keep=None) -> di
         _retry(os.replace, src, dst)
         if dst.endswith(".png"):
             files.append(dst)
-    return {"placed": [{"key": b["key"], "mods": b.get("mods", []), "legend": b["legend"],
-                        "follow": b.get("follow", FOLLOW_KEYCODE)} for b in clean],
-            "files": files}
+    placed = []
+    for b in clean:
+        entry = {"key": b["key"], "mods": b.get("mods", []), "legend": b["legend"],
+                 "follow": b.get("follow", FOLLOW_KEYCODE)}
+        if "expires_at" in b:
+            entry["expires_at"] = b["expires_at"]
+        placed.append(entry)
+    return {"placed": placed, "files": files}
+
+
+def expire(now: float, root: str | None = None) -> dict:
+    """End every timed binding whose time has come: put back the binding it
+    replaced, or remove it. Returns {"changed": [app, ...], "failed": [app, ...],
+    "next_at": the time the next timed binding ends, or None, "later_at": the same
+    without the failed sets' past due times}. A set that cannot be
+    read is skipped. A set whose files cannot be written (OSError, such as a PNG
+    another process holds open on Windows) is listed in "failed" and keeps its due
+    time in next_at, so the caller tries it again."""
+    changed, failed, next_at, later_at = [], [], None, None
+    for s in list_sets(root):
+        app = s["app"]
+        try:
+            data = load_set(app, root) or {}
+        except UserOverlayError:
+            continue
+        old = data.get("bindings") or []
+        new, ended, due = [], False, None
+        for b in old:
+            at = b.get("expires_at") if isinstance(b, dict) else None
+            if isinstance(at, (int, float)) and not isinstance(at, bool) and at <= now:
+                ended = True
+                due = at if due is None else min(due, at)
+                if isinstance(b.get("restore"), dict):
+                    new.append(b["restore"])
+                continue
+            new.append(b)
+            if isinstance(at, (int, float)) and not isinstance(at, bool):
+                next_at = at if next_at is None else min(next_at, at)
+                later_at = at if later_at is None else min(later_at, at)
+        if ended:
+            try:
+                save_set(app, new, root)
+            except UserOverlayError:
+                continue
+            except OSError:
+                if not os.path.isfile(os.path.join(set_dir(app, root), SET_FILE)):
+                    # remove_set deleted set.yaml and then failed on the folder:
+                    # the set is gone, so the mapping must be rebuilt.
+                    changed.append(app)
+                    continue
+                failed.append(app)
+                next_at = due if next_at is None else min(next_at, due)
+                continue
+            changed.append(app)
+    return {"changed": changed, "failed": failed, "next_at": next_at,
+            "later_at": later_at}
+
+
+def next_expiry(root: str | None = None) -> float | None:
+    """The time the next timed binding of any set ends, or None. Reads the sets."""
+    next_at = None
+    for s in list_sets(root):
+        try:
+            data = load_set(s["app"], root) or {}
+        except UserOverlayError:
+            continue
+        for b in data.get("bindings") or []:
+            at = b.get("expires_at") if isinstance(b, dict) else None
+            if isinstance(at, (int, float)) and not isinstance(at, bool):
+                next_at = at if next_at is None else min(next_at, at)
+    return next_at
 
 
 def _retry(fn, *args):
@@ -327,9 +427,12 @@ def remove_set(app: str, root: str | None = None) -> bool:
 
 def files_for(app: str, root: str | None = None) -> list[str]:
     """The drawn files of `app`'s set, absolute, in tier order, the physical-key
-    file last. [] for no set."""
+    file last. [] for no set, also when only images are left: a folder whose
+    set.yaml is gone (remove_set failed half way) is not a set."""
     from polyhost.device.key_images import KEY_IMAGE_SUFFIX
     folder = set_dir(app, root)
+    if not os.path.isfile(os.path.join(folder, SET_FILE)):
+        return []
     stem = "user_" + slug(check_app(app))
     suffixes = [suffix for _t, suffix, _c in TIERS] + [KEY_IMAGE_SUFFIX]
     return [p for p in (os.path.join(folder, stem + suffix) for suffix in suffixes)

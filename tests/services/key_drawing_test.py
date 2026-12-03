@@ -51,7 +51,44 @@ class RenderTest(unittest.TestCase):
 
     def test_a_shape_outside_the_key_is_noted(self):
         _mask, notes = kd.render([{"rect": [100, 100, 3, 3]}])
+        self.assertEqual(len(notes), 2)                 # the shape, and no lit pixel
+        self.assertIn("no lit pixel", notes[1])
+        _mask, notes = kd.render([{"rect": [100, 100, 3, 3]}, {"rect": [0, 0, 3, 3]}])
         self.assertEqual(len(notes), 1)
+
+    def test_valign_puts_the_text_on_the_anchor(self):
+        for valign, row in (("top", 2), ("bottom", 38)):
+            mask, notes = kd.render([{"text": "H", "at": [36, row], "size": 16,
+                                      "align": "center", "valign": valign}])
+            self.assertEqual(notes, [], valign)
+            rows = np.flatnonzero(mask.any(axis=1))
+            if valign == "top":
+                self.assertGreaterEqual(rows.min(), row)
+                self.assertLessEqual(rows.min(), row + 3)
+            else:
+                self.assertLessEqual(rows.max(), row)
+                self.assertGreaterEqual(rows.max(), row - 3)
+        middle, _n = kd.render([{"text": "H", "at": [36, 20], "size": 16, "align": "center"}])
+        same, _n = kd.render([{"text": "H", "at": [36, 20], "size": 16, "align": "center",
+                               "valign": "middle"}])
+        self.assertTrue((middle == same).all())       # middle is the default
+
+    def test_text_past_the_key_edge_is_noted(self):
+        _mask, notes = kd.render([{"text": "HELLO", "at": [0, 0], "size": 20}])
+        self.assertEqual(len(notes), 1)
+        self.assertIn("runs past the key edge", notes[0])
+        _mask, notes = kd.render([{"text": "HI", "at": [36, 0], "size": 20,
+                                   "align": "center", "valign": "top"}])
+        self.assertEqual(notes, [])
+
+    def test_clear_blanks_everything_drawn_before_it(self):
+        mask, notes = kd.render([{"rect": [0, 0, 72, 40], "fill": True}, {"clear": True}])
+        self.assertFalse(mask.any())
+        # No lit pixel is no image: the note says the key keeps its own look.
+        self.assertEqual(len(notes), 1)
+        self.assertIn("no lit pixel", notes[0])
+        mask, _n = kd.render([{"clear": True}, {"rect": [0, 0, 2, 2], "fill": True}])
+        self.assertEqual(int(mask.sum()), 4)
 
     def test_refusals(self):
         for shapes in ([], None, "rect", [{"rect": [0, 0, 0, 5]}], [{"rect": [0, 0, 5]}],
@@ -60,7 +97,9 @@ class RenderTest(unittest.TestCase):
                        [{"rect": [True, 0, 5, 5]}], [{"line": [0, 0, 5, 5], "width": 11}],
                        [{"text": "Ωmega"}], [{"text": ""}], [{"text": "x" * 65}],
                        [{"text": "a", "size": 41}], [{"text": "a", "align": "top"}],
-                       [{"text": "a", "align": []}],
+                       [{"text": "a", "align": []}], [{"text": "a", "valign": "centre"}],
+                       [{"text": "a", "valign": 1}], [{"clear": False}], [{"clear": 1}],
+                       [{"clear": True, "erase": True, "at": [0, 0]}],
                        [{"icon": "no:such:icon"}], [{"bitmap": ["#x"]}], [{"bitmap": ["#"] * 41}],
                        [{"bitmap": ["#"], "scale": 5}], [{"polygon": [[0, 0], [1, 1]]}],
                        [{"rect": [0, 0, 1, 1]}] * 201):
