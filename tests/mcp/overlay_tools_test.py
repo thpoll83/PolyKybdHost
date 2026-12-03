@@ -618,6 +618,54 @@ class OverlayToolsTest(unittest.TestCase):
         self.assertIsNone(core._headless_retry_at)     # b's own job reports for b
         self.assertEqual(core._headless_sent, ["b.png"])
 
+    def test_headless_a_due_disable_retry_does_not_replace_a_newer_send(self):
+        core, device = self._headless_core()
+        now = [1000.0]
+        with mock.patch("polyhost.core.poly_core.time.time", side_effect=lambda: now[0]):
+            device.refuse = True
+            core.submit_overlay_cmd(OverlayCommand.DISABLE)
+            core.worker.run()                           # DISABLE retry due at 1001
+            device.refuse = False
+            now[0] = 1001.0
+            real_lock = core._pending_mapping_lock
+
+            class SendFirst:
+                """A send from another thread lands just before the tick locks."""
+
+                def __enter__(self):
+                    core._pending_mapping_lock = real_lock
+                    core.send_overlay_files(["b.png"])
+                    return real_lock.__enter__()
+
+                def __exit__(self, *exc):
+                    return real_lock.__exit__(*exc)
+
+            core._pending_mapping_lock = SendFirst()
+            core._refresh_headless_overlays()
+            core.worker.run()
+        self.assertEqual(device.shown, ["b.png"])
+        device.disable_overlays.assert_called_once()   # only the first, refused one
+
+    def test_headless_a_confirmed_enable_ends_a_disable_retry(self):
+        core, device = self._headless_core()
+        with mock.patch("polyhost.core.poly_core.time.time", return_value=1000.0):
+            device.refuse = True
+            core.submit_overlay_cmd(OverlayCommand.DISABLE)
+            core.worker.run()
+        self.assertEqual(core._headless_retry_at, 1001.0)
+        core.keeb.enable_overlays.return_value = (True, None)
+        core.enable_overlays()
+        self.assertIsNone(core._headless_retry_at)
+        device.refuse = False
+        core.submit_overlay_cmd(OverlayCommand.DISABLE)  # refused again ...
+        device.refuse = True
+        core.worker.run()
+        device.enable_overlays.return_value = (True, None)
+        core.worker.submit("overlay", lambda c: core._overlay_cmd_job(
+            OverlayCommand.ENABLE, c), coalesce_key="overlay")
+        core.worker.run()                             # ... and a queued ENABLE ends it
+        self.assertIsNone(core._headless_retry_at)
+
     def test_headless_sends_with_a_handler_are_not_recorded(self):
         core, device = self._headless_core()
         core.overlay_handler = mock.MagicMock()

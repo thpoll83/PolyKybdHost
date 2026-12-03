@@ -794,13 +794,17 @@ class PolyCore(Observable):
         overlay send again so the keyboard gets the new "*" set, or take the
         overlays down when nothing is left to send. Nothing is sent when no
         explicit send put anything on the keyboard. Also runs a due retry."""
-        retry_at = getattr(self, "_headless_retry_at", None)
-        retry_due = retry_at is not None and time.time() >= retry_at
-        if getattr(self, "_pending_mapping", None) is None and not retry_due:
-            return
+        if getattr(self, "_pending_mapping", None) is None and getattr(
+                self, "_headless_retry_at", None) is None:
+            return      # idle: no lock
         if not self.connected or self.safe_mode:
             return      # kept: tried again once connected
         with self._pending_mapping_lock:
+            # Decided under the lock: a send queued meanwhile cleared the retry.
+            retry_at = getattr(self, "_headless_retry_at", None)
+            retry_due = retry_at is not None and time.time() >= retry_at
+            if getattr(self, "_pending_mapping", None) is None and not retry_due:
+                return
             self._pending_mapping = None
             rec = getattr(self, "_headless_sent", None)
             if retry_due and getattr(self, "_headless_retry_action", None) == "disable":
@@ -2703,6 +2707,8 @@ class PolyCore(Observable):
         if retry is not None:
             # Headless DISABLE: a failed one is tried again while `rec` is current.
             self._note_headless_result(ok, rec, retry)
+        elif cmd == OverlayCommand.ENABLE and ok and self._headless():
+            self._cancel_headless_disable_retry()
         # enable/disable force-syncs state to the slave too — same deaf window.
         self._last_overlay_activity = time.monotonic()
 
@@ -4677,7 +4683,19 @@ class PolyCore(Observable):
             "replay_startup_anim", lambda c: self.keeb.replay_startup_anim())
 
     def enable_overlays(self):
-        return self._device_call("enable_overlays", lambda c: self.keeb.enable_overlays())
+        def job(_cancel):
+            result = self.keeb.enable_overlays()
+            ok = result[0] if isinstance(result, tuple) and len(result) == 2 else True
+            if ok and self._headless():
+                self._cancel_headless_disable_retry()
+            return result
+        return self._device_call("enable_overlays", job)
+
+    def _cancel_headless_disable_retry(self):
+        """On the worker: a confirmed ENABLE ends a pending DISABLE retry."""
+        with self._pending_mapping_lock:
+            if getattr(self, "_headless_retry_action", None) == "disable":
+                self._headless_retry_at = None
 
     def disable_overlays(self):
         before = getattr(self, "_headless_sent", None)
