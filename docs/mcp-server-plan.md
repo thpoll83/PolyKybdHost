@@ -340,7 +340,10 @@ shapes, drawn in order:
 ]
 ```
 
-`[{"clear": true}]` is a black key; with `legend` false it shows an empty key.
+`{"clear": true}` erases the shapes before it. A drawing with no lit pixel is not an
+image: the loader skips a black cell and `OverlayData` sends only the lit pixels, so
+the key keeps its own image and legend, and the result has a note. An empty key
+needs a firmware change (version 5).
 
 - Coordinates are pixels, `[0, 0]` at the top left. `rect` and `ellipse` take
   `[x, y, w, h]`. Every shape is clipped to the canvas; a shape outside it draws

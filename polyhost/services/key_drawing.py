@@ -19,8 +19,9 @@ Shapes (coordinates in pixels, [0, 0] at the top left):
 Any shape may add "erase": true to draw black, cutting into what is below it.
 For text, `at` is the anchor: x is the left edge, the centre or the right edge (by
 `align`), y is the top, the middle or the bottom of the letters (by `valign`,
-default middle). {"clear": true} makes the whole key black; a drawing of only
-that shows an empty key.
+default middle). {"clear": true} makes the whole key black, erasing the shapes
+before it. A drawing with no lit pixel is not an image: the keyboard keeps the
+key's own image and legend (the image format sends the lit pixels only).
 
 Text uses Pillow's built-in scalable font (Aileron), which has Latin letters only,
 so text outside U+0020..U+00FF is refused. Icons come from the shipped overlay icon
@@ -277,7 +278,12 @@ def render(shapes) -> tuple[np.ndarray, list[str]]:
         if np.array_equal(before, np.asarray(img, dtype=bool)) and kind != "icon":
             notes.append(f"shape {i + 1} ({kind}) changed no pixel; it may lie outside "
                          f"the {W}x{H} key")
-    return np.asarray(img, dtype=bool), notes
+    mask = np.asarray(img, dtype=bool)
+    if not mask.any():
+        notes.append("the drawing has no lit pixel, so the keyboard shows no image for "
+                     "it: the key keeps its own image and legend. An empty key is not "
+                     "possible; draw at least one pixel")
+    return mask, notes
 
 
 def _shift(mask, dx, dy):

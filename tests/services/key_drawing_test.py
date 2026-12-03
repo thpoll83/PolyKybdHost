@@ -51,6 +51,9 @@ class RenderTest(unittest.TestCase):
 
     def test_a_shape_outside_the_key_is_noted(self):
         _mask, notes = kd.render([{"rect": [100, 100, 3, 3]}])
+        self.assertEqual(len(notes), 2)                 # the shape, and no lit pixel
+        self.assertIn("no lit pixel", notes[1])
+        _mask, notes = kd.render([{"rect": [100, 100, 3, 3]}, {"rect": [0, 0, 3, 3]}])
         self.assertEqual(len(notes), 1)
 
     def test_valign_puts_the_text_on_the_anchor(self):
@@ -81,7 +84,9 @@ class RenderTest(unittest.TestCase):
     def test_clear_blanks_everything_drawn_before_it(self):
         mask, notes = kd.render([{"rect": [0, 0, 72, 40], "fill": True}, {"clear": True}])
         self.assertFalse(mask.any())
-        self.assertEqual(notes, [])
+        # No lit pixel is no image: the note says the key keeps its own look.
+        self.assertEqual(len(notes), 1)
+        self.assertIn("no lit pixel", notes[0])
         mask, _n = kd.render([{"clear": True}, {"rect": [0, 0, 2, 2], "fill": True}])
         self.assertEqual(int(mask.sum()), 4)
 

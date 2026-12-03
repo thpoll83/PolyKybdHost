@@ -376,6 +376,11 @@ def expire(now: float, root: str | None = None) -> dict:
             except UserOverlayError:
                 continue
             except OSError:
+                if not os.path.isfile(os.path.join(set_dir(app, root), SET_FILE)):
+                    # remove_set deleted set.yaml and then failed on the folder:
+                    # the set is gone, so the mapping must be rebuilt.
+                    changed.append(app)
+                    continue
                 failed.append(app)
                 next_at = due if next_at is None else min(next_at, due)
                 continue

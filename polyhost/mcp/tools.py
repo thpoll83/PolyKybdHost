@@ -1092,7 +1092,8 @@ DRAWING_HELP = (
     "default left and middle; a note says when text runs past the key edge), "
     "{\"icon\": name from find_icons, "
     "\"at\": [x,y]}, {\"bitmap\": [\"#..#\", ...], \"at\": [x,y], \"scale\": 1-4}, "
-    "{\"clear\": true} (the whole key black; with legend false, an empty key); "
+    "{\"clear\": true} (erases the shapes before it; a drawing with no lit pixel "
+    "shows nothing, the key keeps its own image); "
     "add \"erase\": true to draw black. With legend true the key's legend stays and "
     "the firmware cuts 3 px around the drawing; keep the drawing to one side then. "
     "Call preview_overlay to see the result.")

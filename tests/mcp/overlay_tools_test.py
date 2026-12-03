@@ -264,7 +264,8 @@ class OverlayToolsTest(unittest.TestCase):
 
     def test_valign_and_clear_shapes_pass_the_tool(self):
         done = self.run_tool("draw_key", app="x", key="KC_Q", legend=False, drawing=[
-            {"clear": True}, {"text": "Q", "at": [36, 2], "align": "center", "valign": "top"}])
+            {"rect": [0, 0, 72, 40], "fill": True}, {"clear": True},
+            {"text": "Q", "at": [36, 2], "align": "center", "valign": "top"}])
         self.assertEqual(done["notes"], [])
         done = self.run_tool("draw_key", app="x", key="KC_W",
                              drawing=[{"text": "WIDE TEXT", "at": [0, 0], "size": 20}])
@@ -406,6 +407,13 @@ class OverlayToolsTest(unittest.TestCase):
             ok, msg = self.core.user_overlay_set("x", [{"key": "KC_Q", "drawing": BOX}],
                                                  expires_in_s=value)
             self.assertFalse(ok, value)
+        self.assertEqual(user_overlays.list_sets(self.root), [])
+        # A caller cannot bring its own end time or restore past the bound.
+        for extra in ({"expires_at": 1e12}, {"restore": {"key": "KC_Q", "drawing": BOX}}):
+            ok, msg = self.core.user_overlay_set(
+                "x", [{"key": "KC_Q", "drawing": BOX, **extra}], merge=True)
+            self.assertFalse(ok, extra)
+            self.assertIn("expires_in_s", msg)
         self.assertEqual(user_overlays.list_sets(self.root), [])
 
     def test_the_schema_bound_matches_the_store(self):

@@ -215,6 +215,17 @@ class ExpiryTest(unittest.TestCase):
         self.assertEqual(uo.expire(150.0, self.root),
                          {"changed": ["x"], "failed": [], "next_at": 300.0})
 
+    def test_a_set_removed_before_its_folder_failed_counts_as_changed(self):
+        self._merge([{"key": "KC_Q", "drawing": BOX}], 100.0)
+
+        def half_remove(app, bindings, root=None, *a, **k):
+            os.remove(os.path.join(uo.set_dir(app, root), uo.SET_FILE))
+            raise PermissionError("folder in use")
+
+        with mock.patch.object(uo, "save_set", half_remove):
+            self.assertEqual(uo.expire(150.0, self.root),
+                             {"changed": ["x"], "failed": [], "next_at": None})
+
     def test_stored_fields_are_checked(self):
         lasting = {"key": "KC_Q", "drawing": BOX}
         for b in ({**lasting, "expires_at": "soon"}, {**lasting, "expires_at": True},

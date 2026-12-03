@@ -4680,6 +4680,11 @@ class PolyCore(Observable):
         (user_overlays.expire, run by the tick). The time is stored in the set file,
         so it also ends after a restart."""
         from polyhost.services import user_overlays
+        # expires_at and restore are written by the store only (save_set); a
+        # caller sets a time with expires_in_s, which has the bound below.
+        if any(isinstance(b, dict) and {"expires_at", "restore"} & set(b)
+               for b in (bindings or [])):
+            return False, "a binding has no expires_at or restore; use expires_in_s"
         expires_at = None
         if expires_in_s is not None:
             limit = user_overlays.MAX_EXPIRY_S
