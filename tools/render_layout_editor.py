@@ -86,14 +86,13 @@ def resolve(expr: str, names: dict, layers: dict):
     expr = expr.strip()
     if expr in names:
         return names[expr]
-    m = re.fullmatch(r"(MO|TO|TG|OSL|DF)\s*\(\s*(\w+)\s*\)", expr)
+    m = re.fullmatch(r"(MO|TO|TG|TT|OSL|DF)\s*\(\s*(\w+)\s*\)", expr)
     if m:
-        base = {"MO": 0x5220, "TO": 0x5260, "TG": 0x5280,
-                "OSL": 0x52A0, "DF": 0x5200}[m.group(1)]
+        from polyhost.gui.layout_dialog import qmk_keycode_helper as qk
         # parse_layers_h stores the tags without their leading underscore.
         want = m.group(2).lstrip("_")
         idx = next((i for i, tag in layers.items() if tag == want), None)
-        return None if idx is None else base | idx
+        return None if idx is None else qk.encode_layer_switch(m.group(1), idx)
     return None
 
 
