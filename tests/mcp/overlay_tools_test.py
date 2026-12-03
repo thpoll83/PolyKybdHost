@@ -421,140 +421,208 @@ class OverlayToolsTest(unittest.TestCase):
                 core._tick_stop.set()
                 core._tick_thread.join(5)
 
-    def _headless_core(self, sent):
+    class _Worker:
+        """Records queued jobs like HidWorker: a job with the same coalesce key
+        replaces the queued one; run() runs them in order."""
+
+        def __init__(self):
+            self.queue = []
+
+        def submit(self, name, fn, coalesce_key=None, on_done=None, front=False):
+            if coalesce_key is not None:
+                self.queue = [q for q in self.queue if q[0] != coalesce_key]
+            self.queue.insert(0 if front else len(self.queue), (coalesce_key, fn))
+
+        def run(self):
+            while self.queue:
+                self.queue.pop(0)[1](threading.Event())
+
+    def _headless_core(self, star=False):
+        """A headless core over one fake device that records what it showed."""
         core = PolyCore.__new__(PolyCore)
         core.overlay_handler = None
         core.connected = True
         core.safe_mode = False
         core._pending_mapping_lock = threading.Lock()
-        core._pending_mapping = {"x": []}
-        core._headless_sent = sent
-        core.send_overlay_files = mock.MagicMock(return_value=True)
-        core.submit_overlay_cmd = mock.MagicMock()
-        return core
-
-    def test_headless_a_set_change_sends_the_last_explicit_send_again(self):
-        core = self._headless_core(["a.png"])
-        core._refresh_headless_overlays()
-        core.send_overlay_files.assert_called_once_with(["a.png"])
-        core.submit_overlay_cmd.assert_not_called()
-        self.assertIsNone(core._pending_mapping)
-        core._refresh_headless_overlays()            # no new change: nothing sent
-        core.send_overlay_files.assert_called_once()
-
-    def test_headless_nothing_left_to_send_takes_the_overlays_down(self):
-        core = self._headless_core([])
-        core.send_overlay_files.return_value = False  # the "*" set expired, no files
-        core._refresh_headless_overlays()
-        core.submit_overlay_cmd.assert_called_once_with(OverlayCommand.DISABLE)
-
-    def test_headless_without_an_explicit_send_nothing_is_sent(self):
-        for sent, connected, safe in ((None, True, False), (["a.png"], False, False),
-                                      (["a.png"], True, True)):
-            core = self._headless_core(sent)
-            core.connected, core.safe_mode = connected, safe
-            core._refresh_headless_overlays()
-            core.send_overlay_files.assert_not_called()
-            core.submit_overlay_cmd.assert_not_called()
-            self.assertIsNone(core._pending_mapping)
-
-    def test_headless_a_failed_send_is_tried_again_after_a_growing_wait(self):
-        core = self._headless_core(["a.png"])
         core._pending_mapping = None
-        now = [1000.0]
-        with mock.patch("polyhost.core.poly_core.time.time", side_effect=lambda: now[0]):
-            core._note_headless_send_result(False)
-            self.assertEqual(core._headless_retry_at, 1001.0)
-            core._refresh_headless_overlays()            # not due yet
-            core.send_overlay_files.assert_not_called()
-            now[0] = 1001.0
-            core._refresh_headless_overlays()
-            core.send_overlay_files.assert_called_once_with(["a.png"])
-            self.assertIsNone(core._headless_retry_at)
-            core._note_headless_send_result(False)       # failed again: 2 s
-            self.assertEqual(core._headless_retry_at, 1003.0)
-            core._note_headless_send_result(True)
-            self.assertEqual(core._headless_send_failures, 0)
-
-    def test_headless_a_confirmed_disable_or_reset_forgets_the_send(self):
-        core = PolyCore.__new__(PolyCore)
-        core.overlay_handler = None
-        core._pending_mapping_lock = threading.Lock()
-        for method, call in (("disable_overlays", "disable_overlays"),
-                             ("reset_overlays", "reset_overlays_and_usage")):
-            for ok, forgotten in ((False, False), (True, True)):
-                core._headless_sent = ["a.png"]
-                core._headless_retry_at = 5.0
-                with mock.patch.object(core, "_device_call",
-                                       return_value=(ok, None), create=True) as dc:
-                    self.assertEqual(getattr(core, method)(), (ok, None))
-                self.assertEqual(dc.call_args[0][0], call)
-                self.assertEqual(core._headless_sent is None, forgotten, (method, ok))
-            # A send recorded while the call ran is newer: it is kept.
-            core._headless_sent = ["a.png"]
-
-            def newer_send(*_a):
-                core._note_headless_send(["b.png"])
-                return True, None
-
-            with mock.patch.object(core, "_device_call", side_effect=newer_send, create=True):
-                getattr(core, method)()
-            self.assertEqual(core._headless_sent, ["b.png"], method)
-
-    def test_headless_sends_are_recorded_and_a_disable_is_forgotten_when_confirmed(self):
-        core = PolyCore.__new__(PolyCore)
-        core.overlay_handler = None
-        core._pending_mapping_lock = threading.Lock()
         core._headless_sent = None
-        core._note_headless_send(("a.png",))
-        self.assertEqual(core._headless_sent, ["a.png"])
-        core.worker = mock.MagicMock()
-        core.submit_overlay_cmd(OverlayCommand.DISABLE)
-        self.assertEqual(core._headless_sent, ["a.png"])  # queued, not confirmed
-        core.log = mock.MagicMock()
-        device = mock.MagicMock()
-        core.device_mgr = mock.MagicMock(all_entries=[mock.MagicMock(device=device)])
-        device.disable_overlays.return_value = (False, "nack")
-        with mock.patch("polyhost.core.poly_core.time.time", return_value=1000.0):
-            core._overlay_cmd_job(OverlayCommand.DISABLE, threading.Event())
-        self.assertEqual(core._headless_sent, ["a.png"])  # failed: kept, tried again
-        self.assertEqual(core._headless_retry_at, 1001.0)
-        device.disable_overlays.return_value = (True, None)
-        core._overlay_cmd_job(OverlayCommand.DISABLE, threading.Event())
-        self.assertIsNone(core._headless_sent)
-        self.assertIsNone(core._headless_retry_at)
-        core.overlay_handler = mock.MagicMock()      # with a handler nothing is recorded
-        core._note_headless_send(["b.png"])
-        self.assertIsNone(core._headless_sent)
-
-    def _send_job_core(self, result):
-        core = PolyCore.__new__(PolyCore)
-        core.overlay_handler = None
-        core._headless_sent = ["a.png"]
+        core.worker = self._Worker()
         core.log = mock.MagicMock()
         core.keeb = mock.MagicMock()
         core.emit = mock.MagicMock()
-        core._with_star_set = lambda files, star=None: list(files)
+        core.star = ["star.png"] if star else []
+        core._with_star_set = lambda files, star=None: core.star + [
+            f for f in files if f not in core.star]
         device = mock.MagicMock()
-        device.send_overlays_mru.return_value = result
+        device.shown = None
+
+        def send(files, cache, cancel):
+            if device.refuse:
+                return False
+            device.shown = list(files)
+            return True
+
+        def disable():
+            if device.refuse:
+                return False, "nack"
+            device.shown = "off"
+            return True, None
+
+        device.refuse = False
+        device.send_overlays_mru.side_effect = send
+        device.disable_overlays.side_effect = disable
         core.device_mgr = mock.MagicMock(all_entries=[mock.MagicMock(device=device)])
+
+        def device_call(name, fn):        # run_sync: at the FRONT of the queue
+            out = []
+            core.worker.submit(name, lambda c: out.append(fn(c)), front=True)
+            core.worker.queue.pop(0)[1](threading.Event())
+            ok, payload = out[0]
+            return bool(ok), payload
+
+        core._device_call = device_call
         return core, device
 
-    def test_headless_a_send_the_device_refused_is_tried_again(self):
-        core, _ = self._send_job_core(False)
-        with mock.patch("polyhost.core.poly_core.time.time", return_value=1000.0):
-            core._overlay_send_job(["a.png"], threading.Event())
-        self.assertEqual(core._headless_retry_at, 1001.0)
-        core, _ = self._send_job_core(True)
-        core._overlay_send_job(["a.png"], threading.Event())
-        self.assertIsNone(getattr(core, "_headless_retry_at", None))
-        self.assertEqual(core._headless_send_failures, 0)
+    def _change_sets(self, core):
+        core._pending_mapping = {"x": []}
+        core._refresh_headless_overlays()
 
-    def test_headless_a_queued_send_forgotten_by_a_disable_is_not_sent(self):
-        core, device = self._send_job_core(True)
-        core._headless_sent = None                   # a disable ran ahead of it
-        core._overlay_send_job(["a.png"], threading.Event())
-        device.send_overlays_mru.assert_not_called()
+    def test_headless_a_set_change_sends_the_last_explicit_send_again(self):
+        core, device = self._headless_core(star=True)
+        self.assertTrue(core.send_overlay_files(["a.png"]))
+        core.worker.run()
+        self.assertEqual(device.shown, ["star.png", "a.png"])
+        core.star = ["star2.png"]                     # the "*" set changed
+        self._change_sets(core)
+        core.worker.run()
+        self.assertEqual(device.shown, ["star2.png", "a.png"])
+        self.assertIsNone(core._pending_mapping)
+        core._refresh_headless_overlays()             # no new change: nothing queued
+        self.assertEqual(core.worker.queue, [])
+
+    def test_headless_nothing_left_to_send_takes_the_overlays_down(self):
+        core, device = self._headless_core(star=True)
+        core.send_overlay_files([])
+        core.worker.run()
+        core.star = []                                # the "*" drawing expired
+        self._change_sets(core)
+        core.worker.run()
+        self.assertEqual(device.shown, "off")
+        self.assertEqual(core._headless_sent, [])     # kept for a later "*" drawing
+        core.star = ["new.png"]
+        self._change_sets(core)
+        core.worker.run()
+        self.assertEqual(device.shown, ["new.png"])
+
+    def test_headless_without_an_explicit_send_nothing_is_sent(self):
+        core, device = self._headless_core(star=True)
+        self._change_sets(core)
+        self.assertEqual(core.worker.queue, [])
+        for connected, safe in ((False, False), (True, True)):
+            core, device = self._headless_core(star=True)
+            core.send_overlay_files(["a.png"])
+            core.worker.run()
+            core.connected, core.safe_mode = connected, safe
+            self._change_sets(core)
+            self.assertEqual(core.worker.queue, [])
+            self.assertIsNotNone(core._pending_mapping)   # kept until connected
+
+    def test_headless_a_failed_send_or_disable_is_tried_again_after_a_growing_wait(self):
+        core, device = self._headless_core()
+        now = [1000.0]
+        with mock.patch("polyhost.core.poly_core.time.time", side_effect=lambda: now[0]):
+            device.refuse = True
+            core.send_overlay_files(["a.png"])
+            core.worker.run()
+            self.assertEqual(core._headless_retry_at, 1001.0)
+            core._refresh_headless_overlays()          # not due yet
+            self.assertEqual(core.worker.queue, [])
+            now[0] = 1001.0
+            core._refresh_headless_overlays()
+            core.worker.run()                           # refused again: 2 s
+            self.assertEqual(core._headless_retry_at, 1003.0)
+            device.refuse = False
+            now[0] = 1003.0
+            core._refresh_headless_overlays()
+            core.worker.run()
+            self.assertEqual(device.shown, ["a.png"])
+            self.assertEqual(core._headless_send_failures, 0)
+            # An explicit DISABLE is forgotten at once and tried again until confirmed.
+            device.refuse = True
+            core.submit_overlay_cmd(OverlayCommand.DISABLE)
+            self.assertIsNone(core._headless_sent)
+            core.worker.run()
+            self.assertEqual(core._headless_retry_at, now[0] + 1)
+            self._change_sets(core)                     # not due: a set change sends nothing
+            self.assertEqual(core.worker.queue, [])
+            device.refuse = False
+            now[0] += 1
+            core._refresh_headless_overlays()
+            core.worker.run()
+            self.assertEqual(device.shown, "off")
+
+    def test_headless_a_confirmed_disable_or_reset_forgets_the_send(self):
+        for method, call in (("disable_overlays", "disable_overlays"),
+                             ("reset_overlays", "reset_overlays_and_usage")):
+            for ok in (False, True):
+                core, device = self._headless_core()
+                core.send_overlay_files(["a.png"])
+                core.worker.run()
+                getattr(core.keeb, call).return_value = (ok, None)
+                self.assertEqual(getattr(core, method)(), (ok, None))
+                self.assertEqual(core._headless_sent is None, ok, (method, ok))
+            # A send recorded while the device call ran is newer: it is kept.
+            core, device = self._headless_core()
+            core.send_overlay_files(["a.png"])
+            core.worker.run()
+
+            def newer_send(*_a):
+                core.send_overlay_files(["b.png"])
+                return True, None
+
+            getattr(core.keeb, call).side_effect = newer_send
+            getattr(core, method)()
+            self.assertEqual(core._headless_sent, ["b.png"], method)
+            core.worker.run()
+            self.assertEqual(device.shown, ["b.png"], method)
+
+    def test_headless_a_queued_refresh_does_not_undo_a_disable(self):
+        core, device = self._headless_core(star=True)
+        core.send_overlay_files(["a.png"])
+        core.worker.run()
+        self._change_sets(core)                       # a refresh is queued ...
+        core.keeb.disable_overlays.return_value = (True, None)
+        core.disable_overlays()                       # ... and the disable runs first
+        core.worker.run()
+        device.send_overlays_mru.assert_called_once()  # only the first explicit send
+        self.assertIsNone(core._headless_sent)
+
+    def test_headless_a_stale_refresh_does_not_replace_a_newer_send(self):
+        core, device = self._headless_core()
+        core.send_overlay_files(["a.png"])
+        core.worker.run()
+        self._change_sets(core)                       # refresh of a.png queued
+        core.send_overlay_files(["b.png"])            # newer send replaces it
+        core.worker.run()
+        self.assertEqual(device.shown, ["b.png"])
+        self.assertEqual(device.send_overlays_mru.call_count, 2)
+
+    def test_headless_a_failed_job_for_an_old_send_schedules_no_retry(self):
+        core, device = self._headless_core()
+        core.send_overlay_files(["a.png"])
+        core.worker.run()
+        old = core._headless_sent
+        core.send_overlay_files(["b.png"])            # newer send recorded
+        device.refuse = True
+        core._overlay_cmd_job(OverlayCommand.DISABLE, threading.Event(), old, "refresh")
+        self.assertIsNone(core._headless_retry_at)     # b's own job reports for b
+        self.assertEqual(core._headless_sent, ["b.png"])
+
+    def test_headless_sends_with_a_handler_are_not_recorded(self):
+        core, device = self._headless_core()
+        core.overlay_handler = mock.MagicMock()
+        core.send_overlay_files(["b.png"])
+        self.assertIsNone(core._headless_sent)
 
     def test_expires_in_s_refusals(self):
         for value in (0, 601, True, "5", 2.5):

@@ -320,9 +320,10 @@ Nothing in version 2 needs a firmware change or a protocol version increase.
   Without a window handler (headless), the tick sends the last
   explicit overlay send again after any change to the user's sets, so an expired "*"
   drawing also leaves the keyboard (`_refresh_headless_overlays`). A send or disable
-  that fails is tried again after the same growing wait. A disable or reset the
-  keyboard confirmed ends this: nothing is sent again until the next explicit send,
-  and a refresh already queued is dropped. A timed drawing
+  that fails is tried again after the same growing wait. A disable ends this:
+  nothing is sent again until the next explicit send, and a send already queued for
+  the forgotten send is dropped. Each queued job carries the send it was queued for
+  and does nothing once a newer send or a disable replaced it. A timed drawing
   over a timed drawing restores the lasting
   one under both; the first timed drawing does not come back. This is the stopgap
   for "show it for a while"; version 5 replaces it.

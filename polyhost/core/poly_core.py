@@ -746,41 +746,80 @@ class PolyCore(Observable):
             self.submit_overlay_cmd(OverlayCommand.DISABLE)
             self._note_overlay_state(False)
 
-    def _note_headless_send_result(self, ok):
-        """On the worker, without a window handler: a failed send is tried again
-        by the tick after the expiry retry wait (1 s doubling to 60 s)."""
-        if getattr(self, "overlay_handler", None) is not None:
-            return
-        if ok:
-            self._headless_send_failures = 0
-            return
-        failures = getattr(self, "_headless_send_failures", 0)
-        self._headless_send_failures = failures + 1
-        self._headless_retry_at = time.time() + _retry_wait(failures)
+    # Without a window handler, `_headless_sent` is the file list of the last
+    # explicit overlay send (a new list object per send), or None when nothing the
+    # host sent is on the keyboard. It is read and written under
+    # `_pending_mapping_lock`, and a send is recorded and queued under the same
+    # lock, so the queue order matches the record. Each queued job carries the
+    # record it was queued for and does nothing once that record is no longer the
+    # current one (a newer send, or a disable or reset forgot it).
 
-    def _note_headless_send(self, files):
-        if getattr(self, "overlay_handler", None) is None:
-            with self._pending_mapping_lock:
-                self._headless_sent = list(files)
+    def _headless(self):
+        return getattr(self, "overlay_handler", None) is None
+
+    def _note_headless_result(self, ok, rec, action):
+        """On the worker: after a headless send or DISABLE. A failed one is tried
+        again by the tick after the expiry retry wait (1 s doubling to 60 s), as
+        long as `rec` is still the current record. `action` is what the retry
+        does: "refresh" (send the current record again) or "disable"."""
+        with self._pending_mapping_lock:
+            if ok:
+                self._headless_send_failures = 0
+                return
+            if getattr(self, "_headless_sent", None) is not rec:
+                return      # superseded: the newer job reports for itself
+            failures = getattr(self, "_headless_send_failures", 0)
+            self._headless_send_failures = failures + 1
+            self._headless_retry_at = time.time() + _retry_wait(failures)
+            self._headless_retry_action = action
+
+    def _queue_send(self, files):
+        """Queue an overlay send; without a window handler also record it."""
+        files = list(files)
+        if not self._headless():
+            self.worker.submit("overlay",
+                               lambda cancel: self._overlay_send_job(files, cancel),
+                               coalesce_key="overlay", on_done=self.emit)
+            return
+        with self._pending_mapping_lock:
+            self._headless_sent = rec = list(files)
+            self._headless_retry_at = None
+            self.worker.submit("overlay",
+                               lambda cancel: self._overlay_send_job(files, cancel, rec),
+                               coalesce_key="overlay", on_done=self.emit)
 
     def _refresh_headless_overlays(self):
         """On the tick, without a window handler: after a change to the user's
         overlay sets (an expiry, a drawing, a delete), send the last explicit
         overlay send again so the keyboard gets the new "*" set, or take the
         overlays down when nothing is left to send. Nothing is sent when no
-        explicit send put anything on the keyboard."""
+        explicit send put anything on the keyboard. Also runs a due retry."""
         retry_at = getattr(self, "_headless_retry_at", None)
-        if getattr(self, "_pending_mapping", None) is None:
-            if retry_at is None or time.time() < retry_at:
-                return
+        retry_due = retry_at is not None and time.time() >= retry_at
+        if getattr(self, "_pending_mapping", None) is None and not retry_due:
+            return
+        if not self.connected or self.safe_mode:
+            return      # kept: tried again once connected
         with self._pending_mapping_lock:
             self._pending_mapping = None
-        self._headless_retry_at = None
-        sent = getattr(self, "_headless_sent", None)
-        if sent is None or not self.connected or self.safe_mode:
-            return
-        if not self.send_overlay_files(sent):
-            self.submit_overlay_cmd(OverlayCommand.DISABLE)
+            rec = getattr(self, "_headless_sent", None)
+            if retry_due and getattr(self, "_headless_retry_action", None) == "disable":
+                self._headless_retry_at = None      # the job reports again
+                self.worker.submit("overlay", lambda c: self._overlay_cmd_job(
+                    OverlayCommand.DISABLE, c, rec, "disable"), coalesce_key="overlay")
+                return
+            if rec is None:
+                return      # a pending DISABLE retry stays scheduled
+            self._headless_retry_at = None          # the job below reports again
+            if self._with_star_set(list(rec)):
+                files = list(rec)
+                self.emit("overlay_activity", {"state": "thinking"})
+                self.worker.submit("overlay",
+                                   lambda cancel: self._overlay_send_job(files, cancel, rec),
+                                   coalesce_key="overlay", on_done=self.emit)
+            else:   # nothing left to show; the record stays for a later set change
+                self.worker.submit("overlay", lambda c: self._overlay_cmd_job(
+                    OverlayCommand.DISABLE, c, rec, "refresh"), coalesce_key="overlay")
 
     def _expire_user_overlays(self):
         """End the timed user-overlay bindings whose time has come (on the tick).
@@ -882,10 +921,8 @@ class PolyCore(Observable):
         set an empty list still sends that set; with no "*" set it sends nothing."""
         if not self._with_star_set(list(files)):
             return False
-        self._note_headless_send(files)
         self.emit("overlay_activity", {"state": "thinking"})
-        self.worker.submit("overlay", lambda cancel: self._overlay_send_job(list(files), cancel),
-                           coalesce_key="overlay", on_done=self.emit)
+        self._queue_send(files)
         return True
 
     def send_overlay_data(self, data):
@@ -899,15 +936,12 @@ class PolyCore(Observable):
 
         if len(files) == 0:
             return False
-        self._note_headless_send(files)
         # Device I/O runs on the worker; coalesce_key="overlay" supersedes a
         # pending/in-flight send so rapid alt-tabbing doesn't replay transfers.
         # A client renders "thinking" off this event and clears it on the
         # "overlay" completion event.
         self.emit("overlay_activity", {"state": "thinking"})
-        self.worker.submit("overlay", lambda cancel: self._overlay_send_job(files, cancel),
-                           coalesce_key="overlay",
-                           on_done=self.emit)
+        self._queue_send(files)
         return True
 
     @staticmethod
@@ -2577,11 +2611,21 @@ class PolyCore(Observable):
         return True, payload
 
     def submit_overlay_cmd(self, cmd):
-        """Queue an enable/disable of overlays (coalesces with sends)."""
+        """Queue an enable/disable of overlays (coalesces with sends). Without a
+        window handler a DISABLE forgets the remembered send at once (a later set
+        change must not show it again) and is tried again until the keyboard
+        confirms it."""
+        if cmd == OverlayCommand.DISABLE and self._headless():
+            with self._pending_mapping_lock:
+                self._headless_sent = None
+                self._headless_retry_at = None
+                self.worker.submit("overlay", lambda c: self._overlay_cmd_job(
+                    cmd, c, None, "disable"), coalesce_key="overlay")
+            return
         self.worker.submit("overlay", lambda c, cmd=cmd: self._overlay_cmd_job(cmd, c),
                            coalesce_key="overlay")
 
-    def _overlay_send_job(self, files, cancel):
+    def _overlay_send_job(self, files, cancel, rec=None):
         """Worker-thread overlay send. Reset/enable that accompany a send stay
         inside this job so ordering is preserved, and the cancel event is
         forwarded through."""
@@ -2592,11 +2636,10 @@ class PolyCore(Observable):
             # (slot, variant) indices, so the high modifier variants would all
             # fold onto pool slot 0. Mapping is therefore mandatory, and the
             # per-device toggles that used to select between the two are gone.
-            if (getattr(self, "overlay_handler", None) is None
-                    and getattr(self, "_headless_sent", None) is None):
-                # A disable or reset ran ahead of this queued send (run_sync jumps
-                # the queue): the send was forgotten, so it must not turn the
-                # overlays on again.
+            if rec is not None and getattr(self, "_headless_sent", None) is not rec:
+                # Headless, and the record this send was queued for is gone: a
+                # disable or reset ran ahead of it (run_sync jumps the queue), or a
+                # newer send replaced it. It must not turn the overlays on again.
                 return
             ok = True
             for entry in self.device_mgr.all_entries:
@@ -2607,9 +2650,11 @@ class PolyCore(Observable):
                     ok = False
             if cancel.is_set():
                 return
-            self._note_headless_send_result(ok)
+            if rec is not None:
+                self._note_headless_result(ok, rec, "refresh")
         except Exception as e:
-            self._note_headless_send_result(False)
+            if rec is not None:
+                self._note_headless_result(False, rec, "refresh")
             msg = f"Failed to send overlays '{files}': {e}"
             self.log.warning(msg)
             # Runs on the worker thread — clients marshal this to their own
@@ -2621,7 +2666,7 @@ class PolyCore(Observable):
         # so the next reconnect probe skips it (avoids the EMPTY REPLY).
         self._last_overlay_activity = time.monotonic()
 
-    def _overlay_cmd_job(self, cmd, cancel):
+    def _overlay_cmd_job(self, cmd, cancel, rec=None, retry=None):
         """Worker-thread enable/disable of overlays on every device entry.
 
         On a confirmed device-call FAILURE, re-arm the window handler (revert
@@ -2655,11 +2700,9 @@ class PolyCore(Observable):
             # Revert to the pre-command state (failed DISABLE -> "enabled",
             # failed ENABLE -> "disabled") so the next tick retries.
             self.overlay_handler.note_overlay_state(cmd == OverlayCommand.DISABLE)
-        if cmd == OverlayCommand.DISABLE and self.overlay_handler is None:
-            if ok:      # confirmed: nothing the host sent is shown any more
-                self._headless_sent = None
-                self._headless_retry_at = None
-            self._note_headless_send_result(ok)     # a failed one is tried again
+        if retry is not None:
+            # Headless DISABLE: a failed one is tried again while `rec` is current.
+            self._note_headless_result(ok, rec, retry)
         # enable/disable force-syncs state to the slave too — same deaf window.
         self._last_overlay_activity = time.monotonic()
 
@@ -4638,21 +4681,22 @@ class PolyCore(Observable):
 
     def disable_overlays(self):
         before = getattr(self, "_headless_sent", None)
-        return self._forget_headless_send(
-            before,
-            self._device_call("disable_overlays", lambda c: self.keeb.disable_overlays()))
+        return self._device_call("disable_overlays", lambda c: self._forget_headless_send(
+            before, self.keeb.disable_overlays()))
 
     def reset_overlays(self):
         before = getattr(self, "_headless_sent", None)
-        return self._forget_headless_send(before, self._device_call(
-            "reset_overlays_and_usage", lambda c: self.keeb.reset_overlays_and_usage()))
+        return self._device_call("reset_overlays_and_usage", lambda c: self._forget_headless_send(
+            before, self.keeb.reset_overlays_and_usage()))
 
     def _forget_headless_send(self, before, result):
-        """After a disable or reset the keyboard confirmed, nothing the host sent is
-        shown: a later set change must not send it again. `before` is the send
-        recorded when the call started; a newer one recorded meanwhile (each send
-        stores a new list) is kept."""
-        if result[0] and getattr(self, "overlay_handler", None) is None:
+        """On the worker, inside the disable or reset job (so before a queued send
+        can run): after a disable or reset the keyboard confirmed, nothing the host
+        sent is shown, and a later set change must not send it again. `before` is
+        the send recorded when the call started; a newer one recorded meanwhile
+        (each send stores a new list) is kept."""
+        ok = result[0] if isinstance(result, tuple) and len(result) == 2 else True
+        if ok and getattr(self, "overlay_handler", None) is None:
             with self._pending_mapping_lock:
                 if getattr(self, "_headless_sent", None) is before:
                     self._headless_sent = None
