@@ -514,13 +514,16 @@ class PolyCore(Observable):
         """Run the active-window tick on a core-owned daemon thread.
 
         For headless mode (H3): there is no Qt main-thread QTimer to drive
-        ``tick_window_tracking``. No-op when there is no window handler (no
-        display) — explicit overlay sends via the API still work. The Qt
+        ``tick_window_tracking``. Without a window handler (no display) the
+        tick only ends timed user-overlay drawings; explicit overlay sends via
+        the API still work. The Qt
         client must NOT call this (it drives the tick from the main thread to
         satisfy the pywinctl/macOS constraint)."""
         if self.overlay_handler is None:
-            self.log.info("No window handler — core window tracking stays off.")
-            return
+            # The tick still runs: it ends timed user-overlay drawings
+            # (_expire_user_overlays) and returns before any window query.
+            self.log.info("No window handler — core window tracking stays off; "
+                          "the tick only ends timed overlay drawings.")
 
         def _loop():
             # pywinctl talks COM on Windows; a freshly-spawned thread must
@@ -737,11 +740,18 @@ class PolyCore(Observable):
                 result = user_overlays.expire(time.time())
                 if result["changed"]:
                     self._apply_user_overlays()     # sets _overlay_expiry_at
-                else:
-                    self._overlay_expiry_at = result["next_at"]
+                # A set that could not be written keeps its due time: the next tick
+                # tries it again (next_at is then in the past).
+                self._overlay_expiry_at = result["next_at"]
         except Exception as e:  # noqa: BLE001 -- the tick must go on
             self.log.warning("Timed user overlays not ended: %s", e)
             self._overlay_expiry_at = None
+            return
+        failed = tuple(result["failed"])
+        if failed and failed != getattr(self, "_overlay_expiry_failed", ()):
+            self.log.warning("Timed user overlays of %s not ended yet (a file could not be "
+                             "written); trying again on the next tick", ", ".join(failed))
+        self._overlay_expiry_failed = failed
 
     def _overlay_expiry_in_s(self):
         at = getattr(self, "_overlay_expiry_at", None)

@@ -167,8 +167,8 @@ class ExpiryTest(unittest.TestCase):
         self.assertEqual(len(b), 1)
         self.assertEqual(b[0]["restore"]["drawing"], self.lasting)
         self.assertEqual(uo.next_expiry(self.root), 100.0)
-        self.assertEqual(uo.expire(99.0, self.root), {"changed": [], "next_at": 100.0})
-        self.assertEqual(uo.expire(100.0, self.root), {"changed": ["x"], "next_at": None})
+        self.assertEqual(uo.expire(99.0, self.root), {"changed": [], "failed": [], "next_at": 100.0})
+        self.assertEqual(uo.expire(100.0, self.root), {"changed": ["x"], "failed": [], "next_at": None})
         b = self._bindings()
         self.assertEqual(b, [{"key": "KC_Q", "mods": [], "drawing": self.lasting,
                               "legend": True}])
@@ -195,7 +195,7 @@ class ExpiryTest(unittest.TestCase):
         uo.save_set("x", [{"key": "KC_A", "drawing": BOX}], self.root)
         self._merge([{"key": "KC_Q", "drawing": BOX}], 100.0)
         self._merge([{"key": "KC_W", "drawing": BOX}], 300.0)
-        self.assertEqual(uo.expire(150.0, self.root), {"changed": ["x"], "next_at": 300.0})
+        self.assertEqual(uo.expire(150.0, self.root), {"changed": ["x"], "failed": [], "next_at": 300.0})
         self.assertEqual([b["key"] for b in self._bindings()], ["KC_A", "KC_W"])
 
     def test_a_lasting_binding_replaces_a_timed_one(self):
@@ -204,6 +204,16 @@ class ExpiryTest(unittest.TestCase):
                     keep=self._bindings())
         self.assertNotIn("expires_at", self._bindings()[0])
         self.assertEqual(uo.expire(1000.0, self.root)["changed"], [])
+
+    def test_a_set_that_cannot_be_written_keeps_its_due_time(self):
+        self._merge([{"key": "KC_Q", "drawing": BOX}], 100.0)
+        self._merge([{"key": "KC_W", "drawing": BOX}], 300.0)
+        with mock.patch.object(uo, "save_set", side_effect=PermissionError("in use")):
+            self.assertEqual(uo.expire(150.0, self.root),
+                             {"changed": [], "failed": ["x"], "next_at": 100.0})
+        self.assertEqual(len(self._bindings()), 2)          # nothing lost
+        self.assertEqual(uo.expire(150.0, self.root),
+                         {"changed": ["x"], "failed": [], "next_at": 300.0})
 
     def test_stored_fields_are_checked(self):
         lasting = {"key": "KC_Q", "drawing": BOX}

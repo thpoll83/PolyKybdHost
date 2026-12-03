@@ -345,9 +345,12 @@ def save_set(app: str, bindings: list, root: str | None = None, keep=None,
 
 def expire(now: float, root: str | None = None) -> dict:
     """End every timed binding whose time has come: put back the binding it
-    replaced, or remove it. Returns {"changed": [app, ...], "next_at": the time the
-    next timed binding ends, or None}. A set that cannot be read is skipped."""
-    changed, next_at = [], None
+    replaced, or remove it. Returns {"changed": [app, ...], "failed": [app, ...],
+    "next_at": the time the next timed binding ends, or None}. A set that cannot be
+    read is skipped. A set whose files cannot be written (OSError, such as a PNG
+    another process holds open on Windows) is listed in "failed" and keeps its due
+    time in next_at, so the caller tries it again."""
+    changed, failed, next_at = [], [], None
     for s in list_sets(root):
         app = s["app"]
         try:
@@ -355,11 +358,12 @@ def expire(now: float, root: str | None = None) -> dict:
         except UserOverlayError:
             continue
         old = data.get("bindings") or []
-        new, ended = [], False
+        new, ended, due = [], False, None
         for b in old:
             at = b.get("expires_at") if isinstance(b, dict) else None
             if isinstance(at, (int, float)) and not isinstance(at, bool) and at <= now:
                 ended = True
+                due = at if due is None else min(due, at)
                 if isinstance(b.get("restore"), dict):
                     new.append(b["restore"])
                 continue
@@ -371,8 +375,12 @@ def expire(now: float, root: str | None = None) -> dict:
                 save_set(app, new, root)
             except UserOverlayError:
                 continue
+            except OSError:
+                failed.append(app)
+                next_at = due if next_at is None else min(next_at, due)
+                continue
             changed.append(app)
-    return {"changed": changed, "next_at": next_at}
+    return {"changed": changed, "failed": failed, "next_at": next_at}
 
 
 def next_expiry(root: str | None = None) -> float | None:

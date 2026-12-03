@@ -281,10 +281,13 @@ class OverlayToolsTest(unittest.TestCase):
             "app": "y", "bindings": [{"key": "L:1.3", "drawing": BOX}]})
         self.assertIsNone(result)
         self.assertIn("no binding could be placed", error)
-        # A bad drawing is still an error for the whole call.
-        result, error = tools.call_tool(self.link, "create_overlay", {
-            "app": "y", "bindings": [{"key": "KC_Q", "drawing": [{"text": "Ω"}]}]})
-        self.assertIsNone(result)
+        # A bad drawing is still an error for the whole call, also on a skipped key.
+        for bad in ({"key": "KC_Q", "drawing": [{"text": "Ω"}]},
+                    {"key": "L:1.3", "drawing": [{"text": "Ω"}]}):
+            result, error = tools.call_tool(self.link, "create_overlay", {
+                "app": "y", "bindings": [{"key": "KC_W", "drawing": BOX}, bad]})
+            self.assertIsNone(result, bad)
+            self.assertTrue(error, bad)
         self.assertEqual([s["app"] for s in user_overlays.list_sets(self.root)], ["x"])
 
     def test_the_undrawable_key_error_names_follow_key(self):
@@ -358,6 +361,40 @@ class OverlayToolsTest(unittest.TestCase):
         done = self.run_tool("create_overlay", app="x", expires_in_s=30,
                              bindings=[{"key": "KC_W", "drawing": BOX}])
         self.assertEqual(sorted(b["key"] for b in done["placed"]), ["KC_Q", "KC_W"])
+
+    def test_a_failed_expiry_is_tried_again_on_the_next_tick(self):
+        import time as time_module
+        self.run_tool("draw_key", app="x", key="KC_Q", drawing=BOX, expires_in_s=5)
+        later = time_module.time() + 6
+        with mock.patch("polyhost.core.poly_core.time.time", return_value=later):
+            with mock.patch.object(user_overlays, "save_set",
+                                   side_effect=PermissionError("in use")), \
+                    mock.patch.object(self.core, "log") as log:
+                self.core._expire_user_overlays()
+                self.core._expire_user_overlays()       # the same failure: logged once
+            self.assertEqual(log.warning.call_count, 1)
+            self.assertIn("not ended yet", log.warning.call_args[0][0])
+            self.assertIsNotNone(self.core._overlay_expiry_at)
+            self.assertTrue(user_overlays.load_set("x", self.root))
+            self.core._expire_user_overlays()
+        self.assertIsNone(user_overlays.load_set("x", self.root))
+        self.assertIsNone(self.core._overlay_expiry_at)
+
+    def test_the_tick_thread_runs_without_a_window_handler(self):
+        core = PolyCore.__new__(PolyCore)
+        core.overlay_handler = None
+        core.log = mock.MagicMock()
+        core._tick_lock = threading.Lock()
+        core._tick_stop = threading.Event()
+        core._tick_thread = None
+        ran = threading.Event()
+        with mock.patch.object(PolyCore, "_expire_user_overlays", lambda self: ran.set()):
+            core.start_window_tracking(interval_s=0.01)
+            try:
+                self.assertTrue(ran.wait(5))
+            finally:
+                core._tick_stop.set()
+                core._tick_thread.join(5)
 
     def test_expires_in_s_refusals(self):
         for value in (0, 601, True, "5", 2.5):

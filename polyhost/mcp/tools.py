@@ -769,6 +769,12 @@ def create_overlay(link, args):
             cb, _shows_on, n = _binding(link, b, snapshot, app)
         except _Undrawable as exc:
             # A key whose keycode can have no image: the others are still placed.
+            # Its drawing is still checked: a bad drawing refuses the whole call.
+            from polyhost.services import key_drawing
+            try:
+                key_drawing.render(b.get("drawing"))
+            except key_drawing.DrawingError as bad:
+                raise ToolError(f"{b.get('key')}: {bad}") from None
             skipped.append({"key": b.get("key") if isinstance(b.get("key"), str)
                             else json.dumps(b.get("key")), "reason": str(exc)})
             continue
