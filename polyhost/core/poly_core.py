@@ -67,6 +67,12 @@ OVERLAY_PROBE_COOLDOWN_S = 1.0
 # after a connect that found none, for the tty node arriving late.
 PIPE_PROBE_RETRIES = 5
 UPDATE_CYCLE_MSEC = 250
+#: Retry wait after a timed user-overlay set could not be written when it
+#: expired: the first retry after this many seconds, doubled after each further
+#: failure up to EXPIRY_RETRY_MAX_S, back to normal after a write that works
+#: (maintainer's choice, 2026-12-03).
+EXPIRY_RETRY_FIRST_S = 1
+EXPIRY_RETRY_MAX_S = 60
 PERIODIC_10MIN_CYCLE_MSEC = 1000 * 60 * 10
 # A window-tracking tick slower than this, or a pause this long between two
 # ticks, is logged as a warning. Nothing else in the log can tell "the tick
@@ -239,6 +245,10 @@ class PolyCore(Observable):
         self._app_icons = None
         self._shortcut_icons = None
         self._generic_on_device = None
+        # Without a window handler: the files of the last explicit overlay send,
+        # or None when nothing the host sent is on the keyboard. A change to the
+        # user's "*" set sends them again (_refresh_headless_overlays).
+        self._headless_sent = None
         # Per-application keycap face (overlay-mapping `glyph_script` keys). The
         # user's own face is remembered in a file so a host that stops mid-override
         # can still give it back on the next connect.
@@ -515,15 +525,18 @@ class PolyCore(Observable):
 
         For headless mode (H3): there is no Qt main-thread QTimer to drive
         ``tick_window_tracking``. Without a window handler (no display) the
-        tick only ends timed user-overlay drawings; explicit overlay sends via
-        the API still work. The Qt
+        tick ends timed user-overlay drawings and, after a change to the user's
+        sets, sends the last explicit overlay send again
+        (_refresh_headless_overlays); explicit overlay sends via the API still work. The Qt
         client must NOT call this (it drives the tick from the main thread to
         satisfy the pywinctl/macOS constraint)."""
         if self.overlay_handler is None:
             # The tick still runs: it ends timed user-overlay drawings
-            # (_expire_user_overlays) and returns before any window query.
+            # (_expire_user_overlays), refreshes an explicit send after a set
+            # change (_refresh_headless_overlays) and makes no window query.
             self.log.info("No window handler — core window tracking stays off; "
-                          "the tick only ends timed overlay drawings.")
+                          "the tick only ends timed overlay drawings and "
+                          "re-sends an explicit send after a set change.")
 
         def _loop():
             # pywinctl talks COM on Windows; a freshly-spawned thread must
@@ -728,6 +741,26 @@ class PolyCore(Observable):
             self.submit_overlay_cmd(OverlayCommand.DISABLE)
             self._note_overlay_state(False)
 
+    def _note_headless_send(self, files):
+        if getattr(self, "overlay_handler", None) is None:
+            self._headless_sent = list(files)
+
+    def _refresh_headless_overlays(self):
+        """On the tick, without a window handler: after a change to the user's
+        overlay sets (an expiry, a drawing, a delete), send the last explicit
+        overlay send again so the keyboard gets the new "*" set, or take the
+        overlays down when nothing is left to send. Nothing is sent when no
+        explicit send put anything on the keyboard."""
+        if getattr(self, "_pending_mapping", None) is None:
+            return
+        with self._pending_mapping_lock:
+            self._pending_mapping = None
+        sent = getattr(self, "_headless_sent", None)
+        if sent is None or not self.connected or self.safe_mode:
+            return
+        if not self.send_overlay_files(sent):
+            self.submit_overlay_cmd(OverlayCommand.DISABLE)
+
     def _expire_user_overlays(self):
         """End the timed user-overlay bindings whose time has come (on the tick).
         Cheap while none is due: one comparison."""
@@ -737,12 +770,23 @@ class PolyCore(Observable):
         from polyhost.services import user_overlays
         try:
             with self._user_overlay_lock:
-                result = user_overlays.expire(time.time())
+                now = time.time()
+                result = user_overlays.expire(now)
                 if result["changed"]:
                     self._apply_user_overlays()     # sets _overlay_expiry_at
-                # A set that could not be written keeps its due time: the next tick
-                # tries it again (next_at is then in the past).
-                self._overlay_expiry_at = result["next_at"]
+                # A set that could not be written keeps its due time (next_at is
+                # then in the past). Try it again after a growing wait, not on every
+                # tick; a set due meanwhile ends on that retry.
+                at = result["next_at"]
+                if result["failed"]:
+                    retries = getattr(self, "_overlay_expiry_retries", 0)
+                    wait = min(EXPIRY_RETRY_FIRST_S * 2 ** retries, EXPIRY_RETRY_MAX_S)
+                    self._overlay_expiry_retries = retries + 1
+                    if at is None or at <= now:
+                        at = now + wait
+                else:
+                    self._overlay_expiry_retries = 0
+                self._overlay_expiry_at = at
         except Exception as e:  # noqa: BLE001 -- the tick must go on
             self.log.warning("Timed user overlays not ended: %s", e)
             self._overlay_expiry_at = None
@@ -750,7 +794,7 @@ class PolyCore(Observable):
         failed = tuple(result["failed"])
         if failed and failed != getattr(self, "_overlay_expiry_failed", ()):
             self.log.warning("Timed user overlays of %s not ended yet (a file could not be "
-                             "written); trying again on the next tick", ", ".join(failed))
+                             "written); trying again later", ", ".join(failed))
         self._overlay_expiry_failed = failed
 
     def _overlay_expiry_in_s(self):
@@ -815,6 +859,7 @@ class PolyCore(Observable):
         set an empty list still sends that set; with no "*" set it sends nothing."""
         if not self._with_star_set(list(files)):
             return False
+        self._note_headless_send(files)
         self.emit("overlay_activity", {"state": "thinking"})
         self.worker.submit("overlay", lambda cancel: self._overlay_send_job(list(files), cancel),
                            coalesce_key="overlay", on_done=self.emit)
@@ -831,6 +876,7 @@ class PolyCore(Observable):
 
         if len(files) == 0:
             return False
+        self._note_headless_send(files)
         # Device I/O runs on the worker; coalesce_key="overlay" supersedes a
         # pending/in-flight send so rapid alt-tabbing doesn't replay transfers.
         # A client renders "thinking" off this event and clears it on the
@@ -916,6 +962,7 @@ class PolyCore(Observable):
         self._expire_user_overlays()
         handler = self.overlay_handler
         if handler is None:
+            self._refresh_headless_overlays()
             return
         self._take_pending_mapping(handler)
         # safe_mode (newer firmware, user chose restricted): connected but no
@@ -2508,6 +2555,8 @@ class PolyCore(Observable):
 
     def submit_overlay_cmd(self, cmd):
         """Queue an enable/disable of overlays (coalesces with sends)."""
+        if cmd == OverlayCommand.DISABLE and getattr(self, "overlay_handler", None) is None:
+            self._headless_sent = None
         self.worker.submit("overlay", lambda c, cmd=cmd: self._overlay_cmd_job(cmd, c),
                            coalesce_key="overlay")
 
@@ -2847,6 +2896,7 @@ class PolyCore(Observable):
                 # shortcut icon stayed missing until the user switched
                 # application. Latent since the mark shipped.
                 self._generic_on_device = None
+                self._headless_sent = None      # the keyboard's pool is cleared
                 if self.overlay_handler is not None:
                     self.overlay_handler.force_resend()
                 self.needs_overlay_reset = True
