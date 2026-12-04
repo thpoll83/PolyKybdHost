@@ -1,17 +1,20 @@
 """Properties of the key-binding file readers in services/game_assets: the Source
 engine bind lines (TF2, Apex), StarCraft II .SC2Hotkeys, Path of Exile
-production_Config.ini, OpenRA settings.yaml and UT2004 User.ini.
+production_Config.ini, OpenRA settings.yaml, UT2004 User.ini and the C&C
+Remastered Player_TD_settings_<n>.bin.
 
 The files are the player's own and the game rewrites them; any text must parse
 without an exception, and a file written in the format must give the bindings it
 holds."""
+import struct
 import unittest
+import zlib
 
 from hypothesis import given, strategies as st
 
 from tests.fuzz.profile import load_profile
-from polyhost.services.game_assets import (apex_keys, key_files, openra_keys, poe2_keys,
-                                           poe_keys, sc2_keys, tf2_keys)
+from polyhost.services.game_assets import (apex_keys, cncr_keys, key_files, openra_keys,
+                                           poe2_keys, poe_keys, sc2_keys, tf2_keys)
 from polyhost.services.game_assets.unreal2 import bindings as ut_bindings
 
 load_profile()
@@ -64,6 +67,16 @@ def source_files(draw):
     return "\n".join(lines), want
 
 
+CNCR_NAMES = cncr_keys.commands()
+CNCR_BLOCK = st.tuples(st.sampled_from([0, 1, 2, 4, 6, 8]), st.integers(0, 255),
+                       st.one_of(st.sampled_from(sorted(CNCR_NAMES)), st.integers(0, 0xFFFF)))
+
+
+def cncr_block(mods, vk, command):
+    return b"\x00\x00\x18\x00\x00\x00" + b"".join(
+        bytes([i, 4]) + struct.pack("<I", v) for i, v in enumerate((0x73F64985, mods, vk, command)))
+
+
 class KeyFileFuzzTest(unittest.TestCase):
     @given(ANY_TEXT)
     def test_every_parser_on_arbitrary_text(self, text):
@@ -78,6 +91,33 @@ class KeyFileFuzzTest(unittest.TestCase):
     def test_bindings_on_arbitrary_bytes(self, data):
         for source in (tf2_keys, apex_keys, sc2_keys, poe_keys, poe2_keys, openra_keys):
             _lists_of_tokens(self, source.bindings("x.cfg", data))
+
+    @given(st.binary(max_size=200))
+    def test_cncr_on_arbitrary_bytes(self, data):
+        _lists_of_tokens(self, cncr_keys.parse(data, CNCR_NAMES))
+        try:
+            out = cncr_keys.bindings("x.bin", data)
+        except ValueError:
+            return
+        _lists_of_tokens(self, out)
+
+    @given(st.lists(CNCR_BLOCK, max_size=8), st.binary(max_size=40))
+    def test_cncr_gives_the_blocks_it_holds(self, blocks, filler):
+        payload = filler + b"".join(cncr_block(*b) for b in blocks)
+        data = b"CH" + bytes(34) + zlib.compress(payload)
+        want = {}
+        for mods, vk, command in blocks:
+            name = CNCR_NAMES.get(command)
+            if name is None or mods not in cncr_keys.MODIFIERS:
+                continue
+            keys = want.setdefault(name, [])
+            token = cncr_keys.token(mods, vk)
+            if token is not None and token not in keys:
+                keys.append(token)
+        got = cncr_keys.bindings("x.bin", data)
+        # Filler bytes can form one more block ahead of the real ones, never fewer.
+        for name, keys in want.items():
+            self.assertTrue(set(keys) <= set(got.get(name, ())), (name, keys, got))
 
     @given(st.binary(min_size=1, max_size=40), st.integers(0, 39))
     def test_read_text_refuses_a_file_over_its_limit(self, data, limit):

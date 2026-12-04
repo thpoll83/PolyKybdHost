@@ -40,7 +40,8 @@ files, every changed key drawn white on black beside the shipped icon:
 ## The player's key bindings for the other game readers
 
 **Status:** built for UT2004, Warcraft III, the three OpenRA mods
-(2026-11-14), StarCraft II and Command & Conquer Generals (2026-11-15). A
+(2026-11-14), StarCraft II and Command & Conquer Generals (2026-11-15) and
+the C&C Remastered Collection's Tiberian Dawn (2026-12-01). A
 reader with a `bindings(files)` function returns the player's {command:
 [key, ...]}, and `build.remap` moves every icon whose spec binding names a
 `command:` to those keys (`game_assets/build.py`; the UT2004 reader parses
@@ -56,12 +57,15 @@ source and the `keys` reader, which reads no art (`tf2_keys.py`,
 
 **What is left.**
 
-- C&C Remastered Collection: the client keeps its settings, the hotkeys
-  probably among them, in `Player_TD_settings_1.bin` and
-  `Player_RA_settings_1.bin` (Documents\CnCRemastered, or the Steam cloud
-  folder `userdata\<id>\1213210\remote`). The format is binary and not
-  described anywhere public; the open-source DLL receives commands, not keys.
-  It needs a real file with a known rebind to work out.
+- OpenD2K (the Dune 2000 rebuild): 0.0.4 has fixed keys in two schemes, and
+  `opend2k_keys.py` reads only `controls=` from settings.ini. The README plans
+  key rebinding for 0.0.5; once it saves the bindings, `opend2k_keys.py` can
+  read them, by the `KeyAction` names the spec already gives as `command:`.
+- C&C Remastered Collection, Red Alert: the Tiberian Dawn bindings are read
+  (`cncr_keys.py`, 2026-12-01). Red Alert's `Player_RA_settings_<n>.bin` is
+  probably the same format, but no file has been seen; the Shift modifier bit
+  of a binding is not known either. A user file with a Red Alert rebind and
+  one with a Shift rebind would settle both.
 - StarCraft II: the profile was parsed from TheCoreLite's files, not from an
   install; the values of `hotkeyprofile=` for the built-in Grid and
   left-handed profiles are not known (a name that starts with `0_` is taken
@@ -427,3 +431,33 @@ decision on whether the per-switch rate limit still applies on the pipe.
 **What would change the answer:** cold switches of 100 or more reports in normal
 use (a firmware without the icon library, or apps whose images miss it), with a
 write-only total that is a large part of the wall time.
+
+---
+
+## An MCP server for AI assistants: images per physical key (version 2b)
+
+**Status:** versions 1 and 2a are built (2026-11-27): `polyctl mcp` lets an assistant
+read and change the keyboard on the user's request, and make overlay sets and drawn
+keys in `user_overlays/` (laid over an app's shipped set, or for every app with
+`"*"`). Version 2b, a drawing on one PHYSICAL key whatever it sends, waits for
+firmware protocol 40 (qmk_firmware#493, PolyKybdHost#1077). The plan is in
+[`mcp-server-plan.md`](mcp-server-plan.md). It is separate from the agent keys, which
+report agent state through hooks.
+
+**Why it waits.** It needs a firmware release with protocol 40 and a hardware round;
+the host side must be released first.
+
+**What would settle it.** The firmware PR passes its hardware round.
+
+## A general notification area
+
+**Status:** concept (2026-11-28), not built. The agent keys become one source of a
+notification area on the number row; the MCP server (`notify`), `polyctl notify` and
+the host's own events are the others. Phase N1 needs no firmware change. The plan is
+in [`notification-area-plan.md`](notification-area-plan.md).
+
+**Why it waits.** The agent keys are not tested on a keyboard yet, and the open
+questions (which key, which host events) need the maintainer.
+
+**What would settle it.** The agent keys pass a hardware round and the maintainer
+answers the open questions.

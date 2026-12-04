@@ -291,6 +291,28 @@ class TestApplyReconnect(unittest.TestCase):
         # protocol-derived conclusion describing the previous firmware.
         self.assertIsNotNone(applied["decision"])
 
+    def test_status_changed_carries_the_firmware_version_after_a_flash(self):
+        """A firmware apply reboots the keyboard with no observed disconnect. The
+        event is the only way the new version reaches a client: without it the
+        client's update check offered the just-installed release again."""
+        core = make_core(connected=True)
+        core.keeb.get_name.return_value = "Split72"
+        core.keeb.get_sw_version.return_value = "1.2.4"
+        core.keeb.get_hw_version.return_value = "1"
+        events = []
+        core.subscribe(lambda n, p: events.append((n, p)))
+
+        core.apply_reconnect(connect_snapshot(state_changed=False, fresh_boot=True,
+                                              kb_version="1.2.4",
+                                              kb_sw_version=[1, 2, 4]))
+
+        name, payload = events[-1]
+        self.assertEqual(name, "status_changed")
+        self.assertEqual(payload["fw_version"], "1.2.4")
+        self.assertEqual(payload["name"], "Split72")
+        self.assertEqual(payload["hw_version"], "1")
+        self.assertEqual(core.kb_sw_version, [1, 2, 4])
+
     def test_a_late_fresh_boot_clears_the_keyboard_pool_headless(self):
         """The marker can arrive AFTER a connect that already filled the pool
         (2026-10-08: a firmware apply, a reconnect that uploaded ~110 images,

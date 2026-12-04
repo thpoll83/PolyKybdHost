@@ -137,6 +137,9 @@ bindings:
 # facing.
 game_assets:
   reader: westwood_td
+  # The player's Tiberian Dawn key bindings (game_assets/cncr_keys.py) move
+  # the icons; this works without the classic game files too (build.keys_only).
+  bindings: cncr
   icons:
     group1: {crowd: e1, frame: 5}
     group2: {gdi: {unit: jeep, face: 12, turret: 44}, nod: {unit: bggy, face: 28, turret: 60}}

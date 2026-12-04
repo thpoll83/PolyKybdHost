@@ -209,11 +209,11 @@ still cloud sessions.
   key press first switches the browser to the tab with the session's exact page,
   also a background tab or one in another window, and then brings that window to
   the front.
-- A key press only focuses, and opens nothing: first a window whose title contains
-  the session's title (a browser window whose active tab shows the session), else
-  the Claude desktop app (its window title is always "Claude", so the host cannot
-  tell which session it shows). With neither open, the tray asks whether to open
-  the session's page in the browser ("Open Cloud Session"); only "Open in
+- A key press only focuses, and opens nothing: a browser window whose title
+  contains the session's title (its active tab shows the session). The Claude
+  desktop app is not used: its window title is always "Claude", so the host
+  cannot tell which session it shows. With no such window, the tray asks whether
+  to open the session's page in the browser ("Open Cloud Session"); only "Open in
   Browser" opens it, and only an exact `https://claude.ai/code/session_…`
   address. Without a tray (the daemon alone) nothing opens. Without the browser
   extension, a session in a background browser tab is not found: a window title

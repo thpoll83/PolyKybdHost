@@ -305,6 +305,9 @@ class AgentKeysController:
             self._last_waiting_slot = agent.slot
             with self._lock:
                 self.page = agent.slot // self.registry.page_size   # show where it is
+            # Seen, as a number key's press makes it: the next '+' goes to the next
+            # waiting agent, and this one stops blinking.
+            self.registry.mark_seen(agent.vendor, agent.session_id)
             self.log.info("Agent keys: '+' raises %s %s", agent.vendor, agent.display_headline)
             self.raise_now(agent)
             return
@@ -363,7 +366,7 @@ class AgentKeysController:
             if result is True:
                 result = "raised"
             elif not result:
-                result = "no window found (no browser tab with its title, no Claude app)"
+                result = "no window found (no browser tab shows the session)"
                 from polyhost.services.agents.cloud_relay import is_session_url
                 if self.ask_open is not None and is_session_url(agent.url):
                     # Nothing opens by itself: the tray asks first.

@@ -986,14 +986,6 @@ class PolyKybdMock:
         names = ["Qwerty", "Stag!", "ColemkDH", "Neo", "Workman", "Fn", "Numpad", "Utility"]
         return True, names[:self._num_layers]
 
-    def get_dynamic_keycode(self, layer: int, row: int, col: int) -> tuple[bool, int | None]:
-        self._log_call("get_dynamic_keycode", layer, row, col)
-        if (layer >= self._num_layers
-                or row >= self.device_settings.MATRIX_ROWS
-                or col >= self.device_settings.MATRIX_COLUMNS):
-            return False, None
-        return True, self._keymap[layer][row][col]
-
     def set_dynamic_keycode(self, layer: int, row: int, col: int, keycode: int) -> tuple[bool, Any]:
         self._log_call("set_dynamic_keycode", layer, row, col, keycode)
         self.log.info("set_dynamic_keycode layer=%d row=%d col=%d keycode=0x%04x",

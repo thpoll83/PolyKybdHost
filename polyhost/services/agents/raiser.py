@@ -12,7 +12,8 @@ found by that title instead. With several such windows the one whose title names
 the headline is taken first.
 
 A cloud session (machine "cloud") has no process here: raise_cloud() looks for
-its browser tab's window, then the Claude desktop app.
+its browser tab's window only, never the Claude desktop app (its title does not
+say which session it shows).
 
 Limits (docs/agent-registry-plan.md): a terminal tab or an IDE panel is not a
 window, so the raise brings the window forward and stops there. Native Wayland
@@ -76,6 +77,37 @@ def _title(agent) -> str:
     "Fix the login bug 1"). A remote record (RemoteAgent) has display_headline only,
     and the forwarder sends base_headline in it."""
     return getattr(agent, "base_headline", None) or agent.display_headline or ""
+
+
+def shows_agent(agent, handle="", pid=None, title="", url="", browser=False) -> bool:
+    """True when the focused window (its handle, pid, title, the browser tab's URL)
+    is the agent's own, the window a key press would raise. Then the agent needs
+    no blink: the user already looks at it.
+
+    Narrower than raise_agent on purpose: a wrong True would hide a blink the user
+    needs, a wrong False only leaves the blink as it was."""
+    title = (title or "").lower()
+    if agent.machine == "cloud":
+        if url:
+            # The browser reported the tab's address: that alone decides, so a tab
+            # whose title only happens to contain the session's words never counts.
+            return bool(agent.url) and url == agent.url
+        if not browser:
+            return False
+        texts = {t.strip().lower().rstrip("…").rstrip() for t in (agent.label, agent.headline)}
+        return any(t and t in title for t in texts)
+    if agent.machine and agent.machine != "local":
+        return False         # its window is on another computer
+    if agent.window and handle and agent.window == str(handle):
+        return True
+    if agent.pid and pid and int(pid) in _ancestors(agent.pid):
+        # One process can own several windows (VS Code): then the title has to
+        # name the agent's folder or title, as raise_agent prefers.
+        hints = [h.lower() for h in (_title(agent),
+                                     agent.cwd.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+                                     if agent.cwd else "") if h]
+        return not hints or any(h in title for h in hints)
+    return False
 
 
 def raise_agent(agent, windows=None):
@@ -155,14 +187,12 @@ def bring_to_front(target, from_system: bool = True):
 
 # The Claude desktop app's window title. It is the same for every session, so
 # it tells nothing about which session the app shows.
-CLAUDE_APP_TITLE = "Claude"
-
-
-def raise_cloud(agent, windows=None, app_fallback=True, tab_title=""):
+def raise_cloud(agent, windows=None, tab_title=""):
     """Bring a cloud session forward without opening anything (machine "cloud",
-    services/agents/cloud_relay.py): a window whose title contains the session
-    title (a browser showing that session's tab), else, with `app_fallback`, the
-    Claude desktop app. True, False when neither is open, or a text."""
+    services/agents/cloud_relay.py): a browser window whose title contains the
+    session title. True, False when none is open (the caller then offers to open
+    the session's page), or a text. Never the Claude desktop app: its window
+    title is always "Claude", so the host cannot tell which session it shows."""
     if os.environ.get("WAYLAND_DISPLAY") and not os.environ.get("DISPLAY"):
         return "windows cannot be listed on Wayland"
     from_system = windows is None
@@ -187,9 +217,6 @@ def raise_cloud(agent, windows=None, app_fallback=True, tab_title=""):
         target = next((w for w in windows
                        if text in (w.title or "").lower() and is_browser_app(_app_of(w))),
                       None)
-    if target is None and app_fallback:
-        target = next((w for w in windows
-                       if (w.title or "").strip() == CLAUDE_APP_TITLE), None)
     if target is None:
         return False
     return bring_to_front(target, from_system)
