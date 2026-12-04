@@ -3,8 +3,8 @@
 A tray submenu that shows device state (the ticked idle style, legend size,
 glyph script, emoji search dictionary, the font row under Updates, the
 brightness "automatic" row) asks the core when it opens. In client mode that
-is an RPC to the daemon, and an RPC has no timeout: a daemon that stalls would
-freeze the whole tray while the menu waits. :class:`MenuFetcher` runs the call
+is an RPC to the daemon. RemoteCore stops waiting after 10 s (RPC_TIMEOUT_S), but a
+daemon that stalls would still freeze the whole tray for that long while the menu waits. :class:`MenuFetcher` runs the call
 on a background thread and applies the answer on the GUI thread. Until the
 answer arrives the menu shows what it showed last time.
 

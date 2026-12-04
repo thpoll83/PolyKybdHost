@@ -114,6 +114,66 @@ class RegistryTest(unittest.TestCase):
         self.r.report("claude-code", "a", "done", event="idle_prompt")
         self.assertEqual(self.r.agents()[0].state, AgentState.IDLE)
 
+    def test_mark_seen_turns_waiting_into_idle(self):
+        # A press stops the ring of a waiting session too (a cloud session that
+        # ended while it waited never reports again). Its next report counts.
+        self.r.report("claude-code", "a", "waiting")
+        self.r.mark_seen("claude-code", "a")
+        self.assertEqual(self.r.agents()[0].state, AgentState.IDLE)
+        self.assertEqual(self.r.waiting(), [])
+        self.r.report("claude-code", "a", "waiting")
+        self.assertEqual(self.r.agents()[0].state, AgentState.WAITING)
+
+    def test_mark_seen_where_only_done_or_waiting_in_front(self):
+        self.r.report("claude-code", "a", "waiting")
+        self.r.report("claude-code", "b", "done")
+        self.r.report("claude-code", "c", "working")
+        self.r.report("claude-code", "d", "waiting")
+        changed = self.r.mark_seen_where(lambda a: a.session_id in ("a", "b", "c"))
+        self.assertEqual(sorted(a.session_id for a in changed), ["a", "b"])
+        states = {a.session_id: a.state for a in self.r.agents()}
+        self.assertEqual(states, {"a": AgentState.IDLE, "b": AgentState.IDLE,
+                                  "c": AgentState.WORKING, "d": AgentState.WAITING})
+        # A check that raises leaves the blink as it was.
+        self.assertEqual(self.r.mark_seen_where(lambda a: 1 / 0), [])
+        self.assertEqual(self.r.agents()[3].state, AgentState.WAITING)
+
+    def test_mark_seen_where_skips_an_agent_reported_during_the_check(self):
+        self.r.report("claude-code", "a", "waiting", cwd="/ws/old")
+        self.r.report("claude-code", "b", "waiting", cwd="/ws/b")
+
+        def shows(agent):
+            # A report moves "a" to another folder while the check runs.
+            self.r.report("claude-code", "a", "waiting", cwd="/ws/new")
+            return True
+
+        changed = self.r.mark_seen_where(shows)
+        self.assertEqual([a.session_id for a in changed], ["b"])
+        states = {a.session_id: a.state for a in self.r.agents()}
+        self.assertEqual(states, {"a": AgentState.WAITING, "b": AgentState.IDLE})
+
+    def test_mark_seen_where_checks_the_values_it_will_compare(self):
+        # The window moves A -> B -> A while the check runs. The check must see
+        # the snapshot (A), not the live agent (B).
+        self.r.report("claude-code", "a", "waiting", window="A")
+        seen_windows = []
+
+        def shows(agent):
+            self.r.report("claude-code", "a", "waiting", window="B")
+            seen_windows.append(agent.window)
+            matched = agent.window == "B"
+            self.r.report("claude-code", "a", "waiting", window="A")
+            return matched
+
+        self.assertEqual(self.r.mark_seen_where(shows), [])
+        self.assertEqual(seen_windows, ["A"])
+        self.assertEqual(self.r.agents()[0].state, AgentState.WAITING)
+
+    def test_mark_seen_leaves_working_alone(self):
+        self.r.report("claude-code", "a", "working")
+        self.r.mark_seen("claude-code", "a")
+        self.assertEqual(self.r.agents()[0].state, AgentState.WORKING)
+
     def test_inferred_waiting_for_vendors_without_a_permission_event(self):
         self.r.report("antigravity", "a", "working", event="pretool")
         self.r.report("claude-code", "b", "working", event="pretool")
@@ -1361,12 +1421,18 @@ class ControllerTest(unittest.TestCase):
         for sid in ("s3", "s11"):
             self.r.report("claude-code", sid, "waiting")
         self.c.sync(self.kb)
-        for expected_page, expected in ((0, "s3"), (1, "s11"), (0, "s3")):
+        for expected_page, expected in ((0, "s3"), (1, "s11")):
             self.kb.press(NEXT_WAITING_KEY)
             self.c.note_console("ai ev")
             self.c.sync(self.kb)
             self.assertEqual(self.raised[-1], expected)
             self.assertEqual(self.c.page, expected_page)
+        # Each raised agent is seen, as a number key's press makes it: no one waits now.
+        self.assertEqual(self.r.waiting(), [])
+        self.kb.press(NEXT_WAITING_KEY)
+        self.c.note_console("ai ev")
+        self.c.sync(self.kb)
+        self.assertEqual(self.raised, ["s3", "s11"])
 
     def test_minus_dictates(self):
         self.c.sync(self.kb)
@@ -1567,6 +1633,52 @@ class RaiserTest(unittest.TestCase):
         self.assertTrue(wins[2].active)
         r.report("x", "d", "done", headline="nowhere")
         self.assertFalse(raise_agent(r.agents()[3], windows=wins))
+
+    def test_shows_agent_for_the_window_in_front(self):
+        import os
+        from polyhost.services.agents.raiser import shows_agent
+        r = AgentRegistry()
+        r.report("claude-code", "w", "waiting", window="77")
+        r.report("claude-code", "p", "waiting", pid=os.getpid(), cwd="/ws/qmk_firmware")
+        r.report("claude-code", "f", "waiting", machine="laptop", window="77")
+        by = {a.session_id: a for a in r.agents()}
+        self.assertTrue(shows_agent(by["w"], handle="77"))
+        self.assertFalse(shows_agent(by["w"], handle="78"))
+        # The process owns the window; with several windows the title names the folder.
+        self.assertTrue(shows_agent(by["p"], pid=os.getpid(), title="qmk_firmware - Code"))
+        self.assertFalse(shows_agent(by["p"], pid=os.getpid(), title="other - Code"))
+        self.assertFalse(shows_agent(by["p"], pid=1, title="qmk_firmware - Code"))
+        # An agent on a forwarder's computer is never this computer's window.
+        self.assertFalse(shows_agent(by["f"], handle="77"))
+
+    def test_shows_agent_for_a_cloud_session_in_its_tab(self):
+        from polyhost.services.agents.raiser import shows_agent
+        url = "https://claude.ai/code/session_01abc"
+        r = AgentRegistry()
+        r.report("claude-code", "c" * 32, "waiting", machine="cloud", url=url,
+                 headline="Polykybd debug keyboard")
+        agent = r.agents()[0]
+        self.assertTrue(shows_agent(agent, url=url))
+        self.assertTrue(shows_agent(agent, title="Polykybd debug keyboard - Claude - Chrome",
+                                    browser=True))
+        # The Claude app's window (title "Claude") and other tabs are not the session.
+        self.assertFalse(shows_agent(agent, title="Claude"))
+        self.assertFalse(shows_agent(agent, url="https://claude.ai/code/session_02xyz",
+                                     title="Something else - Chrome", browser=True))
+        self.assertFalse(shows_agent(agent, title="Polykybd debug keyboard - notes.md"))
+        # A tab whose address is another session's never counts, whatever its title.
+        self.assertFalse(shows_agent(agent, url="https://claude.ai/code/session_02xyz",
+                                     title="Polykybd debug keyboard - Chrome", browser=True))
+
+    def test_shows_agent_tries_the_session_title_beside_a_label(self):
+        from polyhost.services.agents.raiser import shows_agent
+        r = AgentRegistry()
+        r.report("claude-code", "c" * 32, "waiting", machine="cloud",
+                 url="https://claude.ai/code/session_01abc", headline="Fix the relay")
+        r.label("claude-code", "c" * 32, "relay")
+        agent = r.agents()[0]
+        self.assertTrue(shows_agent(agent, title="Fix the relay - Claude - Chrome", browser=True))
+        self.assertTrue(shows_agent(agent, title="my relay notes - Chrome", browser=True))
 
     def test_one_process_with_several_windows_prefers_the_agents_folder(self):
         # VS Code: one main process owns every window; the folder picks the window.

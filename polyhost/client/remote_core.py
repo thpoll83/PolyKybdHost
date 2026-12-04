@@ -25,6 +25,25 @@ from polyhost.server import protocol as p
 from polyhost.util.observable import Observable
 
 
+#: Seconds a call waits for the daemon's reply before it raises RpcError. An RPC without a
+#: limit froze the tray for good when the daemon stalled, because the GUI thread holds the
+#: RPC lock while it waits. 10 s is twice PolyCore.DEVICE_CALL_TIMEOUT: a call that reaches
+#: the keyboard has answered, or reported its own timeout, within that bound. A call that
+#: times out here may still run on the daemon (see RpcClient.call).
+RPC_TIMEOUT_S = 10.0
+#: The calls that do network work on the daemon's thread with no device bound: the update
+#: check (a few requests of 5 s each) and the cloud relay calls (HTTP_TIMEOUT_S, 15 s each:
+#: connect, join, disconnect, and forgetting a cloud agent, which deletes its session on
+#: the relay). 20 s is the relay's bound plus 5 s. ⚠️ Remove All Inactive deletes one
+#: session per cloud agent, so with a dead relay it can take longer than this; the daemon
+#: finishes it either way. A new method that waits on the network belongs in this set.
+RPC_LONG_TIMEOUT_S = 20.0
+LONG_RPC_METHODS = frozenset({p.M_UPDATE_CHECK, p.M_UPDATE_INSTALL,
+                              p.M_AGENTS_CLOUD_CONNECT, p.M_AGENTS_CLOUD_JOIN,
+                              p.M_AGENTS_CLOUD_DISCONNECT, p.M_AGENTS_FORGET,
+                              p.M_AGENTS_FORGET_INACTIVE})
+
+
 def _close_quietly(*conns):
     """Best-effort close of any non-None connections (partial-connect cleanup)."""
     for c in conns:
@@ -192,9 +211,10 @@ class RemoteCore(Observable):
 
     def status_snapshot(self):
         """The cached status (seeded from status.get, kept fresh by
-        status_changed). Carries the device fields — name/fw_version/protocol/
-        hw_version — that the steady-state status_changed events omit, so the
-        client can render a descriptive status without an RPC per event."""
+        status_changed). Carries the device fields (name/fw_version/protocol/
+        hw_version), so the client can render a descriptive status without an
+        RPC per event. Every status_changed carries them too, so a firmware
+        update reaches this cache without a client restart."""
         with self._status_lock:
             return dict(self._status)
 
@@ -266,6 +286,7 @@ class RemoteCore(Observable):
             return False
 
     def _rpc_call(self, method, params=None):
+        timeout = RPC_LONG_TIMEOUT_S if method in LONG_RPC_METHODS else RPC_TIMEOUT_S
         with self._rpc_lock:
             if self._rpc is None:
                 # Deferred mode: the background connector hasn't dialed through
@@ -273,7 +294,7 @@ class RemoteCore(Observable):
                 # their RpcError handling instead of hitting an AttributeError.
                 raise RpcError(p.ERR_UNAVAILABLE, "the core daemon is still starting")
             try:
-                return self._rpc.call(method, params)
+                return self._rpc.call(method, params, timeout=timeout)
             except (EOFError, OSError) as e:
                 # The request pipe dropped (e.g. a transient Windows named-pipe
                 # break). The daemon may have already executed this call, so we
@@ -376,6 +397,15 @@ class RemoteCore(Observable):
     def tutorial_action(self, action):
         return self._device(p.M_TUTORIAL_ACTION, {"action": action})
 
+    def tutorial_get(self, tutorial_id):
+        return self._device(p.M_TUTORIAL_GET, {"id": tutorial_id})
+
+    def tutorial_save(self, text):
+        return self._device(p.M_TUTORIAL_SAVE, {"yaml": text})
+
+    def tutorial_delete(self, tutorial_id):
+        return self._device(p.M_TUTORIAL_DELETE, {"id": tutorial_id})
+
     def agents_list(self):
         return self._rpc_call(p.M_AGENTS_LIST) or {}
 
@@ -459,6 +489,21 @@ class RemoteCore(Observable):
     def get_hw_ids(self):
         return self._device(p.M_HW_IDS_GET)
 
+    def get_rgb_matrix(self):
+        return self._device(p.M_RGB_MATRIX_GET)
+
+    def set_rgb_matrix(self, values):
+        return self._device(p.M_RGB_MATRIX_SET, dict(values))
+
+    def get_uptime_ms(self):
+        return self._device(p.M_UPTIME_GET)
+
+    def indicate_device(self):
+        return self._device(p.M_INDICATE)
+
+    def get_switch_matrix(self):
+        return self._device(p.M_SWITCH_MATRIX_GET)
+
     # -- overlays -----------------------------------------------------------
     def send_overlay_data(self, files):
         # The core takes one name or a list; list("sublime") would be its letters.
@@ -520,6 +565,23 @@ class RemoteCore(Observable):
 
     def macro_clear(self, macro_id):
         return self._device(p.M_MACRO_CLEAR, {"id": macro_id})
+
+    # The tray's "Made by AI assistants" dialog.
+    def assistant_macro_review(self):
+        return self._device(p.M_ASSISTANT_MACRO_REVIEW)
+
+    def assistant_changes(self):
+        return self._device(p.M_ASSISTANT_CHANGES)
+
+    def assistant_forget(self, group=None):
+        return self._device(p.M_ASSISTANT_FORGET, {"group": group})
+
+    # The user's overlay sets: the tray's list page works in client mode too.
+    def user_overlay_list(self):
+        return self._device(p.M_USER_OVERLAY_LIST)
+
+    def user_overlay_clear(self, app, key=None, mods=None):
+        return self._device(p.M_USER_OVERLAY_CLEAR, {"app": app, "key": key, "mods": mods})
 
     # -- commands / firmware / update --------------------------------------
     def execute_commands(self, lines):

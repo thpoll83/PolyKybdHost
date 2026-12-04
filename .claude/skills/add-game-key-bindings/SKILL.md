@@ -23,6 +23,8 @@ Done on 2026-11-14/15 (PolyKybdHost#869, #874, #898, and the free-to-play batch)
 | Team Fortress 2 | `tf/cfg/config.cfg` (`bind "<key>" "<command>"`) | `reader: keys` + `bindings: tf2` → `tf2_keys.py` | yes: `unbindall`, then every bind |
 | Apex Legends | `Saved Games/Respawn/Apex/local/settings.cfg` (`bind_US_standard`) | `reader: keys` + `bindings: apex` → `apex_keys.py` | no: not known |
 | Path of Exile 1 and 2 | `[ACTION_KEYS]` (PoE 2: or `[WASD_ACTION_KEYS]`) of the config INI, VK codes | `reader: keys` + `bindings: poe` / `poe2` | no: the actions change per league |
+| C&C Remastered (Tiberian Dawn) | binary `Player_TD_settings_<n>.bin` in the Steam cloud folder: zlib, a block per changed binding with a command NUMBER; the names come from ClientG.exe (`cnc_remastered/command_table.py` → `game_assets/cncr_commands.json`) | spec `bindings: cncr` → `cncr_keys.py` | no: only changes are written |
+| OpenD2K (Dune 2000 rebuild) | `controls=` of its settings.ini: the "Modern" scheme moves P to Shift+P; no rebinding before 0.0.5 | art reader `westwood_d2k` + `bindings: opend2k` → `opend2k_keys.py` | no |
 
 ## 1. Find the two sources
 
@@ -133,3 +135,28 @@ translations (`translate-ui-catalogs`).
 - **Point `find()` at the developer's machine in tests only through a mock**: a
   developer's own settings file would otherwise move icons in unrelated tests
   (`game_assets_ra_test` patches `openra_keys.find`).
+  ⚠️ **Adding `bindings:` to a spec that already has art tests breaks those
+  tests on a developer machine.** Patch the new source's `find` to None in
+  `setUpModule` of the art test module (`game_assets_test` for `cncr_keys`).
+  With a real rebound C&C settings file, 5 of its tests failed (CodeRabbit on
+  #1087).
+- ⚠️ **The installer and updater drop every file under
+  `polyhost/res/overlay_sources/` except the spec `.yaml` files**
+  (`BUILD_ONLY_DIRS` in `polyhost/services/updater.py`). A data file the reader
+  needs at run time (a command table) goes next to the reader module, with a
+  test that `updater.is_build_only()` keeps it. `cncr_commands.json` was first
+  written beside the spec; every installed app would have lost it and quietly
+  kept the default keys.
+- ⚠️ **A new `<name>_keys.py` must be listed in `.github/workflows/host-fuzz.yml`**
+  when a fuzz test imports it. `python scripts/fuzz_paths.py --check` fails the
+  fuzz job otherwise ("NOT IN paths: cncr_keys.py" on #1087).
+- ⚠️ **A binary settings file needs three checks** (all review findings on #1087,
+  each with a test now):
+  - require `zlib`'s `stream.eof`, so a file cut off during a save gives no
+    bindings instead of some of them;
+  - read at most `MAX + 1` bytes (`open(...).read(MAX + 1)`), never
+    `read_bytes()` after a size check: the game can make the file larger in
+    between;
+  - name a lookup table the parse reads in `CACHE_FILES`
+    (`build.bindings_source` adds it to the cache key), so a release with a new
+    table rebuilds the cached overlay.

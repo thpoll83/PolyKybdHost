@@ -77,6 +77,9 @@ class TutorialRun:
             self._cmd49 = ok
             if not ok:
                 self.log.info("Tutorial %s: no cmd 49 (%s); ring only", self.tutorial.id, info)
+        # A ring started before the tutorial (ring_key, polyctl attention) can run for
+        # minutes. Treat it as ours, so a first step that rings no key cancels it.
+        self._ringing = True
         self._show(0)
         return True, "started"
 
@@ -303,8 +306,11 @@ class TutorialRun:
 
     def _cancel_ring(self):
         if self._ringing:
-            self.keeb.key_attention_cancel()
-            self._ringing = False
+            ok, info = self.keeb.key_attention_cancel()
+            if not ok:
+                # Kept set, so a later step or stop() tries again.
+                self.log.info("Tutorial %s: ring not cancelled (%s)", self.tutorial.id, info)
+            self._ringing = not ok
 
     def _keymap(self):
         """(layer names, base layer, keymap buffer), read once per run. The layers
@@ -385,8 +391,9 @@ class TutorialRun:
 
     def _ring_key(self, row, col, how: str):
         ok, msg = self.keeb.key_attention(row, col, RING_COUNT, RING_PERIOD_MS)
-        self._ringing = ok
         if ok:
+            # A refused ring leaves an earlier one running: the flag stays as it was.
+            self._ringing = True
             self._ring = how
         else:
             self._ring_error = msg
@@ -414,8 +421,8 @@ class TutorialRun:
         self._step_keys = [(r, c) for r, c, _layer in path]
         if self.keeb.supports("key_guide"):
             ok, msg = self.keeb.key_guide(path, target, RING_COUNT, RING_PERIOD_MS)
-            self._ringing = ok
             if ok:
+                self._ringing = True
                 self._ring = "guide"
             else:
                 self._ring_error = msg

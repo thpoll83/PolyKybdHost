@@ -8,8 +8,9 @@ and relative links were adjusted to suit a standalone file.
 - **A submenu that shows device state asks the core OFF the GUI thread**
   (`gui/menu_fetch.py`, `MenuFetcher`). Split the refresh into the core call, passed
   to `self._menu_fetch.fetch(key, fn, apply)`, and an `apply(result)` that touches
-  the Qt objects. In client mode the call is an RPC with no timeout, so a stalled
-  daemon used to freeze the whole tray when a device submenu (Updates) opened. The menu keeps its last
+  the Qt objects. In client mode the call is an RPC. `RemoteCore` gives it 10 s (20 s for the update and
+  cloud relay calls), then it raises `RpcError`; before that limit a stalled
+  daemon froze the whole tray when a device submenu (Updates) opened. The menu keeps its last
   state until the answer arrives; one call per key is in flight at a time. Tests
   that read the result call `self._menu_fetch.wait_idle()` first
   (`tests/gui/menu_fetch_test.py`).

@@ -86,12 +86,13 @@ def resolve(expr: str, names: dict, layers: dict):
     expr = expr.strip()
     if expr in names:
         return names[expr]
-    m = re.fullmatch(r"(MO|TO|TG|OSL|DF)\s*\(\s*(\w+)\s*\)", expr)
+    m = re.fullmatch(r"(MO|TO|TG|TT|OSL|DF)\s*\(\s*(\w+)\s*\)", expr)
     if m:
-        base = {"MO": 0x5220, "TO": 0x5260, "TG": 0x5280,
-                "OSL": 0x52A0, "DF": 0x5200}[m.group(1)]
-        idx = next((i for i, tag in layers.items() if tag == m.group(2)), None)
-        return None if idx is None else base | idx
+        from polyhost.gui.layout_dialog import qmk_keycode_helper as qk
+        # parse_layers_h stores the tags without their leading underscore.
+        want = m.group(2).lstrip("_")
+        idx = next((i for i, tag in layers.items() if tag == want), None)
+        return None if idx is None else qk.encode_layer_switch(m.group(1), idx)
     return None
 
 
@@ -131,6 +132,12 @@ def build_buffer(fw: pathlib.Path, names: dict):
 
     from polyhost.gui.layout_dialog import qmk_keycode_helper as qk
     layers = qk.parse_layers_h(pathlib.Path(fw_file(kb.parent, "keys_com/layers.h")))
+    # PolyKybd's own keycodes (KC_LANG, KC_AI, KC_IME, ...) are not in QMK's
+    # keycodes.h; without them those keys render as KC_NO.
+    from polyhost.gui.layout_dialog.keycap_preview import parse_custom_keycodes
+    custom = parse_custom_keycodes(
+        pathlib.Path(fw_file(kb.parent, "keys_com/keycode_helper.h")).read_text())
+    names = {**{n: v for v, n in custom.items()}, **names}
 
     buf = [0] * (MATRIX_ROWS * MATRIX_COLS * max(len(bodies), 1))
     for n, (_tag, exprs) in enumerate(bodies):

@@ -121,6 +121,12 @@ Prefer machine-readable / official sources, in order:
     (`SwitchWeapon 4`, `CmdMove`, `AttackMove`, `SELECT_TEAM1`). It costs nothing
     now, and a key-binding reader can then move the icon to the player's key
     (`add-game-key-bindings`).
+  - ⚠️ **A game can change its window title after it starts.** A mod loader
+    renames the window once it has loaded: Minecraft with Forge goes from
+    `Minecraft* 1.21.5` to `Minecraft* Forge 1.21.5`, and a `title:` that
+    needs the version right after the name dropped the overlay mid-game
+    (#997). Allow a word there (`^Minecraft\*? (\w+ )?\d`), and ask for a host
+    log of a real start when the title comes from a wiki.
   - When the game binds the same command to more keys than the overlay labels
     (UT2004's arrow keys and `,`/`.` next to WASD), list them under `undrawn:`
     on that binding, so a remap counts them as defaults and never draws on them.

@@ -26,10 +26,29 @@ Core events are fanned out to every connection that has sent
 """
 import queue
 import threading
+import time
 
 from polyhost.handler.common import with_underlays
 from polyhost.server import protocol as p
 from polyhost.server.mpc_listener import MpcListenerServer, RpcError
+
+
+MCP_DISABLED_MESSAGE = ("AI assistants are turned off in PolyKybdHost. Turn on "
+                        "Settings > Connections > AI assistants > Allow AI assistants "
+                        "(MCP), or run `polyctl settings set mcp_enabled true`.")
+
+_RGB_KEYS = ("enabled", "effect", "brightness", "speed", "hue", "sat")
+
+
+def _rgb_params(params):
+    """The RGB matrix keys of an M_RGB_MATRIX_SET request; anything else is refused."""
+    extra = set(params) - set(_RGB_KEYS)
+    if extra:
+        raise RpcError(p.ERR_INVALID_PARAMS, f"unknown rgb keys: {sorted(extra)}")
+    # PolyKybd.set_rgb_matrix tests `enabled is False`: a 0 would leave the lights on.
+    if params.get("enabled") is not None and not isinstance(params["enabled"], bool):
+        raise RpcError(p.ERR_INVALID_PARAMS, "enabled must be true or false")
+    return {k: params[k] for k in _RGB_KEYS if k in params}
 
 
 def _unwrap(result):
@@ -87,6 +106,9 @@ class ControlServer(MpcListenerServer):
         # the on_connection_added / _dropped hooks.
         self._conn_locks = {}
         self._subscribed = set()
+        # Connections that sent client.identify {"client": "mcp"}: gated by the
+        # mcp_enabled setting and the MCP allow-list on every later request.
+        self._mcp_conns = set()
 
         # Core events are handed off to this queue and sent by a dedicated
         # thread; the emitting core/worker thread must never do socket I/O (a
@@ -139,6 +161,7 @@ class ControlServer(MpcListenerServer):
         with self._lock:
             self._conn_locks.pop(conn, None)
             self._subscribed.discard(conn)
+            self._mcp_conns.discard(conn)
 
     def send(self, conn, obj):
         """Serialize writes per connection so the handler thread and the event
@@ -172,7 +195,52 @@ class ControlServer(MpcListenerServer):
             # A frame's params can be any JSON value. A list or a number reached
             # params.get() and was answered as an internal error with a traceback.
             return p.make_error(req_id, p.ERR_INVALID_PARAMS, "params must be an object")
-        return p.make_response(req_id, handler(conn, params))
+        with self._lock:
+            is_mcp = conn in self._mcp_conns
+        if is_mcp and method != p.M_CLIENT_IDENTIFY:
+            refused = self._mcp_refusal(method, params)
+            if refused is not None:
+                return p.make_error(req_id, *refused)
+        started = time.monotonic()
+        try:
+            return p.make_response(req_id, handler(conn, params))
+        finally:
+            # How long each request took: the field figure that RPC_TIMEOUT_S
+            # (client/remote_core.py) is checked against. This server only: the
+            # window report server's requests are frequent and not what that limit bounds.
+            self.log.debug("RPC %s took %.0f ms", method, (time.monotonic() - started) * 1000)
+
+    # ------------------------------------------------------------------
+    # MCP clients (polyhost/mcp, docs/mcp-server-plan.md)
+    # ------------------------------------------------------------------
+
+    def _mcp_allowed(self):
+        """The mcp_enabled setting, read on every request so a change applies at once."""
+        try:
+            return self.core.settings_get(p.MCP_SETTING) is True
+        except Exception:  # noqa: BLE001 -- an unreadable setting refuses
+            return False
+
+    def _mcp_refusal(self, method, params):
+        """(code, message) when an MCP connection may not call `method`, else None.
+
+        The MCP server checks the same allow-list before it sends; this second
+        check keeps a changed or older MCP server inside it too."""
+        if not self._mcp_allowed():
+            return p.ERR_MCP_DISABLED, MCP_DISABLED_MESSAGE
+        from polyhost.mcp.tools import ALLOWED_METHODS, READABLE_SETTINGS
+        if method not in ALLOWED_METHODS or (
+                method == p.M_SETTINGS_GET and params.get("key") not in READABLE_SETTINGS):
+            return p.ERR_METHOD_NOT_FOUND, f"'{method}' is not available to AI assistants"
+        return None
+
+    def _identify(self, conn, params):
+        client = params.get("client")
+        if client != "mcp":
+            raise RpcError(p.ERR_INVALID_PARAMS, "'client' must be \"mcp\"")
+        with self._lock:
+            self._mcp_conns.add(conn)
+        return {"client": client, "allowed": self._mcp_allowed()}
 
     def after_dispatch(self, conn, method):
         # host.shutdown defers teardown to here so the reply is on the wire
@@ -222,6 +290,17 @@ class ControlServer(MpcListenerServer):
     def _build_registry(self):
         c = self.core
         return {
+            p.M_CLIENT_IDENTIFY: self._identify,
+            p.M_USER_OVERLAY_LIST: lambda conn, params: _unwrap(c.user_overlay_list()),
+            p.M_USER_OVERLAY_GET: lambda conn, params: _unwrap(c.user_overlay_get(params["app"])),
+            p.M_USER_OVERLAY_SET: lambda conn, params: _unwrap(c.user_overlay_set(
+                params["app"], params["bindings"], merge=_opt_bool_param(params, "merge"),
+                expires_in_s=params.get("expires_in_s"))),
+            p.M_USER_OVERLAY_CLEAR: lambda conn, params: _unwrap(c.user_overlay_clear(
+                params["app"], params.get("key"), params.get("mods"))),
+            p.M_USER_OVERLAY_PREVIEW: lambda conn, params: _unwrap(c.user_overlay_preview(
+                params["app"], params.get("mods"), params.get("layer", 0),
+                bindings=params.get("bindings"))),
             p.M_STATUS_GET: lambda conn, params: c.get_status(),
             p.M_LANG_LIST: lambda conn, params: c.list_languages(),
             p.M_LANG_SET: lambda conn, params: _unwrap(c.set_language(params["lang"])),
@@ -249,6 +328,25 @@ class ControlServer(MpcListenerServer):
             p.M_TUTORIAL_ACTION: lambda conn, params: _unwrap(
                 c.tutorial_action(params["action"])),
             p.M_TUTORIAL_STATE: lambda conn, params: c.tutorial_state(),
+            p.M_TUTORIAL_GET: lambda conn, params: _unwrap(c.tutorial_get(params["id"])),
+            p.M_TUTORIAL_SAVE: lambda conn, params: _unwrap(c.tutorial_save(params["yaml"])),
+            p.M_TUTORIAL_DELETE: lambda conn, params: _unwrap(c.tutorial_delete(params["id"])),
+            p.M_ASSISTANT_KEYS_SET: lambda conn, params: _unwrap(
+                c.assistant_keys_set(params["changes"])),
+            p.M_ASSISTANT_COMBO_SET: lambda conn, params: _unwrap(c.assistant_combo_set(
+                params["kind"], params["slot"], params["words"])),
+            p.M_ASSISTANT_MACROS: lambda conn, params: _unwrap(c.assistant_macros()),
+            p.M_ASSISTANT_MACRO_SET: lambda conn, params: _unwrap(c.assistant_macro_set(
+                params["id"], params["text"], params.get("label"),
+                _opt_bool_param(params, "replace"))),
+            p.M_ASSISTANT_MACRO_CLEAR: lambda conn, params: _unwrap(
+                c.assistant_macro_clear(params["id"])),
+            p.M_ASSISTANT_CHANGES: lambda conn, params: _unwrap(c.assistant_changes()),
+            p.M_ASSISTANT_UNDO: lambda conn, params: _unwrap(c.assistant_undo()),
+            p.M_ASSISTANT_MACRO_REVIEW: lambda conn, params: _unwrap(
+                c.assistant_macro_review()),
+            p.M_ASSISTANT_FORGET: lambda conn, params: _unwrap(
+                c.assistant_forget(params.get("group"))),
             p.M_AGENTS_LIST: lambda conn, params: c.agents_list(),
             p.M_AGENTS_REPORT: lambda conn, params: _unwrap(c.agents_report(params)),
             p.M_AGENTS_LABEL: lambda conn, params: _unwrap(c.agents_label(
@@ -277,6 +375,11 @@ class ControlServer(MpcListenerServer):
             p.M_CRASH_GET: lambda conn, params: _unwrap(c.get_crash_record(params.get("which", 0))),
             p.M_CRASH_CLEAR: lambda conn, params: _unwrap(c.clear_crash_record()),
             p.M_HW_IDS_GET: lambda conn, params: _unwrap(c.get_hw_ids()),
+            p.M_RGB_MATRIX_GET: lambda conn, params: _unwrap(c.get_rgb_matrix()),
+            p.M_RGB_MATRIX_SET: lambda conn, params: _unwrap(c.set_rgb_matrix(_rgb_params(params))),
+            p.M_UPTIME_GET: lambda conn, params: _unwrap(c.get_uptime_ms()),
+            p.M_INDICATE: lambda conn, params: _unwrap(c.indicate_device()),
+            p.M_SWITCH_MATRIX_GET: lambda conn, params: _unwrap(c.get_switch_matrix()),
             p.M_REBOOT: lambda conn, params: _unwrap(c.reboot_keyboard()),
             p.M_BOOT_LOOP_START: lambda conn, params: _unwrap(
                 c.start_boot_loop(params.get("rounds", c.BOOT_LOOP_DEFAULT_ROUNDS))),
