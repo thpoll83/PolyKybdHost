@@ -2,7 +2,8 @@
 
 Reads the user's own DATA.R16 (DATA.R8 in older copies) and PALETTE.BIN.
 OpenRA's content installer writes them to ``Content/d2k/v3/`` (see
-``openra.py``). Nothing read here leaves the machine.
+``openra.py``); the original game and OpenD2K keep the palette in ``bin/``
+of the data folder (see ``opend2k.py``). Nothing read here leaves the machine.
 
 Recipes give frame numbers in DATA.R16, as OpenRA's mods/d2k/sequences/*.yaml
 do (a unit's facings start at its ``Start``):
@@ -18,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-from polyhost.services.game_assets import openra
+from polyhost.services.game_assets import opend2k, openra
 from polyhost.services.game_assets.westwood_d2k.r16 import R16
 from polyhost.services.game_assets.westwood_td import reader as td
 
@@ -27,20 +28,31 @@ PALETTE = "palette.bin"
 
 
 def data_files(d: Path) -> dict | None:
+    """DATA.R16 (or DATA.R8) and PALETTE.BIN in `d`. The palette may also be in
+    `d`/bin, as in the original game's data folder and OpenD2K's."""
     names = td._listing(d)
     sprites = next((s for s in SPRITES if s in names), None)
-    if sprites is None or PALETTE not in names:
+    if sprites is None:
         return None
-    return {"sprites": d / names[sprites], PALETTE: d / names[PALETTE]}
+    if PALETTE in names:
+        return {"sprites": d / names[sprites], PALETTE: d / names[PALETTE]}
+    if "bin" in names:
+        bin_dir = d / names["bin"]
+        palette = td._listing(bin_dir).get(PALETTE)
+        if palette is not None:
+            return {"sprites": d / names[sprites], PALETTE: bin_dir / palette}
+    return None
 
 
 def searched(hint=None) -> list[Path]:
     """The folders find() reads when no folder is set, in order."""
-    return openra.content_dirs("d2k/v3", hint) + openra.content_dirs("d2k", hint)
+    return (openra.content_dirs("d2k/v3", hint) + openra.content_dirs("d2k", hint)
+            + opend2k.data_dirs(hint))
 
 
 def find(folder: str = "", hint=None) -> dict | None:
-    """From `folder` when set; else from OpenRA's Dune 2000 content folder."""
+    """From `folder` when set; else from OpenRA's Dune 2000 content folder,
+    then from the folders OpenD2K plays (`searched`)."""
     if folder:
         return data_files(Path(folder).expanduser())
     for d in searched(hint):

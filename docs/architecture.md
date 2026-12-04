@@ -468,7 +468,9 @@ YAML config persisted to XDG config dir via `platformdirs`. Covers unicode compo
     active StarCraft II hotkey profile (`.SC2Hotkeys`), and `cncr_keys.py` the
     C&C Remastered Tiberian Dawn bindings (`Player_TD_settings_<n>.bin`, the
     command numbers in `cncr_commands.json`); a spec names one with
-    `bindings: openra`, `bindings: sc2` or `bindings: cncr`, a bindings source kept apart from the
+    `bindings: openra`, `bindings: sc2`, `bindings: cncr` or `bindings: opend2k`
+    (OpenD2K's control scheme from its settings.ini; `opend2k.py` has its
+    folders, which the Dune 2000 art reader also searches), a bindings source kept apart from the
     art reader (`build.bindings_source`). When the art reader finds no game
     files, `build.keys_only` still remaps the shipped overlay to such a
     source's keys. The `keys` reader (`keys/`) finds no art and adds no
