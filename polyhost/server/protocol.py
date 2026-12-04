@@ -42,6 +42,7 @@ ERR_INTERNAL = -32603
 ERR_DEVICE = -32000          # device command returned failure
 ERR_UNAVAILABLE = -32001     # worker suspended / device busy
 ERR_VERSION_MISMATCH = -32002
+ERR_MCP_DISABLED = -32003    # an MCP client while the `mcp_enabled` setting is off
 
 HELLO = "hello"
 EVENTS_SUBSCRIBE = "events.subscribe"
@@ -79,6 +80,24 @@ M_TUTORIALS_LIST = "tutorials.list"   # {} -> {"tutorials", "errors", "protocol"
 M_TUTORIAL_START = "tutorial.start"   # {"id"} -> (ok, state)
 M_TUTORIAL_ACTION = "tutorial.action"  # {"action": "next"|"back"|"stop"} -> (ok, state)
 M_TUTORIAL_STATE = "tutorial.state"   # {} -> state | None
+# An AI assistant's own scripts (<config>/assistant_tutorials, docs/mcp-server-plan.md).
+M_TUTORIAL_GET = "tutorial.get"       # {"id"} -> {"id", "source", "yaml"}
+M_TUTORIAL_SAVE = "tutorial.save"     # {"yaml"} -> {"tutorial", "replaced"}
+M_TUTORIAL_DELETE = "tutorial.delete"  # {"id"} -> {"removed"} (assistant scripts only)
+# Changes an AI assistant makes, each one logged for undo (services/assistant_changes).
+# The MCP server writes keys, combos and macros only through these.
+M_ASSISTANT_KEYS_SET = "assistant.keys.set"      # {"changes": [{layer,row,col,keycode}]} -> {changes}
+M_ASSISTANT_COMBO_SET = "assistant.combo.set"    # {"kind", "slot", "words"} -> {previous}
+M_ASSISTANT_MACROS = "assistant.macros"          # {} -> {capacity, used, macros} (no text)
+M_ASSISTANT_MACRO_SET = "assistant.macro.set"    # {"id", "text", "label"?, "replace"?} -> {id, label}
+M_ASSISTANT_MACRO_CLEAR = "assistant.macro.clear"  # {"id"} -> {id, label}
+M_ASSISTANT_CHANGES = "assistant.changes"        # {} -> {changes, max}
+M_ASSISTANT_UNDO = "assistant.undo"              # {} -> {undone, skipped}
+# The tray dialog's view, with macro text: never on the MCP allow-list.
+M_ASSISTANT_MACRO_REVIEW = "assistant.macro.review"  # {} -> {macros: [{id, label, text, keys}]}
+# For the user only (tray dialog, polyctl), never on the MCP allow-list: an assistant
+# must not be able to remove the user's way back from its changes.
+M_ASSISTANT_FORGET = "assistant.forget"  # {"group"?} -> {forgotten} (no group: every entry)
 M_TAP_TERMS_GET = "tap_terms.get"  # {} -> (ok, {"tapping_term", "flow_tap_term", "flow_tap_available", "auto_shift_available", "auto_shift", "auto_shift_ms"})
 # AI agents on the number row (services/agents). No device I/O: the registry is
 # host state, so these work with the keyboard away and the feature off.
@@ -197,6 +216,21 @@ M_WINDOW_REPORT = "window.report"
 # Anonymous usage census (polyhost/services/telemetry.py). Status/preview are
 # reads; enabling is just the settings key, exposed separately so `polyctl
 # telemetry` reads as one feature rather than three settings pokes.
+# The MCP server for AI assistants (polyhost/mcp, docs/mcp-server-plan.md) names
+# its connection with this first. From then on the control server answers that
+# connection only while the `mcp_enabled` setting is on (ERR_MCP_DISABLED), and
+# only the methods polyhost.mcp.tools.ALLOWED_METHODS lists. It is a gate for an
+# honest client: a process that can read the authkey can skip it.
+# The user's overlay sets (services/user_overlays, docs/mcp-server-plan.md v2). No
+# device I/O except the preview, which reads layer 0 of the keymap.
+M_USER_OVERLAY_LIST = "user_overlay.list"        # {} -> [{app, keys}]
+M_USER_OVERLAY_GET = "user_overlay.get"          # {"app"} -> [binding] | None
+M_USER_OVERLAY_SET = "user_overlay.set"          # {"app", "bindings", "merge"?} -> {placed, files}
+M_USER_OVERLAY_CLEAR = "user_overlay.clear"      # {"app", "key"?, "mods"?} -> {removed}
+M_USER_OVERLAY_PREVIEW = "user_overlay.preview"  # {"app", "mods"?, "layer"?} -> {png_base64}
+M_CLIENT_IDENTIFY = "client.identify"  # {"client": "mcp"} -> {"client": "mcp", "allowed": bool}
+MCP_SETTING = "mcp_enabled"
+
 M_TELEMETRY_STATUS = "telemetry.status"    # {} -> {"enabled","endpoint","install_id",...}
 M_TELEMETRY_PREVIEW = "telemetry.preview"  # {} -> the exact payload that would be sent
 M_TELEMETRY_SET = "telemetry.set"          # {"enabled": bool} -> (ok, payload)

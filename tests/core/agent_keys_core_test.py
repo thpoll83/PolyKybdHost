@@ -108,7 +108,9 @@ class AgentKeysCoreTest(unittest.TestCase):
         self._pass(core)
         self.assertTrue(raised.wait(5))
         listing = core.agents_list()
-        self.assertEqual(listing["agents"][0]["state"], "waiting")   # waiting is not "seen"
+        # A press stops the blink of a waiting agent too: it becomes idle until its
+        # next report (a cloud session that ended while it waited reports nothing).
+        self.assertEqual(listing["agents"][0]["state"], "idle")
         self.assertTrue(listing["active"])
 
     def test_cloud_sessions_connect_status_disconnect(self):
@@ -307,6 +309,57 @@ class AgentKeysCoreTest(unittest.TestCase):
         self.assertFalse(core._agents_active())
         self.assertEqual(core.keeb.firmware.ai_cards, {})
         self.assertEqual(core.agents_list()["enabled"], False)
+
+
+class AgentFocusTest(unittest.TestCase):
+    """PolyCore._track_agent_focus: an agent whose window is in front does not blink."""
+
+    def _tick(self, core, handle="", title="", url="", app=""):
+        import types
+        from polyhost.core.poly_core import PolyCore
+        handler = types.SimpleNamespace(handle=handle, title=title, current_url=url,
+                                        app_name=app, _win_pid=lambda: None)
+        PolyCore._track_agent_focus(core, handler)
+
+    def _core(self, enabled=True):
+        import types
+        from polyhost.services.agents.registry import AgentRegistry
+        return types.SimpleNamespace(
+            agents=AgentRegistry(), log=mock.MagicMock(),
+            poly_settings=types.SimpleNamespace(get=lambda k: enabled))
+
+    def test_the_agent_in_front_is_seen_others_still_blink(self):
+        core = self._core()
+        url = "https://claude.ai/code/session_01abc"
+        core.agents.report("claude-code", "a" * 32, "waiting", machine="cloud", url=url,
+                           headline="Polykybd debug keyboard")
+        core.agents.report("claude-code", "s1", "done", window="42")
+        self._tick(core, handle="9", title="Polykybd debug keyboard - Claude - Google Chrome",
+                   url=url, app="chrome")
+        states = {a.session_id: a.state.name for a in core.agents.agents()}
+        self.assertEqual(states, {"a" * 32: "IDLE", "s1": "DONE"})
+        self._tick(core, handle="42", title="bash")
+        self.assertEqual(core.agents.agents()[1].state.name, "IDLE")
+        # Turning waiting while in front: seen at the next tick.
+        core.agents.report("claude-code", "s1", "waiting", window="42")
+        self._tick(core, handle="42", title="bash")
+        self.assertEqual(core.agents.agents()[1].state.name, "IDLE")
+
+    def test_a_new_window_for_an_unchanged_agent_is_looked_at(self):
+        # A new window id does not change the registry's version; the check still runs.
+        core = self._core()
+        core.agents.report("claude-code", "s1", "waiting", window="42")
+        self._tick(core, handle="43", title="bash")
+        self.assertEqual(core.agents.agents()[0].state.name, "WAITING")
+        core.agents.report("claude-code", "s1", None, window="43")
+        self._tick(core, handle="43", title="bash")
+        self.assertEqual(core.agents.agents()[0].state.name, "IDLE")
+
+    def test_nothing_while_the_agent_keys_are_off(self):
+        core = self._core(enabled=False)
+        core.agents.report("claude-code", "s1", "done", window="42")
+        self._tick(core, handle="42")
+        self.assertEqual(core.agents.agents()[0].state.name, "DONE")
 
 
 if __name__ == "__main__":

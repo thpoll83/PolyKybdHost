@@ -45,7 +45,39 @@ class TutorialCoreTest(unittest.TestCase):
         patcher = mock.patch.object(loader, "user_dir", return_value=self._tmp.name)
         patcher.start()
         self.addCleanup(patcher.stop)
+        self.assistant = os.path.join(self._tmp.name, "assistant")
+        patcher = mock.patch.object(loader, "assistant_dir", return_value=self.assistant)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.addCleanup(self._tmp.cleanup)
+
+    def test_an_assistant_tutorial_is_saved_listed_read_and_deleted(self):
+        core = _core(_Keyboard())
+        text = SCRIPT.replace("id: demo", "id: ai-demo")
+        ok, saved = _call(core, "tutorial_save", text)
+        self.assertTrue(ok, saved)
+        self.assertEqual((saved["tutorial"]["source"], saved["replaced"]), ("assistant", False))
+        info = _call(core, "tutorials_list")
+        self.assertIn("ai-demo", [t["id"] for t in info["tutorials"]])
+        self.assertEqual(info["assistant_dir"], self.assistant)
+        self.assertEqual(_call(core, "tutorial_get", "ai-demo"),
+                         (True, {"id": "ai-demo", "source": "assistant", "yaml": text}))
+        self.assertTrue(_call(core, "tutorial_start", "ai-demo")[0])
+        self.assertEqual(_call(core, "tutorial_delete", "ai-demo"), (True, {"removed": True}))
+
+    def test_a_users_own_script_is_not_returned_to_an_assistant(self):
+        ok, msg = _call(_core(_Keyboard()), "tutorial_get", "demo")
+        self.assertFalse(ok)
+        self.assertNotIn("Last", msg)
+        self.assertTrue(_call(_core(_Keyboard()), "tutorial_get", "midi-layer")[0])
+
+    def test_an_assistant_cannot_take_a_shipped_or_user_id(self):
+        core = _core(_Keyboard())
+        for tid in ("demo", "midi-layer"):
+            ok, msg = _call(core, "tutorial_save", SCRIPT.replace("id: demo", f"id: {tid}"))
+            self.assertFalse(ok)
+            self.assertIn("another id", msg)
+        self.assertFalse(os.path.exists(self.assistant))
 
     def test_list_has_shipped_and_user_scripts(self):
         info = _call(_core(_Keyboard()), "tutorials_list")

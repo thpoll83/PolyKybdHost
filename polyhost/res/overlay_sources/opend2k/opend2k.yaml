@@ -1,0 +1,124 @@
+# OpenD2K overlay for PolyKybd: the open-source rebuild of Dune 2000
+# (github.com/OpenD2K/opend2k, GPL-3.0-or-later).
+#
+# Keys: the game's own defaults at tag v0.0.4 (2026-11-29), from
+# src/platform/keybindings.cpp (kBindings[], the "Original" control scheme)
+# and src/platform/session.cpp (control groups, pause, Tab, chat). Each
+# binding of the table names its KeyAction as `command:`. With the "Modern"
+# scheme (settings.ini controls=modern) the opend2k bindings source moves
+# "make primary" to Shift+P. See SOURCES.md.
+#
+# Regenerate:
+#   PYTHONPATH=. python polyhost/res/overlay_sources/opend2k/fetch_icons.py
+#   python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/opend2k/opend2k.yaml --preview /tmp/opend2k_preview
+app: opend2k
+match: [opend2k, d2k]
+output: opend2k_template
+icon_dir: icons
+fit: contain
+mode: auto
+threshold: 150
+# As for OpenRA and C&C: the icon uses the full height on the right; the
+# firmware clears 3 px around it, so a letter legend stays whole.
+anchor: right
+region: [40, 40]
+margin: 0
+
+# The Dune 2000 mark of the OpenRA set over the whole cell, without the ESC legend.
+program_icon: program_d2k.png
+program_icon_mode: alpha
+program_icon_region: [72, 40]
+program_icon_margin: 0
+program_icon_legend: false
+
+bindings:
+
+  # Control groups: the digit selects (twice: centres the view), Ctrl assigns
+  - { key: "1", icon: group1.png, label: "Select group 1", region: [48, 40], margin: 5 }
+  - { key: "2", icon: group2.png, label: "Select group 2", region: [48, 40], margin: 5 }
+  - { key: "3", icon: group3.png, label: "Select group 3", region: [48, 40], margin: 5 }
+  - { key: "4", icon: group4.png, label: "Select group 4", region: [48, 40], margin: 5 }
+  - { key: "5", icon: group5.png, label: "Select group 5", region: [48, 40], margin: 5 }
+  - { key: "6", icon: group6.png, label: "Select group 6", region: [48, 40], margin: 5 }
+  - { key: "7", icon: group7.png, label: "Select group 7", region: [48, 40], margin: 5 }
+  - { key: "8", icon: group8.png, label: "Select group 8", region: [48, 40], margin: 5 }
+  - { key: "9", icon: group9.png, label: "Select group 9", region: [48, 40], margin: 5 }
+  - { key: "0", icon: group0.png, label: "Select group 0", region: [48, 40], margin: 5 }
+  - { key: "1", mods: [CTRL], icon: groupnew1.png, label: "Assign group 1", region: [48, 40], margin: 5 }
+  - { key: "2", mods: [CTRL], icon: groupnew2.png, label: "Assign group 2", region: [48, 40], margin: 5 }
+  - { key: "3", mods: [CTRL], icon: groupnew3.png, label: "Assign group 3", region: [48, 40], margin: 5 }
+  - { key: "4", mods: [CTRL], icon: groupnew4.png, label: "Assign group 4", region: [48, 40], margin: 5 }
+  - { key: "5", mods: [CTRL], icon: groupnew5.png, label: "Assign group 5", region: [48, 40], margin: 5 }
+  - { key: "6", mods: [CTRL], icon: groupnew6.png, label: "Assign group 6", region: [48, 40], margin: 5 }
+  - { key: "7", mods: [CTRL], icon: groupnew7.png, label: "Assign group 7", region: [48, 40], margin: 5 }
+  - { key: "8", mods: [CTRL], icon: groupnew8.png, label: "Assign group 8", region: [48, 40], margin: 5 }
+  - { key: "9", mods: [CTRL], icon: groupnew9.png, label: "Assign group 9", region: [48, 40], margin: 5 }
+  - { key: "0", mods: [CTRL], icon: groupnew0.png, label: "Assign group 0", region: [48, 40], margin: 5 }
+
+  # Orders (keybindings.cpp)
+  - { key: S, command: Stop, icon: stop.png, label: "Stop", shared: false }
+  - { key: D, command: Deploy, icon: deploy.png, label: "Deploy" }
+  - { key: A, command: AttackMove, icon: attackmove.png, label: "Attack move" }
+  - { key: X, command: Scatter, icon: scatter.png, label: "Scatter" }
+  - { key: G, command: Guard, icon: guard.png, label: "Guard" }
+  - { key: R, command: Retreat, icon: retreat.png, label: "Retreat" }
+  - { key: T, command: Repair, icon: repair.png, label: "Repair mode" }
+  - { key: Y, command: Sell, icon: sell.png, label: "Sell mode" }
+  - { key: P, command: SetPrimary, icon: primary.png, label: "Make primary building" }
+
+  # Selection and view (keybindings.cpp)
+  - { key: H, command: CentreBase, icon: conyard.png, label: "Centre on the base" }
+  - { key: N, command: NextUnit, icon: nextunit.png, label: "Next unit" }
+  - { key: E, command: SelectAllOnScreen, icon: selectall.png, label: "Select all on screen", shared: false }
+  - { key: HOME, command: CentreSelection, icon: toselection.png, label: "Centre on the selection" }
+
+  # 3D camera (keybindings.cpp; only in the 3D view)
+  - { key: COMMA, command: TurnLeft, icon: turnleft.png, label: "Turn the camera left" }
+  - { key: DOT, command: TurnRight, icon: turnright.png, label: "Turn the camera right" }
+  - { key: PGUP, command: TiltUp, icon: tiltup.png, label: "Tilt the camera up" }
+  - { key: PGDN, command: TiltDown, icon: tiltdown.png, label: "Tilt the camera down" }
+  - { key: END, command: ResetCamera, icon: resetcamera.png, label: "Reset the camera" }
+
+  # Other (session.cpp, app.cpp)
+  - { key: SPACE, icon: pause.png, label: "Tactical pause", shared: false }
+  - { key: TAB, icon: classicview.png, label: "Classic view (hold)" }
+  - { key: ENTER, icon: teamchat.png, label: "Chat" }
+  - { key: ENTER, mods: [ALT], icon: fullscreen.png, label: "Full screen", shared: false }
+
+# Keys redrawn from the user's own Dune 2000 files (DATA.R16), by the
+# westwood_d2k reader in polyhost/services/game_assets, as in OpenRA's Dune
+# 2000 set (openra/d2k_game_assets.yaml has the frame numbers). House: the
+# game_d2k_house setting.
+game_assets:
+  reader: westwood_d2k
+  # The control scheme from OpenD2K's settings.ini (game_assets/opend2k_keys.py)
+  bindings: opend2k
+  icons:
+    group1: {crowd: 209}
+    group2: {crowd: 461}
+    group3: {frame: 1655}
+    group4: {frame: 1687}
+    group5: 
+      atreides: {frame: 1751, turret: 1879}
+      harkonnen: {frame: 2071, turret: 2135}
+      ordos: {frame: 2473, turret: 2505}
+    group6: {frame: 1783, turret: 1911}
+    group7: {frame: 1623}
+    group8: 
+      atreides: {frame: 1847}
+      harkonnen: {frame: 2103}
+      ordos: {frame: 2441}
+    group9: {frame: 1975}
+    group0: {frame: 1719}
+    groupnew1: {plus: group1}
+    groupnew2: {plus: group2}
+    groupnew3: {plus: group3}
+    groupnew4: {plus: group4}
+    groupnew5: {plus: group5}
+    groupnew6: {plus: group6}
+    groupnew7: {plus: group7}
+    groupnew8: {plus: group8}
+    groupnew9: {plus: group9}
+    groupnew0: {plus: group0}
+    conyard: {frame: 1815}

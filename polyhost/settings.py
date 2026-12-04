@@ -209,6 +209,12 @@ DEFAULT_SETTINGS = {
         # (port 3389) connection to this computer (services/session_peer.py). Same as
         # starting the forwarder with --detect-host.
         "forwarder_detect_host": False,
+        # A plain launch (no --host, --host-file, --detect-host, --headless or
+        # --connect) starts as a forwarder: it reports this computer's windows to the
+        # keyboard computer, found from the NoMachine or Remote Desktop connection.
+        # The tray's "Switch to Forwarder" / "Switch to Keyboard mode" write it and
+        # restart; `--no-forwarder` ignores it for one run (services/start_mode.py).
+        "start_as_forwarder": False,
         # On a forwarder's computer: this computer's agents report no title, no
         # folder and no path-based session id to the keyboard's computer, so the keys
         # show the vendor's name ("Claude Code 1", "Claude Code 2"). The computer's
@@ -291,6 +297,11 @@ DEFAULT_SETTINGS = {
         # using a forwarder with `--report-rpc`. The device-control surface
         # is never exposed (separate registry + separate authkey).
         "window_report_network_enabled": False,
+        # The MCP server for AI assistants (`polyctl mcp`, docs/mcp-server-plan.md):
+        # while False the control server refuses every request on a connection
+        # that named itself an MCP client. Off by default, because text an
+        # assistant reads elsewhere can make it call a tool (SECURITY_AUDIT HOST-9).
+        "mcp_enabled": False,
         # Font pack auto-flash: when True, on a fresh keyboard connect the
         # host compares the keyboard's loaded "PlyF" font pack content_version
         # against the pack bundled with this host release and, if the keyboard

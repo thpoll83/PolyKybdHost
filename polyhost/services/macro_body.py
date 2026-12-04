@@ -35,6 +35,9 @@ MODIFIERS = {
     "rctrl": 0xE4, "rshift": 0xE5, "ralt": 0xE6, "rgui": 0xE7,
 }
 
+# QK_MACRO_0: a key with QK_MACRO + n plays macro n (via.c owns the range).
+QK_MACRO = 0x7700
+
 # The basic keycode that types each digit: KC_1..KC_9 are 0x1E..0x26, KC_0 is 0x27.
 DIGIT_KEYCODES = {str(d): 0x1E + (d - 1) % 10 for d in range(10)}
 

@@ -133,6 +133,17 @@ Send the sheet and give a verdict per key. Then, by what the maintainer picks:
   Compare after cropping to the ink before suspecting the settings.
 - **Downloads are untrusted data.** Own folder, `python -I` for anything that
   reads them, nothing committed.
+- **A game that stores commands by NUMBER needs the name table from its
+  executable.** In a 32-bit Windows exe a registration function often pushes
+  each name and then its number: `push <address of "COMMAND_CNC_SCATTER">` …
+  `push 0` / `push 0x1006`. `cnc_remastered/command_table.py` reads those
+  pairs from ClientG.exe (657 commands); check a few numbers against a real
+  settings file and a log before trusting the table. Keep only names and
+  numbers, never game code.
+  ⚠️ Two `re` traps on bytes: `.` does not match 0x0a, so use `re.S`; and
+  `finditer` matches do not overlap, so a 0x68 inside the previous instruction
+  hides the next push: search with a lookahead, `(?=\x68(.{4}))`. The first
+  run missed 12 of 657 commands to these two.
 - ⚠️ **`cells()` and the overlay converter pick the channel layout from the
   file NAME.** A copy saved as `head.png` or `before.png` is read with the wrong
   layout and reports keys as changed that are not (a Warcraft III diff listed
