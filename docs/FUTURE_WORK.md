@@ -57,6 +57,10 @@ source and the `keys` reader, which reads no art (`tf2_keys.py`,
 
 **What is left.**
 
+- OpenD2K (the Dune 2000 rebuild): 0.0.4 has fixed keys in two schemes, and
+  `opend2k_keys.py` reads only `controls=` from settings.ini. The README plans
+  key rebinding for 0.0.5; once it saves the bindings, `opend2k_keys.py` can
+  read them, by the `KeyAction` names the spec already gives as `command:`.
 - C&C Remastered Collection, Red Alert: the Tiberian Dawn bindings are read
   (`cncr_keys.py`, 2026-12-01). Red Alert's `Player_RA_settings_<n>.bin` is
   probably the same format, but no file has been seen; the Shift modifier bit
