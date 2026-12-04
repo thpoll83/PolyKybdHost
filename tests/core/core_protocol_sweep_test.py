@@ -15,6 +15,9 @@ the reason).
 """
 import ast
 import inspect
+import os
+import shutil
+import tempfile
 import threading
 import unittest
 import unittest.mock as mock
@@ -47,6 +50,10 @@ CORE_CALLS = {
     "set_idle": (True,),
     "keymap_buffer": (), "keymap_default_layer": (), "keymap_layer_count": (),
     "keymap_layer_names": (), "keymap_set": (0, 0, 0, 4), "reset_dynamic_keymap": (),
+    # The MCP server's logged writes; each sweep writes its undo log to a temp file.
+    "assistant_keys_set": ([{"layer": 0, "row": 0, "col": 0, "keycode": 4}],),
+    "assistant_combo_set": ("combo", 1, [0x0D, 0x0E, 0, 0, 0x29]),
+    "assistant_undo": (), "assistant_macro_review": (), "assistant_forget": (),
     "list_languages": (), "set_language": ("enUS",),
     "macro_list": (),
     "refresh_unicode_mode": (),
@@ -115,7 +122,12 @@ class CoreProtocolSweepTest(unittest.TestCase):
         def get(settings, name):
             return values[name] if name in values else real_get(settings, name)
 
+        from polyhost.services import assistant_changes
+        log_dir = tempfile.mkdtemp(prefix="polykybd-sweep-")
+        self.addCleanup(shutil.rmtree, log_dir, True)
         patches = [mock.patch.object(PolySettings, "get", get),
+                   mock.patch.object(assistant_changes, "log_path",
+                                     lambda: os.path.join(log_dir, "assistant_changes.json")),
                    mock.patch.object(PolySettings, "save", lambda *a, **k: True),
                    mock.patch.object(PolyCore, "_compute_daylight_value", lambda self: 20)]
         for p in patches:
