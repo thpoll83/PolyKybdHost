@@ -24,6 +24,12 @@ ROUTES = {
     "helldivers2_template.mods.png": ("helldivers2.exe", "steam_app_553850"),
     "eldenring_template.mods.png": ("eldenring.exe", "steam_app_1245620"),
     "bg3_template.mods.png": ("bg3.exe", "bg3_dx11.exe", "Baldur's Gate 3", "steam_app_1086940"),
+    "eu4_template.mods.png": ("eu4.exe", "eu4", "steam_app_236850"),
+    "eu5_template.mods.png": ("eu5.exe", "steam_app_3450310"),
+    "ck3_template.mods.png": ("ck3.exe", "ck3", "steam_app_1158310"),
+    "hoi4_template.mods.png": ("hoi4.exe", "hoi4", "steam_app_394360"),
+    "stellaris_template.mods.png": ("stellaris.exe", "stellaris", "steam_app_281990"),
+    "vic3_template.mods.png": ("victoria3.exe", "victoria3", "steam_app_529340"),
 }
 # The MMO sets have a .combo file for their two-modifier keys.
 MMO_ROUTES = {

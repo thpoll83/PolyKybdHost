@@ -12,7 +12,8 @@ from tests.services.game_assets_ra_test import cells
 
 SPECS = ("tf2/tf2", "apex/apex", "rocketleague/rocketleague", "poe/poe", "poe/poe2",
          "overwatch/overwatch", "genshin/genshin", "mmo/wow", "mmo/ffxiv", "action/cyberpunk",
-         "action/helldivers2", "action/eldenring", "action/bg3")
+         "action/helldivers2", "action/eldenring", "action/bg3", "strategy/eu4", "strategy/eu5",
+         "strategy/ck3", "strategy/hoi4", "strategy/stellaris", "strategy/vic3")
 FIRST_PERSON = ("tf2/tf2", "apex/apex", "overwatch/overwatch", "action/cyberpunk")
 
 
