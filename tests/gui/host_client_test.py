@@ -18,6 +18,7 @@ The subprocess entrypoints live at the bottom (`python host_client_test.py
 {client|default}`); the QT platform is forced to `offscreen` there so no real
 display surface is needed beyond pynput's X requirement.
 """
+import json
 import os
 import subprocess
 import sys
@@ -52,6 +53,19 @@ class TestPolyHostModes(unittest.TestCase):
         self.assertIn("SMOKE OK", proc.stdout)
         self.assertIn("CORE_TYPE PolyCore", proc.stdout)
         self.assertIn("DAEMON_QUIT_ACTION absent", proc.stdout)
+        # Switch to Forwarder… (services/start_mode.py): under Maintenance, and it asks,
+        # sets the setting, then restarts; declining or a failed save changes nothing.
+        self.assertIn("SWITCH_ITEM True Switch to Forwarder…", proc.stdout)
+        scenarios = json.loads(_grab(proc.stdout, "SWITCH_SCENARIOS"))
+        self.assertEqual(scenarios["yes"]["calls"], [[True, "Switch to Forwarder"]])
+        self.assertEqual((scenarios["yes"]["restart"], scenarios["yes"]["quit"]), (True, 1))
+        # The relaunch must not repeat --connect (with its endpoint) or --no-forwarder,
+        # which would start a keyboard client again. Other options stay.
+        self.assertEqual(scenarios["yes"]["relaunch_args"], ["--dev"])
+        self.assertEqual(scenarios["no"]["calls"], [])
+        self.assertEqual((scenarios["no"]["restart"], scenarios["no"]["quit"]), (False, 0))
+        self.assertEqual((scenarios["not_saved"]["restart"], scenarios["not_saved"]["quit"],
+                          scenarios["not_saved"]["warned"]), (False, 0, 1))
         self.assertIn("SUPPORT_ACTION absent", proc.stdout)
         self.assertIn("ABOUT_OK True", proc.stdout)
 
@@ -236,6 +250,27 @@ class TestPolyHostModes(unittest.TestCase):
         self.assertEqual(top[-1], "Quit && stop background daemon")
         self.assertNotIn("Quit", top)
         self.assertIn("CLIENT_MAINT_LAST Only quit GUI", proc.stdout)
+        # In client mode the background daemon that owns the keyboard is stopped too,
+        # but only when the switch is confirmed and saved.
+        client = json.loads(_grab(proc.stdout, "CLIENT_SWITCH_SCENARIOS"))
+        self.assertEqual(client["yes"]["daemon_stopped"], 1)
+        self.assertEqual(client["no"]["daemon_stopped"], 0)
+        self.assertEqual(client["not_saved"]["daemon_stopped"], 0)
+        # A daemon that answers lets the quit or restart go on at once. One that never
+        # answers must not freeze the tray: the quit or restart goes on after the wait
+        # (0.6 s here, DAEMON_SHUTDOWN_WAIT_S in the app), and a second click while one
+        # is waiting adds nothing.
+        stop = json.loads(_grab(proc.stdout, "CLIENT_DAEMON_STOP"))
+        for label in ("quit_answered", "quit_stalled", "switch_answered", "switch_stalled"):
+            self.assertEqual(stop[label]["requests"], 1, label)
+        self.assertEqual(stop["switch_during_quit"], {"saved": 0, "quit": 1})
+        for label in ("quit_answered", "switch_answered"):
+            self.assertEqual(stop[label]["quit"], 1, label)
+            self.assertLess(stop[label]["waited"], 0.4, label)
+        for label in ("quit_stalled", "switch_stalled"):
+            self.assertEqual(stop[label]["quit"], 1, label)
+            self.assertGreaterEqual(stop[label]["waited"], 0.5, label)
+            self.assertLess(stop[label]["waited"], 2.5, label)
         self.assertIn("CLIENT_QUIT_GUI_REACHABLE_OFFLINE True", proc.stdout)
         self.assertIn("UPDATE_ROUTED_TO_DAEMON True", proc.stdout)
         self.assertIn("CLIENT_ABOUT_OK True", proc.stdout)
@@ -366,6 +401,137 @@ def _smoke_forwarder():
     print("SMOKE OK")
 
 
+def _switch_to_forwarder_scenarios(app, shutdowns=None):
+    """What "Switch to Forwarder…" does for a given answer and save result."""
+    import unittest.mock as mock
+    from polyhost.services import start_mode
+    from polyhost import host as host_mod
+    results = {}
+    calls, quits, warned = [], [], []
+
+    def run(label, answer, saved):
+        calls.clear()
+        quits.clear()
+        warned.clear()
+        app.wants_restart = False
+        app._daemon_stop_pending = False
+        saved_argv = list(sys.argv)
+        sys.argv[1:] = ["--dev", "--connect", "/tmp/x.sock", "--no-forwarder"]
+
+        def fake_set(settings, enabled, source):
+            calls.append([enabled, source])
+            return saved
+        with mock.patch.object(start_mode, "set_start_as_forwarder", fake_set), \
+                mock.patch.object(host_mod.QMessageBox, "question", return_value=answer), \
+                mock.patch.object(host_mod.message_box, "warning",
+                                  lambda *a, **k: warned.append(1)), \
+                mock.patch.object(app, "quit_app", lambda: quits.append(1)):
+            app._switch_to_forwarder()
+            if shutdowns is not None:       # client mode: the daemon request runs off the
+                app._menu_fetch.wait_idle()  # GUI thread. In-process has none, and pumping
+                                             # events there lets a startup warning take the tip.
+        relaunch_args = sys.argv[1:]
+        sys.argv[:] = saved_argv
+        results[label] = {"calls": [list(c) for c in calls], "restart": app.wants_restart,
+                          "relaunch_args": relaunch_args,
+                          "quit": len(quits), "warned": len(warned),
+                          "daemon_stopped": len(shutdowns) if shutdowns is not None else None}
+    yes_button, no_button = host_mod.QMessageBox.Yes, host_mod.QMessageBox.No
+    if shutdowns is not None:
+        shutdowns.clear()
+    run("yes", yes_button, True)
+    if shutdowns is not None:
+        shutdowns.clear()
+    run("no", no_button, True)
+    run("not_saved", yes_button, False)
+    return results
+
+
+def _daemon_stop_scenarios(app):
+    """Quit-with-daemon and Switch to Forwarder when the daemon answers, when it never
+    answers, and on a second click while the first still waits."""
+    import threading
+    import time
+    import unittest.mock as mock
+    from polyhost import host as host_mod
+    from polyhost.services import start_mode
+    results = {}
+    quits = []
+    app.DAEMON_SHUTDOWN_WAIT_S = 0.6         # instance override: keep the stall short
+
+    def pump_until(done, limit=3.0):
+        end = time.monotonic() + limit
+        while not done() and time.monotonic() < end:
+            app.processEvents()
+            time.sleep(0.005)
+        app.processEvents()
+
+    def run(label, action, request):
+        quits.clear()
+        app._daemon_stop_pending = False
+        started = time.monotonic()
+        with mock.patch.object(app.core, "request_host_shutdown", request), \
+                mock.patch.object(app, "quit_app", lambda: quits.append(1)), \
+                mock.patch.object(start_mode, "set_start_as_forwarder",
+                                  lambda *a, **k: True), \
+                mock.patch.object(host_mod.QMessageBox, "question",
+                                  return_value=host_mod.QMessageBox.Yes):
+            action()
+            action()        # a second click while the first still waits: no second request
+            pump_until(lambda: quits)
+            waited = time.monotonic() - started
+            results[label] = {"quit": len(quits), "waited": round(waited, 2),
+                              "requests": len(calls)}
+
+    calls = []
+    release = threading.Event()
+
+    def answers():
+        calls.append(1)
+        return {"shutting_down": True}
+
+    def never_answers():
+        calls.append(1)
+        release.wait(10)
+        return {"shutting_down": True}
+    saved_argv = list(sys.argv)
+    try:
+        run("quit_answered", app.quit_app_and_daemon, answers)
+        calls.clear()
+        run("quit_stalled", app.quit_app_and_daemon, never_answers)
+        release.set()
+        app._menu_fetch.wait_idle(timeout=3.0)  # the blocked request thread finishes
+        release.clear()
+        calls.clear()
+        run("switch_answered", app._switch_to_forwarder, answers)
+        calls.clear()
+        run("switch_stalled", app._switch_to_forwarder, never_answers)
+        release.set()
+        app._menu_fetch.wait_idle(timeout=3.0)
+        # A Switch click while a Quit that stops the daemon waits must not save the setting
+        # (the restart would never follow, and the next launch would be a forwarder).
+        release.clear()
+        calls.clear()
+        quits.clear()
+        saved = []
+        app._daemon_stop_pending = False
+        with mock.patch.object(app.core, "request_host_shutdown", never_answers), \
+                mock.patch.object(app, "quit_app", lambda: quits.append(1)), \
+                mock.patch.object(start_mode, "set_start_as_forwarder",
+                                  lambda *a, **k: saved.append(1) or True), \
+                mock.patch.object(host_mod.QMessageBox, "question",
+                                  return_value=host_mod.QMessageBox.Yes):
+            app.quit_app_and_daemon()
+            app._switch_to_forwarder()
+            pump_until(lambda: quits)
+        results["switch_during_quit"] = {"saved": len(saved), "quit": len(quits)}
+    finally:
+        release.set()
+        sys.argv[:] = saved_argv
+    app._menu_fetch.wait_idle(timeout=3.0)
+    return results
+
+
 def _smoke_default():
     import logging
     from unittest import mock
@@ -406,6 +572,10 @@ def _smoke_default():
               and has_env and has_ok and has_copy and has_diag)
         about.deleteLater()
         print("TOPLEVEL", _toplevel(app))
+        maint_menu = next(a for a in app.menu.actions() if a.text() == "Maintenance").menu()
+        print("SWITCH_ITEM", app.switch_to_forwarder_action in maint_menu.actions(),
+              app.switch_to_forwarder_action.text())
+        print("SWITCH_SCENARIOS", json.dumps(_switch_to_forwarder_scenarios(app)))
         # Contextual row: built, but invisible until the core reports safe mode.
         print("NEWER_FW_ROW", app.newer_fw_action.isVisible())
         about_parent = app.help_menu.title()
@@ -696,6 +866,13 @@ def _smoke_client():
             maint = next(a for a in app.menu.actions() if a.text() == "Maintenance")
             print("CLIENT_MAINT_LAST", [a for a in maint.menu().actions()
                                         if not a.isSeparator()][-1].text())
+            # Switching to forwarder stops the daemon that owns the keyboard.
+            stops = []
+            with mock.patch.object(app.core, "request_host_shutdown",
+                                   lambda: stops.append(1) or {}):
+                print("CLIENT_SWITCH_SCENARIOS",
+                      json.dumps(_switch_to_forwarder_scenarios(app, stops)))
+            print("CLIENT_DAEMON_STOP", json.dumps(_daemon_stop_scenarios(app)))
             # With no keyboard (unplugged: not connected, not present) the row
             # must stay reachable: parent and row enabled.
             app.connected = False

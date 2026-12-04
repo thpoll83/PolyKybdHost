@@ -352,8 +352,12 @@ MAX_KEY_FILE = 16 * 1024 * 1024      # the largest bindings file read here; each
 
 def _snapshot(path: Path) -> bytes:
     """One read of a bindings file; ValueError for one larger than
-    MAX_KEY_FILE, before anything parses it."""
-    data = Path(path).read_bytes() if os.path.getsize(path) <= MAX_KEY_FILE else None
+    MAX_KEY_FILE, before anything parses it. At most MAX_KEY_FILE + 1 bytes
+    are read, also when the game makes the file larger after the size check."""
+    data = None
+    if os.path.getsize(path) <= MAX_KEY_FILE:
+        with open(path, "rb") as f:
+            data = f.read(MAX_KEY_FILE + 1)
     if data is None or len(data) > MAX_KEY_FILE:
         raise ValueError(f"{Path(path).name} is larger than this reader opens")
     return data
@@ -365,7 +369,8 @@ def bindings_source(spec: dict, reader, files: dict):
 
     A spec's ``game_assets:`` block may name a bindings source of its own
     (``bindings: openra``: the module ``<name>_keys`` here, with ``find()``,
-    ``bindings(path, data)`` and ``BINDINGS_COMPLETE``), for a game whose hotkeys
+    ``bindings(path, data)``, ``BINDINGS_COMPLETE`` and optionally
+    ``CACHE_FILES``, data files the parse reads), for a game whose hotkeys
     are kept apart from the files its reader draws from. Otherwise the
     reader's own ``bindings(files)`` is used.
 
@@ -385,7 +390,9 @@ def bindings_source(spec: dict, reader, files: dict):
         log.warning("Game art: could not read the %s key bindings (%s: %s); "
                     "the icons stay on the default keys.", name, type(e).__name__, e)
         return None, source.BINDINGS_COMPLETE, [], []
-    return player, source.BINDINGS_COMPLETE, [path] if path else [], [digest] if path else []
+    # A source's own data files (CACHE_FILES, e.g. a command table) key the copy too.
+    extra = [Path(p) for p in getattr(source, "CACHE_FILES", ())]
+    return player, source.BINDINGS_COMPLETE, [path, *extra] if path else [], [digest] if path else []
 
 
 def keys_only(template: str, spec: dict, spec_path: Path, shipped: Path, variant: str,

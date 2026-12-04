@@ -63,12 +63,26 @@ class RpcClient:
         if not ok:
             raise RpcError(protocol.ERR_VERSION_MISMATCH, why)
 
-    def call(self, method, params=None):
-        """Send a request and return its result, raising RpcError on error."""
+    def call(self, method, params=None, timeout=None):
+        """Send a request and return its result, raising RpcError on error.
+
+        `timeout` (seconds) bounds the wait for the reply; None waits for ever, which is
+        what the CLI wants. When it runs out the call raises RpcError(ERR_UNAVAILABLE).
+        ⚠️ The server may still run the request, so a caller must not repeat a command
+        that is not safe to apply twice. The late reply is skipped by the next call,
+        which ignores every message whose id is not its own."""
         req_id = self._next_id
         self._next_id += 1
         protocol.send_message(self._conn, protocol.make_request(req_id, method, params))
+        deadline = None if timeout is None else time.monotonic() + timeout
         while True:
+            if deadline is not None:
+                left = deadline - time.monotonic()
+                # poll(0) says only whether a message is ready, so queued events would
+                # keep the loop going past the deadline: test the clock first.
+                if left <= 0 or not self._conn.poll(left):
+                    raise RpcError(protocol.ERR_UNAVAILABLE,
+                                   f"the core did not answer {method!r} within {timeout:g} s")
             msg = protocol.recv_message(self._conn)
             if msg.get("id") != req_id:
                 # Interleaved event notification (or stray) — skip it.
@@ -1760,6 +1774,55 @@ def _cmd_hwid(client, args):
     return 0
 
 
+def _cmd_rgb(client, args):
+    """Read or change the RGB matrix (firmware v39+). Changes are RAM only: a
+    reboot restores the stored settings."""
+    action = args.rgb_action
+    if action == "indicate":
+        client.call(protocol.M_INDICATE, {})
+        print("indicated")
+        return 0
+    if action in ("on", "off"):
+        client.call(protocol.M_RGB_MATRIX_SET, {"enabled": action == "on"})
+    elif action == "set":
+        values = {k: getattr(args, k) for k in ("effect", "brightness", "speed", "hue", "sat")
+                  if getattr(args, k) is not None}
+        if not values:
+            print("rgb set: give at least one of --effect --brightness --speed --hue/--sat",
+                  file=sys.stderr)
+            return 2
+        if ("hue" in values) != ("sat" in values):
+            # The firmware takes hue and saturation together: keep the other as it is.
+            now = client.call(protocol.M_RGB_MATRIX_GET, {}) or {}
+            values.setdefault("hue", now.get("hue", 0))
+            values.setdefault("sat", now.get("sat", 0))
+        client.call(protocol.M_RGB_MATRIX_SET, values)
+    state = client.call(protocol.M_RGB_MATRIX_GET, {}) or {}
+    print(f"rgb:         {'on' if state.get('enabled') else 'off'}")
+    for key in ("effect", "brightness", "speed", "hue", "sat"):
+        print(f"{key + ':':<13}{state.get(key)}")
+    return 0
+
+
+def _cmd_uptime(client, args):
+    """Print the keyboard's time since boot (firmware v39+)."""
+    ms = int(client.call(protocol.M_UPTIME_GET, {}))
+    s, rest = divmod(ms // 1000, 60)
+    h, m = divmod(s, 60)
+    print(f"uptime: {h}:{m:02d}:{rest:02d} ({ms} ms)")
+    return 0
+
+
+def _cmd_matrix(client, args):
+    """Print which keys are down, one row per line (firmware v39+, only while the
+    keyboard's debug mode is on: DB_TOGG or a POLYKYBD_DEBUG build)."""
+    rows = client.call(protocol.M_SWITCH_MATRIX_GET, {}) or []
+    for i, row in enumerate(rows):
+        # Column 0 is the lowest bit; print it first so a column reads left to right.
+        print(f"row {i:2d}: " + "".join("x" if row >> c & 1 else "." for c in range(8)))
+    return 0
+
+
 def _fmt_time(ts):
     if not ts:
         return "never"
@@ -1776,6 +1839,49 @@ def _cmd_window_report(client, args):
     _print_result(client.call(protocol.M_WINDOW_REPORT, {
         "handle": args.handle, "name": args.name, "title": args.title,
         "url": args.url}))
+
+
+def _cmd_mcp(client, args):
+    """The MCP server for AI assistants, on stdin/stdout (docs/mcp-server-plan.md).
+
+    Local: it connects to the host for each tool call itself, so it starts and
+    lists its tools while no host runs. Imported only here: polyctl stays stdlib-only."""
+    if getattr(args, "setup", False):
+        from polyhost.mcp.setup import setup_text
+        print(setup_text())
+        return 0
+    from polyhost.mcp.server import main as mcp_main
+    return mcp_main()
+
+
+def _cmd_assistant(client, args):
+    """The undo log of changes AI assistants made (docs/mcp-server-plan.md)."""
+    if args.assistant_action == "changes":
+        info = client.call(protocol.M_ASSISTANT_CHANGES) or {}
+        changes = info.get("changes") or []
+        if args.json:
+            print(json.dumps(info, indent=2))
+            return 0
+        if not changes:
+            print("no logged changes")
+            return 0
+        groups = {}
+        for c in changes:
+            groups.setdefault(c.get("group"), []).append(c)
+        for group in sorted(groups, reverse=True):
+            entries = groups[group]
+            when = time.strftime("%Y-%m-%d %H:%M", time.localtime(entries[0].get("time") or 0))
+            kinds = ", ".join(sorted({str(e.get("kind")) for e in entries}))
+            print(f"group {group}  {when}  {len(entries)} change(s): {kinds}")
+        return 0
+    if args.all == (args.group is not None):
+        print("error: give a GROUP number or --all", file=sys.stderr)
+        return 2
+    result = client.call(protocol.M_ASSISTANT_FORGET,
+                         {"group": None if args.all else args.group}) or {}
+    print(f"forgot {int(result.get('forgotten', 0))} logged change(s); "
+          "the keyboard is unchanged")
+    return 0
 
 
 def _cmd_shutdown(client, args):
@@ -1799,6 +1905,25 @@ def build_parser():
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("status", help="print device/host status").set_defaults(func=_cmd_status)
+    p_mcp = sub.add_parser(
+        "mcp", help="run the MCP server for AI assistants on stdin/stdout; "
+                    "--setup prints the command to register it with a client")
+    p_mcp.add_argument("--setup", action="store_true",
+                       help="print the commands that register this server with an AI "
+                            "client, with polyctl's absolute path, and exit")
+    p_mcp.set_defaults(func=_cmd_mcp)
+
+    p_asst = sub.add_parser(
+        "assistant", help="list or forget the logged changes AI assistants made")
+    asst_sub = p_asst.add_subparsers(dest="assistant_action", required=True)
+    p_asst_changes = asst_sub.add_parser("changes", help="list the logged groups, newest first")
+    p_asst_changes.add_argument("--json", action="store_true",
+                                help="print the log as JSON (macro texts left out)")
+    p_asst_forget = asst_sub.add_parser(
+        "forget", help="remove one group, or --all, from the log; the keyboard is unchanged")
+    p_asst_forget.add_argument("group", type=int, nargs="?", help="the group number")
+    p_asst_forget.add_argument("--all", action="store_true", help="remove every entry")
+    p_asst.set_defaults(func=_cmd_assistant)
 
     p_lang = sub.add_parser("lang", help="list or set the keyboard language")
     lang_sub = p_lang.add_subparsers(dest="lang_action", required=True)
@@ -2226,6 +2351,23 @@ def build_parser():
                      "(firmware v37+)")
     p_hwid.set_defaults(func=_cmd_hwid)
 
+    p_rgb = sub.add_parser(
+        "rgb", help="show or change the RGB matrix, RAM only (firmware v39+)")
+    p_rgb.add_argument("rgb_action", nargs="?", choices=["status", "on", "off", "set", "indicate"],
+                       default="status",
+                       help="status (default) | on | off | set (with the options below) | "
+                            "indicate (blink to find the keyboard)")
+    for opt in ("effect", "brightness", "speed", "hue", "sat"):
+        p_rgb.add_argument(f"--{opt}", type=int, default=None, metavar="0..255")
+    p_rgb.set_defaults(func=_cmd_rgb)
+
+    p_up = sub.add_parser("uptime", help="show the keyboard's time since boot (firmware v39+)")
+    p_up.set_defaults(func=_cmd_uptime)
+
+    p_mx = sub.add_parser(
+        "matrix", help="show which keys are down (firmware v39+, keyboard debug mode only)")
+    p_mx.set_defaults(func=_cmd_matrix)
+
     p_set = sub.add_parser("settings", help="get or set a settings key")
     set_sub = p_set.add_subparsers(dest="settings_action", required=True)
     p_set_get = set_sub.add_parser("get", help="get a settings value")
@@ -2402,10 +2544,12 @@ def _is_offline_command(args) -> bool:
 def _is_local_command(args) -> bool:
     """True for commands that never talk to the host: ``shell-integration``,
     ``editor-plugins``, ``agents hooks`` and ``forwarder`` (pairing) edit the user's
-    own files and have nothing to ask it."""
+    own files and have nothing to ask it. ``mcp`` opens its own connection for each
+    tool call, so it starts while no host runs."""
     if getattr(args, "command", None) == "agents":
         return getattr(args, "agents_cmd", None) == "hooks"
-    return getattr(args, "command", None) in ("shell-integration", "editor-plugins", "forwarder")
+    return getattr(args, "command", None) in ("shell-integration", "editor-plugins", "forwarder",
+                                                    "mcp")
 
 
 def main(argv=None):

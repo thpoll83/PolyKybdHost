@@ -382,27 +382,12 @@ class TestPolyKybdMockDynamicKeymap(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(count, 4)
 
-    def test_set_and_get_dynamic_keycode(self):
+    def test_set_dynamic_keycode_is_in_the_buffer(self):
         ok, _ = self.mock.set_dynamic_keycode(0, 1, 2, 0x0041)
         self.assertTrue(ok)
-        ok, kc = self.mock.get_dynamic_keycode(0, 1, 2)
+        ok, buf = self.mock.get_dynamic_buffer()
         self.assertTrue(ok)
-        self.assertEqual(kc, 0x0041)
-
-    def test_get_dynamic_keycode_out_of_range_layer(self):
-        ok, val = self.mock.get_dynamic_keycode(99, 0, 0)
-        self.assertFalse(ok)
-        self.assertIsNone(val)
-
-    def test_get_dynamic_keycode_out_of_range_row(self):
-        ok, val = self.mock.get_dynamic_keycode(0, 99, 0)
-        self.assertFalse(ok)
-        self.assertIsNone(val)
-
-    def test_get_dynamic_keycode_out_of_range_col(self):
-        ok, val = self.mock.get_dynamic_keycode(0, 0, 99)
-        self.assertFalse(ok)
-        self.assertIsNone(val)
+        self.assertEqual(buf[1 * self.mock.device_settings.MATRIX_COLUMNS + 2], 0x0041)
 
     def test_set_dynamic_keycode_out_of_range_layer(self):
         ok, msg = self.mock.set_dynamic_keycode(99, 0, 0, 0x0041)
@@ -420,8 +405,8 @@ class TestPolyKybdMockDynamicKeymap(unittest.TestCase):
     def test_reset_dynamic_keymap_clears_keycodes(self):
         self.mock.set_dynamic_keycode(0, 0, 0, 0xFFFF)
         self.mock.reset_dynamic_keymap()
-        _, kc = self.mock.get_dynamic_keycode(0, 0, 0)
-        self.assertEqual(kc, 0)
+        _, buf = self.mock.get_dynamic_buffer()
+        self.assertEqual(buf[0], 0)
 
     def test_get_dynamic_buffer_size(self):
         ok, buf = self.mock.get_dynamic_buffer()

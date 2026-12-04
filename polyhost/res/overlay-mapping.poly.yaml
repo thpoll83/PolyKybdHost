@@ -4074,6 +4074,14 @@ tiberiandawn,tiberiandawn.exe:
 dune2000,dune2000.exe:
   overlay: [openra_d2k_template.mods.png, openra_d2k_template.combo.mods.png]
   game_assets: openra/openra_d2k.yaml
+# OpenD2K (overlay_sources/opend2k/), the open-source rebuild of Dune 2000:
+# OpenD2K.exe on Windows (d2k.exe is the console build), d2k on Linux and
+# OpenD2K.app on macOS (CMakeLists.txt, cmake/Desktop.cmake and
+# tools/release/package_*.sh at tag v0.0.4). Not checked on an install. Keys
+# redrawn from the Dune 2000 data OpenD2K plays (westwood_d2k reader).
+opend2k,opend2k.exe,d2k,d2k.exe:
+  overlay: opend2k_template.mods.png
+  game_assets: opend2k/opend2k.yaml
 # Dune II (overlay_sources/dune2/). Dune Legacy, the open-source remake, has its
 # own keys (dune_legacy.yaml); OpenDUNE and the DOS game share the original ones
 # (dune2.yaml). Names from the projects' sources (window titles "Dune Legacy",

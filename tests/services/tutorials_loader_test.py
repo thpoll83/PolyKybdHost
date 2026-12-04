@@ -2,6 +2,7 @@
 import os
 import tempfile
 import unittest
+import unittest.mock as mock
 
 from polyhost.services.tutorials import loader
 from polyhost.services.tutorials.loader import Point, ScriptError, Wait, parse_script
@@ -243,9 +244,107 @@ class LoadAllTest(unittest.TestCase):
         self.assertEqual([os.path.basename(e["path"]) for e in errors], ["date.yaml"])
         self.assertIn("not valid YAML", errors[0]["error"])
 
+    def test_an_assistant_script_never_replaces_a_shipped_or_user_one(self):
+        assistant = tempfile.mkdtemp(dir=self.user)
+        self._write(self.shipped, "a.yaml", self._yaml("a", "Shipped"))
+        self._write(self.user, "b.yaml", self._yaml("b", "Mine"))
+        for tid in ("a", "b", "c"):
+            self._write(assistant, f"{tid}.yaml", self._yaml(tid, "AI"))
+        found, errors = loader.load_all(self.shipped, self.user, assistant)
+        self.assertEqual(found["a"].title, {"en": "Shipped"})
+        self.assertEqual(found["b"].title, {"en": "Mine"})
+        self.assertEqual((found["c"].source, found["a"].source, found["b"].source),
+                         ("assistant", "shipped", "user"))
+        self.assertEqual(sorted(os.path.basename(e["path"]) for e in errors),
+                         ["a.yaml", "b.yaml"])
+        self.assertEqual({e["source"] for e in errors}, {"assistant"})
+        # The text names the other script's source, never its path.
+        self.assertTrue(all(self.user not in e["error"] and self.shipped not in e["error"]
+                            for e in errors))
+
+
     def test_a_missing_folder_is_empty(self):
         found, errors = loader.load_all(os.path.join(self.shipped, "nope"), None)
         self.assertEqual((found, errors), ({}, []))
+
+
+class KeyNameTest(unittest.TestCase):
+    def test_a_point_can_name_its_key(self):
+        t = parse_script(_step(point={"key": "L:1.1"}, wait={"key": {"key": "r:1.1"}}))
+        self.assertEqual(t.steps[0].point, Point("key", (0, 0)))
+        self.assertEqual(t.steps[0].wait.value, Point("key", (5, 7)))
+        with self.assertRaises(ScriptError):
+            parse_script(_step(point={"key": "L:9.9"}))
+
+
+class AssistantStoreTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.dir = os.path.join(self._tmp.name, loader.ASSISTANT_DIRNAME)
+
+    def _yaml(self, tid):
+        return f"id: {tid}\ncategory: other\ntitle: T\nsteps:\n  - say: Hi\n"
+
+    def test_save_read_replace_delete(self):
+        t, replaced = loader.save_assistant(self._yaml("ai-demo"), set(), self.dir)
+        self.assertFalse(replaced)
+        self.assertEqual((t.id, t.source), ("ai-demo", "assistant"))
+        self.assertEqual(t.path, os.path.join(self.dir, "ai-demo.yaml"))
+        self.assertEqual(loader.read_source(t), self._yaml("ai-demo"))
+        self.assertTrue(loader.save_assistant(self._yaml("ai-demo"), set(), self.dir)[1])
+        self.assertTrue(loader.delete_assistant("ai-demo", self.dir))
+        self.assertFalse(loader.delete_assistant("ai-demo", self.dir))
+        self.assertEqual(os.listdir(self.dir), [])
+
+    def test_refusals_write_nothing(self):
+        big = self._yaml("big") + "summary: " + "x" * loader.ASSISTANT_MAX_BYTES + "\n"
+        for text, taken in (("", set()), ("id: [", set()), (self._yaml("Bad Id"), set()),
+                            (big, set()), (self._yaml("brightness"), {"brightness"}),
+                            (self._yaml("t") + "    wait: nxt\n", set())):
+            with self.assertRaises(loader.ScriptError, msg=text[:40]):
+                loader.save_assistant(text, taken, self.dir)
+        self.assertFalse(os.path.exists(self.dir))
+
+    def test_the_file_count_limit(self):
+        with mock.patch.object(loader, "ASSISTANT_MAX_FILES", 2):
+            loader.save_assistant(self._yaml("a"), set(), self.dir)
+            loader.save_assistant(self._yaml("b"), set(), self.dir)
+            loader.save_assistant(self._yaml("b"), set(), self.dir)   # a replacement
+            with self.assertRaises(loader.ScriptError):
+                loader.save_assistant(self._yaml("c"), set(), self.dir)
+        self.assertEqual(sorted(os.listdir(self.dir)), ["a.yaml", "b.yaml"])
+
+    def test_the_assistant_folder_loads_only_id_dot_yaml(self):
+        # So the file a skipped entry names is the file delete_assistant removes.
+        os.makedirs(self.dir)
+        for name, tid in (("a.yaml", "a"), ("b.yml", "b"), ("b.yaml", "b"),
+                          ("c.yaml", "other"), ("bad_name.yaml", "bad")):
+            with open(os.path.join(self.dir, name), "w", encoding="utf-8") as f:
+                f.write(self._yaml(tid))
+        found, errors = loader.load_all(None, None, self.dir)
+        self.assertEqual(sorted(found), ["a", "b"])
+        self.assertEqual(found["b"].path, os.path.join(self.dir, "b.yaml"))
+        # c.yaml is listed (its id is not its name); b.yml and bad_name.yaml are
+        # not names save_assistant writes, so they are neither listed nor counted.
+        self.assertEqual([os.path.basename(e["path"]) for e in errors], ["c.yaml"])
+        self.assertTrue(loader.delete_assistant("b", self.dir))
+        self.assertTrue(os.path.exists(os.path.join(self.dir, "b.yml")))
+        with mock.patch.object(loader, "ASSISTANT_MAX_FILES", 3):
+            loader.save_assistant(self._yaml("d"), set(), self.dir)   # a, c, d
+
+    def test_read_source_counts_bytes_not_characters(self):
+        t, _ = loader.save_assistant(self._yaml("wide"), set(), self.dir)
+        # Within the limit in characters, above it in UTF-8 bytes.
+        with open(t.path, "w", encoding="utf-8") as f:
+            f.write("# " + "é" * (loader.ASSISTANT_MAX_BYTES // 2 + 10) + "\n")
+        with self.assertRaises(loader.ScriptError):
+            loader.read_source(t)
+
+    def test_delete_takes_an_id_not_a_path(self):
+        for bad in ("../settings", "a/b", "", None):
+            with self.assertRaises(loader.ScriptError):
+                loader.delete_assistant(bad, self.dir)
 
 
 if __name__ == "__main__":
