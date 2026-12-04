@@ -81,17 +81,28 @@ from `bin/PALETTE.BIN` of the data folder there.
 
 | File | Source | Author | Licence |
 |---|---|---|---|
-| `stop.png`, `deploy.png`, `attackmove.png`, `scatter.png`, `guard.png`, `repair.png`, `sell.png`, `conyard.png`, `selectall.png`, `toselection.png`, `teamchat.png`, `group0.png` … `group9.png`, `groupnew0.png` … `groupnew9.png` | copied from `../openra/icons/` | see `../openra/SOURCES.md` | |
-| `program_d2k.png` | copied from `../openra/icons/`: OpenRA's Dune 2000 logo with "OPEN D2K" | see `../openra/SOURCES.md` | GPL-3.0 |
-| `retreat.png` | Font Awesome Free 6.5.2 `person-running` (solid) | Fonticons, Inc. | CC BY 4.0 |
-| `primary.png` | Font Awesome Free 6.5.2 `star` (solid) | Fonticons, Inc. | CC BY 4.0 |
-| `nextunit.png` | Font Awesome Free 6.5.2 `forward-step` (solid) | Fonticons, Inc. | CC BY 4.0 |
-| `pause.png` | Font Awesome Free 6.5.2 `pause` (solid) | Fonticons, Inc. | CC BY 4.0 |
-| `classicview.png` | Font Awesome Free 6.5.2 `clock-rotate-left` (solid) | Fonticons, Inc. | CC BY 4.0 |
-| `fullscreen.png` | Font Awesome Free 6.5.2 `expand` (solid) | Fonticons, Inc. | CC BY 4.0 |
-| `turnleft.png`, `turnright.png` | Font Awesome Free 6.5.2 `rotate-left`, `rotate-right` (solid) | Fonticons, Inc. | CC BY 4.0 |
-| `tiltup.png`, `tiltdown.png` | Font Awesome Free 6.5.2 `angles-up`, `angles-down` (solid) | Fonticons, Inc. | CC BY 4.0 |
-| `resetcamera.png` | Font Awesome Free 6.5.2 `compass` (solid) | Fonticons, Inc. | CC BY 4.0 |
+| `stop.png` | `../openra/icons/` ← `../cnc_remastered/icons/`: Font Awesome Free 6.5.2 `hand` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
+| `scatter.png` | `../openra/icons/` ← `../cnc_remastered/icons/`: Font Awesome Free 6.5.2 `arrows-up-down-left-right` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
+| `guard.png` | `../openra/icons/` ← `../cnc_remastered/icons/`: Font Awesome Free 6.5.2 `shield-halved` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
+| `selectall.png` | `../openra/icons/` ← `../cnc_remastered/icons/`: Font Awesome Free 6.5.2 `earth-americas` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
+| `conyard.png` | `../openra/icons/` ← `../cnc_remastered/icons/`: Font Awesome Free 6.5.2 `helmet-safety` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
+| `deploy.png` | `../openra/icons/`: Font Awesome Free 6.5.2 `circle-down` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
+| `repair.png` | `../openra/icons/`: Font Awesome Free 6.5.2 `wrench` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
+| `sell.png` | `../openra/icons/`: Font Awesome Free 6.5.2 `dollar-sign` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
+| `toselection.png` | `../openra/icons/`: Font Awesome Free 6.5.2 `crosshairs` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
+| `attackmove.png` | `../openra/icons/`: game-icons.net `lorc/crossed-swords`, <https://game-icons.net> | lorc | CC BY 3.0 |
+| `teamchat.png` | `../openra/icons/`: game-icons.net `lorc/conversation`, <https://game-icons.net> | lorc | CC BY 3.0 |
+| `group0.png` … `group9.png`, `groupnew0.png` … `groupnew9.png` | `../openra/icons/` ← `../cnc_remastered/icons/`: Warzone 2100 units (`../cnc_remastered/SOURCES.md`, *Units*), <https://github.com/Warzone2100/warzone2100> | Warzone 2100 Project | GPL-2.0-or-later |
+| `program_d2k.png` | `../openra/icons/`: OpenRA `packaging/artwork/d2k_256x256.png` (commit cd20761), <https://github.com/OpenRA/OpenRA>, + text in Black Ops One, <https://fonts.google.com/specimen/Black+Ops+One> | OpenRA developers; James Grieshaber | GPL-3.0; SIL OFL 1.1 |
+| `retreat.png` | Font Awesome Free 6.5.2 `person-running` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
+| `primary.png` | Font Awesome Free 6.5.2 `star` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
+| `nextunit.png` | Font Awesome Free 6.5.2 `forward-step` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
+| `pause.png` | Font Awesome Free 6.5.2 `pause` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
+| `classicview.png` | Font Awesome Free 6.5.2 `clock-rotate-left` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
+| `fullscreen.png` | Font Awesome Free 6.5.2 `expand` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
+| `turnleft.png`, `turnright.png` | Font Awesome Free 6.5.2 `rotate-left`, `rotate-right` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
+| `tiltup.png`, `tiltdown.png` | Font Awesome Free 6.5.2 `angles-up`, `angles-down` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
+| `resetcamera.png` | Font Awesome Free 6.5.2 `compass` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
 
 The Font Awesome icons are shaded and dithered like the C&C set
 (`fetch_icons.py` `dither_icons`).

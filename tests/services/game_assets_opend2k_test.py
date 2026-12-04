@@ -40,7 +40,7 @@ class FoldersTest(unittest.TestCase):
         self.pref = self.home / ".local" / "share" / "OpenD2K" / "Dune 2000"
         for p in (mock.patch.object(Path, "home", return_value=self.home),
                   mock.patch.object(sys, "platform", "linux"),
-                  mock.patch.dict(os.environ, {"XDG_DATA_HOME": "", "APPDATA": ""})):
+                  mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": "", "XDG_DATA_HOME": "", "APPDATA": ""})):
             p.start()
             self.addCleanup(p.stop)
 

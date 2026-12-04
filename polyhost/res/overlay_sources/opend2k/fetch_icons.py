@@ -29,6 +29,9 @@ SHARED = ["stop", "deploy", "attackmove", "scatter", "guard", "repair", "sell", 
           "selectall", "toselection", "teamchat", "program_d2k",
           *(f"group{d}" for d in "1234567890"), *(f"groupnew{d}" for d in "1234567890")]
 
+# The ESC mark: an owner may retouch it for this set, so a re-run keeps it.
+GUARDED = {"program_d2k"}
+
 ICONS = {
     "retreat": "fa:person-running",
     "primary": "fa:star",
@@ -66,6 +69,9 @@ def main() -> int:
     out = Path(__file__).resolve().parent / "icons"
     out.mkdir(parents=True, exist_ok=True)
     for stem in SHARED:
+        if stem in GUARDED and (out / f"{stem}.png").exists():
+            print(f"  {stem}.png  <- committed asset (left as-is)")
+            continue
         shutil.copy(OPENRA_ICONS / f"{stem}.png", out / f"{stem}.png")
     print(f"  {len(SHARED)} icons <- ../openra/icons")
     cnc.render(ICONS, out)
