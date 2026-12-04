@@ -39,13 +39,24 @@ Gethe/wow-ui-source (live branch) names the actions and marks the debug ones
 The official Game Manual, "Keyboard Controls", updated 2026-04-28:
 <https://na.finalfantasyxiv.com/game_manual/operation/>, read 2026-11-27.
 
-Not in the manual, so **unconfirmed**:
+Not in the manual; each from two player sources that agree (read 2026-12-04):
 
-- Hotbar 1 on 1 to 0, - and =: ggrecon and Icy Veins player guides.
-- Shift+1 to Shift+3 (switch to hotbar 1 to 3) and Shift+Up / Shift+Down
-  (cycle hotbars): <https://ffxiv.consolegameswiki.com/wiki/Controls> only.
+- Hotbar 1 on 1 to 0, - and =: the GGRecon guide and a 2014 Square Enix forum
+  thread on the default keybinds.
+- Shift+1 to Shift+3 (switch to hotbar 1 to 3):
+  <https://ffxiv.consolegameswiki.com/wiki/Controls> and a 2016 Square Enix
+  forum post ("when the hotbars are on default, shift+# will change your
+  hotbar1 to hotbar#").
 
-A screenshot of the game's Keybind page should confirm these.
+Not drawn: Shift+Up / Shift+Down (cycle hotbars). Only consolegameswiki lists
+it, in a table with another wrong row (Inventory on Shift+Up; the manual says I).
+
+The Free Company window is on ":" in the manual for Windows and Mac; no source
+says which key that is on a US or German layout, so it is not drawn.
+
+WoW on macOS: since 9.0 a `CTRL-` binding means the Control key (Blizzard's
+forum reply, <https://us.forums.blizzard.com/en/wow/t/use-command-as-control-key-missing-in-ptr/652450>),
+so the spec's Ctrl keys stay on the Ctrl layer there too.
 
 ## The player's bindings
 
@@ -126,8 +137,6 @@ Each icon is drawn at keycap size by `fetch_icons.py` from the source named here
 | `bonus1.png`, `bonus2.png`, `bonus3.png`, `bonus4.png`, `bonus5.png`, `bonus6.png`, `bonus7.png`, `bonus8.png`, `bonus9.png`, `bonus10.png` | Material Symbols [`star`](https://fonts.google.com/icons?selected=Material+Symbols+Outlined:star) + the number in DejaVu Sans Bold (Bitstream Vera licence), drawn by `game_set.py` | Google | Apache-2.0 |
 | `stance1.png`, `stance2.png`, `stance3.png`, `stance4.png`, `stance5.png`, `stance6.png`, `stance7.png`, `stance8.png`, `stance9.png`, `stance10.png` | Material Symbols [`self_improvement`](https://fonts.google.com/icons?selected=Material+Symbols+Outlined:self_improvement) + the number in DejaVu Sans Bold (Bitstream Vera licence), drawn by `game_set.py` | Google | Apache-2.0 |
 | `hotbarset1.png`, `hotbarset2.png`, `hotbarset3.png` | Material Symbols [`view_agenda`](https://fonts.google.com/icons?selected=Material+Symbols+Outlined:view_agenda) + the number in DejaVu Sans Bold (Bitstream Vera licence), drawn by `game_set.py` | Google | Apache-2.0 |
-| `hotbarup.png` | Material Symbols [`keyboard_double_arrow_up`](https://fonts.google.com/icons?selected=Material+Symbols+Outlined:keyboard_double_arrow_up) | Google | Apache-2.0 |
-| `hotbardown.png` | Material Symbols [`keyboard_double_arrow_down`](https://fonts.google.com/icons?selected=Material+Symbols+Outlined:keyboard_double_arrow_down) | Google | Apache-2.0 |
 | `allbags.png` | Material Symbols [`inventory_2`](https://fonts.google.com/icons?selected=Material+Symbols+Outlined:inventory_2) | Google | Apache-2.0 |
 | `backpack.png` | Material Symbols [`backpack`](https://fonts.google.com/icons?selected=Material+Symbols+Outlined:backpack) | Google | Apache-2.0 |
 | `bag1.png`, `bag2.png`, `bag3.png`, `bag4.png` | Material Symbols [`shopping_bag`](https://fonts.google.com/icons?selected=Material+Symbols+Outlined:shopping_bag) + the number in DejaVu Sans Bold (Bitstream Vera licence), drawn by `game_set.py` | Google | Apache-2.0 |
@@ -219,3 +228,4 @@ Each icon is drawn at keycap size by `fetch_icons.py` from the source named here
 | `windowsize.png` | Material Symbols [`fullscreen`](https://fonts.google.com/icons?selected=Material+Symbols+Outlined:fullscreen) | Google | Apache-2.0 |
 | `wow.png` | WORLD OF / WARCRAFT with a 2 px stroke, drawn by `wordmark()` in `fetch_icons.py`, in Cinzel ([`ofl/cinzel/Cinzel[wght].ttf`](https://github.com/google/fonts/blob/e7db6ca603fd4862010383ff17ffd6cc4ffac1c0/ofl/cinzel/Cinzel%5Bwght%5D.ttf), weight 900) | font: Natanael Gama | font: SIL OFL 1.1 |
 | `ffxiv.png` | FINAL FANTASY / XIV with a 2 px stroke, drawn by `wordmark()` in `fetch_icons.py`, in Cinzel ([`ofl/cinzel/Cinzel[wght].ttf`](https://github.com/google/fonts/blob/e7db6ca603fd4862010383ff17ffd6cc4ffac1c0/ofl/cinzel/Cinzel%5Bwght%5D.ttf), weight 900) | font: Natanael Gama | font: SIL OFL 1.1 |
+

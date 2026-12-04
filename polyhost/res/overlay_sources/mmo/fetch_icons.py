@@ -68,8 +68,6 @@ ICONS = {
     "src_bonus": "ms:star",                # only drawn with its number
     "src_stance": "ms:self_improvement",   # only drawn with its number
     "src_hotbarset": "ms:view_agenda",     # only drawn with its number
-    "hotbarup": "ms:keyboard_double_arrow_up",
-    "hotbardown": "ms:keyboard_double_arrow_down",
     # Bags and panels
     "allbags": "ms:inventory_2",
     "backpack": "ms:backpack",

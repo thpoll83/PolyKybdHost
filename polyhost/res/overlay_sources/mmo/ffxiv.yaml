@@ -5,10 +5,11 @@
 # 2026-11-27). On a Mac the manual writes Ctrl as control and Alt as option;
 # the keys are the same.
 #
-# Not in the manual, from two or more player guides (marked unconfirmed in
-# SOURCES.md): hotbar 1 on 1 to =, Shift+1 to Shift+3 (switch hotbar), and
-# Shift+Up / Shift+Down (cycle hotbars). Hotbar 1 holds what the player puts
-# there, so its icons only carry the slot number.
+# Not in the manual, each from two player sources that agree (SOURCES.md):
+# hotbar 1 on 1 to =, and Shift+1 to Shift+3 (switch hotbar). Hotbar 1 holds
+# what the player puts there, so its icons only carry the slot number.
+# Shift+Up / Shift+Down (cycle hotbars) has one source, whose table is wrong
+# elsewhere, so it is not drawn.
 #
 # The player's bindings are in KEYBIND.DAT, a file format no public source
 # describes in full, so the overlay draws the defaults only.
@@ -92,7 +93,7 @@ bindings:
   - { key: T, mods: [SHIFT], icon: attacker.png, label: "Target enemy attacking you" }
   - { key: X, icon: targetfilter.png, label: "Target filter" }
 
-  # Hotbar 1 (unconfirmed, see the header)
+  # Hotbar 1 and hotbar sets (see the header)
   - { key: "1", icon: action1.png, label: "Hotbar 1, slot 1" }
   - { key: "2", icon: action2.png, label: "Hotbar 1, slot 2" }
   - { key: "3", icon: action3.png, label: "Hotbar 1, slot 3" }
@@ -108,8 +109,6 @@ bindings:
   - { key: "1", mods: [SHIFT], icon: hotbarset1.png, label: "Switch to hotbar 1" }
   - { key: "2", mods: [SHIFT], icon: hotbarset2.png, label: "Switch to hotbar 2" }
   - { key: "3", mods: [SHIFT], icon: hotbarset3.png, label: "Switch to hotbar 3" }
-  - { key: UP, mods: [SHIFT], icon: hotbarup.png, label: "Previous hotbar" }
-  - { key: DOWN, mods: [SHIFT], icon: hotbardown.png, label: "Next hotbar" }
 
   # Chat. Alt+<key> sets the chat mode; with Shift it cycles back.
   - { key: ENTER, icon: chat.png, label: "Open chat" }
