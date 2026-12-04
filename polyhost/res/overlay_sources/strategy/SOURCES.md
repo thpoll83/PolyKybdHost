@@ -32,7 +32,10 @@ Read 2026-11-27. The game files were read from public mirrors; none is committed
 
 Notes on single keys:
 
-- EU4 `+` (faster) is drawn on the = key, where `+` is on a US layout.
+- EU4 and Stellaris `+` (faster) is not drawn: a 2015 EU4 Steam thread
+  (<https://steamcommunity.com/app/236850/discussions/0/618463738407171977>)
+  says only the number-pad + speeds up, and Stellaris' `main_topbar.gui` gives
+  the button no shortcut. `-` (slower) is drawn.
 - EU4's Q to P are map-mode slots whose content the player sets, so their icons
   carry the slot number.
 - HOI4 Ctrl+Q (faction) is in 22 of the 40 copies, all from newer versions.

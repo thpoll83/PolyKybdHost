@@ -10,8 +10,9 @@
 #
 # Left out: the army and fleet letters (they act on the selection), the
 # province and diplomacy view letters, the ledger section keys, "<" (minimap
-# panel, a key the ANSI board does not have), the console, and Esc (program
-# mark).
+# panel, a key the ANSI board does not have), the console, "+" (faster: an
+# EU4 forum thread says the unshifted = key does not speed up, only the number
+# pad + does), and Esc (program mark).
 #
 # Regenerate:
 #   PYTHONPATH=. python polyhost/res/overlay_sources/strategy/fetch_icons.py
@@ -39,7 +40,6 @@ bindings:
 
   # Time
   - { key: SPACE, icon: pause.png, label: "Pause" }
-  - { key: EQUAL, icon: faster.png, label: "Faster (+)" }
   - { key: MINUS, icon: slower.png, label: "Slower" }
 
   # Country view (F1) and its tabs

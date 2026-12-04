@@ -9,7 +9,8 @@
 # Left out: F1-F10 (the player orders the navigation menu, so each key's
 # meaning differs), the control groups (they depend on what the player
 # stored), the outliner-tab keys (Ctrl+Q/W/E/R, Ctrl+A/D), the planet, ship and
-# starbase letters (they act on the selection), and Esc (program mark).
+# starbase letters (they act on the selection), "+" (faster: no source shows
+# that the unshifted = key works), and Esc (program mark).
 #
 # Regenerate:
 #   PYTHONPATH=. python polyhost/res/overlay_sources/strategy/fetch_icons.py
@@ -37,7 +38,6 @@ bindings:
 
   # Time
   - { key: SPACE, icon: pause.png, label: "Pause" }
-  - { key: EQUAL, icon: faster.png, label: "Faster (+)" }
   - { key: MINUS, icon: slower.png, label: "Slower" }
   - { key: DOT, icon: nextday.png, label: "Advance one day" }
 
