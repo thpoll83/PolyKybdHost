@@ -39,7 +39,6 @@ ICONS = {
     "jump": "gi:delapouite/jump-across",
     "crouch": "gi:delapouite/kneeling",
     "prone": "ms:airline_seat_flat",
-    "dodge": "gi:lorc/dodging",
     "walk": "ms:directions_walk",
     "climb": "ms:stairs",
     "sneak": "gi:lorc/cloak-dagger",

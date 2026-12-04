@@ -2,9 +2,11 @@
 #
 # Keys: two guides that agree (Shacknews 2022-02-24, Fextralife "Controls",
 # read 2026-11-27). No copy of the game's own key data was found, so every key
-# is UNCONFIRMED. Fextralife also says a Shadow of the Erdtree update moved
-# jump to Space and dodge to Shift; no patch note confirms it, and the older
-# keys are drawn.
+# is UNCONFIRMED. Patch 1.12 (June 2024) changed the default key layout
+# ("Changed the initial layout of 'Key Settings'"); save data made before it
+# keeps the old one. Guides give jump F and dodge Space before 1.12, jump Space
+# and dodge Shift after it, so both keys differ between players and neither is
+# drawn.
 #
 # The game keeps the player's key config in its binary save, so the overlay
 # draws the defaults only.
@@ -40,8 +42,6 @@ bindings:
   - { key: S, icon: back.png, label: "Move back" }
   - { key: A, icon: left.png, label: "Move left" }
   - { key: D, icon: right.png, label: "Move right" }
-  - { key: SPACE, icon: dodge.png, label: "Dodge, backstep, dash" }
-  - { key: F, icon: jump.png, label: "Jump" }
   - { key: X, icon: crouch.png, label: "Crouch" }
 
   # Actions

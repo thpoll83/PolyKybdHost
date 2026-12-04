@@ -21,7 +21,7 @@ build; its process name is not known, so it gets no set there.
 | Cyberpunk 2077 | The game's own `r6/config/inputUserMappings.xml`, a 2.x copy in [jackhumbert/cyberpunk2077-input-loader](https://github.com/jackhumbert/cyberpunk2077-input-loader/blob/main/fallback/inputUserMappings.xml) (`fallback/`, commit 2fb5d55). The keys are the `IK_*` ids with an `overridableUI` attribute; the mapping names are the specs' `command:` values. | game file |
 | Helldivers 2 | Arrowhead's input help page with the default values, <https://content.thehelldiversgame.com/help/inputs.md> (last modified 2024-05-16). The `Group.Action` names are the specs' `command:` values. The page is older than the vehicles. | developer list |
 | Baldur's Gate 3 | <https://bg3.wiki/wiki/Controls> and Shacknews (2023-08-03, <https://www.shacknews.com/article/136508/pc-controller-buttons-baldurs-gate-3>) agree on every drawn key; photo mode F9 from Destructoid, Sportskeeda and bg3.wiki "Photo mode" (Patch 8). The default input data is in the game's `.pak` files; no public copy was found. | **unconfirmed** |
-| Elden Ring | Shacknews (2022-02-24, <https://www.shacknews.com/article/128968/elden-ring-controls-and-pc-keybindings>) and Fextralife "Controls" (<https://eldenring.wiki.fextralife.com/Controls>) agree on every drawn key. Fextralife also says a Shadow of the Erdtree update moved jump to Space and dodge to Shift; no patch note confirms it. | **unconfirmed** |
+| Elden Ring | Shacknews (2022-02-24, <https://www.shacknews.com/article/128968/elden-ring-controls-and-pc-keybindings>) and Fextralife "Controls" (<https://eldenring.wiki.fextralife.com/Controls>) agree on every drawn key. Jump and dodge are not drawn: the official 1.12 patch notes (<https://en.bandainamcoent.eu/elden-ring/news/elden-ring-patch-notes-version-112>) changed the initial key layout and keep the old one for older save data, and only Fextralife and a Steam post name the new keys (jump Space, dodge Shift). | **unconfirmed** |
 
 All read 2026-11-27. A screenshot of each game's key-binding page should
 confirm the unconfirmed sets.
@@ -72,7 +72,6 @@ Each icon is drawn at keycap size by `fetch_icons.py` from the source named here
 | `jump.png` | game-icons.net [`delapouite/jump-across`](https://game-icons.net/1x1/delapouite/jump-across.html) | Delapouite | CC BY 3.0 |
 | `crouch.png` | game-icons.net [`delapouite/kneeling`](https://game-icons.net/1x1/delapouite/kneeling.html) | Delapouite | CC BY 3.0 |
 | `prone.png` | Material Symbols [`airline_seat_flat`](https://fonts.google.com/icons?selected=Material+Symbols+Outlined:airline_seat_flat) | Google | Apache-2.0 |
-| `dodge.png` | game-icons.net [`lorc/dodging`](https://game-icons.net/1x1/lorc/dodging.html) | Lorc | CC BY 3.0 |
 | `walk.png` | Material Symbols [`directions_walk`](https://fonts.google.com/icons?selected=Material+Symbols+Outlined:directions_walk) | Google | Apache-2.0 |
 | `climb.png` | Material Symbols [`stairs`](https://fonts.google.com/icons?selected=Material+Symbols+Outlined:stairs) | Google | Apache-2.0 |
 | `sneak.png` | game-icons.net [`lorc/cloak-dagger`](https://game-icons.net/1x1/lorc/cloak-dagger.html) | Lorc | CC BY 3.0 |
