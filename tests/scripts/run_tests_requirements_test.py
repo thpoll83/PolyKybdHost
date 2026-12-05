@@ -81,5 +81,32 @@ class RequirementCheckTest(unittest.TestCase):
         self.assertEqual(Path(args[-1]), run_tests.TEST_REQUIREMENTS)
 
 
+class ExcludeTest(unittest.TestCase):
+    """--exclude drops one package from the discovered suite."""
+
+    def test_only_the_named_package_is_dropped(self):
+        class _Case(unittest.TestCase):
+            def test_x(self):
+                pass
+
+        def case(module):
+            return type("Case", (_Case,), {"__module__": module})("test_x")
+
+        suite = unittest.TestSuite([
+            unittest.TestSuite([case("tests.fuzz.a_fuzz_test"), case("tests.device.b_test")]),
+            case("tests.fuzzy.c_test"),
+            # What the loader puts in place of a module that failed to import.
+            unittest.loader._FailedTest("tests.fuzz.broken_fuzz_test", ImportError("x")),
+        ])
+        kept = run_tests.without_package(suite, "tests/fuzz")
+        ids = []
+
+        def collect(s):
+            for item in s:
+                collect(item) if isinstance(item, unittest.TestSuite) else ids.append(item.id())
+        collect(kept)
+        self.assertEqual(ids, ["tests.device.b_test.Case.test_x", "tests.fuzzy.c_test.Case.test_x"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -15,6 +15,7 @@ healthy run, landing its dump wherever teardown happens to be.
     python scripts/run_tests.py                 # whole suite, 120 s per test
     python scripts/run_tests.py --timeout 30
     python scripts/run_tests.py -s tests/device # one package
+    python scripts/run_tests.py --exclude tests/fuzz   # all but one package
     xvfb-run -a python scripts/run_tests.py     # + the GUI-subprocess tests
 
 Use it in place of `python -m unittest discover …` whenever a run might hang;
@@ -152,6 +153,19 @@ def check_system() -> None:
         print("NOTE: no DISPLAY, so the GUI tests skip. Run under `xvfb-run -a` for them.")
 
 
+def without_package(suite: unittest.TestSuite, package: str) -> unittest.TestSuite:
+    """``suite`` without the tests of ``package``, a path such as ``tests/fuzz``.
+    A module of the package that failed to import is dropped too."""
+    marker = "." + package.strip("/\\").replace("\\", "/").replace("/", ".") + "."
+    kept = unittest.TestSuite()
+    for item in suite:
+        if isinstance(item, unittest.TestSuite):
+            kept.addTest(without_package(item, package))
+        elif marker not in "." + item.id():
+            kept.addTest(item)
+    return kept
+
+
 class _WatchdogResult(unittest.TextTestResult):
     """Re-arms the stall watchdog as each test starts."""
     timeout = 0.0
@@ -167,6 +181,9 @@ def main() -> int:
     ap.add_argument("-s", "--start-dir", default="./tests",
                     help="discovery root (default: ./tests)")
     ap.add_argument("-p", "--pattern", default="*_test.py")
+    ap.add_argument("--exclude", action="append", default=[], metavar="DIR",
+                    help="leave out the tests of this package, e.g. tests/fuzz "
+                         "(may be given more than once)")
     ap.add_argument("-v", "--verbose", action="count", default=1)
     ap.add_argument("--no-install", action="store_true",
                     help="only report missing test requirements, do not install them")
@@ -190,6 +207,8 @@ def main() -> int:
 
     suite = unittest.TestLoader().discover(
         args.start_dir, pattern=args.pattern, top_level_dir=str(REPO_ROOT))
+    for package in args.exclude:
+        suite = without_package(suite, package)
     started = time.monotonic()
     result = unittest.TextTestRunner(verbosity=args.verbose,
                                      resultclass=_WatchdogResult).run(suite)
