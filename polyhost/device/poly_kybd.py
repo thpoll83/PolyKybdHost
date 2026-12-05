@@ -889,8 +889,12 @@ class PolyKybd:
                 f"Firmware protocol too old for idle-style control "
                 f"(need v{IDLE_STYLE_MIN_PROTOCOL}+). Please update the PolyKybd firmware.")
         self.log.info("Setting idle style to %d...", value)
-        return self.hid.send_and_read_validate(
+        result, reply = self.hid.send_and_read_validate(
             compose_cmd(Cmd.IDLE_STYLE, value), 100, expect(Cmd.IDLE_STYLE))
+        # expect() also matches a NACK, so read the verdict byte.
+        if result and not (len(reply) > 2 and reply[2:3] == b'.'):
+            return False, f"The keyboard refused idle style {value}"
+        return result, reply
 
     def get_idle_style(self) -> tuple[bool, int]:
         """Read the current idle style (returns the raw enum value, 0=pulse, 1=jitter)."""
@@ -1420,8 +1424,12 @@ class PolyKybd:
                 f"Firmware protocol too old for glyph-script control "
                 f"(need v{GLYPH_SCRIPT_MIN_PROTOCOL}+). Please update the PolyKybd firmware.")
         self.log.info("Setting glyph script to %d...", value)
-        return self.hid.send_and_read_validate(
+        result, reply = self.hid.send_and_read_validate(
             compose_cmd(Cmd.GLYPH_SCRIPT, value), 100, expect(Cmd.GLYPH_SCRIPT))
+        # expect() also matches a NACK, so read the verdict byte.
+        if result and not (len(reply) > 2 and reply[2:3] == b'.'):
+            return False, f"The keyboard refused glyph script {value}"
+        return result, reply
 
     def get_glyph_script(self) -> tuple[bool, int]:
         """Read the current glyph script (raw enum value, 0=standard, 1=tengwar)."""
@@ -1488,8 +1496,12 @@ class PolyKybd:
                 f"Firmware protocol too old for keycap legend-size control "
                 f"(need v{GLYPH_SIZE_MIN_PROTOCOL}+). Please update the PolyKybd firmware.")
         self.log.info("Setting glyph size to %d...", value)
-        return self.hid.send_and_read_validate(
+        result, reply = self.hid.send_and_read_validate(
             compose_cmd(Cmd.GLYPH_SIZE, value), 100, expect(Cmd.GLYPH_SIZE))
+        # expect() also matches a NACK, so read the verdict byte.
+        if result and not (len(reply) > 2 and reply[2:3] == b'.'):
+            return False, f"The keyboard refused keycap legend size {value}"
+        return result, reply
 
     def get_glyph_size(self) -> tuple[bool, int]:
         """Read the current keycap legend size (raw enum value, 0=small)."""

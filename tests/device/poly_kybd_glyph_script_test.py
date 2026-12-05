@@ -51,6 +51,14 @@ class TestGlyphScriptCommand(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(device.last_payload()[:3], bytes([POLY, 30, 0]))
 
+    def test_a_nack_on_set_is_a_failure(self):
+        # expect() matches the NACK's "P<cmd>" prefix too; the verdict is reply[2].
+        keeb, _ = make_keeb(replies=[nack(30)])
+        keeb.protocol_version = 9
+        ok, msg = keeb.set_glyph_script(GlyphScript.TENGWAR)
+        self.assertFalse(ok)
+        self.assertIn("refused", msg)
+
     def test_get_glyph_script(self):
         keeb, device = make_keeb(replies=[ack(30, bytes([1]))])
         keeb.protocol_version = 9
