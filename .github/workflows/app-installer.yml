@@ -34,6 +34,10 @@ on:
       - requirements.txt
       - setup.py
       - .github/workflows/app-installer.yml
+  # requirements.txt pins no versions. The weekly run on main finds a new
+  # release of a dependency that breaks the install.
+  schedule:
+    - cron: '23 3 * * 1'   # Monday, 03:23 UTC
   workflow_dispatch:
 
 permissions:

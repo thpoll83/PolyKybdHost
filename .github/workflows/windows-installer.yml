@@ -2,7 +2,7 @@
 # runner, then checks the result with scripts/check_install_tree.py.
 #
 # Nothing else runs install.ps1: the app's updater does not call it, and the
-# unit suite runs on Linux. Without this job, a broken installer is found by
+# unit suite does not run it. Without this job, a broken installer is found by
 # the next Windows user who installs from the README.
 #
 # The installer clones from GitHub, not from this checkout. POLYKYBD_REPO_URL
@@ -29,6 +29,10 @@ on:
       - requirements.txt
       - setup.py
       - .github/workflows/windows-installer.yml
+  # requirements.txt pins no versions. The weekly run on main finds a new
+  # release of a dependency that breaks the install.
+  schedule:
+    - cron: '43 3 * * 1'   # Monday, 03:43 UTC
   workflow_dispatch:
 
 permissions:
