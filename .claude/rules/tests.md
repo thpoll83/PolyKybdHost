@@ -32,4 +32,4 @@ Full notes: `docs/testing.md` · `docs/dev-environment.md`.
   import mock` (write `import unittest.mock as mock`); a `# noqa: F401` side-effect
   import (noqa does not reach CodeQL); a module global kept only to hold a
   `QApplication` alive (put it on the class in `setUpClass`). The full list, with the
-  `super().__init__` pair, is in `docs/testing.md` under "Unit tests in CI".
+  `super().__init__` pair, is in `docs/testing.md` under "No *test* CI".

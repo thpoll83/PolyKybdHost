@@ -130,14 +130,13 @@ and relative links were adjusted to suit a standalone file.
     after restoring, not only after editing**, then re-run — the confirmation run
     at the end of a mutation sweep is exactly where this lands.
 
-- **Unit tests in CI**: `.github/workflows/host-tests.yml` runs
-  `scripts/run_tests.py --exclude tests/fuzz --timeout 600` on every pull request and
-  on every push to `main`, on Linux, Windows and macOS with Python 3.12. The Linux job
-  runs it under `xvfb-run -a` with `QT_QPA_PLATFORM=offscreen`. `tests/fuzz` is left
-  out because `host-fuzz.yml` runs it (see below). The CI runners have no
-  `qmk_firmware` checkout beside the repo, so every test that reads `../qmk_firmware`
-  skips there: still run the suite locally, in place, for a change those tests cover.
-  **`codeql.yml` analyses every PR** as well.
+- **No *test* CI**: no workflow runs the unit tests — but the repo is **not**
+  CI-less, and this line said "two workflows" while there were four. They are
+  `bump-version.yml` + `release.yml` (see **Releases** below), `deploy-telemetry.yml`
+  (the Cloudflare Worker), and **`codeql.yml`, which analyses every PR** and is the
+  one automated reviewer here that cannot go quiet — see the CodeQL note in the
+  code-review conventions above. So a PR gets static analysis and no unit-test run;
+  the suite is yours to run locally (`scripts/run_tests.py`).
   - ⚠️ **Five CodeQL Python rules new code here keeps tripping, and the fix for
     each** (#301, 2026-10-01: ten alerts in one scan, then one more from the fix):
     - `import unittest` beside `from unittest import mock` → write
@@ -501,6 +500,5 @@ headless-render recipes, and the `ControlServer.stop()` deadlock post-mortem —
   pynput keystrokes are mocked by necessity. All four field defects of
   2026-09-22 lived in that region while 2949 tests stayed green, so a green
   board says nothing about it: budget a hardware round.
-- **`host-tests.yml` runs the unit suite on every PR** (Linux, Windows, macOS; without
-  `tests/fuzz` and without the tests that read `../qmk_firmware`), and `codeql.yml`
-  analyses every PR.
+- **No unit-test CI**, but `codeql.yml` analyses every PR — the one automated reviewer
+  here that cannot go quiet.
