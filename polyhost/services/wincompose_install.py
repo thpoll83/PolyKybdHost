@@ -29,7 +29,7 @@ import requests
 from polyhost.i18n import M_
 from polyhost.services.updater import (
     HTTP_TIMEOUT, MSG_CONNECTING, MSG_DOWNLOAD_CANCELLED, USER_AGENT,
-    DownloadIntegrityError, _latest_tag_via_web, check_complete, check_sha256,
+    DownloadIntegrityError, _latest_tag_via_web, announced_length, check_complete, check_sha256,
     published_sha256, release_asset_urls,
 )
 
@@ -202,7 +202,7 @@ class InstallerDownloader(threading.Thread):
                     timeout=HTTP_TIMEOUT * 6,
                 ) as r:
                     r.raise_for_status()
-                    total = int(r.headers.get("Content-Length") or 0)
+                    total = announced_length(r.headers)
                     written = 0
                     for chunk in r.iter_content(DOWNLOAD_CHUNK):
                         if self._cancelled():

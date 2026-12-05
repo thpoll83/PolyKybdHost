@@ -11,7 +11,7 @@ Tests: `tests/services/download_integrity_test.py`.
 |---|---|---|
 | Host self-update (`UpdateInstaller`, `download_and_extract`) | GitHub's generated source archive of the release tag (`api.github.com/repos/thpoll83/PolyKybdHost/tarball/<tag>`, or `github.com/.../archive/refs/tags/<tag>.tar.gz` from the web lookup). The host release has no uploaded assets. | Length, when the server announces one, and the gzip CRC-32 of the whole file. No digest: GitHub publishes none for a generated source archive. |
 | WinCompose installer (`InstallerDownloader`) | The setup `.exe` asset of the latest `thpoll83/wincompose` release | SHA-256 against the asset's `digest` in the release API, and the announced length |
-| Firmware `.uf2` for a manual BOOTSEL flash (`FwUf2Downloader`) | The `.uf2` asset of the latest firmware release | SHA-256 against the asset's `digest` and the announced length, after the existing UF2 container check. The boot ROM checks no signature. After a digest mismatch the dialog does not offer the release page: a download in the browser is not compared with anything. |
+| Firmware `.uf2` for a manual BOOTSEL flash (`FwUf2Downloader`) | The `.uf2` asset of the latest firmware release | SHA-256 against the asset's `digest` and the announced length, after the existing UF2 container check. The boot ROM checks no signature. After a digest mismatch or a wrong length the dialog does not offer the release page: a download in the browser gets neither check. After any failed attempt the dialog hides "Show in folder", which would open the file of an earlier attempt. |
 | Firmware `.bin` for the HID update (`FwUpDownloader`) | The `.bin` asset and its detached `.bin.sig` | Not checked by the host. The keyboard verifies the Ed25519 signature against the public key in the running firmware (`fw_pubkey`) before it applies the image, and asks for a key press when there is no valid signature. A digest comparison in the host would repeat a weaker form of that check. |
 
 Font packs, the icon library and the DoomPack are files in the installed tree, not
@@ -45,7 +45,9 @@ cached.
 ## Incomplete or damaged files
 
 - `check_complete()` compares the bytes received with `Content-Length` when the server
-  sends one.
+  sends one. `announced_length()` gives it the number, and gives 0 (no comparison) for
+  a response with a `Content-Encoding`: there the header counts the encoded bytes and
+  `requests` returns the decoded ones. All three downloads use it.
 - `verify_gzip()` reads the whole update archive before anything is extracted, which
   checks the CRC-32 and the length in the gzip trailer. ⚠️ `tarfile` does not do this:
   it stops at the end-of-archive blocks and does not read the trailer, so an archive

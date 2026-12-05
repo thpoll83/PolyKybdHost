@@ -72,6 +72,20 @@ class SplitLinkHandOffTest(unittest.TestCase):
         self.assertFalse(d._reveal_btn.isHidden())
         d._on_downloaded(False, "boom", "", "https://example.com/r")
         self.assertIn("https://example.com/r", d._status.text())
+        # The file of the earlier attempt is not offered as this one's result.
+        self.assertTrue(d._reveal_btn.isHidden())
+        self.assertEqual(d._uf2_path, "")
+
+    def test_a_refused_length_does_not_offer_the_release_page(self):
+        from polyhost.services import updater
+        d = split_link_dialog.show_split_link_help("x")
+        self.addCleanup(d.close)
+        d._on_downloaded(True, "", "/tmp/p.uf2", "https://example.com/r")
+        error = updater.MSG_DOWNLOAD_INCOMPLETE.format(name="x.uf2")
+        d._on_downloaded(False, error, "", "https://example.com/r")
+        self.assertNotIn("href", d._status.text())
+        self.assertIn("x.uf2", d._status.text())
+        self.assertTrue(d._reveal_btn.isHidden())
 
     def test_a_checksum_mismatch_does_not_offer_the_release_page(self):
         # The browser download of the same file is not compared with anything.

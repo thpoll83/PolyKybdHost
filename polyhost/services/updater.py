@@ -869,6 +869,8 @@ _SHA256_DIGEST_RE = re.compile(r"sha256:([0-9a-f]{64})", re.IGNORECASE)
 _HASH_CHUNK = 1024 * 1024
 _CHECKSUM_MISMATCH_RE = re.compile(
     re.escape(MSG_DOWNLOAD_CHECKSUM_MISMATCH).replace(re.escape("{name}"), ".+"), re.DOTALL)
+_INCOMPLETE_RE = re.compile(
+    re.escape(MSG_DOWNLOAD_INCOMPLETE).replace(re.escape("{name}"), ".+"), re.DOTALL)
 
 
 class DownloadIntegrityError(RuntimeError):
@@ -937,6 +939,24 @@ def is_checksum_mismatch(message) -> bool:
     """True when ``message`` is the text of a failed SHA-256 comparison. A
     dialog uses it to not offer another way to get the same file."""
     return isinstance(message, str) and _CHECKSUM_MISMATCH_RE.fullmatch(message) is not None
+
+
+def is_integrity_refusal(message) -> bool:
+    """True when ``message`` is the text of a download this module refused: a
+    failed SHA-256 comparison or a wrong length. A file fetched another way
+    (a browser) gets none of these checks, so a dialog offers no other way."""
+    return is_checksum_mismatch(message) or (
+        isinstance(message, str) and _INCOMPLETE_RE.fullmatch(message) is not None)
+
+
+def announced_length(headers) -> int:
+    """The Content-Length to compare the received bytes with, or 0 for
+    "nothing to compare". With a Content-Encoding the header counts the
+    encoded bytes and ``requests`` hands out the decoded ones, so the two
+    numbers differ for a complete file: that response gives 0."""
+    if headers.get("Content-Encoding"):
+        return 0
+    return int(headers.get("Content-Length") or 0)
 
 
 def check_complete(written: int, total: int, name: str) -> None:
@@ -1012,7 +1032,7 @@ def download_and_extract(tarball_url: str, tmpdir: Path,
                       headers={"User-Agent": USER_AGENT},
                       stream=True, timeout=HTTP_TIMEOUT * 6) as r:
         r.raise_for_status()
-        total = int(r.headers.get("Content-Length") or 0)
+        total = announced_length(r.headers)
         written = 0
         _indeterminate_sent = False
         with open(archive, "wb") as fh:
@@ -2082,11 +2102,7 @@ class FwUf2Downloader(threading.Thread):
             with requests.get(url, headers={"User-Agent": USER_AGENT},
                               timeout=HTTP_TIMEOUT * 6) as r:
                 r.raise_for_status()
-                # A length is compared only for a body sent as it is: with a
-                # Content-Encoding, Content-Length counts the encoded bytes.
-                announced = 0
-                if not r.headers.get("Content-Encoding"):
-                    announced = int(r.headers.get("Content-Length") or 0)
+                announced = announced_length(r.headers)
                 data = r.content
             check_complete(len(data), announced, name)
             # A proxy error page saved as .uf2 would be silently ignored by the

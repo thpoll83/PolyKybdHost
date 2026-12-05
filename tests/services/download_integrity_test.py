@@ -205,6 +205,16 @@ class WinComposeDownloadTest(unittest.TestCase):
         self.assertEqual(gh.asked[0],
                          "https://api.github.com/repos/thpoll83/wincompose/releases/tags/v0.9.16")
 
+    def test_an_encoded_body_is_not_compared_with_its_content_length(self):
+        # Content-Length counts the encoded bytes; the digest is still compared.
+        gh = _FakeGitHub()
+        gh.release(wc.WINCOMPOSE_REPO, "v0.9.16", {NAME: _sha(INSTALLER)})
+        gh.file(URL, INSTALLER, content_length=100)
+        gh.routes[URL].headers["Content-Encoding"] = "gzip"
+        ok, err, path = self._run(gh)
+        self.assertTrue(ok, err)
+        self.assertEqual(Path(path).read_bytes(), INSTALLER)
+
     def test_a_mismatch_stops_with_the_message_and_deletes_the_file(self):
         gh = _FakeGitHub()
         gh.release(wc.WINCOMPOSE_REPO, "v0.9.16", {NAME: _sha(INSTALLER)})
@@ -349,6 +359,19 @@ class FirmwareUf2DownloadTest(unittest.TestCase):
                       "HTTP 504", "", None):
             self.assertFalse(updater.is_checksum_mismatch(other), other)
 
+    def test_a_mismatch_and_a_wrong_length_are_integrity_refusals(self):
+        for refused in (updater.MSG_DOWNLOAD_CHECKSUM_MISMATCH.format(name=UF2_NAME),
+                        updater.MSG_DOWNLOAD_INCOMPLETE.format(name=UF2_NAME)):
+            self.assertTrue(updater.is_integrity_refusal(refused), refused)
+        for other in ("HTTP 504", "", None):
+            self.assertFalse(updater.is_integrity_refusal(other), other)
+
+    def test_announced_length(self):
+        self.assertEqual(updater.announced_length({"Content-Length": "12"}), 12)
+        self.assertEqual(updater.announced_length({}), 0)
+        self.assertEqual(updater.announced_length(
+            {"Content-Length": "12", "Content-Encoding": "gzip"}), 0)
+
     def test_a_release_without_a_digest_is_saved_as_before(self):
         gh = _FakeGitHub()
         gh.release(updater.FW_REPO, FW_TAG, {UF2_NAME: None})
@@ -407,6 +430,23 @@ class HostUpdateArchiveTest(unittest.TestCase):
 
     def test_fewer_bytes_than_announced_are_refused(self):
         self._refused(TARBALL[:len(TARBALL) // 2], content_length=len(TARBALL))
+
+    def test_an_encoded_archive_is_not_compared_with_its_content_length(self):
+        gh = _FakeGitHub()
+        gh.file(TARBALL_URL, TARBALL, content_length=100)
+        gh.routes[TARBALL_URL].headers["Content-Encoding"] = "gzip"
+        with gh.patch():
+            top = updater.download_and_extract(TARBALL_URL, self.tmp)
+        self.assertTrue((top / "polyhost/data.bin").is_file())
+
+    def test_an_encoded_archive_cut_short_is_still_refused(self):
+        # The gzip check does not depend on the announced length.
+        gh = _FakeGitHub()
+        gh.file(TARBALL_URL, TARBALL[:len(TARBALL) // 2], content_length=100)
+        gh.routes[TARBALL_URL].headers["Content-Encoding"] = "gzip"
+        with gh.patch(), self.assertLogs(updater.log, level="ERROR"):
+            with self.assertRaises(updater.DownloadIntegrityError):
+                updater.download_and_extract(TARBALL_URL, self.tmp)
 
     def test_an_archive_cut_short_without_a_length_is_refused(self):
         self._refused(TARBALL[:len(TARBALL) // 2])
