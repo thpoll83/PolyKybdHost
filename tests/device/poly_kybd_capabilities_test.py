@@ -452,6 +452,14 @@ class TestGlyphSize(unittest.TestCase):
         self.assertEqual(report[1], Cmd.GLYPH_SIZE.value)
         self.assertEqual(report[2], GlyphSize.MEDIUM.value)
 
+    def test_a_nack_on_set_is_a_failure(self):
+        # expect() matches the NACK's "P<cmd>" prefix too; the verdict is reply[2].
+        keeb = self._keeb(GLYPH_SIZE_MIN_PROTOCOL)
+        keeb.hid.send_and_read_validate.return_value = (True, b"P\x22!")
+        ok, msg = keeb.set_glyph_size(GlyphSize.MEDIUM)
+        self.assertFalse(ok)
+        self.assertIn("refused", msg)
+
     def test_get_queries_with_the_0xff_sentinel_and_reads_data3(self):
         keeb = self._keeb(GLYPH_SIZE_MIN_PROTOCOL)
         keeb.hid.send_and_read_validate.return_value = (

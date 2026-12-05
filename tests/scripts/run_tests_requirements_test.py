@@ -81,5 +81,35 @@ class RequirementCheckTest(unittest.TestCase):
         self.assertEqual(Path(args[-1]), run_tests.TEST_REQUIREMENTS)
 
 
+class ExcludeTest(unittest.TestCase):
+    """--exclude drops one package from the discovered suite."""
+
+    def test_only_the_named_package_is_dropped(self):
+        class _Case(unittest.TestCase):
+            def test_x(self):
+                pass
+
+        def case(module):
+            return type("Case", (_Case,), {"__module__": module})("test_x")
+
+        suite = unittest.TestSuite([
+            unittest.TestSuite([case("tests.fuzz.a_fuzz_test"), case("tests.device.b_test")]),
+            case("tests.fuzzy.c_test"),
+            # What the loader puts in place of a module that failed to import.
+            unittest.loader._FailedTest("tests.fuzz.broken_fuzz_test", ImportError("x")),
+        ])
+        def collect(s, ids):
+            for item in s:
+                collect(item, ids) if isinstance(item, unittest.TestSuite) else ids.append(item.id())
+            return ids
+
+        # Every spelling of the directory drops the same tests.
+        for spelling in ("tests/fuzz", "./tests/fuzz", "tests/fuzz/", ".\\tests\\fuzz"):
+            with self.subTest(spelling=spelling):
+                ids = collect(run_tests.without_package(suite, spelling), [])
+                self.assertEqual(ids, ["tests.device.b_test.Case.test_x",
+                                       "tests.fuzzy.c_test.Case.test_x"])
+
+
 if __name__ == "__main__":
     unittest.main()

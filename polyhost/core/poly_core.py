@@ -4119,11 +4119,13 @@ class PolyCore(Observable):
             v = int(value)
         except (TypeError, ValueError):
             return False, f"Invalid glyph script: {value!r}"
-        # Chosen by hand while an application's face is on: restore THIS one later.
-        if getattr(self, "_keycap_face", None) is not None:
-            self._keycap_face.note_user_choice(script=v)
-        return self._device_call(
+        result = self._device_call(
             "glyph_script_set", lambda c, v=v: self.keeb.set_glyph_script(v))
+        # Chosen by hand while an application's face is on: restore THIS one later.
+        # Only a script the keyboard accepted: a refused one would fail every restore.
+        if result[0] and getattr(self, "_keycap_face", None) is not None:
+            self._keycap_face.note_user_choice(script=v)
+        return result
 
     def get_glyph_script(self):
         return self._device_call(

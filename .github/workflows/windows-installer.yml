@@ -29,6 +29,10 @@ on:
       - requirements.txt
       - setup.py
       - .github/workflows/windows-installer.yml
+  # requirements.txt pins no versions. The weekly run on main finds a new
+  # release of a dependency that breaks the install.
+  schedule:
+    - cron: '43 3 * * 1'   # Monday, 03:43 UTC
   workflow_dispatch:
 
 permissions:
