@@ -298,7 +298,20 @@ class AgentKeysCoreTest(unittest.TestCase):
         # time also has to cover whichever connect job is running, and on a
         # slow machine the clear timed out (GitHub runner, 2026-12-05).
         self._drain(core)
-        core.shutdown()
+        # The worker runs due periodics after every job. Make the agents
+        # periodic due again right after the clear, as on a slow machine: it
+        # must not send the states again (GitHub runner, 2026-12-05).
+        clear = core._agent_keys.clear_keyboard
+
+        def clear_then_periodic_is_due(keeb):
+            clear(keeb)
+            with core.worker._cond:
+                for p in core.worker._periodics:
+                    p.next_due = 0.0
+
+        with mock.patch.object(core._agent_keys, "clear_keyboard",
+                               clear_then_periodic_is_due):
+            core.shutdown()
         self.assertEqual(list(fw.ai_states), [AgentState.EMPTY] * 10)
 
         core = self._core(31)

@@ -635,6 +635,11 @@ class PolyCore(Observable):
                                      lambda c: face.restore(self.keeb), timeout=2)
             except Exception as e:  # never let it break shutdown; the next connect retries
                 self.log.debug("Keycap face restore failed: %s: %s", type(e).__name__, e)
+        # Before the clear: the worker runs due periodics after every job, so
+        # the agents periodic could run after the clear (after save_mru or the
+        # console flush below) and send the states again. The keys then stayed
+        # lit with no host running.
+        self._agents_stopped = True
         self._clear_agent_keys(sync=True)
         try:
             self.worker.run_sync("save_mru", lambda c: self.keeb.save_mru(), timeout=2)
@@ -3476,8 +3481,9 @@ class PolyCore(Observable):
                 and self.keeb.supports("agent_keys"))
 
     def _agents_periodic(self, cancel):
-        """Worker periodic (1 s): read key presses, push the shown page."""
-        if not self._agents_active():
+        """Worker periodic (1 s): read key presses, push the shown page.
+        Nothing once shutdown() has started to clear the keys."""
+        if getattr(self, "_agents_stopped", False) or not self._agents_active():
             return
         self._agent_keys.note_state_generation(getattr(self.keeb, "state_generation", None))
         self._agent_keys.sync(self.keeb, cancel)
