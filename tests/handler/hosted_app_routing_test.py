@@ -21,6 +21,8 @@ from pathlib import Path
 
 import yaml
 
+from polyhost.device.command_ids import OsType
+
 try:
     from polyhost.handler.active_window import OverlayHandler
     _IMPORT_ERR = None
@@ -56,6 +58,10 @@ class HostedAppRoutingTest(unittest.TestCase):
         if entry is None:
             return None, None
         handler.title = title
+        # These are Windows programs, so the entries are matched as on Windows.
+        # With the test machine's own system, the `os:` branch of an entry
+        # decided the result: on a Mac `onenote` resolved to its macOS set.
+        handler._active_os = lambda: OsType.WINDOWS
         matched, _cmd = handler.try_to_match_window(app, entry)
         if not matched:
             return None, None

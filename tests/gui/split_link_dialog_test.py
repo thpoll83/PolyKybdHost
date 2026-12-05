@@ -73,6 +73,17 @@ class SplitLinkHandOffTest(unittest.TestCase):
         d._on_downloaded(False, "boom", "", "https://example.com/r")
         self.assertIn("https://example.com/r", d._status.text())
 
+    def test_a_checksum_mismatch_does_not_offer_the_release_page(self):
+        # The browser download of the same file is not compared with anything.
+        from polyhost.services import updater
+        d = split_link_dialog.show_split_link_help("x")
+        self.addCleanup(d.close)
+        error = updater.MSG_DOWNLOAD_CHECKSUM_MISMATCH.format(name="x.uf2")
+        d._on_downloaded(False, error, "", "https://example.com/r")
+        self.assertNotIn("https://example.com/r", d._status.text())
+        self.assertNotIn("href", d._status.text())
+        self.assertIn("x.uf2", d._status.text())
+
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"Qt unavailable: {_IMPORT_ERR}")
 class FontPackHookTest(unittest.TestCase):

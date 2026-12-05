@@ -270,15 +270,17 @@ class TestGdb(Fixture):
 
     def test_init_file_order(self):
         xdg = self.tmp / "xdg"
-        self.assertEqual(ep.gdb_init_file(home=self.home, env={}), self.gdbinit)
+        self.assertEqual(ep.gdb_init_file(home=self.home, env={}, system="Linux"), self.gdbinit)
         (self.home / ".config/gdb").mkdir(parents=True)
         (self.home / ".config/gdb/gdbinit").write_text("")
-        self.assertEqual(ep.gdb_init_file(home=self.home, env={}), self.home / ".config/gdb/gdbinit")
+        self.assertEqual(ep.gdb_init_file(home=self.home, env={}, system="Linux"), self.home / ".config/gdb/gdbinit")
         (xdg / "gdb").mkdir(parents=True)
         (xdg / "gdb/gdbinit").write_text("")
-        self.assertEqual(ep.gdb_init_file(home=self.home, env={"XDG_CONFIG_HOME": str(xdg)}),
+        self.assertEqual(ep.gdb_init_file(home=self.home, env={"XDG_CONFIG_HOME": str(xdg)},
+                                          system="Linux"),
                          xdg / "gdb/gdbinit")
-        self.assertEqual(ep.gdb_plugin_dir(home=self.home, env={"XDG_CONFIG_HOME": str(xdg)}),
+        self.assertEqual(ep.gdb_plugin_dir(home=self.home, env={"XDG_CONFIG_HOME": str(xdg)},
+                                          system="Linux"),
                          xdg / "gdb/polykybd")
 
     def test_with_xdg_set_gdb_never_reads_the_dot_config_file(self):
@@ -333,8 +335,9 @@ class TestGdb(Fixture):
     def test_gdb_10_and_earlier_read_only_the_home_gdbinit(self):
         (self.home / ".config/gdb").mkdir(parents=True)
         (self.home / ".config/gdb/gdbinit").write_text("")
-        self.assertEqual(ep.gdb_init_file(home=self.home, env={}, gdb_major=10), self.gdbinit)
-        self.assertEqual(ep.gdb_init_file(home=self.home, env={}, gdb_major=11),
+        self.assertEqual(ep.gdb_init_file(home=self.home, env={}, system="Linux", gdb_major=10),
+                         self.gdbinit)
+        self.assertEqual(ep.gdb_init_file(home=self.home, env={}, system="Linux", gdb_major=11),
                          self.home / ".config/gdb/gdbinit")
         with mock.patch.object(ep, "_gdb_probe", return_value=(10, True)):
             [r] = ep.install([ep.GDB], **self.kw())

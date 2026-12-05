@@ -130,13 +130,46 @@ and relative links were adjusted to suit a standalone file.
     after restoring, not only after editing**, then re-run — the confirmation run
     at the end of a mutation sweep is exactly where this lands.
 
-- **No *test* CI**: no workflow runs the unit tests — but the repo is **not**
-  CI-less, and this line said "two workflows" while there were four. They are
-  `bump-version.yml` + `release.yml` (see **Releases** below), `deploy-telemetry.yml`
-  (the Cloudflare Worker), and **`codeql.yml`, which analyses every PR** and is the
-  one automated reviewer here that cannot go quiet — see the CodeQL note in the
-  code-review conventions above. So a PR gets static analysis and no unit-test run;
-  the suite is yours to run locally (`scripts/run_tests.py`).
+- **Unit tests in CI**: `.github/workflows/host-tests.yml` runs
+  `scripts/run_tests.py --timeout 600` on every pull request, on every push to
+  `main` and by hand (Actions tab → *Host tests* → *Run workflow*), with Python 3.12
+  on Linux, macOS and Windows. `tests/fuzz` is left out on all three because
+  `host-fuzz.yml` runs it (see below). **`codeql.yml` analyses every PR** as well.
+  - **Linux** runs every other package, under `xvfb-run -a` with
+    `QT_QPA_PLATFORM=offscreen`.
+  - **macOS** and **Windows** leave out the packages in the table, with
+    `--exclude DIR`. A change to one of these packages is not tested on that system.
+    The workflow file has the same list as comments. Remove a directory from the
+    list when its tests pass there; never mark a single test as skipped to make a
+    job pass.
+
+    | not run on | package | reason |
+    |---|---|---|
+    | macOS | `tests/server` | `window_report_server_test.test_concurrent_clients`: one of five clients that connect at the same moment is refused |
+    | macOS | `tests/services` | `shell_title_test.BashOnAPtyTest` runs `/bin/bash` 3.2 and sees no title escape; three `shortcut_source` tests expect a machine with no usable accessibility backend, and the runner has one |
+    | Windows | `tests/server`, `tests/client`, `tests/headless`, `tests/mcp` | the fixtures give the control server a socket file path; on Windows the endpoint is a named pipe and `multiprocessing` refuses the path. A test that fails in `setUp` there leaves its patches active for later tests (`tests/settings_test.py` then failed 37 times) |
+    | Windows | `tests/services` | `linux_udev_test` calls `os.getuid`; `updater_test`, `add_to_startup_test`, `editor_plugins_test`, `agent_remote_test`, `icon_library_test`, `session_peer_test` and the `shortcut_source` tests expect POSIX paths and file modes, or a machine with no accessibility backend |
+    | Windows | `tests/cli` | three tests of the editor-plugin and shell-title commands compare POSIX paths |
+    | Windows | `tests/core` | `unicode_mode_test` reads the real WinCompose state of the runner; `window_timing_test` compares a path written with `/` |
+    | Windows | `tests/gui` | `label_fit_test` and `about_dialog_test` depend on the fonts and the Qt platform plugin of the runner; `file_dialogs_test` compares a path written with `/` |
+    | Windows | `tests/res`, `tests/tools` | `cairosvg` finds no cairo library; two generator tests (kicad, thunderbird) do not find their block in the mapping file |
+    | Windows | `tests/ableton_remote_script` | `Sender.flush` calls `select()` with three empty lists, which Windows refuses (WinError 10022) |
+
+  - The runners have no `qmk_firmware` checkout beside the repository, so every
+    test that reads `../qmk_firmware` skips there: still run the suite locally, in
+    place, for a change those tests cover.
+  - The job has `timeout-minutes: 25`. The whole suite took 12 to 13.5 minutes per
+    job on the three systems (run 47454110562, 2026-12-05); 25 is about twice the
+    slowest. Raise it when a healthy run comes near it.
+  - ⚠️ **A test must not depend on the machine it runs on.** The first run on the
+    GitHub runners failed on four such tests on Linux alone: a sleep that took
+    longer than its nominal time, a default font without CJK glyphs, a font where
+    `elidedText()` and `horizontalAdvance()` disagree by a pixel, and a Node
+    version with another default test reporter. Measure what a sleep really took,
+    give a text-layout test fixed advances (`_FixedMetrics` in
+    `tests/gui/menu_tiles_test.py`), name the output format of a tool you parse,
+    and set the system a platform-dependent function is asked about
+    (`system="Linux"`, `_IS_MACOS`, `_active_os`).
   - ⚠️ **Five CodeQL Python rules new code here keeps tripping, and the fix for
     each** (#301, 2026-10-01: ten alerts in one scan, then one more from the fix):
     - `import unittest` beside `from unittest import mock` → write
@@ -500,5 +533,7 @@ headless-render recipes, and the `ControlServer.stop()` deadlock post-mortem —
   pynput keystrokes are mocked by necessity. All four field defects of
   2026-09-22 lived in that region while 2949 tests stayed green, so a green
   board says nothing about it: budget a hardware round.
-- **No unit-test CI**, but `codeql.yml` analyses every PR — the one automated reviewer
-  here that cannot go quiet.
+- **`host-tests.yml` runs the unit suite on every PR**: the whole suite on Linux,
+  and on macOS and Windows without the packages listed under "Unit tests in CI"
+  above. It runs without `tests/fuzz` and without the tests that read
+  `../qmk_firmware`. `codeql.yml` analyses every PR.

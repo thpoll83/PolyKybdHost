@@ -25,7 +25,7 @@ from polyhost.gui.dialog_util import bring_to_front
 from polyhost.gui.ui_kit import set_button_icon, px
 from polyhost.i18n import _, _f, N_, isolate, translate_message
 from polyhost.gui.log_bundle_dialog import reveal_in_file_manager
-from polyhost.services.updater import FwUf2Downloader
+from polyhost.services.updater import FwUf2Downloader, is_checksum_mismatch
 
 # The docs section with the BOOT-button procedure (polykybd-docs
 # src/content/docs/setup/flashing.mdx, "Fallback: UF2 bootloader drive").
@@ -134,11 +134,19 @@ class SplitLinkHelpDialog(QDialog):
             self._reveal_btn.setVisible(True)
             self._download_btn.setText(_("Download again"))
             return
+        if is_checksum_mismatch(error):
+            # The release page serves the same file, and a download in the
+            # browser is not compared with the checksum. The message asks to
+            # try again later; no link is offered.
+            self._release_page = ""
+            self._set_status(translate_message(error))
+            return
         self._set_status(
             # Not _f(): its RTL isolate marks would land inside the href.
             _("The download failed ({error}). You can get the .uf2 from "
               "<a href=\"{url}\">the release page</a> instead.").format(
-                error=isolate(html.escape(error)), url=html.escape(page, quote=True)),
+                error=isolate(html.escape(translate_message(error))),
+                url=html.escape(page, quote=True)),
             rich=True)
 
 
