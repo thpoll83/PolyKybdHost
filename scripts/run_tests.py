@@ -156,7 +156,8 @@ def check_system() -> None:
 def without_package(suite: unittest.TestSuite, package: str) -> unittest.TestSuite:
     """``suite`` without the tests of ``package``, a path such as ``tests/fuzz``.
     A module of the package that failed to import is dropped too."""
-    marker = "." + package.strip("/\\").replace("\\", "/").replace("/", ".") + "."
+    parts = [p for p in package.replace("\\", "/").split("/") if p not in ("", ".")]
+    marker = "." + ".".join(parts) + "."
     kept = unittest.TestSuite()
     for item in suite:
         if isinstance(item, unittest.TestSuite):

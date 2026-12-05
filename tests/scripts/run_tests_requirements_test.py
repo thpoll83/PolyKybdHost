@@ -98,14 +98,17 @@ class ExcludeTest(unittest.TestCase):
             # What the loader puts in place of a module that failed to import.
             unittest.loader._FailedTest("tests.fuzz.broken_fuzz_test", ImportError("x")),
         ])
-        kept = run_tests.without_package(suite, "tests/fuzz")
-        ids = []
-
-        def collect(s):
+        def collect(s, ids):
             for item in s:
-                collect(item) if isinstance(item, unittest.TestSuite) else ids.append(item.id())
-        collect(kept)
-        self.assertEqual(ids, ["tests.device.b_test.Case.test_x", "tests.fuzzy.c_test.Case.test_x"])
+                collect(item, ids) if isinstance(item, unittest.TestSuite) else ids.append(item.id())
+            return ids
+
+        # Every spelling of the directory drops the same tests.
+        for spelling in ("tests/fuzz", "./tests/fuzz", "tests/fuzz/", ".\\tests\\fuzz"):
+            with self.subTest(spelling=spelling):
+                ids = collect(run_tests.without_package(suite, spelling), [])
+                self.assertEqual(ids, ["tests.device.b_test.Case.test_x",
+                                       "tests.fuzzy.c_test.Case.test_x"])
 
 
 if __name__ == "__main__":
