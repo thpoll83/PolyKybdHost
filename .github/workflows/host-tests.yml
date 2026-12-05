@@ -101,6 +101,10 @@ jobs:
               --exclude tests/ableton_remote_script
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          # The tests are code from the pull request: do not leave the job
+          # token in the Git configuration for them to read.
+          persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
         with:
           python-version: "3.12"

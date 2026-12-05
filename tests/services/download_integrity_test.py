@@ -323,6 +323,32 @@ class FirmwareUf2DownloadTest(unittest.TestCase):
         self.assertEqual(page, "https://example.com/release")
         self.assertEqual(list(self.dir.iterdir()), [])
 
+    def test_a_truncated_uf2_without_a_digest_saves_nothing(self):
+        # Two whole blocks of four: the container check accepts it (CodeRabbit, #1109).
+        gh = _FakeGitHub()
+        gh.release(updater.FW_REPO, FW_TAG, {UF2_NAME: None})
+        gh.file(UF2_URL, _uf2()[:1024], content_length=len(_uf2()))
+        with self.assertLogs(updater.log, level="ERROR"):
+            ok, err, path, _page = self._run(gh)
+        self.assertFalse(ok)
+        self.assertEqual(err, updater.MSG_DOWNLOAD_INCOMPLETE.format(name=UF2_NAME))
+        self.assertEqual(list(self.dir.iterdir()), [])
+
+    def test_an_encoded_body_is_not_compared_with_its_content_length(self):
+        gh = _FakeGitHub()
+        gh.release(updater.FW_REPO, FW_TAG, {UF2_NAME: _sha(_uf2())})
+        gh.file(UF2_URL, _uf2(), content_length=100)
+        gh.routes[UF2_URL].headers["Content-Encoding"] = "gzip"
+        ok, err, _path, _page = self._run(gh)
+        self.assertTrue(ok, err)
+
+    def test_only_the_mismatch_text_counts_as_a_mismatch(self):
+        self.assertTrue(updater.is_checksum_mismatch(
+            updater.MSG_DOWNLOAD_CHECKSUM_MISMATCH.format(name=UF2_NAME)))
+        for other in (updater.MSG_DOWNLOAD_INCOMPLETE.format(name=UF2_NAME),
+                      "HTTP 504", "", None):
+            self.assertFalse(updater.is_checksum_mismatch(other), other)
+
     def test_a_release_without_a_digest_is_saved_as_before(self):
         gh = _FakeGitHub()
         gh.release(updater.FW_REPO, FW_TAG, {UF2_NAME: None})

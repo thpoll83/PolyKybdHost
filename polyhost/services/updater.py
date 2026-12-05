@@ -867,6 +867,8 @@ def check_fw_latest(current_version: str,
 _RELEASE_BY_TAG_API = "https://api.github.com/repos/{repo}/releases/tags/{tag}"
 _SHA256_DIGEST_RE = re.compile(r"sha256:([0-9a-f]{64})", re.IGNORECASE)
 _HASH_CHUNK = 1024 * 1024
+_CHECKSUM_MISMATCH_RE = re.compile(
+    re.escape(MSG_DOWNLOAD_CHECKSUM_MISMATCH).replace(re.escape("{name}"), ".+"), re.DOTALL)
 
 
 class DownloadIntegrityError(RuntimeError):
@@ -929,6 +931,12 @@ def check_sha256(actual: str, expected: Optional[str], name: str) -> bool:
         raise DownloadIntegrityError(MSG_DOWNLOAD_CHECKSUM_MISMATCH.format(name=name))
     log.info("Download check: %s matches the published SHA-256 %s.", name, expected.lower())
     return True
+
+
+def is_checksum_mismatch(message) -> bool:
+    """True when ``message`` is the text of a failed SHA-256 comparison. A
+    dialog uses it to not offer another way to get the same file."""
+    return isinstance(message, str) and _CHECKSUM_MISMATCH_RE.fullmatch(message) is not None
 
 
 def check_complete(written: int, total: int, name: str) -> None:
@@ -2074,7 +2082,13 @@ class FwUf2Downloader(threading.Thread):
             with requests.get(url, headers={"User-Agent": USER_AGENT},
                               timeout=HTTP_TIMEOUT * 6) as r:
                 r.raise_for_status()
+                # A length is compared only for a body sent as it is: with a
+                # Content-Encoding, Content-Length counts the encoded bytes.
+                announced = 0
+                if not r.headers.get("Content-Encoding"):
+                    announced = int(r.headers.get("Content-Length") or 0)
                 data = r.content
+            check_complete(len(data), announced, name)
             # A proxy error page saved as .uf2 would be silently ignored by the
             # boot ROM, which is exactly the "half stays dark" state this is
             # meant to fix. Check the container before handing it over.

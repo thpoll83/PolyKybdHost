@@ -11,7 +11,7 @@ Tests: `tests/services/download_integrity_test.py`.
 |---|---|---|
 | Host self-update (`UpdateInstaller`, `download_and_extract`) | GitHub's generated source archive of the release tag (`api.github.com/repos/thpoll83/PolyKybdHost/tarball/<tag>`, or `github.com/.../archive/refs/tags/<tag>.tar.gz` from the web lookup). The host release has no uploaded assets. | Length, when the server announces one, and the gzip CRC-32 of the whole file. No digest: GitHub publishes none for a generated source archive. |
 | WinCompose installer (`InstallerDownloader`) | The setup `.exe` asset of the latest `thpoll83/wincompose` release | SHA-256 against the asset's `digest` in the release API, and the announced length |
-| Firmware `.uf2` for a manual BOOTSEL flash (`FwUf2Downloader`) | The `.uf2` asset of the latest firmware release | SHA-256 against the asset's `digest`, after the existing UF2 container check. The boot ROM checks no signature. |
+| Firmware `.uf2` for a manual BOOTSEL flash (`FwUf2Downloader`) | The `.uf2` asset of the latest firmware release | SHA-256 against the asset's `digest` and the announced length, after the existing UF2 container check. The boot ROM checks no signature. After a digest mismatch the dialog does not offer the release page: a download in the browser is not compared with anything. |
 | Firmware `.bin` for the HID update (`FwUpDownloader`) | The `.bin` asset and its detached `.bin.sig` | Not checked by the host. The keyboard verifies the Ed25519 signature against the public key in the running firmware (`fw_pubkey`) before it applies the image, and asks for a key press when there is no valid signature. A digest comparison in the host would repeat a weaker form of that check. |
 
 Font packs, the icon library and the DoomPack are files in the installed tree, not
@@ -60,7 +60,9 @@ anything: the install tree is unchanged and the temporary folder is removed.
 
 A digest that comes from the same service as the file finds:
 
-- a download that was cut short or damaged on the way or on disk;
+- a download that was cut short or changed before the host received it. The digest
+  is computed over the bytes received, not over the saved file, so damage while or
+  after the file is written is not found;
 - a file on the download server (the CDN object behind `browser_download_url`) that
   is not the file the release API describes.
 
