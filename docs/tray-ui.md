@@ -228,7 +228,9 @@ and relative links were adjusted to suit a standalone file.
   background polling), downloading our fork's installer via `services/wincompose_install.py`
   (Qt-free; reuses the updater's **web**, non-API release lookup so it doesn't share
   api.github.com's 60/hour anonymous limit) and starting it with `os.startfile` so Windows
-  raises the normal UAC prompt. **No release is published on `thpoll83/wincompose` yet** —
+  raises the normal UAC prompt. Before the installer is started, its SHA-256 is compared with
+  the digest GitHub publishes for the asset; on a mismatch the file is deleted and nothing
+  is started ([`update-integrity.md`](update-integrity.md)). **No release is published on `thpoll83/wincompose` yet** —
   `find_installer()` returns None then, and the menu falls back to opening the releases page,
   so the entry is useful before and after the first release. Because the unicode mode is only
   pushed on *connect*, a fresh install would otherwise not reach the keyboard until a replug:

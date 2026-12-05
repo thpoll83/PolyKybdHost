@@ -83,6 +83,10 @@ brand-new console window it then dies with. Use
     DEVNULL, so its old `print(..., file=sys.stderr)` on a failed DLL copy went
     nowhere. It is the last step of an update — a silent failure there reads as "the
     app never came back" with no evidence at all.
+  - **The downloaded update archive is checked before anything is copied**: its
+    length, when announced, and its gzip CRC-32. GitHub publishes no digest for the
+    source archive, so this finds a damaged file and not a changed one. What each
+    download is checked against: [`update-integrity.md`](update-integrity.md).
   - **`updater.preflight()` runs at the top of `UpdateInstaller.run()`** — the one
     choke point the tray, the daemon (`PolyCore.install_update`) and `polyctl update
     install` all pass through. It checks the *copy* (install dir + temp dir writable,

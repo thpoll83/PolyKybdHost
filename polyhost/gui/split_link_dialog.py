@@ -138,7 +138,8 @@ class SplitLinkHelpDialog(QDialog):
             # Not _f(): its RTL isolate marks would land inside the href.
             _("The download failed ({error}). You can get the .uf2 from "
               "<a href=\"{url}\">the release page</a> instead.").format(
-                error=isolate(html.escape(error)), url=html.escape(page, quote=True)),
+                error=isolate(html.escape(translate_message(error))),
+                url=html.escape(page, quote=True)),
             rich=True)
 
 
