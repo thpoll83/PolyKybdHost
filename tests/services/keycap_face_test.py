@@ -216,6 +216,19 @@ class TrackKeycapFaceTest(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual((noted, calls), ([{"place": TOP_LEFT}], ["glyph_placement_set"]))
 
+    def test_a_script_the_keyboard_refused_is_not_remembered(self):
+        from polyhost.core import poly_core
+        noted, answers = [], [(False, "refused"), (True, None)]
+        core = types.SimpleNamespace(
+            _keycap_face=types.SimpleNamespace(note_user_choice=lambda **kw: noted.append(kw)),
+            _device_call=lambda name, fn: answers.pop(0))
+        ok, _ = poly_core.PolyCore.set_glyph_script(core, 99)
+        self.assertFalse(ok)
+        self.assertEqual(noted, [])
+        ok, _ = poly_core.PolyCore.set_glyph_script(core, 3)
+        self.assertTrue(ok)
+        self.assertEqual(noted, [{"script": 3}])
+
     def test_a_forwarded_window_uses_the_forwarded_match(self):
         core = self._core()
         wrapper = {"remote": True}

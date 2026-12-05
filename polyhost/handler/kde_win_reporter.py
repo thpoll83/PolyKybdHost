@@ -61,8 +61,8 @@ def getActiveWindow():
     script_path = "/Scripting/Script" + reg_script_number
     ran = _run(_DBUS_SEND + [script_path, "org.kde.kwin.Script.run"], stdout=subprocess.DEVNULL)
     # Always sent, so a run that timed out does not leave the script loaded.
-    _run(_DBUS_SEND + [script_path, "org.kde.kwin.Script.stop"], stdout=subprocess.DEVNULL)
-    if ran is None:
+    stopped = _run(_DBUS_SEND + [script_path, "org.kde.kwin.Script.stop"], stdout=subprocess.DEVNULL)
+    if ran is None or stopped is None:
         return _last
 
     journal = _run(

@@ -115,6 +115,7 @@ class GetActiveWindowTest(unittest.TestCase):
         first = kwr.read_reply(["js: polykybd-window:OpenRA;OpenRA;1"])
         for name, results in (("load", [expired]),
                               ("run", [LOADED, expired, _done()]),
+                              ("stop", [LOADED, _done(), expired]),
                               ("journal", [LOADED, _done(), _done(), expired])):
             with self.subTest(command=name):
                 window, run = self._query(*results)
