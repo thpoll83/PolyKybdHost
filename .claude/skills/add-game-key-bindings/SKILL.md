@@ -25,6 +25,7 @@ Done on 2026-11-14/15 (PolyKybdHost#869, #874, #898, and the free-to-play batch)
 | Path of Exile 1 and 2 | `[ACTION_KEYS]` (PoE 2: or `[WASD_ACTION_KEYS]`) of the config INI, VK codes | `reader: keys` + `bindings: poe` / `poe2` | no: the actions change per league |
 | C&C Remastered (Tiberian Dawn) | binary `Player_TD_settings_<n>.bin` in the Steam cloud folder: zlib, a block per changed binding with a command NUMBER; the names come from ClientG.exe (`cnc_remastered/command_table.py` → `game_assets/cncr_commands.json`) | spec `bindings: cncr` → `cncr_keys.py` | no: only changes are written |
 | OpenD2K (Dune 2000 rebuild) | `controls=` of its settings.ini: the "Modern" scheme moves P to Shift+P; no rebinding before 0.0.5 | art reader `westwood_d2k` + `bindings: opend2k` → `opend2k_keys.py` | no |
+| OpenZ (Unity) | Unity PlayerPrefs `oz_key_<OzAction>` = Input System `Key` number: Windows registry `HKCU\Software\OpenZ\OpenZ` (value `<name>_h<hash>`), Linux `~/.config/unity3d/OpenZ/OpenZ/prefs` (XML), macOS `unity.OpenZ.OpenZ.plist` | `reader: keys` + `bindings: openz` → `openz_keys.py` with `snapshot()` (no file on Windows) | yes: the source has the whole action table, a missing entry is the default |
 
 ## 1. Find the two sources
 
@@ -71,6 +72,10 @@ as default keys, so the stock file moves nothing, and no icon is drawn on them.
   `bindings(path, data=None)` (parse `data` when given: the build hashes and parses one read) and `BINDINGS_COMPLETE`, and add `bindings: <name>` to the
   spec's `game_assets:` block. `build.bindings_source` adds that path to the cache
   key.
+- **The bindings are not one file** (Unity PlayerPrefs are in the Windows
+  registry): give the `<name>_keys.py` a `snapshot() -> bytes | None` instead of
+  `find()`. It reads the entries itself, bounded, into one text (OpenZ: JSON);
+  `bindings(None, data)` parses it, and only the content hash keys the cache.
 - **No art at all** (Warcraft III): a reader whose `draw()` raises and whose spec
   has `icons: {}` is fine; `build.build` still patches the shipped overlay.
 - **No art and no install to find**: `reader: keys` (`game_assets/keys/`) finds
