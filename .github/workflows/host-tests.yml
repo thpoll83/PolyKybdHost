@@ -1,0 +1,149 @@
+# Runs the unit suite (scripts/run_tests.py) on every pull request, on every push to
+# main, and by hand: Actions tab -> "Host tests" -> "Run workflow".
+#
+# - Linux runs the whole suite except tests/fuzz, which host-fuzz.yml runs.
+# - macOS and Windows leave out the packages listed in the matrix below. Each line
+#   there names the directory and the reason. docs/testing.md has the same list
+#   ("Unit tests in CI"). Remove a directory from the list when its tests pass on
+#   that system. Do not mark a single test as skipped to make a job pass.
+#
+# The runner installs nothing outside a venv. It stops with exit code 2 when a package
+# of requirements-test.txt is missing, so a missing package cannot remove tests from
+# the run without a failure.
+#
+# The runners have no qmk_firmware checkout beside the repository, so the tests that
+# read ../qmk_firmware skip here.
+name: Host tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: unit suite (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    # The whole suite took 12 min 22 s (Linux), 13 min 24 s (macOS) and 12 min 6 s
+    # (Windows) per job in run 47454110562 (2026-12-05). 25 minutes is about twice
+    # the slowest of the three.
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            exclude: >-
+              --exclude tests/fuzz
+          # Not run on macOS:
+          #   tests/fuzz      host-fuzz.yml runs it.
+          #   tests/server    window_report_server_test.test_concurrent_clients: one
+          #                   of five clients that connect at the same moment is
+          #                   refused.
+          #   tests/services  shell_title_test.BashOnAPtyTest runs /bin/bash 3.2 and
+          #                   sees no title escape; three shortcut_source tests
+          #                   expect a machine with no usable accessibility backend,
+          #                   and the runner has one.
+          - os: macos-latest
+            exclude: >-
+              --exclude tests/fuzz
+              --exclude tests/server
+              --exclude tests/services
+          # Not run on Windows:
+          #   tests/fuzz      host-fuzz.yml runs it.
+          #   tests/server, tests/client, tests/headless, tests/mcp
+          #                   the fixtures give the control server a socket file
+          #                   path. On Windows the endpoint is a named pipe and
+          #                   multiprocessing refuses the path ("Family AF_UNIX is
+          #                   not recognized"). A test that fails in setUp there
+          #                   leaves its patches active for the tests after it.
+          #   tests/services  linux_udev_test calls os.getuid; updater_test,
+          #                   add_to_startup_test, editor_plugins_test,
+          #                   agent_remote_test, icon_library_test, session_peer_test
+          #                   and the shortcut_source tests expect POSIX paths and
+          #                   file modes, or a machine with no accessibility backend.
+          #   tests/cli       three tests of the editor-plugin and shell-title
+          #                   commands compare POSIX paths.
+          #   tests/core      unicode_mode_test reads the real WinCompose state of
+          #                   the runner; window_timing_test compares a path
+          #                   written with "/".
+          #   tests/gui       label_fit_test and about_dialog_test depend on the
+          #                   fonts and the Qt platform plugin of the runner;
+          #                   file_dialogs_test compares a path written with "/".
+          #   tests/res, tests/tools
+          #                   cairosvg finds no cairo library; two generator tests
+          #                   (kicad, thunderbird) do not find their block in the
+          #                   mapping file.
+          #   tests/ableton_remote_script
+          #                   Sender.flush calls select() with three empty lists,
+          #                   which Windows refuses (WinError 10022).
+          - os: windows-latest
+            exclude: >-
+              --exclude tests/fuzz
+              --exclude tests/server
+              --exclude tests/client
+              --exclude tests/headless
+              --exclude tests/mcp
+              --exclude tests/services
+              --exclude tests/cli
+              --exclude tests/core
+              --exclude tests/gui
+              --exclude tests/res
+              --exclude tests/tools
+              --exclude tests/ableton_remote_script
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+        with:
+          python-version: "3.12"
+
+      # The hid package loads the system hidapi library at import time. pywinctl
+      # does not import without xrandr and xset (x11-xserver-utils). PyQt5 needs
+      # the Qt runtime libraries, and pynput needs an X display (xvfb).
+      - name: Install system packages (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libhidapi-hidraw0 libhidapi-libusb0 \
+            libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
+            libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
+            libxcb-xinerama0 libxcb-xfixes0 x11-xserver-utils xvfb
+
+      # hidapi for the hid package, cairo for cairosvg (tests/res, tests/tools).
+      - name: Install system packages (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew list hidapi >/dev/null 2>&1 || brew install hidapi
+          brew list cairo >/dev/null 2>&1 || brew install cairo
+
+      - name: Install the test requirements
+        run: python -m pip install -q -r requirements-test.txt
+
+      # --timeout is per test. tests/services/icon_library_test builds the icon
+      # library, and one of its tests runs longer than the default of 120 s.
+      - name: Run the unit suite (Linux)
+        if: runner.os == 'Linux'
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: xvfb-run -a python scripts/run_tests.py ${{ matrix.exclude }} --timeout 600
+
+      # cairocffi looks for the cairo library with dlopen, which does not search
+      # the Homebrew folder. The variable is set inside the script because macOS
+      # removes DYLD_* variables from the environment of /bin/bash.
+      - name: Run the unit suite (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          export DYLD_FALLBACK_LIBRARY_PATH="$(brew --prefix)/lib:/usr/local/lib:/usr/lib"
+          python scripts/run_tests.py ${{ matrix.exclude }} --timeout 600
+
+      - name: Run the unit suite (Windows)
+        if: runner.os == 'Windows'
+        run: python scripts/run_tests.py ${{ matrix.exclude }} --timeout 600

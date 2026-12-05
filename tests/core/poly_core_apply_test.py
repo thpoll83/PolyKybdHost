@@ -49,6 +49,14 @@ def make_core(*, paused=False, connected=False, unicode_mode=False):
     core.poly_settings.get.side_effect = lambda k: {
         "unicode_send_composition_mode": unicode_mode}.get(k, False)
     core.worker = MagicMock()
+    # The two platform parts of the unicode-mode push, which __init__ sets up:
+    # the WinCompose watcher (Windows) and the compose event tap (macOS). A
+    # core built with __new__ has neither, so apply_reconnect raised
+    # AttributeError on those two systems. The tap reports "not started", which
+    # keeps the mode the host read.
+    core._start_wincompose_settle = MagicMock()
+    core._mac_compose = MagicMock()
+    core._mac_compose.start.return_value = False
     core.device_mgr = MagicMock()
     core.overlay_handler = MagicMock()
     core.keeb = spec_keyboard()

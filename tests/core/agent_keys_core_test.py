@@ -39,6 +39,12 @@ class AgentKeysCoreTest(unittest.TestCase):
     def _pass(self, core):
         core.worker.run_sync("agents", core._agents_periodic, timeout=30)
 
+    def _drain(self, core):
+        """Wait until every job queued so far has run. The job goes to the BACK
+        of the queue; `run_sync` goes to the front and returns while the jobs
+        of the connect are still queued."""
+        self.assertTrue(core.worker.submit("drain", lambda cancel: None).done.wait(60))
+
     def test_a_missing_card_font_is_downloaded_only_when_allowed(self):
         from polyhost.services import font_downloader
         from polyhost.services.agents import card
@@ -288,6 +294,10 @@ class AgentKeysCoreTest(unittest.TestCase):
         core.agents_report({"vendor": "codex", "session_id": "a", "state": "working"})
         self._pass(core)
         self.assertEqual(fw.ai_states[0], AgentState.WORKING)
+        # shutdown() gives the clear 2 s on the worker. Without the drain that
+        # time also has to cover whichever connect job is running, and on a
+        # slow machine the clear timed out (GitHub runner, 2026-12-05).
+        self._drain(core)
         core.shutdown()
         self.assertEqual(list(fw.ai_states), [AgentState.EMPTY] * 10)
 
@@ -298,7 +308,9 @@ class AgentKeysCoreTest(unittest.TestCase):
         with mock.patch.object(PolySettings, "get",
                                lambda s, n: False if n == "agents_enabled" else None):
             core.note_settings_changed({"agents_enabled"})
-        core.worker.run_sync("barrier", lambda c: None, timeout=30)
+        # The clear is queued at the back, so a run_sync barrier (front of the
+        # queue) can return before it has run.
+        self._drain(core)
         self.assertEqual(list(fw.ai_states), [AgentState.EMPTY] * 10)
         self.assertEqual(fw.ai_flags, 0)
 

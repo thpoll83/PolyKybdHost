@@ -59,7 +59,11 @@ class NodeCoreTest(unittest.TestCase):
         node, version = _node_major()
         if node is None or version is None or version < (22, 18):
             self.skipTest(f"needs Node 22.18+ (type stripping), found {version}")
-        r = subprocess.run([node, "--test", str(PLUGIN / "test" / "core.test.mjs")],
+        # TAP output is named: without a terminal Node 22 writes TAP by default
+        # and Node 23 and later write the "spec" format, which has no "# pass"
+        # line (the unit-suite run on the GitHub runners, 2026-12-05).
+        r = subprocess.run([node, "--test", "--test-reporter=tap",
+                            str(PLUGIN / "test" / "core.test.mjs")],
                            capture_output=True, text=True, timeout=120)
         self.assertEqual(r.returncode, 0, r.stdout[-4000:] + r.stderr[-2000:])
         self.assertRegex(r.stdout, r"# pass [1-9]")
