@@ -1,0 +1,1167 @@
+#path	blob	lines	summary
+polyhost/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+polyhost/__main__.py	3624547683ff91224dc52f47bd61fbdf3281d6cb	47	
+polyhost/_bootstrap.py	2561c597ef880cc6dfcb6dfc957ebe594930bded	192	Pre-flight dependency installer.
+polyhost/_version.py	f556628b7dec30649991f9f3c34521e19367d31f	5	
+polyhost/cli/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+polyhost/cli/pairing_output.py	ec1892b0ad6e53055579055f04caad79dfdeb456	17	Prints the forwarder pairing code for `polyctl forwarder pairing-code`.
+polyhost/cli/polyctl.py	38c44203e17a934e05bc6cb25d83d32fbf6ca242	2601	polyctl — stdlib-only command-line client for the PolyKybd control socket.
+polyhost/client/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+polyhost/client/remote_core.py	7ee16dfc8e822fb4367babe990de656cc5676065	755	Client-side ``PolyCore`` stand-in backed by the control socket (H4a).
+polyhost/core/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+polyhost/core/decisions.py	56459f58b347f8cfe6c4c7b14d71d92c58266643	163	Pure (Qt-free) decision logic for the reconnect state machine.
+polyhost/core/events.py	a778dbd37d005b340afc1339afcad696eddfa661	114	Core → client event names and payload contracts (headless-core plan §2.3).
+polyhost/core/poly_core.py	ce79afcaa37985e2d88009bb7287b5824b23bd7e	6104	Qt-free operational core of PolyKybdHost (headless-core plan, H1).
+polyhost/core/window_timing.py	4dca3dda5702947a7ccb392124a3b8e9d9ec45eb	17	How long a newly focused window must stay in front before the keyboard
+polyhost/device/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+polyhost/device/bit_packing.py	c62cc1b08df458918ca12baeca66865b1bdd91c0	180	Packing helpers for the overlay-mapping HID reports.
+polyhost/device/bulk_pipe.py	9e9e3bdfe1e85a6813703f2a2b3443706ff17512	389	The keyboard's bulk pipe: the CDC serial interface next to raw HID.
+polyhost/device/cmd_composer.py	cb4b7cdc44e5bbe98aa15c7fdc56d7bc63c23d63	66	
+polyhost/device/command_ids.py	7c21fdf4b366c38294c803118bd5621f459ad220	442	
+polyhost/device/device_manager.py	5d957009538919960643aa4850ff06515fbe4778	57	
+polyhost/device/device_settings.py	7468bc1207e8b2fd1a720ad694d1ed9c35d057b8	195	
+polyhost/device/hid_fontpack.py	d92349a2cb87dd1c568c9f9a510dc7f389e019fa	686	HID transport for flashing the external-flash "PlyF" font pack.
+polyhost/device/hid_fw_up.py	d576d64144c85558b0d0c005b4b5fb3e6dfc2508	720	
+polyhost/device/hid_helper.py	225a82ba374e5f0ed3f5745b9d425de0f1a3b093	679	
+polyhost/device/hid_worker.py	9556c7bf2d60704fccf9346dfd046f0a4b13b918	311	Single-consumer HID worker thread.
+polyhost/device/im_converter.py	06c53adeeb332dc6f9a9dc751f9d5e78b6d08be6	195	
+polyhost/device/key_images.py	f79eb6166a97a3d972d4b014a9dfe718761aa93c	78	Overlay images per PHYSICAL key (firmware protocol v40, KEY_OVERLAY_MIN_PROTOCOL).
+polyhost/device/keys.py	acedcc9c218b4674c2cda7c9fd3aa3a747601f2f	304	
+polyhost/device/mock_firmware.py	96a019bbc2ca8842c2fbd917d471b78ad08132e0	1509	The PolyKybd firmware's side of the raw-HID channel, in Python.
+polyhost/device/mock_pipe.py	58825ad1dd5332842653223eaa377275a64c422a	246	The keyboard's side of the bulk pipe, in Python, for the mock keyboard.
+polyhost/device/overlay_cache.py	6e865198a9cf18ff556d91309f5469784605d0b0	352	
+polyhost/device/overlay_data.py	422d54968ecb696f8e07e5d22118917c0c5e9ff0	93	
+polyhost/device/overlay_sim.py	e96099b20ec2926d7c5843e5f49206bb1f03e05a	179	
+polyhost/device/poly_kybd.py	39a0b7b88813c229f03b7676c56f6443f9628d19	3288	
+polyhost/device/poly_kybd_mock.py	b7ac59a1a3e4fb145a9155d7f73f6041a1671215	1061	
+polyhost/device/prc_packing.py	cc943081efbaa7624e7ea17493fb0ead5f7fc1ae	98	Packing PRC overlay images into cmd 41 reports (protocol v19+).
+polyhost/device/split_link.py	b857cb068cfefe53091d640c0ac58e66f3a469fb	44	Recognise "the USB half answers, the other half does not" from the host side.
+polyhost/device/synthetic_overlay.py	2f313b360daa0e6722dcbfd6a7e46bd082a935eb	150	An overlay source that is not a file — a converter built from rendered masks.
+polyhost/forwarder.py	03ad137463f0afb33cc35b6de9d18f1507331276	1386	
+polyhost/gui/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+polyhost/gui/about_dialog.py	cf4aa804455f36083f523172326250c426f8e67d	393	The About dialog, shared by both tray apps.
+polyhost/gui/boot_loop_dialog.py	208815577093c054d9484ecdf69fb8d018e1f6a9	160	Developer > Firmware > "Boot-loop test…": reboot until a boot problem shows up.
+polyhost/gui/browser_extension_page.py	3a529c300b81a2326dcec67ac857088f3ec7cba4	149	Integrations > Browser: copy the PolyKybd browser extension to a folder and
+polyhost/gui/button_array.py	357c0c6f2c253e83256ea550901a3331ea0fc59d	43	
+polyhost/gui/cloud_sessions_dialog.py	643776572819ffe653c0a4e99146dc93fbb05069	363	AI Agents → Connect Cloud Sessions…: Claude Code cloud sessions (claude.ai/code)
+polyhost/gui/cmd_menu.py	fe010bda96acd53f422272151d61245ae5cb7384	666	
+polyhost/gui/crash_alert_dialog.py	343a3d514081f2d3415bd9e7e8cd525cec4baa99	220	The "your keyboard crashed" alert.
+polyhost/gui/dialog_util.py	a19635c13910efb65494a1e8af689c597eed0f32	162	Shared GUI dialog helpers (Qt).
+polyhost/gui/error_dialog.py	1a1c28f2f45f0cf0d9e2d5907e54487105736c00	85	A failure dialog whose details can be copied.
+polyhost/gui/file_dialogs.py	0db0be65abd1e5316d87c035915d2ac2016a9086	143	Shared file-dialog helpers that pick the best picker per platform.
+polyhost/gui/flow_layout.py	911dfe9e227ca522268215c4fd9ebdaec1890f48	79	
+polyhost/gui/fontpack_extend_dialog.py	eb0975e6598183778000c7cea71e27677506cb8b	886	Qt dialog for the font-pack *extend* round-trip: build one glyph (or font) from a
+polyhost/gui/fontpack_inspector_dialog.py	fc35991b767dbb122108212d3e65c549e58d820a	1076	Qt window to visually inspect external-flash font-pack (.plyf) bundles.
+polyhost/gui/forwarder_pairing.py	761254ec9399bd3b0c8a83e33f51432cc6f0c45d	55	Pairing dialogs (services/forwarder_pairing.py): the keyboard computer shows the
+polyhost/gui/get_icon.py	b51b5b96730b2b80782542b47ccf32dcc2d7e1af	80	
+polyhost/gui/glyph_script_icon.py	1f40b948a6e77db0896b27a7990df13293ce323c	125	Qt wrapper over the glyph-script previews — the menu-facing half.
+polyhost/gui/gnome_extension_page.py	bc232fb2f01652a06c218adb441994be086b9f31	129	Integrations -> GNOME: install the PolyKybd Window Reporter extension
+polyhost/gui/hid_fw_up_dialog.py	06760e62786949233a0c92c623cc669518dd8331	512	
+polyhost/gui/i18n_qt.py	c6fbf2f79a0a44d5dd5c49408d86c30a0d91865b	95	The Qt half of the UI language: where the OS language comes from, the
+polyhost/gui/icon_state_manager.py	75d9e0d38626aa05520974c5ca589754518beec0	132	
+polyhost/gui/integrations_dialog.py	c19a725b7db551a704445a9db8a9919063041aab	625	Integrations: the PolyKybd parts this app installs into other programs.
+polyhost/gui/keyboard_settings.py	cceb3f40169ba9faaebdd28ef4776fe5da90bb9a	343	Settings > Keyboard: the settings stored on the keyboard itself.
+polyhost/gui/keycap_tiles.py	b64e7ffec8d69fcf9d6e74b7f3150204ab76c753	165	Keycap previews for the tiled tray submenus (gui/menu_tiles.py).
+polyhost/gui/layout_dialog/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+polyhost/gui/layout_dialog/board_plate.py	dacd4bda1c352c7b5a8b2465fe6c65fbba072e9a	214	Draw the split72 board under the editor's keys: the plate, and the screens.
+polyhost/gui/layout_dialog/combo_tab.py	418ec6ff0512d39a558d2f7e844613a98e542c5f	443	The Combos and Tap Dance tabs of the keycode browser (cmd 48, firmware protocol 33).
+polyhost/gui/layout_dialog/kb_layout_dialog.py	704a327ef6ab93a47fcd58c6763aa0dc867523c6	946	
+polyhost/gui/layout_dialog/keycap_preview.py	a1e9c21aabc059eec10819d08021db7040aa1317	819	Render the keycap the KEYBOARD draws, for any keycode, for the layout editor.
+polyhost/gui/layout_dialog/keycode_browser.py	92dfd13301dee4968eb82d94c653b5d014be4055	142	
+polyhost/gui/layout_dialog/keycode_browser_button.py	bd0b88e09461691394e8b11b2254d996cab83ff7	74	
+polyhost/gui/layout_dialog/keycode_composer.py	20b850e22af61510c90bdcf3cdb5e9d9bfb5f139	267	Composer tab for building QMK "special" keycodes.
+polyhost/gui/layout_dialog/macro_icon_dialog.py	b10d555d2b001060d4e799c291de272b04dc6f9c	178	Pick the glyph a macro keycap draws above its caption.
+polyhost/gui/layout_dialog/macro_keycap_render.py	a9ba515788d255a95174ae9714171ed7bb69da55	205	Compose a macro keycap the way the firmware's `render_macro_key()` does.
+polyhost/gui/layout_dialog/macro_steps_dialog.py	92aadf2a2d25a02612925333dd7c9afdecf58b4b	586	The step editor -- build a macro out of chords, delays and text, or record one.
+polyhost/gui/layout_dialog/macro_tab.py	a75b762ce541fa97f6ee116d32788cf07990e6f8	550	The Macros tab of the keycode browser.
+polyhost/gui/layout_dialog/qmk_keycode_helper.py	568abd8d6d817ed62fdcdd9e6b188fda4fa76f38	633	
+polyhost/gui/layout_dialog/real_board.py	9898d20c03bb336711aabc7370295fee24df9a84	156	The rendered top view of the board, behind the editor's keys in Real mode.
+polyhost/gui/layout_dialog/renderable_key.py	77a950628ead70fde460c5b51ecedf2988ed1885	394	
+polyhost/gui/layout_dialog/status_screen_render.py	95e0b7c43171311b2707a59ece00ee7842a363d0	79	The status-OLED preview as a Qt image, for the editor's board plate.
+polyhost/gui/layout_dialog/text_fit.py	70d4b9dc819ce876b2cbcd54ba3eeedf85f242b2	44	Fit a (possibly multi-line) label into a rectangle by choosing its font size.
+polyhost/gui/log_bundle_dialog.py	cb321d52e5e85e709671490026dcb304c48bd68e	263	The tray-side front end for :mod:`polyhost.services.log_bundle`.
+polyhost/gui/log_viewer.py	71d44e856d6408942ebf44b6f3d328a3ab0db671	536	
+polyhost/gui/menu_fetch.py	439ca097ae30b0068cef8c8d9ee7dbdf9fae1a51	123	Menu state fetched, and menu clicks sent, off the GUI thread.
+polyhost/gui/menu_tiles.py	83900553d5ee4d32f25d515853ceef7b00619812	79	Captions under a keycap picture tile (gui/keyboard_settings.py TileChoice).
+polyhost/gui/message_box.py	f14a92cd1b64f374a14560475c2bb97ede72c70f	251	The app's message box: Qt's QMessageBox calls, drawn like the other dialogs.
+polyhost/gui/mock_board_dialog.py	3eaeeb72f12acb6214d15d6ce3fb0f1f42e087b9	251	The mock keyboard's keycaps, drawn on the board (Developer menu).
+polyhost/gui/mru_inspector_dialog.py	dac24b65385ed8b8f82f36be83eaaf777af2a1ef	303	
+polyhost/gui/newer_firmware_dialog.py	2136ea6d1772914bce0c477068e22abbaf516473	114	Dialog shown when the keyboard's firmware protocol is NEWER than this host.
+polyhost/gui/oled_look.py	0084a0afbb22bc2f28bfe40e878a34ac2fb69797	80	Put a rendered keycap through the OLED simulation, as a Qt image.
+polyhost/gui/problem_alert_dialog.py	306ee9b584894d1cb2d4f0d47416e7a13854c849	121	The "something went wrong, want to report it?" prompt.
+polyhost/gui/progress_dialog.py	2169f00c9ba593376146bed2484603f2662dc365	79	A ``QProgressDialog`` whose size does not follow its label text.
+polyhost/gui/qt_crash.py	15764e8507d2534d0c5fffe7b3aca46e413aef48	46	Qt-side half of the crash capture (see :mod:`polyhost.util.crash_log`).
+polyhost/gui/report_problem_dialog.py	136daa12ee901b64984d74527a1e127b17f62e39	277	The tray's "Report a Problem…" dialog.
+polyhost/gui/section_colors.py	567e5bc9d6e8837655502d83f30e36afa822569d	104	The colours of the coloured dialogs' sections (Settings, Integrations, Tutorials).
+polyhost/gui/section_style.py	cb0298d7b45ada7debdc63bb1e960097342f218c	193	The coloured sections of the Settings, Integrations and Tutorials dialogs.
+polyhost/gui/settings_dialog.py	4ca204b4f817a5be7bb0d29c17c2f0a85add6d76	1467	
+polyhost/gui/shell_editor_pages.py	8098bc4a9fc7b5f5d04ed6191a0d3c69c8fd76a2	454	The Terminals and Editors pages of Integrations (gui/integrations_dialog.py),
+polyhost/gui/split_link_dialog.py	5e8e2a1da11c70783382d3ae11abb7afd33a3b36	190	Recovery help for "the other keyboard half did not confirm".
+polyhost/gui/theme.py	3897dd7caa7d99a405a6fda49302312883fc2a73	234	The one Fusion theme both QApplications wear — dark or light, per the OS.
+polyhost/gui/tray_notify.py	c087c6bd5623e3bc52421e0bea6673db38be3569	87	Whether a tray balloon actually REACHES the user — and the menu/tooltip
+polyhost/gui/tray_wait.py	4cd4545031383132ea18238b35b0a4f85244da9f	116	Wait for the system tray before showing the tray icon.
+polyhost/gui/tutorials_dialog.py	f51a6bd8ee7e163472c8548437008d54a5398834	275	The Tutorials dialog and the step panel a running tutorial shows.
+polyhost/gui/ui_kit.py	9dd768042b654aed4232aa84791a07827120db2a	437	Shared pieces for the dialogs: button icons, the headline, cards, grey text.
+polyhost/gui/update_dialog.py	e725a7fa4dfb18a66e3b61af4d03cec0630c0c25	207	Shared confirm-update dialog that surfaces release notes.
+polyhost/gui/update_ui.py	185fc2704fd83270395cb6767a6caa177aa03adc	97	Self-update progress handling shared by the tray app and the forwarder.
+polyhost/gui/user_overlays_dialog.py	7b8d9878f30450a2c39509a2520830e4d5cb7652	289	What AI assistants made through the MCP server, with Remove (docs/mcp-server-plan.md).
+polyhost/gui/worker_bridge.py	1abb98c1c4240d30b4599d1f0c01f7c0ae16853f	23	Qt bridge between the HID worker thread and the GUI main thread.
+polyhost/gui/zoomable_graphics_view.py	532fb81f21d38c41c71b4245bccbbcb170488aaa	89	
+polyhost/handler/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+polyhost/handler/active_window.py	7784f49738e13c3a9b4c86b7d630edb77babd802	1123	
+polyhost/handler/browser_url.py	1970fadb69101cb518e2710287853b0fa688790e	442	Focused-browser active-tab URL tracking (Qt-free, import-safe everywhere).
+polyhost/handler/browser_url_source.py	2e600c99df192d0b26e7b6ab54f1c1b464372f33	136	The browser-URL feed as one unit: the loopback receiver + the URL provider.
+polyhost/handler/common.py	eb9cb2d602006c585302461c2e61e24e4eab7fce	449	
+polyhost/handler/gnome_wayland_reporter.py	31bfd145afc4f6166d72242a28fb20a601e7d3ea	189	GNOME/Wayland active-window reporter (⚠️ UNTESTED on hardware).
+polyhost/handler/kde_win_reporter.py	687419d0b9017c75249f215b75d2adc7256b7696	143	
+polyhost/handler/own_process.py	4caf25d93de449ab0fae8a94590817ffc6b35ea0	399	Is the focused window one of PolyHost's own?
+polyhost/handler/remote_window.py	83110ffac41a81da4ac52b0744373c1a49fa8b87	432	
+polyhost/handler/win_process.py	c9cff3f4faf195bc14f8b0839a86b5fd8934d4c7	216	Resolve the process name behind a window handle on Windows, without WMI.
+polyhost/handler/win_shell.py	afea7bd989e001db6dbec6276241287c52072b87	67	Is the focused `explorer.exe` window the Windows SHELL rather than File Explorer?
+polyhost/headless.py	1269d7da925c7dc9b856a7d97d43e571f9d876f5	334	Headless mode (headless-core plan, H3 / M2).
+polyhost/host.py	147ccef0b3a4163b7997779a9a1fb2290920c45a	3710	
+polyhost/i18n.py	35aab16fa8007c1cf5f5e7a9a87c9ce145610697	502	User-interface translations for the tray app and the forwarder.
+polyhost/input/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+polyhost/input/input_helper.py	085722a2f4afd8eb0ff4bf1e61b8e09567d15cb6	128	Shared input-helper base: the OS language switch every platform inherits.
+polyhost/input/linux_gnome_helper.py	b69a80a9d04b109887e202cfa98a6fbde618bf0a	36	
+polyhost/input/linux_kde_helper.py	9ec8601b01ffb91c75d24a0c90f723ea8930c751	90	
+polyhost/input/mac_compose.py	fa765002cf3450b4735c252efe77fc171b43e43d	268	MacCompose: the host types the keyboard's Unicode characters on macOS.
+polyhost/input/macos_helper.py	3b00b9705803a6730fb4f385e203d34e1f1c402e	87	macOS input helper — selects the keyboard INPUT SOURCE.
+polyhost/input/macos_input_source.py	afa39ec73a965a36ccd8c5fa926e471e6d923e82	404	macOS input-source switching through Text Input Source Services (TIS).
+polyhost/input/unicode_input.py	7535d3a76fa1796c6c01c74945d11fd0f6493caf	99	
+polyhost/input/win_helper.py	2815fb8c1fc5f89666e4fa856738cf3b9eb8c7ce	236	
+polyhost/keymap/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+polyhost/keymap/keymap_model.py	d6dfce56e10615c5f304c7576ec9f9c65c166209	22	
+polyhost/kle/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+polyhost/kle/kle_praser.py	d84bc77eeb7ca563484324302d48c321644e7fa9	64	
+polyhost/lang/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+polyhost/lang/lang_compat.py	e5127621c8312e904ee83f8b900760f2ffab9f7c	85	
+polyhost/main_app.py	9fa1479ac13cd6bf844de4794c8fed6379aa1554	627	
+polyhost/mcp/__init__.py	47cdd08b90f1369500d7885b8d82ad6c5a6c23ea	1	The MCP server for AI assistants (docs/mcp-server-plan.md).
+polyhost/mcp/__main__.py	c966197af3cf2d8b9777e401f83808e826dafcfd	6	`python -m polyhost.mcp`: the MCP server over stdio.
+polyhost/mcp/server.py	7c1d5f138b7570b8b5765aa183f428bb8b9bf027	147	A Model Context Protocol server over stdio, stdlib only (docs/mcp-server-plan.md).
+polyhost/mcp/setup.py	0dbe29be19038c9d604e044af3982f849d1f3c4f	53	`polyctl mcp --setup`: the commands that register this MCP server with an AI client.
+polyhost/mcp/tools.py	851bcf581841677bbdc41a93fd3c2da55b9b2dd6	1495	The MCP server's tools, and the allow-list of control methods they reach.
+polyhost/res/overlay_layout.py	469e7035eeaf0d5df64b6c6f46b50a42380c40da	133	Where a key's image is in a template overlay file.
+polyhost/res/overlay_sources/3dsmax/fetch_icons.py	ade7271da799b5a51e124a4a7d13ee9b174d48fe	271	Fetch + render the Autodesk 3ds Max shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/ableton/fetch_icons.py	a8551f16a6382670286121cd72b9df3f0ba0aaf7	201	Fetch + render the Ableton Live shortcut icons (reproducible).
+polyhost/res/overlay_sources/acrobat/fetch_icons.py	a0465977926e60b70c6ae6ba3f136fad0dda6f27	97	Fetch + render the Adobe Acrobat shortcut icons (reproducible).
+polyhost/res/overlay_sources/action/fetch_icons.py	29090c5fc56d5923ee04c66461a0cd73cdaaa41e	158	Fetch + render the Elden Ring, Baldur's Gate 3, Cyberpunk 2077 and
+polyhost/res/overlay_sources/action_variants.py	5d6ee29db9350fed29cde9a4bf05ae5ecab24a32	170	Variants of one icon for keys that do a related but different action.
+polyhost/res/overlay_sources/affinity/fetch_icons.py	1d60193fac7690b967f229f04ef7b22716f18df3	198	Fetch + render the Affinity shortcut icons (reproducible).
+polyhost/res/overlay_sources/affinity/gen_specs.py	eaa30c659f9d8f8972478ebd17f5aecfd19ac627	291	Write the Affinity overlay specs from one table.
+polyhost/res/overlay_sources/aftereffects/fetch_icons.py	d05ea7ed6af666e5058a9c820d98ab8d82684fdc	103	Fetch + render the Adobe After Effects shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/aichat/fetch_icons.py	edd951fe4141cf1946d833d1504d5ac633f0fa5b	152	Fetch + render icons for the AI assistant overlays.
+polyhost/res/overlay_sources/aichat/fetch_icons_localai.py	eef782841fd2e5b5e2b3f0e92a2042a18b726f8f	105	Fetch + render the icons for the local-model chat apps: LM Studio and Jan.
+polyhost/res/overlay_sources/aicli/fetch_icons.py	21bc24efaf431567c29526d134310eb6673e52cb	269	Fetch + render icons for the terminal AI CLI overlays.
+polyhost/res/overlay_sources/altium/fetch_icons.py	e6f79ff87fc2c840e2560014481032d273e757f6	184	Fetch + render the Altium Designer shortcut icons (reproducible).
+polyhost/res/overlay_sources/amiberry/fetch_icons.py	f993fd7ef6f558250fd23e2391fa0fa23cb18081	34	Fetch the Amiberry shortcut icons.
+polyhost/res/overlay_sources/anicraft/fetch_icons.py	60deb37f0b4c236dfb3c21544a8c71d2d18bfd6d	155	Fetch + render the AniCraft shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/aoe2/fetch_icons.py	c5a6124cc4e071ca304e6a67ac6009e271f8d3df	190	Fetch + render the Age of Empires II shortcut icons (reproducible).
+polyhost/res/overlay_sources/aoe2/gen_de.py	f96c42f0c4283b70761fe3ab9f9bf26b0abcb7e9	47	Write aoe2_de.yaml (Age of Empires II: Definitive Edition) from aoe2_hd.yaml.
+polyhost/res/overlay_sources/aoe2/program_mark.py	3e33504002f4511393a2f7fffab156c09cb10e44	111	Draw the Age of Empires II ESC marks, pixel by pixel at 72x40.
+polyhost/res/overlay_sources/aoe4/fetch_icons.py	761f5edb792475add9c205c9383e801e6d0780dd	340	Fetch + render the Age of Empires IV icons (reproducible).
+polyhost/res/overlay_sources/apex/fetch_icons.py	11ffca21d8056d3a0cad9615cfaae99e729fa1fe	82	Fetch + render the Apex Legends icons (reproducible).
+polyhost/res/overlay_sources/ardour/fetch_icons.py	539e955bf9f1264e25f0188e5970374ca131cbb8	149	Fetch + render the Ardour shortcut icons (reproducible).
+polyhost/res/overlay_sources/arduino_ide/fetch_icons.py	e646d8147894b9edca8046d7144e618db24a0115	180	Fetch + render the Arduino IDE 2.x shortcut icons (reproducible).
+polyhost/res/overlay_sources/audacity/fetch_icons.py	b11abd3ee075dcf7256f860f0c17194a0dbadb8b	146	Fetch + render the Audacity shortcut icons (reproducible).
+polyhost/res/overlay_sources/audacity/gen_specs.py	01cd5b41be011728b692879351e2d91ad639807b	227	Write the three Audacity overlay specs from one table.
+polyhost/res/overlay_sources/autocad/fetch_icons.py	3cfdfe467d7d16bead88b63150fac104ec9ab69e	185	Fetch + render the Autodesk AutoCAD shortcut icons (reproducible).
+polyhost/res/overlay_sources/beyond_all_reason/fetch_icons.py	78e87aca9efa489588f87fb1461587248172c5d1	319	Fetch + render the Beyond All Reason icons (reproducible).
+polyhost/res/overlay_sources/binaryninja/fetch_icons.py	0c3e0bcf20868d0b2e003f793d276c0a8debe5dc	167	Fetch + render the Binary Ninja shortcut icons (reproducible).
+polyhost/res/overlay_sources/binaryninja/gen_view_sets.py	07e072fde50dda8b9aef798cc98f12f8e27085f1	195	Write the per-view binding files of Binary Ninja from `bindings.yaml`.
+polyhost/res/overlay_sources/bitwig/fetch_icons.py	0379b18231e492c2b502cf1fded8f84aa49fa3b4	133	Fetch + render the Bitwig Studio shortcut icons (reproducible).
+polyhost/res/overlay_sources/blender/fetch_icons.py	59054fcf5b21e74be3a0554b16d8280eee091751	508	Fetch + render the Blender overlay icons (reproducible).
+polyhost/res/overlay_sources/blender/gen_blender_bindings.py	4adc67850619ab1d8c41629d63878b6ad1b04c7a	606	Generate the Blender overlay binding files from Blender's OWN default keymap.
+polyhost/res/overlay_sources/brand_marks.py	9a96ea925813d82e49fe5a078f400101ce15f427	83	Shared source for **real brand logos**, via Simple Icons (artwork CC0-1.0).
+polyhost/res/overlay_sources/cadcraft/fetch_icons.py	355b2cf61f55d854325fed52f8eefef8fa090458	83	Fetch + render the CADCraft shortcut icons (reproducible).
+polyhost/res/overlay_sources/caesar3/fetch_icons.py	eeedb94250a216fe648d2b19841ca9ad87111b0c	183	Fetch + render the icons of the two Caesar III engines, Julius and Augustus
+polyhost/res/overlay_sources/calc/fetch_icons.py	019aa977f6dd8e8b9273bb0ed3a34508ca2a305f	258	Fetch + render the Windows Calculator overlay icons (reproducible source step).
+polyhost/res/overlay_sources/capcut/fetch_icons.py	c979f4a8c932694d64ec70796e0ec0a6191ca077	212	Fetch + render the CapCut desktop shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/cdda/fetch_icons.py	288851189e27cba1e36fdbe6d9ff3a2f330ab913	121	Fetch + render the Cataclysm: Dark Days Ahead icons (reproducible).
+polyhost/res/overlay_sources/chocolate_doom/fetch_icons.py	c954e630f68e2028d610d622a67c433c2d2998a8	76	Fetch + render the icons of the Chocolate Doom, Crispy Doom, DSDA-Doom and
+polyhost/res/overlay_sources/chord_table.py	40bc995cf9cfc5b90fae5ade6a755f91af5c9105	76	Write an overlay spec's `bindings:` list from a table of key combinations.
+polyhost/res/overlay_sources/cinema4d/fetch_icons.py	26a179ce26880cb1f38de91cdca022a0878e11ad	146	Fetch + render the Maxon Cinema 4D shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/civ4/fetch_icons.py	a363cb2fa5889cb06f66b864651b5b0ce3b74983	277	Fetch + render the Civilization IV icons (reproducible).
+polyhost/res/overlay_sources/civ4/gen_classic.py	828320d9399c03ca57ae461ee7d6b0b5e60bbed9	55	Write civ4_classic.yaml (the base game and Warlords) from civ4_bts.yaml.
+polyhost/res/overlay_sources/clipstudio/fetch_icons.py	c7322f7ee9cfec65cfc7a4c86bd27c46823585f2	289	Fetch + render the Clip Studio Paint shortcut icons (reproducible).
+polyhost/res/overlay_sources/cnc_remastered/command_table.py	2b2b90b97e7c156363a696a174fd92677edd69fb	104	Write cncr_commands.json: the game command names and numbers of the C&C
+polyhost/res/overlay_sources/cnc_remastered/fetch_icons.py	b3f1916b93e8c9179b9390eddbaa9b9f1ef7c8ae	324	Fetch + render the Command & Conquer Remastered Collection icons (reproducible).
+polyhost/res/overlay_sources/cnc_remastered/wz_units.py	8dec1ae64bf41b8ac7df3cdd79c52b27153c83b2	250	Render the control-group units from Warzone 2100's 3D models.
+polyhost/res/overlay_sources/comsol/fetch_icons.py	68af6d20cbe2d3b95f4c84f3900dde318c4a3ca8	90	Fetch + render the COMSOL Multiphysics shortcut icons (reproducible).
+polyhost/res/overlay_sources/comsol/gen_specs.py	e7367e4ddefb9e86e804f9a3753cffcd05c28f5c	155	Write the COMSOL Multiphysics overlay spec from one table.
+polyhost/res/overlay_sources/corsixth/fetch_icons.py	610254a4b6b5f2b5eb70374f694b9992322f0ced	315	Fetch + render the CorsixTH icons (reproducible).
+polyhost/res/overlay_sources/cs2/fetch_icons.py	afbe5edd5b217d56b886b058775b41b34ad58902	144	Fetch + render the Counter-Strike 2 icons (reproducible).
+polyhost/res/overlay_sources/cubase/fetch_icons.py	2863e0e2374c09c814909a099d61de3f6c3490ab	129	Fetch + render the Cubase shortcut icons (reproducible).
+polyhost/res/overlay_sources/cursor/fetch_icons.py	7c53abda87b9bb5f358b90d35515bb196a159c8a	74	Fetch + render the Cursor shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/dbeaver/fetch_icons.py	5bdd39b91ded789af052c50454175572e34419df	130	Fetch + render the DBeaver shortcut icons (reproducible).
+polyhost/res/overlay_sources/dbeaver/gen_spec.py	8906b289e20972324e5216c3f194b79ca40ad3b8	193	Write the DBeaver overlay spec (bindings.yaml) from one table.
+polyhost/res/overlay_sources/dcc_glyphs.py	1615919156bbf6831f9fdd9bbb2043d28bfc6ae1	233	Shared drawn glyphs for the 3D and VFX sets (3ds Max, Cinema 4D, Nuke,
+polyhost/res/overlay_sources/dcss/fetch_icons.py	2e42c0fac028b9d13bf4540bb2944e520dd2dd6c	349	Fetch + render the Dungeon Crawl Stone Soup icons (reproducible).
+polyhost/res/overlay_sources/deckcraft/fetch_icons.py	b2558bc8d8366cd85d3eea9215ad2e826f1554dc	106	Fetch + render the DeckCraft shortcut icons (reproducible).
+polyhost/res/overlay_sources/designcraft/fetch_icons.py	ca4649daae83e4f51a17223ebc9d58d0e2cd040d	231	Fetch + render the DesignCraft shortcut icons (reproducible).
+polyhost/res/overlay_sources/devilutionx/fetch_icons.py	3d5b8e526a8c662ea5224c2f9ad3453a33cc5f55	257	Fetch + render the DevilutionX icons (reproducible).
+polyhost/res/overlay_sources/discord/fetch_icons.py	57e624d7153fc53db221cb376c1e8c0903f1f89a	86	Fetch + render the Discord shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/doc_mark.py	da34898a1f99465c331aaad7ec1142c46bab8e72	126	Shared **document-framed program marks**: the Fluent `Document` glyph (MIT)
+polyhost/res/overlay_sources/dolphin/fetch_icons.py	24122b841995a930d5a0408231d4ecbab5e451eb	71	Fetch and draw the Dolphin shortcut icons.
+polyhost/res/overlay_sources/dota2/fetch_icons.py	2b5d4c9316d4c84565a459ac1e22b693024c2ef4	170	Fetch + render the Dota 2 icons (reproducible).
+polyhost/res/overlay_sources/duckstation/fetch_icons.py	071cad704c2f2484c0f17d35aa1ded1f366f74cd	50	Fetch and draw the DuckStation shortcut icons.
+polyhost/res/overlay_sources/dune2/fetch_icons.py	497cc5a4a4f2a2542ccc3f268681373c0ee4a8f9	216	Fetch + render the Dune II icons (reproducible).
+polyhost/res/overlay_sources/eclipse/fetch_icons.py	9b2f5cd2c6644090f977736b5c5c46b05633e006	297	Fetch + render the Eclipse IDE shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/editor_glyphs.py	f321f41285f9307cdd7905da9e722edd1fd16bcf	110	Custom-drawn glyphs for **text-editor** overlays.
+polyhost/res/overlay_sources/effectcraft/fetch_icons.py	4599bfded31ab64996f9988acc6b5257145fc2f4	357	Fetch + render the EffectCraft shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/emacs/fetch_icons.py	10360bd12cbeb55d983c246dfd7d74dd590e9c5a	444	Fetch + draw the GNU Emacs shortcut icons (reproducible).
+polyhost/res/overlay_sources/emacs/gen_evil_bindings.py	7f95c6d7c331623e38c245499a310ab1744ff1d8	113	Write one binding file per evil state from the Vim sets and `evil.yaml`.
+polyhost/res/overlay_sources/endless_sky/fetch_icons.py	85390faf33e27d4d870ecdc7c7a2c77640eee669	194	Fetch + render the Endless Sky icons (reproducible).
+polyhost/res/overlay_sources/etterna/fetch_icons.py	cb2472ea6f007d3b220d38e3d5425f86100fea2e	111	Fetch + render the Etterna icons (reproducible).
+polyhost/res/overlay_sources/evernote/fetch_icons.py	733ade6c8c819666eb87b3448922955a1fcda24e	139	Fetch and render the Evernote shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/evernote/gen_specs.py	9ab8e0411f699cbe864a42472ed031e2d185b90e	246	Write the Evernote desktop overlay spec, `evernote.yaml`, from one table.
+polyhost/res/overlay_sources/everything/fetch_icons.py	166cddc2961be8d1c88d0c80e8e0dd01d2c0259b	157	Fetch and draw the Everything (voidtools) shortcut icons.
+polyhost/res/overlay_sources/excel/fetch_icons.py	72ca5af4371806c3f1352de2727c461d42ad0b57	141	Fetch + render the Microsoft Excel shortcut icons (reproducible).
+polyhost/res/overlay_sources/explorer/fetch_icons.py	9bfe9b58f6767c889ceffbc09294410642a388d2	124	Fetch + render the Windows File Explorer shortcut icons (reproducible).
+polyhost/res/overlay_sources/factorio/fetch_icons.py	e9ade95b1a3e0e99789be15db70179f0892943ee	308	Fetch + render the Factorio icons (reproducible).
+polyhost/res/overlay_sources/fheroes2/fetch_icons.py	5f1dcd53c8d8b43f9a32ba9b44379baa86d84598	161	Fetch + render the fheroes2 icons (reproducible).
+polyhost/res/overlay_sources/figcraft/fetch_icons.py	107a0a60beb984ea7c8f38a80f621fac1d823780	276	Fetch + render the FigCraft shortcut icons (reproducible).
+polyhost/res/overlay_sources/figma/fetch_icons.py	bf1667b26a8727eda7b474e2b0645c3b45304112	238	Fetch + render the Figma shortcut icons (reproducible).
+polyhost/res/overlay_sources/figma/gen_web_spec.py	f805647b93d54909f275754a7e2691246bb9c5f6	67	Write figma_web.yaml, the Figma set for figma.com in a browser tab.
+polyhost/res/overlay_sources/filmcraft/fetch_icons.py	f4f86947fd16919fbf996bcc479856aff0cc2759	335	Fetch + render the FilmCraft shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/firefox/fetch_icons.py	2a90b330a2bba04aa6a8e614c69ac960fb7067ad	133	Fetch + render the Mozilla Firefox shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/flightgear/fetch_icons.py	a91a66cf90d2ea8b1e7873e99a49220028ca3488	305	Fetch + render the FlightGear icons (reproducible).
+polyhost/res/overlay_sources/flstudio/fetch_icons.py	b18f20dafab31199c2bc1a8578cc7432a24bb6f4	115	Fetch + render the FL Studio shortcut icons (reproducible).
+polyhost/res/overlay_sources/foobar2000/fetch_icons.py	6c811fdcc11488364b04b644ff13eec8927f2700	76	Fetch the foobar2000 shortcut icons.
+polyhost/res/overlay_sources/freecad/fetch_icons.py	0d6ce3a8c18fde57d290abef6d505866728113f7	284	Fetch + render the FreeCAD shortcut icons (reproducible).
+polyhost/res/overlay_sources/freecad/gen_workbench_bindings.py	9c5b8f1b282d7417c6a261415d2de19170c74765	163	Write one bindings spec per FreeCAD workbench whose default keys differ.
+polyhost/res/overlay_sources/freeciv/fetch_icons.py	a26a314ac533780f1259f7fd58d8c0b75c953303	362	Fetch + render the Freeciv and Civilization icons (reproducible).
+polyhost/res/overlay_sources/freeciv/gen_variants.py	baabceb6e8ce3160332ed532a66c0b2bde0cc5ff	341	Write the variant specs of the Freeciv set from freeciv.yaml.
+polyhost/res/overlay_sources/freecol/fetch_icons.py	80e66263c1fb5e03bc8ff81bed09008e3b332b9a	130	Fetch + render the FreeCol icons (reproducible).
+polyhost/res/overlay_sources/freeorion/fetch_icons.py	7496ed3b0b80eb7f1c47b48fa992c3f136c1000b	112	Fetch + render the FreeOrion icons (reproducible).
+polyhost/res/overlay_sources/fs_uae/fetch_icons.py	02e7de1504ba8ff6256c73a715ba08a9bb955e08	79	Fetch the FS-UAE shortcut icons.
+polyhost/res/overlay_sources/fusion/fetch_icons.py	b529ababe1aa89f07f7a22fe586a20cf9361c935	73	Fetch + render the Autodesk Fusion shortcut icons (reproducible).
+polyhost/res/overlay_sources/game_icons.py	ee6400fc56446c2921b86885fa74687f04076b02	40	Shared icon source for game overlays: **game-icons.net** (CC BY 3.0).
+polyhost/res/overlay_sources/game_set.py	2ac4557fb05f94259b011701af263d3e4c50f639	171	Shared steps for a game overlay set whose icons are flat 1-bit silhouettes
+polyhost/res/overlay_sources/garageband/fetch_icons.py	bc828508dd3dfac956dbb6433973f2f7b4f4b20b	80	Fetch + render the GarageBand shortcut icons (reproducible).
+polyhost/res/overlay_sources/generals/fetch_icons.py	56d2716c43e0a573c94d9251033a441f2ba2ae34	143	Fetch + render the Command & Conquer Generals / Zero Hour icons (reproducible).
+polyhost/res/overlay_sources/genshin/fetch_icons.py	a456a8cded8b09658527a035a902b9db678d90da	81	Fetch + render the Genshin Impact icons (reproducible).
+polyhost/res/overlay_sources/geo_marks.py	99d0832e717be075a3374188f17c7b2171b2461c	315	Shared source for **constructed marks**: logos rebuilt from their geometry.
+polyhost/res/overlay_sources/ghidra/fetch_icons.py	fd97ba1092b0dde0d42b9f914d8cdc3a57834f0f	271	Fetch + render the Ghidra CodeBrowser shortcut icons (reproducible).
+polyhost/res/overlay_sources/gimp/fetch_icons.py	fba78286780cf12f0df872e7f7c06c3897149101	139	Fetch + render the GIMP shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/githubdesktop/fetch_icons.py	e9224c8df186f7294f3a8ab400c2e2f894e7424d	76	Fetch + render the GitHub Desktop shortcut icons (reproducible).
+polyhost/res/overlay_sources/gitkraken/fetch_icons.py	d0873a90ee70b3db04d009f06254b093b1bbe8db	116	Fetch + render the GitKraken Desktop shortcut icons (reproducible).
+polyhost/res/overlay_sources/godot/fetch_icons.py	a0898181d50b7e7faaa49153437ad26f87858c9a	340	Fetch + render the Godot editor shortcut icons (reproducible).
+polyhost/res/overlay_sources/gridcraft/fetch_icons.py	8b3a6ae119851e5d75f049c1401ffc83fe9f3243	169	Fetch + render the GridCraft shortcut icons (reproducible).
+polyhost/res/overlay_sources/gzdoom/fetch_icons.py	6d233a2b48ec1808d59e95a64fcf85183415d5ad	307	Fetch + render the GZDoom and UZDoom icons (reproducible).
+polyhost/res/overlay_sources/hedgewars/fetch_icons.py	c7a8488d1aa90b442b3e79f8c2fb6681c89abb88	167	Fetch + render the Hedgewars icons (reproducible).
+polyhost/res/overlay_sources/houdini/fetch_icons.py	199312d7eb29d71354b23ad23d27c94f87b112db	333	Fetch + render the SideFX Houdini shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/iar/fetch_icons.py	c6f8bfc2ffdad47f296699ba98735734753f74f4	148	Fetch + render the IAR Embedded Workbench for Arm shortcut icons (reproducible).
+polyhost/res/overlay_sources/icon_fetch.py	ec1a273ca8d868123d347a5d748042b5f17bd2fd	178	Shared fetch/render step for per-app `fetch_icons.py` scripts.
+polyhost/res/overlay_sources/ida/fetch_icons.py	25d7051e8f7ab351c2ff75eb126ba88046b56244	268	Fetch + render the IDA Pro shortcut icons (reproducible).
+polyhost/res/overlay_sources/ida/gen_views.py	f61e9500dfc8bfe7acc75cba0500711279c07d3a	209	Write the per-view IDA specs from `bindings.yaml` (reproducible).
+polyhost/res/overlay_sources/illustrator/fetch_icons.py	a0d6ece1f97a3809a40cd6e017028f4b502c286d	377	Fetch + render the Adobe Illustrator shortcut icons (reproducible).
+polyhost/res/overlay_sources/indesign/fetch_icons.py	69909d2fc0fc150965db5f60dfdbe876ad1e07aa	169	Fetch + render the Adobe InDesign shortcut icons (reproducible).
+polyhost/res/overlay_sources/inventor/fetch_icons.py	9e545df4aaff0cc77e05c7202492bd450ed9b168	185	Fetch + render the Autodesk Inventor shortcut icons (reproducible).
+polyhost/res/overlay_sources/jetbrains/fetch_icons.py	4d89633d563eca6b7f4d9f9d938be8d6ddee98a2	249	Fetch + render the JetBrains IDE shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/jetbrains/gen_mode_specs.py	02a3573f6f1e5caf29ffdfbda078169826a12c83	357	Write the JetBrains per-mode binding files from `bindings.yaml` (the fallback set).
+polyhost/res/overlay_sources/joplin/fetch_icons.py	05ba7f9a27b338d7d4253d5574de1b2af4c0d647	126	Fetch and render the Joplin shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/joplin/gen_specs.py	3b01bc4b11c451ae96ec9d0a13091bbd1a4f3529	204	Write the Joplin desktop overlay spec, `joplin.yaml`, from one table.
+polyhost/res/overlay_sources/jupyter/fetch_icons.py	e0da8a08cdf3efcccb4f7df4e77079f453372b2c	166	Fetch + render the JupyterLab shortcut icons (reproducible).
+polyhost/res/overlay_sources/jupyter/gen_specs.py	6ad0eede2fa9d33dce170036f7fe5015ee6f2f5e	300	Write the JupyterLab overlay spec from one table.
+polyhost/res/overlay_sources/keepassxc/fetch_icons.py	a5d59aad719fe390a2861a3fba40ae6fabccf87d	223	Fetch and render the KeePassXC shortcut icons.
+polyhost/res/overlay_sources/keeperfx/fetch_icons.py	f8e1af0c7babf3c418f375ee8cce31353c86aac4	148	Fetch + render the KeeperFX icons (reproducible).
+polyhost/res/overlay_sources/kicad/fetch_icons.py	312f45c200741b96d2dec4525ccfa463237eaf0a	242	Fetch + render the KiCad shortcut icons (reproducible).
+polyhost/res/overlay_sources/kicad/gen_titles.py	f60e2e480e7f089d91ed9f8094af91e8ae464be8	228	Write the `kicad` entry of overlay-mapping.poly.yaml, with every language's
+polyhost/res/overlay_sources/kitty/fetch_icons.py	62067e1be242fc11d6c081fb0e56680aecd6014b	136	Build the kitty overlay icons (reproducible source step).
+polyhost/res/overlay_sources/krita/fetch_icons.py	c1c8ea8450ed4e21c5061ac4dbd1fddd3cc38cc2	276	Fetch + render the Krita shortcut icons (reproducible).
+polyhost/res/overlay_sources/labview/fetch_icons.py	97ee8e5d4a6c4634f20f3dbaaab36812f0abd0a1	105	Fetch + render the LabVIEW shortcut icons (reproducible).
+polyhost/res/overlay_sources/labview/gen_specs.py	c10ec60892dc2447363d72f0d8cfa48190ae1584	152	Write the LabVIEW overlay spec from one table.
+polyhost/res/overlay_sources/lazygit/fetch_icons.py	a8cf2ce6e13b00237ec73478aa8d842c0b8e435f	235	Fetch + render the lazygit shortcut icons (reproducible).
+polyhost/res/overlay_sources/libreoffice/fetch_icons.py	6c8632ffebd62c095b67b529498d4d0c6627a124	136	Fetch + render the LibreOffice shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/lightcraft/fetch_icons.py	9c70744f6d588c450489943e92f2e20edc447191	210	Fetch + render the LightCraft shortcut icons (reproducible).
+polyhost/res/overlay_sources/lightroom/fetch_icons.py	e6457c758b4eadf20f04c82858f864b0455bd03e	158	Fetch + render the Adobe Lightroom Classic shortcut icons (reproducible).
+polyhost/res/overlay_sources/lmms/fetch_icons.py	976b00d110bf057eda986068bff2dc2aa12f5f5e	77	Fetch + render the LMMS shortcut icons (reproducible).
+polyhost/res/overlay_sources/logicpro/fetch_icons.py	720266fa21f9256cce98fd9a140c491d6626058c	143	Fetch + render the Logic Pro shortcut icons (reproducible).
+polyhost/res/overlay_sources/logseq/fetch_icons.py	4a75b7321eaaeec6b114966a50c4f23b33438a43	146	Fetch and render the Logseq shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/logseq/gen_specs.py	bd608afb74f6a56550a8872676ec8cff5eeb72b6	213	Write the Logseq desktop overlay spec, `logseq.yaml`, from one table.
+polyhost/res/overlay_sources/lol/fetch_icons.py	89c915f2f573a8b8c9047d874dc413952a4f08c7	219	Fetch + render the League of Legends icons (reproducible).
+polyhost/res/overlay_sources/luanti/fetch_icons.py	20fe4dcc8cdb3f42cce19a3e057bf3a00eb1bd62	190	Fetch + render the Luanti (formerly Minetest) icons, reproducibly.
+polyhost/res/overlay_sources/mame/fetch_icons.py	2f273c092ed3f6ffcab4d789d964660b0b2f9d03	154	Fetch and draw the MAME shortcut icons.
+polyhost/res/overlay_sources/material_symbols.py	f39e18cbd8f540af17865efe371b91971f81193c	92	Shared icon source: **Google Material Symbols** (reproducible fetch helper).
+polyhost/res/overlay_sources/materialcraft/fetch_icons.py	7a28cd575d9217656293fcde5f682e835eb93082	84	Fetch + render the MaterialCraft shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/mathcad/fetch_icons.py	460af1be7a9a3c181b85f0fecd0ec794c687dcf9	259	Fetch + render the PTC Mathcad Prime shortcut icons (reproducible).
+polyhost/res/overlay_sources/mathcad/gen_specs.py	0a5730559866ed012f02b821b44ea288b8db7810	174	Write the PTC Mathcad Prime overlay spec from one table.
+polyhost/res/overlay_sources/mathematica/fetch_icons.py	17080c80fb9a67d26af64d8daf6bef72867297d1	136	Fetch + render the Mathematica / Wolfram shortcut icons (reproducible).
+polyhost/res/overlay_sources/matlab/fetch_icons.py	d9a47a0ba1e17cfb008e2aa16292b326ccf8c605	108	Fetch + render the MATLAB Editor shortcut icons (reproducible).
+polyhost/res/overlay_sources/matlab/gen_specs.py	8a788909850cc65326b5d1fe03234f94cbd6efb4	187	Write the MATLAB Editor overlay spec from one table.
+polyhost/res/overlay_sources/maya/fetch_icons.py	0d49d8f7dd0f80d869230e4e0ed791a8f14cc6fb	503	Fetch + render the Autodesk Maya shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/meet/fetch_icons.py	5212f9e2f8c82df15b3c300abba4ef6cfe73d0f3	46	Fetch + render the Google Meet shortcut icons (reproducible).
+polyhost/res/overlay_sources/mindustry/fetch_icons.py	4544f1a3bd1d2d3d705d04e46b66d44e1179d6c0	195	Fetch + render the Mindustry icons (reproducible).
+polyhost/res/overlay_sources/minecraft/fetch_icons.py	c843258c5ae81301044eac38dfd48b1dbe8189dc	306	Fetch + render the Minecraft icons (Java Edition and Bedrock Edition), reproducibly.
+polyhost/res/overlay_sources/mmo/fetch_icons.py	abb9d56f200e1c9e1f1bddc2dd0a885cdd2637f4	205	Fetch + render the World of Warcraft and Final Fantasy XIV icons (reproducible).
+polyhost/res/overlay_sources/mspaint/fetch_icons.py	dea31038fe705a0af2e855ec31a80ba273af0ecf	63	Fetch + render the Microsoft Paint shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/musescore/fetch_icons.py	4256a0179da46af4a897cd1b597d611b4b22b29d	216	Fetch + render the MuseScore Studio shortcut icons (reproducible).
+polyhost/res/overlay_sources/naev/fetch_icons.py	aa4e56b525692fb2cb0e0dab491e210a84f40027	155	Fetch + render the Naev icons (reproducible).
+polyhost/res/overlay_sources/nano/fetch_icons.py	c2232309dfe949a2c1f0219cc78c6ee2c746b968	184	Fetch + draw the GNU nano shortcut icons (reproducible).
+polyhost/res/overlay_sources/nautilus/fetch_icons.py	f7e17672440c8a91293635079f92cbc13c1ef4f3	98	Fetch + render the GNOME Files (Nautilus) shortcut icons (reproducible).
+polyhost/res/overlay_sources/nethack/fetch_icons.py	d713687215361f6ab9d5feace572d119128e5db7	136	Fetch + render the NetHack icons (reproducible).
+polyhost/res/overlay_sources/nle_glyphs.py	30661632d2bec7e92e8579120bf72808b25f8bf9	276	Custom-drawn glyphs for the **non-linear video editor** overlays.
+polyhost/res/overlay_sources/notepad/fetch_icons.py	e84ef7211a33c1d603317c9bde5a168f1452d993	86	Fetch + render the Windows Notepad shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/notepadpp/fetch_icons.py	d9dea9fd6097ecf04e700fd26244b690c05aa6d1	109	Fetch + render the Notepad++ shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/nuke/fetch_icons.py	774a8d009daeaaac94b0bbce1c4e14f0378df910	169	Fetch + render the Foundry Nuke shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/number_badge.py	f634efe6717e89ab2902a2c8a5f1f07dcc6d6743	53	Shared **numbered glyph** composites: a base glyph with a digit inside it.
+polyhost/res/overlay_sources/obs/fetch_icons.py	764733eec2ffbacb46e7be883568471e378ed615	64	Fetch + render the OBS Studio shortcut icons (reproducible).
+polyhost/res/overlay_sources/obsidian/fetch_icons.py	b2c91063ca0e7947f77a4d2501a68545810a45b4	71	Fetch + render the Obsidian shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/obsidian/gen_obsidian_modes.py	51253612ec5fa4b00b0ae987481448d1b33b2888	267	Write Obsidian's per-view binding files from `bindings.yaml`, and render them.
+polyhost/res/overlay_sources/officeweb/fetch_icons.py	f73c2506f7cd6450829ac1570a22d56c582647ef	142	Fetch + render the icons for the Office on the web overlays (reproducible).
+polyhost/res/overlay_sources/okular/fetch_icons.py	ca90acecc8b56c10dcf269e399339cd7fd5355a3	79	Fetch + render the Okular shortcut icons (reproducible).
+polyhost/res/overlay_sources/onenote/fetch_icons.py	8d2b06b081ebd5ea0bbd1e5556f598ff79b1e964	224	Fetch + render the Microsoft OneNote shortcut icons (reproducible).
+polyhost/res/overlay_sources/onlyoffice/fetch_icons.py	a63c917453cf1657298215e9b02bc3c7bcc9e4ca	212	Fetch + render the ONLYOFFICE Desktop Editors icons (Document, Spreadsheet,
+polyhost/res/overlay_sources/oolite/fetch_icons.py	0d8f0f5cfa96b8497cc32ea24a4fadeacaa90265	211	Fetch + render the Oolite icons (reproducible).
+polyhost/res/overlay_sources/opend2k/fetch_icons.py	855e96707bb486831a489b899c7cfd8366873283	84	Fetch + render the OpenD2K icons (reproducible).
+polyhost/res/overlay_sources/opengoal/fetch_icons.py	7e771c42e54ab94ce26bcb623df194abe5c189d6	35	Draw the OpenGOAL (Jak and Daxter PC port) key icons.
+polyhost/res/overlay_sources/openloco/fetch_icons.py	28e48810e754a8ba439d013e76826906bf6f8593	173	Fetch + render the OpenLoco icons (reproducible).
+polyhost/res/overlay_sources/openmw/fetch_icons.py	fa170c084c2a34c5379c075171661c7f0880be57	168	Fetch + render the OpenMW icons (reproducible).
+polyhost/res/overlay_sources/openra/fetch_icons.py	65ffefc12da0b85ba9cb24b83e11bfad4c759161	188	Fetch + render the OpenRA icons (reproducible).
+polyhost/res/overlay_sources/openra/gen_mods.py	f381db0b7e7b106fe51c4f5037a709959236251f	102	Write openra_cnc.yaml (Tiberian Dawn) and openra_d2k.yaml (Dune 2000) from
+polyhost/res/overlay_sources/openrct2/fetch_icons.py	0375b8f29091df01f5209b3c86344ef2c917eced	307	Fetch + render the OpenRCT2 icons (reproducible).
+polyhost/res/overlay_sources/openscad/fetch_icons.py	f006233c3a197dab37f6718bd1b2a6bad8a065b9	132	Fetch + render the OpenSCAD shortcut icons (reproducible).
+polyhost/res/overlay_sources/openttd/fetch_icons.py	3f9829ccfc58b66f2d0fa671dd267fef2e06b322	381	Fetch + render the OpenTTD icons (reproducible).
+polyhost/res/overlay_sources/openxcom/fetch_icons.py	60bb45f4a991caf3c897fce04fd802f1b6a16d02	161	Fetch + render the OpenXcom icons (reproducible).
+polyhost/res/overlay_sources/openz/fetch_icons.py	562bd944ec1de5a65df5cf9a358d5e87dff4de10	104	Fetch + render the OpenZ icons (reproducible).
+polyhost/res/overlay_sources/orcad/fetch_icons.py	509264d73012498ec2abafac56ba8ae31935cca6	130	Fetch + render the Cadence OrCAD X Capture shortcut icons (reproducible).
+polyhost/res/overlay_sources/origin/fetch_icons.py	6c96da3275bcaafac4a2d6e2efca46cebf16eb14	144	Fetch + render the OriginPro shortcut icons (reproducible).
+polyhost/res/overlay_sources/origin/gen_specs.py	959743bb50ff9a3f613e7b3041f20ffcc1b440f8	140	Write the OriginPro overlay spec from one table.
+polyhost/res/overlay_sources/osu/fetch_icons.py	add0b6bf4f80ab7673a0ee9987b15579f3b45457	147	Fetch + render the osu! (lazer) icons (reproducible).
+polyhost/res/overlay_sources/outlook/fetch_icons.py	f47e422e4ff4368898bb7052b280c21399dccfbb	129	Fetch + render the Microsoft Outlook shortcut icons (reproducible).
+polyhost/res/overlay_sources/overwatch/fetch_icons.py	880a2efd445af924cb4911d49b0ea647d94d3d4f	93	Fetch + render the Overwatch 2 icons (reproducible).
+polyhost/res/overlay_sources/pad_keys.py	179dcd3248a45d9b6489158faa9e2d95d8b5c409	235	Shared drawings for the emulator and console-port overlay sets.
+polyhost/res/overlay_sources/paintdotnet/fetch_icons.py	c719bd86b48bd5554c7da54178c4ab383d12820f	278	Fetch + render the paint.net shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/pcsx2/fetch_icons.py	0aeef37c54e1fc576a1e1124b89605098bd392d1	81	Fetch and draw the PCSX2 shortcut icons.
+polyhost/res/overlay_sources/pdfcraft/fetch_icons.py	aaf4f17a8bd2115b29c323226bb547bda10a23ec	125	Fetch + render the PdfCraft shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/photocraft/fetch_icons.py	5cf2b41b853d448e1d7ca171c4cad6040f7a3b2d	290	Fetch + render the PhotoCraft shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/photos/fetch_icons.py	a28edaa05fd2786751f07f1923805e90041fbf9b	67	Fetch the Windows Photos shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/photoshop/fetch_icons.py	be5feccc9d48151e1efb6544ea18c97103afe825	422	Fetch + render the Adobe Photoshop shortcut icons (reproducible).
+polyhost/res/overlay_sources/poe/fetch_icons.py	95fc7a64208280b7b3797a927c7542a9fd210e1e	110	Fetch + render the Path of Exile 1 and 2 icons (reproducible).
+polyhost/res/overlay_sources/postman/fetch_icons.py	668f56aea525ab793f64ddc48d588fa0650c1378	77	Fetch + render the Postman shortcut icons (reproducible).
+polyhost/res/overlay_sources/powerpoint/fetch_icons.py	e177c5631cb32caf44cdf4b57fa26b2bce02b8dc	132	Fetch + render the Microsoft PowerPoint shortcut icons (reproducible).
+polyhost/res/overlay_sources/powertoys/fetch_icons.py	8dca1381d067256a677e1446da671a880a24233a	91	Fetch + render the PowerToys Command Palette and PowerToys Run icons.
+polyhost/res/overlay_sources/ppsspp/fetch_icons.py	f69bff29b94ab8b9de0665df631570ff789feaf1	71	Fetch and draw the PPSSPP shortcut icons.
+polyhost/res/overlay_sources/premiere/fetch_icons.py	9452e02b5554156c0d47e05a168b625987ba6850	113	Fetch + render the Adobe Premiere Pro shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/program_marks.py	f3c2d6094a120538b85a0bfbe599330e0a82d207	310	Shared **program marks** for app overlays -- the app's own, or a substitute.
+polyhost/res/overlay_sources/prompt_glyph.py	2080cd4b4d8b1bf3af848b156b56c99331247bb0	65	The `>_` shell prompt, drawn because no catalog has one.
+polyhost/res/overlay_sources/protools/fetch_icons.py	abf024f75b853fec8a4bee4ae424bfd7e1f54b03	642	Fetch + render the Avid Pro Tools shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/putty/fetch_icons.py	85bc42e76f90a44f497504faa73ab81d97fd2eb3	210	Fetch + render the PuTTY session shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/qgis/fetch_icons.py	b0aba0e6e75f3db11ee5b00f2c10168acfc94365	371	Fetch + render the QGIS shortcut icons (reproducible).
+polyhost/res/overlay_sources/qgis/gen_mode_specs.py	1cd07e82b4183f1149e993b968f2b022e0f1358f	167	Write the QGIS map-tool mode specs from `bindings.yaml` (reproducible).
+polyhost/res/overlay_sources/quake/fetch_icons.py	0983638f4c83cf0df948d845dcc107fa9462433d	58	Fetch + render the Quake source port icons (reproducible).
+polyhost/res/overlay_sources/qutebrowser/fetch_icons.py	3f3f40ed09767bf38aae4388b96adbb0c3d247ca	156	Fetch + render the qutebrowser shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/reaper/fetch_icons.py	89d7c42fe27b44e7505b6889e128f8810f5e137c	211	Fetch + render the REAPER shortcut icons (reproducible).
+polyhost/res/overlay_sources/rect_mark.py	03a837dbad579fae5e401a89e2fdaef0d5e8ac00	142	Shared **suite-product marks**: a 2px rectangle with the product's letters
+polyhost/res/overlay_sources/redeclipse/fetch_icons.py	ef6212204310806d280b7501926b21b4de8ee1e1	111	Fetch + render the Red Eclipse icons (reproducible).
+polyhost/res/overlay_sources/resolve/fetch_icons.py	8c61ff5a59e317910d43e7eb6642b35b11659886	231	Fetch + render the DaVinci Resolve shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/resolve/gen_pages.py	141cb2e2d85db4838f30cd363d36190fcec11dd0	86	Write one overlay spec per DaVinci Resolve page from pages.yaml.
+polyhost/res/overlay_sources/retroarch/fetch_icons.py	a292dfecb679490c80748494389a7b5f49e8876c	127	Fetch and draw the RetroArch shortcut icons.
+polyhost/res/overlay_sources/rimworld/fetch_icons.py	10730015acb12ab495a41175d9225743bcad1f49	259	Fetch + render the RimWorld icons (reproducible).
+polyhost/res/overlay_sources/rocketleague/fetch_icons.py	ce503f7c6b235316634a2f5c2513a83e791289ba	63	Fetch + render the Rocket League icons (reproducible).
+polyhost/res/overlay_sources/rstudio/fetch_icons.py	f93c958bdffa8d601d37cf705d3c7c5a7a8032a7	197	Fetch + render the RStudio shortcut icons (reproducible).
+polyhost/res/overlay_sources/rstudio/gen_specs.py	1eb3d12e1b674116c336ea77ffdeb2126ae6d0fa	219	Write the RStudio overlay spec from one table.
+polyhost/res/overlay_sources/safari/fetch_icons.py	0d7f268a92c0b395fc741f02f0e888f29e36f567	52	Fetch + render the Safari shortcut icons (reproducible).
+polyhost/res/overlay_sources/scummvm/fetch_icons.py	a57c0aced5a3ca944709f544a14c10fc76be585a	52	Fetch the ScummVM shortcut icons.
+polyhost/res/overlay_sources/sevenzip/fetch_icons.py	2d4847888034292cbe415ba2b52e44da246d239d	83	Fetch + render the 7-Zip File Manager shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/shattered_pixel_dungeon/fetch_icons.py	3d059e5a5b20020192fa5b2fe86418c7d490ffd8	116	Fetch + render the Shattered Pixel Dungeon icons (reproducible).
+polyhost/res/overlay_sources/signal/fetch_icons.py	6f298e8030cbf3688eff70f3a64b8219787e2b85	117	Fetch and render the Signal Desktop shortcut icons.
+polyhost/res/overlay_sources/simulink/fetch_icons.py	7a54a7615d491d9a9fcd7a893b133451b2ec5d3d	88	Fetch + render the Simulink Editor shortcut icons (reproducible).
+polyhost/res/overlay_sources/simulink/gen_specs.py	445a3785e1ef1ee2c0c697182b81825bec1c5b77	143	Write the Simulink Editor overlay spec from one table.
+polyhost/res/overlay_sources/simutrans/fetch_icons.py	8abc64bdaf104a472a1c0ddf45ef425e19fd525f	238	Fetch + render the Simutrans icons (reproducible).
+polyhost/res/overlay_sources/sketchup/fetch_icons.py	ff4d89d46a186dc754e7a22d8f9c4ce176e6e0e8	114	Fetch + render the SketchUp shortcut icons (reproducible).
+polyhost/res/overlay_sources/slack/fetch_icons.py	e3070c43c7f349e60b182584b989078746b92223	84	Fetch + render the Slack shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/slicers/fetch_icons.py	7532e78e139d0c8e86e48ff49371abf0a0ed25d7	301	Fetch + render the slicer shortcut icons (PrusaSlicer, Bambu Studio, OrcaSlicer).
+polyhost/res/overlay_sources/slicers/gen_slicer_bindings.py	4af5d38b57206d727b1ec8006b34233f90544a8d	137	Write one binding file per slicer from `keys.yaml`, and render them.
+polyhost/res/overlay_sources/sm64/fetch_icons.py	6b4686349a604a53b1449c366e2b94ed624a95dc	50	Fetch and draw the key icons of the Super Mario 64 PC ports (sm64ex and
+polyhost/res/overlay_sources/snippingtool/fetch_icons.py	14c07b01cf50924304f84a8ed89d50db433f5168	50	Fetch + render the Snipping Tool shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/social/fetch_icons.py	7f62d8d33abacca6034b94f2f810c2393368e86f	126	Fetch and render the icons of the social and messaging overlay sets.
+polyhost/res/overlay_sources/soh/fetch_icons.py	5e5d4e1ef40482ecf60701cfa34fb78459acf54c	43	Fetch and draw the Ship of Harkinian (Ocarina of Time PC port) key icons.
+polyhost/res/overlay_sources/soundcraft/fetch_icons.py	8789b6683e66ab4909c30661f7e6ee965fd862d6	279	Fetch + render the SoundCraft shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/soundrecorder/fetch_icons.py	134faa2df55c5c545100a9db30dea54d786da790	129	Fetch the Windows Sound Recorder shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/sourcetree/fetch_icons.py	acfd3f450dde44b897d9ac4883bd04bf8b80217e	78	Fetch + render the Sourcetree shortcut icons (reproducible).
+polyhost/res/overlay_sources/space_hint.py	553e27d91df7ea8c9039a54e34779cfa6bbaca8e	73	The "hold Space" hint drawn on the Space key: a glyph with an arrow on each
+polyhost/res/overlay_sources/spotify/fetch_icons.py	69754808084639e91740b46ff39740ec4beb69dd	59	Fetch + render the Spotify shortcut icons (reproducible).
+polyhost/res/overlay_sources/spotify/gen_specs.py	3950914865d9a2572c3908f323741bcb2c61b07a	118	Write the Spotify desktop overlay spec from one table.
+polyhost/res/overlay_sources/ssms/fetch_icons.py	e63449ef5d98caea31c80dc6bcbde49d5d39c2bd	131	Fetch + render the SQL Server Management Studio shortcut icons (reproducible).
+polyhost/res/overlay_sources/starcraft2/fetch_icons.py	15a0fc0276f424035ed7de7255d6f365c5ba3abe	304	Fetch + render the StarCraft II icons (reproducible).
+polyhost/res/overlay_sources/steam/fetch_icons.py	ea4ede4cb8e73541ad1045349e226647a3d7db27	100	Fetch + render the Steam client shortcut icons (reproducible).
+polyhost/res/overlay_sources/stepmania/fetch_icons.py	1fce38e6c6935e98cb6a6af4f7c518aef70a2d60	217	Fetch + render the StepMania 5 icons (reproducible).
+polyhost/res/overlay_sources/stickynotes/fetch_icons.py	af22b93ca3a8179145737ff1add8e4f7ecb83a0b	119	Fetch the Sticky Notes shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/strategy/fetch_icons.py	89df2e3f294cc8e450f7c54806fe011d77ec1fc1	212	Fetch + render the Paradox grand-strategy icons (reproducible).
+polyhost/res/overlay_sources/streaming/fetch_icons.py	0635df4b02a37b4843951c8da2983400751c6464	99	Fetch and render the icons of the streaming player overlay sets.
+polyhost/res/overlay_sources/sublime/fetch_icons.py	85ec2edd0feb5a55cda89dfea0debcf83b39276f	102	Fetch + render the Sublime Text shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/substancepainter/fetch_icons.py	692593d5e84ab1bcb0662f29037ad9ff018d4b96	154	Fetch + render the Adobe Substance 3D Painter shortcut icons (reproducible).
+polyhost/res/overlay_sources/sumatrapdf/fetch_icons.py	6264d9b8ead1686ba00e8db7c313243b738111b8	113	Fetch + render the SumatraPDF shortcut icons (reproducible).
+polyhost/res/overlay_sources/supertuxkart/fetch_icons.py	b185f38f6d0f7d7c1526207ef79f9f7765e0ae19	126	Fetch + render the SuperTuxKart icons (reproducible).
+polyhost/res/overlay_sources/svg_silhouette.py	55a12296be61d5a866d914ef8ea26d0d48f490f5	29	An icon's SVG as the silhouette the icon picker and the fetch scripts shade.
+polyhost/res/overlay_sources/taskmgr/fetch_icons.py	ce3818b86e4adf34a9f18e76b728fc1143909ea9	42	Fetch + render the Task Manager shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/teams/fetch_icons.py	195113d1aca90aa3a0ba8c6b0ec8238a01b2e4c8	222	Fetch + render the Microsoft Teams shortcut icons (reproducible).
+polyhost/res/overlay_sources/teams/gen_specs.py	669ddd56e765e08cd499072d61774b8d175314a3	232	Write the two Microsoft Teams overlay specs from one table.
+polyhost/res/overlay_sources/tekla/fetch_icons.py	55cab0ed2350c37219d05282b24d39522e00fc7c	344	Fetch + render the Tekla Structures shortcut icons (reproducible).
+polyhost/res/overlay_sources/telegram/fetch_icons.py	57ebc93895176429ecf223a2fe410de1af6b8a0a	76	Fetch + render the Telegram Desktop shortcut icons (reproducible).
+polyhost/res/overlay_sources/texturecraft/fetch_icons.py	8a5af03f473b7417b9dfec39cc7ec75be448fc20	84	Fetch + render the TextureCraft shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/tf2/fetch_icons.py	971eb69ecae4f0e7c35e781292b79ddca3488112	111	Fetch + render the Team Fortress 2 icons (reproducible).
+polyhost/res/overlay_sources/thrive/fetch_icons.py	c7aee8e32ccae7a59eeb8f3968cdb290c31e787c	103	Fetch + render the Thrive icons (reproducible).
+polyhost/res/overlay_sources/thunderbird/fetch_icons.py	619c01e920577fd34e9da51a8c83999683140689	128	Fetch + render the Thunderbird shortcut icons (reproducible).
+polyhost/res/overlay_sources/thunderbird/gen_titles.py	2ed6f8820feeb4ec5480e202cd5f61498b537993	190	Write the Thunderbird entry of overlay-mapping.poly.yaml, with the compose
+polyhost/res/overlay_sources/tmux/fetch_icons.py	8b4b5715ccf3a1907e250cf01b295eda1f5b8b9e	282	Fetch + draw the tmux shortcut icons (reproducible).
+polyhost/res/overlay_sources/todoist/fetch_icons.py	6cd53deb20dd42f06dde222a3580db499a42fca7	116	Fetch + render the Todoist shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/todoist/gen_specs.py	21b4a579d27cae1795795165b4533f38c409c6c6	214	Write the Todoist overlay specs: `todoist.yaml` (desktop app) and
+polyhost/res/overlay_sources/totalcmd/fetch_icons.py	d6a56afce09da9892ba566f1a50f07a5c1ab099b	185	Fetch and draw the Total Commander shortcut icons.
+polyhost/res/overlay_sources/trello/fetch_icons.py	37e68d309b59a05b98ab921d444e58f35b0e8be3	105	Fetch + render the Trello shortcut icons (reproducible).
+polyhost/res/overlay_sources/tui/fetch_icons.py	a11e617640891e44b1645403003d67580eb690de	453	Fetch + render icons for the terminal program overlays.
+polyhost/res/overlay_sources/tui/variant_glyphs.py	4aff0819dd54a00a7947da8e1d83a6d3344e4534	168	Variant glyphs for the terminal program sets: one base icon, told apart.
+polyhost/res/overlay_sources/tui_file_managers/fetch_icons.py	99a06dc698311a059b12fb6464702128d48f0332	286	Fetch and draw the icons of the yazi, ranger and lf overlay sets (reproducible).
+polyhost/res/overlay_sources/typingtests/fetch_icons.py	06b870b6e6324bc166272326a9f3274f41d1ffbc	138	Fetch + render the icons of the typing-test website overlays (Monkeytype and
+polyhost/res/overlay_sources/unciv/fetch_icons.py	2a41fc649c20b73134fabceb8067b06164c46344	127	Fetch + render the Unciv icons (reproducible).
+polyhost/res/overlay_sources/unity/fetch_icons.py	ba47f3fb809eb99b97a948cf694676849a69206b	258	Fetch + render the Unity Editor shortcut icons (reproducible).
+polyhost/res/overlay_sources/unity/gen_unity_specs.py	c48afa65b5dd6836cb45fa7970c84ce3daab05db	354	Write the seven Unity Editor overlay specs from one table (reproducible).
+polyhost/res/overlay_sources/unvanquished/fetch_icons.py	995010d5fc8a78fafcb6250645c6b950872cf8c7	102	Fetch + render the Unvanquished icons (reproducible).
+polyhost/res/overlay_sources/ut2004/fetch_icons.py	6aa8758e40d74e89d3dabefe920dada1e9cfbe5f	200	Fetch + render the Unreal Tournament 2004 icons (reproducible).
+polyhost/res/overlay_sources/vcmi/fetch_icons.py	fe789190ff96a9a1a61b608b9bfebeee15a38ebe	150	Fetch + render the VCMI icons (reproducible).
+polyhost/res/overlay_sources/vectorcraft/fetch_icons.py	95309081922faafafd9e2072be2373e594ccc0ec	395	Fetch + render the VectorCraft shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/veloren/fetch_icons.py	b4a24c388238d1b0013ab0f9424bccc385ebea74	171	Fetch + render the Veloren icons (reproducible).
+polyhost/res/overlay_sources/vice/fetch_icons.py	06b13f28ec1ce5757654728a801767267714c209	206	Fetch the VICE shortcut icons.
+polyhost/res/overlay_sources/vim/fetch_icons.py	7711e088d6f5977e139e50fdd089b9b62a3595a2	792	Fetch + draw the Vim mode overlay icons (reproducible).
+polyhost/res/overlay_sources/vim/gen_vim_bindings.py	44b5578f1d9258607f19a9ebdb631f01b500c975	145	Write one binding file per Vim mode from `keys.yaml`, and render them.
+polyhost/res/overlay_sources/visio/fetch_icons.py	b08df5bef9e5d49bacedc46f83a4722841a798ac	151	Fetch + render the Microsoft Visio shortcut icons (reproducible).
+polyhost/res/overlay_sources/visualstudio/fetch_icons.py	5d487ff10fc512511d0d7042b25af9bf192ae3e9	92	Fetch + render the Visual Studio shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/vlc/fetch_icons.py	e34a3e87a7fbcc60067a456efa44e19d9301e6d5	165	Fetch + render the VLC media player shortcut icons (reproducible).
+polyhost/res/overlay_sources/vlc/gen_specs.py	63acfb2d08d1c8ac5f8b5ce9d9489ea87a0f32cc	231	Write the VLC media player overlay spec from one table.
+polyhost/res/overlay_sources/vscode/fetch_icons.py	80cf931edc824ab511831a1136b5386e4039ca2f	95	Fetch + render the Visual Studio Code shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/warcraft3/fetch_icons.py	411d37903a503588f9f69d0a96ff12d6739b03bc	247	Fetch + render the Warcraft III icons (reproducible).
+polyhost/res/overlay_sources/wargus/fetch_icons.py	7ddd01eccfe805d914bca7e89902ffc93af6f44e	326	Fetch + render the Wargus icons (reproducible).
+polyhost/res/overlay_sources/warzone2100/fetch_icons.py	573735eb8728cbc4a03e2a7925d7f1ccbc971e60	442	Fetch + render the Warzone 2100 icons (reproducible).
+polyhost/res/overlay_sources/warzone2100/wz_models.py	62a82a1bfe8da5287d5d8b5a5e8c4c3a67330c3e	65	Warzone 2100 units for the overlay, as body + propulsion + turret.
+polyhost/res/overlay_sources/webapps/fetch_icons.py	761fcba67262f0134f144322188b11d81362b113	653	Fetch + render icons for the browser-hosted app overlays.
+polyhost/res/overlay_sources/webapps/gen_google_specs.py	6511e1b34e6e8200a9e6c621c9d60e7b86bfa207	527	Write the Google Sheets, Slides, Gmail, Calendar, Keep and Drive overlay specs.
+polyhost/res/overlay_sources/webex/fetch_icons.py	8022399d8d5a7322a3d43f2d46a4a554015caa98	175	Fetch + render the Cisco Webex shortcut icons (reproducible).
+polyhost/res/overlay_sources/webex/gen_specs.py	8dd8e2f4dda8be045096157e8890b173d111eb96	262	Write the two Cisco Webex overlay specs from one table.
+polyhost/res/overlay_sources/wesnoth/fetch_icons.py	99f64a6ecc591dca490f6f25882d9d12ce14501b	213	Fetch + render the Battle for Wesnoth icons (reproducible).
+polyhost/res/overlay_sources/wezterm/fetch_icons.py	05ae112f2bce2288c5ea9f5d2cd6ad2cc7ec4e2c	133	Build the WezTerm overlay icons (reproducible source step).
+polyhost/res/overlay_sources/widelands/fetch_icons.py	d5aa11b64f92687c4594a41065d9d391b89ca9cc	156	Fetch + render the Widelands icons (reproducible).
+polyhost/res/overlay_sources/winamp/fetch_icons.py	d956b0a6d3b2314ea83da1c2f2d68988b51e3824	119	Fetch the Winamp shortcut icons.
+polyhost/res/overlay_sources/windowsterminal/fetch_icons.py	b5fc0b4eb5aba6281ffccad81e671ac86d1ef2e6	137	Fetch + render the Windows Terminal shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/windsurf/fetch_icons.py	c3ad353576e328fc86b019bcca114595821eebf7	82	Fetch + render the Windsurf / Devin Desktop shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/winscp/fetch_icons.py	64fc6f6e7a0a7eb97375c60006aeb92357f42047	162	Fetch + render the WinSCP shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/winuae/fetch_icons.py	efc89904290a65652698b10f31619376caf2f897	39	Fetch the WinUAE shortcut icons.
+polyhost/res/overlay_sources/wireshark/fetch_icons.py	a3ac437bf9785d0aa936cc3d3a2a98d22bbac343	218	Fetch + render the Wireshark shortcut icons (reproducible).
+polyhost/res/overlay_sources/word/fetch_icons.py	de2fa1c5165d250d607b27eb33f98732b977938d	198	Fetch + render the Microsoft Word shortcut icons (reproducible).
+polyhost/res/overlay_sources/wordcraft/fetch_icons.py	df1816f6804bed723da112421bcf28048559af54	286	Fetch + render the WordCraft shortcut icons (reproducible).
+polyhost/res/overlay_sources/wordpad/fetch_icons.py	e3a4f944918e2d80af5f6084bd2be7020e19f638	117	Fetch + render the WordPad shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/wps/fetch_icons.py	19cf9d6eda56af0f2bce99b674ee4d3f0eeb803f	178	Fetch + render the WPS Office (Writer, Spreadsheets, Presentation) icons.
+polyhost/res/overlay_sources/xonotic/fetch_icons.py	8f821138264b2e90ae78e96910c4a419879e2825	207	Fetch + render the Xonotic icons (reproducible).
+polyhost/res/overlay_sources/youtube/fetch_icons.py	01708915d11ad75f178df2d472883946d4af5ee6	92	Fetch + render the YouTube player shortcut icons (reproducible).
+polyhost/res/overlay_sources/zed/derive_bindings.py	c09d0003a4a2da064e5424820559b836d13d992c	216	Derive bindings.yaml from Zed's three default keymaps (see SOURCES.md).
+polyhost/res/overlay_sources/zed/fetch_icons.py	eaac00006d8e47c7d458a59cbff595de5f8232ab	293	Fetch + render the Zed shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/zellij/fetch_icons.py	d8d2567fb9f6ae28948941cffa61e731ec7a26f3	148	Fetch + render the Zellij shortcut icons (reproducible source step).
+polyhost/res/overlay_sources/zellij/gen_session_regex.py	96a3b037a7c285ef5a820b2e441d8b5949efefb2	63	Print the `titles-match` key that finds Zellij 0.43.1+ by its window title.
+polyhost/res/overlay_sources/zeroad/fetch_icons.py	4816c476cd2e7162d28cf07351225c059a66f7d9	299	Fetch + render the 0 A.D. icons (reproducible).
+polyhost/res/overlay_sources/zoom/fetch_icons.py	04244069d0065812c75350c86226d63ab02e6e64	170	Fetch + render the Zoom meeting shortcut icons (reproducible source step).
+polyhost/server/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+polyhost/server/browser_report_server.py	a08e4520e725c250f5235245881bd4759e3033af	347	Loopback HTTP receiver for browser active-tab reports (Qt-free, stdlib-only).
+polyhost/server/control_server.py	6d219065ce28cdd09988d08dd9ffbe74bbf9aff7	480	Control server for the PolyKybd headless core (headless-core plan H2).
+polyhost/server/daemon_launch.py	03d994cbacaacb917dd49e35b0aa5e5beafd0c08	144	Spawn-or-attach a headless daemon for daemon-by-default mode (headless-core H4b).
+polyhost/server/instance.py	208937f37298822473cacd13a963a5c2f15ef372	248	Socket-as-single-instance-lock for the control endpoint (headless-core H2).
+polyhost/server/mpc_listener.py	26f11d82930d9fb7ac67080d51adcda0016f1120	307	Shared listener half of the two ``multiprocessing.connection`` servers.
+polyhost/server/protocol.py	2b8f353ae273cb76af132148dfe60e7c4e014335	463	Wire protocol + transport for the PolyKybd control socket (headless-core H2).
+polyhost/server/window_report_client.py	b65fc39046a49f18a1285a7ff17656dbcf533dee	212	Network client for the window-report endpoint (headless-core H4d).
+polyhost/server/window_report_server.py	a779e4231792761cb01181ffa33abd190eccb376	185	Dedicated network listener for active-window reports (headless-core H4d).
+polyhost/services/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+polyhost/services/add_to_startup.py	089e5a978671043415a35edc10a1222132862016	822	
+polyhost/services/agents/__init__.py	07937345d99d4464f9c8ec2c69e594cc2db7be4f	6	AI agent sessions on the number row (docs/agent-registry-plan.md).
+polyhost/services/agents/card.py	545af5dbd8c72d259c91479481ff3dffa5b55cf2	812	Render an agent card: the 72x40 1-bit image a number key shows in AI mode.
+polyhost/services/agents/cloud_hook.py	e6b1528f112f939b61ddcf01fa60bc54386b9946	431	Agent keys for Claude Code cloud sessions (claude.ai/code): the hook and the
+polyhost/services/agents/cloud_relay.py	10bfaaaa2a666f8fbc2c20c65a273ebc2e33c334	728	The host side of the agent keys for Claude Code cloud sessions.
+polyhost/services/agents/controller.py	93d31a44c1f0ae7aca8c475bc29158054942a44d	413	Put one page of agents on the keyboard's number row (HID cmd 45/46, v31+).
+polyhost/services/agents/dictation.py	977edb0e789a87a5b776a41ab1a9b78a466be7e5	47	Start the operating system's dictation from the '-' key in AI mode.
+polyhost/services/agents/hook_install.py	dae8c472aefde1624b6cfce6791326ff09daf19e	411	Write (or remove) the PolyKybd hooks in an agent's own config file.
+polyhost/services/agents/hook_log.py	feb3c030236e733db98ac85430eb4f404babc525	117	The agent hook log: one line for each run of `polyctl agents hook <vendor>`.
+polyhost/services/agents/hooks.py	5ea9de4d2711dd17d01c6c99d15b29052f0a90ed	199	Map an agent's hook payload to a registry report.
+polyhost/services/agents/icons.py	f32e6cfcafbd3a045cfe0b230669e30c93b1dd9e	308	Pixel-exact 1-bit icons for the agent cards.
+polyhost/services/agents/model.py	cb370940e4baf220a45f2ffed2cc9066395d0ec1	118	States and vendors of the agent registry.
+polyhost/services/agents/procs.py	a0a7ce3bdb0e83a5c9989f29684fae6eaa32f4de	175	Process helpers for the agent registry: find the agent's own process from a hook,
+polyhost/services/agents/raiser.py	5722ba1533054370d993d9ed814e9936c96902c3	246	Bring an agent's window to the front.
+polyhost/services/agents/registry.py	2df903b083e67cb1059835afd891066a53bc1df4	578	The agent registry: every agent session the adapters report, with a stable key.
+polyhost/services/agents/remote.py	64adcc4e111313da83931e1dc76f24eba82f9ad5	194	Agents on a forwarder's machine (a second computer without the keyboard).
+polyhost/services/agents/store.py	f06921e640e2dc5259dcaea89e85fbb134c9768a	79	The agent registry across host restarts.
+polyhost/services/agents/titles.py	0a7c46c37723d342b104062c4302ad829367aae4	151	Find agents from terminal window titles, with no setup.
+polyhost/services/agents/viewer.py	2128a4a0172a2e0710bf7fd07d9343b52ac3dc60	75	Find the remote-desktop viewer window that shows another computer.
+polyhost/services/app_icon_fetcher.py	7abee899bb05270ceaaad913c9353fa345fddcd9	411	Resolve the focused app to a rendered mark, off the caller's thread.
+polyhost/services/app_icons.py	7d4be5f1b29f10e10d8156fa626490ba6e88d5bc	1073	Fetch the focused PROGRAM's own mark on demand, cache it, render a keycap.
+polyhost/services/assistant_changes.py	34aeeaa68dcadaa7b7d0af1056d325d64057fbcb	182	The log of keyboard changes an AI assistant made, for undo (docs/mcp-server-plan.md).
+polyhost/services/board_layout.py	f6631e6007d351c32d79e5c67ae00278f22edc71	52	split72's physical keys: where each sits and what it types on the base layer.
+polyhost/services/board_outline.py	43eacf7579c197c8a522f731e6eef7974e26525a	81	The split72 board shape the layout editor draws its keys on -- Qt-free.
+polyhost/services/brightness_diag.py	9f05e1c360424d95132fdd1662ba2bdf6f1d8af3	207	Diagnostics for the daylight-dependent keycap brightness.
+polyhost/services/browser_extension.py	5a4cbb72ab979bee97f01d890636f9f8f2ff982a	151	Copy the PolyKybd browser extension to a folder, for "Load unpacked".
+polyhost/services/browser_url_macos.py	80707ce577d9298ee598a6f14ed1c965ee3a6063	84	macOS AppleScript fallback for reading the focused browser's active-tab URL.
+polyhost/services/build_info.py	ee6e88f7bea00747bcff12f4f7d597a242407460	175	Which host build is running: a release the updater installed, or a git checkout.
+polyhost/services/console_lines.py	f8639bc306d767c92ea5d8ab2e8279ebeec88be9	28	Reassemble the keyboard console stream into whole lines.
+polyhost/services/crash_report.py	776eb68c3736b86b94bb02860f44bc39e5466e66	357	Keyboard crash records: detection in the console stream, decoding, and the
+polyhost/services/editor_plugins.py	de55f8543db9acf20ec4da848839b747bd5f2fd8	2035	Editor plugins: copy the Vim/Neovim plugin, the Emacs package and the GDB
+polyhost/services/editor_targets.py	021c21b04b7f95634f83a4f4469c8226b1286a07	644	Where the programs of Integrations > Editors load a PolyKybd plugin from,
+polyhost/services/emojidict.py	0037a621b424dee69f1849742c6c634474ffe3eb	138	Emoji search dictionaries (font-pack bundle ``emojidict``, slot 9).
+polyhost/services/font_downloader.py	09f3c5a98971b8ccabbcf7c8e5542125e721fb18	215	Self-contained downloader for the Noto source fonts used to extend font packs.
+polyhost/services/fontgen.py	f989ea126922e2f206c5083e72c53db29baabd11	451	Build GFX font glyphs from a TTF/OTF on the host — fontconvert's render path
+polyhost/services/fontgen_color.py	ac9ef7e5c36236b520a0d4e85073caac2618853a	92	Decode colour-bitmap (CBDT/CBLC) emoji glyphs without a PNG-enabled FreeType.
+polyhost/services/fontgen_dither.py	5b05e8d5da5941d10b3277a87e123d9a04dc7971	434	Faithful Python/NumPy port of fontconvert's dither.c — the pixel pipeline.
+polyhost/services/fontpack_bundle.py	498b396cbaf48d46685a0312c5c8eb3e3f47d0ae	133	Locate the font pack shipped with this host release and decide whether the
+polyhost/services/fontpack_extend.py	ab2b46670901f594739a444c8c5e84276e3c31fa	159	The font-pack *extend* round-trip: build a glyph from a TTF/OTF, splice it into
+polyhost/services/fontpack_reader.py	77a7b795d63202641cc4494996674447923de5c6	301	Decode a "PlyF" font-pack bundle into renderable GFX fonts — offline, host-side.
+polyhost/services/fontpack_render.py	21807c5ed1b810e18f3c8c852409a1b8763ab07a	586	Render decoded font-pack glyphs to images — the visual half of the inspector.
+polyhost/services/forwarder_pairing.py	24697e8195e22045edec0a5a93ab606929a55b3c	72	Pairing a forwarder with the keyboard computer: the window-report key as a code.
+polyhost/services/fw_keymap_changes.py	aafadb4e1ba8f44018ff690d5ff560830cb98e40	31	Firmware updates that change the keyboard's STORED keymap.
+polyhost/services/game_assets/__init__.py	0656045c1321596b26371478090009f9ed625b58	155	Overlay art read from games installed on this machine.
+polyhost/services/game_assets/apex_keys.py	e8199b7d79db72c041fbccfdedb15bc9be3c4bdf	55	The player's Apex Legends key binds, from local/settings.cfg.
+polyhost/services/game_assets/build.py	2ff8c7059bff79ad78eac6c1c2befe229a4c792f	463	Build one overlay from a game's own files: the part every reader shares.
+polyhost/services/game_assets/cncr_keys.py	c7d189fd0ffc911ef52519f180a43590a5b0ba38	154	The player's C&C Remastered Collection key bindings for Tiberian Dawn, from
+polyhost/services/game_assets/dither.py	dee5c573e43154c0e910d6556d68c04d351dca75	143	Turn a grey image into a 1-bit keycap icon: fit, dither the inside, light the outline.
+polyhost/services/game_assets/generals/__init__.py	fd624b9f1dfda739a62dd9cdb7665fb2092484b2	23	Command & Conquer Generals and Zero Hour: the declaration of this reader.
+polyhost/services/game_assets/generals/big.py	7c571401f4837153ed164010a29c58c6cc31231c	65	BIG archives of Command & Conquer Generals and Zero Hour (``BIGF``).
+polyhost/services/game_assets/generals/reader.py	c886a72764413f219ef0297e1a76b5236a36931d	284	Game-asset reader for Command & Conquer Generals and Zero Hour.
+polyhost/services/game_assets/generals/strings.py	ced36933cdff2af04906aafcbda633d48c04da96	96	The game's text: ``Generals.csf`` (compiled) and ``Generals.str`` (plain).
+polyhost/services/game_assets/key_files.py	9141fc5d8470cae327aabb339f67123709df6b17	124	Shared parts of the key-binding sources for games installed through Steam
+polyhost/services/game_assets/keys/__init__.py	edb4780883fadb8e8bca29876a737661c986f3ab	17	The reader for a game whose overlay follows the player's key bindings and
+polyhost/services/game_assets/keys/reader.py	c1480c3a08f1d70fb7bd8a7c2f16da3ce0780722	32	The ``keys`` reader: no game art, only the player's key bindings.
+polyhost/services/game_assets/opend2k.py	12c4222a17c33f8b0204ae9c81628055ab6f9baa	122	Where OpenD2K keeps its settings and the Dune 2000 game data it plays.
+polyhost/services/game_assets/opend2k_keys.py	d4038299f06b7de2cb3602ff11b8174efb074ccd	46	OpenD2K's control scheme, from its settings.ini, as key bindings.
+polyhost/services/game_assets/openra.py	e5f65fe272e430fed0f932b60b095ec7003afb80	60	The folders where OpenRA keeps the original game files it installs.
+polyhost/services/game_assets/openra_keys.py	08fefdcd6339d9338f766e374cf68cde82f2c7e2	120	The player's OpenRA hotkeys, from OpenRA's settings.yaml.
+polyhost/services/game_assets/openz_keys.py	a36026aa7803ef68bdc174b5ea925f72fa82871a	190	The player's OpenZ key bindings, from Unity's PlayerPrefs.
+polyhost/services/game_assets/picture.py	47cfe3fdab790752271c26ad7e0b576759bca107	421	The icon picker's renderer (tools/icon_picker_template.html), in Python.
+polyhost/services/game_assets/poe2_keys.py	90751bfb33c3da943ca9f02566c94039bb144ef3	53	The player's Path of Exile 2 key bindings, from poe2_production_Config.ini.
+polyhost/services/game_assets/poe_keys.py	632543d998bf7265d5dd6a95f382e7a38c87023a	101	The player's Path of Exile key bindings, from production_Config.ini.
+polyhost/services/game_assets/readers.py	c52e20a635df9e1419b08b72d3fe18a387b5477d	61	The game-asset readers this host has, and the settings each one adds.
+polyhost/services/game_assets/sc2_keys.py	5012f7d7cded7bea5a69cbf870e4676254d7457e	152	The player's StarCraft II hotkeys, from the active ``.SC2Hotkeys`` profile.
+polyhost/services/game_assets/starcraft/__init__.py	570720c541e3431a4b69c6017a49766cc8c97600	26	StarCraft (1998) and Brood War: the declaration of this reader.
+polyhost/services/game_assets/starcraft/explode.py	5d8b52133b5ba91f6baf61fa5db7c8fde6e55cf2	146	PKWARE Data Compression Library "explode" (the MPQ implode compression, 0x08).
+polyhost/services/game_assets/starcraft/grp.py	e328e7d42beed6a59b0df00d5d8e424ba068160c	92	StarCraft 1 sprite (GRP) and palette (WPE) files.
+polyhost/services/game_assets/starcraft/mpq.py	6c603c21a1a5809bddf583379a6b5f5ef1cf1a4e	274	A reader for MPQ archives, format version 1 (StarCraft 1.16.1 and earlier).
+polyhost/services/game_assets/starcraft/reader.py	34e48c8d3cdff70896040ad5e885106376bf352d	229	Game-asset reader for StarCraft (1998) and Brood War, version 1.16.1.
+polyhost/services/game_assets/tf2_keys.py	75ec445e67f7e4a0a0aed300bf7dc25cc9055fe3	52	The player's Team Fortress 2 key binds, from tf/cfg/config.cfg.
+polyhost/services/game_assets/unreal2/__init__.py	77900f8c5df3d487918d11d4322a18b41b560259	22	Unreal Tournament 2004: the declaration of this reader.
+polyhost/services/game_assets/unreal2/bindings.py	d830de56e02cb444364a2bf0d2c121700a504bfd	54	The player's key bindings, from UT2004's System/User.ini.
+polyhost/services/game_assets/unreal2/dxt.py	cfd23327a246c692a02417e64ba3749b91be135d	67	Decode the S3TC block formats DXT1, DXT3 and DXT5, and plain RGBA8, to RGBA.
+polyhost/services/game_assets/unreal2/package.py	144a89ea06296d458ceebdf9b303c98c79a151e8	291	A reader for Unreal Engine 2 packages (UT2004 .utx textures, .u code).
+polyhost/services/game_assets/unreal2/reader.py	af21442046f5a318432ac756abc434529d63cfe0	224	Game-asset reader for Unreal Tournament 2004.
+polyhost/services/game_assets/warcraft3/__init__.py	754aded51772c8a95a9d81559561986a01240e08	23	Warcraft III (classic, MPQ releases): the declaration of this reader.
+polyhost/services/game_assets/warcraft3/reader.py	bec3166d43b7d0e49f708fff78c7a994692117ab	227	Game-asset reader for Warcraft III (classic, the MPQ releases up to 1.31).
+polyhost/services/game_assets/westwood_d2/__init__.py	c5483c8e0bcf5532eb898dbafcda5c3375dcbb8e	23	Dune II (1992): the declaration of this reader.
+polyhost/services/game_assets/westwood_d2/formats.py	325c84b569d7d8a56de1fa891d385a02775d3fb6	57	Dune II map tiles (ICON.ICN + ICON.MAP) and fonts (*.FNT).
+polyhost/services/game_assets/westwood_d2/pak.py	93030072d276c3fe96005c0a0879a261eefefcbc	47	Dune II (1992) PAK archives.
+polyhost/services/game_assets/westwood_d2/reader.py	dff58606d42583c2a1f6f9e1032c0b986e7f51a7	159	Game-asset reader for Dune II (1992).
+polyhost/services/game_assets/westwood_d2k/__init__.py	0a2f86dfbedb9a0f1d8e4320d5a5960cd10d7235	23	Dune 2000 (1998): the declaration of this reader.
+polyhost/services/game_assets/westwood_d2k/r16.py	fa701f54bfd2e9e8b6fc4470eae70e68cc5e16fe	72	Dune 2000 (1998) R8 / R16 sprite files.
+polyhost/services/game_assets/westwood_d2k/reader.py	194e5be85a90da9838c59ab8fc59824f8d50b704	116	Game-asset reader for Dune 2000 (1998).
+polyhost/services/game_assets/westwood_ra/__init__.py	999f4342564152bdfc4d593d6d9f34a065917655	22	Red Alert (1996): the declaration of this reader.
+polyhost/services/game_assets/westwood_ra/mix.py	1d29cbeed93b0861a45e2da9664eb8faaa44da82	125	Red Alert (1996) MIX archives, as OpenRA installs them.
+polyhost/services/game_assets/westwood_ra/reader.py	88e49607d1e1d1ba3e8d2fd66023e796e4b988d9	71	Game-asset reader for Red Alert (1996).
+polyhost/services/game_assets/westwood_td/__init__.py	f6ef660edbf69b5109561a0143b3f533d9152bf3	23	Command & Conquer (Tiberian Dawn, 1995): the declaration of this reader.
+polyhost/services/game_assets/westwood_td/reader.py	6dc1b79e46b1b8c909b4ac414880235df08b30ba	317	Game-asset reader for Command & Conquer (Tiberian Dawn, 1995).
+polyhost/services/game_assets/westwood_td/westwood.py	fbb18ae88d412de8cbb6973080a34743c976b022	243	Readers for the 1995 Westwood file formats of Command & Conquer (Tiberian Dawn).
+polyhost/services/glyph_script_preview.py	3c61faf787ccdaf8c1b2732884fd133e13b5ab9f	265	Draw what a glyph script would put on the keycaps — offline, from shipped data.
+polyhost/services/gnome_extension.py	3a7980d26303bfa736e1de21b48af16268deb416	319	The PolyKybd Window Reporter GNOME Shell extension, installed from Integrations.
+polyhost/services/icon_binarise.py	f96fd97dd4278f2cf9e2dd433a1f73dbbced426f	726	Turn ANY raster or vector icon into the 1-bit ink a 72x40 keycap can draw.
+polyhost/services/icon_catalog.py	744243eb74519708df423fb818cdb847253200bf	606	Fetch UI icons from an online catalog on demand, cache them, render keycaps.
+polyhost/services/icon_library.py	c00c2e37b237d857ef4881dc6d5d4a50bacdbe61	177	The overlay icon library ("PlyI", HID cmd 42, protocol v20).
+polyhost/services/iso_lang_country.py	07cd683ab7ae3a837261178c2e4d01d7d5332cc3	76	FROZEN single source of truth: ISO 639-1 language + ISO 3166-1 alpha-2
+polyhost/services/key_drawing.py	80c29687e8a8a33032a6fa9048f689d4121498fb	307	Draw one keycap image from a list of shapes (docs/mcp-server-plan.md, version 2).
+polyhost/services/key_names.py	c147648b00082a056cf4079bf8577108b65251d1	160	Names for the split72's keys: `L:X.Y` and `R:X.Y` (docs/mcp-server-plan.md).
+polyhost/services/keycap_face.py	d07aef52943530e6f835361911053ab1dabc152d	223	A keycap face per application: an overlay-mapping entry may ask for a glyph
+polyhost/services/keycode_text.py	540990cf3f921f23080f7993192c231df6a96c91	104	Keycodes as text and back, for polyctl and the combo / tap-dance editor.
+polyhost/services/lang_regions.py	276b30fe529597093cdf73575cfbca3cff10ec58	160	
+polyhost/services/linux_udev.py	abd189c9771df63c6c34afcf267053c115901a8c	176	Install the udev rule that lets a non-root PolyKybdHost open the keyboard on
+polyhost/services/log_bundle.py	6d8682e7ed99c144601ed9e88409e34d91b1af6b	805	Collect PolyHost's log files into something a user can actually hand over.
+polyhost/services/macro_body.py	44cd163717f9d244d43cb7ccd6cdf0a57e17472a	197	Encode and decode a macro body.
+polyhost/services/macro_keys.py	90f02b0fc61b8998d79fa34c3569845a5e92f96f	294	Keycode names, a Qt-key translation table, and a readable rendering of a step list.
+polyhost/services/macro_label.py	b4d4f44cd22095651ba28baceedb4b1f5d970eba	175	Pixel measurement for a macro keycap label.
+polyhost/services/macro_look.py	d2bf2d73f309b14ae635190bbada6ff16c4fd513	213	Which face a macro keycap draws with, and where its icon comes from.
+polyhost/services/macro_script.py	f58a340043d21cde29c0baa39fa82450d64bb467	125	The macro script form -- VIA's syntax, parsed to and printed from our steps.
+polyhost/services/midi_guide.py	0ef0ebea2b831e96f837ec0f8f8955f31bb54b86	221	The first-time MIDI guide: the first time a MIDI program is in front, the
+polyhost/services/os_app_icon.py	b835515895008f7e3982454ada36cab1e2e65482	854	The running application's OWN icon, taken from the operating system.
+polyhost/services/os_theme.py	d2d0152062d0753bd2be721e921048a363e9ad41	156	Which theme the OS is asking for — light or dark.
+polyhost/services/overlay_preview.py	0730c4a86cf4b5d9d8892dc0dc7397d6855ba766	175	A picture of both halves with the overlay image each key would show
+polyhost/services/preview_data.py	e8e14536dbc39264bab0f885687f3f9241494fe5	190	The keycap-preview data that ships WITH the host, and how it beats a checkout.
+polyhost/services/problem_report.py	291438e331e7aa344fbd2c2f84c070dd9fce47a4	201	Compose a bug report a maintainer can actually act on.
+polyhost/services/problem_scan.py	3377f4afa2fcbb0f93983596ece908d65c54d9e0	387	Spot problems in the keyboard's console and the host's own log, and say so.
+polyhost/services/qmk_keycodes.py	f73897a6a188aeaf5d4bb84f172b75e9231448f0	71	QMK keycode names from the shipped `res/keycodes.h` (copied from qmk_firmware).
+polyhost/services/relay_health.py	bd2a012759a04a03513da54cd27ff3a60ad7c5a4	137	Whether to attempt a window report now, and what — if anything — to say.
+polyhost/services/session_peer.py	0bd18daa37d1828326691fe421f1029bd5e822b5	349	The keyboard computer's address, read from the remote-desktop connection to this one.
+polyhost/services/shell_title.py	c36f81b2b9087607596591ce50caf559d7d922ef	610	Shell title integration: make bash, zsh and PowerShell put the running
+polyhost/services/shortcut_fetcher.py	8e109dd57f545746de4e612be335f4613f0f8527	723	Harvest the focused app's shortcuts and render their icons, off the tick.
+polyhost/services/shortcut_icons.py	dd51fa414a74dacfa8ba7df00e451f5b67b07498	874	Map an application's shortcut LABEL to a keycap glyph, fuzzily.
+polyhost/services/shortcut_overlays.py	9a8eb45b86d67b38f442eebba22ad0955bad19a5	405	Turn an application's harvested shortcuts into keycap overlay masks.
+polyhost/services/shortcut_relay.py	df7c83666a8016882c0320f907eaf25c036774fb	239	Carry a forwarded app's shortcuts across the machine boundary, as TEXT.
+polyhost/services/shortcut_source/__init__.py	fc2cea5ffdc87fa84c623da624a0723dbb63fa1d	197	Discover the keyboard shortcuts the focused application exposes.
+polyhost/services/shortcut_source/atspi.py	502112e0a5fcf9dfd9735f9183d29cc027c6e789	434	AT-SPI2 discovery — the Linux backend.
+polyhost/services/shortcut_source/macos.py	0073e326738fd78c574cb8a2eb5cf9078ba57b58	394	Accessibility-API discovery — the macOS backend.
+polyhost/services/shortcut_source/model.py	8a57f96f0a06805e95aae4370fc5a5dc46010487	721	The pure half of shortcut discovery: accelerator strings in, HID keys out.
+polyhost/services/shortcut_source/out_of_process.py	e3ce6906eb0b58c21d0466c19665e807bc4037dd	384	Run the Windows UIA harvest in a helper process, so it cannot stall the host.
+polyhost/services/shortcut_source/uia.py	f7810b733844fad2fc5729166c7e18928b15048b	283	UI Automation discovery — the Windows backend.
+polyhost/services/shortcut_source/worker.py	f24f90c988f3ad0fa0dac5f82ee95ad9dc9ee73f	87	The UI Automation harvest, run in a helper process (Windows).
+polyhost/services/sleep_listener.py	ed770b49e5d246d4ba13944b10e1a9f5c1e5cd38	152	Qt-free systemd-logind sleep listener.
+polyhost/services/start_mode.py	7561b696f1535834ec87b7916e1f04a6ab2a77ae	104	Whether a plain launch starts as a forwarder: the `start_as_forwarder` setting.
+polyhost/services/status_screen.py	d45fea1110d9a13467488fc4e708b6f2dc24a9f7	410	The split72 status OLED, as the editor's board plate draws it.
+polyhost/services/sunlight_helper.py	d338ec48954aaf64508e1f9103c41e97b1a5c133	204	
+polyhost/services/svg_raster.py	dc646608a464cedeac72ae1bd66208c6d6c2aa53	340	Rasterise a single-colour SVG icon without a native cairo.
+polyhost/services/telemetry.py	ee90e1ca8940a78eb3aaeb405a5a1037eca3f4cd	502	Anonymous usage census for PolyHost.
+polyhost/services/tutorials/__init__.py	9d8a65eba27500d48379701a6dd7c198bb07867c	2	Host-driven tutorials: YAML scripts (loader) and the run of one (runner).
+polyhost/services/tutorials/loader.py	e4bf9e19f29404d2090f4132a245055dccb5586f	537	Tutorial scripts: one YAML file per topic (docs/tutorials-plan.md).
+polyhost/services/tutorials/runner.py	421292675a85fca9b8a0e6580da9eb5db7f4dfb6	432	One running tutorial: which step is shown, what rings, when the step ends.
+polyhost/services/unicode_cache.py	82d00b526c3838014307fbac7f1c4689a9449d1a	156	
+polyhost/services/updater.py	8704ab1a001fb39c84db910616aaed60a570ead9	2174	GitHub-backed auto-updater for PolyKybdHost.
+polyhost/services/user_overlays.py	2b4bc19c9b90c88288482afc4fa64a05a9b30ecb	547	Overlay sets the user, or an AI assistant on the user's request, made
+polyhost/services/wincompose_install.py	67120be5986756359adcfbde95242d8e4b54d436	248	Fetch and launch the PolyKybd build of WinCompose (Windows only).
+polyhost/settings.py	22ac6935c98924ff7cbbf439774bb1b4e9e0ccb2	812	
+polyhost/util/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+polyhost/util/crash_log.py	30edd99663fbe2d4c9a7573310a597c06b9a402a	535	Crash capture for the failure modes that otherwise leave NO trace.
+polyhost/util/dict_util.py	54c101c74a0027e202e7e560c19fe7297abe3c78	21	
+polyhost/util/filelock.py	051b865bb267df878c213fef1276b9585b550739	102	Cross-process advisory file lock (``flock`` on POSIX, ``msvcrt`` on Windows).
+polyhost/util/fw_checkout.py	8500a38c902b15087110b3870e228109d291d66f	71	Where the host finds files in a qmk_firmware checkout.
+polyhost/util/https.py	030f3a29ed736a092526f944295f51418868db9c	84	One TLS trust store for every `urllib` fetch the app makes.
+polyhost/util/log_util.py	5dc184a0151d9a18c23c49dc17a2a4efef767f70	197	
+polyhost/util/macos_ui.py	10a0c5c993b0dac09f89942f6a2eb7a04f20be26	93	macOS-specific UI tweaks for the tray apps.
+polyhost/util/math_util.py	0fc77256d975db723adae47015d1ef40e893bb9a	30	
+polyhost/util/observable.py	66a849c8a1265a43d188c8d0e75cf3aa27f9c000	54	The one ``subscribe``/``emit`` observer seam the two cores share.
+polyhost/util/prc_codec.py	eaf61a5278515f94335dbc2e480924450aa8d3e6	250	PRC overlay images (HID cmd 41, protocol v19).
+polyhost/util/preload.py	01a392e4cde194614f75f7f4d3b438038f503980	45	Import the image libraries on a background thread at start.
+polyhost/util/rle_util.py	6659094e13a8ccb5d96882abc8315cdf1b779773	24	
+scripts/build_icon_library.py	f01b4832f3876c588866306a1d566a89252cf69c	362	Build the overlay icon library, polyhost/res/fontpack/icons.plyi (cmd 42, v20).
+scripts/check_install_tree.py	3f7030ed9a580c4dc657048bdb5574db818711db	98	Check that an installer-made checkout has exactly the files it should.
+scripts/export_board_outline.py	2b146b49e70f2fcfedaae8135f4b58f52c567371	706	Export the split72 board outline + status-display placement for the layout editor.
+scripts/export_preview_data.py	078626cb8cdeb4f0fa60c4493cdac37e6849a356	390	Export everything the keycap previews read out of a firmware checkout.
+scripts/fuzz_paths.py	2cbe0b0ca2b663ac098a29196edd7cf0511a0287	73	List the polyhost files the property/fuzz tests import, and check the fuzz workflow.
+scripts/gen_status_panel_golden.py	a715c1f033d332f29b7970404b82b1ccd938531e	171	Freeze the FIRMWARE's status-panel renderer as a fixture the host is pinned to.
+scripts/generate_app_overlays.py	5b413ac139208978b9f865de3d335827553ffd47	1084	Generate PolyKybd overlay PNGs for an application from a binding file.
+scripts/generate_test_overlays.py	664462373b5ec26d0b729f114f9e5393820f0014	173	Generate test overlay PNGs for PolyKybdHost.
+scripts/i18n_strings.py	932f53fc4f9e5b73480bc40af12582fd4e4cd5be	275	Keep the UI translations in step with the code.
+scripts/import_emojidict.py	61c6ae8da234d650e0ebd1e9ef0207e3d2bc70ac	55	Import the emoji search dictionaries built by the firmware repo.
+scripts/import_real_view.py	91653aac833fd7d38bd1e0d61eb8af1e4031bdd2	67	Bring the PolyKybd top-view render into the host for the editor's Real mode.
+scripts/install_app.py	d80df85a806f731b237985de647a2b4a1f1e48c7	304	Install PolyKybdHost from a GitHub release, without git.
+scripts/make_sample_icons.py	32555a9660316ac96491c46c8016253e865a9278	221	Draw a small starter set of monochrome shortcut icons for the overlay generator.
+scripts/publish_release.py	fbe7bdeba42af8c2e4d15252b213717335471469	639	Publish the prepared PolyKybd release with one OS-independent command.
+scripts/render_basics_images.py	1638618ab0be3d3121fd6f7db61c165652ea163f	150	Render the keycap pictures of the About dialog's Basics section.
+scripts/run_tests.py	7b4f6378a31db1e32b63aa037bb851e7f9498925	224	Run the unit suite with a stall watchdog.
+tests/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/ableton_remote_script/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/ableton_remote_script/reporter_test.py	4deac81b5b33de8198d5d65c93f405b5deab11ff	451	The Ableton Live remote script (ableton-remote-script/PolyKybd/), without Live.
+tests/binaryninja_plugin/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/binaryninja_plugin/reporter_core_test.py	4ccfce91f54960823d06046e795913c86036ebab	287	The Binary Ninja plugin's Qt-free core (binaryninja-plugin/polykybd_mode_reporter/core.py).
+tests/binaryninja_plugin/reporter_glue_test.py	7944964ff2e3a4bf76e4d6ecbb14dd0be4ee5e8d	241	The Binary Ninja plugin's UI glue (binaryninja-plugin/polykybd_mode_reporter/__init__.py).
+tests/blender_addon/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/blender_addon/reporter_core_test.py	084dd78e63aaa99b22df626fa21793fb3befc144	160	The Blender add-on's bpy-free core (blender-addon/polykybd_context_reporter/core.py).
+tests/bootstrap_test.py	8a896d44bcfd8680558e78fc260aff50b1481eb0	158	
+tests/cli/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/cli/polyctl_bootloop_test.py	d108a4366ba469bf63dc9ca62a77a2d717f67275	47	polyctl reboot | bootloop (cmd 43 + cmd 39, firmware v22+).
+tests/cli/polyctl_crash_test.py	345c29a69e7ed42ccb70e272b7578888eae68d0b	44	polyctl crash show|clear.
+tests/cli/polyctl_editor_plugins_test.py	b4ad75257cc8de70071bec4683cfbe2047e69f2a	96	`polyctl editor-plugins` copies the editor mode plugins and must never try
+tests/cli/polyctl_forwarder_test.py	dd21bf00bf1749147a6c60d2ec1a1590ed56142c	24	`polyctl forwarder pairing-code` prints the code on stdout and nothing else there.
+tests/cli/polyctl_logs_test.py	d179c004e7e54b5304a34fd0330ec4118b9aa563	239	`polyctl logs` must work with NO host running — that is the whole point.
+tests/cli/polyctl_rgb_test.py	13b25ca34e4588ecc948597882e0499b207ca105	60	polyctl rgb | uptime | matrix (firmware v39+).
+tests/cli/polyctl_shell_integration_test.py	df3aac0e074358db1ba9a7bf6d3b9ae6333fcbf1	87	`polyctl shell-integration` edits the user's shell startup files and must
+tests/cli/polyctl_test.py	64c7deef2a4390c96a7722ed706723607aee7277	790	Tests for the polyctl CLI — no Qt anywhere.
+tests/cli/polyctl_tutorial_test.py	8bd42c4f4eb69b876b6dadede818c04045a73df1	76	`polyctl tutorial`: list, start, next/back/stop, status.
+tests/client/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/client/remote_core_test.py	caa00892c0f5d1a0b822a0ec606975f23cffaab3	470	RemoteCore — the GUI-as-socket-client adapter (headless-core H4a).
+tests/core/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/core/agent_keys_core_test.py	4c05eb26c65abcfd4fa57411f51453645f015ef1	391	PolyCore drives the agent keys on the mock keyboard: the reserved pool slots,
+tests/core/boot_loop_test.py	26340eefc96ac4d09dd6adc744b0c4fded3a15ac	158	The boot-loop diagnostic (PolyCore.start_boot_loop) against the emulated keyboard.
+tests/core/core_mock_link_test.py	7c3048bc9e98ef328e264554d3734da075a9f45c	141	The fast link end to end: a real `PolyCore` with the mock as its keyboard
+tests/core/core_protocol_sweep_test.py	6a4df10f1ea4f64912d13663b885ae79221df3e1	180	The core's device traffic against every keyboard generation it connects to.
+tests/core/fontpack_auto_test.py	030da527b66cff3aee95951e57ed88882c8f027c	643	Tests for PolyCore's font-pack auto-flash orchestration
+tests/core/fontpack_eden_hold_test.py	ad3516fa0acc7fbca1104724af11ecec98f13427	72	The connect-time font-pack check waits while Eden owns the keycaps, through the
+tests/core/fontpack_generation_recheck_test.py	1ce85c57c506f6c36ce8c2517b72acfda672319d	96	The font-pack check runs again when the keyboard's version block changes during
+tests/core/generic_overlay_seams_test.py	aa1c980636e71886fbc233fe29ecab44b564dbed	124	The four seams between the generic path and everything it asks.
+tests/core/generic_overlays_test.py	bad4afa05b8a303d4d9f1985fab79579252edc9e	1375	The generic overlay set: the app's mark on ESC plus an icon per shortcut key.
+tests/core/hw_id_core_test.py	7156b3d3bbc6c134989b6d64d56a25f580b7f517	215	PolyCore's hardware-ID reads for the telemetry ping (cmd 50, protocol v37).
+tests/core/import_guard_test.py	43d89bea74708c275c020d28a872b73c6f420438	53	The headless tree must be importable without PyQt5 (headless-core plan §6).
+tests/core/indicate_device_core_test.py	d8b204f351d2667e5382dff8ec038e5293540c56	79	PolyCore.indicate_device: six toggles, and on a failed toggle the RGB matrix is
+tests/core/key_injection_gate_test.py	2a8b8d7d24f82843e612236a98a0d33136c3d7f8	40	The host-side key-injection gate (security).
+tests/core/keymap_set_ring_test.py	bf82784c546b116c611e7f24f377ee8824968b6a	99	PolyCore.keymap_set rings the edited key once (docs/tutorials-plan.md, step 1).
+tests/core/mock_keycaps_test.py	1303dbd913fc00f1066885d5980025d66768afa6	72	PolyCore.mock_keycaps: what the board view reads, primary or secondary mock.
+tests/core/poly_core_apply_test.py	786e69e215a503750a259399df4032eedc85486d	482	PolyCore.apply_reconnect — the operational half of the reconnect apply.
+tests/core/poly_core_crash_test.py	5538260e0230d05031af7339f686015dbe066366	229	PolyCore surfaces a firmware crash line from the console read as ONE event.
+tests/core/poly_core_fw_update_test.py	3ca96f488d5217c153b132beff466b2fc3f48a3d	253	PolyCore.flash_firmware / check_update / install_update.
+tests/core/poly_core_macro_test.py	820cdb670c3d16fc6da02251c369853ef079e7b2	128	PolyCore's macro API against the mock device, end to end.
+tests/core/poly_core_overlay_cmd_test.py	6c52c103615bfef7df7645e669fa31da136ffc50	102	PolyCore._overlay_cmd_job — device enable/disable + failure re-arm.
+tests/core/poly_core_overlay_test.py	e7b080be986be4ddff6bbfdbb0e418535abe46fc	203	PolyCore overlay-send queueing, the overlay_activity event, and the
+tests/core/poly_core_problem_scan_test.py	16dd668ffd174521c9f7533d2553961bac4ae38f	72	PolyCore turns a known-bad console line into ONE problem_detected event.
+tests/core/poly_core_transport_test.py	1fd85b20546f5654570ef85070b80e19f38dc13e	134	The transport (bulk pipe vs HID only) rides the core's status seam.
+tests/core/report_window_sink_test.py	7d558e911cd4bd29f0f82fd159bec92dab45a47e	191	The network dispatch driven against the REAL PolyCore sink.
+tests/core/resource_flash_test.py	b3dad8a3a6673b7284a8a490c82b08a665e62353	369	The three resource-flash entry points that ride the font-pack transport.
+tests/core/spec_keyboard.py	1d94c5cc86fa2b90d373f3c7d4ae850540fe65ad	17	A stand-in keyboard for core tests that checks every call against `PolyKybd`.
+tests/core/tutorial_core_test.py	90c482eb00709e65b34bd70e68458c0ec6ba9f54	192	PolyCore's tutorial methods: start, step, the periodic, and the MIDI guide.
+tests/core/unicode_mode_test.py	47f62ba74a3428d4ecef3029a71c2a64df3837d2	643	Tests for PolyCore's unicode-input-method push and its WinCompose settle watcher.
+tests/core/window_backend_status_test.py	97d285311e3dd23b6be7386c026c65de64727cdb	70	PolyCore reports which window-tracking backend it selected.
+tests/core/window_timing_test.py	a31c30d747605dc47e86f07870441f6a9ab168ec	34	The window accept delay has one definition, in polyhost/core/window_timing.py.
+tests/device/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/device/agent_keys_test.py	f8db702836c92eb55c4bcd5d3dcd673c0a66c1c0	139	cmd 45 (AI) and cmd 46 (AI_CARD), protocol v31: the wire bytes, the gate, the
+tests/device/bit_packing_test.py	96336d53a97124b642dfac247e5d9a1eb7527563	182	
+tests/device/bulk_pipe_test.py	3ae42e0cf4867febc4348b86a843a1b83cd3d627	329	The bulk pipe probe (polyhost/device/bulk_pipe.py), without a keyboard.
+tests/device/cmd_composer_test.py	1e35581a4c59b74f5d57bcc4cb02ddd6876b0e3f	80	
+tests/device/combos_test.py	ef62c0e10a540dc96df0076bf27be7468e8bbd12	331	Runtime combos and tap dance (cmd 48, protocol v33+): the gate, the wire bytes,
+tests/device/device_settings_test.py	3d9712f383a68fda9eb229d531b5f9ecc4692e1d	70	
+tests/device/fake_hid.py	205673acaa1ecacaa6bb912e3f36ff8cba69461d	93	Shared fake HID device + HidHelper factory for device-layer tests.
+tests/device/hid_fontpack_test.py	61da822faa92a6751cfd1f34131b09848792f5cb	1026	Tests for polyhost.device.hid_fontpack.
+tests/device/hid_fw_up_test.py	d7ef4da7f266feb7966df889f3848b853c09498b	1297	Tests for polyhost.device.hid_fw_up.
+tests/device/hid_helper_test.py	d68fcb4105ce56f92c7424496b9ef22fcea9b0c0	303	Characterization tests for HidHelper.
+tests/device/hid_reboot_wait_test.py	8b10533f434af95460dd7e3c8cf42b27e87187a4	178	HidHelper.wait_for_reboot: the device must LEAVE the bus before "back" counts.
+tests/device/hid_worker_test.py	105f3b50a9de22644d43df3a8b661872ca2d50f7	414	Tests for the single-consumer HID worker thread (Phase B of the refactor).
+tests/device/host_tutorial_test.py	21907aaa086154f910cdb3fc4bfc59434abc7b7a	122	cmd 49 HOST TUTORIAL, protocol v35: the wire bytes, the gate, and a round trip
+tests/device/icon_fill_test.py	1d38b0fc2c6142ae32509a1461f688cd0de119bf	237	Icon library fills (cmd 42, protocol v20) through the real send path.
+tests/device/im_converter_golden_test.py	20ccaef06e3e453d920818a9f23b5bb0a9b32446	278	Golden byte-equality test gating the QImage -> Pillow rewrite of ImageConverter.
+tests/device/key_attention_test.py	81066a3ce8f9f9283260d608ad6911b0d022b6d9	123	cmd 47 KEY ATTENTION, protocol v32: the wire bytes, the gate, the CLOSED period
+tests/device/key_images_test.py	55152f277c2b9b79e1f1604c4cda278f446cb407	106	Overlay images per physical key (firmware protocol v40, device/key_images.py):
+tests/device/keys_test.py	23036b1e0dd2e4b1a24fba618e87770825e3d118	73	
+tests/device/mapping_dim_test.py	0fcc7de303a4086a238a4844cd008fe9bdc78d3a	179	Protocol v23: cmd 33's DIM flag for a browser's icons under a website's overlay.
+tests/device/mapping_flags_test.py	c7adb79401129e6fe4c4039ade3f1c5b0732bee6	133	Protocol v21: prepare and enable ride on cmd 33 as flag bits.
+tests/device/mapping_no_legend_test.py	f673e84a9c50c8e05c1f3887ff915f83e8a296a0	219	Protocol v25: an overlay file's listed keys are drawn without the key legend.
+tests/device/mock_fault_test.py	882a235a1a6a501d6a4d2a210d5072e6639651f6	278	Recovery paths, driven against the emulated keyboard (device/mock_firmware.py).
+tests/device/mock_firmware_test.py	0c6951639fe120cb927af8ea9d30cc9da580e721	336	MockFirmware: does the emulated keyboard decode what the real host sends?
+tests/device/mock_pipe_test.py	ea7bff9750006a0397708d1cf50e7c60a2b08021	218	The mock keyboard's bulk pipe (device/mock_pipe.py), driven by the unmodified
+tests/device/mru_claim_test.py	429792421d130485cc63a97b790a01125817de8e	183	A switch claims the images the pool already holds before it allocates any.
+tests/device/overlay_cache_aside_test.py	4901f56f1a47d4cacac2f413ed5a73a120423f76	56	OverlayMRUCache.allocate_aside: pool slots for images no switch maps (the agent
+tests/device/overlay_cache_test.py	cd5c8fb92526fc2fd1a4882714f7ec95e8b21e01	495	
+tests/device/overlay_cmdctrl_test.py	658f8861d8688a6f51249f964102b1150b4f7523	287	CMDCTRL — the OS-relative command modifier — resolves to Ctrl off macOS and to
+tests/device/overlay_data_test.py	95b97cdc5759e3ec17d718e3f62eddf3e3966906	101	
+tests/device/overlay_generator_channels_test.py	6e03399375293d71c2387ba6bc4e9ce8b2ce4297	165	Contract test: the overlay *authoring* tool and the overlay *loader* must agree
+tests/device/overlay_linux_desktop_axis_test.py	2aac50cd988e78bc7abc69c200eb13fc01345e74	225	Per-desktop Linux artwork sets: the `linux_gnome` / `linux_kde` scopes.
+tests/device/overlay_mock_test.py	517d89e88de6997f1f06c0d6561b232dfe832e98	633	Tests for OverlayFirmwareSim and PolyKybdMock overlay simulation.
+tests/device/overlay_platform_axis_test.py	77c1c561b53fae6293162fcf8eca5d3b234d85fa	366	Per-binding platform scoping (`only:` / `except:`) and the Linux artwork set.
+tests/device/poly_kybd_cancel_test.py	af501ef98ad2aa479f3e914d3a9d3673407fc9e4	309	Cancellation tests for PolyKybd device operations (HID-worker refactor Phase A).
+tests/device/poly_kybd_capabilities_test.py	ab38bf262686870b25251adc17ab129724a7af8b	745	Unit tests for the per-feature protocol capability model and the
+tests/device/poly_kybd_cmd_test.py	74bb5ea2aa750ae4cad6f8cdec5d206a82275ca8	1236	Characterization tests for the PolyKybd command surface.
+tests/device/poly_kybd_console_test.py	4251a614fc427dc794f168301ade4782141fc8d5	183	Tests for the HID-console self-heal in PolyKybd.get_console_output.
+tests/device/poly_kybd_crash_record_test.py	eaefae11bea02f9509522f9613086e66328861cc	85	cmd 39 (CRASH_RECORD, protocol v16+) — the gate, the wire bytes, the decode.
+tests/device/poly_kybd_glyph_script_test.py	cf98899af105555762818639fe82199a949fe06b	94	Tests for the glyph-script override command (cmd 30, protocol v9+).
+tests/device/poly_kybd_idle_style_test.py	c317af00f276c2e5d42c0fd8ac089035d242800e	76	Tests for the idle (anti-burn-in) display-style command (cmd 28, protocol v4+).
+tests/device/poly_kybd_layer_names_test.py	71c0e7b69a2c33c62e67fe9442ff74f8d872a751	165	Tests for GET_LAYER_NAMES (cmd 35, protocol v14+).
+tests/device/poly_kybd_mock_test.py	ebb43ee35301e75faeb0cadd201223a5a269852c	540	
+tests/device/poly_kybd_test.py	afafb04b6802fd9864d4a3f21cebd35679ba6af7	149	Unit tests for PolyKybd.enumerate_lang.
+tests/device/pool_overflow_test.py	a097486740e8c1387e39c657a6281900bb6f58c3	159	One program switch that needs more distinct images than the overlay pool holds.
+tests/device/prc_packing_test.py	e7e8c891ac1c2d31160ec5cd8ad6227894d12479	101	Tests for polyhost/device/prc_packing.py: filling cmd 41 reports.
+tests/device/protocol_gate_sweep_test.py	bc4da2b5aafa709a25b04aba04f613f6329753c2	259	Every PolyKybd command against every keyboard generation the host connects to.
+tests/device/shared_template_esc_test.py	63ca01af9852c28b59e701f73ffb99773c1451c0	100	A template shared by several apps must leave ESC to each one's own mark.
+tests/device/split_link_test.py	3c039cfab7a4589a7e7616a6c5eb79b150b52fc3	150	The "USB half answers, other half silent" classification (device/split_link.py).
+tests/device/switch_timing_test.py	1d5edda6366f20f4215f184e26cc6c3597b5fea5	167	The overlay switch summary splits its wall time: pauses + device calls + host.
+tests/device/synthetic_overlay_test.py	f7a24f3e18b265f80fc9a0b8bdcdb22d7118ed62	337	The generic program mark rides the real transport, on EVERY modifier.
+tests/device/tap_terms_test.py	78561da616186bcc52175b0aa62194cfdff54b48	244	Tap-hold timing (cmd 44, protocol v29+) and Auto Shift (v30+): the gates, the
+tests/device/via_values_test.py	057c08d4136acfda605f47387a1e8d597fc454da	168	VIA values on the legacy raw HID ids (protocol 39): the RGB matrix channel
+tests/discovery_test.py	c19da22a4ff69b7e19d5e0b977b4f4e6581882a6	95	
+tests/freecad_addon/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/freecad_addon/reporter_core_test.py	172a412266c133f2298a9a2fdec6287ffb7def96	136	The FreeCAD add-on's FreeCAD-free core (freecad-addon/PolyKybd/polykybd_freecad_core.py),
+tests/freecad_addon/reporter_gui_test.py	dcd539e1352a19d2886b06be3c651ef7e9401a18	151	The FreeCAD glue (freecad-addon/PolyKybd/polykybd_freecad_gui.py), with FreeCAD
+tests/fuzz/__init__.py	25b2f75d1d2de5dc046c3b3b709ed4d64e6c91bf	12	Property and fuzz tests (Hypothesis).
+tests/fuzz/accelerator_fuzz_test.py	672729f4deba454f9797161fb3ca997d01b06cc5	139	Properties of the accelerator parsers in services/shortcut_source/model.py.
+tests/fuzz/agent_report_fuzz_test.py	9cf5e44b50ba5cef75d5105c91d56c589bebfa23	174	Properties of the agent-key report parsers: services/agents/hooks.py (the JSON an
+tests/fuzz/bit_packing_fuzz_test.py	fa4dc96d9c3ee3ad33e7ab739c4a29655f9f1f64	47	Properties of polyhost/device/bit_packing.py (overlay mapping reports).
+tests/fuzz/cloud_relay_fuzz_test.py	72729f5a67790238726f6692286e4cd9e065e9fc	260	Properties of the cloud-session relay client (services/agents/cloud_relay.py and
+tests/fuzz/control_server_fuzz_test.py	fd508fc15723e39a0c144b59bfd9c11faf54d61d	119	Properties of the local control socket's request dispatch (server/control_server.py).
+tests/fuzz/fontpack_reader_fuzz_test.py	016ae695e6535a2a01c52ab9fab158ab5e386b68	78	Properties of polyhost/services/fontpack_reader.py (PlyF font packs from files).
+tests/fuzz/game_key_files_fuzz_test.py	266eaac7d54d376204d466ab29d899888bef63db	197	Properties of the key-binding file readers in services/game_assets: the Source
+tests/fuzz/hid_reply_fuzz_test.py	4f518fbe177890a0471147a578a0a1c82f656a16	59	Properties of the HID and serial reply parsers: replies come from the keyboard,
+tests/fuzz/keycode_text_fuzz_test.py	3d05e361898d6c671d942feec4351ca3bc32d73e	36	Properties of polyhost/services/keycode_text.py (keycodes typed by the user or
+tests/fuzz/log_text_fuzz_test.py	ccfffedb42111690ce997398019ca1dc2acb4747	73	Properties of the log parsers: crash_log markers and log_bundle's line parsers.
+tests/fuzz/macro_body_fuzz_test.py	e6dbecc1008a284fe2d61ea74ba261f38484eb71	60	Properties of polyhost/services/macro_body.py (macro bodies read from the keyboard).
+tests/fuzz/prc_codec_fuzz_test.py	7d3420ae2bedd4bba008413741b21585fd8597d6	60	Properties of polyhost/util/prc_codec.py (cmd 41 PRC images).
+tests/fuzz/profile.py	d1c6ced0a89b039042d5988bf81fc4fa9c4e9acb	34	The Hypothesis settings profiles for tests/fuzz (see tests/fuzz/__init__.py).
+tests/fuzz/starcraft_formats_fuzz_test.py	3ad0097ff27fb6ae1daeade1b1d5a7eb16756fa2	210	Properties of the StarCraft file-format readers in services/game_assets/starcraft:
+tests/fuzz/tutorial_script_fuzz_test.py	64a1865fedbd8c24e241fc3cdb47a03b0fd30a27	209	Properties of the tutorial script loader (services/tutorials/loader.py).
+tests/fuzz/westwood_formats_fuzz_test.py	66231ed4808fb8ad563e26a0ee64e42f0f91356f	246	Properties of the Westwood file-format readers in services/game_assets
+tests/fuzz/window_report_fuzz_test.py	d260d5bd0cce0c48b7ed4478eeccc6c5b2dabf2e	207	Properties of the network window-report endpoint (server/window_report_server.py)
+tests/godot_plugin/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/godot_plugin/reporter_core_test.py	25f9941fa4d58096c2fa121417b5c5ea35bc21e3	91	The Godot plugin's editor-free core (godot-plugin/addons/polykybd_reporter/reporter_core.gd).
+tests/gui/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/gui/about_dialog_test.py	b53c51b9943cd351e1f1ad2dcebcdd63a103043a	79	The About dialog (gui/about_dialog.py): its About and Basics sections.
+tests/gui/agents_menu_test.py	9113e9e3a0fbb4dc6127cd09cce107d125cc3a39	204	Tray > AI Agents: the submenu built from core.agents_list(), the switch and the
+tests/gui/board_plate_test.py	61905391cbd39bb4fee2eac48aa5f50ec5aac796	297	board_plate — the board the layout editor draws its keys on.
+tests/gui/boot_loop_dialog_test.py	09dc7ad68f5d4bc4cbb6eb0d7c133d1f917bc50e	91	BootLoopDialog: starts and stops the core's loop and shows what it reports.
+tests/gui/browser_extension_page_test.py	e53e0bb4f817f5b9dfe6276b1ff63af1bde7c347	129	gui/browser_extension_page.py: Integrations > Browser.
+tests/gui/cloud_sessions_dialog_test.py	878b383d3c354608d4e6f8617cc5c70f64b0ee44	236	gui/cloud_sessions_dialog.py: the state refresh, the connect and join flows and
+tests/gui/cmd_menu_test.py	5dddfce5b6c2485b6a7229b300407576a3fc6b42	202	Tests for CommandsSubMenu.update_enabled — the firmware flash/apply
+tests/gui/combo_tab_test.py	0728540e5a4c9840662639ba68c1f62eab34a6ba	374	ComboTab and TapDanceTab: loading, the slot list, saving, clearing and placing TD(n).
+tests/gui/control_style_test.py	46f3229eda0535c00d51f9a2476590bff23ebc48	124	gui/theme.control_style(): the rounded-control style sheet.
+tests/gui/crash_alert_dialog_test.py	43bb774913756130eb24cfd6cef0ed276a369b3b	164	CrashAlertDialog — what Clear forgets, and what Dismiss does not.
+tests/gui/crash_record_readout_test.py	d0e097432326d646f2a776a0bef0063dce30aec3	99	Help & About > "Read keyboard crash record" (PolyHost.read_crash_records).
+tests/gui/dialog_util_test.py	b359e75c518d49da63faa1a419440641331c9927	344	position_near_tray — shared corner-snapping helper.
+tests/gui/error_dialog_test.py	101138e7aa5294fb9a8a45e6b82304de0a31db25	55	CopyableErrorDialog: the full text is shown and Copy puts it on the clipboard.
+tests/gui/file_dialogs_test.py	8e651a429a6fddd8748b93833005164463a18a63	106	Unit tests for the per-desktop file-dialog policy (pure logic, no display).
+tests/gui/fontpack_extend_dialog_test.py	e73d0ea597c52f7a6948d8402b0bb8ec3bffdc5d	518	FontPackExtendDialog — drives the build→preview→splice→(save/flash) round-trip
+tests/gui/fontpack_inspector_dialog_test.py	95656be5ac68616cc45eb515b53385d9089028ac	663	FontPackInspectorDialog — constructs over the shipped bundles and a synthetic
+tests/gui/forwarder_host_test.py	c675c106f2282df7d968db0f796db7ad499b5917	628	The forwarder's host setup, with mock input: where it reports, and what it does on a
+tests/gui/get_icon_files_test.py	f5d54fa281e014dce96fd985450e3af908c1b990	37	get_icon() builds a multi-size QIcon from the brand mark's size ladder.
+tests/gui/glyph_script_icon_test.py	8c3cb924a01a8dbe1cee9fffc33e0c7d235224f5	186	glyph_script_icon — the menu icon and the tooltip, checked by rendering.
+tests/gui/glyph_script_menu_order_test.py	62f423d01270f5b39de7916e2f27a095970e6248	35	The Keycap Script tiles (Settings > Keyboard) are built from GLYPH_SCRIPT_LABELS, in its order.
+tests/gui/gnome_extension_page_test.py	f1cac38687a61e25b295999d0ee0611af254929e	180	Integrations -> GNOME (gui/gnome_extension_page.py) with fake service functions.
+tests/gui/hid_fw_up_dialog_test.py	d94f56b336e6a8b5b5e3bdba92aa50f46cfdaa6c	156	HidFwUpDialog external (event-driven) mode — used by client/daemon-mode flash.
+tests/gui/host_client_test.py	e2b5970b0ed78eb8ea9411b177c4b88ed04e8ac4	980	GUI integration harness for the PolyHost tray app (H4a).
+tests/gui/icon_assets_test.py	d750efdf9489cfd149edf80b92072c4c45bdcbc3	324	Icon filenames are passed to get_icon() as plain string literals at ~50 call
+tests/gui/icon_state_manager_test.py	f21ede933b5f1bb664da6321be6d2027a584fa82	68	IconStateManager picks the violet mark for a HID-only connection.
+tests/gui/integrations_dialog_test.py	f095eb0da6103e00f80b680351b27952c6fe46de	241	Integrations (gui/integrations_dialog.py): the category list and pages, and
+tests/gui/kb_layout_preview_language_test.py	2ef08fa70f1c6b8d46036ebc4719220c8594d330	128	The layout editor's preview-language picker.
+tests/gui/kb_layout_screens_test.py	f46f1270db0d3dadcf7192e9404ccf2a048e5f24	229	The editor actually PAINTS the status panels, in the mode the header asks for.
+tests/gui/key_lighting_settings_test.py	38d1d0b0ed548a43367898bbf1c7b32e0254faf4	134	Settings > Keyboard > Key lighting (firmware v39+): the RGB matrix rows.
+tests/gui/keycap_preview_names_test.py	5cb32e445a87017cf37aadfefcb68f6eb6e62124	578	`KeycapPreview._resolve_name` -- which of a keycode's names the preview draws by.
+tests/gui/keycode_composer_roundtrip_test.py	5cc28cc6275ee87b495714b90472ec295e526d55	123	The composer must write back exactly what it loaded.
+tests/gui/label_fit_test.py	b7d6f3b468f8d9b9a1099de812ec283000153ac9	108	Every keycode label fits its keycode-browser button and its board tile.
+tests/gui/langcode_flag_test.py	31d3f7dab4145aa2c243fbca6edf18246c3ba960	34	
+tests/gui/log_bundle_timeframes_test.py	e76f0ee450deef04148827cd924d6f05f487d8be	48	The timeframe choices of the log bundle and problem report dialogs.
+tests/gui/log_viewer_test.py	b7b0abe7e219e60f7bfceff66e7eddf5030dab45	248	Log viewer: the console tab's colours and the search field.
+tests/gui/macro_keycap_editor_test.py	7a615348da76e5a2dbcf4e423e495359f8b42bde	598	A macro key in the keymap editor draws its real keycap.
+tests/gui/macro_steps_dialog_test.py	647c6cb7c86856b44f6b3156dba4c67d80df3f10	980	MacroStepsDialog — the step table and the keystroke recorder.
+tests/gui/macro_tab_test.py	d28e14bf0ff4c84d4373aca18cedc77f1053421b	635	MacroTab — the label meter, the keycap preview and the save path.
+tests/gui/menu_fetch_test.py	8b1e6492ba53ea8c030f65ed540efb9d8b00b340	185	MenuFetcher: a menu's core call runs off the GUI thread, and its answer is
+tests/gui/menu_tiles_test.py	4efa04afd947f251f8b6502edd3fa0c57184c52a	123	gui/menu_tiles.py: tile captions, and gui/keycap_tiles.py: the tile pictures.
+tests/gui/message_box_test.py	f63ca74d18c6c586da8e265876556ffc87486f54	109	gui/message_box.py: QMessageBox's answers, with the app's icons.
+tests/gui/mock_board_dialog_test.py	bfd59ca23ad5223db7ab08081ae85c3007bf9f83	148	The mock keyboard's board view, against a stub core (no device, no thread).
+tests/gui/mru_inspector_label_test.py	fd54e708fc73d021df2a459237976f0392ccb56f	43	The MRU inspector's modifier namer, and the one input that can wrap it.
+tests/gui/msgbox_test.py	8d654756e93921b8250e1c1ce87bcf3fa3a03a26	69	host._msgbox (gui/message_box.py): a long message is shown whole, a short one fits.
+tests/gui/newer_firmware_dialog_test.py	4241d963898c7086147edef51f9aec017f03d1e6	69	Tests for the newer-firmware dialog's choice contract.
+tests/gui/problem_alert_dialog_test.py	6629b4eca51c86422a8139fede8d0ef007d4d7cf	89	ProblemAlertDialog: repeats update the count, Report hands over the text.
+tests/gui/progress_dialog_test.py	57dfccfcc5c0d75f06af051d7a4790b947e5d194	93	StableProgressDialog — a label change must not resize the dialog.
+tests/gui/qmk_keycode_helper_test.py	77e3cfa11f81f604f9903100ae65fd64263a0b75	448	
+tests/gui/real_board_test.py	3b6669e38ed47612c8c70ced3e8f0627adef028b	477	Real mode on the rendered top view: every key lands on its photographed OLED.
+tests/gui/settings_dialog_test.py	f178c640d39754749d41684706fe99368676b914	717	Opening Settings and pressing OK must not change any value.
+tests/gui/shell_editor_pages_test.py	81546918abbe8cefc2a61bc745f76d1a7073ed2e	428	Integrations > Terminals and > Editors (gui/shell_editor_pages.py): rows from
+tests/gui/split_link_dialog_test.py	58ac4f8a34d852da85d4f488decdfc450963b8fe	204	The .uf2 recovery hand-off from a failed firmware update (gui/split_link_dialog.py).
+tests/gui/status_screen_render_test.py	73f39ab40b7faf6baf8fee4d03dc72f38ddad22e	103	The status panel as the editor paints it.
+tests/gui/theme_test.py	536f6f6c911a932ff9f01e3bb076ce721fdcf15d	237	theme — the one Fusion theme shared by both QApplications, dark or light.
+tests/gui/tray_notify_test.py	45955469c7111dda2fabbd1efa5a9cb2c56a4c27	77	The no-balloon fallback: who gets a tray balloon, and what carries a pending
+tests/gui/tray_wait_test.py	6196413fcc2f538de1d4d66b0b73221e5093aaec	124	Tests for the tray-availability wait (polyhost/gui/tray_wait.py).
+tests/gui/tutorials_dialog_test.py	77993f58ed2520a749a2345a04bd2cfcb8f7467e	149	TutorialsDialog and TutorialPanel: the list, Start, the steps and Stop.
+tests/gui/ui_kit_checkbox_test.py	5f4edddd686cc9f3720065c0fdb30667a58c1043	52	ui_kit.wrapped_checkbox: a checkbox whose text wraps.
+tests/gui/update_check_retry_test.py	f2974104511d1e57b670c0945c7b1986ad0ea468	248	An automatic firmware check that lands while a host-only check runs.
+tests/gui/update_dialog_test.py	60eecfd23e7c037500999c510e30d2f8b6a21187	149	The update confirmation dialog (gui/update_dialog.py).
+tests/gui/update_ui_test.py	e468a9ec40dbd1ead790c7a26734a3659496cce0	230	update_ui — the self-update progress/relay handling shared by both apps.
+tests/gui/user_overlays_dialog_test.py	347ab1d29d498fdb0c34a9150a40522d4f5c67a9	217	Tray > Maintenance > Made by AI assistants (gui/user_overlays_dialog.py): the
+tests/gui/window_tick_guard_test.py	00e950d0cfbfd0fe15e0433f8969adafa322b434	80	The GUI's active-window poll must survive a bad tick.
+tests/gui/worker_bridge_test.py	282a048434a644e7a615a26839ed2c4236aec0f5	199	Tests for the Qt-free reconnect decision logic (decide_reconnect_apply).
+tests/handler/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/handler/ableton_routing_test.py	a9a60e68e43ebcd8ef9419fd0b7ad72c41dbcd0f	149	The SHIPPED Ableton Live 12 mapping entry routes each reported view correctly.
+tests/handler/active_window_test.py	93c9648e4b261268c6e9be3efe814a023aea0267	2734	OverlayHandler.handle_active_window — redundant re-enable / re-disable suppression.
+tests/handler/ai_cli_routing_test.py	c4f82d57921b22abbbea939c03b42d0dbddcd34a	321	The SHIPPED routing of terminal AI coding CLIs: a terminal's WINDOW TITLE.
+tests/handler/arena_shooters_routing_test.py	21000ee1d58a57f6dee750a684d65bdd1c94a790	111	The SHIPPED arena shooter routing in `overlay-mapping.poly.yaml`.
+tests/handler/autocad_routing_test.py	fd9af2b78b8f470ec808a675613755207d171321	74	The SHIPPED Autodesk AutoCAD routing in `overlay-mapping.poly.yaml`.
+tests/handler/binaryninja_routing_test.py	6f0307311d43866f1e0856c4729ea31304693e19	197	The SHIPPED `binaryninja` mapping entry routes each reported view correctly.
+tests/handler/bitwig_routing_test.py	ae9313eb3d85cc51074f91620aa05ce77a0f2ecc	166	The SHIPPED `bitwig studio` mapping entry routes each reported panel layout.
+tests/handler/blender_routing_test.py	04c6869835927f4009168a5a90ba999eebc5929d	230	The SHIPPED `blender` mapping entry routes each reported context correctly.
+tests/handler/browser_url_source_test.py	ac81eef3ee9f3c055bd68d91366574128a4c1900	169	BrowserUrlSource — the receiver + provider pair both roles share.
+tests/handler/browser_url_test.py	39fdead914b811bcd329a22de12e9bc325c0e5ca	349	BrowserUrlProvider — freshness / focus / browser gating (Qt-free).
+tests/handler/builder_sims_routing_test.py	bd64c1db2baff7a39b2011e99926a5fea122e14e	97	The SHIPPED routing of the transport and builder simulation sets in
+tests/handler/cad_bim_routing_test.py	ca2cf1dae57ff65636c39a098a14380cf951fbda	87	The SHIPPED routing of the Tekla Structures, SketchUp and Inventor sets in
+tests/handler/capcut_routing_test.py	1eb5f01cbae53e4f6e491b1180ffdf3951555b2d	70	The SHIPPED CapCut routing in `overlay-mapping.poly.yaml`.
+tests/handler/clipstudio_routing_test.py	e80d9931ccd474a30781a5dc85d7fdd4948bbe43	70	The SHIPPED Clip Studio Paint routing in `overlay-mapping.poly.yaml`.
+tests/handler/disassembler_routing_test.py	582bbc44b8588d72821b940d6f743a67f209d50b	95	The SHIPPED IDA Pro and Binary Ninja routing in `overlay-mapping.poly.yaml`.
+tests/handler/doom_quake_routing_test.py	6189aa9e6653d0a87842c1906f91d404a86efc16	96	The SHIPPED Doom and Quake source port routing in `overlay-mapping.poly.yaml`.
+tests/handler/eda_routing_test.py	197fcb3c27ce034aa0172687e48b735b6504ba91	118	The SHIPPED routing of the electronics tools in `overlay-mapping.poly.yaml`.
+tests/handler/emacs_routing_test.py	7f9e9a6ab6e03a065cb0981ac34feb7c49a25687	290	The SHIPPED Emacs routing: the `emacs` entry and the terminal entries.
+tests/handler/emulator2_routing_test.py	e182f4d80a3ff51ab2ea606d3965cb9986a624d7	168	The SHIPPED routing of the second emulator group in `overlay-mapping.poly.yaml`:
+tests/handler/emulator_routing_test.py	d1477c94a6d3e4743b5ae276b5ee1f9d17fbe901	76	The SHIPPED RetroArch and MAME routing in `overlay-mapping.poly.yaml`.
+tests/handler/evernote_routing_test.py	a5de587b0075a3be7db4d770eaa7137c3546fa20	71	The SHIPPED Evernote routing in `overlay-mapping.poly.yaml`.
+tests/handler/f2p_games_routing_test.py	e590fac787c7e7891b7518e012a4daffce0ba36a	81	The free-to-play game overlays route to their sets from the process name
+tests/handler/forwarded_identity_test.py	d5b2024f5e2f78f93ea239e3e01b9ab1483f268f	357	The forwarder-resolved app identity, and why the RECEIVER decides.
+tests/handler/freecad_routing_test.py	84613a05df8a1d6be59529b7d03e19b2492dd539	132	The SHIPPED `freecad` mapping entry routes each reported workbench correctly.
+tests/handler/generals_routing_test.py	026fda45a004a50d6a445bd21bbb457920c74e86	48	C&C Generals and Zero Hour route to their overlay by window title.
+tests/handler/gnome_wayland_reporter_test.py	a55e7fad1ef521cab82799c8dd1e58b4951f06a0	124	GNOME/Wayland reporter output parsing (headless-core H4c, untested-on-hw).
+tests/handler/godot_routing_test.py	f03bd179905e16fee614f23375e963bcb84189ad	173	The SHIPPED `godot` mapping entry routes each reported main screen.
+tests/handler/hosted_app_routing_test.py	d3023036d93511a4e938bad426f502a7ab079103	528	The SHIPPED overlay mapping routes the host-process apps correctly.
+tests/handler/houdini_routing_test.py	88667ee2b2f257ef921ab6184a649060b83ffe13	220	The SHIPPED routing of the Houdini set in `overlay-mapping.poly.yaml`.
+tests/handler/ida_routing_test.py	0188c9522077e677d1d2406a17d38ce5e4452295	188	The SHIPPED `ida` mapping entry routes each view the IDA plugin reports.
+tests/handler/jetbrains_routing_test.py	7bfad9d649441c92323a7e55371c57eb4b693b10	263	The SHIPPED JetBrains mapping entry routes the plugin's `jetbrains://` reports.
+tests/handler/joplin_routing_test.py	efe3674845fdc3c8450f3b754ba16372ab0cf0c2	72	The SHIPPED Joplin routing in `overlay-mapping.poly.yaml`.
+tests/handler/jupyter_routing_test.py	630fcd6f1f1199dc542e67a1a029512fac08d8dd	215	The SHIPPED Jupyter routing: the JupyterLab Desktop entry and the browser maps.
+tests/handler/kde_win_reporter_test.py	469f12ad55a3a8ff7466a1fa2b68558a32c275bb	151	kde_win_reporter.read_reply: the journal lines a KWin script run leaves,
+tests/handler/lab_tools_routing_test.py	3c4a451b317b7e78f3a19660470fcace715967da	124	The SHIPPED routing of the lab and engineering sets in `overlay-mapping.poly.yaml`.
+tests/handler/lazygit_routing_test.py	ff470cbe16ddc205a7fefc40a1308c40278239ae	157	The SHIPPED lazygit routing: a terminal's WINDOW TITLE, as for GNU nano.
+tests/handler/logseq_routing_test.py	709d3255f8270a005d68c5d531e0b572dc6e540d	79	The SHIPPED Logseq routing in `overlay-mapping.poly.yaml`.
+tests/handler/matcher_test.py	68fab3f6111de2d54b57c414d634b8aa4f3fdee0	671	common.find_matching_entry — the shared window matcher (H4c-2).
+tests/handler/mathcad_routing_test.py	7dc250c70d2c1648c371376f00735dc41e98a46e	72	The SHIPPED routing of the PTC Mathcad Prime set in `overlay-mapping.poly.yaml`.
+tests/handler/maya_mode_routing_test.py	ea742b23a05ec1d0281ee0d43f665476d1673bd4	156	The SHIPPED `maya,maya.bin` entry routes each panel the Maya plug-in reports.
+tests/handler/maya_routing_test.py	1d971380476e6ed31ba80acb165390140f0c8978	108	The SHIPPED routing of the Autodesk Maya set in `overlay-mapping.poly.yaml`.
+tests/handler/midi_routing_test.py	1ff45665d82a4e53bb4a4e3ae1d1a6a0d0268fed	118	The SHIPPED `midi: true` entries in `overlay-mapping.poly.yaml`.
+tests/handler/nano_routing_test.py	86e9c3f34a850bff8adc84b502ced0a47f5e673c	187	The SHIPPED GNU nano routing: a terminal's WINDOW TITLE, not a report.
+tests/handler/obs_routing_test.py	765beedcdc5fa7c5e2a6e66500386fad4664b6b3	79	The SHIPPED OBS Studio routing in `overlay-mapping.poly.yaml`.
+tests/handler/obsidian_routing_test.py	7daccc7b3026d76a37a2ca9a1a3fb8f417578e85	176	The SHIPPED Obsidian routing: the `obsidian` entry and its view reports.
+tests/handler/onlyoffice_routing_test.py	a6241dece8d2926db325971d97d216724ee79935	110	The SHIPPED ONLYOFFICE Desktop Editors routing in `overlay-mapping.poly.yaml`.
+tests/handler/own_process_test.py	88083728d5b070772b9656e17549a443df915c19	283	Which focused windows are PolyHost's own.
+tests/handler/powertoys_routing_test.py	da36a72e67ed1a1b7b7df4d960a0fda6955216bd	86	The SHIPPED overlay mapping routes the two PowerToys launcher windows.
+tests/handler/protools_routing_test.py	0f110a1fb3e67ed67d037af6071b3097fca223a9	72	The SHIPPED Avid Pro Tools routing in `overlay-mapping.poly.yaml`.
+tests/handler/qgis_mode_routing_test.py	a0ef87ec2883fbdee3f4a2738ce464a58b5f6f8e	166	The SHIPPED `qgis` mapping entry routes each mode the QGIS plugin reports.
+tests/handler/qgis_routing_test.py	d0e65dd62f1c0fe9e44619108b28cb9079c4fc33	94	The SHIPPED routing of the QGIS set in `overlay-mapping.poly.yaml`.
+tests/handler/qutebrowser_routing_test.py	48c89a7ae835b59ba1d733f4dba1e688e7b6ef4e	83	The SHIPPED qutebrowser routing in `overlay-mapping.poly.yaml`.
+tests/handler/racing_flight_routing_test.py	d5ebc0e5f35398b09d9f36c79522eb28eaaf98a9	93	The SHIPPED routing of the racing, artillery, flight and simulation games in
+tests/handler/remote_window_test.py	6e8b27fdde46c7b48ec75daa4d061063ca0bada6	193	RemoteHandler.report_window (headless-core H4c).
+tests/handler/resolve_routing_test.py	f5c8bf61f4a4c2ac2c28fec667d21c60e9b2238c	149	The SHIPPED `resolve,davinci resolve` mapping entry routes each page report.
+tests/handler/retro_emulator_routing_test.py	69106d145fcff397a03d21d38b38c2cbabfa94d0	105	The SHIPPED VICE and Amiga emulator routing in `overlay-mapping.poly.yaml`.
+tests/handler/rhythm_games_routing_test.py	e089b4e9e0464d5101b5fea9d6fe66ab7470e593	114	The SHIPPED rhythm game routing in `overlay-mapping.poly.yaml`.
+tests/handler/roguelike_routing_test.py	c015cc50443027013e8f1fa3b5bed7ec3788225b	239	The SHIPPED routing of the roguelike games in `overlay-mapping.poly.yaml`.
+tests/handler/rts_management_routing_test.py	292da3aa0798ea53b0ef0ddde5c491bc776c570f	102	The SHIPPED routing of the real-time strategy and management game sets in
+tests/handler/sandbox_rpg_routing_test.py	f9b5fc0850d2a0cd2ea5a5fe1629ffc471c85e42	127	The SHIPPED routing of the sandbox and RPG game sets in
+tests/handler/space_games_routing_test.py	c56ae86e7e3e2b8cf22e8f749f19cdbd1434baaa	90	The SHIPPED routing of the space game sets in `overlay-mapping.poly.yaml`.
+tests/handler/tbs_games_routing_test.py	03e99dff238b8ef3304fc283d0cf1dd0912dc5e5	142	The SHIPPED routing of the turn-based strategy game sets in
+tests/handler/telegram_routing_test.py	4ab50692b4d4cf061a28095e6e29553856e47bde	82	The SHIPPED Telegram Desktop routing in `overlay-mapping.poly.yaml`.
+tests/handler/terminal_set_routing_test.py	e869a09af2a36e9ad2c6b6546d64dc5edbe0aeea	151	The SHIPPED WezTerm and kitty routing in `overlay-mapping.poly.yaml`.
+tests/handler/tmux_routing_test.py	63a77b0ece09f96113ad6cd4d2a2037b0b79b7ca	190	The SHIPPED tmux routing: a terminal's WINDOW TITLE, not a report.
+tests/handler/tui_file_manager_routing_test.py	6c4445f07838622436a89cb9bd39a96eeef281b9	237	The SHIPPED routing of the terminal file managers yazi, ranger and lf.
+tests/handler/tui_routing_test.py	dcc3a4b7481fb3f1b3a1e577d182ad195c8feeb1	224	The SHIPPED routing of terminal programs: htop, btop, Midnight Commander,
+tests/handler/typing_test_sites_routing_test.py	4b65f215e6e8452a28b569b1592eeab9547ff344	139	The SHIPPED Monkeytype and keybr routing in `overlay-mapping.poly.yaml`.
+tests/handler/unity_routing_test.py	c147802f1a95c9a473afa6c0c744d89a849880ef	225	The SHIPPED `unity` mapping entry routes each reported Unity Editor context.
+tests/handler/vfx_routing_test.py	b1e1386f05da03e72fb6a20b497d28aa56805756	102	The SHIPPED routing of the 3D and VFX sets in `overlay-mapping.poly.yaml`.
+tests/handler/vim_routing_test.py	60847b10a485a636dff4a2cf2daa08a65b586d54	156	The SHIPPED mapping routes the Vim plugin's `vim://<mode>` reports.
+tests/handler/vscode_routing_test.py	4ca9305ccab68a2cec0c987d4a599b583ddb8dcf	251	The SHIPPED `code`, `cursor` and `windsurf` entries route each debug mode.
+tests/handler/win_process_test.py	ac542a9c341e3d77a300713caa1630c597ae0049	273	win_process.app_name_for — the WMI-free process-name lookup.
+tests/handler/win_shell_test.py	4a1000350bbdb8c30c05b530541ffc1ef1f0053b	69	The taskbar and desktop are renamed away from File Explorer's keycaps.
+tests/handler/winamp_routing_test.py	8f33fc6e612f801ca24c940831e551e96cff4792	70	The SHIPPED Winamp routing in `overlay-mapping.poly.yaml`.
+tests/handler/zellij_routing_test.py	99c32404eb30cb627341e05bf0cbcf5a73bb767f	198	The SHIPPED Zellij routing: the terminal's WINDOW TITLE that Zellij writes.
+tests/headless/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/headless/headless_entry_test.py	713cbfaaa4f294ffae9c274ca0f263fd3303211e	620	Headless mode (M2): HeadlessHost runs the core + control socket with no
+tests/houdini_package/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/houdini_package/reporter_test.py	df9ed8ae991f77aea1e835d90c23862218dee1ff	280	The Houdini context reporter (houdini-package/polykybd/python/polykybd_houdini).
+tests/i18n_test.py	8dd3941019dc257ed4b8964d48eabb7503615f01	433	polyhost.i18n: language resolution, the .po reader, the helpers, and the
+tests/ida_plugin/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/ida_plugin/reporter_test.py	195dd2bfd4f55743760129610a5d071db566240c	200	The IDA plugin's IDA-free half (ida-plugin/polykybd_ida.py).
+tests/input/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/input/input_helper_fold_test.py	4841c6dee854458c6b42686798af9c5069e333d5	310	The shared base class's compatible-layout fallback, and the three maps.
+tests/input/mac_compose_test.py	1e821a8d5ff2378040a3e750975c988a4a386589	166	MacCompose: the F20 sequence the keyboard sends, and what the host types for it.
+tests/input/macos_input_source_test.py	75e1904ad12c12283558e8f736a0f561582649dc	523	Selftests for the macOS input-source matching (no macOS needed).
+tests/input/unicode_input_test.py	4aa7dbd49e445c578c3c8745d8772beeb15a38c3	71	Tests for the host unicode input-method detection.
+tests/input/win_helper_parse_test.py	0715e46b93c1d2d118281a4c0e53590251db33da	180	Regression test for WindowsInputHelper._parse_current_culture.
+tests/jupyterlab_extension/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/jupyterlab_extension/report_test.py	f334093bf89fa0090d5489578c2a65dff6e013bf	132	The JupyterLab extension's Jupyter-free server half
+tests/keymap/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/keymap/keymap_model_test.py	159d01d56b6439a48a7cb1d7cede08d4e45b3f81	60	
+tests/kle/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/kle/kle_parser_test.py	74305ccffab398ef367042a100d2f00a61cbc8e7	112	
+tests/lang/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/lang/lang_compat_test.py	ac939f9b5bb1cd0bbbf93a57a18b48c18015b05e	100	`LangComp`, and the encoding bug that took PolyHost down on Windows.
+tests/main_app_test.py	a5b119dd79d3d1168abc5b822a56e49e8f435f41	255	Startup diagnostic logging (the pre-GUI launch phase).
+tests/maya_plugin/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/maya_plugin/reporter_test.py	ca11ec8532a6db7ad736dcb3c55cc8985aeecb0f	162	The Maya-free half of the Maya plug-in (maya-plugin/plug-ins/polykybd_mode_reporter.py).
+tests/mcp/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/mcp/assistant_tools_test.py	df9c8a9ee45e6a29bff9026a03be0e8df923b007	589	MCP: keys changed together, the undo log, lighting, combos and macros, against the
+tests/mcp/overlay_tools_test.py	12b5396470ed3abc765a75139cfe1b049ae4b63a	831	MCP version 2: overlay sets and drawn keys, against the mock keyboard through a
+tests/mcp/server_test.py	9251846737e02677575b465aee1ba329575480a9	93	The MCP stdio transport: initialize, tools/list, tools/call, notifications and
+tests/mcp/setup_test.py	42a3a057db339918cea2e72e76d69312d43eb29f	78	`polyctl mcp --setup` (polyhost/mcp/setup.py): absolute commands for an AI client.
+tests/mcp/tools_test.py	30a5ec7ba8a40e3232aca0ab7ebc954b88e79897	402	The MCP server's allow-list, its refusals and its result fields
+tests/mcp/tutorial_tools_test.py	7ff3a7bced0a856cb840feb1c8bdad889b6a6a81	155	MCP version 3: the attention ring and the assistant's tutorials, against the mock
+tests/obsidian_plugin/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/obsidian_plugin/plugin_core_test.py	225f93e88cc8033b6497109c09ba51a68ab27eb4	74	The Obsidian plugin's app-free core (obsidian-plugin/src/core.ts).
+tests/qgis_plugin/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/qgis_plugin/reporter_core_test.py	5739a6305aaf564c761b103abb1f8624c1315c8b	101	The QGIS plugin's Qt-free core (qgis-plugin/polykybd_context_reporter/core.py).
+tests/res/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/res/aoe2_de_spec_test.py	bee2527c681b2e693ee9a8ada8c1b0ece531b43a	18	aoe2_de.yaml is generated by gen_de.py from aoe2_hd.yaml. The DE set must not
+tests/res/civ4_classic_spec_test.py	5a18d5d48900d5376edb72c1e6e89755481f661d	30	civ4_classic.yaml is generated by gen_classic.py from civ4_bts.yaml. The set
+tests/res/cnc_remastered_icons_test.py	0394fba929c87839827a6e2f24ff0b86066fcf75	47	The C&C Remastered control-group icons keep the placement the review chose.
+tests/res/cnc_remastered_keys_test.py	b921681a6c90b885cc79eef183847e25ebd36d51	57	The C&C Remastered overlay's keys against the game's own default table
+tests/res/f2p_overlays_distinct_test.py	706da3e377b8f747eecd32b27e4b5d275d71f267	51	In each game overlay in SPECS, two keys show the same picture only when
+tests/res/freeciv_spec_test.py	578ed1f6da1ac9c14ea189c99375274989163ddc	30	The Freeciv variant specs are generated by gen_variants.py from freeciv.yaml.
+tests/res/icon_fetch_test.py	eba99617a60c121ecf213f295edcea4820f8ae19	99	The Fluent -> Material Symbols fallback in the shared overlay fetch helper.
+tests/res/kicad_titles_test.py	11100feda3f7ee97e2e72546e07c15466c4e611c	85	The generated KiCad block of overlay-mapping.poly.yaml and its generator.
+tests/res/overlay_cells_test.py	d6244e0690e902de6853bf9eb9b70a525572df15	171	Every shipped overlay draws a cell for every binding it declares.
+tests/res/overlay_sharing_test.py	3b4f0b362170b5d36ee57bc481ecdf5ed500ade7	192	Every template that draws a concept must draw the SAME BYTES.
+tests/res/slicer_bindings_test.py	70bbb58fe24b54f57ab1345ff14729b19cf2d1ad	27	The committed slicer binding files are what gen_slicer_bindings.py writes
+tests/res/thunderbird_titles_test.py	4505212e5ee42c8412cce58b9d1c967f9839be2d	55	The generated Thunderbird block of overlay-mapping.poly.yaml and its generator.
+tests/resolve_plugin/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/resolve_plugin/reporter_test.py	495dc91ebd50fea72a1e2818e330883ed7373d05	165	The DaVinci Resolve page reporter (resolve-plugin/polykybd_context_reporter.py).
+tests/scripts/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/scripts/install_app_test.py	57e607cef17b2a184f471feb2bbc2d62972e101d	151	scripts/install_app.py: the app installer's download, extraction and checks.
+tests/scripts/publish_release_test.py	6cb1d72844ef1373658457258a1eb0e0b4ef8440	213	`publish_release.py`'s release-safety guards.
+tests/scripts/run_tests_requirements_test.py	4a742e8540e020b5a3da13f785e8100923a7311a	115	scripts/run_tests.py checks requirements-test.txt before it runs the suite.
+tests/server/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/server/browser_report_server_test.py	2b6da8a00cd506203f10b74a4c247ebfeb305f31	247	BrowserReportServer — the loopback HTTP receiver for browser tab reports.
+tests/server/control_server_test.py	59cc463af6597ad76e4bf1eef4e5d9732e8283c5	606	ControlServer: a real multiprocessing.connection client drives the server
+tests/server/daemon_launch_test.py	21848be8f107ebf0043611456f7bd57c0e124d1c	101	daemon_launch — the daemon-by-default spawn/attach helper (headless-core H4b).
+tests/server/instance_test.py	e2e3a361ae9091e06f887eb0c5072d168b2f2e59	314	Socket-as-single-instance-lock: probe_existing detects a live control
+tests/server/mpc_listener_test.py	24be7f81834cf8b17d91f28fd66f3e860bd2d40b	354	MpcListenerServer — the accept/connection/teardown half both mpc servers share.
+tests/server/protocol_test.py	ab76d4a924daf16c939908d8f2674440ea422cc2	87	Protocol foundation: JSON framing over a real multiprocessing Connection,
+tests/server/window_report_server_test.py	42049ff8d3b3f775f52e707a71b23e3ca94ad9af	208	WindowReportServer + WindowReportClient over a real AF_INET socket (H4d).
+tests/server/window_report_session_test.py	090c37e83b8e9b3a5f19e8c7a4c5b36fa4f64a6e	156	WindowReportSession — the reconnecting window-report connection (H4d).
+tests/services/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/services/add_to_startup_test.py	dfd9e12e861087c97264fefa00771014972db577	595	
+tests/services/agent_hook_install_test.py	7f24e73402bc410f2e61c59ea52e13df3b246a0f	145	polyctl agents hooks install/uninstall: the plans for Claude Code, Codex,
+tests/services/agent_hook_log_test.py	e8612ea98621733b63c079c3bba577f9491874aa	233	services/agents/hook_log.py and `polyctl agents hooks check`.
+tests/services/agent_hook_status_test.py	12f44241195c3f3d131edb28ed559603e32eeb4e	86	hook_install.status(): the state each row of Integrations > AI agents shows.
+tests/services/agent_remote_test.py	962855d2a69e4d2d676863b02acfdbb9b595c812	397	Agents on a forwarder's machine: the bounded network report, the raise queue on
+tests/services/agent_store_test.py	64b40ee46c699075fb0a918d46c23a35ae272ce0	125	services/agents/store.py: the agent registry across a host restart.
+tests/services/agents_test.py	215e570e145bbe484dc899287ed5da18e86f0a30	1733	The agent registry, the hook and title adapters, the card, and the controller
+tests/services/app_icon_fetcher_test.py	78e8a22aa1f44bcb4e8f4281fd9ccb290df7b8cc	562	The app-icon fetch queue: offline, deterministic, no network.
+tests/services/app_icons_test.py	823b0d3ed61ad2d8d0305d37dc245ed23bab64f8	1337	Offline tests for the program-icon service — no network, no device.
+tests/services/board_layout_test.py	aa5cd64cfb3a8255cb4b1937aa766d52a9b796e9	33	board.json (the firmware's base layer) and the KLE (the geometry) describe
+tests/services/board_outline_test.py	f03bf85ede1a5dcc5f20949b2a71e440f72b1fc8	396	The board the layout editor draws its keys on.
+tests/services/browser_extension_test.py	ccf97230c6870c4bac53655ffea9f32509a4f15e	95	services/browser_extension.py: copying the extension for "Load unpacked".
+tests/services/build_info_test.py	d7074f5d0951c1e87f4a203c458f42836f3c4f52	137	Build identity: a release the updater installed, or a git checkout.
+tests/services/cloud_hook_test.py	63a3128f5648b2a470dbd247ee8f14d9375b5cb7	262	services/agents/cloud_hook.py: the cloud-session hook and its encryption.
+tests/services/cloud_relay_test.py	e23099f9fa66e3729e39abd50f88ca65edd026e6	593	services/agents/cloud_relay.py: the host side of the cloud-session relay.
+tests/services/crash_report_test.py	48572ca6333ef429ba1973639f54c70a12519590	232	crash_report — parsing the firmware's console line, decoding the HID record,
+tests/services/download_integrity_test.py	42c82678b9d7b64db2b0bbedcee3cda1ea345131	556	The integrity checks on downloaded files (services/updater.py,
+tests/services/editor_plugins_ableton_test.py	8891294fac829eb8cb29db5147dac44395fc6b3d	106	editor_plugins: copying the Ableton Live remote script into the User Library.
+tests/services/editor_plugins_cli_test.py	1109511fa22afddc2378bdf78ba5c31857520eb9	391	editor_plugins: VS Code, Cursor and Windsurf, installed through their
+tests/services/editor_plugins_copies_test.py	3057ccb52a54f7fda8a3a34558d7246289ddf9e3	348	editor_plugins: the copy per version or profile of Blender, Maya and QGIS,
+tests/services/editor_plugins_ida_test.py	f461d6925a5b0fd5b704920ba195b3fe1f94bf2b	118	editor_plugins: copying the IDA plugin (ida-plugin/) to <IDAUSR>/plugins/polykybd.
+tests/services/editor_plugins_jetbrains_test.py	b1dbcdb96b0fa5036cf0d233a243957d99220c4b	251	editor_plugins: unpacking the JetBrains plugin zip into each IDE's plugins folder.
+tests/services/editor_plugins_projects_test.py	27e5620411b2a5b8b2ad6d637e54ed82a66f849d	389	editor_plugins: Godot, Unity and Obsidian, installed per project or vault
+tests/services/editor_plugins_resolve_test.py	e457cb2c9c4da0a1a9999199960cf41300243e90	111	editor_plugins: copying the DaVinci Resolve page reporter (resolve-plugin/).
+tests/services/editor_plugins_test.py	0983175dceca2b1ea787957a6a89c6848159cec3	888	editor_plugins: copying the Vim/Neovim plugin, the Emacs package and the GDB script.
+tests/services/emojidict_test.py	c731403cee797ff756b4af887e1629cb4d854a9f	105	Tests for services/emojidict.py and the shipped emoji search dictionaries
+tests/services/font_downloader_test.py	bd2194a9d602b925af775c0446481cc9e0df4708	132	Tests for polyhost.services.font_downloader — the shared Noto catalog + fetch.
+tests/services/fontgen_color_test.py	7db05f68492bfacc6d2f70b9ed2e403164e56115	87	Unit tests for the CBDT colour-bitmap extractor (fontgen_color).
+tests/services/fontgen_dither_test.py	596cb8299a9f928c55953da8d3d9e16b068a8f99	91	Unit tests for the NumPy dither pipeline (polyhost.services.fontgen_dither).
+tests/services/fontgen_test.py	a21a32652b22e47819814456f8901c4e09d08f7c	279	Tests for polyhost.services.fontgen — the FreeType render/emit layer.
+tests/services/fontpack_bundle_test.py	8469595472bff9b2892dbed5941ade0478859c32	136	Tests for polyhost.services.fontpack_bundle — bundled-pack discovery and the
+tests/services/fontpack_extend_test.py	4bc82811f51ae0de5ea4c945194e2cd2f9a25aae	229	Tests for the font-pack extend round-trip (polyhost.services.fontpack_extend).
+tests/services/fontpack_reader_test.py	2493db62d6ff4663c73082082da365418ddda7f2	226	Tests for polyhost.services.fontpack_reader — the offline PlyF body decoder.
+tests/services/fontpack_render_test.py	dd45b59d101a77257bdd0e688abe0631ee363fdd	418	Tests for polyhost.services.fontpack_render — glyph + keycap rasterisation.
+tests/services/forwarder_pairing_test.py	fabc89eade5a3ca230aa8e3ff567dbb38535d5d1	79	services/forwarder_pairing.py: the code round-trips the key, a bad code is
+tests/services/fw_keymap_changes_test.py	d76ae6093dceac045cf1048de4bcb441111463fa	29	services/fw_keymap_changes.py: which keymap changes an update names.
+tests/services/fw_uf2_downloader_test.py	4a64c1d327d38f13916c8697995d1743dee1a10e	85	FwUf2Downloader: the .uf2 for a manual BOOTSEL flash (services/updater.py).
+tests/services/game_assets_cncr_keys_test.py	7fa7ae3b481d16618610731438a04b387f51c68a	265	The player's C&C Remastered key bindings (game_assets/cncr_keys.py), the
+tests/services/game_assets_dune_test.py	1281d281127d9a0ac97a823064e25fb1e6918567	403	The Dune II (westwood_d2) and Dune 2000 (westwood_d2k) readers and the
+tests/services/game_assets_f2p_keys_test.py	cfccc9ea85f3881a8beb913ac025e543c7bd8bec	268	The key-binding sources of the free-to-play game overlays (game_assets
+tests/services/game_assets_generals_test.py	b4848b2e3aba3f0fe1b9652b602c8ee77380b9f0	331	The Command & Conquer Generals key-assignment reader (game_assets/generals)
+tests/services/game_assets_opend2k_test.py	30812b6f8f060124a3b9ada169b89e788ac156c3	190	OpenD2K, the open-source rebuild of Dune 2000: its folders and settings.ini
+tests/services/game_assets_openra_keys_test.py	d03f53adb3f632a33315b052d58f459f2674f181	158	The player's OpenRA hotkeys (game_assets/openra_keys.py) and the OpenRA
+tests/services/game_assets_openz_keys_test.py	d071f51e076b2c7ab963a14cae824c33f5106c5f	244	OpenZ: its key bindings in Unity's PlayerPrefs (game_assets/openz_keys.py),
+tests/services/game_assets_picture_test.py	ba4a63449af2d2d0cdb647b74b343b9fd1b6f93e	125	The icon picker's renderer in Python (game_assets/picture.py) against the
+tests/services/game_assets_ra_test.py	1d06c555894793b3f29adbe67d101a3d36777a34	346	The Red Alert reader (westwood_ra), the OpenRA content folders, and the
+tests/services/game_assets_sc2_keys_test.py	49afc9d7e51bd28cf41e7ab3bc239c373a6ea17b	283	The player's StarCraft II hotkeys (game_assets/sc2_keys.py) and the
+tests/services/game_assets_starcraft_test.py	f6f90f2588c60aac4ab7d3664f1676abf7cb8744	646	The StarCraft reader (game_assets/starcraft) and the StarCraft II overlay
+tests/services/game_assets_test.py	53894734132ca52da40581c9169c0812b6bfb6a6	752	The game-art reader (polyhost/services/game_assets) on synthetic game files.
+tests/services/game_assets_ut2004_test.py	a1b97c4e2e65d347263d436ff62762ec33982761	542	The Unreal Tournament 2004 reader (game_assets/unreal2) and the UT2004
+tests/services/game_assets_warcraft3_test.py	bf51eea24697679032012f3bec11db10e1316080	272	The Warcraft III key-assignment reader (game_assets/warcraft3) and the
+tests/services/glyph_script_preview_test.py	543e562595965945bc4c6fdb725aeda543677be2	175	glyph_script_preview — the block arithmetic, and that every script draws.
+tests/services/gnome_extension_test.py	d9ae1d413c10661e0608d11befc178a087df3cc6	233	services/gnome_extension.py on a temporary data folder, with a fake gsettings,
+tests/services/icon_binarise_test.py	189d73050191344b169ba911015f63367800fde1	467	The 1-bit reading of a colour icon: the conversion set, the gate, and the
+tests/services/icon_catalog_test.py	7031a2200679c923087bbce17fd976c019ad496e	859	Tests for the on-demand icon catalog.
+tests/services/icon_library_test.py	9f6ee264ae1811ac85a5ad7660bf15c026e91cb4	341	The PlyI overlay icon library: format, the shipped bundle and its frozen ids.
+tests/services/icon_transport_test.py	e096b46ef670841c492cf6d1d5db5a4d03e86c8a	191	Shrinking an OS app icon before it crosses the network.
+tests/services/iso_lang_country_test.py	fc263c1f2a9b2dd5ca8f366e2435df38ac2dbc49	89	Tests for the frozen ISO 639-1 / ISO 3166-1 alpha-2 code tables and the
+tests/services/key_drawing_test.py	4bdb4c95793f909103689b1fb3a16a618f35c99b	118	The shape-list renderer for drawn keys (services/key_drawing.py).
+tests/services/key_names_test.py	dae88cb745312358f8a1758b8300bebb78cc368c	119	The frozen key-name table (res/key_positions.yaml) and the key references the
+tests/services/keycap_face_test.py	a265104939697959773f9b28c67080e9c37d646a	253	The per-application keycap face (services/keycap_face.py) and its tick hook.
+tests/services/keycode_text_test.py	eb206d041419f57ca713f5be62a5342217a7c57f	54	services/keycode_text: the keycode spellings polyctl and the combo editor share.
+tests/services/lang_regions_test.py	59f16f8611ec0b212c60d193b8c0c3f9801f2511	41	
+tests/services/linux_udev_test.py	8b36a62ef8d030e6f6f3ecf0dddaa194c1cc9483	237	
+tests/services/log_bundle_test.py	9d6744e147a30867c9759154796e984c56d8a782	915	
+tests/services/macro_body_test.py	e33e78fba9a4ab997ed479d624bfcc7fca2a9ed1	132	Tests for the macro body encoding.
+tests/services/macro_keys_test.py	0663e6c6e1ae31d91f6e5199404a181bc8704906	222	macro_keys — the keycode table, the Qt-key translation and the summary line.
+tests/services/macro_label_test.py	bd34fa363d21daae7f85479d05dee04600efb29c	144	Tests for the macro label pixel measurement.
+tests/services/macro_look_test.py	be55c873dc1e6a02010404d99025e375c8b90d5d	160	The font ladder and icon lookup behind a macro keycap's style.
+tests/services/macro_script_test.py	a16e1e2d6e848fb2d5bb86c40808f67efa41ea3b	162	macro_script — VIA's macro syntax, parsed to and printed from our steps.
+tests/services/midi_guide_test.py	b638093f8b0e9b96013b5fb92cda4dd5ac837cc4	414	The first-time MIDI guide (services/midi_guide.py) and its tick hook.
+tests/services/os_app_icon_test.py	d07a7361108107cd5a844bf1bb569b3ccc7035cb	468	What the OS can tell us about a running application.
+tests/services/os_theme_test.py	fbfeded921c94f071bd8577be84daf42ee6f706a	197	os_theme — what the desktop says, and what the app does with it.
+tests/services/preview_data_test.py	4aa2270688b8dd2f685b497350039ed3cdb523dc	256	The shipped preview data, and which source wins over a firmware checkout.
+tests/services/problem_report_test.py	1c68dd5bf833e2c16c7035b714b5a920040b14e4	237	The report body is destined for a PUBLIC issue tracker, so most of these
+tests/services/problem_scan_test.py	e743244f455de50c5e46010b3ec115b0068ab15b	375	The problem scan: which console lines and log records count, and how often.
+tests/services/relay_health_test.py	e4fd165d8a1e35411d909ae933b929978888b9b8	169	The relay's up/down state machine — the part of the forwarder that CAN be tested.
+tests/services/session_peer_test.py	b13fb17cc6e5475f115cf84cbb545fc29eb7b8c6	350	services/session_peer.py: the keyboard computer's address from the remote-desktop
+tests/services/shell_title_test.py	3342fa91dcaeb7b547566f43f9e1ede7c8891195	803	Shell title integration (services/shell_title.py): the one marked line in
+tests/services/shortcut_binding_pick_test.py	1887971185de2c8f87cc810b2ec7ec5b0d5ecdf5	243	Which string on an accessibility node is a SHORTCUT, per backend.
+tests/services/shortcut_fetcher_test.py	c3d7493c7083f014088896c442f3eda19e346f6a	1167	The harvest queue: never block the caller, never re-walk a proven-empty app.
+tests/services/shortcut_icons_test.py	74141b1d4d54ccf66b5dbf5486d9f68907e24e68	608	Tests for the label -> keycap glyph lexicon.
+tests/services/shortcut_lexicon_test.py	1e971cb9a23ce4c6adc9f60d65957fe7118a6e76	180	Tests for the localized shortcut-label phrases (res/shortcut_lexicon/*.yaml).
+tests/services/shortcut_overlays_test.py	93eac2f2587c2739a2af4de25ead1501fa3d690d	608	The Phase-2 planner: harvested shortcuts in, keycap masks out.
+tests/services/shortcut_relay_test.py	9f099140231858886c63084bc962d1d8f5446c15	373	The cross-machine shortcut wire format.
+tests/services/shortcut_source_macos_test.py	4b725e0939fa82f13b7ba27bd87b0c5fba23a10d	753	The macOS backend: the AX menu walk, and the parser that reads a key equivalent.
+tests/services/shortcut_source_out_of_process_test.py	5ada86856d0d4df892fc358fbfaf623f71e739df	357	The UIA harvest in a helper process: the pipe protocol, reuse, cancel, death.
+tests/services/shortcut_source_test.py	f4c3123c7e9f25758315b35d6548dfde3db083de	450	Picking a shortcut backend, and what happens on a platform that has none.
+tests/services/shortcut_source_uia_test.py	b41dc525eff1cebef39fd0fc7d832ae22fa38c66	334	The Windows UIA backend's COM lifecycle, driven through fakes.
+tests/services/sleep_listener_test.py	ff04d0a657def6c88b2f2d35729d8c46f4a6c74d	99	Tests for the Qt-free logind sleep listener (headless-core plan H0c).
+tests/services/start_mode_test.py	57c88b2e7d541cc58f9e7413df25fa72d720b851	131	services/start_mode.py: when a plain launch starts as a forwarder, and the switch.
+tests/services/status_screen_test.py	c9ba352a69737b850defb640ceb61f0b80c1b521	216	The status-OLED panel the editor draws, pinned to the FIRMWARE's own renderer.
+tests/services/sunlight_helper_test.py	ef6b9127970f981e389e0fc4b5a67810c417e3ab	241	Tests for the lightweight Sunlight helper (no pvlib/pandas/geocoder/pytz).
+tests/services/svg_path_test.py	6d1e24bdf1701e405c658bd4da284849fb07a9e7	117	The SVG path parser's CURVE commands, which nothing exercised.
+tests/services/telemetry_test.py	4a911ee50e3dbcc1622678809ef678c8a3221eaf	399	Tests for the anonymous usage census (polyhost/services/telemetry.py).
+tests/services/tutorials_loader_test.py	0be8c5028fb5ad7323303ae457caad823f56b0fd	351	services/tutorials/loader: the YAML tutorial scripts (docs/tutorials-plan.md).
+tests/services/tutorials_runner_test.py	9d1dafdb9b89ae619acaa2fd3ba866e5333f4536	532	services/tutorials/runner: which step rings what, and when it ends.
+tests/services/unicode_cache_test.py	b18031f45f1323b731d3a6708d76af84f255bdbb	156	
+tests/services/updater_build_only_test.py	6dacfaadc1230d1a5d0f22b4458cffe2d1003a1e	170	The build-only paths: the updater's rule, the installers' sparse patterns,
+tests/services/updater_test.py	f7ab50ecc33e7bb6ae849394eae6dee90aa2950f	2318	
+tests/services/user_overlays_test.py	5b4502251e87d42ce8caee1760a42bf5421d801c	301	The user's overlay sets (services/user_overlays.py): the store, the files the
+tests/services/wincompose_install_test.py	28e2626a5688e773cdf1863c37576c2fbd00c78d	118	Tests for the WinCompose installer resolution (Qt-free, no network).
+tests/settings_test.py	c0154e9bf35ca1f21e523b260866c1a387597c04	893	The file-only `read_setting` helper.
+tests/telemetry_collector/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/telemetry_collector/check_schema_test.py	0a3b8e70a67e8f1d4b7c2d6c842cae0a94e02631	56	Tests for telemetry-collector/check_schema.py, the pre-deploy column check.
+tests/telemetry_collector/dashboard_test.py	181968fe348f2354226c58fd185eaeab56348ef0	550	Tests for the offline telemetry dashboard (telemetry-collector/dashboard.py).
+tests/telemetry_collector/worker_allowlist_test.py	f7139914e50d98093396c9b4ba175a4baf62c224	94	Cross-checks on the Worker's half of the allow-list (src/index.js).
+tests/tools/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/tools/glyph_script_demo_c64_test.py	6f2ef7153868349eb5f194fabc620c6a36af5ba7	142	`glyph_script_demo`'s C64 keycap layout (glyph script 11).
+tests/tools/icon_picker_test.py	26154bbb70b286c425c8ae12a06cf044ff62af54	413	`gen_icon_picker`: the Dune II map-tile and font decoders, the candidate
+tests/tools/lang_demo_aliases_test.py	98bb4ed21e94d26aebe5c2ff029cb239e5cc512b	223	`lang_demo`'s second legend seam and its derived keycode-alias table.
+tests/tools/lang_demo_ime_test.py	f69c418c7fae8c99c7d90752aaa8228696f4329e	155	`lang_demo.parse_ime_key` -- what KC_IME draws per language, read from firmware C.
+tests/tools/lang_layer_demo_test.py	ac1a06932d2c64ed6fc049a28a66cfad370bdf4f	52	`lang_layer_demo` reads glyphs and flags the way the firmware does.
+tests/tools/midi_legend_dump_test.py	9a609746e8f151fa1016feefd473feaf3752c682	56	`tools/midi_legend_dump.py`: the MIDI legends, compiled from the firmware's C.
+tests/tools/oled_preview_bbox_test.py	d9c19eb2428c94c31b8cdcea78f8091130b8b62c	260	`oled_preview.Renderer.bbox` against the FIRMWARE's own bbox expectations.
+tests/tools/oled_preview_hint_pair_test.py	879dff0c8b4cd7cb9525f53ce651e294be244631	296	The Shift and AltGr hints are laid out as a PAIR, not independently.
+tests/tools/oled_preview_macros_test.py	6bf11f1e6857892f353e63ed6cbfcc1c02c566ad	89	`oled_preview`'s C-macro reader — the legend text before anything renders it.
+tests/tools/oled_preview_named_glyphs_test.py	490bdec2df1b924d819d3ae8f88a90702f028bd9	145	`oled_preview.load_named_glyphs` and the guard against drawing a macro NAME.
+tests/tools/oled_preview_ops_test.py	c0e48f5497378d68329b0be6c70d5d49c5c4202f	241	The composite display-list ops — MOVE, HALF, BADGE, ERASE and ROT.
+tests/tools/oled_preview_shift_rule_test.py	6f257b79972eec554e87a0124b36eaaa41376088	103	How `oled_preview.shift_preview_rule` resolves, per `Lang`, without raising.
+tests/tools/pipe_bench_frame_test.py	513e822c542baad0f1bd957708a8e52b78460bc0	76	Framing of tools/pipe_bench.py against the firmware's rules (poly_pipe.h).
+tests/unity_package/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/unity_package/unity_package_test.py	eaa58352ae15a562ed5f27c029d7894a1bc5cb0c	128	The Unity Editor package (unity-package/): its files, and its C# core.
+tests/util/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/util/crash_log_test.py	136ecc552122597e9283c4cf82cfc486e31b2bf4	517	Tests for the crash capture (polyhost/util/crash_log.py).
+tests/util/dict_util_test.py	07408b169f25ce45b1184766dd9b3819b3e79baf	79	
+tests/util/fw_checkout_test.py	2681ddfdbcb7fe3a74a416d15b50f0c2b507e59c	92	fw_checkout finds firmware files in all three qmk_firmware layouts.
+tests/util/https_test.py	b6c930e2853bcbb55dbea87671c21b67f5df4557	116	One trust store for every `urllib` fetch — see `polyhost/util/https.py`.
+tests/util/lang_pack_prototype.py	c49a0cf58be8a009bddee0a455ad3e736e818581	137	Prototype: shrinking the GET_LANG_LIST HID payload.
+tests/util/log_util_test.py	c3a6db1b7fc017f2921ca2f69bad1d2c4d274101	135	Regression tests for MultiLineFormatter (keyboard-console log file).
+tests/util/math_util_test.py	da63554cb04a2ba9ed1479bf1a348cdbab5704f2	48	
+tests/util/observable_test.py	29144183df0a340d8cf9dc1746a51a9bae0d9534	147	Observable — the subscribe/emit seam PolyCore and RemoteCore both expose.
+tests/util/prc_codec_test.py	2dc8abeeeef19b93e5c00f24145cf579faa337b9	138	Tests for polyhost/util/prc_codec.py, the PRC-coded overlay format (cmd 41).
+tests/util/preload_test.py	d47bc2f346759954c9064b5253de5b5298854801	51	util/preload: the image libraries load on a background thread at start.
+tests/util/rle_native_test_helper.py	73ffaeceb1759fc2591d728785843c310212312f	23	
+tests/util/rle_util_test.py	1726eda7f644387cb77b6a221c37ac3efac05596	86	
+tests/vscode_extension/__init__.py	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	
+tests/vscode_extension/extension_core_test.py	2507784542a6450ee570e4324b8340f80dd7a9f3	113	The VS Code extension's editor-free core (vscode-extension/src/core.ts).
+tools/apply_icon_picks.py	b483d44fe451d0226ea916ac98021af2bb1f971c	266	Write the icon picker's export into the overlay sources.
+tools/apply_tuner.py	c5a219bffdc24443ead62254b3f74165e1902993	218	Apply a keycap-tuner export back into lang_lut.xlsx (surgical sheet2.xml edit).
+tools/atspi_event_probe.py	0d6f9a67432bc4358dfcb4527ddf0b28f0e2c3b9	156	Listen to one application's AT-SPI events and say which ones a re-harvest could use.
+tools/atspi_raw_dump.py	6ec5d3fa8d3c68e399406f3110319e8e78acae60	80	Dump the RAW AT-SPI keybinding strings one application exposes.
+tools/courtyard_preview.py	14d719e2dd8a49354dfe59ea15027885f22b6492	191	Prototype / comparison harness for the per-keycap "courtyard" clear that runs
+tools/emoji_demo.py	78362b31c9441439ff4d738c468fda2eac8d3f98	276	Render an animated GIF of the PolyKybd emoji layer for the website / Ko-fi.
+tools/esc_mark_preview.py	f15c1af5685557ca0cdfd137a0b70d97f9bf7c9c	134	Preview the ESC keycap: real GFX legend + a real program mark + the courtyard.
+tools/fw_anim_sim.py	337eebb3ebeb4ad152d3004eef97631a6955fba0	351	Faithful Python port of the firmware Eden boot animation.
+tools/fw_confirm_preview.py	5f448fcb795087fd4f49ff74e51b02e9069d38e0	262	Preview the FW-2 unsigned-firmware confirmation prompt on a whole split72.
+tools/gen_agent_marks.py	1ecc9a6ae56a2564778bccbf597dd2dd56854ce2	112	Write the agent-card marks for vendors that Simple Icons and MDI do not carry
+tools/gen_brand_icons.py	a3ebcafd85461370f0caca9c93a8ebc0c8bd1347	373	Generate the PolyKybd brand icon set (SVG masters + PNG/ICO/ICNS).
+tools/gen_flag_icons.py	448ba83e128262f1a7d9f69b2becdd57a4bbf981	72	Pre-generate the bundled country-flag icons in ``polyhost/res/flags/``.
+tools/gen_icon_picker.py	143ddb0f60b5fabb93b05eded7c6fcc6276a74da	203	Generate an offline HTML page to choose the game-drawn icons of an overlay.
+tools/gen_keycap_tuner.py	3666ead807f528b0a6aa27ae1a36f8d6a1e40e64	215	Generate a self-contained HTML keycap tuner for PolyKybd language layouts.
+tools/gen_prc_vectors.py	8f989b541435543d70a08298148134f8e6f167ce	117	Golden vectors for the PRC codec, shared by host and firmware tests.
+tools/gen_program_icons.py	aa0db932bc22a7f5622f278886fe152b99e93606	417	Generate the shipped ESC program marks in `polyhost/res/icons/program/`.
+tools/gfx_font.py	db9a966c9137197889a06f13144c0938fca353a2	206	Render glyphs exactly like the PolyKybd firmware does — from the generated
+tools/glyph_script_demo.py	c1686f4682240823a7d3efcb037c80828690e17e	228	Animated GIF of the PolyKybd GLYPH-SCRIPT override — the glyph-script
+tools/glyph_size_preview.py	d2bb6458ff3aa716b6365725bc158aa7a22ca3af	233	Preview + clip-check the PolyKybd keycap legend SIZES (HID cmd 34).
+tools/icon_picker_sources.py	e66d235f50e3bfa81df4fa31c275b740aac90d33	105	Picture sources for gen_icon_picker.py, one class per game-asset reader.
+tools/intl_picker_demo.py	4ae3b91e6179f2820aaca0bb3ed7469b4334f705	486	Animated GIF of the PolyKybd INTL VARIATION PICKER — the picker counterpart
+tools/intl_remap_demo.py	d4917b41d3d6960000288442fb2a82a1e36314a4	353	Animated GIF of the PolyKybd INTL LETTER REMAP — the companion to
+tools/intl_remap_hero.py	b82349d280f9357e2071629f4445e01fbe38eff1	251	Ko-fi hero: a French line that needs all four accented `e`s, each letter tied
+tools/kle_render.py	a2316e80e38899075ed2190b7cf0dfc0ae1de9a1	413	Reusable KLE-driven keyboard renderer.
+tools/lang_demo.py	c71a25120d9dd0d88c7f0ed368b212da84b423ba	872	Render an animated GIF of the PolyKybd BASE layer cycling through languages.
+tools/lang_layer_demo.py	5864f5d2592f747151220f91954b30311feaf9cd	404	Animated GIF of the PolyKybd LANGUAGE-SELECTION layer (_LL), walking every
+tools/macro_label_preview.py	0c8a80563f16fb98a6be86120e6236fba8caed0c	192	Render a macro keycap the way the firmware draws it, and check it does not clip.
+tools/midi_legend_dump.py	9d447cdcfdf529d171840d7d4d4491f5fcf8f0ab	110	The keycap legends of QMK's MIDI keycodes, from the firmware's own C.
+tools/oled_preview.py	70e653e2124cd24d0bf8b19bf4200136429b4bb0	1524	Render a pixel-exact preview of a single PolyKybd keycap OLED (72x40) for a
+tools/os_icon_probe.py	d0ba78b364d607f425389e313bee1aac53de726c	143	Check what the OS hands us as the focused application's own icon.
+tools/pipe_bench.py	607a0526d1463c527e57579b4d76634bbb4930b6	226	Measure the keyboard's bulk pipe (the CDC serial interface next to raw HID).
+tools/poly_console.py	f4f9352b1a0c192c93a7b4c8af8f586ee7a00c6b	140	Read the keyboard's QMK HID console (a hid-listen equivalent).
+tools/prc_context_study.py	2c0a58fa059c93ce516196aa580100f55c582db0	189	What would a bigger PRC context buy? A study, not a shipped format.
+tools/prc_doc_figures.py	798ea48d41529d3e50473f597b83b52efb1c913d	360	Figures for the PRC section of the docs site (reference/hid-protocol).
+tools/preview_doctor.py	9ea4b03a9753b10de242f0b6ed4682b4ecf9e313	114	Report what the keymap-editor key previews are actually reading.
+tools/render_layout_editor.py	540376495198a84802794490cf49dfa7671b6d72	323	Render the layout editor to PNGs for the documentation.
+tools/render_legend_size_figure.py	171c77e430bc9bb6e9dac16c65b697e675deceeb	367	Render the docs figures for the keycap legend size (HID cmd 34) — real legends
+tools/render_tray_menu.py	6437ecbc0fd00643c47444fed3e1c8e472554e69	372	Render the tray menu to PNGs for the documentation.
+tools/shortcut_lexicon_fill_gaps.py	682dfaf2fdcf10e27ee17292824d70c421150d32	184	Propose additions to res/shortcut_lexicon/*.yaml from translation catalogs.
+tools/shortcut_lexicon_verify.py	770a4df99c9d8b71e12977bd28a477418af38776	134	Compare res/shortcut_lexicon/*.yaml with real translation catalogs (.mo).
+tools/shortcut_probe.py	511b26f5d359f1b6ada10af313582ec26c62efe2	809	Enumerate the keyboard shortcuts a running application exposes over AT-SPI2.
+tools/startup_anim_demo.py	6ded9c6ba4c5792702199d24bdce91a266bd187c	558	Preview the proposed split72 boot / idle demoscene animation as a GIF.
+tools/train_prc_table.py	41d49a3bf212b18a465a4815c3d1c6651c743e14	103	Train the PRC (Predictive Range Coding) probability table (HID cmd 41) from the templates.
+tools/win_hints_overview.py	c12872b3255a211387b6023b9d7001b23a48ff64	113	Full overview of every Windows (GUI/Super) keycap shortcut-hint the firmware
+tools/win_hints_preview.py	2635ff56507e2ebed1ab524df9629364c11f8d60	127	Render a labelled contact sheet of the proposed Windows Win+<key> shortcut
+tools/win_hints_preview2.py	ee2425e51da173931ca3e13f077133f10221160e	163	Round-2 preview for the Windows shortcut-hint revisions. Renders the firmware
+tools/win_hints_preview3.py	4a82249bbd0a1a3130f102e5cdbea1fb458bd3ae	69	Round-3 faithful preview: every glyph now resolves through gfx_font (the 5/8
