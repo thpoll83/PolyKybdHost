@@ -372,7 +372,10 @@ def bindings_source(spec: dict, reader, files: dict):
     ``bindings(path, data)``, ``BINDINGS_COMPLETE`` and optionally
     ``CACHE_FILES``, data files the parse reads), for a game whose hotkeys
     are kept apart from the files its reader draws from. Otherwise the
-    reader's own ``bindings(files)`` is used.
+    reader's own ``bindings(files)`` is used. A source with ``snapshot()``
+    instead of ``find()`` returns its bindings' bytes itself, or None
+    (``openz_keys``: Unity's PlayerPrefs, in the registry on Windows); then
+    ``bindings(None, data)`` parses them.
 
     The file is read once: the hash and the parse use the same bytes, so a
     copy is never cached under content it was not built from, even when the
@@ -382,8 +385,14 @@ def bindings_source(spec: dict, reader, files: dict):
         return player_bindings(reader, files), getattr(reader, "BINDINGS_COMPLETE", True), [], []
     source = importlib.import_module(f"polyhost.services.game_assets.{name}_keys")
     try:
-        path = source.find()
-        data = _snapshot(path) if path else None
+        if hasattr(source, "snapshot"):
+            # Bindings that are not one file (OpenZ's PlayerPrefs are in the
+            # Windows registry): the source reads them itself, bounded, and
+            # only the content hash keys the cache.
+            path, data = None, source.snapshot()
+        else:
+            path = source.find()
+            data = _snapshot(path) if path else None
         digest = hashlib.sha1(data).hexdigest() if data is not None else ""
         player = source.bindings(path, data) if data is not None else None
     except (OSError, ValueError, UnicodeError) as e:
@@ -392,7 +401,9 @@ def bindings_source(spec: dict, reader, files: dict):
         return None, source.BINDINGS_COMPLETE, [], []
     # A source's own data files (CACHE_FILES, e.g. a command table) key the copy too.
     extra = [Path(p) for p in getattr(source, "CACHE_FILES", ())]
-    return player, source.BINDINGS_COMPLETE, [path, *extra] if path else [], [digest] if path else []
+    if data is None:
+        return player, source.BINDINGS_COMPLETE, [], []
+    return player, source.BINDINGS_COMPLETE, [*([path] if path else []), *extra], [digest]
 
 
 def keys_only(template: str, spec: dict, spec_path: Path, shipped: Path, variant: str,

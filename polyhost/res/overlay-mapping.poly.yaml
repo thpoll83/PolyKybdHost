@@ -4099,6 +4099,14 @@ dune2000,dune2000.exe:
 opend2k,opend2k.exe,d2k,d2k.exe:
   overlay: opend2k_template.mods.png
   game_assets: opend2k/opend2k.yaml
+# OpenZ (overlay_sources/openz/), an open-source real-time strategy game made
+# in Unity: OpenZ.exe on Windows (Editor/OpenZReleaseBuild.cs), OpenZ.x86_64 on
+# Linux (README) and OpenZ.app on macOS, at commit a1ef1af. "OpenZ Launcher.exe"
+# only installs updates. Not checked on an install. The icons follow the
+# player's own keys from Unity's PlayerPrefs (game_assets/openz_keys.py).
+openz,openz.exe,openz.x86_64:
+  overlay: openz_template.mods.png
+  game_assets: openz/openz.yaml
 # Dune II (overlay_sources/dune2/). Dune Legacy, the open-source remake, has its
 # own keys (dune_legacy.yaml); OpenDUNE and the DOS game share the original ones
 # (dune2.yaml). Names from the projects' sources (window titles "Dune Legacy",
