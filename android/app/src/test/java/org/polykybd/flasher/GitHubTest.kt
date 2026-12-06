@@ -166,6 +166,7 @@ class GitHubTest {
         assertEquals("PolyKybd", body.getString("ref"))
         assertEquals("PolyKybd-fw-v1.13.0", body.getJSONObject("inputs").getString("tag"))
         assertEquals(false, body.getJSONObject("inputs").getBoolean("dry_run"))
+        assertTrue(body.getBoolean("return_run_details"))
     }
 
     @Test fun dispatchWithoutRunIdFindsTheNewRun() {
@@ -173,7 +174,7 @@ class GitHubTest {
         val http = FakeHttp(mapOf(
             "POST /repos/thpoll83/qmk_firmware/actions/workflows/publish-release.yml/dispatches" to GitHub.Response(204, ""),
             "GET /repos/thpoll83/qmk_firmware/actions/workflows/publish-release.yml/runs?event=workflow_dispatch&per_page=5" to
-                ok("""{"runs":[$runJson]}"""),
+                ok("""{"total_count":1,"workflow_runs":[$runJson]}"""),
         ))
         assertEquals(77L, GitHub(http, "id").dispatch("tok", ready, dryRun = true, nowMs = now).id)
     }

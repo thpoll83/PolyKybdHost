@@ -221,10 +221,12 @@ class GitHub(private val http: Http = Http.Default, private val clientId: String
         val body = JSONObject()
             .put("ref", status.defaultBranch)
             .put("inputs", JSONObject().put("dry_run", dryRun).put("tag", tag))
+            // Without this GitHub answers 204 and names no run.
+            .put("return_run_details", true)
         val repo = status.target.repo
         val r = api(token, "POST", "/repos/$repo/actions/workflows/$WORKFLOW/dispatches", body.toString())
         if (r.code == 200 && r.body.isNotBlank()) {
-            // Newer API: the response names the run.
+            // With return_run_details the response names the run.
             val j = JSONObject(r.body)
             val id = j.optLong("workflow_run_id", 0)
             if (id != 0L) return run(token, repo, id)
@@ -239,11 +241,11 @@ class GitHub(private val http: Http = Http.Default, private val clientId: String
         parseRun(json(api(token, "GET", "/repos/$repo/actions/runs/$id"), "Could not read the workflow run"))
 
     private fun newestDispatchedRun(token: String, repo: String, sinceMs: Long): Run? {
-        // Older API answers 204 with no run id: the run appears in the list a moment later.
+        // A 204 names no run: find it in the list, where it appears a moment later.
         repeat(6) { attempt ->
             if (attempt > 0) Thread.sleep(2_000)
             val r = api(token, "GET", "/repos/$repo/actions/workflows/$WORKFLOW/runs?event=workflow_dispatch&per_page=5")
-            val runs = json(r, "Could not list the workflow runs").optJSONArray("runs") ?: JSONArray()
+            val runs = json(r, "Could not list the workflow runs").optJSONArray("workflow_runs") ?: JSONArray()
             for (i in 0 until runs.length()) {
                 val j = runs.getJSONObject(i)
                 if (parseIsoMs(j.optString("created_at")) >= sinceMs - 30_000) return parseRun(j)
