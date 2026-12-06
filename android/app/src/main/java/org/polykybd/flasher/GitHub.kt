@@ -226,10 +226,11 @@ class GitHub(private val http: Http = Http.Default, private val clientId: String
         val repo = status.target.repo
         val r = api(token, "POST", "/repos/$repo/actions/workflows/$WORKFLOW/dispatches", body.toString())
         if (r.code == 200 && r.body.isNotBlank()) {
-            // With return_run_details the response names the run.
+            // With return_run_details the response names the run. Built from the response
+            // alone: a failing second request must not make the caller retry the dispatch.
             val j = JSONObject(r.body)
             val id = j.optLong("workflow_run_id", 0)
-            if (id != 0L) return run(token, repo, id)
+            if (id != 0L) return Run(id, "queued", null, j.optString("html_url"))
         }
         if (r.code != 200 && r.code != 204) fail(r, "GitHub refused to start the workflow")
         // GitHub accepted the dispatch but named no run. The run list cannot tell this run from

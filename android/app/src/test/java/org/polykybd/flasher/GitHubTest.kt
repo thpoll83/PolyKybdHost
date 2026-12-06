@@ -158,12 +158,15 @@ class GitHubTest {
 
     @Test fun dispatchPassesTheConfirmedTagAndDefaultBranch() {
         val http = FakeHttp(mapOf(
-            postPath to ok("""{"workflow_run_id":77,"run_url":"x","html_url":"y"}"""),
-            "GET /repos/thpoll83/qmk_firmware/actions/runs/77" to ok(runJson),
+            postPath to ok("""{"workflow_run_id":77,"run_url":"x","html_url":"https://github.com/r/77"}"""),
         ))
         val run = gh(http).dispatch("tok", ready, dryRun = false)
         assertEquals(77L, run.id)
+        assertEquals("https://github.com/r/77", run.htmlUrl)
         assertFalse(run.finished)
+        // The run comes from the dispatch response alone: no second request that could fail
+        // and make the caller retry the dispatch.
+        assertEquals(listOf("POST"), http.calls.map { it.first })
         val body = JSONObject(http.calls.first { it.first == "POST" }.third!!)
         assertEquals("PolyKybd", body.getString("ref"))
         assertEquals("PolyKybd-fw-v1.13.0", body.getJSONObject("inputs").getString("tag"))

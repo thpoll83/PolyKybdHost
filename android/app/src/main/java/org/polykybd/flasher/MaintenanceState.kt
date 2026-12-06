@@ -30,6 +30,11 @@ object MaintenanceState {
     /** For waits and deadlines: counts deep sleep, and a change of the phone's time does not move it. */
     private fun elapsedMs() = SystemClock.elapsedRealtime()
     private val pollGate = PollGate(::elapsedMs)
+    /** Taken by [signOut] and by a token refresh that saves: a refresh never undoes a sign-out. */
+    private val sessionLock = Object()
+    /** Counts sign-outs, so a refresh that started before one can tell. */
+    private var session = 0
+    private class SignedOutMeanwhile : Exception("Signed out.")
     private const val WAITING_FOR_NETWORK =
         "Waiting for the network to reach GitHub. Your code is still valid; this continues by itself."
 
@@ -100,8 +105,11 @@ object MaintenanceState {
 
     /** Forgets the token on this phone. It stays valid on GitHub until revoked there. */
     fun signOut() {
-        store.clear()
-        tokens = null
+        synchronized(sessionLock) {
+            session++
+            store.clear()
+            tokens = null
+        }
         login = null
         statuses.clear()
         runs.clear()
@@ -173,7 +181,16 @@ object MaintenanceState {
     }
 
     private fun renew(t: GitHub.Tokens): GitHub.Tokens = try {
-        github.refresh(t, System.currentTimeMillis()).also { tokens = it; store.save(it) }
+        val started = synchronized(sessionLock) { session }
+        val fresh = github.refresh(t, System.currentTimeMillis())
+        synchronized(sessionLock) {
+            if (session != started) throw SignedOutMeanwhile()
+            tokens = fresh
+            store.save(fresh)
+        }
+        fresh
+    } catch (e: SignedOutMeanwhile) {
+        throw e
     } catch (e: Exception) {
         main.post { signOut() }
         throw e
