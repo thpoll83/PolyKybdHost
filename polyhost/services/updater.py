@@ -2100,10 +2100,14 @@ class FwUf2Downloader(threading.Thread):
         super().__init__(daemon=True)
         self._dest_dir = Path(dest_dir) if dest_dir else default_download_dir()
         self._on_finished = on_finished
-        # Which comparisons this download made and passed: CHECK_LENGTH when
-        # the server announced a length, CHECK_SHA256 when the release has a
-        # digest. Complete before on_finished is called.
+        # Which checks this download passed: CHECK_LENGTH when the whole body
+        # arrived, CHECK_SHA256 when the release has a digest and it matched.
+        # Complete before on_finished is called.
         self.checks_passed = frozenset()
+        # (release tag, asset name) once the release is known, else None. It
+        # names the file for a caller that remembers a refusal; the page URL
+        # can be missing or the general ".../releases/latest".
+        self.asset = None
 
     def run(self):
         page = f"https://github.com/{FW_REPO}/releases/latest"
@@ -2122,6 +2126,7 @@ class FwUf2Downloader(threading.Thread):
                 raise UpdateCheckError(
                     f"release {release.version} has no firmware .uf2")
             name = os.path.basename(url.split("?", 1)[0]) or f"polykybd-{release.version}.uf2"
+            self.asset = (release.tag, name)
             dest = self._dest_dir / name
             part = dest.with_name(dest.name + ".part")
             # stream=True: without it requests reads the body inside get(), and
@@ -2141,8 +2146,10 @@ class FwUf2Downloader(threading.Thread):
                     raise DownloadIntegrityError(
                         MSG_DOWNLOAD_INCOMPLETE.format(name=name)) from e
             check_complete(len(data), announced, name)
-            if announced:
-                passed.add(CHECK_LENGTH)
+            # The HTTP client read the body to its end without an error, and
+            # the byte count matches where one was announced. A response
+            # without Content-Length (chunked) passes on the first part alone.
+            passed.add(CHECK_LENGTH)
             # A proxy error page saved as .uf2 would be silently ignored by the
             # boot ROM, which is exactly the "half stays dark" state this is
             # meant to fix. Check the container before handing it over.

@@ -67,9 +67,10 @@ class SplitLinkHelpDialog(QDialog):
         self._downloader = None
         self._uf2_path = ""
         self._release_page = ""
-        # {release page: the checks its .uf2 failed (updater.CHECK_*)}. A
-        # check is taken out when a download of the same release passes it.
-        self._refused_pages = {}
+        # {(release tag, asset name): the checks that .uf2 failed
+        # (updater.CHECK_*)}. A check is taken out when a download of the same
+        # asset passes it. The page URL is only shown, never a key.
+        self._refused = {}
 
         self.setWindowTitle(_("Other keyboard half not answering"))
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
@@ -131,15 +132,17 @@ class SplitLinkHelpDialog(QDialog):
     def _on_downloaded(self, ok: bool, error: str, path: str, page: str):
         self._download_btn.setEnabled(True)
         self._release_page = page
+        # None when the lookup failed before the release was known.
+        asset = getattr(self._downloader, "asset", None)
         if ok:
             # Only this release, and only the checks this download made: a
             # release without a readable digest is saved, but that does not
             # show that the checksum now matches.
-            failed = self._refused_pages.get(page)
+            failed = self._refused.get(asset)
             if failed is not None:
                 failed -= getattr(self._downloader, "checks_passed", frozenset())
                 if not failed:
-                    del self._refused_pages[page]
+                    del self._refused[asset]
             self._uf2_path = path
             self._set_status(_f("Saved: {path}", path=path))
             self._reveal_btn.setVisible(True)
@@ -154,8 +157,10 @@ class SplitLinkHelpDialog(QDialog):
             # A wrong checksum or a wrong length. The release page serves the
             # same file, and a download in the browser gets neither check.
             # The message asks to try again; no link is offered.
-            self._refused_pages.setdefault(page, set()).add(check)
-        if self._link_is_withheld(page):
+            self._refused.setdefault(asset, set()).add(check)
+        # With no release known, the page is the general latest-release
+        # address, which can lead to a refused file: withheld after any refusal.
+        if asset in self._refused or (asset is None and self._refused):
             # Also a later attempt that fails earlier (no connection): the
             # link would lead to the file that was refused.
             self._release_page = ""
@@ -168,14 +173,6 @@ class SplitLinkHelpDialog(QDialog):
                 error=isolate(html.escape(translate_message(error))),
                 url=html.escape(page, quote=True)),
             rich=True)
-
-    def _link_is_withheld(self, page: str) -> bool:
-        """True when ``page`` is, or can lead to, a release whose .uf2 was
-        refused. A failed lookup reports the ".../releases/latest" address,
-        which redirects to the newest release: withheld after any refusal."""
-        if not self._refused_pages:
-            return False
-        return page in self._refused_pages or page.rstrip("/").endswith("/releases/latest")
 
 
 _instance = None

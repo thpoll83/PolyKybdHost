@@ -328,11 +328,14 @@ class FirmwareUf2DownloadTest(unittest.TestCase):
         gh.file(UF2_URL, _uf2())
         self.assertTrue(self._run(gh)[0])
         self.assertEqual(self.dl.checks_passed, {updater.CHECK_LENGTH, updater.CHECK_SHA256})
-        gh = _FakeGitHub()                       # no digest, no announced length
+        self.assertEqual(self.dl.asset, (FW_TAG, UF2_NAME))
+        # No digest and no announced length (chunked): the body was read to
+        # its end, which is what a body cut short failed.
+        gh = _FakeGitHub()
         gh.release(updater.FW_REPO, FW_TAG, {UF2_NAME: None})
         gh.file(UF2_URL, _uf2(), content_length=None)
         self.assertTrue(self._run(gh)[0])
-        self.assertEqual(self.dl.checks_passed, frozenset())
+        self.assertEqual(self.dl.checks_passed, {updater.CHECK_LENGTH})
         gh = _FakeGitHub()                       # refused: nothing counts as passed
         gh.release(updater.FW_REPO, FW_TAG, {UF2_NAME: _sha(b"other")})
         gh.file(UF2_URL, _uf2())
