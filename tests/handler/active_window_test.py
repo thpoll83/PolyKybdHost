@@ -415,7 +415,24 @@ class FocusedHandleTest(unittest.TestCase):
 
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
-class LosingTheWindowTest(unittest.TestCase):
+class _TickIsNeverSkipped:
+    """Mixin: the handler runs the window query on every tick.
+
+    On macOS a tick is skipped while `focused_app_pid()` names the same
+    application (`_macos_can_skip_tick`). These classes replace the window the
+    backend reports and not the frontmost application, so on a Mac the second
+    window and the lost window were never looked at (GitHub macOS runner,
+    2026-12-05). The skip has its own tests further down, which set
+    `_IS_MACOS` themselves."""
+
+    def setUp(self):
+        super().setUp()
+        patcher = patch("polyhost.handler.active_window._IS_MACOS", False)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+
+class LosingTheWindowTest(_TickIsNeverSkipped, unittest.TestCase):
     """What happens when the backend stops reporting a window at all.
 
     ⚠️ Field, 2026-09-21: switching to an application the window handler could
@@ -507,7 +524,7 @@ class LosingTheWindowTest(unittest.TestCase):
 
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
-class OneTickWithNoWindowTest(unittest.TestCase):
+class OneTickWithNoWindowTest(_TickIsNeverSkipped, unittest.TestCase):
     """⚠️ A single tick with no window must not reach the keyboard.
 
     KDE Wayland reported no window for one tick and then Konsole again, every
@@ -559,7 +576,7 @@ class OneTickWithNoWindowTest(unittest.TestCase):
 
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
-class AnUntitledWindowStillNamesItsAppTest(unittest.TestCase):
+class AnUntitledWindowStillNamesItsAppTest(_TickIsNeverSkipped, unittest.TestCase):
     """⚠️ On macOS an untitled window identifies NOTHING, so two different
     apps look identical to the change test.
 

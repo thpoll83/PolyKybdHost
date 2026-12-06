@@ -25,7 +25,7 @@ from polyhost.gui.dialog_util import bring_to_front
 from polyhost.gui.ui_kit import set_button_icon, px
 from polyhost.i18n import _, _f, N_, isolate, translate_message
 from polyhost.gui.log_bundle_dialog import reveal_in_file_manager
-from polyhost.services.updater import FwUf2Downloader
+from polyhost.services.updater import FwUf2Downloader, refused_check
 
 # The docs section with the BOOT-button procedure (polykybd-docs
 # src/content/docs/setup/flashing.mdx, "Fallback: UF2 bootloader drive").
@@ -67,6 +67,10 @@ class SplitLinkHelpDialog(QDialog):
         self._downloader = None
         self._uf2_path = ""
         self._release_page = ""
+        # {(release tag, asset name): the checks that .uf2 failed
+        # (updater.CHECK_*)}. A check is taken out when a download of the same
+        # asset passes it. The page URL is only shown, never a key.
+        self._refused = {}
 
         self.setWindowTitle(_("Other keyboard half not answering"))
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
@@ -128,17 +132,46 @@ class SplitLinkHelpDialog(QDialog):
     def _on_downloaded(self, ok: bool, error: str, path: str, page: str):
         self._download_btn.setEnabled(True)
         self._release_page = page
+        # None when the lookup failed before the release was known.
+        asset = getattr(self._downloader, "asset", None)
         if ok:
+            # Only this release, and only the checks this download made: a
+            # release without a readable digest is saved, but that does not
+            # show that the checksum now matches.
+            failed = self._refused.get(asset)
+            if failed is not None:
+                failed -= getattr(self._downloader, "checks_passed", frozenset())
+                if not failed:
+                    del self._refused[asset]
             self._uf2_path = path
             self._set_status(_f("Saved: {path}", path=path))
             self._reveal_btn.setVisible(True)
             self._download_btn.setText(_("Download again"))
             return
+        # "Show in folder" opens the file of an earlier attempt. After a
+        # failed attempt it would read as the result of this one.
+        self._uf2_path = ""
+        self._reveal_btn.setVisible(False)
+        check = refused_check(error)
+        if check is not None:
+            # A wrong checksum or a wrong length. The release page serves the
+            # same file, and a download in the browser gets neither check.
+            # The message asks to try again; no link is offered.
+            self._refused.setdefault(asset, set()).add(check)
+        # With no release known, the page is the general latest-release
+        # address, which can lead to a refused file: withheld after any refusal.
+        if asset in self._refused or (asset is None and self._refused):
+            # Also a later attempt that fails earlier (no connection): the
+            # link would lead to the file that was refused.
+            self._release_page = ""
+            self._set_status(translate_message(error))
+            return
         self._set_status(
             # Not _f(): its RTL isolate marks would land inside the href.
             _("The download failed ({error}). You can get the .uf2 from "
               "<a href=\"{url}\">the release page</a> instead.").format(
-                error=isolate(html.escape(error)), url=html.escape(page, quote=True)),
+                error=isolate(html.escape(translate_message(error))),
+                url=html.escape(page, quote=True)),
             rich=True)
 
 

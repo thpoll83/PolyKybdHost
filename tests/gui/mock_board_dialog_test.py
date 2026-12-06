@@ -96,13 +96,18 @@ class MockBoardDialogTest(unittest.TestCase):
         dlg.follow.setChecked(True)
         dlg.follow_timer.stop()
         self.assertFalse(dlg.modifier.isEnabled())
-        dlg.follow_modifiers(int(Qt.ControlModifier))
-        self.assertEqual(core.calls[-1], Modifier.CTRL.value)
-        asked = len(core.calls)
-        dlg.follow_modifiers(int(Qt.ControlModifier))      # still held: no refresh
-        self.assertEqual(len(core.calls), asked)
-        dlg.follow_modifiers(0)                             # released
-        self.assertEqual(core.calls[-1], Modifier.NO_MOD.value)
+        # Qt reports Cmd as ControlModifier on macOS, and the dialog then shows
+        # the GUI variant. The key naming is pinned to the other systems here;
+        # the macOS naming is checked through held_variant(mac_swapped=True).
+        with mock.patch("polyhost.gui.mock_board_dialog._qt_swaps_ctrl_and_meta",
+                        return_value=False):
+            dlg.follow_modifiers(int(Qt.ControlModifier))
+            self.assertEqual(core.calls[-1], Modifier.CTRL.value)
+            asked = len(core.calls)
+            dlg.follow_modifiers(int(Qt.ControlModifier))      # still held: no refresh
+            self.assertEqual(len(core.calls), asked)
+            dlg.follow_modifiers(0)                             # released
+            self.assertEqual(core.calls[-1], Modifier.NO_MOD.value)
         dlg.follow.setChecked(False)
         self.assertTrue(dlg.modifier.isEnabled())
         self.assertFalse(dlg.follow_timer.isActive())
