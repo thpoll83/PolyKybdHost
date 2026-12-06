@@ -84,7 +84,12 @@ class _FakeGitHub:
         self.asked.append(url)
         if url not in self.routes:
             raise requests.ConnectionError(f"no route to {url}")
-        return self.routes[url]
+        response = self.routes[url]
+        # As `requests` does: without stream=True the body is read inside get(),
+        # so a body that cannot be read raises here and not at `.content`.
+        if response.read_error is not None and not kwargs.get("stream"):
+            raise response.read_error
+        return response
 
     def patch(self):
         # updater and wincompose_install both call the one `requests.get`.

@@ -2124,8 +2124,10 @@ class FwUf2Downloader(threading.Thread):
             name = os.path.basename(url.split("?", 1)[0]) or f"polykybd-{release.version}.uf2"
             dest = self._dest_dir / name
             part = dest.with_name(dest.name + ".part")
+            # stream=True: without it requests reads the body inside get(), and
+            # a body that ends early raises there, outside the handler below.
             with requests.get(url, headers={"User-Agent": USER_AGENT},
-                              timeout=HTTP_TIMEOUT * 6) as r:
+                              timeout=HTTP_TIMEOUT * 6, stream=True) as r:
                 r.raise_for_status()
                 announced = announced_length(r.headers)
                 try:
