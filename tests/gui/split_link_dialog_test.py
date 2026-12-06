@@ -116,10 +116,60 @@ class SplitLinkHandOffTest(unittest.TestCase):
         # Another release was not refused.
         d._on_downloaded(False, "HTTP 504", "", "https://example.com/releases/tag/v2")
         self.assertIn("releases/tag/v2", d._status.text())
-        # A download that passed the checks ends it.
+
+    def _passed(self, d, *checks):
+        import types
+        d._downloader = types.SimpleNamespace(checks_passed=frozenset(checks),
+                                              is_alive=lambda: False)
+
+    def test_only_the_check_that_refused_takes_the_refusal_back(self):
+        from polyhost.services import updater
+        d = split_link_dialog.show_split_link_help("x")
+        self.addCleanup(d.close)
+        page = "https://example.com/releases/tag/v1"
+        other = "https://example.com/releases/tag/v2"
+        mismatch = updater.MSG_DOWNLOAD_CHECKSUM_MISMATCH.format(name="x.uf2")
+
+        def link_after_a_failure():
+            d._on_downloaded(False, "HTTP 504", "", page)
+            return "href" in d._status.text()
+
+        d._on_downloaded(False, mismatch, "", page)
+        # Saved, but the digest could not be read: the checksum was not compared.
+        self._passed(d, updater.CHECK_LENGTH)
         d._on_downloaded(True, "", "/tmp/p.uf2", page)
-        d._on_downloaded(False, "HTTP 504", "", page)
-        self.assertIn(page, d._status.text())
+        self.assertFalse(link_after_a_failure())
+        # Another release passed both checks: says nothing about this one.
+        self._passed(d, updater.CHECK_LENGTH, updater.CHECK_SHA256)
+        d._on_downloaded(True, "", "/tmp/q.uf2", other)
+        self.assertFalse(link_after_a_failure())
+        # The same release passes the checksum comparison.
+        d._on_downloaded(True, "", "/tmp/p.uf2", page)
+        self.assertTrue(link_after_a_failure())
+
+    def test_both_refusals_need_both_checks(self):
+        from polyhost.services import updater
+        d = split_link_dialog.show_split_link_help("x")
+        self.addCleanup(d.close)
+        page = "https://example.com/releases/tag/v1"
+        d._on_downloaded(False, updater.MSG_DOWNLOAD_CHECKSUM_MISMATCH.format(name="x.uf2"),
+                         "", page)
+        d._on_downloaded(False, updater.MSG_DOWNLOAD_INCOMPLETE.format(name="x.uf2"), "", page)
+        self._passed(d, updater.CHECK_SHA256)
+        d._on_downloaded(True, "", "/tmp/p.uf2", page)
+        self.assertEqual(d._refused_pages, {page: {updater.CHECK_LENGTH}})
+        self._passed(d, updater.CHECK_LENGTH)
+        d._on_downloaded(True, "", "/tmp/p.uf2", page)
+        self.assertEqual(d._refused_pages, {})
+
+    def test_a_release_without_a_digest_keeps_its_link(self):
+        # Nothing was refused: the manual route stays as before.
+        d = split_link_dialog.show_split_link_help("x")
+        self.addCleanup(d.close)
+        self._passed(d)
+        d._on_downloaded(True, "", "/tmp/p.uf2", "https://example.com/r")
+        d._on_downloaded(False, "HTTP 504", "", "https://example.com/r")
+        self.assertIn("https://example.com/r", d._status.text())
 
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"Qt unavailable: {_IMPORT_ERR}")

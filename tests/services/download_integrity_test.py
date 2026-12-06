@@ -34,6 +34,7 @@ class _Response:
         self._body = body
         self._payload = payload
         self.headers = {} if content_length is None else {"Content-Length": str(content_length)}
+        self.read_error = None      # raised when the body is read
 
     def __enter__(self):
         return self
@@ -52,6 +53,8 @@ class _Response:
 
     @property
     def content(self):
+        if self.read_error is not None:
+            raise self.read_error
         return self._body
 
     def iter_content(self, chunk_size):
@@ -310,8 +313,53 @@ class FirmwareUf2DownloadTest(unittest.TestCase):
             html_url="https://example.com/release", published_at="")
         result = []
         with mock.patch.object(updater, "check_fw_latest", return_value=release), gh.patch():
-            updater.FwUf2Downloader(self.dir, on_finished=lambda *a: result.append(a)).run()
+            self.dl = updater.FwUf2Downloader(self.dir, on_finished=lambda *a: result.append(a))
+            self.dl.run()
         return result[0]
+
+    def test_the_downloader_says_which_checks_it_made(self):
+        gh = _FakeGitHub()
+        gh.release(updater.FW_REPO, FW_TAG, {UF2_NAME: _sha(_uf2())})
+        gh.file(UF2_URL, _uf2())
+        self.assertTrue(self._run(gh)[0])
+        self.assertEqual(self.dl.checks_passed, {updater.CHECK_LENGTH, updater.CHECK_SHA256})
+        gh = _FakeGitHub()                       # no digest, no announced length
+        gh.release(updater.FW_REPO, FW_TAG, {UF2_NAME: None})
+        gh.file(UF2_URL, _uf2(), content_length=None)
+        self.assertTrue(self._run(gh)[0])
+        self.assertEqual(self.dl.checks_passed, frozenset())
+        gh = _FakeGitHub()                       # refused: nothing counts as passed
+        gh.release(updater.FW_REPO, FW_TAG, {UF2_NAME: _sha(b"other")})
+        gh.file(UF2_URL, _uf2())
+        with self.assertLogs(updater.log, level="ERROR"):
+            self.assertFalse(self._run(gh)[0])
+        self.assertEqual(self.dl.checks_passed, frozenset())
+
+    def test_a_body_the_http_client_rejects_is_a_length_refusal(self):
+        import http.client
+        for error in (requests.exceptions.ChunkedEncodingError("IncompleteRead(10 bytes read)"),
+                      requests.exceptions.ContentDecodingError("bad gzip"),
+                      http.client.IncompleteRead(b"x")):
+            gh = _FakeGitHub()
+            gh.release(updater.FW_REPO, FW_TAG, {UF2_NAME: _sha(_uf2())})
+            gh.file(UF2_URL, _uf2())
+            gh.routes[UF2_URL].read_error = error
+            with self.assertLogs(updater.log, level="ERROR"):
+                ok, err, _path, _page = self._run(gh)
+            self.assertFalse(ok)
+            self.assertEqual(err, updater.MSG_DOWNLOAD_INCOMPLETE.format(name=UF2_NAME))
+            self.assertEqual(updater.refused_check(err), updater.CHECK_LENGTH)
+            self.assertEqual(list(self.dir.iterdir()), [])
+
+    def test_a_connection_failure_is_not_a_length_refusal(self):
+        for error in (requests.ConnectionError("refused"), requests.Timeout("timed out")):
+            gh = _FakeGitHub()
+            gh.release(updater.FW_REPO, FW_TAG, {UF2_NAME: _sha(_uf2())})
+            gh.file(UF2_URL, _uf2())
+            gh.routes[UF2_URL].read_error = error
+            ok, err, _path, _page = self._run(gh)
+            self.assertFalse(ok)
+            self.assertIsNone(updater.refused_check(err), err)
 
     def test_a_matching_uf2_is_saved(self):
         gh = _FakeGitHub()

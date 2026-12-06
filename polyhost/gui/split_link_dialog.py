@@ -25,7 +25,7 @@ from polyhost.gui.dialog_util import bring_to_front
 from polyhost.gui.ui_kit import set_button_icon, px
 from polyhost.i18n import _, _f, N_, isolate, translate_message
 from polyhost.gui.log_bundle_dialog import reveal_in_file_manager
-from polyhost.services.updater import FwUf2Downloader, is_integrity_refusal
+from polyhost.services.updater import FwUf2Downloader, refused_check
 
 # The docs section with the BOOT-button procedure (polykybd-docs
 # src/content/docs/setup/flashing.mdx, "Fallback: UF2 bootloader drive").
@@ -67,9 +67,9 @@ class SplitLinkHelpDialog(QDialog):
         self._downloader = None
         self._uf2_path = ""
         self._release_page = ""
-        # Release pages whose .uf2 failed the checksum or the length check.
-        # Emptied by the next download that passes the checks.
-        self._refused_pages = set()
+        # {release page: the checks its .uf2 failed (updater.CHECK_*)}. A
+        # check is taken out when a download of the same release passes it.
+        self._refused_pages = {}
 
         self.setWindowTitle(_("Other keyboard half not answering"))
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowContextHelpButtonHint)
@@ -132,7 +132,14 @@ class SplitLinkHelpDialog(QDialog):
         self._download_btn.setEnabled(True)
         self._release_page = page
         if ok:
-            self._refused_pages.clear()
+            # Only this release, and only the checks this download made: a
+            # release without a readable digest is saved, but that does not
+            # show that the checksum now matches.
+            failed = self._refused_pages.get(page)
+            if failed is not None:
+                failed -= getattr(self._downloader, "checks_passed", frozenset())
+                if not failed:
+                    del self._refused_pages[page]
             self._uf2_path = path
             self._set_status(_f("Saved: {path}", path=path))
             self._reveal_btn.setVisible(True)
@@ -142,11 +149,12 @@ class SplitLinkHelpDialog(QDialog):
         # failed attempt it would read as the result of this one.
         self._uf2_path = ""
         self._reveal_btn.setVisible(False)
-        if is_integrity_refusal(error):
+        check = refused_check(error)
+        if check is not None:
             # A wrong checksum or a wrong length. The release page serves the
             # same file, and a download in the browser gets neither check.
             # The message asks to try again; no link is offered.
-            self._refused_pages.add(page)
+            self._refused_pages.setdefault(page, set()).add(check)
         if self._link_is_withheld(page):
             # Also a later attempt that fails earlier (no connection): the
             # link would lead to the file that was refused.

@@ -7,6 +7,7 @@ in-process restart. Designed for source-from-checkout installs on Win/Mac/Linux.
 import ast
 import gzip
 import hashlib
+import http.client
 import json
 import logging
 import math
@@ -941,12 +942,31 @@ def is_checksum_mismatch(message) -> bool:
     return isinstance(message, str) and _CHECKSUM_MISMATCH_RE.fullmatch(message) is not None
 
 
+CHECK_SHA256 = "sha256"
+CHECK_LENGTH = "length"
+# What `requests` raises while reading a body that ends before its announced
+# length or its last chunk (it wraps http.client.IncompleteRead), or that does
+# not decode. A refused connection or a timeout is not in this list.
+_BODY_CUT_SHORT = (requests.exceptions.ChunkedEncodingError,
+                   requests.exceptions.ContentDecodingError,
+                   http.client.IncompleteRead)
+
+
+def refused_check(message) -> Optional[str]:
+    """Which check refused the download that ended with ``message``:
+    CHECK_SHA256, CHECK_LENGTH, or None for any other failure."""
+    if is_checksum_mismatch(message):
+        return CHECK_SHA256
+    if isinstance(message, str) and _INCOMPLETE_RE.fullmatch(message) is not None:
+        return CHECK_LENGTH
+    return None
+
+
 def is_integrity_refusal(message) -> bool:
     """True when ``message`` is the text of a download this module refused: a
     failed SHA-256 comparison or a wrong length. A file fetched another way
     (a browser) gets none of these checks, so a dialog offers no other way."""
-    return is_checksum_mismatch(message) or (
-        isinstance(message, str) and _INCOMPLETE_RE.fullmatch(message) is not None)
+    return refused_check(message) is not None
 
 
 def announced_length(headers) -> int:
@@ -2080,9 +2100,14 @@ class FwUf2Downloader(threading.Thread):
         super().__init__(daemon=True)
         self._dest_dir = Path(dest_dir) if dest_dir else default_download_dir()
         self._on_finished = on_finished
+        # Which comparisons this download made and passed: CHECK_LENGTH when
+        # the server announced a length, CHECK_SHA256 when the release has a
+        # digest. Complete before on_finished is called.
+        self.checks_passed = frozenset()
 
     def run(self):
         page = f"https://github.com/{FW_REPO}/releases/latest"
+        passed = set()
         try:
             # check_fw_latest() answers "is there something newer than X", so ask
             # against 0: every published release is newer. Its log line will read
@@ -2103,8 +2128,19 @@ class FwUf2Downloader(threading.Thread):
                               timeout=HTTP_TIMEOUT * 6) as r:
                 r.raise_for_status()
                 announced = announced_length(r.headers)
-                data = r.content
+                try:
+                    data = r.content
+                except _BODY_CUT_SHORT as e:
+                    # The HTTP client found the body shorter than announced, or
+                    # not decodable: the same refusal as a wrong length, not a
+                    # connection failure.
+                    log.error("Download check FAILED for %s: the body ended early "
+                              "(%s). The file is not used.", name, e)
+                    raise DownloadIntegrityError(
+                        MSG_DOWNLOAD_INCOMPLETE.format(name=name)) from e
             check_complete(len(data), announced, name)
+            if announced:
+                passed.add(CHECK_LENGTH)
             # A proxy error page saved as .uf2 would be silently ignored by the
             # boot ROM, which is exactly the "half stays dark" state this is
             # meant to fix. Check the container before handing it over.
@@ -2113,8 +2149,10 @@ class FwUf2Downloader(threading.Thread):
                 raise ValueError(f"the download is not a UF2 file ({len(data)} bytes)")
             # The boot ROM checks no signature, so this file gets the checksum
             # comparison (the .bin of the HID update is verified by the keyboard).
-            check_sha256(hashlib.sha256(data).hexdigest(),
-                         published_sha256(FW_REPO, release.tag, name), name)
+            if check_sha256(hashlib.sha256(data).hexdigest(),
+                            published_sha256(FW_REPO, release.tag, name), name):
+                passed.add(CHECK_SHA256)
+            self.checks_passed = frozenset(passed)
             self._dest_dir.mkdir(parents=True, exist_ok=True)
             with open(part, "wb") as f:
                 f.write(data)
