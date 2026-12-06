@@ -67,7 +67,7 @@ keys F6 to F9, F11 and F12, which only work with `-showcase`.
 `polyhost/services/game_assets/openz_keys.py` reads the `oz_key_<OzAction>`
 entries OpenZ saves in Unity's PlayerPrefs (the Windows registry under
 `HKCU\Software\OpenZ\OpenZ`, `~/.config/unity3d/OpenZ/OpenZ/prefs` on Linux,
-`~/Library/Preferences/unity.OpenZ.OpenZ.plist` on macOS) and moves each icon
+`~/Library/Preferences/com.OpenZ.OpenZ.plist` on macOS) and moves each icon
 to the player's key (`bindings: openz`). If `RepairVehicles` is moved away
 from R, no icon is drawn for it.
 

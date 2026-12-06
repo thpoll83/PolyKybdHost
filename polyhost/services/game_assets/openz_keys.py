@@ -15,7 +15,8 @@ Unity keeps PlayerPrefs for company "OpenZ", product "OpenZ" in:
   ``oz_key_<OzAction>_h<hash>`` per entry;
 - Linux: ``~/.config/unity3d/OpenZ/OpenZ/prefs``, XML lines
   ``<pref name="oz_key_<OzAction>" type="int">32</pref>``;
-- macOS: ``~/Library/Preferences/unity.OpenZ.OpenZ.plist``.
+- macOS: ``~/Library/Preferences/com.OpenZ.OpenZ.plist``, named after the
+  bundle id that ``Editor/OpenZMacExperimentalBuild.cs`` sets (``MacBundleId``).
 
 ``snapshot()`` reads the entries on this platform into one JSON text, so the
 build hashes and parses the same bytes. The table names every action, so the
@@ -32,12 +33,14 @@ import os
 import plistlib
 import re
 import sys
+import xml.parsers.expat
 from pathlib import Path
 
 BINDINGS_COMPLETE = True
 MAX_FILE = 1024 * 1024          # the largest prefs file read; OpenZ's is a few KB
 MAX_VALUES = 10000              # the most registry values looked at
 COMPANY = PRODUCT = "OpenZ"
+BUNDLE_ID = "com.OpenZ.OpenZ"     # the macOS build's bundle id: the name of its prefs plist
 PREFIX = "oz_key_"
 
 # Unity Input System `Key` numbers (Keyboard.cs, enum Key) of the keys that
@@ -45,7 +48,7 @@ PREFIX = "oz_key_"
 KEYS = {1: "SPACE", 2: "ENTER", 3: "TAB", 4: "GRAVE", 5: "QUOTE", 6: "SEMICOLON", 7: "COMMA",
         8: "DOT", 9: "SLASH", 10: "BACKSLASH", 11: "LBRACKET", 12: "RBRACKET", 13: "MINUS",
         14: "EQUAL", 65: "BSPC", 66: "PGDN", 67: "PGUP", 68: "HOME", 69: "END", 70: "INSERT",
-        71: "DELETE", 72: "CAPS", 74: "PRTSC", 75: "SCROLLLOCK", 76: "PAUSE",
+        71: "DELETE", 72: "CAPS", 73: "NUMLOCK", 74: "PRTSC", 75: "SCROLLLOCK", 76: "PAUSE",
         61: "LEFT", 62: "RIGHT", 63: "UP", 64: "DOWN", 60: "ESCAPE"}
 KEYS.update({15 + i: chr(0x41 + i) for i in range(26)})            # A = 15 .. Z = 40
 KEYS.update({41 + i: str(i + 1) for i in range(9)} | {50: "0"})    # Digit1 = 41 .. Digit9, Digit0 = 50
@@ -77,7 +80,7 @@ def prefs_files() -> list[Path]:
     """The PlayerPrefs file of this platform (none on Windows)."""
     home = Path.home()
     if sys.platform == "darwin":
-        return [home / "Library" / "Preferences" / f"unity.{COMPANY}.{PRODUCT}.plist"]
+        return [home / "Library" / "Preferences" / f"{BUNDLE_ID}.plist"]
     if sys.platform == "win32":
         return []
     roots = [Path(os.environ["XDG_CONFIG_HOME"])] if os.environ.get("XDG_CONFIG_HOME") else []
@@ -102,7 +105,7 @@ def parse_plist(data: bytes) -> dict:
     """{entry: value} of the ``oz_key_`` integers in a macOS prefs plist."""
     try:
         prefs = plistlib.loads(data)
-    except (plistlib.InvalidFileException, ValueError, OverflowError) as e:
+    except (plistlib.InvalidFileException, ValueError, OverflowError, xml.parsers.expat.ExpatError) as e:
         raise ValueError(f"the prefs plist does not parse: {e}") from e
     if not isinstance(prefs, dict):
         raise ValueError("the prefs plist is not a dictionary")
@@ -112,7 +115,8 @@ def parse_plist(data: bytes) -> dict:
 
 def read_registry() -> dict | None:
     """{entry: value} of the ``oz_key_`` DWORDs under HKCU\\Software\\OpenZ\\OpenZ,
-    or None without that key."""
+    or None without that key; ValueError for a key with more than MAX_VALUES
+    values (an entry past the limit would read as the default key)."""
     import winreg
     try:
         key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, rf"Software\{COMPANY}\{PRODUCT}")
@@ -120,11 +124,13 @@ def read_registry() -> dict | None:
         return None
     out = {}
     with key:
-        for i in range(MAX_VALUES):
+        for i in range(MAX_VALUES + 1):
             try:
                 name, value, kind = winreg.EnumValue(key, i)
             except OSError:
                 break       # no more values
+            if i == MAX_VALUES:
+                raise ValueError("the OpenZ PlayerPrefs hold more values than this reader reads")
             m = _REG_NAME.match(name)
             if m and kind == winreg.REG_DWORD:
                 out[m.group(1)] = value

@@ -63,6 +63,9 @@ class KeysTest(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertEqual(openz_keys.bindings(None, snap({"oz_key_Patrol": value}))["Patrol"], ["Q"])
 
+    def test_num_lock_has_a_cell(self):
+        self.assertEqual(openz_keys.bindings(None, snap({"oz_key_Patrol": 73}))["Patrol"], ["NUMLOCK"])
+
     def test_a_key_with_no_keycap_cell_is_unbound(self):
         self.assertEqual(openz_keys.bindings(None, snap({"oz_key_StopUnits": K["NUMPAD1"]}))["StopUnits"], [])
 
@@ -122,15 +125,16 @@ class SnapshotTest(unittest.TestCase):
             self.assertEqual(json.loads(openz_keys.snapshot()), {"oz_key_Patrol": K["J"]})
 
     def test_macos_plist(self):
-        path = self.home / "Library" / "Preferences" / "unity.OpenZ.OpenZ.plist"
+        path = self.home / "Library" / "Preferences" / "com.OpenZ.OpenZ.plist"
         path.parent.mkdir(parents=True)
         path.write_bytes(plistlib.dumps({"oz_key_HoldPosition": K["K"], "oz_key_X": "text", "oz_speed": 2.0,
                                          "oz_key_Bool": True}, fmt=plistlib.FMT_BINARY))
         with mock.patch.object(sys, "platform", "darwin"):
             self.assertEqual(json.loads(openz_keys.snapshot()), {"oz_key_HoldPosition": K["K"]})
-            path.write_bytes(b"not a plist")
-            with self.assertRaises(ValueError):
-                openz_keys.snapshot()
+            for bad in (b"not a plist", b'<?xml version="1.0"?><plist><dict><key>oz_key_'):
+                path.write_bytes(bad)       # a binary plist cut short, an XML one cut short (ExpatError)
+                with self.subTest(bad=bad[:12]), self.assertRaises(ValueError):
+                    openz_keys.snapshot()
 
     def test_windows_registry(self):
         values = [("oz_key_NextRobot_h3164012399", K["K"], 4), ("oz_key_Patrol_h12", b"\x01", 3),
@@ -147,6 +151,11 @@ class SnapshotTest(unittest.TestCase):
         with mock.patch.object(sys, "platform", "win32"), mock.patch.dict(sys.modules, {"winreg": fake}):
             self.assertEqual(json.loads(openz_keys.snapshot()), {"oz_key_NextRobot": K["K"]})
             fake.OpenKey.assert_called_once_with(1, r"Software\OpenZ\OpenZ")
+            # A key with more values than the reader reads is refused, not cut short.
+            with mock.patch.object(openz_keys, "MAX_VALUES", 4):
+                self.assertEqual(len(json.loads(openz_keys.snapshot())), 1)
+            with mock.patch.object(openz_keys, "MAX_VALUES", 3), self.assertRaises(ValueError):
+                openz_keys.snapshot()
             fake.OpenKey.side_effect = OSError("no key")
             self.assertIsNone(openz_keys.snapshot())
 
