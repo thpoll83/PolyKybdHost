@@ -98,6 +98,29 @@ class SplitLinkHandOffTest(unittest.TestCase):
         self.assertNotIn("href", d._status.text())
         self.assertIn("x.uf2", d._status.text())
 
+    def test_a_refusal_keeps_the_link_away_until_a_download_passes(self):
+        from polyhost.services import updater
+        d = split_link_dialog.show_split_link_help("x")
+        self.addCleanup(d.close)
+        page = "https://example.com/releases/tag/v1"
+        latest = "https://github.com/thpoll83/qmk_firmware/releases/latest"
+        d._on_downloaded(False, updater.MSG_DOWNLOAD_INCOMPLETE.format(name="x.uf2"), "", page)
+        # The same release, failing before the checks: still no link.
+        d._on_downloaded(False, "HTTP 504", "", page)
+        self.assertNotIn("href", d._status.text())
+        self.assertIn("HTTP 504", d._status.text())
+        self.assertEqual(d._release_page, "")
+        # A failed lookup reports the address that redirects to that release.
+        d._on_downloaded(False, "no connection", "", latest)
+        self.assertNotIn("href", d._status.text())
+        # Another release was not refused.
+        d._on_downloaded(False, "HTTP 504", "", "https://example.com/releases/tag/v2")
+        self.assertIn("releases/tag/v2", d._status.text())
+        # A download that passed the checks ends it.
+        d._on_downloaded(True, "", "/tmp/p.uf2", page)
+        d._on_downloaded(False, "HTTP 504", "", page)
+        self.assertIn(page, d._status.text())
+
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"Qt unavailable: {_IMPORT_ERR}")
 class FontPackHookTest(unittest.TestCase):
