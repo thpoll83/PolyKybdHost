@@ -20,7 +20,11 @@ import java.net.URLEncoder
  *
  * No Android types here, so the JVM tests drive it through a fake [Http].
  */
-class GitHub(private val http: Http = Http.Default, private val clientId: String) {
+class GitHub(
+    private val http: Http = Http.Default,
+    private val clientId: String,
+    private val pause: (Long) -> Unit = { Thread.sleep(it) },
+) {
 
     /** One HTTP exchange. [Default] is HttpURLConnection; tests replace it. */
     fun interface Http {
@@ -216,7 +220,7 @@ class GitHub(private val http: Http = Http.Default, private val clientId: String
      * passed explicitly so the release is the one the user confirmed, not whatever is
      * newest by the time the run starts. Returns the run once GitHub lists it.
      */
-    fun dispatch(token: String, status: RepoStatus, dryRun: Boolean, nowMs: Long): Run {
+    fun dispatch(token: String, status: RepoStatus, dryRun: Boolean): Run {
         val tag = status.prepared?.tag ?: throw GitHubException("No release notes are prepared.")
         val body = JSONObject()
             .put("ref", status.defaultBranch)
@@ -224,6 +228,8 @@ class GitHub(private val http: Http = Http.Default, private val clientId: String
             // Without this GitHub answers 204 and names no run.
             .put("return_run_details", true)
         val repo = status.target.repo
+        // For the fallback below: a run listed now cannot be the one this dispatch starts.
+        val before = runCatching { listedRunIds(token, repo) }.getOrNull()
         val r = api(token, "POST", "/repos/$repo/actions/workflows/$WORKFLOW/dispatches", body.toString())
         if (r.code == 200 && r.body.isNotBlank()) {
             // With return_run_details the response names the run.
@@ -232,23 +238,35 @@ class GitHub(private val http: Http = Http.Default, private val clientId: String
             if (id != 0L) return run(token, repo, id)
         }
         if (r.code != 200 && r.code != 204) fail(r, "GitHub refused to start the workflow")
-        return newestDispatchedRun(token, repo, nowMs)
-            ?: throw GitHubException("The workflow was started, but GitHub has not listed the run yet. " +
+        return before?.let { newDispatchedRun(token, repo, it) }
+            ?: throw GitHubException("The workflow was started, but the app could not tell which run it is. " +
                 "Check the Actions tab.")
     }
 
     fun run(token: String, repo: String, id: Long): Run =
         parseRun(json(api(token, "GET", "/repos/$repo/actions/runs/$id"), "Could not read the workflow run"))
 
-    private fun newestDispatchedRun(token: String, repo: String, sinceMs: Long): Run? {
-        // A 204 names no run: find it in the list, where it appears a moment later.
+    private fun dispatchedRuns(token: String, repo: String): JSONArray {
+        val r = api(token, "GET", "/repos/$repo/actions/workflows/$WORKFLOW/runs?event=workflow_dispatch&per_page=5")
+        return json(r, "Could not list the workflow runs").optJSONArray("workflow_runs") ?: JSONArray()
+    }
+
+    private fun listedRunIds(token: String, repo: String): Set<Long> {
+        val runs = dispatchedRuns(token, repo)
+        return (0 until runs.length()).map { runs.getJSONObject(it).optLong("id") }.toSet()
+    }
+
+    /**
+     * A 204 names no run: find it in the list, where it appears a moment later. Only a run
+     * that was not listed before the dispatch counts, so an earlier run is never taken for it.
+     */
+    private fun newDispatchedRun(token: String, repo: String, before: Set<Long>): Run? {
         repeat(6) { attempt ->
-            if (attempt > 0) Thread.sleep(2_000)
-            val r = api(token, "GET", "/repos/$repo/actions/workflows/$WORKFLOW/runs?event=workflow_dispatch&per_page=5")
-            val runs = json(r, "Could not list the workflow runs").optJSONArray("workflow_runs") ?: JSONArray()
+            if (attempt > 0) pause(2_000)
+            val runs = dispatchedRuns(token, repo)
             for (i in 0 until runs.length()) {
                 val j = runs.getJSONObject(i)
-                if (parseIsoMs(j.optString("created_at")) >= sinceMs - 30_000) return parseRun(j)
+                if (j.optLong("id") !in before) return parseRun(j)
             }
         }
         return null
@@ -370,9 +388,5 @@ class GitHub(private val http: Http = Http.Default, private val clientId: String
             conclusion = j.optString("conclusion").ifEmpty { null }.takeIf { it != "null" },
             htmlUrl = j.optString("html_url"),
         )
-
-        fun parseIsoMs(s: String): Long = try {
-            java.time.Instant.parse(s).toEpochMilli()
-        } catch (e: Exception) { 0 }
     }
 }

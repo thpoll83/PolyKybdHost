@@ -61,4 +61,13 @@ class PollGateTest {
             pool.shutdownNow()
         }
     }
+
+    @Test fun unlessCancelledRunsUntilTheGateIsCancelled() {
+        val gate = PollGate(::now)
+        assertTrue(gate.unlessCancelled { "saved" } == "saved")
+        gate.cancel()
+        var ran = false
+        assertTrue(gate.unlessCancelled { ran = true } == null)
+        assertFalse(ran)
+    }
 }

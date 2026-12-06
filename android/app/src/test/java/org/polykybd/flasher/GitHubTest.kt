@@ -153,16 +153,37 @@ class GitHubTest {
     private val ready = GitHub.RepoStatus(fw, "PolyKybd", true, GitHub.Prepared("PolyKybd-fw-v1.13.0", "T"), false, null)
     private val runJson = """{"id":77,"status":"queued","conclusion":null,"html_url":"https://github.com/r/77","created_at":"2026-11-12T10:00:05Z"}"""
 
+    private val listPath = "GET /repos/thpoll83/qmk_firmware/actions/workflows/publish-release.yml/runs?event=workflow_dispatch&per_page=5"
+    private val postPath = "POST /repos/thpoll83/qmk_firmware/actions/workflows/publish-release.yml/dispatches"
+    private fun runList(vararg ids: Long) = ok("""{"total_count":${ids.size},"workflow_runs":[""" +
+        ids.joinToString(",") { """{"id":$it,"status":"queued","conclusion":null,"html_url":"https://github.com/r/$it"}""" } + "]}")
+
+    /** Answers the run list with [before] until the dispatch is posted, then with [after]. */
+    private class DispatchHttp(val post: GitHub.Response, val before: GitHub.Response, val after: GitHub.Response) : GitHub.Http {
+        var posted = false
+        var postBody: String? = null
+        override fun request(method: String, url: String, headers: Map<String, String>, body: String?): GitHub.Response {
+            val key = method + " " + url.removePrefix(GitHub.API)
+            return when {
+                method == "POST" -> { posted = true; postBody = body; post }
+                key.contains("/runs?") -> if (posted) after else before
+                else -> GitHub.Response(404, """{"message":"Not Found"}""")
+            }
+        }
+    }
+
+    private fun gh(http: GitHub.Http) = GitHub(http, "id", pause = {})
+
     @Test fun dispatchPassesTheConfirmedTagAndDefaultBranch() {
         val http = FakeHttp(mapOf(
-            "POST /repos/thpoll83/qmk_firmware/actions/workflows/publish-release.yml/dispatches" to
-                ok("""{"workflow_run_id":77,"run_url":"x","html_url":"y"}"""),
+            postPath to ok("""{"workflow_run_id":77,"run_url":"x","html_url":"y"}"""),
             "GET /repos/thpoll83/qmk_firmware/actions/runs/77" to ok(runJson),
+            listPath to runList(76),
         ))
-        val run = GitHub(http, "id").dispatch("tok", ready, dryRun = false, nowMs = 0)
+        val run = gh(http).dispatch("tok", ready, dryRun = false)
         assertEquals(77L, run.id)
         assertFalse(run.finished)
-        val body = JSONObject(http.calls.first().third!!)
+        val body = JSONObject(http.calls.first { it.first == "POST" }.third!!)
         assertEquals("PolyKybd", body.getString("ref"))
         assertEquals("PolyKybd-fw-v1.13.0", body.getJSONObject("inputs").getString("tag"))
         assertEquals(false, body.getJSONObject("inputs").getBoolean("dry_run"))
@@ -170,19 +191,20 @@ class GitHubTest {
     }
 
     @Test fun dispatchWithoutRunIdFindsTheNewRun() {
-        val now = GitHub.parseIsoMs("2026-11-12T10:00:00Z")
-        val http = FakeHttp(mapOf(
-            "POST /repos/thpoll83/qmk_firmware/actions/workflows/publish-release.yml/dispatches" to GitHub.Response(204, ""),
-            "GET /repos/thpoll83/qmk_firmware/actions/workflows/publish-release.yml/runs?event=workflow_dispatch&per_page=5" to
-                ok("""{"total_count":1,"workflow_runs":[$runJson]}"""),
-        ))
-        assertEquals(77L, GitHub(http, "id").dispatch("tok", ready, dryRun = true, nowMs = now).id)
+        val http = DispatchHttp(GitHub.Response(204, ""), before = runList(76), after = runList(77, 76))
+        assertEquals(77L, gh(http).dispatch("tok", ready, dryRun = true).id)
+    }
+
+    @Test fun dispatchWithoutRunIdNeverTakesAnEarlierRun() {
+        val http = DispatchHttp(GitHub.Response(204, ""), before = runList(76), after = runList(76))
+        val e = runCatching { gh(http).dispatch("tok", ready, dryRun = true) }.exceptionOrNull()
+        assertTrue(e?.message, e is GitHub.GitHubException && e.message!!.contains("could not tell which run"))
     }
 
     @Test fun dispatchRefusalSaysWhy() {
         val http = FakeHttp(mapOf("POST /repos/thpoll83/qmk_firmware/actions/workflows/publish-release.yml/dispatches" to
             GitHub.Response(403, """{"message":"Resource not accessible by integration"}""")))
-        val e = runCatching { GitHub(http, "id").dispatch("tok", ready, dryRun = false, nowMs = 0) }.exceptionOrNull()
+        val e = runCatching { gh(http).dispatch("tok", ready, dryRun = false) }.exceptionOrNull()
         assertTrue(e?.message, e!!.message!!.contains("403") && e.message!!.contains("not accessible"))
     }
 

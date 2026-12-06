@@ -25,6 +25,12 @@ class PollGate(private val clock: () -> Long) {
         lock.notifyAll()
     }
 
+    /**
+     * Runs [block] unless the gate is cancelled, as one step with [cancel]: a cancel either
+     * comes before and [block] does not run, or waits until [block] has finished.
+     */
+    fun <T> unlessCancelled(block: () -> T): T? = synchronized(lock) { if (cancelled) null else block() }
+
     /** Returns true once [atMs] (from [clock]) has passed, false as soon as it is cancelled. */
     fun waitUntil(atMs: Long): Boolean = synchronized(lock) {
         while (!cancelled) {

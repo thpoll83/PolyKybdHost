@@ -82,8 +82,12 @@ object MaintenanceState {
                     is GitHub.Poll.Failed -> throw GitHub.GitHubException(p.message)
                 }
             }
-            tokens = done
-            store.save(done!!)
+            // A cancel during the last request wins: the token GitHub sent back is dropped.
+            val saved = pollGate.unlessCancelled {
+                tokens = done
+                store.save(done!!)
+            }
+            if (saved == null) { message = "Sign-in cancelled."; return@background }
             loadAccount()
         }
     }
@@ -132,7 +136,7 @@ object MaintenanceState {
         changed()
         Thread({
             try {
-                var run = withToken { github.dispatch(it, status, dryRun, System.currentTimeMillis()) }
+                var run = withToken { github.dispatch(it, status, dryRun) }
                 runs[repo] = run
                 changed()
                 val until = elapsedMs() + RUN_WATCH_MS
