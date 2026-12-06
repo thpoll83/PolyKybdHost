@@ -153,32 +153,13 @@ class GitHubTest {
     private val ready = GitHub.RepoStatus(fw, "PolyKybd", true, GitHub.Prepared("PolyKybd-fw-v1.13.0", "T"), false, null)
     private val runJson = """{"id":77,"status":"queued","conclusion":null,"html_url":"https://github.com/r/77","created_at":"2026-11-12T10:00:05Z"}"""
 
-    private val listPath = "GET /repos/thpoll83/qmk_firmware/actions/workflows/publish-release.yml/runs?event=workflow_dispatch&per_page=5"
     private val postPath = "POST /repos/thpoll83/qmk_firmware/actions/workflows/publish-release.yml/dispatches"
-    private fun runList(vararg ids: Long) = ok("""{"total_count":${ids.size},"workflow_runs":[""" +
-        ids.joinToString(",") { """{"id":$it,"status":"queued","conclusion":null,"html_url":"https://github.com/r/$it"}""" } + "]}")
-
-    /** Answers the run list with [before] until the dispatch is posted, then with [after]. */
-    private class DispatchHttp(val post: GitHub.Response, val before: GitHub.Response, val after: GitHub.Response) : GitHub.Http {
-        var posted = false
-        var postBody: String? = null
-        override fun request(method: String, url: String, headers: Map<String, String>, body: String?): GitHub.Response {
-            val key = method + " " + url.removePrefix(GitHub.API)
-            return when {
-                method == "POST" -> { posted = true; postBody = body; post }
-                key.contains("/runs?") -> if (posted) after else before
-                else -> GitHub.Response(404, """{"message":"Not Found"}""")
-            }
-        }
-    }
-
-    private fun gh(http: GitHub.Http) = GitHub(http, "id", pause = {})
+    private fun gh(http: GitHub.Http) = GitHub(http, "id")
 
     @Test fun dispatchPassesTheConfirmedTagAndDefaultBranch() {
         val http = FakeHttp(mapOf(
             postPath to ok("""{"workflow_run_id":77,"run_url":"x","html_url":"y"}"""),
             "GET /repos/thpoll83/qmk_firmware/actions/runs/77" to ok(runJson),
-            listPath to runList(76),
         ))
         val run = gh(http).dispatch("tok", ready, dryRun = false)
         assertEquals(77L, run.id)
@@ -190,15 +171,16 @@ class GitHubTest {
         assertTrue(body.getBoolean("return_run_details"))
     }
 
-    @Test fun dispatchWithoutRunIdFindsTheNewRun() {
-        val http = DispatchHttp(GitHub.Response(204, ""), before = runList(76), after = runList(77, 76))
-        assertEquals(77L, gh(http).dispatch("tok", ready, dryRun = true).id)
-    }
-
-    @Test fun dispatchWithoutRunIdNeverTakesAnEarlierRun() {
-        val http = DispatchHttp(GitHub.Response(204, ""), before = runList(76), after = runList(76))
+    /** Without a run ID the app reports it, rather than take a listed run that may be someone else's. */
+    @Test fun dispatchWithoutRunIdDoesNotGuess() {
+        val http = FakeHttp(mapOf(
+            postPath to GitHub.Response(204, ""),
+            "GET /repos/thpoll83/qmk_firmware/actions/workflows/publish-release.yml/runs?event=workflow_dispatch&per_page=5" to
+                ok("""{"total_count":1,"workflow_runs":[$runJson]}"""),
+        ))
         val e = runCatching { gh(http).dispatch("tok", ready, dryRun = true) }.exceptionOrNull()
-        assertTrue(e?.message, e is GitHub.GitHubException && e.message!!.contains("could not tell which run"))
+        assertTrue(e?.message, e is GitHub.GitHubException && e.message!!.contains("did not say which run"))
+        assertTrue(http.calls.none { it.first == "GET" && it.second.contains("/runs?") })
     }
 
     @Test fun dispatchRefusalSaysWhy() {

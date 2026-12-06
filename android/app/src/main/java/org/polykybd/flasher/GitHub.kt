@@ -20,11 +20,7 @@ import java.net.URLEncoder
  *
  * No Android types here, so the JVM tests drive it through a fake [Http].
  */
-class GitHub(
-    private val http: Http = Http.Default,
-    private val clientId: String,
-    private val pause: (Long) -> Unit = { Thread.sleep(it) },
-) {
+class GitHub(private val http: Http = Http.Default, private val clientId: String) {
 
     /** One HTTP exchange. [Default] is HttpURLConnection; tests replace it. */
     fun interface Http {
@@ -228,8 +224,6 @@ class GitHub(
             // Without this GitHub answers 204 and names no run.
             .put("return_run_details", true)
         val repo = status.target.repo
-        // For the fallback below: a run listed now cannot be the one this dispatch starts.
-        val before = runCatching { listedRunIds(token, repo) }.getOrNull()
         val r = api(token, "POST", "/repos/$repo/actions/workflows/$WORKFLOW/dispatches", body.toString())
         if (r.code == 200 && r.body.isNotBlank()) {
             // With return_run_details the response names the run.
@@ -238,39 +232,14 @@ class GitHub(
             if (id != 0L) return run(token, repo, id)
         }
         if (r.code != 200 && r.code != 204) fail(r, "GitHub refused to start the workflow")
-        return before?.let { newDispatchedRun(token, repo, it) }
-            ?: throw GitHubException("The workflow was started, but the app could not tell which run it is. " +
-                "Check the Actions tab.")
+        // GitHub accepted the dispatch but named no run. The run list cannot tell this run from
+        // one someone else started a moment earlier, so say so instead of guessing.
+        throw GitHubException("The workflow was started, but GitHub did not say which run it is. " +
+            "Check the Actions tab.")
     }
 
     fun run(token: String, repo: String, id: Long): Run =
         parseRun(json(api(token, "GET", "/repos/$repo/actions/runs/$id"), "Could not read the workflow run"))
-
-    private fun dispatchedRuns(token: String, repo: String): JSONArray {
-        val r = api(token, "GET", "/repos/$repo/actions/workflows/$WORKFLOW/runs?event=workflow_dispatch&per_page=5")
-        return json(r, "Could not list the workflow runs").optJSONArray("workflow_runs") ?: JSONArray()
-    }
-
-    private fun listedRunIds(token: String, repo: String): Set<Long> {
-        val runs = dispatchedRuns(token, repo)
-        return (0 until runs.length()).map { runs.getJSONObject(it).optLong("id") }.toSet()
-    }
-
-    /**
-     * A 204 names no run: find it in the list, where it appears a moment later. Only a run
-     * that was not listed before the dispatch counts, so an earlier run is never taken for it.
-     */
-    private fun newDispatchedRun(token: String, repo: String, before: Set<Long>): Run? {
-        repeat(6) { attempt ->
-            if (attempt > 0) pause(2_000)
-            val runs = dispatchedRuns(token, repo)
-            for (i in 0 until runs.length()) {
-                val j = runs.getJSONObject(i)
-                if (j.optLong("id") !in before) return parseRun(j)
-            }
-        }
-        return null
-    }
 
     // ---- HTTP ------------------------------------------------------------------
 
