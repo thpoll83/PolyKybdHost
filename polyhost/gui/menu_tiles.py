@@ -70,5 +70,10 @@ def wrap_caption(text, metrics, width, max_lines=2):
         for (piece, _), (_, glued) in zip(lines[max_lines:], lines[max_lines - 1:]):
             tail += ("" if glued else " ") + piece
         lines = lines[:max_lines - 1] + [(tail, None)]
-    lines = [ln for ln, _ in lines]
-    return "\n".join(metrics.elidedText(ln, Qt.ElideRight, width) for ln in lines)
+    # A line that fits by horizontalAdvance() stays whole. elidedText() lays the
+    # text out with fractional widths and horizontalAdvance() rounds, so with
+    # some fonts (DejaVu Sans 12 pt among them) it shortened a line of exactly
+    # `width` px that the loop above had accepted: "Report a" became "Repor…".
+    return "\n".join(ln if metrics.horizontalAdvance(ln) <= width
+                     else metrics.elidedText(ln, Qt.ElideRight, width)
+                     for ln, _ in lines)

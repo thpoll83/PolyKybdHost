@@ -15,6 +15,7 @@ which the firmware/host update checks already share.
 Qt-free by design (like every other ``services/`` module) so the resolution and
 download logic is unit-testable and the GUI only wires callbacks to it.
 """
+import hashlib
 import logging
 import os
 import re
@@ -28,7 +29,8 @@ import requests
 from polyhost.i18n import M_
 from polyhost.services.updater import (
     HTTP_TIMEOUT, MSG_CONNECTING, MSG_DOWNLOAD_CANCELLED, USER_AGENT,
-    _latest_tag_via_web, release_asset_urls,
+    DownloadIntegrityError, _latest_tag_via_web, announced_length, check_complete, check_sha256,
+    published_sha256, release_asset_urls,
 )
 
 log = logging.getLogger(__name__)
@@ -134,6 +136,12 @@ class InstallerDownloader(threading.Thread):
     - ``on_finished(bool, str, str)`` — (ok, error_or_empty, path_or_empty);
       ``error == NO_INSTALLER`` means nothing was found to download.
 
+    The downloaded bytes are compared with the SHA-256 GitHub publishes for the
+    asset, and with the announced length. On a mismatch the file is deleted and
+    ``on_finished`` reports the failure, so nothing is started. A release whose
+    asset has no published digest is used without the comparison
+    (docs/update-integrity.md).
+
     ``info`` may be None, in which case :func:`find_installer` runs **here**
     rather than on the caller's thread — it makes two HTTP requests, so on a slow
     or unreachable network doing it inline would freeze the tray for up to two
@@ -178,6 +186,10 @@ class InstallerDownloader(threading.Thread):
                 self._fire(self._on_finished, False, NO_INSTALLER, "")
                 return
         try:
+            # One request to api.github.com. It answers None when the release
+            # has no digest for the file or the lookup fails.
+            expected = published_sha256(WINCOMPOSE_REPO, self.info.tag, self.info.filename)
+            sha = hashlib.sha256()
             with tempfile.NamedTemporaryFile(
                 prefix="wincompose-setup-", suffix=".exe", delete=False
             ) as tmp:
@@ -190,7 +202,7 @@ class InstallerDownloader(threading.Thread):
                     timeout=HTTP_TIMEOUT * 6,
                 ) as r:
                     r.raise_for_status()
-                    total = int(r.headers.get("Content-Length") or 0)
+                    total = announced_length(r.headers)
                     written = 0
                     for chunk in r.iter_content(DOWNLOAD_CHUNK):
                         if self._cancelled():
@@ -198,6 +210,7 @@ class InstallerDownloader(threading.Thread):
                         if not chunk:
                             continue
                         tmp.write(chunk)
+                        sha.update(chunk)
                         written += len(chunk)
                         if total:
                             self._fire(self._on_progress, int(written * 100 / total),
@@ -206,10 +219,18 @@ class InstallerDownloader(threading.Thread):
                         else:
                             self._fire(self._on_progress, 0,
                                        MSG_DOWNLOADING.format(done=written // 1024))
+            check_complete(written, total, self.info.filename)
+            check_sha256(sha.hexdigest(), expected, self.info.filename)
         except DownloadCancelled:
             _unlink(tmp_path)
             log.info("WinCompose download cancelled by user.")
             self._fire(self._on_finished, False, MSG_DOWNLOAD_CANCELLED, "")
+            return
+        except DownloadIntegrityError as e:
+            # Already logged with both checksums. The file is deleted, so the
+            # caller has nothing to start.
+            _unlink(tmp_path)
+            self._fire(self._on_finished, False, str(e), "")
             return
         except Exception as e:  # noqa: BLE001
             log.exception("WinCompose download failed")

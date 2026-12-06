@@ -5,6 +5,9 @@ source tarball, copies the files over the install directory, and triggers an
 in-process restart. Designed for source-from-checkout installs on Win/Mac/Linux.
 """
 import ast
+import gzip
+import hashlib
+import http.client
 import json
 import logging
 import math
@@ -17,6 +20,7 @@ import tarfile
 import tempfile
 import threading
 import time
+import zlib
 from collections import namedtuple
 from pathlib import Path
 from typing import Optional, Union
@@ -57,6 +61,14 @@ MSG_SIG_DOWNLOAD_FAILED = M_(
     "Flashing without it would make the keyboard treat this release as an "
     "unsigned build and ask you to confirm on the keys, so the update was "
     "stopped instead.")
+
+MSG_DOWNLOAD_CHECKSUM_MISMATCH = M_(
+    "The downloaded file {name} does not match the SHA-256 checksum that GitHub "
+    "published for it, so it was not used. Nothing was installed or changed. "
+    "Please try again later.")
+MSG_DOWNLOAD_INCOMPLETE = M_(
+    "The download of {name} is incomplete or damaged, so it was not used. "
+    "Nothing was installed or changed. Please try again.")
 
 log = logging.getLogger(__name__)
 
@@ -849,6 +861,151 @@ def check_fw_latest(current_version: str,
                            notes_releases=notes_releases)
 
 
+# ---------------------------------------------------------------------------
+# Integrity of a downloaded file (docs/update-integrity.md)
+# ---------------------------------------------------------------------------
+
+_RELEASE_BY_TAG_API = "https://api.github.com/repos/{repo}/releases/tags/{tag}"
+_SHA256_DIGEST_RE = re.compile(r"sha256:([0-9a-f]{64})", re.IGNORECASE)
+_HASH_CHUNK = 1024 * 1024
+_CHECKSUM_MISMATCH_RE = re.compile(
+    re.escape(MSG_DOWNLOAD_CHECKSUM_MISMATCH).replace(re.escape("{name}"), ".+"), re.DOTALL)
+_INCOMPLETE_RE = re.compile(
+    re.escape(MSG_DOWNLOAD_INCOMPLETE).replace(re.escape("{name}"), ".+"), re.DOTALL)
+
+
+class DownloadIntegrityError(RuntimeError):
+    """A downloaded file is incomplete, damaged, or not the file the release
+    names. The text is an ``M_()`` message, ready for the dialog."""
+
+
+def release_asset_digests(repo: str, tag: str) -> dict:
+    """``{asset name: sha256 hex}`` of the assets of release ``tag``, from the
+    ``digest`` field of GitHub's release API.
+
+    GitHub fills the field for assets uploaded since June 2025; an older asset
+    has none and is not in the result. Never raises: when the lookup fails (no
+    network, the anonymous rate limit, an unexpected answer) the result is
+    empty, and the caller then uses the file without this check, as it did
+    before the check existed."""
+    url = _RELEASE_BY_TAG_API.format(repo=repo, tag=tag)
+    try:
+        resp = requests.get(url, headers={"User-Agent": USER_AGENT,
+                                          "Accept": "application/vnd.github+json"},
+                            timeout=HTTP_TIMEOUT)
+        if resp.status_code != 200:
+            raise ValueError(f"HTTP {resp.status_code}")
+        assets = resp.json().get("assets")
+        if not isinstance(assets, list):
+            raise ValueError("the release has no asset list")
+    except (requests.RequestException, ValueError, AttributeError) as e:
+        log.info("Download check: no asset digests for %s %s (%s).", repo, tag, e)
+        return {}
+    digests = {}
+    for asset in assets:
+        if not isinstance(asset, dict):
+            continue
+        m = _SHA256_DIGEST_RE.fullmatch(str(asset.get("digest") or ""))
+        if m and isinstance(asset.get("name"), str):
+            digests[asset["name"]] = m.group(1).lower()
+    return digests
+
+
+def published_sha256(repo: str, tag: str, name: str) -> Optional[str]:
+    """The SHA-256 GitHub published for asset ``name`` of release ``tag``, or
+    None when there is none (see :func:`release_asset_digests`). Logs which."""
+    digest = release_asset_digests(repo, tag).get(name) if tag and name else None
+    if digest is None:
+        log.warning("Download check: GitHub publishes no SHA-256 for %s (%s %s); "
+                    "the file is used without a checksum comparison.", name, repo, tag)
+    return digest
+
+
+def check_sha256(actual: str, expected: Optional[str], name: str) -> bool:
+    """Compare the SHA-256 of downloaded bytes with the published one.
+
+    Returns True when they match and False when ``expected`` is None (nothing
+    to compare with). Raises :class:`DownloadIntegrityError` on a mismatch."""
+    if expected is None:
+        return False
+    if actual.lower() != expected.lower():
+        log.error("Download check FAILED for %s: SHA-256 is %s, GitHub published %s. "
+                  "The file is not used.", name, actual.lower(), expected.lower())
+        raise DownloadIntegrityError(MSG_DOWNLOAD_CHECKSUM_MISMATCH.format(name=name))
+    log.info("Download check: %s matches the published SHA-256 %s.", name, expected.lower())
+    return True
+
+
+def is_checksum_mismatch(message) -> bool:
+    """True when ``message`` is the text of a failed SHA-256 comparison. A
+    dialog uses it to not offer another way to get the same file."""
+    return isinstance(message, str) and _CHECKSUM_MISMATCH_RE.fullmatch(message) is not None
+
+
+CHECK_SHA256 = "sha256"
+CHECK_LENGTH = "length"
+# What `requests` raises while reading a body that ends before its announced
+# length or its last chunk (it wraps http.client.IncompleteRead), or that does
+# not decode. A refused connection or a timeout is not in this list.
+_BODY_CUT_SHORT = (requests.exceptions.ChunkedEncodingError,
+                   requests.exceptions.ContentDecodingError,
+                   http.client.IncompleteRead)
+
+
+def refused_check(message) -> Optional[str]:
+    """Which check refused the download that ended with ``message``:
+    CHECK_SHA256, CHECK_LENGTH, or None for any other failure."""
+    if is_checksum_mismatch(message):
+        return CHECK_SHA256
+    if isinstance(message, str) and _INCOMPLETE_RE.fullmatch(message) is not None:
+        return CHECK_LENGTH
+    return None
+
+
+def is_integrity_refusal(message) -> bool:
+    """True when ``message`` is the text of a download this module refused: a
+    failed SHA-256 comparison or a wrong length. A file fetched another way
+    (a browser) gets none of these checks, so a dialog offers no other way."""
+    return refused_check(message) is not None
+
+
+def announced_length(headers) -> int:
+    """The Content-Length to compare the received bytes with, or 0 for
+    "nothing to compare". With a Content-Encoding the header counts the
+    encoded bytes and ``requests`` hands out the decoded ones, so the two
+    numbers differ for a complete file: that response gives 0."""
+    if headers.get("Content-Encoding"):
+        return 0
+    return int(headers.get("Content-Length") or 0)
+
+
+def check_complete(written: int, total: int, name: str) -> None:
+    """Raise :class:`DownloadIntegrityError` when the server announced
+    ``total`` bytes (Content-Length) and ``written`` is another number. A
+    ``total`` of 0 means the length was not announced: nothing to check."""
+    if total and written != total:
+        log.error("Download check FAILED for %s: received %d of %d bytes. "
+                  "The file is not used.", name, written, total)
+        raise DownloadIntegrityError(MSG_DOWNLOAD_INCOMPLETE.format(name=name))
+
+
+def verify_gzip(path, name: str) -> None:
+    """Read the whole gzip file, which checks the CRC-32 and the length in its
+    trailer. Raises :class:`DownloadIntegrityError` when the file is cut short
+    or damaged.
+
+    ``tarfile`` alone does not do this: it stops at the end-of-archive blocks
+    and never reads the gzip trailer, so a damaged file could extract."""
+    try:
+        with gzip.open(path, "rb") as fh:
+            while fh.read(_HASH_CHUNK):
+                pass
+    except (OSError, EOFError, zlib.error) as e:
+        log.error("Download check FAILED for %s: not a complete gzip file (%s: %s). "
+                  "The file is not used.", name, type(e).__name__, e)
+        raise DownloadIntegrityError(MSG_DOWNLOAD_INCOMPLETE.format(name=name)) from e
+
+
 def _tree_rel(member_name: str) -> str:
     """A tar member's path below the tarball's single top folder ("" for it)."""
     parts = member_name.strip("/").split("/", 1)
@@ -883,13 +1040,19 @@ def _safe_extract(tar: tarfile.TarFile, dest: Path) -> None:
 
 def download_and_extract(tarball_url: str, tmpdir: Path,
                          progress_cb=None) -> Path:
-    """Download the tarball and extract it. Return the single top-level dir."""
+    """Download the tarball and extract it. Return the single top-level dir.
+
+    The tarball is GitHub's generated source archive of the tag. GitHub
+    publishes no digest for it (only uploaded release assets have one), so the
+    check here finds a cut-short or damaged file and nothing more: the announced
+    length, when there is one, and the gzip CRC-32. A failure raises
+    :class:`DownloadIntegrityError` before anything is extracted."""
     archive = tmpdir / "src.tar.gz"
     with requests.get(tarball_url,
                       headers={"User-Agent": USER_AGENT},
                       stream=True, timeout=HTTP_TIMEOUT * 6) as r:
         r.raise_for_status()
-        total = int(r.headers.get("Content-Length") or 0)
+        total = announced_length(r.headers)
         written = 0
         _indeterminate_sent = False
         with open(archive, "wb") as fh:
@@ -904,6 +1067,9 @@ def download_and_extract(tarball_url: str, tmpdir: Path,
                     elif not _indeterminate_sent:
                         progress_cb(-1)  # signal: no Content-Length → indeterminate
                         _indeterminate_sent = True
+
+    check_complete(written, total, "the update archive")
+    verify_gzip(archive, "the update archive")
 
     extract_dir = tmpdir / "extracted"
     extract_dir.mkdir()
@@ -1934,9 +2100,18 @@ class FwUf2Downloader(threading.Thread):
         super().__init__(daemon=True)
         self._dest_dir = Path(dest_dir) if dest_dir else default_download_dir()
         self._on_finished = on_finished
+        # Which checks this download passed: CHECK_LENGTH when the whole body
+        # arrived, CHECK_SHA256 when the release has a digest and it matched.
+        # Complete before on_finished is called.
+        self.checks_passed = frozenset()
+        # (release tag, asset name) once the release is known, else None. It
+        # names the file for a caller that remembers a refusal; the page URL
+        # can be missing or the general ".../releases/latest".
+        self.asset = None
 
     def run(self):
         page = f"https://github.com/{FW_REPO}/releases/latest"
+        passed = set()
         try:
             # check_fw_latest() answers "is there something newer than X", so ask
             # against 0: every published release is newer. Its log line will read
@@ -1951,18 +2126,42 @@ class FwUf2Downloader(threading.Thread):
                 raise UpdateCheckError(
                     f"release {release.version} has no firmware .uf2")
             name = os.path.basename(url.split("?", 1)[0]) or f"polykybd-{release.version}.uf2"
+            self.asset = (release.tag, name)
             dest = self._dest_dir / name
             part = dest.with_name(dest.name + ".part")
+            # stream=True: without it requests reads the body inside get(), and
+            # a body that ends early raises there, outside the handler below.
             with requests.get(url, headers={"User-Agent": USER_AGENT},
-                              timeout=HTTP_TIMEOUT * 6) as r:
+                              timeout=HTTP_TIMEOUT * 6, stream=True) as r:
                 r.raise_for_status()
-                data = r.content
+                announced = announced_length(r.headers)
+                try:
+                    data = r.content
+                except _BODY_CUT_SHORT as e:
+                    # The HTTP client found the body shorter than announced, or
+                    # not decodable: the same refusal as a wrong length, not a
+                    # connection failure.
+                    log.error("Download check FAILED for %s: the body ended early "
+                              "(%s). The file is not used.", name, e)
+                    raise DownloadIntegrityError(
+                        MSG_DOWNLOAD_INCOMPLETE.format(name=name)) from e
+            check_complete(len(data), announced, name)
+            # The HTTP client read the body to its end without an error, and
+            # the byte count matches where one was announced. A response
+            # without Content-Length (chunked) passes on the first part alone.
+            passed.add(CHECK_LENGTH)
             # A proxy error page saved as .uf2 would be silently ignored by the
             # boot ROM, which is exactly the "half stays dark" state this is
             # meant to fix. Check the container before handing it over.
             if len(data) < 512 or len(data) % 512 or \
                     int.from_bytes(data[:4], "little") != UF2_MAGIC_START0:
                 raise ValueError(f"the download is not a UF2 file ({len(data)} bytes)")
+            # The boot ROM checks no signature, so this file gets the checksum
+            # comparison (the .bin of the HID update is verified by the keyboard).
+            if check_sha256(hashlib.sha256(data).hexdigest(),
+                            published_sha256(FW_REPO, release.tag, name), name):
+                passed.add(CHECK_SHA256)
+            self.checks_passed = frozenset(passed)
             self._dest_dir.mkdir(parents=True, exist_ok=True)
             with open(part, "wb") as f:
                 f.write(data)

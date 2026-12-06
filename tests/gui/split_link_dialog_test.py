@@ -72,6 +72,101 @@ class SplitLinkHandOffTest(unittest.TestCase):
         self.assertFalse(d._reveal_btn.isHidden())
         d._on_downloaded(False, "boom", "", "https://example.com/r")
         self.assertIn("https://example.com/r", d._status.text())
+        # The file of the earlier attempt is not offered as this one's result.
+        self.assertTrue(d._reveal_btn.isHidden())
+        self.assertEqual(d._uf2_path, "")
+
+    V1 = ("fw-v1", "x.uf2")
+    V2 = ("fw-v2", "x.uf2")
+    PAGE = "https://example.com/releases/tag/v1"
+    LATEST = "https://github.com/thpoll83/qmk_firmware/releases/latest"
+
+    def _dialog(self):
+        d = split_link_dialog.show_split_link_help("x")
+        self.addCleanup(d.close)
+        return d
+
+    def _finish(self, d, error="", asset=V1, page=PAGE, passed=()):
+        """One download result. `asset` None: the release was never found."""
+        import types
+        d._downloader = types.SimpleNamespace(
+            asset=asset, checks_passed=frozenset(passed), is_alive=lambda: False)
+        d._on_downloaded(not error, error, "" if error else "/tmp/p.uf2", page)
+        return "href" in d._status.text()
+
+    def _mismatch(self):
+        from polyhost.services import updater
+        return updater.MSG_DOWNLOAD_CHECKSUM_MISMATCH.format(name="x.uf2")
+
+    def _incomplete(self):
+        from polyhost.services import updater
+        return updater.MSG_DOWNLOAD_INCOMPLETE.format(name="x.uf2")
+
+    def test_a_refused_length_does_not_offer_the_release_page(self):
+        d = self._dialog()
+        self._finish(d)
+        self.assertFalse(self._finish(d, self._incomplete()))
+        self.assertIn("x.uf2", d._status.text())
+        self.assertTrue(d._reveal_btn.isHidden())
+
+    def test_a_checksum_mismatch_does_not_offer_the_release_page(self):
+        # The browser download of the same file is not compared with anything.
+        d = self._dialog()
+        self.assertFalse(self._finish(d, self._mismatch()))
+        self.assertNotIn(self.PAGE, d._status.text())
+        self.assertIn("x.uf2", d._status.text())
+
+    def test_a_refusal_keeps_the_link_away_on_later_failures(self):
+        d = self._dialog()
+        self._finish(d, self._incomplete())
+        # The same release, failing before the checks: still no link.
+        self.assertFalse(self._finish(d, "HTTP 504"))
+        self.assertIn("HTTP 504", d._status.text())
+        self.assertEqual(d._release_page, "")
+        # A failed lookup: no release known, the general address can lead to it.
+        self.assertFalse(self._finish(d, "no connection", asset=None, page=self.LATEST))
+        # Another release was not refused.
+        self.assertTrue(self._finish(d, "HTTP 504", asset=self.V2, page="https://e.com/v2"))
+
+    def test_the_release_is_the_key_not_the_page_address(self):
+        # Refused while only the general address was known, then the same
+        # release comes back with its own page: still no link.
+        d = self._dialog()
+        self._finish(d, self._mismatch(), page=self.LATEST)
+        self.assertFalse(self._finish(d, "HTTP 504", page=self.PAGE))
+        # And the other way round.
+        self.assertFalse(self._finish(d, "HTTP 504", page=self.LATEST))
+
+    def test_only_the_check_that_refused_takes_the_refusal_back(self):
+        from polyhost.services import updater
+        d = self._dialog()
+        self._finish(d, self._mismatch())
+        # Saved, but the digest could not be read: the checksum was not compared.
+        self._finish(d, passed=[updater.CHECK_LENGTH])
+        self.assertFalse(self._finish(d, "HTTP 504"))
+        # Another release passed both checks: says nothing about this one.
+        self._finish(d, asset=self.V2, passed=[updater.CHECK_LENGTH, updater.CHECK_SHA256])
+        self.assertFalse(self._finish(d, "HTTP 504"))
+        # The same release passes the checksum comparison.
+        self._finish(d, passed=[updater.CHECK_LENGTH, updater.CHECK_SHA256])
+        self.assertTrue(self._finish(d, "HTTP 504"))
+
+    def test_both_refusals_need_both_checks(self):
+        from polyhost.services import updater
+        d = self._dialog()
+        self._finish(d, self._mismatch())
+        self._finish(d, self._incomplete())
+        self._finish(d, passed=[updater.CHECK_SHA256])
+        self.assertEqual(d._refused, {self.V1: {updater.CHECK_LENGTH}})
+        self._finish(d, passed=[updater.CHECK_LENGTH])
+        self.assertEqual(d._refused, {})
+
+    def test_a_release_without_a_digest_keeps_its_link(self):
+        # Nothing was refused: the manual route stays as before.
+        d = self._dialog()
+        self._finish(d)
+        self.assertTrue(self._finish(d, "HTTP 504"))
+        self.assertIn(self.PAGE, d._status.text())
 
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"Qt unavailable: {_IMPORT_ERR}")

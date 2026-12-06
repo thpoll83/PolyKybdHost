@@ -32,4 +32,10 @@ Full notes: `docs/testing.md` · `docs/dev-environment.md`.
   import mock` (write `import unittest.mock as mock`); a `# noqa: F401` side-effect
   import (noqa does not reach CodeQL); a module global kept only to hold a
   `QApplication` alive (put it on the class in `setUpClass`). The full list, with the
-  `super().__init__` pair, is in `docs/testing.md` under "No *test* CI".
+  `super().__init__` pair, is in `docs/testing.md` under "Unit tests in CI".
+- ⚠️ **`.github/workflows/host-tests.yml` runs the suite on Linux, macOS and Windows**
+  on every PR. A test must not depend on the machine: no upper limit on what a sleep
+  took, no assumption about the default font, the Node version or the path separator,
+  and a platform-dependent function gets its system set by the test. macOS and
+  Windows leave out whole packages (`--exclude`, list and reasons in `docs/testing.md`
+  under "Unit tests in CI"). Never mark a single test as skipped to make a job pass.

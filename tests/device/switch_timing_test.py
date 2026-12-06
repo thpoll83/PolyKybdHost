@@ -111,10 +111,27 @@ class EachPartIsMeasuredTest(unittest.TestCase):
 
         call_s = self.CALL_S
 
+        # What the sleeps of this test really took. A sleep lasts at least the
+        # time asked for and on a busy machine much longer (a 250 ms pause took
+        # 369 ms on a GitHub macOS runner, 2026-12-05), so the upper limits
+        # below are measured from these sums, not from the nominal times.
+        slept = {"device": 0.0, "pause": 0.0}
+
         class SlowDevice(FakeHidDevice):
             def write(self, report):
+                t0 = time.perf_counter()
                 time.sleep(call_s)
+                slept["device"] += time.perf_counter() - t0
                 return super().write(report)
+
+        class Cancel(threading.Event):
+            """Never set: wait() is the rate-limit pause of the switch."""
+            def wait(self, timeout=None):
+                t0 = time.perf_counter()
+                try:
+                    return super().wait(timeout)
+                finally:
+                    slept["pause"] += time.perf_counter() - t0
 
         keeb = PolyKybd(DeviceSettings(), StubPolySettings(
             max_hid_message_before_delay=2, delay_time_after_max_hid_messages=self.PAUSE_S))
@@ -124,7 +141,7 @@ class EachPartIsMeasuredTest(unittest.TestCase):
         keys = [k.value for k in KeyCode if 0x04 <= k.value <= 0x43][:12]
         by_mod = {Modifier.NO_MOD: {k: OverlayData(ds, _image(i)) for i, k in enumerate(keys)}}
         with self.assertLogs("PolyHost", level="INFO") as cm:
-            ok = keeb.send_overlays_mru(["@slow"], OverlayMRUCache(64), threading.Event(),
+            ok = keeb.send_overlays_mru(["@slow"], OverlayMRUCache(64), Cancel(),
                                         synthetic={"@slow": syn.SyntheticConverter(by_mod)})
         self.assertTrue(ok)
         line = [l for l in cm.output if "Overlay switch stats:" in l][0]
@@ -136,12 +153,12 @@ class EachPartIsMeasuredTest(unittest.TestCase):
         self.assertGreaterEqual(pauses, 1, line)
         # Each pause is one sleep of PAUSE_S: booked as pause, not as host work.
         self.assertGreaterEqual(pause_ms, pauses * self.PAUSE_S * 1000 - 1, line)
-        self.assertLess(pause_ms, pauses * self.PAUSE_S * 1000 + 50 * pauses, line)
+        self.assertLess(pause_ms, slept["pause"] * 1000 + 50 * pauses, line)
         self.assertLess(host_ms, self.PAUSE_S * 1000, line)
         # Each call takes CALL_S: device time is the calls' own time, in ms.
         self.assertEqual(calls, total, line)
         self.assertGreaterEqual(device_ms, calls * self.CALL_S * 1000 - 1, line)
-        self.assertLess(device_ms, calls * self.CALL_S * 1000 + 100, line)
+        self.assertLess(device_ms, slept["device"] * 1000 + 100, line)
         self.assertGreaterEqual(w_med, self.CALL_S * 1000 - 0.1, line)
         self.assertAlmostEqual(wall, pause_ms + device_ms + host_ms, delta=3)
 

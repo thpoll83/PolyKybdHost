@@ -23,6 +23,9 @@ def _release(uf2_url="https://example.com/dl/polykybd_split72_default.uf2"):
 def _get(content):
     resp = mock.MagicMock()
     resp.content = content
+    resp.status_code = 200
+    resp.headers = {}
+    resp.json.return_value = {}
     resp.raise_for_status.return_value = None
     resp.__enter__.return_value = resp
     return resp

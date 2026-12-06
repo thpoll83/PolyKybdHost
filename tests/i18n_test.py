@@ -398,7 +398,7 @@ class DeviceMessageRulesTest(unittest.TestCase):
                             and node.func.id == "M_":
                         arg = node.args[0] if node.args else None
                         text = arg.value if isinstance(arg, ast.Constant) else None
-                        cls.calls.append((os.path.relpath(path, ROOT), node.lineno,
+                        cls.calls.append((os.path.relpath(path, ROOT).replace(os.sep, "/"), node.lineno,
                                           id(node) in top, text))
 
     def test_templates_are_module_constants(self):
