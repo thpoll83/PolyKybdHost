@@ -134,6 +134,19 @@ class UserLangWireTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn(UserLang.ERRORS[10], msg)
 
+    def test_a_late_read_reply_is_not_taken_for_an_info_or_a_begin(self):
+        # A READ reply for slot 0 that arrives when INFO or BEGIN waits for its own.
+        late = bytes([0x50, Cmd.USER_LANG.value, ord("."), UserLang.OK, 0, 0, 0, 56]) + bytes(56)
+        self.keeb.hid.send_and_read_validate = lambda *a, **k: (True, late)
+        self.keeb.hid.drain_replies = mock.Mock(return_value=1)
+        ok, msg = self.keeb.get_user_lang_info(0)
+        self.assertFalse(ok)
+        self.assertIn("did not answer", msg)
+        ok, msg = self.keeb.write_user_lang(0, "kwGB", ul.encode({"KC_A": "a"}))
+        self.assertFalse(ok)
+        self.assertIn("did not answer the start of the upload", msg)
+        self.keeb.hid.drain_replies.assert_called()     # the next request discards the queue
+
     def test_a_late_read_reply_is_not_taken_for_the_next_chunk(self):
         cells = ul.encode({"KC_A": "a", "KC_Z": "z"})
         self.assertTrue(self.keeb.write_user_lang(0, "kwGB", cells)[0])

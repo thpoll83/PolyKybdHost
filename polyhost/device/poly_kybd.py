@@ -1065,14 +1065,39 @@ class PolyKybd:
 
     def _user_lang_cmd(self, op: int, slot: int, *payload, timeout_ms: int = 100):
         """(status, reply) of one cmd 51 report; status None when there was no answer.
-        A NACK whose status byte reads OK (a padded or foreign NACK) is no answer."""
+        A NACK whose status byte reads OK (a padded or foreign NACK) is no answer, and
+        so is a reply that does not have the shape of this op's reply (a late reply to
+        an earlier cmd 51 request). After a missing or foreign reply, the next request
+        first discards the replies still queued."""
+        if getattr(self, "_user_lang_stale", False) and hasattr(self.hid, "drain_replies"):
+            self.hid.drain_replies(timeout_ms=100)
+        self._user_lang_stale = False
         result, reply = self.hid.send_and_read_validate(
             compose_cmd(Cmd.USER_LANG, op, slot, *payload), timeout_ms, expect(Cmd.USER_LANG))
         if not result or len(reply) < 5:
+            self._user_lang_stale = True
             return None, reply
         if reply[2] != ord('.') and reply[3] == UserLang.OK:
+            self._user_lang_stale = True
+            return None, reply
+        if reply[3] == UserLang.OK and not self._user_lang_reply_fits(op, slot, reply):
+            self._user_lang_stale = True
             return None, reply
         return reply[3], reply
+
+    @staticmethod
+    def _user_lang_reply_fits(op: int, slot: int, reply) -> bool:
+        """True when an OK reply has the shape of `op`'s reply. INFO starts its payload
+        with the slot count and the key count, which a READ offset (at most
+        CELLS_BYTES) never spells; the ops without a payload reply with zeros there,
+        where a READ reply has its length and an INFO reply its slot count."""
+        if len(reply) < 9 or reply[4] != slot:
+            return False
+        if op == UserLang.OP_INFO:
+            return reply[5] == UserLang.SLOTS and reply[6] == UserLang.KEYS
+        if op == UserLang.OP_READ:
+            return True                     # read_user_lang checks offset and length
+        return reply[5] == 0 and reply[6] == 0 and reply[7] == 0
 
     def _relist_after(self, ok: bool, msg: str) -> tuple[bool, str]:
         """Read the language list again after a slot changed (or may have: BEGIN
@@ -1171,28 +1196,23 @@ class PolyKybd:
         if not (0 <= slot < UserLang.SLOTS):
             return False, f"No user language slot {slot}; there are {UserLang.SLOTS}"
         out = bytearray()
-        retried = False
-        try:
-            for off in range(0, UserLang.CELLS_BYTES, UserLang.MAX_CHUNK):
-                n = min(UserLang.MAX_CHUNK, UserLang.CELLS_BYTES - off)
-                # The reply names its slot, offset and length: a late reply to an
-                # earlier read is not taken for this one, and the read is asked again.
-                for attempt in range(3):
-                    retried = retried or attempt > 0
-                    status, reply = self._user_lang_cmd(UserLang.OP_READ, slot, off & 0xFF, off >> 8, n)
-                    if (status == UserLang.OK and len(reply) >= 8 + n and reply[4] == slot
-                            and reply[5] | (reply[6] << 8) == off and reply[7] == n):
-                        break
-                else:
-                    return False, self._user_lang_error(None if status == UserLang.OK else status,
-                                                        "read of the slot")
-                out += bytes(reply[8:8 + n])
-            return True, bytes(out)
-        finally:
-            # A retry leaves the reply it did not wait for queued: discard it, so the
-            # next cmd 51 request does not take it for its own.
-            if retried and hasattr(self.hid, "drain_replies"):
-                self.hid.drain_replies()
+        for off in range(0, UserLang.CELLS_BYTES, UserLang.MAX_CHUNK):
+            n = min(UserLang.MAX_CHUNK, UserLang.CELLS_BYTES - off)
+            # The reply names its slot, offset and length: a late reply to an earlier
+            # read is not taken for this one, and the read is asked again (after the
+            # queued replies are discarded, see _user_lang_cmd).
+            for _ in range(3):
+                status, reply = self._user_lang_cmd(UserLang.OP_READ, slot, off & 0xFF, off >> 8, n)
+                if (status == UserLang.OK and len(reply) >= 8 + n and reply[4] == slot
+                        and reply[5] | (reply[6] << 8) == off and reply[7] == n):
+                    break
+                if status == UserLang.OK:
+                    self._user_lang_stale = True
+            else:
+                return False, self._user_lang_error(None if status == UserLang.OK else status,
+                                                    "read of the slot")
+            out += bytes(reply[8:8 + n])
+        return True, bytes(out)
 
     def get_tap_terms(self) -> tuple[bool, dict | str]:
         """Read the tap-hold terms (cmd 44, v29+) as
