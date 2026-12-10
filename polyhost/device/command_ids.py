@@ -472,7 +472,7 @@ class UserLang:
         3: "a chunk arrived out of order or past the end",
         4: "the legends do not match their checksum",
         5: "a legend is not up to three characters of U+0020 and above",
-        6: "the language code is not of the form xxYY",
+        6: "the language code is not of the form xxYY, or its ISO indexes name another language",
         7: "override was asked, but no built-in language has this code",
         8: "a built-in language or another slot already has this code",
         9: "the keyboard's flash did not read back",

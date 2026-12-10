@@ -345,6 +345,14 @@ class AssistantToolsTest(unittest.TestCase):
         self.assertEqual(cleared["previous"], {"code": builtin, "override": True})
         self.assertIn(builtin, self.run_tool("list_languages")["languages"])
 
+    def test_override_must_be_a_boolean(self):
+        self.addCleanup(self._clear_language_slots)
+        builtin = self.run_tool("list_languages")["languages"][1]
+        error = self.refused("define_language", slot=1, code=builtin, keys={"KC_A": "a"},
+                             override="false")
+        self.assertIn("true or false", error)
+        self.assertFalse(self.run_tool("list_language_slots")["slots"][1]["filled"])
+
     def test_refused_legends_change_and_log_nothing(self):
         self.addCleanup(self._clear_language_slots)
         for keys in ({"KC_A": "abcd"}, {"KC_F1": "x"}, {"KC_A": {"middle": "x"}}):

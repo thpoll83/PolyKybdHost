@@ -1064,12 +1064,23 @@ class PolyKybd:
                 f"(need v{USER_LANG_MIN_PROTOCOL}+). Please update the PolyKybd firmware.")
 
     def _user_lang_cmd(self, op: int, slot: int, *payload, timeout_ms: int = 100):
-        """(status, reply) of one cmd 51 report; status None when there was no answer."""
+        """(status, reply) of one cmd 51 report; status None when there was no answer.
+        A NACK whose status byte reads OK (a padded or foreign NACK) is no answer."""
         result, reply = self.hid.send_and_read_validate(
             compose_cmd(Cmd.USER_LANG, op, slot, *payload), timeout_ms, expect(Cmd.USER_LANG))
         if not result or len(reply) < 5:
             return None, reply
+        if reply[2] != ord('.') and reply[3] == UserLang.OK:
+            return None, reply
         return reply[3], reply
+
+    def _relist_after(self, ok: bool, msg: str) -> tuple[bool, str]:
+        """Read the language list again after a slot changed (or may have: BEGIN
+        empties the slot). A failed read keeps the write's result and says so."""
+        listed, err = self._enumerate_lang_packed()
+        if listed:
+            return ok, msg
+        return ok, f"{msg}. The language list was not read again ({err}); reconnect the keyboard to refresh it"
 
     @staticmethod
     def _user_lang_error(status, what: str) -> str:
@@ -1120,6 +1131,9 @@ class PolyKybd:
         flags = UserLang.FLAG_OVERRIDE if override else 0
         status, _ = self._user_lang_cmd(UserLang.OP_BEGIN, slot, flags, *code.encode("ascii"),
                                         iso_lang, iso_country, timeout_ms=1000)
+        if status is None:
+            # BEGIN may have run: the slot may be empty now.
+            return self._relist_after(False, self._user_lang_error(status, "start of the upload"))
         if status != UserLang.OK:
             return False, self._user_lang_error(status, "start of the upload")
         for off in range(0, len(cells), UserLang.MAX_CHUNK):
@@ -1127,14 +1141,13 @@ class PolyKybd:
             status, _ = self._user_lang_cmd(UserLang.OP_DATA, slot, off & 0xFF, off >> 8,
                                             len(chunk), *chunk, timeout_ms=500)
             if status != UserLang.OK:
-                return False, self._user_lang_error(status, f"legend bytes at {off}")
+                return self._relist_after(False, self._user_lang_error(status, f"legend bytes at {off}"))
         crc = user_languages.crc(cells)
         status, _ = self._user_lang_cmd(UserLang.OP_COMMIT, slot, *crc.to_bytes(4, "little"),
                                         timeout_ms=1000)
         if status != UserLang.OK:
-            return False, self._user_lang_error(status, "commit")
-        self._enumerate_lang_packed()
-        return True, f"Stored {code} in user language slot {slot}"
+            return self._relist_after(False, self._user_lang_error(status, "commit"))
+        return self._relist_after(True, f"Stored {code} in user language slot {slot}")
 
     def clear_user_lang(self, slot: int) -> tuple[bool, str]:
         """Empty a slot (cmd 51 op 4). The language list is read again."""
@@ -1143,10 +1156,11 @@ class PolyKybd:
         if not (0 <= slot < UserLang.SLOTS):
             return False, f"No user language slot {slot}; there are {UserLang.SLOTS}"
         status, _ = self._user_lang_cmd(UserLang.OP_CLEAR, slot, timeout_ms=1000)
+        if status is None:
+            return self._relist_after(False, self._user_lang_error(status, "clear"))
         if status != UserLang.OK:
             return False, self._user_lang_error(status, "clear")
-        self._enumerate_lang_packed()
-        return True, f"Cleared user language slot {slot}"
+        return self._relist_after(True, f"Cleared user language slot {slot}")
 
     def read_user_lang(self, slot: int) -> tuple[bool, bytes | str]:
         """The legend bytes of a filled slot (cmd 51 op 5)."""
@@ -1157,9 +1171,16 @@ class PolyKybd:
         out = bytearray()
         for off in range(0, UserLang.CELLS_BYTES, UserLang.MAX_CHUNK):
             n = min(UserLang.MAX_CHUNK, UserLang.CELLS_BYTES - off)
-            status, reply = self._user_lang_cmd(UserLang.OP_READ, slot, off & 0xFF, off >> 8, n)
-            if status != UserLang.OK or len(reply) < 8 + n:
-                return False, self._user_lang_error(status, "read of the slot")
+            # The reply names its slot, offset and length: a late reply to an earlier
+            # read is not taken for this one, and the read is asked again.
+            for _ in range(3):
+                status, reply = self._user_lang_cmd(UserLang.OP_READ, slot, off & 0xFF, off >> 8, n)
+                if (status == UserLang.OK and len(reply) >= 8 + n and reply[4] == slot
+                        and reply[5] | (reply[6] << 8) == off and reply[7] == n):
+                    break
+            else:
+                return False, self._user_lang_error(None if status == UserLang.OK else status,
+                                                    "read of the slot")
             out += bytes(reply[8:8 + n])
         return True, bytes(out)
 

@@ -66,6 +66,7 @@ class MethodNotAllowed(ToolError):
 NOT_REPEATED = frozenset({
     p.M_ASSISTANT_UNDO, p.M_TUTORIAL_ACTION, p.M_TUTORIAL_START, p.M_ASSISTANT_KEYS_SET,
     p.M_ASSISTANT_COMBO_SET, p.M_ASSISTANT_MACRO_SET, p.M_ASSISTANT_MACRO_CLEAR,
+    p.M_ASSISTANT_ULANG_DEFINE, p.M_ASSISTANT_ULANG_CLEAR,
 })
 LOST_REPLY = ("the connection to PolyKybdHost was lost during the call, so it may or may "
               "not have run; check with list_changes or tutorial_status before trying again")
@@ -647,9 +648,12 @@ def define_language(link, args):
     keys = args.get("keys")
     if not isinstance(keys, dict) or not keys:
         raise ToolError("keys maps key names to legends, e.g. {\"KC_Q\": \"q\"}")
+    override = args.get("override", False)
+    if not isinstance(override, bool):
+        raise ToolError("override is true or false")
     done = link.call(p.M_ASSISTANT_ULANG_DEFINE, {
-        "slot": slot, "code": code, "keys": keys, "override": bool(args.get("override"))}) or {}
-    return {"slot": slot, "code": code, "override": bool(args.get("override")),
+        "slot": slot, "code": code, "keys": keys, "override": override}) or {}
+    return {"slot": slot, "code": code, "override": override,
             "missing": list(done.get("missing") or []), "previous": done.get("previous"),
             "note": f"{LANG_NOTE} {UNDO_NOTE}"}
 

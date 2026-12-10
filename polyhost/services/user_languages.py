@@ -138,6 +138,10 @@ def decode(data: bytes) -> dict:
             text = "".join(chr(w) for w in words if w)
             if text:
                 legends[variant] = text
+        # An empty Shift legend stays explicit when encode() would otherwise fill in
+        # the capital of a one-letter base legend.
+        if "shift" not in legends and _variants({k: v for k, v in legends.items()}, name).get("shift"):
+            legends["shift"] = ""
         if legends:
             out[name] = legends
     return out

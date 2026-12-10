@@ -31,7 +31,14 @@ class EncodeTest(unittest.TestCase):
         keys = ul.decode(ul.encode({"KC_A": "á", "KC_1": "1", "KC_X": {"normal": "x", "shift": ""}}))
         self.assertEqual(keys["KC_A"], {"normal": "á", "shift": "Á"})
         self.assertEqual(keys["KC_1"], {"normal": "1"})
-        self.assertEqual(keys["KC_X"], {"normal": "x"})   # an explicit empty Shift stays empty
+        # An explicit empty Shift stays empty, also through decode and encode again.
+        self.assertEqual(keys["KC_X"], {"normal": "x", "shift": ""})
+        self.assertEqual(ul.decode(ul.encode(keys)), keys)
+
+    def test_an_all_empty_table_is_written_as_one_empty_legend(self):
+        data = ul.encode({"KC_A": ""})
+        self.assertEqual(data, bytes(len(data)))
+        self.assertEqual(ul.decode(data), {})
 
     def test_round_trip(self):
         keys = {"KC_Q": {"normal": "q", "shift": "Q", "altgr": "@"}, "KC_GRAVE": {"normal": "ñ"}}

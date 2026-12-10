@@ -154,6 +154,17 @@ def drop_entries(seqs, path: str | None = None):
         _save([e for e in load(path) if e.get("seq") not in seqs], path)
 
 
+def set_after(seq, after, path: str | None = None):
+    """Store what one entry's target holds now, for an undo that changed it part-way
+    (a slot erased by an upload that did not finish): a retry still finds it."""
+    with _LOCK:
+        entries = load(path)
+        for e in entries:
+            if e.get("seq") == seq:
+                e["after"] = after
+        _save(entries, path)
+
+
 def drop_group(group, path: str | None = None):
     with _LOCK:
         _save([e for e in load(path) if e.get("group") != group], path)

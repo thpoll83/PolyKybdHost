@@ -319,7 +319,7 @@ class ControlServer(MpcListenerServer):
                 bool(params.get("with_keys")))),
             p.M_ULANG_DEFINE: lambda conn, params: _unwrap(c.user_language_define(
                 params.get("slot"), params.get("code"), params.get("keys"),
-                bool(params.get("override")))),
+                _opt_bool_param(params, "override"))),
             p.M_ULANG_CLEAR: lambda conn, params: _unwrap(c.user_language_clear(params.get("slot"))),
             p.M_COMBOS_SET: lambda conn, params: _unwrap(c.combos_set(
                 params.get("combos"), params.get("tap_dances"))),
@@ -343,7 +343,7 @@ class ControlServer(MpcListenerServer):
                 params["kind"], params["slot"], params["words"])),
             p.M_ASSISTANT_ULANG_DEFINE: lambda conn, params: _unwrap(c.assistant_user_language_define(
                 params.get("slot"), params.get("code"), params.get("keys"),
-                bool(params.get("override")))),
+                _opt_bool_param(params, "override"))),
             p.M_ASSISTANT_ULANG_CLEAR: lambda conn, params: _unwrap(
                 c.assistant_user_language_clear(params.get("slot"))),
             p.M_ASSISTANT_MACROS: lambda conn, params: _unwrap(c.assistant_macros()),

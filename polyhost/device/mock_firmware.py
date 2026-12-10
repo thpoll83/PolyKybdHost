@@ -513,6 +513,8 @@ class MockFirmware:
             self.fw_staged_valid = False
             self._apply_pending = False
         self._deaf_until = 0.0
+        # v41 user languages: an upload in progress is RAM state; the slots are flash.
+        self.user_upload = None
         # v39 VIA values: RAM-only RGB changes go, uptime starts again from 0.
         self.rgb = dict(self.rgb_stored)
         self._boot_time = self.clock()

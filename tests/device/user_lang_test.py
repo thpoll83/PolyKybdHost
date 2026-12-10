@@ -119,6 +119,30 @@ class UserLangWireTest(unittest.TestCase):
             self.assertEqual(self.keeb._user_lang_cmd(UserLang.OP_COMMIT, 0, *crc)[0], UserLang.OK)
         self.assertEqual(self.keeb.read_user_lang(0), (True, cells))
 
+    def test_a_nack_reading_ok_is_no_answer(self):
+        self.keeb.hid.send_and_read_validate = lambda *a, **k: (
+            True, bytes([0x50, Cmd.USER_LANG.value, ord("!")]) + bytes(61))
+        ok, msg = self.keeb.clear_user_lang(0)
+        self.assertFalse(ok)
+        self.assertIn("did not answer", msg)
+        self.assertFalse(self.keeb.get_user_lang_info(0)[0])
+
+    def test_a_late_read_reply_is_not_taken_for_the_next_chunk(self):
+        cells = ul.encode({"KC_A": "a", "KC_Z": "z"})
+        self.assertTrue(self.keeb.write_user_lang(0, "kwGB", cells)[0])
+        real = self.keeb.hid.send_and_read_validate
+        stale = []
+
+        def late(data, *a, **k):
+            result, reply = real(data, *a, **k)
+            if data[2] == UserLang.OP_READ and data[4] == UserLang.MAX_CHUNK and not stale:
+                stale.append(1)       # the reply to the first chunk arrives here instead
+                return real(bytes(data[:4]) + b"\x00\x00" + bytes(data[6:]), *a, **k)
+            return result, reply
+        self.keeb.hid.send_and_read_validate = late
+        self.assertEqual(self.keeb.read_user_lang(0), (True, cells))
+        self.assertEqual(stale, [1])
+
     def test_argument_checks_stay_on_the_host(self):
         self.sent.clear()
         self.assertFalse(self.keeb.write_user_lang(3, "kwGB", bytes(UserLang.CELLS_BYTES))[0])

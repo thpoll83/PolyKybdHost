@@ -324,6 +324,9 @@ class PolyCore(Observable):
         self._overlay_expiry_at = None
         # One assistant change (read, write, log) at a time (services/assistant_changes).
         self._assistant_lock = threading.Lock()
+        # Every write of a user language slot, so an assistant's read, write and log
+        # (and undo's compare and put back) are not interleaved with another client's.
+        self._user_lang_lock = threading.RLock()
         self._pending_mapping_lock = threading.Lock()
         # When THIS PROCESS started, which is what the logon race is measured
         # against — not when the keyboard connected. See _unicode_mode_is_ambiguous.
@@ -1499,10 +1502,12 @@ class PolyCore(Observable):
                       "keys": user_languages.decode(cells)}
 
     def _user_lang_put(self, slot, state):
-        """Write `state` (None empties the slot) without logging."""
+        """Write `state` (None empties the slot) without logging. A slot whose legends
+        are all empty is written as one empty legend (encode() needs a key)."""
         if state is None:
             return self.user_language_clear(slot)
-        return self.user_language_define(slot, state["code"], state["keys"], state["override"])
+        return self.user_language_define(slot, state["code"], state["keys"] or {"KC_A": ""},
+                                         state["override"])
 
     def _assistant_user_lang(self, slot, after):
         """Write slot `slot` to `after` (None: empty) and log the change."""
@@ -1511,18 +1516,22 @@ class PolyCore(Observable):
             return False, SAFE_MODE_REFUSAL
         if not isinstance(slot, int) or isinstance(slot, bool) or not 0 <= slot <= 2:
             return False, "slot is 0, 1 or 2"
-        with self._assistant_lock:
+        with self._assistant_lock, self._user_lang_lock:
             ok, before = self._user_lang_state(slot)
             if not ok:
                 return False, before
             ok, res = self._user_lang_put(slot, after)
             if not ok:
-                # A refused commit empties the slot on the keyboard: read it back and
-                # log the change when the slot is no longer what it was.
+                # A failed upload after BEGIN leaves the slot empty on the keyboard:
+                # read it back and log the change when the slot is no longer what it
+                # was. When the read fails too, log it as empty, so undo can still
+                # put `before` back (undo skips it when the slot did not change).
                 read_ok, now = self._user_lang_state(slot)
-                if not read_ok or now == before:
+                if read_ok and now == before:
                     return False, res
-                after_logged = now
+                if not read_ok and before is None:
+                    return False, res
+                after_logged = now if read_ok else None
             else:
                 ok_now, now = self._user_lang_state(slot)
                 after_logged = now if ok_now else after
@@ -1530,14 +1539,24 @@ class PolyCore(Observable):
                 assistant_changes.record([{"kind": "user_lang", "target": {"slot": slot},
                                            "before": before, "after": after_logged}])
             except OSError as e:
-                self._user_lang_put(slot, before)
-                return False, f"cannot write the undo log ({e}); the slot was put back"
+                back_ok, back_msg = self._user_lang_put(slot, before)
+                if back_ok:
+                    return False, f"cannot write the undo log ({e}); the slot was put back"
+                return False, (f"cannot write the undo log ({e}), and putting the slot back "
+                               f"failed ({back_msg}); the slot had {self._describe_user_lang(before)}")
             if not ok:
                 return False, f"{res}; the slot changed and the change is in the undo log"
             out = dict(res) if isinstance(res, dict) else {}
             out["previous"] = None if before is None else {"code": before["code"],
                                                            "override": before["override"]}
             return True, out
+
+    @staticmethod
+    def _describe_user_lang(state):
+        if state is None:
+            return "no language"
+        import json
+        return json.dumps(state, ensure_ascii=False)
 
     def assistant_user_language_define(self, slot, code, keys, override=False):
         """Store a language in a slot for an AI assistant, and log it.
@@ -1808,13 +1827,19 @@ class PolyCore(Observable):
                         continue
                     ok, msg = self._combos_write(kind, t["slot"], e["before"])
                 elif kind == "user_lang":
-                    ok, now = self._user_lang_state(t["slot"])
-                    if not ok:
-                        return False, now
-                    if now != e["after"]:
-                        skipped.append(assistant_changes.public(e))
-                        continue
-                    ok, msg = self._user_lang_put(t["slot"], e["before"])
+                    with self._user_lang_lock:
+                        ok, now = self._user_lang_state(t["slot"])
+                        if not ok:
+                            return False, now
+                        if now != e["after"]:
+                            skipped.append(assistant_changes.public(e))
+                            continue
+                        ok, msg = self._user_lang_put(t["slot"], e["before"])
+                        if not ok:
+                            # BEGIN may have emptied the slot: log what it holds now,
+                            # so a retry still puts `before` back.
+                            read_ok, now = self._user_lang_state(t["slot"])
+                            assistant_changes.set_after(e["seq"], now if read_ok else None)
                 else:  # macro
                     ok, now = self._macro_state(t["id"])
                     if not ok:
@@ -4120,9 +4145,10 @@ class PolyCore(Observable):
             user_languages.check_code(code)
         except user_languages.UserLanguageError as e:
             return False, str(e)
-        ok, msg = self._device_call(
-            "user_lang_write",
-            lambda c: self.keeb.write_user_lang(slot, code, cells, bool(override)))
+        with self._user_lang_lock:
+            ok, msg = self._device_call(
+                "user_lang_write",
+                lambda c: self.keeb.write_user_lang(slot, code, cells, bool(override)))
         if not ok:
             return False, msg
         missing = user_languages.missing_glyphs(user_languages.characters(keys))
@@ -4134,7 +4160,8 @@ class PolyCore(Observable):
             return False, SAFE_MODE_REFUSAL
         if not isinstance(slot, int) or isinstance(slot, bool):
             return False, "slot is 0, 1 or 2"
-        return self._device_call("user_lang_clear", lambda c: self.keeb.clear_user_lang(slot))
+        with self._user_lang_lock:
+            return self._device_call("user_lang_clear", lambda c: self.keeb.clear_user_lang(slot))
 
     def combos_set(self, combos=None, tap_dances=None):
         with self._combos_lock:
