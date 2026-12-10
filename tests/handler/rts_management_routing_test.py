@@ -43,7 +43,7 @@ GAMES = {
         ("kknd2", "kknd2.exe"),
         "KKND2 Krossfire"),
     ("openkknd3d_template.mods.png",): (
-        ("openkknd3d", "openkknd3d.exe", "openkknd3d.x86_64"),
+        ("openkknd3d", "openkknd3d.exe", "openkknd3d.x86_64", "openkknd3d.x86_"),
         "OpenKKND3D"),
 }
 

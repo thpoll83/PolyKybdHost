@@ -3,8 +3,13 @@
 KKnD (Krush Kill 'n Destroy, Beam Software, 1997) and KKnD Xtreme (the same
 game with the patches and more multiplayer maps) are real-time strategy games.
 No art from the games is used. `fetch_icons.py` rebuilds `icons/` (run
-`../kknd2/fetch_icons.py` first), and `scripts/generate_app_overlays.py
-kknd.yaml` renders `kknd_template.mods.png`.
+`../kknd2/fetch_icons.py` first), and `scripts/generate_app_overlays.py` renders `kknd_template.mods.png`:
+
+```
+PYTHONPATH=. python polyhost/res/overlay_sources/kknd2/fetch_icons.py
+PYTHONPATH=. python polyhost/res/overlay_sources/kknd/fetch_icons.py
+python scripts/generate_app_overlays.py polyhost/res/overlay_sources/kknd/kknd.yaml
+```
 
 ## Program names
 

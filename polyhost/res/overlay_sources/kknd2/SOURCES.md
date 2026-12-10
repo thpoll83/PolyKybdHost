@@ -2,8 +2,12 @@
 
 KKnD 2: Krossfire (Beam Software, 1998) is a real-time strategy game. No art
 from the game is used. `fetch_icons.py` rebuilds `icons/`, and
-`scripts/generate_app_overlays.py kknd2.yaml` renders
-`kknd2_template.mods.png`.
+`scripts/generate_app_overlays.py` renders `kknd2_template.mods.png`:
+
+```
+PYTHONPATH=. python polyhost/res/overlay_sources/kknd2/fetch_icons.py
+python scripts/generate_app_overlays.py polyhost/res/overlay_sources/kknd2/kknd2.yaml
+```
 
 ## Program names
 
@@ -62,7 +66,7 @@ drawn.
 | `group*.png`, `groupnew*.png`, `groupjump*.png`, `stop.png`, `scatter.png`, `guard.png`, `allchat.png`, `conyard.png`, `sell.png`, `tabinfantry.png`, `tabvehicles.png`, `tabaircraft.png`, `tabdefense.png`, `bookmark1.png` … `bookmark4.png`, `bookmarkset1.png` … `bookmarkset4.png` | copied from `../openra/icons/` | see `../openra/SOURCES.md` | |
 | `hold.png`, `up.png`, `down.png`, `left.png`, `right.png`, `help.png`, `slower.png`, `faster.png` | copied from `../openz/icons/` | see `../openz/SOURCES.md` | |
 | `fight.png` | game-icons.net `lorc/crossed-swords`, <https://game-icons.net> | Lorc | CC BY 3.0 |
-| `walls.png` | game-icons.net `delapouite/stone-wall` | Delapouite | CC BY 3.0 |
+| `walls.png` | game-icons.net `delapouite/stone-wall`, <https://game-icons.net/1x1/delapouite/stone-wall.html> | Delapouite | CC BY 3.0 |
 | `load.png`, `unload.png` | Font Awesome Free 6.5.2 `arrow-right-to-bracket`, `arrow-right-from-bracket` (solid) | Fonticons, Inc. | CC BY 4.0 |
 | `unitinfo.png` | Font Awesome Free 6.5.2 `circle-info` (solid) | Fonticons, Inc. | CC BY 4.0 |
 | `nextgroup.png`, `prevgroup.png`, `nextgroupjump.png` | Font Awesome Free 6.5.2 `forward-step`, `backward-step`, `forward-fast` (solid) | Fonticons, Inc. | CC BY 4.0 |
@@ -76,6 +80,10 @@ drawn.
 | `waypoints.png` | Font Awesome Free 6.5.2 `route` (solid), 34 px wide for the Shift key | Fonticons, Inc. | CC BY 4.0 |
 | `alertmove.png` | Font Awesome Free 6.5.2 `person-rifle` (solid), 34 px wide for the Ctrl key | Fonticons, Inc. | CC BY 4.0 |
 | `program.png` | KKND over 2 in Black Ops One, <https://fonts.google.com/specimen/Black+Ops+One> | James Grieshaber | SIL OFL 1.1 |
+
+Each Font Awesome icon is at `https://fontawesome.com/icons/<name>?s=solid`
+(for example <https://fontawesome.com/icons/circle-info?s=solid>), and each
+game-icons.net icon at `https://game-icons.net/1x1/<author>/<name>.html`.
 
 The Font Awesome and game-icons.net icons drawn for this set are shaded and
 dithered like the OpenZ set (`../openz/fetch_icons.py` `dither_icons`).

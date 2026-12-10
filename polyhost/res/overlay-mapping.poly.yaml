@@ -4110,7 +4110,9 @@ openz,openz.exe,openz.x86_64:
 # OpenKKND3D (overlay_sources/openkknd3d/), the 3D KKnD remake on the OpenZ
 # engine: OpenKKND3D.exe, OpenKKND3D.x86_64 (README, version 1.0.41). The
 # launcher, "OpenKKND3D Launcher.exe", gets no overlay. Default keys only.
-openkknd3d,openkknd3d.exe,openkknd3d.x86_64:
+# openkknd3d.x86_: the kernel's 15-byte name, when /proc/<pid>/exe cannot be
+# read (win_process.py, _COMM_LEN).
+openkknd3d,openkknd3d.exe,openkknd3d.x86_64,openkknd3d.x86_:
   overlay: openkknd3d_template.mods.png
 # KKnD and KKnD Xtreme (overlay_sources/kknd/): KKNDgame.exe is the GOG build
 # (Lutris installer); KKND.exe is not checked on an install.
