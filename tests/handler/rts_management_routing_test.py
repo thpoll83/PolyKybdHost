@@ -1,7 +1,8 @@
 """The SHIPPED routing of the real-time strategy and management game sets in
-`overlay-mapping.poly.yaml`: Beyond All Reason, KeeperFX and Widelands.
+`overlay-mapping.poly.yaml`: Beyond All Reason, KeeperFX, Widelands, KKnD,
+KKnD 2: Krossfire and OpenKKND3D.
 
-Beyond All Reason and KeeperFX use the same keys on every OS, so each entry has
+Beyond All Reason, KeeperFX and the KKnD games use the same keys on every OS, so each entry has
 one set and no `os:` branch. Widelands puts its Ctrl defaults on Cmd on macOS
 (`kDefaultCtrlModifier`), so its entry has an `os: macos:` branch with a second
 set. What it pins:
@@ -35,6 +36,15 @@ GAMES = {
     ("widelands_template.mods.png",): (
         ("widelands", "widelands.exe", "org.widelands.widelands"),
         "Widelands"),
+    ("kknd_template.mods.png",): (
+        ("kkndgame", "kkndgame.exe", "kknd", "kknd.exe"),
+        "KKND Xtreme"),
+    ("kknd2_template.mods.png",): (
+        ("kknd2", "kknd2.exe"),
+        "KKND2 Krossfire"),
+    ("openkknd3d_template.mods.png",): (
+        ("openkknd3d", "openkknd3d.exe", "openkknd3d.x86_64", "openkknd3d.x86_"),
+        "OpenKKND3D"),
 }
 
 # {overlay of the default branch: overlay on macOS}, for a game with an `os:` branch
