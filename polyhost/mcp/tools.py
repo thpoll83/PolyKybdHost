@@ -636,7 +636,10 @@ LANG_NOTE = ("Switch the keycaps to it with set_language and its code. The compu
 
 
 def list_language_slots(link, args):
-    info = link.call(p.M_ULANG_GET, {"with_keys": bool(args.get("with_keys"))}) or {}
+    with_keys = args.get("with_keys", False)
+    if not isinstance(with_keys, bool):
+        raise ToolError("with_keys is true or false")
+    info = link.call(p.M_ULANG_GET, {"with_keys": with_keys}) or {}
     return {"available": bool(info.get("available")), "slots": info.get("slots") or []}
 
 

@@ -127,6 +127,13 @@ class UserLangWireTest(unittest.TestCase):
         self.assertIn("did not answer", msg)
         self.assertFalse(self.keeb.get_user_lang_info(0)[0])
 
+    def test_a_refused_info_request_is_not_an_empty_slot(self):
+        self.keeb.hid.send_and_read_validate = lambda *a, **k: (
+            True, bytes([0x50, Cmd.USER_LANG.value, ord("!"), 10, 0]) + bytes(59))
+        ok, msg = self.keeb.get_user_lang_info(0)
+        self.assertFalse(ok)
+        self.assertIn(UserLang.ERRORS[10], msg)
+
     def test_a_late_read_reply_is_not_taken_for_the_next_chunk(self):
         cells = ul.encode({"KC_A": "a", "KC_Z": "z"})
         self.assertTrue(self.keeb.write_user_lang(0, "kwGB", cells)[0])

@@ -64,7 +64,7 @@ def key_names() -> list[str]:
 
 def check_code(code: str) -> tuple[int, int]:
     """The (ISO 639, ISO 3166) indexes of a "xxYY" code, from the frozen table."""
-    if not isinstance(code, str) or not _CODE_RE.match(code):
+    if not isinstance(code, str) or not _CODE_RE.fullmatch(code):
         raise UserLanguageError(f"language code {code!r} is not of the form xxYY, e.g. kwGB")
     try:
         pair = iso_lang_country.encode_pair(code)

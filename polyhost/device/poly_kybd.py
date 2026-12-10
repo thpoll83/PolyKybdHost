@@ -1099,6 +1099,8 @@ class PolyKybd:
         status, reply = self._user_lang_cmd(UserLang.OP_INFO, slot)
         if status is None or len(reply) < 23:
             return False, self._user_lang_error(None, "user language info request")
+        if status != UserLang.OK:
+            return False, self._user_lang_error(status, "user language info request")
         flags = reply[9]
         filled = bool(flags & UserLang.INFO_FILLED)
         return True, {

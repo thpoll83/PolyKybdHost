@@ -316,7 +316,7 @@ class ControlServer(MpcListenerServer):
             p.M_TAP_TERMS_GET: lambda conn, params: _unwrap(c.get_tap_terms()),
             p.M_COMBOS_GET: lambda conn, params: _unwrap(c.combos_get()),
             p.M_ULANG_GET: lambda conn, params: _unwrap(c.user_languages_get(
-                bool(params.get("with_keys")))),
+                _opt_bool_param(params, "with_keys"))),
             p.M_ULANG_DEFINE: lambda conn, params: _unwrap(c.user_language_define(
                 params.get("slot"), params.get("code"), params.get("keys"),
                 _opt_bool_param(params, "override"))),

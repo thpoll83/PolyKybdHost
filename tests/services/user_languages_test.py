@@ -61,7 +61,7 @@ class EncodeTest(unittest.TestCase):
 class CodeTest(unittest.TestCase):
     def test_codes(self):
         self.assertEqual(len(ul.check_code("kwGB")), 2)
-        for bad in ("EUes", "eu-E", "euXX", "qqES", 5):
+        for bad in ("EUes", "eu-E", "euXX", "qqES", "kwGB\n", 5):
             with self.assertRaises(ul.UserLanguageError, msg=str(bad)):
                 ul.check_code(bad)
 
