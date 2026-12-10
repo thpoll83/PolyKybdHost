@@ -1482,6 +1482,78 @@ class PolyCore(Observable):
                 return False, f"{msg}; the slot changed and the change is in the undo log"
             return True, {"previous": list(before)}
 
+    # ---- User language slots for an AI assistant (logged, undoable) -----------------
+
+    def _user_lang_state(self, slot):
+        """(ok, None for an empty slot, or {"code", "override", "keys"})."""
+        from polyhost.services import user_languages
+        ok, info = self._device_call("user_lang_info", lambda c: self.keeb.get_user_lang_info(slot))
+        if not ok:
+            return False, info
+        if not info["filled"]:
+            return True, None
+        ok, cells = self._device_call("user_lang_read", lambda c: self.keeb.read_user_lang(slot))
+        if not ok:
+            return False, cells
+        return True, {"code": info["code"], "override": info["override"],
+                      "keys": user_languages.decode(cells)}
+
+    def _user_lang_put(self, slot, state):
+        """Write `state` (None empties the slot) without logging."""
+        if state is None:
+            return self.user_language_clear(slot)
+        return self.user_language_define(slot, state["code"], state["keys"], state["override"])
+
+    def _assistant_user_lang(self, slot, after):
+        """Write slot `slot` to `after` (None: empty) and log the change."""
+        from polyhost.services import assistant_changes
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        if not isinstance(slot, int) or isinstance(slot, bool) or not 0 <= slot <= 2:
+            return False, "slot is 0, 1 or 2"
+        with self._assistant_lock:
+            ok, before = self._user_lang_state(slot)
+            if not ok:
+                return False, before
+            ok, res = self._user_lang_put(slot, after)
+            if not ok:
+                # A refused commit empties the slot on the keyboard: read it back and
+                # log the change when the slot is no longer what it was.
+                read_ok, now = self._user_lang_state(slot)
+                if not read_ok or now == before:
+                    return False, res
+                after_logged = now
+            else:
+                ok_now, now = self._user_lang_state(slot)
+                after_logged = now if ok_now else after
+            try:
+                assistant_changes.record([{"kind": "user_lang", "target": {"slot": slot},
+                                           "before": before, "after": after_logged}])
+            except OSError as e:
+                self._user_lang_put(slot, before)
+                return False, f"cannot write the undo log ({e}); the slot was put back"
+            if not ok:
+                return False, f"{res}; the slot changed and the change is in the undo log"
+            out = dict(res) if isinstance(res, dict) else {}
+            out["previous"] = None if before is None else {"code": before["code"],
+                                                           "override": before["override"]}
+            return True, out
+
+    def assistant_user_language_define(self, slot, code, keys, override=False):
+        """Store a language in a slot for an AI assistant, and log it.
+        (ok, {"slot", "code", "override", "missing", "previous"})."""
+        from polyhost.services import user_languages
+        try:
+            keys = user_languages.decode(user_languages.encode(keys))   # as the keyboard stores it
+            user_languages.check_code(code)
+        except user_languages.UserLanguageError as e:
+            return False, str(e)
+        return self._assistant_user_lang(slot, {"code": code, "override": bool(override), "keys": keys})
+
+    def assistant_user_language_clear(self, slot):
+        """Empty a slot for an AI assistant, and log it. (ok, {"previous"})."""
+        return self._assistant_user_lang(slot, None)
+
     def _combos_write(self, kind, slot, words):
         if kind == "combo":
             keys = [w for w in words[:4] if w]
@@ -1735,6 +1807,14 @@ class PolyCore(Observable):
                         skipped.append(assistant_changes.public(e))
                         continue
                     ok, msg = self._combos_write(kind, t["slot"], e["before"])
+                elif kind == "user_lang":
+                    ok, now = self._user_lang_state(t["slot"])
+                    if not ok:
+                        return False, now
+                    if now != e["after"]:
+                        skipped.append(assistant_changes.public(e))
+                        continue
+                    ok, msg = self._user_lang_put(t["slot"], e["before"])
                 else:  # macro
                     ok, now = self._macro_state(t["id"])
                     if not ok:
@@ -3994,6 +4074,67 @@ class PolyCore(Observable):
             out["tap_dances"].append({"slot": i, "on_tap": w[0], "on_hold": w[1],
                                       "on_double_tap": w[2], "on_tap_hold": w[3], "term_ms": w[4]})
         return True, out
+
+    # ---- User language slots (cmd 51, v41+) ---------------------------------------
+
+    def user_languages_get(self, with_keys=False):
+        """(ok, {"available", "slots": [...]}). Each slot: {"slot", "filled", "code",
+        "override", "lang_number", "other_half"}, plus "keys" (the legends, as
+        services/user_languages.decode() gives them) for a filled slot when
+        `with_keys`."""
+        from polyhost.device.command_ids import UserLang
+        from polyhost.services import user_languages
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        out = {"available": False, "slots": []}
+        for slot in range(UserLang.SLOTS):
+            ok, info = self._device_call(
+                "user_lang_info", lambda c, s=slot: self.keeb.get_user_lang_info(s))
+            if not ok:
+                return False, info
+            out["available"] = info["available"]
+            if not info["available"]:
+                return True, {"available": False, "slots": []}
+            entry = {k: info[k] for k in ("slot", "filled", "code", "override", "lang_number",
+                                          "other_half")}
+            if with_keys and info["filled"]:
+                ok, cells = self._device_call(
+                    "user_lang_read", lambda c, s=slot: self.keeb.read_user_lang(s))
+                if not ok:
+                    return False, cells
+                entry["keys"] = user_languages.decode(cells)
+            out["slots"].append(entry)
+        return True, out
+
+    def user_language_define(self, slot, code, keys, override=False):
+        """Store a language in slot 0..2: `keys` maps key names to legends
+        (services/user_languages.py). (ok, {"slot", "code", "override", "missing"}):
+        "missing" lists the characters no resident font or shipped font pack draws."""
+        from polyhost.services import user_languages
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        if not isinstance(slot, int) or isinstance(slot, bool):
+            return False, "slot is 0, 1 or 2"
+        try:
+            cells = user_languages.encode(keys)
+            user_languages.check_code(code)
+        except user_languages.UserLanguageError as e:
+            return False, str(e)
+        ok, msg = self._device_call(
+            "user_lang_write",
+            lambda c: self.keeb.write_user_lang(slot, code, cells, bool(override)))
+        if not ok:
+            return False, msg
+        missing = user_languages.missing_glyphs(user_languages.characters(keys))
+        return True, {"slot": slot, "code": code, "override": bool(override), "missing": missing}
+
+    def user_language_clear(self, slot):
+        """Empty slot 0..2. A slot that overrode a built-in brings it back."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        if not isinstance(slot, int) or isinstance(slot, bool):
+            return False, "slot is 0, 1 or 2"
+        return self._device_call("user_lang_clear", lambda c: self.keeb.clear_user_lang(slot))
 
     def combos_set(self, combos=None, tap_dances=None):
         with self._combos_lock:

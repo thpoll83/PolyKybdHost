@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-05 12:14+0000\n"
+"POT-Creation-Date: 2026-12-10 13:30+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: vi\n"
@@ -18,17 +18,17 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: polyhost/device/command_ids.py:183
+#: polyhost/device/command_ids.py:187
 #, python-brace-format
 msgid "preset {value}"
 msgstr "mức đặt sẵn {value}"
 
-#: polyhost/device/command_ids.py:185
+#: polyhost/device/command_ids.py:189
 #, python-brace-format
 msgid "{minutes} min"
 msgstr "{minutes} phút"
 
-#: polyhost/device/command_ids.py:186
+#: polyhost/device/command_ids.py:190
 #, python-brace-format
 msgid "{seconds} sec"
 msgstr "{seconds} giây"
@@ -636,8 +636,8 @@ msgstr "Sao chép vào bộ nhớ tạm"
 #: polyhost/gui/fontpack_inspector_dialog.py:1000
 #: polyhost/gui/hid_fw_up_dialog.py:487 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
-#: polyhost/gui/split_link_dialog.py:96 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_overlays_dialog.py:144
+#: polyhost/gui/split_link_dialog.py:100 polyhost/gui/tutorials_dialog.py:89
+#: polyhost/gui/user_overlays_dialog.py:146
 msgid "Close"
 msgstr "Đóng"
 
@@ -2229,7 +2229,7 @@ msgstr "Cài đặt"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:149
-#: polyhost/gui/user_overlays_dialog.py:268
+#: polyhost/gui/user_overlays_dialog.py:270
 msgid "Remove"
 msgstr "Xóa"
 
@@ -4614,36 +4614,36 @@ msgstr "Hãy khởi động lại trình soạn thảo để thay đổi có hi�
 msgid "<p>The half connected by USB answered, but the other half did not. Updates and font installs need both halves, so this one stopped.</p><p><b>1.</b> Unplug the cable between the halves and plug it back in firmly at both ends. Then try the update again.</p><p><b>2.</b> If the other half still shows no lights and blank keycaps, it is not running firmware. Unplug both halves. Hold the <b>BOOT</b> button on that half while you connect it to the computer by USB. A drive named <b>RPI-RP2</b> appears. Drag the .uf2 onto it; the drive disappears when the copy is done. Then reconnect both halves.</p>"
 msgstr "<p>Nửa kết nối qua USB đã phản hồi, nhưng nửa kia thì không. Cập nhật và cài phông chữ cần cả hai nửa, nên thao tác này đã dừng.</p><p><b>1.</b> Rút cáp nối giữa hai nửa ra rồi cắm lại chắc chắn ở cả hai đầu. Sau đó thử cập nhật lại.</p><p><b>2.</b> Nếu nửa kia vẫn không sáng đèn và mặt phím trống, nghĩa là nó không chạy firmware. Rút cả hai nửa. Giữ nút <b>BOOT</b> trên nửa đó trong khi cắm nó vào máy tính qua USB. Một ổ đĩa tên <b>RPI-RP2</b> sẽ xuất hiện. Kéo tệp .uf2 vào đó; ổ đĩa sẽ biến mất khi sao chép xong. Sau đó kết nối lại cả hai nửa.</p>"
 
-#: polyhost/gui/split_link_dialog.py:71
+#: polyhost/gui/split_link_dialog.py:75
 msgid "Other keyboard half not answering"
 msgstr "Nửa bàn phím kia không phản hồi"
 
-#: polyhost/gui/split_link_dialog.py:89
+#: polyhost/gui/split_link_dialog.py:93
 msgid "Download .uf2"
 msgstr "Tải .uf2"
 
-#: polyhost/gui/split_link_dialog.py:91
+#: polyhost/gui/split_link_dialog.py:95
 msgid "Show in folder"
 msgstr "Hiển thị trong thư mục"
 
-#: polyhost/gui/split_link_dialog.py:94
+#: polyhost/gui/split_link_dialog.py:98
 msgid "Open guide"
 msgstr "Mở hướng dẫn"
 
-#: polyhost/gui/split_link_dialog.py:116
+#: polyhost/gui/split_link_dialog.py:120
 msgid "Looking up the newest firmware release…"
 msgstr "Đang tìm bản phát hành firmware mới nhất…"
 
-#: polyhost/gui/split_link_dialog.py:133
+#: polyhost/gui/split_link_dialog.py:147
 #, python-brace-format
 msgid "Saved: {path}"
 msgstr "Đã lưu: {path}"
 
-#: polyhost/gui/split_link_dialog.py:135
+#: polyhost/gui/split_link_dialog.py:149
 msgid "Download again"
 msgstr "Tải lại lần nữa"
 
-#: polyhost/gui/split_link_dialog.py:139
+#: polyhost/gui/split_link_dialog.py:171
 #, python-brace-format
 msgid "The download failed ({error}). You can get the .uf2 from <a href=\"{url}\">the release page</a> instead."
 msgstr "Tải xuống thất bại ({error}). Bạn có thể lấy tệp .uf2 từ <a href=\"{url}\">trang phát hành</a>."
@@ -4807,7 +4807,7 @@ msgid "the macro changed since the list was read; it was not emptied"
 msgstr "macro đã thay đổi sau khi đọc danh sách; macro chưa bị xóa trống"
 
 #: polyhost/gui/user_overlays_dialog.py:88
-#: polyhost/gui/user_overlays_dialog.py:172
+#: polyhost/gui/user_overlays_dialog.py:174
 #, python-brace-format
 msgid "Keys: {n}"
 msgstr "Phím: {n}"
@@ -4824,134 +4824,139 @@ msgstr "Combo: {n}"
 
 #: polyhost/gui/user_overlays_dialog.py:94
 #, python-brace-format
+msgid "Languages: {n}"
+msgstr "Ngôn ngữ: {n}"
+
+#: polyhost/gui/user_overlays_dialog.py:96
+#, python-brace-format
 msgid "Tap dances: {n}"
 msgstr "Tap dance: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:127
+#: polyhost/gui/user_overlays_dialog.py:129
 msgid "Made by AI assistants"
 msgstr "Do trợ lý AI tạo"
 
-#: polyhost/gui/user_overlays_dialog.py:132
+#: polyhost/gui/user_overlays_dialog.py:134
 msgid "Key drawings, overlay sets, tutorials and macros that an AI assistant made through the MCP server. A set for an app is drawn over that app's own icons; the set for every app fills the keys an app leaves empty."
 msgstr "Các hình vẽ trên phím, bộ lớp phủ, hướng dẫn và macro mà trợ lý AI đã tạo qua máy chủ MCP. Bộ cho một ứng dụng được vẽ đè lên các biểu tượng riêng của ứng dụng đó; bộ cho mọi ứng dụng lấp đầy các phím mà ứng dụng để trống."
 
-#: polyhost/gui/user_overlays_dialog.py:151
+#: polyhost/gui/user_overlays_dialog.py:153
 msgid "Reading the overlay sets..."
 msgstr "Đang đọc các bộ lớp phủ..."
 
-#: polyhost/gui/user_overlays_dialog.py:156
+#: polyhost/gui/user_overlays_dialog.py:158
 #, python-brace-format
 msgid "Cannot read the overlay sets: {error}"
 msgstr "Không thể đọc các bộ lớp phủ: {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:162
+#: polyhost/gui/user_overlays_dialog.py:164
 msgid "Overlay sets"
 msgstr "Bộ lớp phủ"
 
-#: polyhost/gui/user_overlays_dialog.py:166
+#: polyhost/gui/user_overlays_dialog.py:168
 msgid "There are no overlay sets. Ask an AI assistant that has the PolyKybd MCP server to draw on a key."
 msgstr "Không có bộ lớp phủ nào. Hãy nhờ một trợ lý AI có máy chủ MCP của PolyKybd vẽ lên một phím."
 
-#: polyhost/gui/user_overlays_dialog.py:173
+#: polyhost/gui/user_overlays_dialog.py:175
 #, python-brace-format
 msgid "Remove the overlay set for {app}."
 msgstr "Xóa bộ lớp phủ cho {app}."
 
-#: polyhost/gui/user_overlays_dialog.py:176
+#: polyhost/gui/user_overlays_dialog.py:178
 msgid "Tutorials"
 msgstr "Hướng dẫn"
 
-#: polyhost/gui/user_overlays_dialog.py:180
+#: polyhost/gui/user_overlays_dialog.py:182
 msgid "There are no tutorials from an AI assistant. They show in Help & About → Tutorials too."
 msgstr "Không có hướng dẫn nào do trợ lý AI tạo. Các hướng dẫn này cũng hiển thị trong Trợ giúp & Giới thiệu → Hướng dẫn."
 
-#: polyhost/gui/user_overlays_dialog.py:187
+#: polyhost/gui/user_overlays_dialog.py:189
 #, python-brace-format
 msgid "Not loaded: {reason}"
 msgstr "Chưa được tải: {reason}"
 
-#: polyhost/gui/user_overlays_dialog.py:188
+#: polyhost/gui/user_overlays_dialog.py:190
 #, python-brace-format
 msgid "Steps: {n}"
 msgstr "Số bước: {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:190
+#: polyhost/gui/user_overlays_dialog.py:192
 #, python-brace-format
 msgid "Remove the tutorial {title}."
 msgstr "Xóa hướng dẫn {title}."
 
 #: polyhost/gui/layout_dialog/keycode_browser.py:83
-#: polyhost/gui/user_overlays_dialog.py:192
+#: polyhost/gui/user_overlays_dialog.py:194
 msgid "Macros"
 msgstr "Macro"
 
-#: polyhost/gui/user_overlays_dialog.py:197
+#: polyhost/gui/user_overlays_dialog.py:199
 #, python-brace-format
 msgid "Cannot read the macros: {error}"
 msgstr "Không thể đọc các macro: {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:202
+#: polyhost/gui/user_overlays_dialog.py:204
 msgid "There are no macros from an AI assistant. A macro you changed after the assistant is not listed."
 msgstr "Không có macro nào từ trợ lý AI. Macro mà bạn đã thay đổi sau trợ lý sẽ không được liệt kê."
 
-#: polyhost/gui/user_overlays_dialog.py:208
+#: polyhost/gui/user_overlays_dialog.py:210
 #, python-brace-format
 msgid "Macro {n}"
 msgstr "Macro {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:210
+#: polyhost/gui/user_overlays_dialog.py:212
 #, python-brace-format
 msgid "Types: {text}"
 msgstr "Gõ: {text}"
 
-#: polyhost/gui/user_overlays_dialog.py:211
+#: polyhost/gui/user_overlays_dialog.py:213
 msgid "Types keys and waits."
 msgstr "Gõ phím và chờ."
 
-#: polyhost/gui/user_overlays_dialog.py:212
+#: polyhost/gui/user_overlays_dialog.py:214
 #, python-brace-format
 msgid "On keys: {keys}"
 msgstr "Trên các phím: {keys}"
 
-#: polyhost/gui/user_overlays_dialog.py:213
+#: polyhost/gui/user_overlays_dialog.py:215
 msgid "Not on a key."
 msgstr "Không nằm trên phím nào."
 
-#: polyhost/gui/user_overlays_dialog.py:214
+#: polyhost/gui/user_overlays_dialog.py:216
 #, python-brace-format
 msgid "Empty the macro {name}."
 msgstr "Làm trống macro {name}."
 
-#: polyhost/gui/user_overlays_dialog.py:221
+#: polyhost/gui/user_overlays_dialog.py:223
 msgid "Logged changes"
 msgstr "Thay đổi đã ghi"
 
-#: polyhost/gui/user_overlays_dialog.py:224
+#: polyhost/gui/user_overlays_dialog.py:226
 msgid "Undo in the AI assistant puts back the newest group. Forget removes a group from the log; the keyboard does not change."
 msgstr "Hoàn tác trong trợ lý AI sẽ khôi phục nhóm mới nhất. Quên chỉ xóa một nhóm khỏi nhật ký; bàn phím không thay đổi."
 
-#: polyhost/gui/user_overlays_dialog.py:230
+#: polyhost/gui/user_overlays_dialog.py:232
 #, python-brace-format
 msgid "Cannot read the logged changes: {error}"
 msgstr "Không thể đọc các thay đổi đã ghi: {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:235
+#: polyhost/gui/user_overlays_dialog.py:237
 msgid "There are no logged changes."
 msgstr "Không có thay đổi nào được ghi."
 
-#: polyhost/gui/user_overlays_dialog.py:241
+#: polyhost/gui/user_overlays_dialog.py:243
 msgid "Forget this group. The keyboard does not change."
 msgstr "Quên nhóm này. Bàn phím không thay đổi."
 
-#: polyhost/gui/user_overlays_dialog.py:242
+#: polyhost/gui/user_overlays_dialog.py:244
 msgid "Forget"
 msgstr "Quên"
 
-#: polyhost/gui/user_overlays_dialog.py:246
+#: polyhost/gui/user_overlays_dialog.py:248
 msgid "Forget all"
 msgstr "Quên tất cả"
 
-#: polyhost/gui/user_overlays_dialog.py:285
+#: polyhost/gui/user_overlays_dialog.py:287
 #, python-brace-format
 msgid "Cannot remove it: {error}"
 msgstr "Không thể xóa: {error}"
@@ -6166,72 +6171,72 @@ msgstr "Không thể ghi đường dẫn tập lệnh theo mã hóa của {path}
 msgid "The script {path} that the line would load is missing."
 msgstr "Thiếu tập lệnh {path} mà dòng đó sẽ tải."
 
-#: polyhost/services/updater.py:43
+#: polyhost/services/updater.py:44
 #, python-brace-format
 msgid "Preflight failed: {details}"
 msgstr "Kiểm tra trước thất bại: {details}"
 
-#: polyhost/services/updater.py:44
+#: polyhost/services/updater.py:45
 #, python-brace-format
 msgid "Warning — {name}: {detail}"
 msgstr "Cảnh báo — {name}: {detail}"
 
-#: polyhost/services/updater.py:45
+#: polyhost/services/updater.py:46
 #, python-brace-format
 msgid "Install dir not writable: {error}"
 msgstr "Không thể ghi vào thư mục cài đặt: {error}"
 
-#: polyhost/services/updater.py:46
+#: polyhost/services/updater.py:47
 #, python-brace-format
 msgid "Could not create a temp directory for the update: {error}"
 msgstr "Không thể tạo thư mục tạm cho bản cập nhật: {error}"
 
-#: polyhost/services/updater.py:47
+#: polyhost/services/updater.py:48
 msgid "Starting download..."
 msgstr "Đang bắt đầu tải xuống..."
 
-#: polyhost/services/updater.py:48
+#: polyhost/services/updater.py:49
 #, python-brace-format
 msgid "Downloading v{version}..."
 msgstr "Đang tải xuống v{version}..."
 
-#: polyhost/services/updater.py:49
+#: polyhost/services/updater.py:50
 msgid "Applying update..."
 msgstr "Đang áp dụng bản cập nhật..."
 
-#: polyhost/services/updater.py:50
+#: polyhost/services/updater.py:51
 msgid "Connecting…"
 msgstr "Đang kết nối…"
 
-#: polyhost/services/updater.py:51
+#: polyhost/services/updater.py:52
 #, python-brace-format
 msgid "Downloading firmware… {done} / {total} KB"
 msgstr "Đang tải firmware… {done} / {total} KB"
 
-#: polyhost/services/updater.py:52
+#: polyhost/services/updater.py:53
 #, python-brace-format
 msgid "Downloading firmware… {done} KB"
 msgstr "Đang tải firmware… {done} KB"
 
-#: polyhost/services/updater.py:53
+#: polyhost/services/updater.py:54
 msgid "Download cancelled."
 msgstr "Đã hủy tải xuống."
 
-#: polyhost/services/updater.py:54
+#: polyhost/services/updater.py:55
 msgid "Downloading signature…"
 msgstr "Đang tải chữ ký…"
 
-#: polyhost/services/updater.py:55
+#: polyhost/services/updater.py:56
 #, python-brace-format
 msgid "The signature download failed; trying again in {seconds} s (attempt {attempt} of {total})…"
 msgstr "Tải chữ ký thất bại; thử lại sau {seconds} giây (lần {attempt}/{total})…"
 
-#: polyhost/services/updater.py:57
+#: polyhost/services/updater.py:58
 #, python-brace-format
 msgid "Downloading signature (attempt {attempt} of {total})…"
 msgstr "Đang tải chữ ký (lần {attempt}/{total})…"
 
-#: polyhost/services/updater.py:59
+#: polyhost/services/updater.py:60
 #, python-brace-format
 msgid ""
 "The image downloaded, but its signature did not ({error}).\n"
@@ -6242,12 +6247,12 @@ msgstr ""
 "\n"
 "Nạp mà không có chữ ký sẽ khiến bàn phím coi bản phát hành này là bản build chưa ký và yêu cầu bạn xác nhận trên phím, nên quá trình cập nhật đã được dừng lại."
 
-#: polyhost/services/updater.py:65
+#: polyhost/services/updater.py:66
 #, python-brace-format
 msgid "The downloaded file {name} does not match the SHA-256 checksum that GitHub published for it, so it was not used. Nothing was installed or changed. Please try again later."
 msgstr "Tệp đã tải xuống {name} không khớp với mã kiểm tra SHA-256 mà GitHub đã công bố cho tệp này nên không được sử dụng. Không có gì được cài đặt hoặc thay đổi. Vui lòng thử lại sau."
 
-#: polyhost/services/updater.py:69
+#: polyhost/services/updater.py:70
 #, python-brace-format
 msgid "The download of {name} is incomplete or damaged, so it was not used. Nothing was installed or changed. Please try again."
 msgstr "Bản tải xuống của {name} không đầy đủ hoặc bị hỏng nên không được sử dụng. Không có gì được cài đặt hoặc thay đổi. Vui lòng thử lại."

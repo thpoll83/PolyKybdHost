@@ -266,6 +266,16 @@ full wiring, the preview rendering and the label-measurement rules are in
   editor. The Tap Dance tab's "Use on selected key" writes `TD(n)` to the grid. The
   key fields and polyctl read keycodes with one parser,
   `services/keycode_text.py` (names, hex, `MO(n)`/`TO(n)`/`TG(n)`/`TD(n)`, `S(KC_9)`).
+- **User language slots (cmd 51, v41+) are gated on `"user_lang"`.** The device layer
+  (`get_user_lang_info`, `write_user_lang`, `clear_user_lang`, `read_user_lang`) does a
+  whole upload in one call: begin, 62 chunks of 56 legend bytes, commit with the CRC32.
+  It reads the language list again after a write or clear, because a slot with a new
+  code is appended to the cmd 27 list. `services/user_languages.py` turns key → legend
+  descriptions into the 3456 legend bytes and back. The core has `user_languages_get`,
+  `user_language_define` and `user_language_clear`, plus the logged `assistant_*`
+  versions the MCP server uses; `polyctl lang slots|define|clear`. The tray language
+  menu shows a new slot at the next connect. Firmware: `keys_com/user_lang.c`,
+  `docs/features/user-languages.md`.
 - ⚠️ **`expect(Cmd.X)` matches only the two `P<cmd>` bytes, which a NACK carries
   too** — so `send_and_read_validate` returning True says the reply arrived, never
   that the firmware accepted it. On a CLOSED range that is the difference between a

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-05 12:14+0000\n"
+"POT-Creation-Date: 2026-12-10 13:30+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -18,17 +18,17 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: polyhost/device/command_ids.py:183
+#: polyhost/device/command_ids.py:187
 #, python-brace-format
 msgid "preset {value}"
 msgstr "préréglage {value}"
 
-#: polyhost/device/command_ids.py:185
+#: polyhost/device/command_ids.py:189
 #, python-brace-format
 msgid "{minutes} min"
 msgstr "{minutes} min"
 
-#: polyhost/device/command_ids.py:186
+#: polyhost/device/command_ids.py:190
 #, python-brace-format
 msgid "{seconds} sec"
 msgstr "{seconds} s"
@@ -636,8 +636,8 @@ msgstr "Copier dans le presse-papiers"
 #: polyhost/gui/fontpack_inspector_dialog.py:1000
 #: polyhost/gui/hid_fw_up_dialog.py:487 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
-#: polyhost/gui/split_link_dialog.py:96 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_overlays_dialog.py:144
+#: polyhost/gui/split_link_dialog.py:100 polyhost/gui/tutorials_dialog.py:89
+#: polyhost/gui/user_overlays_dialog.py:146
 msgid "Close"
 msgstr "Fermer"
 
@@ -2236,7 +2236,7 @@ msgstr "Installer"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:149
-#: polyhost/gui/user_overlays_dialog.py:268
+#: polyhost/gui/user_overlays_dialog.py:270
 msgid "Remove"
 msgstr "Supprimer"
 
@@ -4631,36 +4631,36 @@ msgstr "Redémarrez l'éditeur pour que la modification prenne effet."
 msgid "<p>The half connected by USB answered, but the other half did not. Updates and font installs need both halves, so this one stopped.</p><p><b>1.</b> Unplug the cable between the halves and plug it back in firmly at both ends. Then try the update again.</p><p><b>2.</b> If the other half still shows no lights and blank keycaps, it is not running firmware. Unplug both halves. Hold the <b>BOOT</b> button on that half while you connect it to the computer by USB. A drive named <b>RPI-RP2</b> appears. Drag the .uf2 onto it; the drive disappears when the copy is done. Then reconnect both halves.</p>"
 msgstr "<p>La moitié connectée en USB a répondu, mais pas l'autre moitié. Les mises à jour et l'installation de polices nécessitent les deux moitiés ; l'opération a donc été arrêtée.</p><p><b>1.</b> Débranchez le câble entre les deux moitiés et rebranchez-le fermement aux deux extrémités. Puis relancez la mise à jour.</p><p><b>2.</b> Si l'autre moitié n'affiche toujours aucune lumière et des touches vides, elle n'exécute aucun firmware. Débranchez les deux moitiés. Maintenez le bouton <b>BOOT</b> de cette moitié pendant que vous la connectez à l'ordinateur en USB. Un lecteur nommé <b>RPI-RP2</b> apparaît. Faites-y glisser le fichier .uf2 ; le lecteur disparaît une fois la copie terminée. Puis reconnectez les deux moitiés.</p>"
 
-#: polyhost/gui/split_link_dialog.py:71
+#: polyhost/gui/split_link_dialog.py:75
 msgid "Other keyboard half not answering"
 msgstr "L'autre moitié du clavier ne répond pas"
 
-#: polyhost/gui/split_link_dialog.py:89
+#: polyhost/gui/split_link_dialog.py:93
 msgid "Download .uf2"
 msgstr "Télécharger le .uf2"
 
-#: polyhost/gui/split_link_dialog.py:91
+#: polyhost/gui/split_link_dialog.py:95
 msgid "Show in folder"
 msgstr "Afficher dans le dossier"
 
-#: polyhost/gui/split_link_dialog.py:94
+#: polyhost/gui/split_link_dialog.py:98
 msgid "Open guide"
 msgstr "Ouvrir le guide"
 
-#: polyhost/gui/split_link_dialog.py:116
+#: polyhost/gui/split_link_dialog.py:120
 msgid "Looking up the newest firmware release…"
 msgstr "Recherche de la dernière version du firmware…"
 
-#: polyhost/gui/split_link_dialog.py:133
+#: polyhost/gui/split_link_dialog.py:147
 #, python-brace-format
 msgid "Saved: {path}"
 msgstr "Enregistré : {path}"
 
-#: polyhost/gui/split_link_dialog.py:135
+#: polyhost/gui/split_link_dialog.py:149
 msgid "Download again"
 msgstr "Télécharger de nouveau"
 
-#: polyhost/gui/split_link_dialog.py:139
+#: polyhost/gui/split_link_dialog.py:171
 #, python-brace-format
 msgid "The download failed ({error}). You can get the .uf2 from <a href=\"{url}\">the release page</a> instead."
 msgstr "Le téléchargement a échoué ({error}). Vous pouvez récupérer le .uf2 depuis <a href=\"{url}\">la page de la version</a>."
@@ -4826,7 +4826,7 @@ msgid "the macro changed since the list was read; it was not emptied"
 msgstr "la macro a changé depuis la lecture de la liste ; elle n'a pas été vidée"
 
 #: polyhost/gui/user_overlays_dialog.py:88
-#: polyhost/gui/user_overlays_dialog.py:172
+#: polyhost/gui/user_overlays_dialog.py:174
 #, python-brace-format
 msgid "Keys: {n}"
 msgstr "Touches : {n}"
@@ -4843,134 +4843,139 @@ msgstr "Combos : {n}"
 
 #: polyhost/gui/user_overlays_dialog.py:94
 #, python-brace-format
+msgid "Languages: {n}"
+msgstr "Langues : {n}"
+
+#: polyhost/gui/user_overlays_dialog.py:96
+#, python-brace-format
 msgid "Tap dances: {n}"
 msgstr "Tap dances : {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:127
+#: polyhost/gui/user_overlays_dialog.py:129
 msgid "Made by AI assistants"
 msgstr "Créé par les assistants IA"
 
-#: polyhost/gui/user_overlays_dialog.py:132
+#: polyhost/gui/user_overlays_dialog.py:134
 msgid "Key drawings, overlay sets, tutorials and macros that an AI assistant made through the MCP server. A set for an app is drawn over that app's own icons; the set for every app fills the keys an app leaves empty."
 msgstr "Dessins de touches, ensembles de superpositions, tutoriels et macros créés par un assistant IA via le serveur MCP. Un ensemble pour une application est dessiné par-dessus les icônes de cette application ; l'ensemble pour toutes les applications remplit les touches qu'une application laisse vides."
 
-#: polyhost/gui/user_overlays_dialog.py:151
+#: polyhost/gui/user_overlays_dialog.py:153
 msgid "Reading the overlay sets..."
 msgstr "Lecture des ensembles de superpositions..."
 
-#: polyhost/gui/user_overlays_dialog.py:156
+#: polyhost/gui/user_overlays_dialog.py:158
 #, python-brace-format
 msgid "Cannot read the overlay sets: {error}"
 msgstr "Impossible de lire les ensembles de superpositions : {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:162
+#: polyhost/gui/user_overlays_dialog.py:164
 msgid "Overlay sets"
 msgstr "Ensembles de superpositions"
 
-#: polyhost/gui/user_overlays_dialog.py:166
+#: polyhost/gui/user_overlays_dialog.py:168
 msgid "There are no overlay sets. Ask an AI assistant that has the PolyKybd MCP server to draw on a key."
 msgstr "Aucun ensemble de superpositions. Demandez à un assistant IA disposant du serveur MCP PolyKybd de dessiner sur une touche."
 
-#: polyhost/gui/user_overlays_dialog.py:173
+#: polyhost/gui/user_overlays_dialog.py:175
 #, python-brace-format
 msgid "Remove the overlay set for {app}."
 msgstr "Supprimer l'ensemble de superpositions pour {app}."
 
-#: polyhost/gui/user_overlays_dialog.py:176
+#: polyhost/gui/user_overlays_dialog.py:178
 msgid "Tutorials"
 msgstr "Tutoriels"
 
-#: polyhost/gui/user_overlays_dialog.py:180
+#: polyhost/gui/user_overlays_dialog.py:182
 msgid "There are no tutorials from an AI assistant. They show in Help & About → Tutorials too."
 msgstr "Aucun tutoriel d'un assistant IA. Ils apparaissent aussi dans Aide & À propos → Tutoriels."
 
-#: polyhost/gui/user_overlays_dialog.py:187
+#: polyhost/gui/user_overlays_dialog.py:189
 #, python-brace-format
 msgid "Not loaded: {reason}"
 msgstr "Non chargé : {reason}"
 
-#: polyhost/gui/user_overlays_dialog.py:188
+#: polyhost/gui/user_overlays_dialog.py:190
 #, python-brace-format
 msgid "Steps: {n}"
 msgstr "Étapes : {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:190
+#: polyhost/gui/user_overlays_dialog.py:192
 #, python-brace-format
 msgid "Remove the tutorial {title}."
 msgstr "Supprimer le tutoriel {title}."
 
 #: polyhost/gui/layout_dialog/keycode_browser.py:83
-#: polyhost/gui/user_overlays_dialog.py:192
+#: polyhost/gui/user_overlays_dialog.py:194
 msgid "Macros"
 msgstr "Macros"
 
-#: polyhost/gui/user_overlays_dialog.py:197
+#: polyhost/gui/user_overlays_dialog.py:199
 #, python-brace-format
 msgid "Cannot read the macros: {error}"
 msgstr "Impossible de lire les macros : {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:202
+#: polyhost/gui/user_overlays_dialog.py:204
 msgid "There are no macros from an AI assistant. A macro you changed after the assistant is not listed."
 msgstr "Aucune macro d'un assistant IA. Une macro que vous avez modifiée après l'assistant n'est pas listée."
 
-#: polyhost/gui/user_overlays_dialog.py:208
+#: polyhost/gui/user_overlays_dialog.py:210
 #, python-brace-format
 msgid "Macro {n}"
 msgstr "Macro {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:210
+#: polyhost/gui/user_overlays_dialog.py:212
 #, python-brace-format
 msgid "Types: {text}"
 msgstr "Saisit : {text}"
 
-#: polyhost/gui/user_overlays_dialog.py:211
+#: polyhost/gui/user_overlays_dialog.py:213
 msgid "Types keys and waits."
 msgstr "Tape des touches et attend."
 
-#: polyhost/gui/user_overlays_dialog.py:212
+#: polyhost/gui/user_overlays_dialog.py:214
 #, python-brace-format
 msgid "On keys: {keys}"
 msgstr "Sur les touches : {keys}"
 
-#: polyhost/gui/user_overlays_dialog.py:213
+#: polyhost/gui/user_overlays_dialog.py:215
 msgid "Not on a key."
 msgstr "Sur aucune touche."
 
-#: polyhost/gui/user_overlays_dialog.py:214
+#: polyhost/gui/user_overlays_dialog.py:216
 #, python-brace-format
 msgid "Empty the macro {name}."
 msgstr "Vider la macro {name}."
 
-#: polyhost/gui/user_overlays_dialog.py:221
+#: polyhost/gui/user_overlays_dialog.py:223
 msgid "Logged changes"
 msgstr "Modifications journalisées"
 
-#: polyhost/gui/user_overlays_dialog.py:224
+#: polyhost/gui/user_overlays_dialog.py:226
 msgid "Undo in the AI assistant puts back the newest group. Forget removes a group from the log; the keyboard does not change."
 msgstr "« Annuler » dans l'assistant IA rétablit le groupe le plus récent. « Oublier » retire un groupe du journal ; le clavier ne change pas."
 
-#: polyhost/gui/user_overlays_dialog.py:230
+#: polyhost/gui/user_overlays_dialog.py:232
 #, python-brace-format
 msgid "Cannot read the logged changes: {error}"
 msgstr "Impossible de lire les modifications journalisées : {error}"
 
-#: polyhost/gui/user_overlays_dialog.py:235
+#: polyhost/gui/user_overlays_dialog.py:237
 msgid "There are no logged changes."
 msgstr "Aucune modification journalisée."
 
-#: polyhost/gui/user_overlays_dialog.py:241
+#: polyhost/gui/user_overlays_dialog.py:243
 msgid "Forget this group. The keyboard does not change."
 msgstr "Oublier ce groupe. Le clavier ne change pas."
 
-#: polyhost/gui/user_overlays_dialog.py:242
+#: polyhost/gui/user_overlays_dialog.py:244
 msgid "Forget"
 msgstr "Oublier"
 
-#: polyhost/gui/user_overlays_dialog.py:246
+#: polyhost/gui/user_overlays_dialog.py:248
 msgid "Forget all"
 msgstr "Tout oublier"
 
-#: polyhost/gui/user_overlays_dialog.py:285
+#: polyhost/gui/user_overlays_dialog.py:287
 #, python-brace-format
 msgid "Cannot remove it: {error}"
 msgstr "Impossible de le supprimer : {error}"
@@ -6190,72 +6195,72 @@ msgstr "Le chemin du script ne peut pas être écrit dans l'encodage de {path} (
 msgid "The script {path} that the line would load is missing."
 msgstr "Le script {path} que la ligne chargerait est introuvable."
 
-#: polyhost/services/updater.py:43
+#: polyhost/services/updater.py:44
 #, python-brace-format
 msgid "Preflight failed: {details}"
 msgstr "Échec de la vérification préalable : {details}"
 
-#: polyhost/services/updater.py:44
+#: polyhost/services/updater.py:45
 #, python-brace-format
 msgid "Warning — {name}: {detail}"
 msgstr "Avertissement — {name} : {detail}"
 
-#: polyhost/services/updater.py:45
+#: polyhost/services/updater.py:46
 #, python-brace-format
 msgid "Install dir not writable: {error}"
 msgstr "Dossier d'installation non accessible en écriture : {error}"
 
-#: polyhost/services/updater.py:46
+#: polyhost/services/updater.py:47
 #, python-brace-format
 msgid "Could not create a temp directory for the update: {error}"
 msgstr "Impossible de créer un dossier temporaire pour la mise à jour : {error}"
 
-#: polyhost/services/updater.py:47
+#: polyhost/services/updater.py:48
 msgid "Starting download..."
 msgstr "Démarrage du téléchargement..."
 
-#: polyhost/services/updater.py:48
+#: polyhost/services/updater.py:49
 #, python-brace-format
 msgid "Downloading v{version}..."
 msgstr "Téléchargement de la v{version}..."
 
-#: polyhost/services/updater.py:49
+#: polyhost/services/updater.py:50
 msgid "Applying update..."
 msgstr "Application de la mise à jour..."
 
-#: polyhost/services/updater.py:50
+#: polyhost/services/updater.py:51
 msgid "Connecting…"
 msgstr "Connexion…"
 
-#: polyhost/services/updater.py:51
+#: polyhost/services/updater.py:52
 #, python-brace-format
 msgid "Downloading firmware… {done} / {total} KB"
 msgstr "Téléchargement du firmware… {done} / {total} KB"
 
-#: polyhost/services/updater.py:52
+#: polyhost/services/updater.py:53
 #, python-brace-format
 msgid "Downloading firmware… {done} KB"
 msgstr "Téléchargement du firmware… {done} KB"
 
-#: polyhost/services/updater.py:53
+#: polyhost/services/updater.py:54
 msgid "Download cancelled."
 msgstr "Téléchargement annulé."
 
-#: polyhost/services/updater.py:54
+#: polyhost/services/updater.py:55
 msgid "Downloading signature…"
 msgstr "Téléchargement de la signature…"
 
-#: polyhost/services/updater.py:55
+#: polyhost/services/updater.py:56
 #, python-brace-format
 msgid "The signature download failed; trying again in {seconds} s (attempt {attempt} of {total})…"
 msgstr "Le téléchargement de la signature a échoué ; nouvel essai dans {seconds} s (essai {attempt} sur {total})…"
 
-#: polyhost/services/updater.py:57
+#: polyhost/services/updater.py:58
 #, python-brace-format
 msgid "Downloading signature (attempt {attempt} of {total})…"
 msgstr "Téléchargement de la signature (essai {attempt} sur {total})…"
 
-#: polyhost/services/updater.py:59
+#: polyhost/services/updater.py:60
 #, python-brace-format
 msgid ""
 "The image downloaded, but its signature did not ({error}).\n"
@@ -6266,12 +6271,12 @@ msgstr ""
 "\n"
 "Flasher sans elle ferait traiter cette version par le clavier comme une compilation non signée et vous demanderait de confirmer sur les touches ; la mise à jour a donc été arrêtée."
 
-#: polyhost/services/updater.py:65
+#: polyhost/services/updater.py:66
 #, python-brace-format
 msgid "The downloaded file {name} does not match the SHA-256 checksum that GitHub published for it, so it was not used. Nothing was installed or changed. Please try again later."
 msgstr "Le fichier téléchargé {name} ne correspond pas à la somme de contrôle SHA-256 publiée par GitHub ; il n'a donc pas été utilisé. Rien n'a été installé ni modifié. Veuillez réessayer plus tard."
 
-#: polyhost/services/updater.py:69
+#: polyhost/services/updater.py:70
 #, python-brace-format
 msgid "The download of {name} is incomplete or damaged, so it was not used. Nothing was installed or changed. Please try again."
 msgstr "Le téléchargement de {name} est incomplet ou endommagé ; il n'a donc pas été utilisé. Rien n'a été installé ni modifié. Veuillez réessayer."

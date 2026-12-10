@@ -302,6 +302,63 @@ class AssistantToolsTest(unittest.TestCase):
         for bad in ({"hue": 10}, {"effect": 300}, {"enabled": 1}, {}):
             self.refused("set_lighting", **bad)
 
+    # -- user language slots ----------------------------------------------------------
+
+    def _clear_language_slots(self):
+        self.core.safe_mode = False
+        for slot in range(3):
+            self.core.user_language_clear(slot)
+
+    def test_define_switch_list_and_undo_a_language(self):
+        self.addCleanup(self._clear_language_slots)
+        done = self.run_tool("define_language", slot=0, code="kwGB",
+                             keys={"KC_Q": {"normal": "q", "altgr": "@"}, "KC_A": "á"})
+        self.assertEqual((done["slot"], done["code"], done["override"], done["missing"],
+                          done["previous"]), (0, "kwGB", False, [], None))
+        self.assertIn("set_language", done["note"])
+        self.assertIn("kwGB", self.run_tool("list_languages")["languages"])
+        self.assertEqual(self.run_tool("set_language", lang="kwGB")["language"], "kwGB")
+        slots = self.run_tool("list_language_slots", with_keys=True)
+        self.assertTrue(slots["available"])
+        first = slots["slots"][0]
+        self.assertEqual((first["filled"], first["code"], first["override"]), (True, "kwGB", False))
+        self.assertEqual(first["keys"]["KC_A"], {"normal": "á", "shift": "Á"})
+        self.assertFalse(slots["slots"][1]["filled"])
+        changes = self.run_tool("list_changes")["changes"]
+        self.assertEqual([c["kind"] for c in changes], ["user_lang"])
+        undone = self.run_tool("undo")
+        self.assertEqual(undone["undone"], 1)
+        self.assertFalse(self.run_tool("list_language_slots")["slots"][0]["filled"])
+        self.assertNotIn("kwGB", self.run_tool("list_languages")["languages"])
+
+    def test_an_override_needs_the_flag_and_clearing_brings_the_builtin_back(self):
+        self.addCleanup(self._clear_language_slots)
+        builtin = self.run_tool("list_languages")["languages"][1]
+        error = self.refused("define_language", slot=1, code=builtin, keys={"KC_A": "a"})
+        self.assertIn("already has this code", error)
+        done = self.run_tool("define_language", slot=1, code=builtin, keys={"KC_A": "a"},
+                             override=True)
+        self.assertTrue(done["override"])
+        langs = self.run_tool("list_languages")["languages"]
+        self.assertEqual(langs.count(builtin), 1)
+        cleared = self.run_tool("clear_language_slot", slot=1)
+        self.assertEqual(cleared["previous"], {"code": builtin, "override": True})
+        self.assertIn(builtin, self.run_tool("list_languages")["languages"])
+
+    def test_refused_legends_change_and_log_nothing(self):
+        self.addCleanup(self._clear_language_slots)
+        for keys in ({"KC_A": "abcd"}, {"KC_F1": "x"}, {"KC_A": {"middle": "x"}}):
+            self.refused("define_language", slot=2, code="kwGB", keys=keys)
+        self.refused("define_language", slot=3, code="kwGB", keys={"KC_A": "a"})
+        self.refused("define_language", slot=2, code="eu-E", keys={"KC_A": "a"})
+        self.assertFalse(self.run_tool("list_language_slots")["slots"][2]["filled"])
+        self.assertEqual(self.run_tool("list_changes")["changes"], [])
+
+    def test_characters_without_a_glyph_are_reported(self):
+        self.addCleanup(self._clear_language_slots)
+        done = self.run_tool("define_language", slot=2, code="kwGB", keys={"KC_A": "\u2fd5"})
+        self.assertEqual(done["missing"], ["\u2fd5"])
+
     # -- combos ---------------------------------------------------------------------
 
     def test_combo_and_tap_dance_with_undo(self):

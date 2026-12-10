@@ -1,0 +1,201 @@
+"""User language slots (HID cmd 51, protocol v41): the legend table the keyboard stores.
+
+Pure (no device I/O). A language is a mapping from key names to legends:
+
+    {"KC_A": "a", "KC_Q": {"normal": "q", "shift": "Q", "altgr": "@"}, ...}
+
+A string gives the normal legend; when it is one letter with an upper-case form and no
+"shift" is given, the Shift legend is that upper case. Each legend is up to three
+characters (a letter and up to two combining marks) of U+0020 and above. A legend that
+is left out or empty falls back to en-US on the keyboard, and an empty Caps legend
+means "Caps acts as Shift", as in the built-in languages.
+
+The keys are the 54 a built-in language covers: KC_A..KC_SLASH (keycodes 0x04..0x38,
+index = keycode - 0x04) and KC_NONUS_BACKSLASH (index 53). Firmware
+base/user_lang_store.h, keys_com/user_lang.c.
+"""
+
+from __future__ import annotations
+
+import re
+import struct
+import zlib
+
+from polyhost.device.command_ids import UserLang
+from polyhost.services import iso_lang_country
+
+VARIANT_NAMES = ("normal", "shift", "caps", "altgr")   # the firmware's VAR_* order
+MAX_CODEPOINTS = UserLang.CELL_WORDS - 1
+_KC_A = 0x04
+_KC_SLASH = 0x38
+_KC_NONUS_BACKSLASH = 0x64
+_CODE_RE = re.compile(r"^[a-z]{2}[A-Z]{2}$")
+
+
+class UserLanguageError(ValueError):
+    pass
+
+
+def key_index(name: str) -> int:
+    """The legend row of a key name such as "KC_Q" (0..53)."""
+    from polyhost.device.keys import KeyCode
+    try:
+        value = KeyCode[str(name).strip().upper()].value
+    except KeyError:
+        raise UserLanguageError(f"unknown key {name!r}; use a name such as KC_A or KC_SLASH") from None
+    if _KC_A <= value <= _KC_SLASH:
+        return value - _KC_A
+    if value == _KC_NONUS_BACKSLASH:
+        return UserLang.KEYS - 1
+    raise UserLanguageError(f"{name} has no language legend; the keys are KC_A..KC_SLASH and "
+                            "KC_NONUS_BACKSLASH")
+
+
+def key_names() -> list[str]:
+    """The key name of each legend row, in row order."""
+    from polyhost.device.keys import KeyCode
+    by_value = {}
+    for kc in KeyCode:
+        by_value.setdefault(kc.value, kc.name)
+    names = [by_value[v] for v in range(_KC_A, _KC_SLASH + 1)]
+    names.append(by_value[_KC_NONUS_BACKSLASH])
+    return names
+
+
+def check_code(code: str) -> tuple[int, int]:
+    """The (ISO 639, ISO 3166) indexes of a "xxYY" code, from the frozen table."""
+    if not isinstance(code, str) or not _CODE_RE.match(code):
+        raise UserLanguageError(f"language code {code!r} is not of the form xxYY, e.g. kwGB")
+    try:
+        pair = iso_lang_country.encode_pair(code)
+    except KeyError:
+        raise UserLanguageError(f"{code} is not a known ISO 639-1 language and ISO 3166 "
+                                "country pair") from None
+    return pair[0], pair[1]
+
+
+def _legend(text, where: str) -> list[int]:
+    if text is None:
+        return []
+    if not isinstance(text, str):
+        raise UserLanguageError(f"{where}: a legend is a string")
+    cps = [ord(c) for c in text]
+    if len(cps) > MAX_CODEPOINTS:
+        raise UserLanguageError(f"{where}: {text!r} has {len(cps)} characters; at most "
+                                f"{MAX_CODEPOINTS} (a letter and up to two combining marks)")
+    for cp in cps:
+        if cp < 0x20 or cp == 0x7F or 0xD800 <= cp <= 0xDFFF:
+            raise UserLanguageError(f"{where}: U+{cp:04X} cannot be a legend character")
+    return cps
+
+
+def _variants(spec, key: str) -> dict:
+    if isinstance(spec, str):
+        spec = {"normal": spec}
+    if not isinstance(spec, dict):
+        raise UserLanguageError(f"{key}: give a string or an object with "
+                                f"{', '.join(VARIANT_NAMES)}")
+    unknown = set(spec) - set(VARIANT_NAMES)
+    if unknown:
+        raise UserLanguageError(f"{key}: unknown legend {sorted(unknown)[0]!r}; use "
+                                f"{', '.join(VARIANT_NAMES)}")
+    out = dict(spec)
+    normal = out.get("normal")
+    if ("shift" not in out and isinstance(normal, str) and len(normal) == 1
+            and normal.upper() != normal and len(normal.upper()) == 1):
+        out["shift"] = normal.upper()
+    return out
+
+
+def encode(keys: dict) -> bytes:
+    """The UserLang.CELLS_BYTES legend bytes of a language description."""
+    if not isinstance(keys, dict) or not keys:
+        raise UserLanguageError("keys maps key names to legends, e.g. {\"KC_Q\": \"q\"}")
+    cells = [[0] * UserLang.CELL_WORDS for _ in range(UserLang.KEYS * UserLang.VARIANTS)]
+    seen = {}
+    for name, spec in keys.items():
+        row = key_index(name)
+        if row in seen:
+            raise UserLanguageError(f"{name} and {seen[row]} are the same key")
+        seen[row] = name
+        for v, variant in enumerate(VARIANT_NAMES):
+            cps = _legend(_variants(spec, name).get(variant), f"{name} {variant}")
+            cells[row * UserLang.VARIANTS + v][:len(cps)] = cps
+    return b"".join(struct.pack("<4I", *cell) for cell in cells)
+
+
+def decode(data: bytes) -> dict:
+    """The language description of legend bytes; keys without a legend are left out."""
+    if len(data) != UserLang.CELLS_BYTES:
+        raise UserLanguageError(f"expected {UserLang.CELLS_BYTES} legend bytes, got {len(data)}")
+    names = key_names()
+    out = {}
+    for row, name in enumerate(names):
+        legends = {}
+        for v, variant in enumerate(VARIANT_NAMES):
+            off = (row * UserLang.VARIANTS + v) * UserLang.CELL_BYTES
+            words = struct.unpack_from("<4I", data, off)
+            text = "".join(chr(w) for w in words if w)
+            if text:
+                legends[variant] = text
+        if legends:
+            out[name] = legends
+    return out
+
+
+def crc(data: bytes) -> int:
+    """The CRC32 the keyboard checks at commit (crc32_1byte, the same as zlib's)."""
+    return zlib.crc32(data) & 0xFFFFFFFF
+
+
+def characters(keys: dict) -> list[str]:
+    """Every distinct character the description uses, in first-use order."""
+    out = []
+    for spec in keys.values():
+        for text in _variants(spec, "").values():
+            for ch in text or "":
+                if ch not in out:
+                    out.append(ch)
+    return out
+
+
+_COVERAGE = None
+
+
+def _coverage_fonts():
+    """The resident fonts and the shipped font-pack bundles, the fonts a keyboard on
+    the matching firmware draws legends from. Loaded once."""
+    global _COVERAGE
+    if _COVERAGE is None:
+        from polyhost.services import fontpack_reader, preview_data
+        fonts = []
+        paths = [preview_data.PREVIEW_DIR / "resident.plyf"]
+        paths += sorted(preview_data.FONTPACK_DIR.glob("*.plyf"))
+        for path in paths:
+            try:
+                fonts += fontpack_reader.decode_pack_file(path).fonts
+            except (OSError, ValueError):
+                continue
+        _COVERAGE = fonts
+    return _COVERAGE
+
+
+def missing_glyphs(chars) -> list[str]:
+    """The characters no resident font and no shipped font pack has a glyph for. The
+    keyboard draws "!" or nothing for them. A space and combining marks count as drawn."""
+    import unicodedata
+    out = []
+    for ch in chars:
+        cp = ord(ch)
+        if cp == 0x20 or unicodedata.combining(ch):
+            continue
+        drawn = False
+        for f in _coverage_fonts():
+            if f.covers(cp):
+                g = f.glyphs[cp - f.first]
+                if g["width"] and g["height"]:
+                    drawn = True
+                    break
+        if not drawn:
+            out.append(ch)
+    return out

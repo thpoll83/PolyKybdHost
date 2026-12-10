@@ -315,6 +315,12 @@ class ControlServer(MpcListenerServer):
                 params.get("auto_shift"), params.get("auto_shift_ms"))),
             p.M_TAP_TERMS_GET: lambda conn, params: _unwrap(c.get_tap_terms()),
             p.M_COMBOS_GET: lambda conn, params: _unwrap(c.combos_get()),
+            p.M_ULANG_GET: lambda conn, params: _unwrap(c.user_languages_get(
+                bool(params.get("with_keys")))),
+            p.M_ULANG_DEFINE: lambda conn, params: _unwrap(c.user_language_define(
+                params.get("slot"), params.get("code"), params.get("keys"),
+                bool(params.get("override")))),
+            p.M_ULANG_CLEAR: lambda conn, params: _unwrap(c.user_language_clear(params.get("slot"))),
             p.M_COMBOS_SET: lambda conn, params: _unwrap(c.combos_set(
                 params.get("combos"), params.get("tap_dances"))),
             p.M_KEY_ATTENTION: lambda conn, params: _unwrap(
@@ -335,6 +341,11 @@ class ControlServer(MpcListenerServer):
                 c.assistant_keys_set(params["changes"])),
             p.M_ASSISTANT_COMBO_SET: lambda conn, params: _unwrap(c.assistant_combo_set(
                 params["kind"], params["slot"], params["words"])),
+            p.M_ASSISTANT_ULANG_DEFINE: lambda conn, params: _unwrap(c.assistant_user_language_define(
+                params.get("slot"), params.get("code"), params.get("keys"),
+                bool(params.get("override")))),
+            p.M_ASSISTANT_ULANG_CLEAR: lambda conn, params: _unwrap(
+                c.assistant_user_language_clear(params.get("slot"))),
             p.M_ASSISTANT_MACROS: lambda conn, params: _unwrap(c.assistant_macros()),
             p.M_ASSISTANT_MACRO_SET: lambda conn, params: _unwrap(c.assistant_macro_set(
                 params["id"], params["text"], params.get("label"),

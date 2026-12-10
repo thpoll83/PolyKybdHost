@@ -15,6 +15,8 @@ An entry: {"seq", "group", "time", "kind", "target", "before", "after"}.
 - kind "key": target {"layer", "row", "col"}, before/after a keycode.
 - kind "combo" / "tap_dance": target {"slot"}, before/after the five words of the record.
 - kind "macro": target {"id"}, before/after {"steps", "label", "style", "icon"}.
+- kind "user_lang": target {"slot"}, before/after None (an empty slot) or
+  {"code", "override", "keys"} (services/user_languages.decode()).
   A macro's steps are its typed text, so `public()` never returns them.
 """
 from __future__ import annotations
@@ -27,7 +29,7 @@ import time
 LOG_FILE = "assistant_changes.json"
 # The newest 100 changes are kept (maintainer's choice, 2026-12-01); older ones drop off.
 MAX_ENTRIES = 100
-KINDS = ("key", "combo", "tap_dance", "macro")
+KINDS = ("key", "combo", "tap_dance", "macro", "user_lang")
 
 _LOCK = threading.Lock()
 
