@@ -326,7 +326,7 @@ class PolyCore(Observable):
         self._assistant_lock = threading.Lock()
         # Every write of a user language slot, so an assistant's read, write and log
         # (and undo's compare and put back) are not interleaved with another client's.
-        self._user_lang_lock = threading.RLock()
+        self._user_lang_lock = threading.Lock()
         self._pending_mapping_lock = threading.Lock()
         # When THIS PROCESS started, which is what the logon race is measured
         # against — not when the keyboard connected. See _unicode_mode_is_ambiguous.
@@ -1502,12 +1502,21 @@ class PolyCore(Observable):
                       "keys": user_languages.decode(cells)}
 
     def _user_lang_put(self, slot, state):
-        """Write `state` (None empties the slot) without logging. A slot whose legends
-        are all empty is written as one empty legend (encode() needs a key)."""
+        """Write `state` (None empties the slot) without logging; the caller holds
+        _user_lang_lock. A slot whose legends are all empty is written as one empty
+        legend (encode() needs a key). `state` was read from the keyboard or checked
+        by assistant_user_language_define, so it encodes."""
+        from polyhost.services import user_languages
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
         if state is None:
-            return self.user_language_clear(slot)
-        return self.user_language_define(slot, state["code"], state["keys"] or {"KC_A": ""},
-                                         state["override"])
+            return self._user_lang_clear_locked(slot)
+        keys = state["keys"] or {"KC_A": ""}
+        try:
+            cells = user_languages.encode(keys)
+        except user_languages.UserLanguageError as e:
+            return False, str(e)
+        return self._user_lang_define_locked(slot, state["code"], keys, cells, state["override"])
 
     def _assistant_user_lang(self, slot, after):
         """Write slot `slot` to `after` (None: empty) and log the change."""
@@ -1524,20 +1533,27 @@ class PolyCore(Observable):
             if not ok:
                 # A failed upload after BEGIN leaves the slot empty on the keyboard:
                 # read it back and log the change when the slot is no longer what it
-                # was. When the read fails too, log it as empty, so undo can still
-                # put `before` back (undo skips it when the slot did not change).
+                # was.
                 read_ok, now = self._user_lang_state(slot)
                 if read_ok and now == before:
                     return False, res
-                if not read_ok and before is None:
+                if not read_ok and before is None and after is None:
                     return False, res
-                after_logged = now if read_ok else None
+                # Unread: the slot holds `before`, is empty (BEGIN ran) or holds
+                # `after` (only the reply was lost). Log `after` as uncertain: undo
+                # puts `before` back when it finds `after` or an empty slot.
+                after_logged = now if read_ok else after
+                uncertain = not read_ok
             else:
                 ok_now, now = self._user_lang_state(slot)
                 after_logged = now if ok_now else after
+                uncertain = False
+            change = {"kind": "user_lang", "target": {"slot": slot},
+                      "before": before, "after": after_logged}
+            if uncertain:
+                change["uncertain"] = True
             try:
-                assistant_changes.record([{"kind": "user_lang", "target": {"slot": slot},
-                                           "before": before, "after": after_logged}])
+                assistant_changes.record([change], fold=not uncertain)
             except OSError as e:
                 back_ok, back_msg = self._user_lang_put(slot, before)
                 if back_ok:
@@ -1831,7 +1847,8 @@ class PolyCore(Observable):
                         ok, now = self._user_lang_state(t["slot"])
                         if not ok:
                             return False, now
-                        if now != e["after"]:
+                        found = now == e["after"] or (e.get("uncertain") and now is None)
+                        if not found or now == e["before"]:
                             skipped.append(assistant_changes.public(e))
                             continue
                         ok, msg = self._user_lang_put(t["slot"], e["before"])
@@ -4146,9 +4163,14 @@ class PolyCore(Observable):
         except user_languages.UserLanguageError as e:
             return False, str(e)
         with self._user_lang_lock:
-            ok, msg = self._device_call(
-                "user_lang_write",
-                lambda c: self.keeb.write_user_lang(slot, code, cells, bool(override)))
+            return self._user_lang_define_locked(slot, code, keys, cells, override)
+
+    def _user_lang_define_locked(self, slot, code, keys, cells, override):
+        """The device write of user_language_define; the caller holds _user_lang_lock."""
+        from polyhost.services import user_languages
+        ok, msg = self._device_call(
+            "user_lang_write",
+            lambda c: self.keeb.write_user_lang(slot, code, cells, bool(override)))
         if not ok:
             return False, msg
         missing = user_languages.missing_glyphs(user_languages.characters(keys))
@@ -4161,7 +4183,11 @@ class PolyCore(Observable):
         if not isinstance(slot, int) or isinstance(slot, bool):
             return False, "slot is 0, 1 or 2"
         with self._user_lang_lock:
-            return self._device_call("user_lang_clear", lambda c: self.keeb.clear_user_lang(slot))
+            return self._user_lang_clear_locked(slot)
+
+    def _user_lang_clear_locked(self, slot):
+        """The device clear of user_language_clear; the caller holds _user_lang_lock."""
+        return self._device_call("user_lang_clear", lambda c: self.keeb.clear_user_lang(slot))
 
     def combos_set(self, combos=None, tap_dances=None):
         with self._combos_lock:

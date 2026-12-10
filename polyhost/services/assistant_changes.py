@@ -131,9 +131,12 @@ def record(changes: list, path: str | None = None, fold: bool = True) -> int:
         now = time.time()
         for c in changes:
             seq += 1
-            entries.append({"seq": seq, "group": group, "time": round(now),
-                            "kind": c["kind"], "target": c["target"],
-                            "before": c["before"], "after": c["after"]})
+            entry = {"seq": seq, "group": group, "time": round(now),
+                     "kind": c["kind"], "target": c["target"],
+                     "before": c["before"], "after": c["after"]}
+            if c.get("uncertain"):
+                entry["uncertain"] = True     # not read back: see poly_core._assistant_user_lang
+            entries.append(entry)
         _save(entries, path, group + 1)
         return group
 

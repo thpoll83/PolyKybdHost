@@ -331,6 +331,28 @@ class AssistantToolsTest(unittest.TestCase):
         self.assertFalse(self.run_tool("list_language_slots")["slots"][0]["filled"])
         self.assertNotIn("kwGB", self.run_tool("list_languages")["languages"])
 
+    def test_a_stored_language_whose_replies_were_lost_can_still_be_undone(self):
+        # The keyboard stores the slot, but the host sees the commit fail and cannot
+        # read the slot back: the change is logged as uncertain, and undo empties it.
+        self.addCleanup(self._clear_language_slots)
+        real_put, real_state = self.core._user_lang_put, self.core._user_lang_state
+        reads = []
+
+        def put(slot, state):
+            real_put(slot, state)
+            return False, "The keyboard did not answer the commit"
+
+        def state(slot):
+            reads.append(slot)
+            return real_state(slot) if len(reads) == 1 else (False, "no answer")
+        with mock.patch.object(self.core, "_user_lang_put", put), \
+                mock.patch.object(self.core, "_user_lang_state", state):
+            error = self.refused("define_language", slot=2, code="kwGB", keys={"KC_A": "a"})
+        self.assertIn("in the undo log", error)
+        self.assertTrue(self.run_tool("list_language_slots")["slots"][2]["filled"])
+        self.assertEqual(self.run_tool("undo")["undone"], 1)
+        self.assertFalse(self.run_tool("list_language_slots")["slots"][2]["filled"])
+
     def test_an_override_needs_the_flag_and_clearing_brings_the_builtin_back(self):
         self.addCleanup(self._clear_language_slots)
         builtin = self.run_tool("list_languages")["languages"][1]
