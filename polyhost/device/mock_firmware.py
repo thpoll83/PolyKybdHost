@@ -955,6 +955,12 @@ class MockFirmware:
             if p[4] & ~UserLang.FLAG_OVERRIDE or not (code[:2].islower() and code[2:].isupper()
                                                        and code.isascii() and code.isalpha()):
                 return answer(6)
+            override = bool(p[4] & UserLang.FLAG_OVERRIDE)
+            builtin = code in self.builtin_languages
+            if override != builtin:                 # the code rules, before anything is erased
+                return answer(7 if override else 8)
+            if any(s and s["code"] == code for i, s in enumerate(self.user_slots) if i != slot):
+                return answer(8)
             self.user_slots[slot] = None
             relist()
             self.user_upload = {"slot": slot, "override": bool(p[4] & UserLang.FLAG_OVERRIDE),
@@ -993,10 +999,6 @@ class MockFirmware:
                 if any(cell[i] == 0 and cell[i + 1] for i in range(UserLang.CELL_WORDS - 1)):
                     return answer(5)
             builtin = up["code"] in self.builtin_languages
-            if up["override"] != builtin:
-                return answer(7 if up["override"] else 8)
-            if any(s and s["code"] == up["code"] for s in self.user_slots):
-                return answer(8)
             base = self.builtin_languages.index(up["code"]) if builtin else UserLang.NO_BASE
             self.user_slots[slot] = {"code": up["code"], "override": up["override"], "iso": up["iso"],
                                      "base": base, "cells": data, "crc": crc}
