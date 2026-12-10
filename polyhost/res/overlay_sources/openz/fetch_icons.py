@@ -54,37 +54,43 @@ ICONS = {
 }
 
 
-def dither_icons(out: Path) -> None:
+def dither_icons(out: Path, icons=None, sizes=None) -> None:
     """The new icons drawn like the OpenRA and C&C sets: relief, dither, lit
-    outline, 40x40 (openra/fetch_icons.py dither_icons)."""
+    outline, 40x40 (openra/fetch_icons.py dither_icons). `icons` defaults to
+    this set's ICONS; the KKnD sets pass their own, and `sizes` ({stem: (w, h)})
+    for an icon on a narrower key."""
     import numpy as np
     from PIL import Image
-    for stem in ICONS:
+    icons = ICONS if icons is None else icons
+    for stem in icons:
         alpha = Image.open(out / f"{stem}.png").convert("RGBA").getchannel("A")
         alpha = alpha.crop(alpha.getbbox())
         scale = 320 / max(alpha.size)
         alpha = alpha.resize((round(alpha.width * scale), round(alpha.height * scale)), Image.LANCZOS)
         mask = np.asarray(alpha) > 127
-        m = wz_units.keycap(cnc.relief(mask, seed=len(stem)), mask, size=(40, 40), mirror=False)
-        canvas = np.zeros((40, 40), bool)
-        canvas[40 - m.shape[0]:, 40 - m.shape[1]:] = m
+        w, h = (sizes or {}).get(stem, (40, 40))
+        m = wz_units.keycap(cnc.relief(mask, seed=len(stem)), mask, size=(w, h), mirror=False)
+        canvas = np.zeros((h, w), bool)
+        canvas[h - m.shape[0]:, w - m.shape[1]:] = m
         cnc._save_mask(canvas, out / f"{stem}.png")
-    print(f"  {len(ICONS)} key icons dithered")
+    print(f"  {len(icons)} key icons dithered")
 
 
-def program(out: Path) -> None:
-    """program.png: OPEN over a large Z, centred over the whole 72x40 cell."""
+def program(out: Path, lines=(("OPEN", 11), ("Z", 22))) -> None:
+    """program.png: OPEN over a large Z, centred over the whole 72x40 cell.
+    `lines` is (text, cap height) per line; the KKnD sets pass their own."""
     import numpy as np
     w, h = program_mark.W, program_mark.H
-    lines = [ora._text("OPEN", 11), ora._text("Z", 22)]
+    names = " / ".join(text for text, _ in lines)
+    lines = [ora._text(text, cap) for text, cap in lines]
     canvas = np.zeros((h, w), bool)
-    y = (h - sum(m.shape[0] for m in lines) - 3) // 2
+    y = (h - sum(m.shape[0] for m in lines) - 3 * (len(lines) - 1)) // 2
     for m in lines:
         x = (w - m.shape[1]) // 2
         canvas[y:y + m.shape[0], x:x + m.shape[1]] = m
         y += m.shape[0] + 3
     cnc._save_mask(canvas, out / "program.png")
-    print("  program.png  <- OPEN Z (Black Ops One)")
+    print(f"  program.png  <- {names} (Black Ops One)")
 
 
 def main() -> int:
