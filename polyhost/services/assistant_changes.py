@@ -170,6 +170,7 @@ def set_after(seq, after, path: str | None = None, uncertain: bool = False):
                     e["uncertain"] = True
                 else:
                     e["after"] = after
+                    e.pop("uncertain", None)      # read back: the value is known again
         _save(entries, path)
 
 

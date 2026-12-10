@@ -578,7 +578,9 @@ class ChangeLogTest(unittest.TestCase):
         e = assistant_changes.load(self.path)[0]
         self.assertEqual((e["after"], e.get("uncertain")), ({"code": "kwGB"}, True))
         assistant_changes.set_after(seq, None, self.path)
-        self.assertIsNone(assistant_changes.load(self.path)[0]["after"])
+        e = assistant_changes.load(self.path)[0]
+        self.assertIsNone(e["after"])
+        self.assertNotIn("uncertain", e)    # a read-back clears the mark
 
     def test_groups_the_cap_and_no_macro_text(self):
         for i in range(assistant_changes.MAX_ENTRIES + 5):
