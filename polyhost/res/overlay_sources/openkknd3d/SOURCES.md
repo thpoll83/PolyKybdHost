@@ -1,0 +1,67 @@
+# OpenKKND3D overlay: sources
+
+OpenKKND3D (<https://github.com/playopenz/OpenKKND3D>) is a free 3D remake of
+KKnD on the OpenZ engine (Unity). It needs KKnD Xtreme or KKnD 2 installed. Its
+art is CC BY-NC-SA 4.0 (`docs/LICENSE-ASSETS.md`), so this set uses none of
+it. `fetch_icons.py` rebuilds `icons/` (run `../kknd2/fetch_icons.py` first),
+and `scripts/generate_app_overlays.py` renders `openkknd3d_template.mods.png`:
+
+```
+PYTHONPATH=. python polyhost/res/overlay_sources/kknd2/fetch_icons.py
+PYTHONPATH=. python polyhost/res/overlay_sources/openkknd3d/fetch_icons.py
+python scripts/generate_app_overlays.py polyhost/res/overlay_sources/openkknd3d/openkknd3d.yaml
+```
+
+## Program names
+
+From the README at version 1.0.41 (9 Dec 2026). Not checked on an install.
+
+| Platform | Program | Reported as |
+|---|---|---|
+| Windows | `OpenKKND3D.exe` | `openkknd3d` |
+| Linux | `OpenKKND3D.x86_64` | `openkknd3d.x86_64` |
+
+`OpenKKND3D Launcher.exe` only installs updates and gets no overlay.
+
+## Shortcut reference
+
+`docs/CONTROLS.md` and `docs/CHANGELOG.md` (1.0.41: "F1 to F8 open the menus of
+the right panel ... the help screen moved to F12. The keys can be changed in
+the controls list."). The repository has no source code, so the overlay shows
+the default keys and does not follow a player's changes.
+
+| Key | Action |
+|---|---|
+| 1 … 0 | Select group |
+| Ctrl+1 … Ctrl+0 | Save group |
+| Ctrl+A | Whole army (no tankers) |
+| W A S D, arrow keys | Scroll |
+| F1 … F6 | Right panel menus: infantry, vehicles or beasts, buildings, towers, walls, research |
+| F12 | Help screen |
+| Space | Tactical pause |
+| M | Ping a spot for your team mate |
+| R, Shift+R | Turn the building while placing, turn it back |
+| `-`, `=` | Game speed slower, faster |
+| Alt+Enter | Full screen or window |
+| Esc | Pause menu: the program mark |
+
+F1 to F6 follow the order of the category icons in CONTROLS.md ("infantry,
+vehicles or beasts, buildings, towers, walls, research"). The panel has six
+categories, so F7 and F8 are not drawn. Not checked in the game.
+
+## Icons
+
+| File | Source | Author | Licence |
+|---|---|---|---|
+| `group*.png`, `groupnew*.png`, `selectall.png`, `beacon.png`, `tabinfantry.png`, `tabvehicles.png`, `tabstructures.png`, `tabdefense.png`, `tabupgrade.png` | copied from `../openra/icons/` | see `../openra/SOURCES.md` | |
+| `up.png`, `down.png`, `left.png`, `right.png`, `help.png`, `slower.png`, `faster.png` | copied from `../openz/icons/` | see `../openz/SOURCES.md` | |
+| `walls.png`, `fullscreen.png` | copied from `../kknd2/icons/` | see `../kknd2/SOURCES.md` | |
+| `pause.png` | Font Awesome Free 6.5.2 `pause` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
+| `rotate.png`, `rotateback.png` | Font Awesome Free 6.5.2 `rotate-right`, `rotate-left` (solid) | Fonticons, Inc. | CC BY 4.0 |
+| `program.png` | OPEN over KKND3D in Black Ops One, <https://fonts.google.com/specimen/Black+Ops+One> | James Grieshaber | SIL OFL 1.1 |
+
+Each Font Awesome icon is at `https://fontawesome.com/icons/<name>?s=solid`
+(for example <https://fontawesome.com/icons/pause?s=solid>).
+
+The Font Awesome icons drawn for this set are shaded and dithered like the
+OpenZ set (`../openz/fetch_icons.py` `dither_icons`).

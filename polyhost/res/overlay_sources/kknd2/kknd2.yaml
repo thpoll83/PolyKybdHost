@@ -1,0 +1,121 @@
+# KKnD 2: Krossfire overlay for PolyKybd (Beam Software, 1998).
+#
+# Keys: the manual's Appendix A, "Commands & shortcuts (in full)". The keys
+# cannot be changed in the game. F1 to F4 work in the in-game menu (Esc). T is
+# both the towers menu and "auto assign tanker"; the key shows the towers menu.
+# See SOURCES.md.
+#
+# Regenerate:
+#   PYTHONPATH=. python polyhost/res/overlay_sources/kknd2/fetch_icons.py
+#   python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/kknd2/kknd2.yaml --preview /tmp/kknd2_preview
+app: kknd2
+match: [kknd2]
+output: kknd2_template
+icon_dir: icons
+fit: contain
+mode: auto
+threshold: 150
+# As for OpenRA and OpenZ: the icon uses the full height on the right; the
+# firmware clears 3 px around it, so a letter legend stays whole.
+anchor: right
+region: [40, 40]
+margin: 0
+
+# KKND over 2 over the whole cell, without the ESC legend.
+program_icon: program.png
+program_icon_mode: alpha
+program_icon_region: [72, 40]
+program_icon_margin: 0
+program_icon_legend: false
+
+bindings:
+
+  # Control groups: the digit selects, Ctrl saves the selection
+  - { key: "1", icon: group1.png, label: "Select group 1", region: [48, 40], margin: 5 }
+  - { key: "2", icon: group2.png, label: "Select group 2", region: [48, 40], margin: 5 }
+  - { key: "3", icon: group3.png, label: "Select group 3", region: [48, 40], margin: 5 }
+  - { key: "4", icon: group4.png, label: "Select group 4", region: [48, 40], margin: 5 }
+  - { key: "5", icon: group5.png, label: "Select group 5", region: [48, 40], margin: 5 }
+  - { key: "6", icon: group6.png, label: "Select group 6", region: [48, 40], margin: 5 }
+  - { key: "7", icon: group7.png, label: "Select group 7", region: [48, 40], margin: 5 }
+  - { key: "8", icon: group8.png, label: "Select group 8", region: [48, 40], margin: 5 }
+  - { key: "9", icon: group9.png, label: "Select group 9", region: [48, 40], margin: 5 }
+  - { key: "0", icon: group0.png, label: "Select group 0", region: [48, 40], margin: 5 }
+  - { key: "1", mods: [CTRL], icon: groupnew1.png, label: "Save group 1", region: [48, 40], margin: 5 }
+  - { key: "2", mods: [CTRL], icon: groupnew2.png, label: "Save group 2", region: [48, 40], margin: 5 }
+  - { key: "3", mods: [CTRL], icon: groupnew3.png, label: "Save group 3", region: [48, 40], margin: 5 }
+  - { key: "4", mods: [CTRL], icon: groupnew4.png, label: "Save group 4", region: [48, 40], margin: 5 }
+  - { key: "5", mods: [CTRL], icon: groupnew5.png, label: "Save group 5", region: [48, 40], margin: 5 }
+  - { key: "6", mods: [CTRL], icon: groupnew6.png, label: "Save group 6", region: [48, 40], margin: 5 }
+  - { key: "7", mods: [CTRL], icon: groupnew7.png, label: "Save group 7", region: [48, 40], margin: 5 }
+  - { key: "8", mods: [CTRL], icon: groupnew8.png, label: "Save group 8", region: [48, 40], margin: 5 }
+  - { key: "9", mods: [CTRL], icon: groupnew9.png, label: "Save group 9", region: [48, 40], margin: 5 }
+  - { key: "0", mods: [CTRL], icon: groupnew0.png, label: "Save group 0", region: [48, 40], margin: 5 }
+  - { key: "1", mods: [ALT], icon: groupjump1.png, label: "Select group 1 and centre the view", region: [48, 40], margin: 5 }
+  - { key: "2", mods: [ALT], icon: groupjump2.png, label: "Select group 2 and centre the view", region: [48, 40], margin: 5 }
+  - { key: "3", mods: [ALT], icon: groupjump3.png, label: "Select group 3 and centre the view", region: [48, 40], margin: 5 }
+  - { key: "4", mods: [ALT], icon: groupjump4.png, label: "Select group 4 and centre the view", region: [48, 40], margin: 5 }
+  - { key: "5", mods: [ALT], icon: groupjump5.png, label: "Select group 5 and centre the view", region: [48, 40], margin: 5 }
+  - { key: "6", mods: [ALT], icon: groupjump6.png, label: "Select group 6 and centre the view", region: [48, 40], margin: 5 }
+  - { key: "7", mods: [ALT], icon: groupjump7.png, label: "Select group 7 and centre the view", region: [48, 40], margin: 5 }
+  - { key: "8", mods: [ALT], icon: groupjump8.png, label: "Select group 8 and centre the view", region: [48, 40], margin: 5 }
+  - { key: "9", mods: [ALT], icon: groupjump9.png, label: "Select group 9 and centre the view", region: [48, 40], margin: 5 }
+  - { key: "0", mods: [ALT], icon: groupjump0.png, label: "Select group 0 and centre the view", region: [48, 40], margin: 5 }
+  - { key: COMMA, icon: nextgroup.png, label: "Next group" }
+  - { key: DOT, icon: prevgroup.png, label: "Previous group" }
+  - { key: DOT, mods: [ALT], icon: nextgroupjump.png, label: "Next group, centre the view" }
+  - { key: BACKSPACE, icon: lastgroup.png, label: "Last selected group" }
+
+  # Orders
+  - { key: S, icon: hold.png, label: "Stand ground" }
+  - { key: D, icon: scatter.png, label: "Disperse" }
+  - { key: F, icon: fight.png, label: "Fight" }
+  - { key: G, icon: guard.png, label: "Guard (cursor on the target)" }
+  - { key: SPACE, icon: stop.png, label: "Cancel order" }
+  - { key: L, icon: load.png, label: "Transport: pick up here" }
+  - { key: U, icon: unload.png, label: "Transport: set down here" }
+  - { key: SLASH, icon: unitinfo.png, label: "Unit information" }
+  - { key: KC_LEFT_ALT, icon: forceattack.png, label: "Force attack (hold, click)" }
+  - { key: KC_LEFT_ALT, mods: [ALT], icon: forceattack.png, label: "Force attack (hold, click)" }
+  - { key: KC_LEFT_SHIFT, icon: waypoints.png, label: "Waypoints (hold, click)", region: [34, 40] }
+  - { key: KC_LEFT_SHIFT, mods: [SHIFT], icon: waypoints.png, label: "Waypoints (hold, click)", region: [34, 40] }
+  - { key: KC_LEFT_CTRL, icon: alertmove.png, label: "Move while attacking (hold, click)", region: [34, 40] }
+  - { key: KC_LEFT_CTRL, mods: [CTRL], icon: alertmove.png, label: "Move while attacking (hold, click)", region: [34, 40] }
+
+  # Sidebar
+  - { key: I, icon: tabinfantry.png, label: "Infantry menu", region: [48, 40] }
+  - { key: V, icon: tabvehicles.png, label: "Vehicle menu", region: [48, 40] }
+  - { key: P, icon: tabaircraft.png, label: "Aircraft menu" }
+  - { key: W, icon: walls.png, label: "Walls menu" }
+  - { key: T, icon: tabdefense.png, label: "Towers menu (also: auto assign tanker)" }
+  - { key: C, icon: constructibles.png, label: "Constructibles menu" }
+  - { key: A, icon: alliances.png, label: "Alliances" }
+  - { key: M, icon: allchat.png, label: "Multiplayer message" }
+  - { key: R, icon: sell.png, label: "Recycle" }
+  - { key: TAB, icon: minimap.png, label: "Open or close the minimap" }
+  - { key: GRAVE, icon: minimapcorner.png, label: "Minimap top or bottom left" }
+
+  # View
+  - { key: UP, icon: up.png, label: "Scroll up" }
+  - { key: LEFT, icon: left.png, label: "Scroll left" }
+  - { key: DOWN, icon: down.png, label: "Scroll down" }
+  - { key: RIGHT, icon: right.png, label: "Scroll right" }
+  - { key: HOME, icon: conyard.png, label: "Centre on the main building" }
+  - { key: F5, icon: bookmark1.png, label: "Go to bookmark 1" }
+  - { key: F6, icon: bookmark2.png, label: "Go to bookmark 2" }
+  - { key: F7, icon: bookmark3.png, label: "Go to bookmark 3" }
+  - { key: F8, icon: bookmark4.png, label: "Go to bookmark 4" }
+  - { key: F5, mods: [CTRL], icon: bookmarkset1.png, label: "Set bookmark 1" }
+  - { key: F6, mods: [CTRL], icon: bookmarkset2.png, label: "Set bookmark 2" }
+  - { key: F7, mods: [CTRL], icon: bookmarkset3.png, label: "Set bookmark 3" }
+  - { key: F8, mods: [CTRL], icon: bookmarkset4.png, label: "Set bookmark 4" }
+
+  # In-game menu (Esc) and game speed
+  - { key: F1, icon: help.png, label: "Help screen (in the Esc menu)" }
+  - { key: F2, icon: briefing.png, label: "Briefing (in the Esc menu)" }
+  - { key: F3, icon: loadgame.png, label: "Load game (in the Esc menu)" }
+  - { key: F4, icon: savegame.png, label: "Save game (in the Esc menu)" }
+  - { key: MINUS, icon: slower.png, label: "Game speed slower" }
+  - { key: EQUAL, icon: faster.png, label: "Game speed faster" }
+  - { key: ENTER, mods: [ALT], icon: fullscreen.png, label: "Full screen or window" }
