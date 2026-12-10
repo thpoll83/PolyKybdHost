@@ -1856,7 +1856,10 @@ class PolyCore(Observable):
                             # BEGIN may have emptied the slot: log what it holds now,
                             # so a retry still puts `before` back.
                             read_ok, now = self._user_lang_state(t["slot"])
-                            assistant_changes.set_after(e["seq"], now if read_ok else None)
+                            # Unread: the slot holds `after` (the put was refused)
+                            # or is empty (BEGIN ran). Keep `after`, mark it uncertain.
+                            assistant_changes.set_after(e["seq"], now if read_ok else e["after"],
+                                                        uncertain=not read_ok)
                 else:  # macro
                     ok, now = self._macro_state(t["id"])
                     if not ok:
@@ -4128,6 +4131,14 @@ class PolyCore(Observable):
         from polyhost.services import user_languages
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
+        with self._user_lang_lock:
+            return self._user_languages_get_locked(with_keys)
+
+    def _user_languages_get_locked(self, with_keys):
+        """user_languages_get with _user_lang_lock held: a slot's code and legends
+        are read without another client's write between them."""
+        from polyhost.device.command_ids import UserLang
+        from polyhost.services import user_languages
         out = {"available": False, "slots": []}
         for slot in range(UserLang.SLOTS):
             ok, info = self._device_call(

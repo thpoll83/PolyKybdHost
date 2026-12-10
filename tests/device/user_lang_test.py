@@ -147,8 +147,10 @@ class UserLangWireTest(unittest.TestCase):
                 return real(bytes(data[:4]) + b"\x00\x00" + bytes(data[6:]), *a, **k)
             return result, reply
         self.keeb.hid.send_and_read_validate = late
+        self.keeb.hid.drain_replies = mock.Mock(return_value=1)
         self.assertEqual(self.keeb.read_user_lang(0), (True, cells))
         self.assertEqual(stale, [1])
+        self.keeb.hid.drain_replies.assert_called_once()   # the reply it skipped is discarded
 
     def test_argument_checks_stay_on_the_host(self):
         self.sent.clear()

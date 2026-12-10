@@ -570,6 +570,16 @@ class ChangeLogTest(unittest.TestCase):
         self.addCleanup(self._tmp.cleanup)
         self.path = os.path.join(self._tmp.name, "log.json")
 
+    def test_set_after_stores_the_value_or_only_marks_it_uncertain(self):
+        assistant_changes.record([{"kind": "user_lang", "target": {"slot": 0},
+                                   "before": None, "after": {"code": "kwGB"}}], self.path)
+        seq = assistant_changes.load(self.path)[0]["seq"]
+        assistant_changes.set_after(seq, "ignored", self.path, uncertain=True)
+        e = assistant_changes.load(self.path)[0]
+        self.assertEqual((e["after"], e.get("uncertain")), ({"code": "kwGB"}, True))
+        assistant_changes.set_after(seq, None, self.path)
+        self.assertIsNone(assistant_changes.load(self.path)[0]["after"])
+
     def test_groups_the_cap_and_no_macro_text(self):
         for i in range(assistant_changes.MAX_ENTRIES + 5):
             assistant_changes.record([{"kind": "key", "target": {"layer": 0, "row": 0, "col": 0},

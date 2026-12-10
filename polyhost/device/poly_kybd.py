@@ -1171,20 +1171,28 @@ class PolyKybd:
         if not (0 <= slot < UserLang.SLOTS):
             return False, f"No user language slot {slot}; there are {UserLang.SLOTS}"
         out = bytearray()
-        for off in range(0, UserLang.CELLS_BYTES, UserLang.MAX_CHUNK):
-            n = min(UserLang.MAX_CHUNK, UserLang.CELLS_BYTES - off)
-            # The reply names its slot, offset and length: a late reply to an earlier
-            # read is not taken for this one, and the read is asked again.
-            for _ in range(3):
-                status, reply = self._user_lang_cmd(UserLang.OP_READ, slot, off & 0xFF, off >> 8, n)
-                if (status == UserLang.OK and len(reply) >= 8 + n and reply[4] == slot
-                        and reply[5] | (reply[6] << 8) == off and reply[7] == n):
-                    break
-            else:
-                return False, self._user_lang_error(None if status == UserLang.OK else status,
-                                                    "read of the slot")
-            out += bytes(reply[8:8 + n])
-        return True, bytes(out)
+        retried = False
+        try:
+            for off in range(0, UserLang.CELLS_BYTES, UserLang.MAX_CHUNK):
+                n = min(UserLang.MAX_CHUNK, UserLang.CELLS_BYTES - off)
+                # The reply names its slot, offset and length: a late reply to an
+                # earlier read is not taken for this one, and the read is asked again.
+                for attempt in range(3):
+                    retried = retried or attempt > 0
+                    status, reply = self._user_lang_cmd(UserLang.OP_READ, slot, off & 0xFF, off >> 8, n)
+                    if (status == UserLang.OK and len(reply) >= 8 + n and reply[4] == slot
+                            and reply[5] | (reply[6] << 8) == off and reply[7] == n):
+                        break
+                else:
+                    return False, self._user_lang_error(None if status == UserLang.OK else status,
+                                                        "read of the slot")
+                out += bytes(reply[8:8 + n])
+            return True, bytes(out)
+        finally:
+            # A retry leaves the reply it did not wait for queued: discard it, so the
+            # next cmd 51 request does not take it for its own.
+            if retried and hasattr(self.hid, "drain_replies"):
+                self.hid.drain_replies()
 
     def get_tap_terms(self) -> tuple[bool, dict | str]:
         """Read the tap-hold terms (cmd 44, v29+) as

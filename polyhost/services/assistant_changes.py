@@ -157,14 +157,19 @@ def drop_entries(seqs, path: str | None = None):
         _save([e for e in load(path) if e.get("seq") not in seqs], path)
 
 
-def set_after(seq, after, path: str | None = None):
+def set_after(seq, after, path: str | None = None, uncertain: bool = False):
     """Store what one entry's target holds now, for an undo that changed it part-way
-    (a slot erased by an upload that did not finish): a retry still finds it."""
+    (a slot erased by an upload that did not finish): a retry still finds it.
+    `uncertain` keeps `after` and marks the entry: the target holds `after` or is
+    empty (see poly_core._assistant_user_lang)."""
     with _LOCK:
         entries = load(path)
         for e in entries:
             if e.get("seq") == seq:
-                e["after"] = after
+                if uncertain:
+                    e["uncertain"] = True
+                else:
+                    e["after"] = after
         _save(entries, path)
 
 
