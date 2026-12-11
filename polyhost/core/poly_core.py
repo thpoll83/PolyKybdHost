@@ -174,6 +174,11 @@ def _load_tutorials(assistant=True):
                            assistant_directory=loader.assistant_dir() if assistant else None)
 
 
+
+def _accepted(result) -> bool:
+    """True for an (ok, payload) result whose ok is true; a mock or None is not."""
+    return isinstance(result, tuple) and bool(result) and result[0] is True
+
 class PolyCore(Observable):
     """Operational facade: commands in, events out. No Qt, no widgets."""
 
@@ -242,6 +247,11 @@ class PolyCore(Observable):
         # display and the forwarder's OS when a remote-forwarded window is active,
         # deduped against this so set_os only fires on an actual change.
         self._last_pushed_os = None
+        # The last brightness level the host sent and whether it was a daylight
+        # value, for status.get: the keyboard has no brightness query. None until
+        # the host sends one (a manual level stored on the keyboard is unknown).
+        self._last_brightness = None
+        self._last_brightness_daylight = False
         # The generic overlay set -- the app's own mark on ESC plus a shortcut
         # icon on every key its accessibility tree named. Two fetch queues, each
         # built on first use so a headless run that never tracks a window never
@@ -3440,7 +3450,8 @@ class PolyCore(Observable):
         if self.poly_settings.get("brightness_set_daylight_dependent"):
             val = self._compute_daylight_value()
             flags = self._BR_FLAG_VOLATILE if self._brightness_flags_supported() else 0
-            self.keeb.set_brightness(val, flags)
+            if _accepted(self.keeb.set_brightness(val, flags)):
+                self._note_brightness(val, daylight=True)
 
     def _engage_brightness(self, cancel):
         """Deliberate (re-)assert of the host's brightness mode — runs on a
@@ -3453,12 +3464,28 @@ class PolyCore(Observable):
         if self.poly_settings.get("brightness_set_daylight_dependent"):
             val = self._compute_daylight_value()
             flags = (self._BR_FLAG_VOLATILE | self._BR_FLAG_AUTO_ON) if supported else 0
-            self.keeb.set_brightness(val, flags)
+            if _accepted(self.keeb.set_brightness(val, flags)):
+                self._note_brightness(val, daylight=True)
         elif supported:
             # Daylight disabled: leave auto mode; the keyboard restores its own
             # persisted manual brightness (level byte ignored on AUTO_OFF). On
             # pre-v5 firmware there is no auto mode, so there is nothing to do.
-            self.keeb.set_brightness(0, self._BR_FLAG_AUTO_OFF)
+            if _accepted(self.keeb.set_brightness(0, self._BR_FLAG_AUTO_OFF)):
+                self._note_brightness(None, daylight=False)   # the stored level: unknown
+
+    def _note_brightness(self, level, daylight):
+        """Record a level the keyboard accepted, as the device command sends it (an
+        int clamped to 0..50; PolyKybd.set_brightness). Called on the worker, in send
+        order. None: the keyboard uses its stored manual level, unknown here."""
+        self._last_brightness = None if level is None else max(0, min(50, int(level)))
+        self._last_brightness_daylight = bool(daylight)
+
+    def _send_manual_brightness(self, v):
+        """The worker job of set_brightness: the send, and its record when accepted."""
+        result = self.keeb.set_brightness(v)
+        if _accepted(result):
+            self._note_brightness(v, daylight=False)
+        return result
 
     # Settings whose change should immediately recompute + retransmit the
     # daylight brightness rather than waiting for the next 10-min periodic.
@@ -3967,7 +3994,22 @@ class PolyCore(Observable):
             "link_rate_mbps": self.keeb.get_link_rate_mbps(),
             "pipe": self.keeb.get_pipe_info(),
             "overlays": self._overlay_status(),
+            # Cached, no device I/O: what the host last sent. The keyboard cannot
+            # report its brightness, and the OS and unicode mode are the host's pushes.
+            "brightness": {"level": getattr(self, "_last_brightness", None),
+                           "daylight": getattr(self, "_last_brightness_daylight", False)},
+            "host_os": self._os_name(getattr(self, "_last_pushed_os", None)),
+            "unicode_mode": getattr(getattr(self, "_last_pushed_unicode_mode", None),
+                                    "name", None),
         }
+
+    @staticmethod
+    def _os_name(value):
+        from polyhost.device.command_ids import OsType
+        try:
+            return None if value is None else OsType(value).name
+        except ValueError:
+            return None
 
     def _overlay_status(self):
         """What the overlay side shows now, from cached state (no device I/O):
@@ -4007,7 +4049,7 @@ class PolyCore(Observable):
         except (TypeError, ValueError):
             return False, f"Invalid brightness value: {value!r}"
         return self._device_call(
-            "brightness_set", lambda c, v=v: self.keeb.set_brightness(v))
+            "brightness_set", lambda c, v=v: self._send_manual_brightness(v))
 
     def set_idle(self, idle):
         # Reject non-bool input rather than bool()-coercing it: bool("false")

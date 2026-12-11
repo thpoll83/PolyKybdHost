@@ -27,7 +27,45 @@ in your shell, so a bare `polyctl` that is installed only in a venv is not on it
 
 The server starts and lists its tools while the host is not running; each tool then
 answers "PolyKybdHost is not running". While the setting is off, each tool answers
-that AI assistants are turned off, and names the setting.
+that AI assistants are turned off, and names the setting; `get_status` answers
+`{"mcp_enabled": false, "note": ...}` instead of failing, so an assistant can tell
+the user how to turn it on. Only the user can: `settings.set` is not on the
+allow-list.
+
+### Registering the server with a client
+
+`polyctl mcp install <client>` registers the server; `polyctl mcp uninstall <client>`
+removes it. Both show the change and ask first (`--dry-run` shows it only, `-y` does
+not ask), need no running host, and never turn on `mcp_enabled`: that stays a
+separate step (maintainer, 2026-12-11). Code: `polyhost/mcp/install.py`.
+
+| Client | What install does |
+|---|---|
+| `claude-code` | runs `claude mcp add --scope user polykybd -- <polyctl> mcp` |
+| `opencode` | runs `opencode mcp add polykybd --global -- <polyctl> mcp`; uninstall removes `polykybd` from `mcp.servers` (or `mcp`, older versions) in `$XDG_CONFIG_HOME/opencode/opencode.json`, because opencode has no `mcp remove` |
+| `claude-desktop` | `mcpServers.polykybd` in `claude_desktop_config.json` (macOS `~/Library/Application Support/Claude/`, Windows `%APPDATA%\Claude\`, Linux `~/.config/Claude/`) |
+| `codex` | `[mcp_servers.polykybd]` in `$CODEX_HOME/config.toml` (default `~/.codex/`) |
+| `copilot` (alias `vscode`) | `mcpServers.polykybd` with `"type": "local"` in `$COPILOT_HOME/mcp-config.json` (default `~/.copilot/`); VS Code's Copilot reads the same file |
+| `gemini` | `mcpServers.polykybd` in `~/.gemini/settings.json` |
+| `qwen` | `mcpServers.polykybd` in `~/.qwen/settings.json` |
+| `cursor` | `mcpServers.polykybd` with `"type": "stdio"` in `~/.cursor/mcp.json` |
+
+- **The formats are from each client's documentation**, read on 2026-12-11. A
+  client's own command is used where its docs do not show where the entry goes
+  (Claude Code) or where the file format just changed (opencode, V2 docs: entries
+  under `mcp.servers`). When that command is not on `PATH`, polyctl prints it.
+- **Only the `polykybd` entry changes.** Other servers and settings stay; a file that
+  is not plain JSON (comments, JSONC) is not touched, and the error says to add the
+  entry by hand. Each file written is first copied to `<file>.polykybd.bak`, as the
+  agent hook installer does. A JSON file is written back with a 2-space indent.
+- **Codex's TOML is edited by line and then checked.** A header counts only outside a
+  multi-line string, `[[...]]` ends a table, and `mcp_servers . "polykybd"` is the same
+  table. The result must parse (`tomllib`, Python 3.11+) and differ from the file only
+  in our server; otherwise nothing is written and the error says to edit by hand.
+- **A file that changed while the question was open is not written.** polyctl plans
+  again after the answer and stops if the result differs from what it showed.
+- **Not confirmed in the docs:** the per-OS paths of the Gemini, Qwen, Copilot and
+  Cursor files outside the home folder.
 
 ## The `mcp_enabled` setting
 
@@ -584,11 +622,10 @@ swap made of two `set_key` calls can fail half-way and leave no Ctrl key.
 
 ### Not built yet
 
-- **Which key shows a letter in this language.** `res/preview/lang_lut.json` (exported
-  from the firmware) has each language's legend per keycode, so the host can answer
-  "which key shows Z in de-DE" without a firmware change. The export can be older than
-  the keyboard's firmware; a firmware query (a cmd 35-style read of one key's legend)
-  would always match the keyboard, and needs a protocol increase.
+- **A firmware query for a key's legend.** `get_legends` and `find_character` (see
+  *Settings and legends* below) read the language table the host ships, which can be
+  older than the keyboard's firmware. A firmware query (a cmd 35-style read of one key's
+  legend) would always match the keyboard, and needs a protocol increase.
 - **"Which key did I just press?"** cmd 49 (protocol 35) reports a press only for keys,
   keycodes or layers the host armed, at most 4 conditions, during a tutorial session.
   Asking for any key needs a firmware change: a new condition kind "any key" that
@@ -612,6 +649,41 @@ swap made of two `set_key` calls can fail half-way and leave no Ctrl key.
   the assistant's macros. The allow-list stays: no 1:1 copy of `polyctl`.
 - A separate folder, not an id prefix, keeps shipped and user tutorials safe.
 - 64 KB per script and 50 scripts.
+
+## Settings and legends
+
+Built 2026-12-11. No new control method: the tools use getters and setters the tray
+and `polyctl` already had.
+
+| Tool | Reads or sets | Notes |
+|---|---|---|
+| `get_settings` | language, brightness, idle style and timeout, glyph script, legend size and placement, tap terms and Auto Shift, host OS, Unicode mode | A getter the keyboard refuses (older firmware) reads null. |
+| `set_idle_timeout` | the idle timeout, one of the 6 presets in seconds | Returns the previous value. |
+| `set_legend_size` | small, medium or large | |
+| `set_legend_placement` | centre or top_left (glyph scripts) | |
+| `set_tap_terms` | tapping term, Flow Tap term, Auto Shift and its timeout | Sends only what is given. Changes how typing behaves, so the result has the previous values. Not in the undo log, like the other settings. |
+| `get_legends` | what each base-layer language key shows: normal, Shift, AltGr | |
+| `find_character` | which key and modifier types each character of a text (at most 32) | |
+
+- **Brightness has no firmware query.** `status.get` reports the last level the host
+  sent and whether it was a daylight value (`brightness`); the level is null until the
+  host sends one, and after the host leaves daylight mode, because the keyboard then
+  uses the manual level it stored.
+- **The host OS and the Unicode mode are read only.** The host sets both on its own
+  (the active window's OS, the detected input method); a value set by an assistant
+  would be overwritten at the next push. `status.get` reports the host's last pushes
+  (`host_os`, `unicode_mode`).
+- **The legends come from the language table the host ships**
+  (`res/preview/lang_lut.json`, read by `services/lang_legends.py` with the firmware's
+  en-US fallbacks). A filled user language slot whose code is the language takes
+  priority, as on the keyboard. `tests/services/lang_legends_test.py` compares the
+  reader with `tools/oled_preview.py` over every language and key. The table can be
+  older than the keyboard's firmware; the result names its firmware version.
+- **Base layer, tap keycodes.** A mod-tap or layer-tap key (`MT(MOD_LCTL, KC_A)`,
+  `LT(1, KC_A)`) is matched by the key it types when tapped; the result names the
+  keycode on the key. A key with a modifier held (`LSFT(KC_A)`) is not matched.
+- **A letter with combining marks is one character.** `find_character` groups them and
+  compares in NFC form, so a user-slot legend of "e" + U+0301 is found for "é".
 
 ## Version 4: notifications (concept)
 
@@ -811,13 +883,12 @@ versions 2024-11-05 to 2025-11-25), not the `mcp` SDK, which would add pydantic,
 anyio, httpx and starlette to every install. `set_key` is in version 1. A host
 setting turns the server off, and it is off by default (`mcp_enabled`, see above).
 
-1. **Which clients to document**, and whether a `polyctl mcp install <client>`
-   command writes their config files, as `polyctl agents hooks install` does for
-   the agent hooks.
+1. **Which clients to document.** Decided 2026-12-11: every client the agent hooks
+   support, plus Claude Desktop and Cursor (*Registering the server with a client*).
 2. **The name of a user overlay that equals a shipped one.** The resolver order
    above uses the user's file; a warning in the log may be enough.
 3. **The names for the split42.** Its boards give the same scheme; it needs its
    own KLE file and its own frozen table before the key tools support it.
-4. **The legend a key shows in the current language.** The host can read it only
-   through a new HID query (version-gated, a firmware change). Without it the
-   assistant works with keycodes and asks the user when the language matters.
+4. **The legend a key shows in the current language.** Answered from the shipped
+   language table since 2026-12-11 (*Settings and legends*). Only a firmware query
+   would follow a firmware newer than that table.

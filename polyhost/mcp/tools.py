@@ -19,7 +19,8 @@ from __future__ import annotations
 import json
 import pathlib
 
-from polyhost.device.command_ids import GlyphScript, IdleStyle  # stdlib Enum, no Qt
+from polyhost.device.command_ids import (GlyphPlacement, GlyphScript, GlyphSize,  # stdlib Enum, no Qt
+                                         IdleStyle, IdleTimeout)
 from polyhost.server import protocol as p
 from polyhost.services.keycode_text import keycode_text, parse_keycode
 from polyhost.services.key_names import KeyRefError, load_table
@@ -81,6 +82,10 @@ def _disabled_message(message: str) -> str:
     return f"{message} On this computer: {command}"
 
 
+class McpDisabled(ToolError):
+    """The host refused the call because AI assistants are turned off (mcp_enabled)."""
+
+
 class HostLink:
     """A lazily opened control-socket client that sends allowed methods only.
 
@@ -105,7 +110,7 @@ class HostLink:
                 return client.call(method, params)
             except RpcError as exc:
                 if exc.code == p.ERR_MCP_DISABLED:
-                    raise ToolError(_disabled_message(exc.message)) from None
+                    raise McpDisabled(_disabled_message(exc.message)) from None
                 raise ToolError(exc.message) from None
             except (EOFError, OSError):
                 # The host restarted since the last call: reconnect once.
@@ -247,8 +252,15 @@ def _app_names(path=MAPPING_FILE):
 # ---------------------------------------------------------------------------
 
 def get_status(link, args):
-    s = link.call(p.M_STATUS_GET)
+    try:
+        s = link.call(p.M_STATUS_GET)
+    except McpDisabled as exc:
+        # The one answer a turned-off host still gives: that it is off, and how the
+        # user turns it on. The assistant cannot turn it on (settings.set is not on
+        # the allow-list); the user does.
+        return {"mcp_enabled": False, "note": str(exc)}
     return {
+        "mcp_enabled": True,
         "connected": bool(s.get("connected")),
         "device_present": bool(s.get("device_present")),
         "paused": bool(s.get("paused")),
@@ -327,6 +339,227 @@ def set_glyph_script(link, args):
     value = _choice(args.get("script"), GLYPH_SCRIPTS, "glyph script")
     link.call(p.M_GLYPH_SCRIPT_SET, {"value": value})
     return {"glyph_script": args["script"].lower()}
+
+
+# ---------------------------------------------------------------------------
+# Settings: read them all, and the ones version 1 could not set
+# ---------------------------------------------------------------------------
+
+IDLE_TIMEOUTS = {t.seconds: t.value for t in IdleTimeout}
+LEGEND_SIZES = {s.name.lower(): s.value for s in GlyphSize}
+LEGEND_PLACEMENTS = {pl.name.lower(): pl.value for pl in GlyphPlacement}
+TAP_TERM_FIELDS = ("tapping_term", "flow_tap_term", "auto_shift", "auto_shift_ms")
+
+
+def _name_of(enum_cls, value):
+    """The lower-case enum name of a value, the number itself for one this host does
+    not know, None when the keyboard did not answer."""
+    if value is None:
+        return None
+    try:
+        return enum_cls(value).name.lower()
+    except ValueError:
+        return value
+
+
+def _optional(link, method):
+    """A getter's value, or None when the keyboard is too old for it or refuses."""
+    try:
+        return link.call(method)
+    except ToolError:
+        return None
+
+
+def _idle_timeout_s(link):
+    reply = _optional(link, p.M_IDLE_TIMEOUT_GET)
+    if isinstance(reply, (list, tuple)) and len(reply) == 2:
+        return reply[1]
+    return None
+
+
+def _tap_terms(link):
+    reply = _optional(link, p.M_TAP_TERMS_GET)
+    if not isinstance(reply, dict):
+        return None
+    return {k: reply.get(k) for k in TAP_TERM_FIELDS}
+
+
+def get_settings(link, args):
+    s = link.call(p.M_STATUS_GET)
+    bright = s.get("brightness") if isinstance(s.get("brightness"), dict) else {}
+    daylight = bool(bright.get("daylight"))
+    level = bright.get("level")
+    host_os, unicode_mode = s.get("host_os"), s.get("unicode_mode")
+    return {
+        "language": s.get("current_lang"),
+        "brightness": {"mode": "daylight" if daylight else "manual",
+                       "level": level if isinstance(level, int) and not isinstance(level, bool)
+                       else None},
+        "idle_style": _name_of(IdleStyle, _optional(link, p.M_IDLE_STYLE_GET)),
+        "idle_timeout_s": _idle_timeout_s(link),
+        "glyph_script": _name_of(GlyphScript, _optional(link, p.M_GLYPH_SCRIPT_GET)),
+        "legend_size": _name_of(GlyphSize, _optional(link, p.M_GLYPH_SIZE_GET)),
+        "legend_placement": _name_of(GlyphPlacement, _optional(link, p.M_GLYPH_PLACEMENT_GET)),
+        "tap_terms": _tap_terms(link),
+        "host_os": str(host_os).lower() if host_os else None,
+        "unicode_mode": str(unicode_mode).lower() if unicode_mode else None,
+        "note": ("brightness.level is the last level PolyKybdHost sent (null if none "
+                 "yet); host_os and unicode_mode are set by PolyKybdHost on its own."),
+    }
+
+
+def set_idle_timeout(link, args):
+    seconds = args.get("seconds")
+    if isinstance(seconds, bool) or seconds not in IDLE_TIMEOUTS:
+        raise ToolError(f"seconds is one of {', '.join(map(str, IDLE_TIMEOUTS))}")
+    previous = _idle_timeout_s(link)
+    link.call(p.M_IDLE_TIMEOUT_SET, {"value": IDLE_TIMEOUTS[seconds]})
+    return {"idle_timeout_s": seconds, "previous": previous}
+
+
+def set_legend_size(link, args):
+    value = _choice(args.get("size"), LEGEND_SIZES, "legend size")
+    previous = _name_of(GlyphSize, _optional(link, p.M_GLYPH_SIZE_GET))
+    link.call(p.M_GLYPH_SIZE_SET, {"value": value})
+    return {"legend_size": args["size"].lower(), "previous": previous}
+
+
+def set_legend_placement(link, args):
+    value = _choice(args.get("placement"), LEGEND_PLACEMENTS, "legend placement")
+    previous = _name_of(GlyphPlacement, _optional(link, p.M_GLYPH_PLACEMENT_GET))
+    link.call(p.M_GLYPH_PLACEMENT_SET, {"value": value})
+    return {"legend_placement": args["placement"].lower(), "previous": previous}
+
+
+def set_tap_terms(link, args):
+    params = {}
+    for key in ("tapping_term", "flow_tap_term", "auto_shift_ms"):
+        if key in args:
+            value = args[key]
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ToolError(f"{key} is a number of milliseconds")
+            params[key] = value
+    if "auto_shift" in args:
+        if not isinstance(args["auto_shift"], bool):
+            raise ToolError("auto_shift is true or false")
+        params["auto_shift"] = args["auto_shift"]
+    if not params:
+        raise ToolError(f"give at least one of {', '.join(TAP_TERM_FIELDS)}")
+    previous = _tap_terms(link)
+    after = link.call(p.M_TAP_TERMS_SET, params)
+    return {"tap_terms": {k: after.get(k) for k in TAP_TERM_FIELDS}
+            if isinstance(after, dict) else None,
+            "previous": previous}
+
+
+# ---------------------------------------------------------------------------
+# Legends: what a key shows in a language, and which key shows a character
+# ---------------------------------------------------------------------------
+
+FIND_MAX_CHARS = 32
+_LANG_TABLE = None
+
+
+def _lang_table():
+    global _LANG_TABLE
+    if _LANG_TABLE is None:
+        from polyhost.services.lang_legends import LangTable
+        _LANG_TABLE = LangTable()
+    if not _LANG_TABLE.ok:
+        raise ToolError(f"the language table is not available: {_LANG_TABLE.reason}")
+    return _LANG_TABLE
+
+
+def _language_legends(link, language):
+    """(code, source, {keycode: legends}) for `language`, or the current one when it
+    is None. A filled user slot with the code takes priority over the table, as on
+    the keyboard."""
+    from polyhost.services import lang_legends
+    status = link.call(p.M_STATUS_GET)
+    code = language if language is not None else status.get("current_lang")
+    if not isinstance(code, str) or not code:
+        raise ToolError("language is a code such as deDE; the keyboard reported none")
+    code = lang_legends.compact_code(code)
+    table = _lang_table()
+    # One request, so a slot's code and its legends come from the same read (the host
+    # holds its user-language lock for the whole request).
+    slots = _optional(link, p.M_ULANG_GET)
+    if isinstance(slots, dict) and any(
+            s.get("filled") and lang_legends.compact_code(s.get("code") or "") == code
+            for s in slots.get("slots") or []):
+        slots = link.call(p.M_ULANG_GET, {"with_keys": True}) or {}
+        for slot in slots.get("slots") or []:
+            if slot.get("filled") and lang_legends.compact_code(slot.get("code") or "") == code:
+                en_us = table.language_legends("enUS")
+                return code, f"user language slot {slot['slot']}", \
+                    lang_legends.slot_legends(slot.get("keys") or {}, en_us)
+    legends = table.language_legends(code)
+    if legends is None:
+        raise ToolError(f"{code} is not a known language; list_languages shows the "
+                        f"keyboard's languages")
+    return code, f"the language table of firmware {table.table_fw_version}", legends
+
+
+QK_MOD_TAP, QK_LAYER_TAP_MAX = 0x2000, 0x4FFF   # QMK: MT() 0x2000.., LT() 0x4000..0x4FFF
+
+
+def _tap_keycode(code):
+    """The keycode a key types when tapped: the inner basic keycode of a mod-tap or
+    layer-tap (MT(MOD_LCTL, KC_A) types a), the keycode itself otherwise."""
+    return code & 0xFF if QK_MOD_TAP <= code <= QK_LAYER_TAP_MAX else code
+
+
+def _keys_by_keycode(link):
+    """{tap keycode: [(key name, keycode on the key)]} for the base layer."""
+    table = _table(link)
+    _count, buffer = _keymap(link, 0)
+    out = {}
+    for name in table.names():
+        code = _code_at(buffer, 0, *table.by_name[name])
+        out.setdefault(_tap_keycode(code), []).append((name, code))
+    return out
+
+
+def get_legends(link, args):
+    language = args.get("language")
+    if language is not None and not isinstance(language, str):
+        raise ToolError("language is a code such as deDE")
+    code, source, legends = _language_legends(link, language)
+    keys = {}
+    for tap, entries in _keys_by_keycode(link).items():
+        legend = legends.get(tap)
+        for name, on_key in entries:
+            if legend:
+                keys[name] = {"keycode": _name(on_key), **legend}
+    return {"language": code, "source": source, "keys": keys,
+            "note": ("Legends of the base layer's letter, digit and punctuation keys. "
+                     "normal is what the key types, shift with Shift held, altgr with "
+                     "AltGr held. A null shift means the key has no Shift legend of its "
+                     "own and shows its normal legend with Shift held; a null altgr "
+                     "means no AltGr legend.")}
+
+
+def find_character(link, args):
+    from polyhost.services import lang_legends
+    text = args.get("text")
+    if not isinstance(text, str) or not text:
+        raise ToolError("text is the characters to look for")
+    if len(text) > FIND_MAX_CHARS:
+        raise ToolError(f"text is at most {FIND_MAX_CHARS} characters")
+    language = args.get("language")
+    if language is not None and not isinstance(language, str):
+        raise ToolError("language is a code such as deDE")
+    code, source, legends = _language_legends(link, language)
+    keys = _keys_by_keycode(link)
+    found = []
+    for entry in lang_legends.find(text, legends):
+        found.append({"char": entry["char"],
+                      "keys": [{"key": name, "keycode": _name(on_key), "hold": m["hold"]}
+                               for m in entry["matches"]
+                               for name, on_key in keys.get(m["keycode"], [])]})
+    return {"language": code, "source": source, "characters": found,
+            "note": ("hold is the modifier to hold: none, shift or altgr. A character "
+                     "with no keys is on no base-layer legend of this language.")}
 
 
 def list_keys(link, args):
@@ -1192,7 +1425,10 @@ TOOLS = {
     "get_status": (get_status,
                    "Whether the PolyKybd keyboard is connected, its firmware version, "
                    "its current language, and whether overlays are shown now (with the "
-                   "focused app and when the next timed drawing ends).", _schema(), _READ),
+                   "focused app and when the next timed drawing ends). While the user "
+                   "has AI assistants turned off in PolyKybdHost, it returns "
+                   "mcp_enabled false and how the user turns them on; only the user can.",
+                   _schema(), _READ),
     "list_languages": (list_languages,
                        "The language codes the keyboard can show on its keycaps.",
                        _schema(), _READ),
@@ -1229,6 +1465,55 @@ TOOLS = {
                          "\"standard\" for the normal legends.",
                          _schema({"script": {"type": "string", "enum": list(GLYPH_SCRIPTS)}},
                                  ["script"]), _SET),
+    "get_settings": (get_settings,
+                     "Read the keyboard's settings: language, brightness mode and level, "
+                     "idle style and timeout, glyph script, legend size and placement, tap "
+                     "terms and Auto Shift, and the host OS and Unicode mode. Read them "
+                     "before a change you may need to put back.",
+                     _schema(), _READ),
+    "set_idle_timeout": (set_idle_timeout,
+                         "Set how long the keyboard waits before it goes idle. Returns "
+                         "the previous value.",
+                         _schema({"seconds": {"type": "integer",
+                                              "enum": list(IDLE_TIMEOUTS)}}, ["seconds"]),
+                         _SET),
+    "set_legend_size": (set_legend_size,
+                        "Set the size of each key's main legend. Larger sizes cover Latin "
+                        "letters only; other legends stay small. Returns the previous "
+                        "value.",
+                        _schema({"size": {"type": "string", "enum": list(LEGEND_SIZES)}},
+                                ["size"]), _SET),
+    "set_legend_placement": (set_legend_placement,
+                             "Set where a glyph-script letter sits on the keycap: centre, "
+                             "or top_left to leave room for an overlay icon. Returns the "
+                             "previous value.",
+                             _schema({"placement": {"type": "string",
+                                                    "enum": list(LEGEND_PLACEMENTS)}},
+                                     ["placement"]), _SET),
+    "set_tap_terms": (set_tap_terms,
+                      "Set the tapping term and the Flow Tap term (ms, for mod-tap and "
+                      "layer-tap keys), and turn Auto Shift on or off with its timeout "
+                      "(ms). Give only what to change. These change how typing behaves: "
+                      "say the previous values to the user, they are returned.",
+                      _schema({"tapping_term": {"type": "integer", "minimum": 0},
+                               "flow_tap_term": {"type": "integer", "minimum": 0},
+                               "auto_shift": {"type": "boolean"},
+                               "auto_shift_ms": {"type": "integer", "minimum": 0}}), _SET),
+    "get_legends": (get_legends,
+                    "What each base-layer letter, digit and punctuation key shows in a "
+                    "language (default: the current one), with Shift and with AltGr. A "
+                    "keycode is not a legend: in deDE the key sending KC_Y shows z.",
+                    _schema({"language": {"type": "string",
+                                          "description": "A code such as deDE."}}), _READ),
+    "find_character": (find_character,
+                       "Which key, and which modifier (none, shift, altgr), types each "
+                       "character of text in a language (default: the current one). Use "
+                       "it before naming a key to the user or changing one for a "
+                       "character.",
+                       _schema({"text": {"type": "string", "maxLength": FIND_MAX_CHARS},
+                                "language": {"type": "string",
+                                             "description": "A code such as deDE."}},
+                               ["text"]), _READ),
     "set_key": (set_key,
                 "Change the keycode of one key on one layer. The keyboard stores it at "
                 "once. Returns the previous keycode; undo puts it back. For several "
@@ -1452,6 +1737,16 @@ TOOL_METHODS = {
     "set_brightness": {p.M_BRIGHTNESS_SET, p.M_SETTINGS_GET, p.M_DAYLIGHT_REFRESH},
     "set_idle_style": {p.M_IDLE_STYLE_SET},
     "set_glyph_script": {p.M_GLYPH_SCRIPT_SET},
+    "get_settings": {p.M_STATUS_GET, p.M_IDLE_STYLE_GET, p.M_IDLE_TIMEOUT_GET,
+                     p.M_GLYPH_SCRIPT_GET, p.M_GLYPH_SIZE_GET, p.M_GLYPH_PLACEMENT_GET,
+                     p.M_TAP_TERMS_GET},
+    "set_idle_timeout": {p.M_IDLE_TIMEOUT_GET, p.M_IDLE_TIMEOUT_SET},
+    "set_legend_size": {p.M_GLYPH_SIZE_GET, p.M_GLYPH_SIZE_SET},
+    "set_legend_placement": {p.M_GLYPH_PLACEMENT_GET, p.M_GLYPH_PLACEMENT_SET},
+    "set_tap_terms": {p.M_TAP_TERMS_GET, p.M_TAP_TERMS_SET},
+    "get_legends": {p.M_STATUS_GET, p.M_ULANG_GET, p.M_KEYMAP_LAYER_COUNT, p.M_KEYMAP_BUFFER},
+    "find_character": {p.M_STATUS_GET, p.M_ULANG_GET, p.M_KEYMAP_LAYER_COUNT,
+                       p.M_KEYMAP_BUFFER},
     "set_key": {p.M_STATUS_GET, p.M_KEYMAP_LAYER_COUNT, p.M_KEYMAP_BUFFER,
                 p.M_ASSISTANT_KEYS_SET},
     "set_keys": {p.M_STATUS_GET, p.M_KEYMAP_LAYER_COUNT, p.M_KEYMAP_BUFFER,
@@ -1499,9 +1794,9 @@ ALLOWED_METHODS = frozenset().union(*TOOL_METHODS.values())
 
 # The fields each tool's result may have. Checked by tests/mcp/tools_test.py.
 RESULT_FIELDS = {
-    "get_status": {"connected", "device_present", "paused", "keyboard", "fw_version",
-                   "protocol", "hw_version", "current_language", "host_version", "safe_mode",
-                   "overlays"},
+    "get_status": {"mcp_enabled", "note", "connected", "device_present", "paused",
+                   "keyboard", "fw_version", "protocol", "hw_version", "current_language",
+                   "host_version", "safe_mode", "overlays"},
     "list_languages": {"languages"},
     "get_keymap": {"layer", "layer_count", "keys"},
     "list_app_overlays": {"apps"},
@@ -1511,6 +1806,15 @@ RESULT_FIELDS = {
     "set_brightness": {"brightness", "mode"},
     "set_idle_style": {"idle_style"},
     "set_glyph_script": {"glyph_script"},
+    "get_settings": {"language", "brightness", "idle_style", "idle_timeout_s", "glyph_script",
+                     "legend_size", "legend_placement", "tap_terms", "host_os",
+                     "unicode_mode", "note"},
+    "set_idle_timeout": {"idle_timeout_s", "previous"},
+    "set_legend_size": {"legend_size", "previous"},
+    "set_legend_placement": {"legend_placement", "previous"},
+    "set_tap_terms": {"tap_terms", "previous"},
+    "get_legends": {"language", "source", "keys", "note"},
+    "find_character": {"language", "source", "characters", "note"},
     "set_key": {"key", "layer", "keycode", "previous", "note"},
     "set_keys": {"changes", "note"},
     "swap_keys": {"changes", "note"},

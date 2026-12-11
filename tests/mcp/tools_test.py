@@ -25,6 +25,14 @@ from polyhost.settings import PolySettings
 # list is changed on purpose, after a look at docs/mcp-server-plan.md -> Security.
 FROZEN_TOOL_METHODS = {
     "get_status": {"status.get"},
+    "get_settings": {"status.get", "idle.style.get", "idle.timeout.get", "glyph.script.get",
+                     "glyph.size.get", "glyph.placement.get", "tap_terms.get"},
+    "set_idle_timeout": {"idle.timeout.get", "idle.timeout.set"},
+    "set_legend_size": {"glyph.size.get", "glyph.size.set"},
+    "set_legend_placement": {"glyph.placement.get", "glyph.placement.set"},
+    "set_tap_terms": {"tap_terms.get", "tap_terms.set"},
+    "get_legends": {"status.get", "user_lang.get", "keymap.layer_count", "keymap.buffer"},
+    "find_character": {"status.get", "user_lang.get", "keymap.layer_count", "keymap.buffer"},
     "list_languages": {"lang.list"},
     "get_keymap": {"status.get", "keymap.layer_count", "keymap.buffer"},
     "list_app_overlays": set(),
@@ -149,7 +157,8 @@ class AllowListTest(unittest.TestCase):
                  "list_keys", "show_layout", "find_icons", "list_overlay_keys",
                  "list_user_overlays", "preview_overlay", "list_tutorials",
                  "get_tutorial", "tutorial_status", "list_changes", "get_lighting",
-                 "list_combos", "list_macros", "list_language_slots"}
+                 "list_combos", "list_macros", "list_language_slots", "get_settings",
+                 "get_legends", "find_character"}
         for entry in tools.tool_list():
             ann = entry["annotations"]
             if entry["name"] in reads:
@@ -328,10 +337,24 @@ class MockKeyboardTest(unittest.TestCase):
             ("list_keys", {"layer": 1}), ("show_layout", {}), ("set_language", {"lang": lang}),
             ("set_brightness", {"value": 12}), ("set_brightness", {"value": "default"}),
             ("set_idle_style", {"style": "jitter"}), ("set_glyph_script", {"script": "standard"}),
-            ("set_overlays", {"enabled": True}),
+            ("set_overlays", {"enabled": True}), ("get_settings", {}),
+            ("set_idle_timeout", {"seconds": 60}), ("set_legend_size", {"size": "medium"}),
+            ("set_legend_placement", {"placement": "top_left"}),
+            ("set_tap_terms", {"tapping_term": 200}),
+            ("get_legends", {}), ("get_legends", {"language": "deDE"}),
+            ("find_character", {"text": "z@"}),
         ]
         for name, arguments in calls:
             self.run_tool(name, **arguments)
+
+    def test_get_settings_reports_the_level_just_set_and_the_previous_values(self):
+        self.run_tool("set_brightness", value=17)
+        got = self.run_tool("get_settings")
+        self.assertEqual(got["brightness"], {"mode": "manual", "level": 17})
+        self.run_tool("set_idle_timeout", seconds=45)
+        done = self.run_tool("set_idle_timeout", seconds=120)
+        self.assertEqual((done["previous"], self.run_tool("get_settings")["idle_timeout_s"]),
+                         (45, 120))
 
     def test_list_keys_entries_have_their_fields_only(self):
         keys = self.run_tool("list_keys")["keys"]
@@ -353,7 +376,7 @@ class MockKeyboardTest(unittest.TestCase):
     def test_the_setting_off_refuses_every_tool_and_on_allows_again(self):
         self.values[p.MCP_SETTING] = False
         try:
-            for name in ("get_status", "list_languages", "set_overlays"):
+            for name in ("list_languages", "set_overlays", "get_settings"):
                 result, error = tools.call_tool(self.link, name, {"enabled": True}
                                                 if name == "set_overlays" else {})
                 self.assertIsNone(result, name)
@@ -361,9 +384,14 @@ class MockKeyboardTest(unittest.TestCase):
                 # The command that works on this computer, not a bare polyctl.
                 here = error.split("On this computer:")[1]
                 self.assertIn("settings set mcp_enabled true", here)
+            # get_status answers instead of failing: off, and how the user turns it on.
+            off = self.run_tool("get_status")
+            self.assertEqual(set(off), {"mcp_enabled", "note"})
+            self.assertIs(off["mcp_enabled"], False)
+            self.assertIn("settings set mcp_enabled true", off["note"].split("On this computer:")[1])
         finally:
             self.values[p.MCP_SETTING] = True
-        self.run_tool("get_status")  # the same connection, no restart
+        self.assertIs(self.run_tool("get_status")["mcp_enabled"], True)  # same connection
 
     def test_the_host_refuses_an_mcp_connection_a_method_off_the_list(self):
         # A changed or older MCP server that skips its own check meets the host's.
