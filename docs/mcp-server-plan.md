@@ -584,11 +584,10 @@ swap made of two `set_key` calls can fail half-way and leave no Ctrl key.
 
 ### Not built yet
 
-- **Which key shows a letter in this language.** `res/preview/lang_lut.json` (exported
-  from the firmware) has each language's legend per keycode, so the host can answer
-  "which key shows Z in de-DE" without a firmware change. The export can be older than
-  the keyboard's firmware; a firmware query (a cmd 35-style read of one key's legend)
-  would always match the keyboard, and needs a protocol increase.
+- **A firmware query for a key's legend.** `get_legends` and `find_character` (see
+  *Settings and legends* below) read the language table the host ships, which can be
+  older than the keyboard's firmware. A firmware query (a cmd 35-style read of one key's
+  legend) would always match the keyboard, and needs a protocol increase.
 - **"Which key did I just press?"** cmd 49 (protocol 35) reports a press only for keys,
   keycodes or layers the host armed, at most 4 conditions, during a tutorial session.
   Asking for any key needs a firmware change: a new condition kind "any key" that
@@ -612,6 +611,38 @@ swap made of two `set_key` calls can fail half-way and leave no Ctrl key.
   the assistant's macros. The allow-list stays: no 1:1 copy of `polyctl`.
 - A separate folder, not an id prefix, keeps shipped and user tutorials safe.
 - 64 KB per script and 50 scripts.
+
+## Settings and legends
+
+Built 2026-12-11. No new control method: the tools use getters and setters the tray
+and `polyctl` already had.
+
+| Tool | Reads or sets | Notes |
+|---|---|---|
+| `get_settings` | language, brightness, idle style and timeout, glyph script, legend size and placement, tap terms and Auto Shift, host OS, Unicode mode | A getter the keyboard refuses (older firmware) reads null. |
+| `set_idle_timeout` | the idle timeout, one of the 6 presets in seconds | Returns the previous value. |
+| `set_legend_size` | small, medium or large | |
+| `set_legend_placement` | centre or top_left (glyph scripts) | |
+| `set_tap_terms` | tapping term, Flow Tap term, Auto Shift and its timeout | Sends only what is given. Changes how typing behaves, so the result has the previous values. Not in the undo log, like the other settings. |
+| `get_legends` | what each base-layer language key shows: normal, Shift, AltGr | |
+| `find_character` | which key and modifier types each character of a text (at most 32) | |
+
+- **Brightness has no firmware query.** `status.get` reports the last level the host
+  sent and whether it was a daylight value (`brightness`); the level is null until the
+  host sends one, and after the host leaves daylight mode, because the keyboard then
+  uses the manual level it stored.
+- **The host OS and the Unicode mode are read only.** The host sets both on its own
+  (the active window's OS, the detected input method); a value set by an assistant
+  would be overwritten at the next push. `status.get` reports the host's last pushes
+  (`host_os`, `unicode_mode`).
+- **The legends come from the language table the host ships**
+  (`res/preview/lang_lut.json`, read by `services/lang_legends.py` with the firmware's
+  en-US fallbacks). A filled user language slot whose code is the language takes
+  priority, as on the keyboard. `tests/services/lang_legends_test.py` compares the
+  reader with `tools/oled_preview.py` over every language and key. The table can be
+  older than the keyboard's firmware; the result names its firmware version.
+- **Base layer, plain keycodes.** A key whose base-layer keycode is a mod-tap or
+  layer-tap of a letter is not found.
 
 ## Version 4: notifications (concept)
 
@@ -818,6 +849,6 @@ setting turns the server off, and it is off by default (`mcp_enabled`, see above
    above uses the user's file; a warning in the log may be enough.
 3. **The names for the split42.** Its boards give the same scheme; it needs its
    own KLE file and its own frozen table before the key tools support it.
-4. **The legend a key shows in the current language.** The host can read it only
-   through a new HID query (version-gated, a firmware change). Without it the
-   assistant works with keycodes and asks the user when the language matters.
+4. **The legend a key shows in the current language.** Answered from the shipped
+   language table since 2026-12-11 (*Settings and legends*). Only a firmware query
+   would follow a firmware newer than that table.
