@@ -136,10 +136,10 @@ bindings:
   - { key: EQUAL, mods: [CTRL, SHIFT], icon: audiodelayup.png, label: "Audio delay +" }
   - { key: BSPC, mods: [CTRL, SHIFT], icon: markrevert.png, label: "Mark position for undo seek" }
   # --- Alt ---
-  - { key: LEFT, mods: [ALT], icon: panleft.png, label: "Pan left" }
-  - { key: RIGHT, mods: [ALT], icon: panright.png, label: "Pan right" }
-  - { key: UP, mods: [ALT], icon: panup.png, label: "Pan up" }
-  - { key: DOWN, mods: [ALT], icon: pandown.png, label: "Pan down" }
+  - { key: LEFT, mods: [ALT], icon: panright.png, label: "Move video right" }
+  - { key: RIGHT, mods: [ALT], icon: panleft.png, label: "Move video left" }
+  - { key: UP, mods: [ALT], icon: pandown.png, label: "Move video down" }
+  - { key: DOWN, mods: [ALT], icon: panup.png, label: "Move video up" }
   - { key: MINUS, mods: [ALT], label: "Zoom out" }
   - { key: BSPC, mods: [ALT], icon: zoomreset.png, label: "Reset zoom and pan" }
   - { key: "0", mods: [ALT], icon: zoomhalf.png, label: "Half size" }
