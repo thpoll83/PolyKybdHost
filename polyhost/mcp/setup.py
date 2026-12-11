@@ -36,12 +36,15 @@ def command_line(argv: list[str], windows: bool | None = None) -> str:
     return " ".join(f'"{a}"' if not a or _WINDOWS_SPECIAL.search(a) else a for a in argv)
 
 
+INSTALL_HINT = ("polyctl mcp install <client> writes the entry for you (claude-code, "
+                "claude-desktop, codex, copilot, gemini, qwen, opencode, cursor).")
+
+
 def setup_text(windows: bool | None = None) -> str:
     argv = server_argv()
     entry = json.dumps({SERVER_NAME: {"command": argv[0], "args": argv[1:]}})
     return "\n".join([
-        "polyctl mcp install <client> writes the entry for you (claude-code, "
-        "claude-desktop, codex, copilot, gemini, qwen, opencode, cursor).",
+        INSTALL_HINT,
         "",
         "Claude Code:",
         f"  claude mcp add {SERVER_NAME} -- {command_line(argv, windows)}",
