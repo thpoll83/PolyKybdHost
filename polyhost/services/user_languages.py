@@ -124,6 +124,14 @@ def encode(keys: dict) -> bytes:
     return b"".join(struct.pack("<4I", *cell) for cell in cells)
 
 
+def _char(word: int) -> str:
+    """A legend code point read from the keyboard. A value that is no character (above
+    U+10FFFF, or a surrogate) comes from damaged flash and reads as U+FFFD."""
+    if word > 0x10FFFF or 0xD800 <= word <= 0xDFFF:
+        return "\ufffd"
+    return chr(word)
+
+
 def decode(data: bytes) -> dict:
     """The language description of legend bytes; keys without a legend are left out."""
     if len(data) != UserLang.CELLS_BYTES:
@@ -135,7 +143,7 @@ def decode(data: bytes) -> dict:
         for v, variant in enumerate(VARIANT_NAMES):
             off = (row * UserLang.VARIANTS + v) * UserLang.CELL_BYTES
             words = struct.unpack_from("<4I", data, off)
-            text = "".join(chr(w) for w in words if w)
+            text = "".join(_char(w) for w in words if w)
             if text:
                 legends[variant] = text
         # An empty Shift legend stays explicit when encode() would otherwise fill in

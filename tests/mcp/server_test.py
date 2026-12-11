@@ -76,6 +76,28 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(bad_params["error"]["code"], mcp_server.ERR_INVALID_PARAMS)
 
 
+class SurrogateTest(unittest.TestCase):
+
+    def test_a_lone_surrogate_in_a_reply_does_not_end_the_server(self):
+        """A UTF-8 stdout refuses a lone surrogate; the reply is written as ASCII."""
+        class Echo(mcp_server.McpServer):
+            def handle(self, message):
+                if message.get("method") == "ping":
+                    return super().handle(message)
+                return {"jsonrpc": "2.0", "id": message["id"], "result": {"text": "\ud800"}}
+
+        raw = io.BytesIO()
+        out = io.TextIOWrapper(raw, encoding="utf-8", errors="strict")
+        lines = [{"jsonrpc": "2.0", "id": 1, "method": "tools/call"},
+                 {"jsonrpc": "2.0", "id": 2, "method": "ping"}]
+        mcp_server.serve(io.StringIO("".join(json.dumps(m) + "\n" for m in lines)),
+                         out, Echo(_NoHost()))
+        out.flush()
+        first, second = [json.loads(x) for x in raw.getvalue().decode("ascii").splitlines()]
+        self.assertEqual(first["result"]["text"], "\ud800")
+        self.assertEqual(second["id"], 2)
+
+
 class EntryPointTest(unittest.TestCase):
 
     def test_polyctl_mcp_answers_on_stdout_and_nothing_else(self):

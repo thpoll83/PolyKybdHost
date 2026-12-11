@@ -141,5 +141,54 @@ class HookInstallTest(unittest.TestCase):
         self.assertIsNone(ev("session.status", status={"type": "other"}))
 
 
+
+class ApplyTest(unittest.TestCase):
+    """hook_install.apply, which polyctl agents hooks and polyctl mcp install use."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(prefix="polykybd-apply-")
+        self.addCleanup(__import__("shutil").rmtree, self.dir, ignore_errors=True)
+        self.path = os.path.join(self.dir, "config.json")
+
+    def write(self, text, mode):
+        with open(self.path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.chmod(self.path, mode)
+
+    @unittest.skipIf(os.name == "nt", "POSIX permission bits")
+    def test_the_backup_keeps_the_permissions_of_a_private_file(self):
+        self.write('{"token": "secret"}', 0o600)
+        old = os.umask(0o022)
+        try:
+            hi.apply([hi.FileChange(self.path, '{"token": "secret"}', "{}\n")])
+        finally:
+            os.umask(old)
+        self.assertEqual(os.stat(self.path).st_mode & 0o777, 0o600)
+        self.assertEqual(os.stat(self.path + ".polykybd.bak").st_mode & 0o777, 0o600)
+
+    @unittest.skipIf(os.name == "nt", "POSIX permission bits")
+    def test_a_new_file_is_private(self):
+        hi.apply([hi.FileChange(self.path, "", "{}\n")])
+        self.assertEqual(os.stat(self.path).st_mode & 0o777, 0o600)
+
+    def test_a_failed_write_leaves_the_file_whole(self):
+        self.write("{}", 0o644)
+        with self.assertRaises(UnicodeEncodeError):
+            hi.apply([hi.FileChange(self.path, "", '{"command": "/opt/p\udcffx"}')])
+        with open(self.path, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), "{}")
+        self.assertEqual([n for n in os.listdir(self.dir) if n.startswith(".polykybd-")], [])
+
+    @unittest.skipIf(os.name == "nt", "symlinks need extra rights on Windows")
+    def test_a_symlinked_config_keeps_its_link(self):
+        target = os.path.join(self.dir, "real.json")
+        with open(target, "w", encoding="utf-8") as fh:
+            fh.write("{}")
+        os.symlink(target, self.path)
+        hi.apply([hi.FileChange(self.path, "{}", '{"a": 1}\n')])
+        self.assertTrue(os.path.islink(self.path))
+        with open(target, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), '{"a": 1}\n')
+
 if __name__ == "__main__":
     unittest.main()
