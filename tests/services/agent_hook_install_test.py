@@ -5,6 +5,7 @@ import os
 import shutil
 import tempfile
 import unittest
+import unittest.mock as mock
 
 from polyhost.cli import polyctl
 from polyhost.services.agents import hook_install as hi
@@ -197,6 +198,25 @@ class ApplyTest(unittest.TestCase):
         with open(self.path, encoding="utf-8") as fh:
             self.assertEqual(fh.read(), "{}")
         self.assertEqual([n for n in os.listdir(self.dir) if n.startswith(".polykybd-")], [])
+
+    def test_a_write_error_after_the_file_was_emptied_puts_the_old_text_back(self):
+        self.write('{"old": 1}', 0o600)
+        real = hi._write
+        calls = []
+
+        def write(path, text, mode=None):
+            calls.append(path)
+            if len(calls) == 2:            # the new text: fail after emptying the file
+                with open(path, "w", encoding="utf-8"):
+                    pass
+                raise OSError(28, "No space left on device")
+            return real(path, text, mode)
+        with mock.patch.object(hi, "_write", write), self.assertRaises(OSError):
+            hi.apply([hi.FileChange(self.path, '{"old": 1}', '{"new": 1}\n')])
+        with open(self.path, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), '{"old": 1}')
+        with open(self.path + ".polykybd.bak", encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), '{"old": 1}')
 
     @unittest.skipIf(os.name == "nt", "symlinks need extra rights on Windows")
     def test_a_symlinked_config_keeps_its_link(self):

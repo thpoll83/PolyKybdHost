@@ -295,7 +295,18 @@ def apply(changes: list[FileChange]) -> list[str]:
         if change.before:
             _write(change.path + ".polykybd.bak", change.before, 0o600)
         if change.after:
-            _write(change.path, change.after)
+            try:
+                _write(change.path, change.after)
+            except OSError as exc:
+                # The file was emptied before the write failed (a full disk): put the
+                # old text back. The backup has it too.
+                if change.before:
+                    try:
+                        _write(change.path, change.before)
+                    except OSError:
+                        raise OSError(f"cannot write {change.path} ({exc}); the old "
+                                      f"content is in {change.path}.polykybd.bak") from exc
+                raise
         elif os.path.exists(change.path):
             os.remove(change.path)
         done.append(change.path)
