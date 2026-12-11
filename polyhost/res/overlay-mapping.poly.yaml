@@ -5024,3 +5024,27 @@ popamp:
 # a running install.
 soranix:
   overlay: [soranix_template.mods.png, soranix_template.combo.mods.png]
+# mpv (overlay_sources/mpv/). mpv.exe on Windows, mpv on Linux (process and
+# WM_CLASS) and macOS. Not checked on a running install.
+mpv:
+  overlay: [mpv_template.mods.png, mpv_template.combo.mods.png]
+  os:
+    macos:
+      overlay: [mpv_template_mac.mods.png, mpv_template_mac.combo.mods.png, mpv_template_mac.extra.mods.png]
+# Kdenlive (overlay_sources/kdenlive/). kdenlive.exe on Windows, kdenlive on
+# Linux and macOS; on Wayland the app id is the desktop file name
+# org.kde.kdenlive. Not checked on a running install.
+kdenlive,org.kde.kdenlive:
+  overlay: [kdenlive_template.mods.png, kdenlive_template.combo.mods.png]
+  os:
+    macos:
+      overlay: [kdenlive_template_mac.mods.png, kdenlive_template_mac.combo.mods.png, kdenlive_template_mac.extra.mods.png]
+# darktable (overlay_sources/darktable/). darktable.exe on Windows, darktable
+# on Linux and macOS; g_set_prgname makes the WM_CLASS and Wayland app id
+# org.darktable.darktable. The title is "darktable" in every view, so one set
+# serves lighttable and darkroom. Not checked on a running install.
+darktable,org.darktable.darktable:
+  overlay: [darktable_template.mods.png, darktable_template.combo.mods.png]
+  os:
+    macos:
+      overlay: [darktable_template_mac.mods.png, darktable_template_mac.combo.mods.png, darktable_template_mac.extra.mods.png]
