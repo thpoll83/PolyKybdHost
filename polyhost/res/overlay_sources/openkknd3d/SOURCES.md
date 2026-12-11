@@ -3,11 +3,9 @@
 OpenKKND3D (<https://github.com/playopenz/OpenKKND3D>) is a free 3D remake of
 KKnD on the OpenZ engine (Unity). It needs KKnD Xtreme or KKnD 2 installed. Its
 art is CC BY-NC-SA 4.0 (`docs/LICENSE-ASSETS.md`), so this set uses none of
-it. `fetch_icons.py` rebuilds `icons/` (run `../kknd2/fetch_icons.py` first),
-and `scripts/generate_app_overlays.py` renders `openkknd3d_template.mods.png`:
+it. `fetch_icons.py` rebuilds `icons/`, and `scripts/generate_app_overlays.py` renders `openkknd3d_template.mods.png`:
 
 ```
-PYTHONPATH=. python polyhost/res/overlay_sources/kknd2/fetch_icons.py
 PYTHONPATH=. python polyhost/res/overlay_sources/openkknd3d/fetch_icons.py
 python scripts/generate_app_overlays.py polyhost/res/overlay_sources/openkknd3d/openkknd3d.yaml
 ```
@@ -55,13 +53,15 @@ categories, so F7 and F8 are not drawn. Not checked in the game.
 |---|---|---|---|
 | `group*.png`, `groupnew*.png`, `selectall.png`, `beacon.png`, `tabinfantry.png`, `tabvehicles.png`, `tabstructures.png`, `tabdefense.png`, `tabupgrade.png` | copied from `../openra/icons/` | see `../openra/SOURCES.md` | |
 | `up.png`, `down.png`, `left.png`, `right.png`, `help.png`, `slower.png`, `faster.png` | copied from `../openz/icons/` | see `../openz/SOURCES.md` | |
-| `walls.png`, `fullscreen.png` | copied from `../kknd2/icons/` | see `../kknd2/SOURCES.md` | |
+| `walls.png` | game-icons.net `delapouite/stone-wall`, <https://game-icons.net/1x1/delapouite/stone-wall.html> | Delapouite | CC BY 3.0 |
+| `fullscreen.png` | Font Awesome Free 6.5.2 `expand` (solid) | Fonticons, Inc. | CC BY 4.0 |
 | `pause.png` | Font Awesome Free 6.5.2 `pause` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
 | `rotate.png`, `rotateback.png` | Font Awesome Free 6.5.2 `rotate-right`, `rotate-left` (solid) | Fonticons, Inc. | CC BY 4.0 |
 | `program.png` | OPEN over KKND3D in Black Ops One, <https://fonts.google.com/specimen/Black+Ops+One> | James Grieshaber | SIL OFL 1.1 |
 
 Each Font Awesome icon is at `https://fontawesome.com/icons/<name>?s=solid`
-(for example <https://fontawesome.com/icons/pause?s=solid>).
+(for example <https://fontawesome.com/icons/pause?s=solid>), and each
+game-icons.net icon at `https://game-icons.net/1x1/<author>/<name>.html`.
 
-The Font Awesome icons drawn for this set are shaded and dithered like the
-OpenZ set (`../openz/fetch_icons.py` `dither_icons`).
+The Font Awesome and game-icons.net icons drawn for this set are shaded and
+dithered like the OpenZ set (`../openz/fetch_icons.py` `dither_icons`).

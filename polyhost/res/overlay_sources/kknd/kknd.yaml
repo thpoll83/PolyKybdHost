@@ -6,7 +6,6 @@
 # Esc for the menu. See SOURCES.md.
 #
 # Regenerate:
-#   PYTHONPATH=. python polyhost/res/overlay_sources/kknd2/fetch_icons.py
 #   PYTHONPATH=. python polyhost/res/overlay_sources/kknd/fetch_icons.py
 #   python scripts/generate_app_overlays.py \
 #       polyhost/res/overlay_sources/kknd/kknd.yaml --preview /tmp/kknd_preview

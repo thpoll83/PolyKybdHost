@@ -6,7 +6,6 @@
 # controls list; the overlay does not follow those changes. See SOURCES.md.
 #
 # Regenerate:
-#   PYTHONPATH=. python polyhost/res/overlay_sources/kknd2/fetch_icons.py
 #   PYTHONPATH=. python polyhost/res/overlay_sources/openkknd3d/fetch_icons.py
 #   python scripts/generate_app_overlays.py \
 #       polyhost/res/overlay_sources/openkknd3d/openkknd3d.yaml --preview /tmp/okknd_preview

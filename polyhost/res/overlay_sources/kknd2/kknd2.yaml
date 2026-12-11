@@ -84,8 +84,8 @@ bindings:
   - { key: KC_LEFT_CTRL, mods: [CTRL], icon: alertmove.png, label: "Move while attacking (hold, click)", region: [34, 40] }
 
   # Sidebar
-  - { key: I, icon: tabinfantry.png, label: "Infantry menu", region: [48, 40] }
-  - { key: V, icon: tabvehicles.png, label: "Vehicle menu", region: [48, 40] }
+  - { key: I, icon: tabinfantry.png, label: "Infantry menu" }
+  - { key: V, icon: tabvehicles.png, label: "Vehicle menu" }
   - { key: P, icon: tabaircraft.png, label: "Aircraft menu" }
   - { key: W, icon: walls.png, label: "Walls menu" }
   - { key: T, icon: tabdefense.png, label: "Towers menu (also: auto assign tanker)" }

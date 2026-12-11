@@ -2,8 +2,7 @@
 """Fetch + render the OpenKKND3D icons (reproducible).
 
 OpenKKND3D is a 3D remake of KKnD on the OpenZ engine, so its set reuses the
-OpenRA, OpenZ and KKnD 2 sets' icons for the same actions (run the KKnD 2
-script first). The others are a Font Awesome Free (CC BY 4.0) or
+OpenRA and OpenZ sets' icons for the same actions. The others are a Font Awesome Free (CC BY 4.0) or
 game-icons.net (CC BY 3.0) silhouette, shaded and dithered the same way. The
 ESC mark is OPEN over KKND3D in Black Ops One (SIL OFL 1.1). OpenKKND3D's own
 art is CC BY-NC-SA 4.0 (non-commercial), so none of it is used. SOURCES.md
@@ -29,9 +28,9 @@ OPENRA = ["selectall", "beacon", "tabinfantry", "tabvehicles", "tabstructures", 
           "tabupgrade", *(f"group{d}" for d in "1234567890"),
           *(f"groupnew{d}" for d in "1234567890")]
 OPENZ = ["up", "down", "left", "right", "help", "slower", "faster"]
-KKND2 = ["walls", "fullscreen"]
-
 ICONS = {
+    "walls": "gi:delapouite/stone-wall",
+    "fullscreen": "fa:expand",
     "pause": "fa:pause",
     "rotate": "fa:rotate-right",
     "rotateback": "fa:rotate-left",
@@ -41,7 +40,7 @@ ICONS = {
 def main() -> int:
     out = Path(__file__).resolve().parent / "icons"
     out.mkdir(parents=True, exist_ok=True)
-    for src, stems in (("openra", OPENRA), ("openz", OPENZ), ("kknd2", KKND2)):
+    for src, stems in (("openra", OPENRA), ("openz", OPENZ)):
         for stem in stems:
             shutil.copy(SETS / src / "icons" / f"{stem}.png", out / f"{stem}.png")
         print(f"  {len(stems)} icons <- ../{src}/icons")
