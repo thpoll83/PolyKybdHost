@@ -58,7 +58,7 @@ Not drawn:
 |---|---|---|
 | `previous`, `play`, `pause`, `stop`, `next`, `rewind`, `forward`, `repeat`, `search`, `pastelink`, `back`, `forwardnav` | Microsoft Fluent UI System Icons (`Previous`, `Play`, `Pause`, `Stop`, `Next`, `Rewind`, `Fast Forward`, `Arrow Repeat All`, `Search`, `Link`, `Arrow Left`, `Arrow Right`), through `icon_fetch` | MIT |
 | `playpause`, `volumeup`, `volumedown`, `mute`, `shuffle`, `library`, `newplaylist`, `remove`, `playselected`, `findinlist`, `equalizer`, `timemode`, `doublesize`, `minimode` | Material Symbols (`play_pause`, `volume_up`, `volume_down`, `volume_off`, `shuffle`, `library_music`, `playlist_add`, `playlist_remove`, `playlist_play`, `manage_search`, `tune`, `timer`, `open_in_full`, `close_fullscreen`), through `icon_fetch` | Apache-2.0 |
-| `soranix.png` (ESC mark) | The Soranix logo, `icons/icon-512.png` of the Soranix repository at the commit above, reduced to a 36x36 1-bit mark in `fetch_icons.py`: the green bolt lit as a filled shape, the dark diamond lit as an outline with 1 px unlit around the bolt | MIT (Soranix `LICENSE`, "Copyright (c) 2026 mixooo and Soranix contributors"), compatible with this repository's GPL-3.0-or-later |
+| `soranix.png` (ESC mark) | The Soranix logo, `icons/icon-512.png` of the Soranix repository at the commit above, reduced to a 32x32 1-bit trace in `fetch_icons.py`: pixels at luma 140 or darker lit, which draws the black outlines of the bolt and the diamond | MIT (Soranix `LICENSE`, "Copyright (c) 2026 mixooo and Soranix contributors"), compatible with this repository's GPL-3.0-or-later |
 
 Ctrl+P (Settings) and Ctrl+A (Select all) name a shared concept, so the
 generator draws them with the shared renderer and no icon file is committed for

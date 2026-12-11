@@ -5,8 +5,7 @@ Icons are Microsoft Fluent UI System Icons (MIT) and Material Symbols
 (Apache-2.0), both through `icon_fetch`. Where the action is the same as in the
 Winamp set (transport, volume, shuffle, repeat), the same glyph is used. The ESC
 mark is the Soranix logo (MIT, icons/icon-512.png of the Soranix repository):
-the green bolt drawn filled, the black diamond behind it as an outline with a
-1 px gap around the bolt. See SOURCES.md.
+a 32x32 1-bit trace of its black outlines. See SOURCES.md.
 
     PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/soranix/fetch_icons.py
 """
@@ -54,46 +53,31 @@ FLUENT = {
 # The Soranix logo, pinned to a commit of the Soranix repository (MIT).
 SORANIX_ICON_URL = ("https://raw.githubusercontent.com/mixooo/Soranix/"
                     "79c46677eec7ffc5db23fe8218323fcf41e51e35/icons/icon-512.png")
-MARK_PX = 36    # drawn at keycap size, so the generator copies it 1:1
-BOLT_OUTLINE = 25   # MaxFilter size, in 512 px source pixels: the bolt's black outline
-GAP = 1         # keycap pixels kept unlit between the bolt and the diamond
+MARK_PX = 32    # drawn at keycap size, so the generator copies it 1:1
+DARK_LUMA = 140  # pixels at this luma or darker are lit
 
 
 def _soranix_mark(dest: Path, px: int = MARK_PX) -> None:
-    """The Soranix logo as a px*px 1-bit mark: the green bolt lit as a filled
-    shape, the dark diamond lit as an outline, unlit within GAP px of the bolt
-    so the bolt reads as lying on top of the diamond."""
+    """The Soranix logo as a px*px 1-bit trace: the logo cropped to its drawn
+    pixels, scaled to the square, pixels at luma DARK_LUMA or darker lit. That
+    lights the black outlines of the bolt and the diamond."""
     if dest.exists():
         print(f"  {dest.name}  <- committed asset (left as-is)")
         return
     import io
     import urllib.request
 
-    import numpy as np
-    from PIL import Image, ImageFilter
+    from PIL import Image, ImageOps
     req = urllib.request.Request(SORANIX_ICON_URL, headers={"User-Agent": "PolyKybdHost"})
     with urllib.request.urlopen(req, timeout=60) as r:
         icon = Image.open(io.BytesIO(r.read())).convert("RGBA")
-    a = np.array(icon).astype(int)
-    r, g, b, al = a[..., 0], a[..., 1], a[..., 2], a[..., 3]
-    green = (g > r + 60) & (g > b + 30) & (al > 128)
-    dark = ((r + g + b) / 3 < 100) & (al > 128)
-    box = Image.fromarray(((green | dark) * 255).astype("uint8")).getbbox()
-
-    def mask(m: "np.ndarray") -> Image.Image:
-        return Image.fromarray((m * 255).astype("uint8")).crop(box)
-
-    green_img, dark_img = mask(green), mask(dark)
-    bolt_img = green_img.filter(ImageFilter.MaxFilter(BOLT_OUTLINE))
-    lit_green = np.array(green_img.resize((px, px), Image.BOX)) > 110
-    bolt = np.array(bolt_img.resize((px, px), Image.BOX)) > 110
-    lit_dark = np.array(dark_img.resize((px, px), Image.BOX)) > 90
-    halo = np.array(Image.fromarray((bolt * 255).astype("uint8"))
-                    .filter(ImageFilter.MaxFilter(2 * GAP + 1))) > 0
-    lit = lit_green | (lit_dark & ~halo)
-    v = Image.fromarray((lit * 255).astype("uint8"))
-    Image.merge("RGBA", (v, v, v, v)).save(dest)
-    print(f"  {dest.name}  <- Soranix logo, 1-bit mark")
+    white = Image.new("RGBA", icon.size, "white")
+    white.alpha_composite(icon)
+    src = white.convert("L")
+    src = src.crop(ImageOps.invert(src).getbbox())
+    a = src.resize((px, px), Image.LANCZOS).point(lambda v: 255 if v <= DARK_LUMA else 0)
+    Image.merge("RGBA", (a, a, a, a)).save(dest)
+    print(f"  {dest.name}  <- Soranix logo, 1-bit trace")
 
 
 def main() -> int:
