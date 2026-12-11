@@ -2,6 +2,7 @@
 mock keyboard through a real ControlServer (docs/mcp-server-plan.md, version 3)."""
 import os
 import shutil
+import struct
 import tempfile
 import threading
 import unittest
@@ -342,9 +343,9 @@ class AssistantToolsTest(unittest.TestCase):
             real_put(slot, state)
             return False, "The keyboard did not answer the commit"
 
-        def state(slot):
+        def state(slot, restorable=False):
             reads.append(slot)
-            return real_state(slot) if len(reads) == 1 else (False, "no answer")
+            return real_state(slot, restorable) if len(reads) == 1 else (False, "no answer")
         with mock.patch.object(self.core, "_user_lang_put", put), \
                 mock.patch.object(self.core, "_user_lang_state", state):
             error = self.refused("define_language", slot=2, code="kwGB", keys={"KC_A": "a"})
@@ -352,6 +353,23 @@ class AssistantToolsTest(unittest.TestCase):
         self.assertTrue(self.run_tool("list_language_slots")["slots"][2]["filled"])
         self.assertEqual(self.run_tool("undo")["undone"], 1)
         self.assertFalse(self.run_tool("list_language_slots")["slots"][2]["filled"])
+
+    def test_a_damaged_slot_is_not_overwritten(self):
+        # A cell with four words decodes to a legend encode() refuses, so undo could
+        # not put the slot back: the assistant's write is refused before it starts.
+        self.addCleanup(self._clear_language_slots)
+        self.run_tool("define_language", slot=0, code="kwGB", keys={"KC_A": "a"})
+        ok, cells = self.core.keeb.read_user_lang(0)
+        self.assertTrue(ok)
+        damaged = bytearray(cells)
+        struct.pack_into("<4I", damaged, 0, 0x41, 0x42, 0x43, 0x110000)
+        logged = len(self.run_tool("list_changes")["changes"])
+        with mock.patch.object(self.core.keeb, "read_user_lang",
+                               return_value=(True, bytes(damaged))):
+            error = self.refused("define_language", slot=0, code="kwGB", keys={"KC_A": "b"})
+            self.assertIn("polyctl lang clear 0", error)
+            self.refused("clear_language_slot", slot=0)
+        self.assertEqual(len(self.run_tool("list_changes")["changes"]), logged)
 
     def test_an_override_needs_the_flag_and_clearing_brings_the_builtin_back(self):
         self.addCleanup(self._clear_language_slots)

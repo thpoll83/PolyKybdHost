@@ -289,7 +289,7 @@ def _write(path: str, text: str, mode: int) -> None:
         try:
             os.remove(tmp)
         except OSError:
-            pass
+            pass    # the temporary file is already gone; the first error is the one to report
         raise
 
 

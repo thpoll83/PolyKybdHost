@@ -2,6 +2,7 @@
 Copilot CLI, Gemini CLI, Qwen Code and OpenCode, on a temporary home directory."""
 import json
 import os
+import shutil
 import tempfile
 import unittest
 
@@ -147,7 +148,7 @@ class ApplyTest(unittest.TestCase):
 
     def setUp(self):
         self.dir = tempfile.mkdtemp(prefix="polykybd-apply-")
-        self.addCleanup(__import__("shutil").rmtree, self.dir, ignore_errors=True)
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
         self.path = os.path.join(self.dir, "config.json")
 
     def write(self, text, mode):
@@ -172,7 +173,7 @@ class ApplyTest(unittest.TestCase):
         self.assertEqual(os.stat(self.path).st_mode & 0o777, 0o600)
 
     def test_a_failed_write_leaves_the_file_whole(self):
-        self.write("{}", 0o644)
+        self.write("{}", 0o600)
         with self.assertRaises(UnicodeEncodeError):
             hi.apply([hi.FileChange(self.path, "", '{"command": "/opt/p\udcffx"}')])
         with open(self.path, encoding="utf-8") as fh:
