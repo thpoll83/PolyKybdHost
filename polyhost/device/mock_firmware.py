@@ -812,19 +812,20 @@ class MockFirmware:
             return _reply(p[1])
         if p[2] != 1 or len(p) < 50:
             return _reply(p[1], False)
-        count, n, jitter, drift, period, spawn, life, flags, reserved = (
+        count, n, jitter, drift, period, spawn, life, flags, gravity = (
             p[3], p[4], p[7], p[8], p[9], p[10], p[11], p[12], p[13])
         vx, vy = (p[5] ^ 0x80) - 0x80, (p[6] ^ 0x80) - 0x80
         secs, frame_ms = p[14] | (p[15] << 8), p[16] | (p[17] << 8)
-        moves_on = {0: vy > 0, 1: vy < 0, 2: vx > 0, 3: vx < 0, 4: True}
+        moves_on = {0: vy > 0 or (vy == 0 and gravity > 0), 1: vy < 0, 2: vx > 0, 3: vx < 0,
+                    4: True, 5: vx > 0 and life > 0}
         ok = (1 <= count <= 24 and 1 <= n <= 4 and abs(vx) <= 32 and abs(vy) <= 32
               and jitter <= 16 and drift <= 4 and (drift == 0 or 4 <= period <= 64)
-              and moves_on.get(spawn, False) and flags <= 1 and reserved == 0
+              and moves_on.get(spawn, False) and flags <= 1 and gravity <= 4
               and 1 <= secs <= 300 and 100 <= frame_ms <= 1000)
         if not ok:
             return _reply(p[1], False)
         self.screen_fx = {"count": count, "sprites": n, "vx": vx, "vy": vy, "spawn": spawn,
-                          "life": life, "secs": secs, "frame_ms": frame_ms,
+                          "life": life, "gravity": gravity, "secs": secs, "frame_ms": frame_ms,
                           "bitmaps": bytes(p[18:18 + n * 8])}
         return _reply(p[1])
 

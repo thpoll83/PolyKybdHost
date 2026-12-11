@@ -51,6 +51,27 @@ class EncodeTest(unittest.TestCase):
         fx.encode({**base, "count": 24, "vy": 8, "jitter": 4, "drift": 4, "period": 64,
                    "life": 255, "frame_ms": 1000, "sprites": [["#"]] * 4}, 300)
 
+    def test_burst_and_gravity(self):
+        spec = {"sprites": [["#"]], "spawn": "burst", "speed": 2.5, "vy": -0.5,
+                "gravity": 0.25, "life": 12}
+        b = fx.encode(spec, 10)
+        # op, count, sprites, vx = speed 10, vy -2, jitter, drift, period, spawn 5, life 12,
+        # flags (halo), gravity 1
+        self.assertEqual(list(b[:12]), [1, 18, 1, 10, 0xFE, 0, 0, 16, 5, 12, 1, 1])
+        for bad in ({"life": 0}, {"speed": 0}, {"vx": 1}, {"speed": None}):
+            s = {**spec, **bad}
+            if bad.get("speed", 1) is None:
+                del s["speed"]
+            with self.assertRaises(ValueError, msg=bad):
+                fx.encode(s, 10)
+        with self.assertRaises(ValueError):   # speed belongs to a burst
+            fx.encode({"sprites": [["#"]], "vy": 1, "speed": 1}, 10)
+        for g in (1.25, -0.25, 0.1, float("inf")):
+            with self.assertRaises(ValueError, msg=g):
+                fx.encode({"sprites": [["#"]], "vy": 1, "gravity": g}, 10)
+        # Gravity alone pulls a top spawn onto the board.
+        fx.encode({"sprites": [["#"]], "gravity": 0.25}, 10)
+
     def test_an_edge_spawn_must_move_onto_the_board(self):
         ok = [("top", 0, 1), ("bottom", 0, -1), ("left", 1, 0), ("right", -1, 0),
               ("anywhere", 0, 0)]

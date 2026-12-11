@@ -104,6 +104,12 @@ class TutorialToolsTest(unittest.TestCase):
         self.assertEqual(self.run_tool("screen_effect", effect="custom", seconds=20,
                                        spec=hearts),
                          {"effect": "custom", "seconds": 20})
+        self.assertEqual(self.run_tool("screen_effect", effect="fireworks", seconds=30),
+                         {"effect": "fireworks", "seconds": 30})
+        burst = {"sprites": [["#"]], "spawn": "burst", "speed": 3, "gravity": 0.5,
+                 "life": 10}
+        self.assertEqual(self.run_tool("screen_effect", effect="custom", spec=burst),
+                         {"effect": "custom", "seconds": 60})
         self.assertEqual(self.run_tool("screen_effect", effect="off"), {"stopped": True})
 
     def test_screen_effect_refusals(self):

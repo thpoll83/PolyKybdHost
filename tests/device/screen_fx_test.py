@@ -61,6 +61,13 @@ class ScreenFxTest(unittest.TestCase):
             self.assertEqual(kb.screen_effect(screen_fx.encode(screen_fx.preset(name), 60)),
                              (True, "ok"), name)
 
+    def test_fireworks_reach_the_keyboard(self):
+        kb, fw = _keyboard()
+        payload = screen_fx.encode(screen_fx.preset("fireworks"), 60)
+        self.assertEqual(kb.screen_effect(payload), (True, "ok"))
+        self.assertEqual((fw.screen_fx["spawn"], fw.screen_fx["gravity"], fw.screen_fx["vx"],
+                          fw.screen_fx["life"]), (5, 1, 10, 14))
+
     def test_a_request_the_host_did_not_encode_is_refused_on_the_host(self):
         kb, fw = _keyboard()
         for payload in (b"", SNOW[:-1], bytes([0]) + SNOW[1:], "snow", 1):

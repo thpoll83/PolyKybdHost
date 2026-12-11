@@ -14,8 +14,12 @@ about 450 x 260 px for both halves, a keycap display is 72 x 40 px.
     vx, vy    -8..8 px per frame (default 0); positive vy is down
     jitter    0..4 px per frame added at random to each particle's speed (default 0)
     drift     0..4 px of sideways wobble (default 0); period 4..64 frames (default 16)
-    spawn     top, bottom, left, right or anywhere (default top); an edge needs a speed
-              that moves onto the board (top: vy > 0, bottom: vy < 0, ...)
+    spawn     top, bottom, left, right, anywhere or burst (default top); an edge needs a
+              speed that moves onto the board (top: vy > 0 or gravity, bottom: vy < 0, ...)
+    speed     burst only, and required there: 0.25..8 px per frame. Every particle starts
+              at one random point and flies in a random direction; vx is not used, vy is a
+              constant drift. A burst needs life; a new one starts when all sparks are over.
+    gravity   0..1 px per frame added to the falling speed every frame (default 0)
     life      0..255 frames until a particle reappears; 0 = when it leaves (default 0)
     halo      a black ring around each lit pixel, so it shows over a legend (default true)
     frame_ms  100..1000 ms between frames (default 200)
@@ -36,12 +40,13 @@ MAX_JITTER_PX = 4         # 16 quarter pixels
 MAX_DRIFT = 4
 MIN_PERIOD, MAX_PERIOD = 4, 64
 MAX_LIFE = 255
-SPAWNS = ("top", "bottom", "left", "right", "anywhere")
+MAX_GRAVITY_PX = 1        # 4 quarter pixels per frame, per frame
+SPAWNS = ("top", "bottom", "left", "right", "anywhere", "burst")
 PAYLOAD_LEN = 48          # bytes [2..49] of the report
 
 ON, OFF = "#", "."
 SPEC_KEYS = {"sprites", "count", "vx", "vy", "jitter", "drift", "period", "spawn", "life",
-             "halo", "frame_ms"}
+             "halo", "frame_ms", "speed", "gravity"}
 
 PRESETS = {
     "snow": {
@@ -59,6 +64,11 @@ PRESETS = {
     "bubbles": {
         "sprites": [[".##.", "#..#", "#..#", ".##."], [".#.", "#.#", ".#."]],
         "count": 12, "vy": -1.5, "jitter": 0.5, "drift": 2, "period": 20, "spawn": "bottom",
+    },
+    "fireworks": {
+        "sprites": [["#"], [".#.", "###", ".#."], ["#.#", ".#.", "#.#"]],
+        "count": 20, "spawn": "burst", "speed": 2.5, "jitter": 1, "gravity": 0.25,
+        "life": 14, "frame_ms": 100,
     },
     "confetti": {
         "sprites": [["##", "##"], ["#.", ".#"], ["###"], ["#", "#"]],
@@ -130,26 +140,42 @@ def encode(spec, seconds):
         raise ValueError(f"sprites is a list of 1 to {MAX_SPRITES} sprites")
     sprite_bytes = b"".join(sprite_rows(s) for s in sprites)
     count = _int(spec, "count", 18, 1, MAX_COUNT)
-    vx = _quarter(spec, "vx", 0, MAX_SPEED_PX, True)
+    spawn = spec.get("spawn", "top")
+    if spawn not in SPAWNS:
+        raise ValueError(f"spawn is one of {', '.join(SPAWNS)}, not {spawn!r}")
+    if spawn == "burst":
+        if "vx" in spec:
+            raise ValueError("a burst takes speed, not vx")
+        if "speed" not in spec:
+            raise ValueError("a burst needs a speed")
+        vx = _quarter(spec, "speed", 0, MAX_SPEED_PX, False)
+        if vx == 0:
+            raise ValueError("speed is above 0")
+    else:
+        if "speed" in spec:
+            raise ValueError("speed goes with spawn burst only; use vx and vy")
+        vx = _quarter(spec, "vx", 0, MAX_SPEED_PX, True)
     vy = _quarter(spec, "vy", 0, MAX_SPEED_PX, True)
+    gravity = _quarter(spec, "gravity", 0, MAX_GRAVITY_PX, False)
     jitter = _quarter(spec, "jitter", 0, MAX_JITTER_PX, False)
     drift = _int(spec, "drift", 0, 0, MAX_DRIFT)
     period = _int(spec, "period", 16, MIN_PERIOD, MAX_PERIOD)
     life = _int(spec, "life", 0, 0, MAX_LIFE)
     frame_ms = _int(spec, "frame_ms", 200, MIN_FRAME_MS, MAX_FRAME_MS)
-    spawn = spec.get("spawn", "top")
-    if spawn not in SPAWNS:
-        raise ValueError(f"spawn is one of {', '.join(SPAWNS)}, not {spawn!r}")
-    needs = {"top": vy > 0, "bottom": vy < 0, "left": vx > 0, "right": vx < 0}
+    needs = {"top": vy > 0 or (vy == 0 and gravity > 0), "bottom": vy < 0, "left": vx > 0,
+             "right": vx < 0}
     if not needs.get(spawn, True):
         raise ValueError(f"spawn {spawn} needs a speed that moves onto the board "
-                         "(top: vy > 0, bottom: vy < 0, left: vx > 0, right: vx < 0)")
+                         "(top: vy > 0 or gravity, bottom: vy < 0, left: vx > 0, "
+                         "right: vx < 0)")
+    if spawn == "burst" and life == 0:
+        raise ValueError("a burst needs a life of 1 to 255 frames")
     halo = spec.get("halo", True)
     if not isinstance(halo, bool):
         raise ValueError(f"halo is true or false, not {halo!r}")
     payload = bytes([
         OP_START, count, len(sprites), vx & 0xFF, vy & 0xFF, jitter, drift, period,
-        SPAWNS.index(spawn), life, 1 if halo else 0, 0,
+        SPAWNS.index(spawn), life, 1 if halo else 0, gravity,
         seconds & 0xFF, seconds >> 8, frame_ms & 0xFF, frame_ms >> 8,
     ]) + sprite_bytes.ljust(MAX_SPRITES * 8, b"\0")
     assert len(payload) == PAYLOAD_LEN

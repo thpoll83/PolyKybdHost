@@ -240,7 +240,7 @@ full wiring, the preview rendering and the label-measurement rules are in
 - **Screen effects (cmd 52, v42+, gate `screen_fx`)** run the firmware's particle
   engine over every keycap display: `PolyKybd.screen_effect(payload)` with the 48 bytes
   `services/screen_fx.encode(spec, seconds)` returns, or `None` to stop. The firmware
-  knows no effect by name; presets (snow, rain, stars, bubbles, confetti) are specs in
+  knows no effect by name; presets (snow, rain, stars, bubbles, confetti, fireworks) are specs in
   `services/screen_fx.py`, which also checks every field against the firmware's limits
   before anything is sent. Control method `screen.fx` (`{"effect": preset | "custom" |
   "off", "seconds": N, "spec": {...}}`), `polyctl fx PRESET --for N`, `polyctl fx custom

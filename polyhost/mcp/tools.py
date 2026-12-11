@@ -1295,8 +1295,16 @@ _FX_SPEC = {
                    "description": "frames per wobble"},
         "spawn": {"type": "string", "enum": list(screen_fx.SPAWNS), "default": "top",
                   "description": "where particles enter; an edge needs a speed onto the "
-                                 "board (top: vy > 0, bottom: vy < 0, left: vx > 0, "
-                                 "right: vx < 0)"},
+                                 "board (top: vy > 0 or gravity, bottom: vy < 0, left: "
+                                 "vx > 0, right: vx < 0). burst: all particles fly out "
+                                 "from one random point in random directions at `speed`, "
+                                 "and a new burst starts when their `life` is over "
+                                 "(fireworks)."},
+        "speed": {"type": "number", "minimum": 0.25, "maximum": screen_fx.MAX_SPEED_PX,
+                  "description": "burst only, and required there: px per frame"},
+        "gravity": {"type": "number", "minimum": 0, "maximum": screen_fx.MAX_GRAVITY_PX,
+                    "default": 0, "description": "px per frame added to the falling "
+                                                 "speed every frame, for arcs"},
         "life": {"type": "integer", "minimum": 0, "maximum": screen_fx.MAX_LIFE,
                  "default": 0, "description": "frames until a particle reappears "
                                               "elsewhere; 0 = when it leaves the board"},
@@ -1763,7 +1771,7 @@ TOOLS = {
     "screen_effect": (screen_effect,
                       "Draw moving particles over every keycap display for up to 300 s; "
                       "the keys keep working while it runs. effect: a preset (snow, rain, "
-                      "stars, bubbles, confetti), or custom with a spec of your own small "
+                      "stars, bubbles, confetti, fireworks), or custom with a spec of your own small "
                       "sprites and motion, or off to end it early. Split72 only; a "
                       "split42 refuses. Paused while a tutorial, the idle style or a "
                       "ring_key ripple draws.",
