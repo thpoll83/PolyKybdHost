@@ -1,0 +1,166 @@
+# Kdenlive shortcut overlay for PolyKybd. See SOURCES.md.
+#
+# Keys are read from Kdenlive's source at commit e04053a3 (27.03 development):
+# MainWindow::addAction calls in src/mainwindow_actions.cpp and
+# src/monitor/monitormanager.cpp, plus the KDE standard actions Kdenlive
+# creates, whose keys come from KStandardShortcut.
+#
+# Kdenlive uses Qt's normal macOS mapping, so Ctrl is Cmd there (CMDCTRL).
+# Full Screen Mode is Ctrl+Cmd+F on macOS. The next/previous sequence keys
+# (QKeySequence::NextChild) differ per platform and are not drawn on macOS.
+#
+# A produced key is drawn where a US layout types it: "+" is Shift+=,
+# "<" is Shift+, and "(" ")" are Shift+9, Shift+0. Shift+"+" (Select
+# Transition) and Alt+Shift+"+" would need Shift twice, so they are not drawn.
+#
+# Not drawn: numpad marker keys, keys that work only inside one panel (F2
+# rename, Ctrl+F search, F3), the title editor dialog, and ESC (gives focus
+# back to the timeline), which holds the program mark.
+#
+# Regenerate:
+#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/kdenlive/fetch_icons.py
+#   .venv/bin/python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/kdenlive/kdenlive.yaml --preview /tmp/kdenlive_preview
+app: kdenlive
+match: [kdenlive]
+output: kdenlive_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [36, 32]
+margin: 0
+mode: auto
+threshold: 128
+program_icon: kdenlive.png
+program_icon_mode: alpha
+program_icon_anchor: right
+program_icon_region: [36, 36]
+program_icon_margin: 0
+bindings:
+  # --- no modifier: monitor ---
+  - { key: SPACE, mods: [], icon: playpause.png, label: "Play / pause" }
+  - { key: K, mods: [], icon: pause.png, label: "Pause" }
+  - { key: J, mods: [], icon: rewind.png, label: "Rewind" }
+  - { key: L, mods: [], icon: forward.png, label: "Forward" }
+  - { key: LEFT, mods: [], icon: frameback.png, label: "Back 1 frame" }
+  - { key: RIGHT, mods: [], icon: framefwd.png, label: "Forward 1 frame" }
+  - { key: HOME, mods: [], icon: clipstart.png, label: "Go to clip start" }
+  - { key: END, mods: [], icon: clipend.png, label: "Go to clip end" }
+  - { key: F11, mods: [], icon: monitorfull.png, label: "Monitor fullscreen" }
+  - { key: F12, mods: [], icon: multitrack.png, label: "Multitrack view" }
+  - { key: I, mods: [], icon: zonein.png, label: "Set zone in" }
+  - { key: O, mods: [], icon: zoneout.png, label: "Set zone out" }
+  - { key: T, mods: [], icon: switchmonitor.png, label: "Switch monitor" }
+  - { key: EQUAL, mods: [], icon: timecode.png, label: "Focus timecode" }
+  - { key: P, mods: [], icon: playhead.png, label: "Playhead to mouse" }
+  # --- no modifier: timeline ---
+  - { key: R, mods: [], icon: record.png, label: "Record audio" }
+  - { key: U, mods: [], icon: mixclips.png, label: "Mix clips" }
+  - { key: S, mods: [], icon: selecttool.png, label: "Selection tool" }
+  - { key: X, mods: [], icon: razortool.png, label: "Razor tool" }
+  - { key: M, mods: [], icon: spacertool.png, label: "Spacer tool" }
+  - { key: B, mods: [], icon: overwrite.png, label: "Overwrite zone in timeline" }
+  - { key: V, mods: [], icon: insert.png, label: "Insert zone in timeline" }
+  - { key: Z, mods: [], icon: lift.png, label: "Lift timeline zone" }
+  - { key: MINUS, mods: [], icon: deselectclip.png, label: "Deselect clip" }
+  - { key: G, mods: [], icon: timelinemarker.png, label: "Add / remove timeline marker" }
+  - { key: A, mods: [], icon: trackactive.png, label: "Toggle track active" }
+  - { key: DELETE, mods: [], label: "Delete" }
+  - { key: QUOTE, mods: [], icon: targetstream.png, label: "Switch target audio stream" }
+  - { key: F1, mods: [], label: "Help" }
+  - { key: F10, mods: [], icon: hamburger.png, label: "Open menu" }
+  - { key: "1", mods: [], icon: videotrack1.png, label: "Select video track 1" }
+  - { key: "2", mods: [], icon: videotrack2.png, label: "Select video track 2" }
+  - { key: "3", mods: [], icon: videotrack3.png, label: "Select video track 3" }
+  - { key: "4", mods: [], icon: videotrack4.png, label: "Select video track 4" }
+  - { key: "5", mods: [], icon: videotrack5.png, label: "Select video track 5" }
+  - { key: "6", mods: [], icon: videotrack6.png, label: "Select video track 6" }
+  - { key: "7", mods: [], icon: videotrack7.png, label: "Select video track 7" }
+  - { key: "8", mods: [], icon: videotrack8.png, label: "Select video track 8" }
+  - { key: "9", mods: [], icon: videotrack9.png, label: "Select video track 9" }
+  # --- Shift ---
+  - { key: LEFT, mods: [SHIFT], icon: secondback.png, label: "Back 1 second" }
+  - { key: RIGHT, mods: [SHIFT], icon: secondfwd.png, label: "Forward 1 second" }
+  - { key: I, mods: [SHIFT], icon: zonestart.png, label: "Go to zone start" }
+  - { key: O, mods: [SHIFT], icon: zoneend.png, label: "Go to zone end" }
+  - { key: G, mods: [SHIFT], icon: grab.png, label: "Grab current item" }
+  - { key: X, mods: [SHIFT], icon: extractzone.png, label: "Extract timeline zone" }
+  - { key: Z, mods: [SHIFT], icon: zonetoselection.png, label: "Zone to selection" }
+  - { key: ENTER, mods: [SHIFT], icon: previewrender.png, label: "Start preview render" }
+  - { key: EQUAL, mods: [SHIFT], icon: selectclip.png, label: "Select clip" }
+  - { key: MINUS, mods: [SHIFT], icon: deselecttransition.png, label: "Deselect transition" }
+  - { key: DELETE, mods: [SHIFT], icon: extractclip.png, label: "Extract clip" }
+  - { key: R, mods: [SHIFT], icon: cutclip.png, label: "Cut clip" }
+  - { key: "9", mods: [SHIFT], icon: resizestart.png, label: "Resize item start" }
+  - { key: "0", mods: [SHIFT], icon: resizeend.png, label: "Resize item end" }
+  - { key: COMMA, mods: [SHIFT], icon: collapse.png, label: "Collapse / expand item" }
+  - { key: S, mods: [SHIFT], icon: addsubtitle.png, label: "Add subtitle" }
+  - { key: H, mods: [SHIFT], icon: trackdisabled.png, label: "Toggle track disabled" }
+  - { key: L, mods: [SHIFT], icon: tracklock.png, label: "Toggle track lock" }
+  - { key: T, mods: [SHIFT], icon: tracktarget.png, label: "Toggle track target" }
+  - { key: A, mods: [SHIFT], icon: alltargets.png, label: "Toggle all tracks active" }
+  - { key: F1, mods: [SHIFT], icon: contexthelp.png, label: "What's this" }
+  # --- Ctrl (Cmd on macOS) ---
+  - { key: HOME, mods: [CMDCTRL], icon: projectstart.png, label: "Go to project start" }
+  - { key: END, mods: [CMDCTRL], icon: projectend.png, label: "Go to project end" }
+  - { key: ENTER, mods: [CMDCTRL], icon: render.png, label: "Render" }
+  - { key: SPACE, mods: [CMDCTRL], icon: playzone.png, label: "Play zone" }
+  - { key: I, mods: [CMDCTRL], icon: insertbin.png, label: "Insert zone in project bin" }
+  - { key: LEFT, mods: [CMDCTRL], icon: markerprev.png, label: "Previous marker" }
+  - { key: RIGHT, mods: [CMDCTRL], icon: markernext.png, label: "Next marker" }
+  - { key: D, mods: [CMDCTRL], icon: duplicate.png, label: "Duplicate clip" }
+  - { key: G, mods: [CMDCTRL], icon: group.png, label: "Group clips" }
+  - { key: N, mods: [CMDCTRL], label: "New" }
+  - { key: O, mods: [CMDCTRL], label: "Open" }
+  - { key: S, mods: [CMDCTRL], label: "Save" }
+  - { key: Q, mods: [CMDCTRL], label: "Quit" }
+  - { key: Z, mods: [CMDCTRL], label: "Undo" }
+  - { key: X, mods: [CMDCTRL], label: "Cut" }
+  - { key: C, mods: [CMDCTRL], label: "Copy" }
+  - { key: V, mods: [CMDCTRL], label: "Paste" }
+  - { key: A, mods: [CMDCTRL], label: "Select all" }
+  - { key: EQUAL, mods: [CMDCTRL], label: "Zoom in" }
+  - { key: MINUS, mods: [CMDCTRL], label: "Zoom out" }
+  - { key: M, mods: [CMDCTRL], icon: menubar.png, label: "Show menubar" }
+  - { key: TAB, mods: [CTRL], icon: sequencenext.png, label: "Next sequence", except: [macos] }
+  - { key: "1", mods: [CMDCTRL], icon: target1.png, label: "Select target 1" }
+  - { key: "2", mods: [CMDCTRL], icon: target2.png, label: "Select target 2" }
+  - { key: "3", mods: [CMDCTRL], icon: target3.png, label: "Select target 3" }
+  - { key: "4", mods: [CMDCTRL], icon: target4.png, label: "Select target 4" }
+  - { key: "5", mods: [CMDCTRL], icon: target5.png, label: "Select target 5" }
+  - { key: "6", mods: [CMDCTRL], icon: target6.png, label: "Select target 6" }
+  - { key: "7", mods: [CMDCTRL], icon: target7.png, label: "Select target 7" }
+  - { key: "8", mods: [CMDCTRL], icon: target8.png, label: "Select target 8" }
+  - { key: "9", mods: [CMDCTRL], icon: target9.png, label: "Select target 9" }
+  # --- Ctrl+Shift ---
+  - { key: SPACE, mods: [CMDCTRL, SHIFT], icon: loopzone.png, label: "Loop zone" }
+  - { key: R, mods: [CMDCTRL, SHIFT], icon: cutallclips.png, label: "Cut all clips" }
+  - { key: G, mods: [CMDCTRL, SHIFT], icon: ungroup.png, label: "Ungroup clips" }
+  - { key: H, mods: [CMDCTRL, SHIFT], icon: alldisabled.png, label: "Toggle all tracks disabled" }
+  - { key: L, mods: [CMDCTRL, SHIFT], icon: alllocked.png, label: "Toggle all tracks lock" }
+  - { key: Z, mods: [CMDCTRL, SHIFT], label: "Redo" }
+  - { key: S, mods: [CMDCTRL, SHIFT], label: "Save as" }
+  - { key: A, mods: [CMDCTRL, SHIFT], icon: deselect.png, label: "Deselect" }
+  - { key: F, mods: [CTRL, SHIFT], label: "Fullscreen", except: [macos] }
+  - { key: F, mods: [GUI, CTRL], label: "Fullscreen", only: [macos] }
+  - { key: COMMA, mods: [CMDCTRL, SHIFT], label: "Settings" }
+  - { key: TAB, mods: [CTRL, SHIFT], icon: sequenceprev.png, label: "Previous sequence", except: [macos] }
+  # --- Ctrl+Alt ---
+  - { key: COMMA, mods: [CMDCTRL, ALT], icon: keybindings.png, label: "Configure shortcuts" }
+  - { key: I, mods: [CMDCTRL, ALT], icon: findaction.png, label: "Find action" }
+  # --- Alt ---
+  - { key: LEFT, mods: [ALT], icon: snapprev.png, label: "Previous snap point" }
+  - { key: RIGHT, mods: [ALT], icon: snapnext.png, label: "Next snap point" }
+  - { key: UP, mods: [ALT], icon: parentfolder.png, label: "Bin: parent folder" }
+  - { key: "1", mods: [ALT], icon: audiotrack1.png, label: "Select audio track 1" }
+  - { key: "2", mods: [ALT], icon: audiotrack2.png, label: "Select audio track 2" }
+  - { key: "3", mods: [ALT], icon: audiotrack3.png, label: "Select audio track 3" }
+  - { key: "4", mods: [ALT], icon: audiotrack4.png, label: "Select audio track 4" }
+  - { key: "5", mods: [ALT], icon: audiotrack5.png, label: "Select audio track 5" }
+  - { key: "6", mods: [ALT], icon: audiotrack6.png, label: "Select audio track 6" }
+  - { key: "7", mods: [ALT], icon: audiotrack7.png, label: "Select audio track 7" }
+  - { key: "8", mods: [ALT], icon: audiotrack8.png, label: "Select audio track 8" }
+  - { key: "9", mods: [ALT], icon: audiotrack9.png, label: "Select audio track 9" }
+  # --- Alt+Shift ---
+  - { key: A, mods: [ALT, SHIFT], icon: activateall.png, label: "Switch all tracks active" }
+  - { key: EQUAL, mods: [ALT, SHIFT], icon: addselection.png, label: "Add clip to selection" }

@@ -23,6 +23,7 @@ base may be dark art (Fluent, Material) or light art (the reclaimed drawings):
 ``_ink`` reads either.
 
 The callers guard each output (``guarded``), so a hand edit survives a re-run.
+A caller whose outputs nobody retouches passes ``guard=False`` to ``make``.
 To redraw one, delete its PNG first.
 """
 from __future__ import annotations
@@ -146,25 +147,35 @@ def guarded(path: Path, draw, what: str) -> None:
         print(f"  {path.name}  <- {what}")
 
 
-def make(out: Path, table: dict) -> None:
-    """Draw every entry of ``table`` into ``out``, guarded.
+def make(out: Path, table: dict, guard: bool = True) -> None:
+    """Draw every entry of ``table`` into ``out``, guarded unless ``guard`` is False.
 
     ``table`` maps an output name to ``("arrow", base, direction)``,
     ``("tag", base, text)``, ``("combine", base, badge)``, ``("mirror", base)``
     or ``("flip", base)``. Names are file names in ``out``; a base may be a
-    path relative to ``out``."""
+    path relative to ``out``.
+
+    Pass ``guard=False`` when no output is retouched by hand: every file is
+    then redrawn, so a change to a recipe or to a helper here reaches it."""
+    def _draw(path: Path, draw, what: str) -> None:
+        if guard:
+            guarded(path, draw, what)
+        else:
+            draw(path)
+            print(f"  {path.name}  <- {what}")
+
     for name, spec in table.items():
         kind, base, *rest = spec
         b = out / base
         if kind == "arrow":
-            guarded(out / name, lambda p, b=b, r=rest: arrowed(b, p, r[0]), f"{base} + {rest[0]} arrow")
+            _draw(out / name, lambda p, b=b, r=rest: arrowed(b, p, r[0]), f"{base} + {rest[0]} arrow")
         elif kind == "tag":
-            guarded(out / name, lambda p, b=b, r=rest: tagged(b, p, r[0]), f"{base} + '{rest[0]}'")
+            _draw(out / name, lambda p, b=b, r=rest: tagged(b, p, r[0]), f"{base} + '{rest[0]}'")
         elif kind == "combine":
-            guarded(out / name, lambda p, b=b, r=rest: combined(b, out / r[0], p), f"{base} + {rest[0]}")
+            _draw(out / name, lambda p, b=b, r=rest: combined(b, out / r[0], p), f"{base} + {rest[0]}")
         elif kind == "mirror":
-            guarded(out / name, lambda p, b=b: mirrored(b, p), f"{base} mirrored")
+            _draw(out / name, lambda p, b=b: mirrored(b, p), f"{base} mirrored")
         elif kind == "flip":
-            guarded(out / name, lambda p, b=b: flipped(b, p), f"{base} flipped")
+            _draw(out / name, lambda p, b=b: flipped(b, p), f"{base} flipped")
         else:
             raise ValueError(kind)

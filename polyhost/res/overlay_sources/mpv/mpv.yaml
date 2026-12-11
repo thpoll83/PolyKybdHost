@@ -1,0 +1,169 @@
+# mpv shortcut overlay for PolyKybd. See SOURCES.md.
+#
+# Keys are read from mpv's default bindings, etc/input.conf, at commit
+# e217f767 (0.42.0 development). The macOS Cmd keys are the key equivalents of
+# its menu bar, osdep/mac/menu_bar.swift, at the same commit.
+#
+# mpv reads Ctrl as Ctrl on every OS, so the input.conf keys are the same on
+# macOS. The menu bar adds Cmd keys there (only: [macos]).
+#
+# A symbol key is drawn where a US layout types it: "{" is Shift+[, ">" is
+# Shift+., "?" is Shift+/, "#" is Shift+3, "_" is Shift+-, "*" is Shift+8,
+# "Ctrl++" is Ctrl+Shift+=.
+#
+# Not drawn: the g-x key sequences, keypad keys, mouse buttons, the legacy
+# ! and @ chapter keys (same action as PgUp/PgDn), and ESC, which holds the
+# program mark (ESC leaves fullscreen).
+#
+# Regenerate:
+#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/mpv/fetch_icons.py
+#   .venv/bin/python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/mpv/mpv.yaml --preview /tmp/mpv_preview
+app: mpv
+match: [mpv]
+output: mpv_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [36, 32]
+margin: 0
+mode: auto
+threshold: 128
+program_icon: mpv.png
+program_icon_mode: alpha
+program_icon_anchor: right
+program_icon_region: [36, 36]
+program_icon_margin: 0
+bindings:
+  # --- no modifier ---
+  - { key: SPACE, mods: [], icon: playpause.png, label: "Play / pause" }
+  - { key: P, mods: [], icon: playpause.png, label: "Play / pause" }
+  - { key: LEFT, mods: [], icon: back3.png, label: "Seek back 5 s" }
+  - { key: RIGHT, mods: [], icon: fwd3.png, label: "Seek forward 5 s" }
+  - { key: DOWN, mods: [], icon: back60.png, label: "Seek back 1 min" }
+  - { key: UP, mods: [], icon: fwd60.png, label: "Seek forward 1 min" }
+  - { key: HOME, mods: [], icon: seekstart.png, label: "Seek to start" }
+  - { key: PGUP, mods: [], icon: chapternext.png, label: "Next chapter" }
+  - { key: PGDN, mods: [], icon: chapterprev.png, label: "Previous chapter" }
+  - { key: LBRACKET, mods: [], icon: slower.png, label: "Slower" }
+  - { key: RBRACKET, mods: [], icon: faster.png, label: "Faster" }
+  - { key: BSPC, mods: [], icon: ratenormal.png, label: "Normal speed" }
+  - { key: Q, mods: [], label: "Quit" }
+  - { key: DOT, mods: [], icon: framenext.png, label: "Next frame" }
+  - { key: COMMA, mods: [], icon: frameback.png, label: "Previous frame" }
+  - { key: ENTER, mods: [], icon: next.png, label: "Next file" }
+  - { key: O, mods: [], icon: progress.png, label: "Show progress" }
+  - { key: I, mods: [], icon: mediainfo.png, label: "Statistics" }
+  - { key: GRAVE, mods: [], icon: console.png, label: "Console" }
+  - { key: Z, mods: [], icon: subdelaydown.png, label: "Subtitle delay -" }
+  - { key: X, mods: [], icon: subdelayup.png, label: "Subtitle delay +" }
+  - { key: "9", mods: [], icon: voldown.png, label: "Volume down" }
+  - { key: SLASH, mods: [], icon: voldown.png, label: "Volume down" }
+  - { key: "0", mods: [], icon: volup.png, label: "Volume up" }
+  - { key: M, mods: [], icon: mute.png, label: "Mute" }
+  - { key: "1", mods: [], icon: contrastdown.png, label: "Contrast -" }
+  - { key: "2", mods: [], icon: contrastup.png, label: "Contrast +" }
+  - { key: "3", mods: [], icon: brightnessdown.png, label: "Brightness -" }
+  - { key: "4", mods: [], icon: brightnessup.png, label: "Brightness +" }
+  - { key: "5", mods: [], icon: gammadown.png, label: "Gamma -" }
+  - { key: "6", mods: [], icon: gammaup.png, label: "Gamma +" }
+  - { key: "7", mods: [], icon: saturationdown.png, label: "Saturation -" }
+  - { key: "8", mods: [], icon: saturationup.png, label: "Saturation +" }
+  - { key: B, mods: [], icon: deband.png, label: "Deband" }
+  - { key: D, mods: [], icon: deinterlace.png, label: "Deinterlace" }
+  - { key: R, mods: [], icon: subup.png, label: "Subtitles up" }
+  - { key: T, mods: [], icon: subdown.png, label: "Subtitles down" }
+  - { key: V, mods: [], icon: subtoggle.png, label: "Subtitles on / off" }
+  - { key: U, mods: [], icon: assoverride.png, label: "Subtitle style override" }
+  - { key: J, mods: [], icon: subtrack.png, label: "Next subtitle track" }
+  - { key: F, mods: [], label: "Fullscreen" }
+  - { key: S, mods: [], icon: snapshot.png, label: "Screenshot" }
+  - { key: W, mods: [], icon: panscandown.png, label: "Pan and scan -" }
+  - { key: E, mods: [], icon: panscanup.png, label: "Pan and scan +" }
+  - { key: L, mods: [], icon: abloop.png, label: "A-B loop" }
+  - { key: DELETE, mods: [], icon: oscvisible.png, label: "On-screen controller" }
+  - { key: F8, mods: [], icon: playlist.png, label: "Playlist" }
+  - { key: F9, mods: [], icon: tracklist.png, label: "Track list" }
+  # --- Shift ---
+  - { key: LEFT, mods: [SHIFT], icon: exactback.png, label: "Exact seek back 1 s" }
+  - { key: RIGHT, mods: [SHIFT], icon: exactfwd.png, label: "Exact seek forward 1 s" }
+  - { key: DOWN, mods: [SHIFT], icon: exactback5.png, label: "Exact seek back 5 s" }
+  - { key: UP, mods: [SHIFT], icon: exactfwd5.png, label: "Exact seek forward 5 s" }
+  - { key: PGUP, mods: [SHIFT], icon: fwd300.png, label: "Seek forward 10 min" }
+  - { key: PGDN, mods: [SHIFT], icon: back300.png, label: "Seek back 10 min" }
+  - { key: LBRACKET, mods: [SHIFT], icon: halfspeed.png, label: "Half speed" }
+  - { key: RBRACKET, mods: [SHIFT], icon: doublespeed.png, label: "Double speed" }
+  - { key: BSPC, mods: [SHIFT], icon: revertseek.png, label: "Undo seek" }
+  - { key: Q, mods: [SHIFT], icon: watchlater.png, label: "Quit and remember position" }
+  - { key: O, mods: [SHIFT], icon: osdlevel.png, label: "OSD level" }
+  - { key: P, mods: [SHIFT], icon: progress.png, label: "Show progress" }
+  - { key: I, mods: [SHIFT], icon: statstoggle.png, label: "Statistics on / off" }
+  - { key: SLASH, mods: [SHIFT], icon: bindings.png, label: "Key bindings" }
+  - { key: Z, mods: [SHIFT], icon: subdelayup.png, label: "Subtitle delay +" }
+  - { key: DOT, mods: [SHIFT], icon: next.png, label: "Next file" }
+  - { key: COMMA, mods: [SHIFT], icon: previous.png, label: "Previous file" }
+  - { key: HOME, mods: [SHIFT], icon: playlistfirst.png, label: "First file" }
+  - { key: END, mods: [SHIFT], icon: playlistlast.png, label: "Last file" }
+  - { key: G, mods: [SHIFT], icon: subscaleup.png, label: "Subtitle size +" }
+  - { key: F, mods: [SHIFT], icon: subscaledown.png, label: "Subtitle size -" }
+  - { key: "8", mods: [SHIFT], icon: volup.png, label: "Volume up" }
+  - { key: R, mods: [SHIFT], icon: subdown.png, label: "Subtitles down" }
+  - { key: V, mods: [SHIFT], icon: assvideo.png, label: "Subtitle video data" }
+  - { key: J, mods: [SHIFT], icon: subtrackprev.png, label: "Previous subtitle track" }
+  - { key: "3", mods: [SHIFT], icon: audiotrack.png, label: "Next audio track" }
+  - { key: MINUS, mods: [SHIFT], icon: cycledvideo.png, label: "Next video track" }
+  - { key: T, mods: [SHIFT], icon: ontop.png, label: "Always on top" }
+  - { key: S, mods: [SHIFT], icon: screenshotclean.png, label: "Screenshot without subtitles" }
+  - { key: W, mods: [SHIFT], icon: panscanup.png, label: "Pan and scan +" }
+  - { key: A, mods: [SHIFT], icon: aspect.png, label: "Aspect ratio" }
+  - { key: E, mods: [SHIFT], icon: edition.png, label: "Next edition" }
+  - { key: L, mods: [SHIFT], icon: loopfile.png, label: "Loop file" }
+  - { key: F10, mods: [SHIFT], icon: contextmenu.png, label: "Context menu" }
+  # --- Ctrl ---
+  - { key: LEFT, mods: [CTRL], icon: subseekprev.png, label: "Previous subtitle" }
+  - { key: RIGHT, mods: [CTRL], icon: subseeknext.png, label: "Next subtitle" }
+  - { key: MINUS, mods: [CTRL], icon: audiodelaydown.png, label: "Audio delay -" }
+  - { key: S, mods: [CTRL], icon: screenshotwin.png, label: "Screenshot of the window" }
+  - { key: W, mods: [CTRL], label: "Quit" }
+  - { key: C, mods: [CTRL], label: "Quit" }
+  - { key: V, mods: [CTRL], icon: pasteurl.png, label: "Add clipboard to playlist" }
+  - { key: R, mods: [CTRL], label: "Reload" }
+  - { key: H, mods: [CTRL], icon: hwdec.png, label: "Hardware decoding" }
+  - { key: P, mods: [CTRL], icon: selectmenu.png, label: "Select menu" }
+  # --- Ctrl+Shift ---
+  - { key: LEFT, mods: [CTRL, SHIFT], icon: substepprev.png, label: "Subtitle step back" }
+  - { key: RIGHT, mods: [CTRL, SHIFT], icon: substepnext.png, label: "Subtitle step forward" }
+  - { key: EQUAL, mods: [CTRL, SHIFT], icon: audiodelayup.png, label: "Audio delay +" }
+  - { key: BSPC, mods: [CTRL, SHIFT], icon: markrevert.png, label: "Mark position for undo seek" }
+  # --- Alt ---
+  - { key: LEFT, mods: [ALT], icon: panright.png, label: "Move video right" }
+  - { key: RIGHT, mods: [ALT], icon: panleft.png, label: "Move video left" }
+  - { key: UP, mods: [ALT], icon: pandown.png, label: "Move video down" }
+  - { key: DOWN, mods: [ALT], icon: panup.png, label: "Move video up" }
+  - { key: MINUS, mods: [ALT], label: "Zoom out" }
+  - { key: BSPC, mods: [ALT], icon: zoomreset.png, label: "Reset zoom and pan" }
+  - { key: "0", mods: [ALT], icon: zoomhalf.png, label: "Half size" }
+  - { key: "1", mods: [ALT], icon: zoomoriginal.png, label: "Normal size" }
+  - { key: "2", mods: [ALT], icon: zoomdouble.png, label: "Double size" }
+  - { key: V, mods: [ALT], icon: secondarysub.png, label: "Secondary subtitles" }
+  - { key: S, mods: [ALT], icon: screenshotloop.png, label: "Screenshot each frame" }
+  # --- Alt+Shift ---
+  - { key: EQUAL, mods: [ALT, SHIFT], label: "Zoom in" }
+  # --- macOS menu bar (Cmd) ---
+  - { key: COMMA, mods: [GUI], label: "Settings", only: [macos] }
+  - { key: H, mods: [GUI], label: "Hide", only: [macos] }
+  - { key: H, mods: [GUI, ALT], icon: hideothers.png, label: "Hide others", only: [macos] }
+  - { key: Q, mods: [GUI], label: "Quit", only: [macos] }
+  - { key: O, mods: [GUI], icon: openfile.png, label: "Open file", only: [macos] }
+  - { key: O, mods: [GUI, SHIFT], icon: openurl.png, label: "Open URL", only: [macos] }
+  - { key: W, mods: [GUI], label: "Close", only: [macos] }
+  - { key: Z, mods: [GUI], label: "Undo", only: [macos] }
+  - { key: Z, mods: [GUI, SHIFT], label: "Redo", only: [macos] }
+  - { key: X, mods: [GUI], label: "Cut", only: [macos] }
+  - { key: C, mods: [GUI], label: "Copy", only: [macos] }
+  - { key: V, mods: [GUI], label: "Paste", only: [macos] }
+  - { key: A, mods: [GUI], label: "Select all", only: [macos] }
+  - { key: "0", mods: [GUI], icon: zoomhalf.png, label: "Half size", only: [macos] }
+  - { key: "1", mods: [GUI], icon: zoomoriginal.png, label: "Normal size", only: [macos] }
+  - { key: "2", mods: [GUI], icon: zoomdouble.png, label: "Double size", only: [macos] }
+  - { key: M, mods: [GUI], label: "Minimize", only: [macos] }
