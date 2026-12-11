@@ -112,5 +112,16 @@ class FindTest(unittest.TestCase):
         self.assertEqual(got[3]["matches"], [])
 
 
+class CombiningTest(unittest.TestCase):
+
+    def test_a_letter_with_marks_is_one_character_in_either_form(self):
+        legends = {KC_Q: {"normal": "e\u0301", "shift": None, "altgr": "\u00e9\u0300"}}
+        got = ll.find("\u00e9 e\u0301\u00e9\u0300", legends)
+        self.assertEqual([g["char"] for g in got], ["\u00e9", " ", "\u00e9\u0300"])
+        self.assertEqual(got[0]["matches"], [{"keycode": KC_Q, "hold": "none"}])
+        self.assertEqual(got[2]["matches"], [{"keycode": KC_Q, "hold": "altgr"}])
+        self.assertEqual(ll.characters("a\u0301\u0302b"), ["a\u0301\u0302", "b"])
+
+
 if __name__ == "__main__":
     unittest.main()

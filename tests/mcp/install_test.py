@@ -113,10 +113,82 @@ class CodexTest(_Home):
         self.assertEqual(data["mcp_servers"]["polykybd"]["command"],
                          "C:\\Program Files\\Poly\\polyctl.exe")
 
+    def test_an_array_of_tables_after_ours_is_kept(self):
+        self.write("codex", '[mcp_servers.polykybd]\ncommand = "old"\n\n'
+                            '[[skills.config]]\nname = "a"\n\n[[skills.config]]\nname = "b"\n')
+        self.run_plan("codex", install_=False)
+        data = tomllib.loads(self.read("codex"))
+        self.assertEqual(data["skills"]["config"], [{"name": "a"}, {"name": "b"}])
+        self.assertNotIn("mcp_servers", data)
+
+    def test_a_header_inside_a_multiline_string_is_text(self):
+        text = ('developer_instructions = """\n[mcp_servers.polykybd]\n"""\n'
+                'model = "o5"\n')
+        self.write("codex", text)
+        self.run_plan("codex")
+        data = tomllib.loads(self.read("codex"))
+        self.assertEqual(data["developer_instructions"], "[mcp_servers.polykybd]\n")
+        self.assertEqual(data["model"], "o5")
+        self.assertEqual(data["mcp_servers"]["polykybd"]["args"], ["mcp"])
+        self.assertEqual(self.plan("codex", install_=False).files[0].after.count('"""'), 2)
+
+    def test_spaced_and_quoted_headers_are_the_same_table(self):
+        for header in ('[mcp_servers . polykybd]', '[mcp_servers."polykybd"]',
+                       "[ 'mcp_servers'.polykybd ]"):
+            with self.subTest(header=header):
+                self.write("codex", f'{header}\ncommand = "old"\n')
+                self.run_plan("codex")
+                text = self.read("codex")
+                self.assertEqual(tomllib.loads(text)["mcp_servers"]["polykybd"]["command"],
+                                 ARGV[0])
+                self.assertNotIn("old", text)
+
+    def test_a_layout_it_cannot_edit_is_refused(self):
+        # A dotted key defines our server outside a table header.
+        self.write("codex", 'mcp_servers.polykybd.command = "old"\n')
+        with self.assertRaises(install.InstallError):
+            self.plan("codex")
+        self.write("codex", "not = toml = at all\n")
+        with self.assertRaises(install.InstallError):
+            self.plan("codex")
+
     def test_codex_home_moves_the_file(self):
         self.env = {"CODEX_HOME": os.path.join(self.home, "elsewhere")}
         self.assertEqual(self.plan("codex").files[0].path,
                          os.path.join(self.home, "elsewhere", "config.toml"))
+
+
+class OpencodeTest(_Home):
+
+    def _write(self, data):
+        path = install.opencode_config(self.home, {})
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(data, fh)
+        return path
+
+    def test_uninstall_takes_ours_out_of_the_file_v2_and_older(self):
+        for data, where in (({"mcp": {"servers": {"polykybd": {}, "x": {}}}, "theme": "t"},
+                             lambda d: d["mcp"]["servers"]),
+                            ({"mcp": {"polykybd": {}, "x": {}}}, lambda d: d["mcp"])):
+            with self.subTest(data=data):
+                path = self._write(data)
+                plan = install.plan("opencode", install=False, home=self.home, env={})
+                self.assertIsNone(plan.command)
+                hook_install.apply(plan.files)
+                with open(path, encoding="utf-8") as fh:
+                    after = json.load(fh)
+                self.assertEqual(set(where(after)), {"x"})
+        self.assertEqual(install.plan("opencode", install=False, home=self.home,
+                                      env={}).files, [])
+
+    def test_a_jsonc_file_is_refused(self):
+        path = install.opencode_config(self.home, {})
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write('{ // comment\n "mcp": {} }')
+        with self.assertRaises(install.InstallError):
+            install.plan("opencode", install=False, home=self.home, env={})
 
 
 class PathsAndCommandsTest(unittest.TestCase):
@@ -148,6 +220,20 @@ class PathsAndCommandsTest(unittest.TestCase):
                          ["claude", "mcp", "remove", "--scope", "user", "polykybd"])
         self.assertEqual(install.plan("opencode", argv=ARGV).command,
                          ["opencode", "mcp", "add", "polykybd", "--global", "--"] + ARGV)
+
+    def test_polyctl_writes_nothing_when_the_file_changed_during_the_question(self):
+        import argparse
+        import unittest.mock as mock
+        from polyhost.cli import polyctl
+        shown = install.Plan("gemini", files=[hook_install.FileChange("/x/s.json", "", "{}\n")])
+        moved = install.Plan("gemini", files=[hook_install.FileChange("/x/s.json", "{}", "[]")])
+        args = argparse.Namespace(action="install", client="gemini", dry_run=False, yes=False)
+        with mock.patch.object(install, "plan", side_effect=[shown, moved]), \
+                mock.patch("builtins.input", return_value="y"), \
+                mock.patch.object(hook_install, "apply") as apply, \
+                mock.patch("builtins.print"):
+            self.assertEqual(polyctl._cmd_mcp_install(args), 1)
+        apply.assert_not_called()
 
     def test_every_client_has_an_after_line(self):
         self.assertEqual(set(install.AFTER), set(install.CLIENTS))

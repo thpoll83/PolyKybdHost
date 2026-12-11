@@ -1940,6 +1940,18 @@ def _cmd_mcp_install(args) -> int:
                 not in ("y", "yes"):
             print("Nothing written.")
             return 1
+        # A file can change while the question waits (the client saved a server):
+        # write only what was shown, against the file as it is now.
+        try:
+            again = install.plan(args.client, install=installing)
+        except install.InstallError as exc:
+            print(f"polyctl: {exc}", file=sys.stderr)
+            return 1
+        if [(c.path, c.before, c.after) for c in again.files] != \
+                [(c.path, c.before, c.after) for c in plan.files]:
+            print("polyctl: a file changed while the question was open; nothing written. "
+                  "Run the command again to see the new change.", file=sys.stderr)
+            return 1
         for path in hook_install.apply(plan.files):
             print(f"wrote {path}")
     print(install.AFTER[plan.client])

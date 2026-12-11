@@ -3474,8 +3474,18 @@ class PolyCore(Observable):
                 self._note_brightness(None, daylight=False)   # the stored level: unknown
 
     def _note_brightness(self, level, daylight):
-        self._last_brightness = level
+        """Record a level the keyboard accepted, as the device command sends it (an
+        int clamped to 0..50; PolyKybd.set_brightness). Called on the worker, in send
+        order. None: the keyboard uses its stored manual level, unknown here."""
+        self._last_brightness = None if level is None else max(0, min(50, int(level)))
         self._last_brightness_daylight = bool(daylight)
+
+    def _send_manual_brightness(self, v):
+        """The worker job of set_brightness: the send, and its record when accepted."""
+        result = self.keeb.set_brightness(v)
+        if _accepted(result):
+            self._note_brightness(v, daylight=False)
+        return result
 
     # Settings whose change should immediately recompute + retransmit the
     # daylight brightness rather than waiting for the next 10-min periodic.
@@ -4038,11 +4048,8 @@ class PolyCore(Observable):
             v = int(value)
         except (TypeError, ValueError):
             return False, f"Invalid brightness value: {value!r}"
-        result = self._device_call(
-            "brightness_set", lambda c, v=v: self.keeb.set_brightness(v))
-        if result[0]:
-            self._note_brightness(v, daylight=False)
-        return result
+        return self._device_call(
+            "brightness_set", lambda c, v=v: self._send_manual_brightness(v))
 
     def set_idle(self, idle):
         # Reject non-bool input rather than bool()-coercing it: bool("false")

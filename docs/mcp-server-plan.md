@@ -42,7 +42,7 @@ separate step (maintainer, 2026-12-11). Code: `polyhost/mcp/install.py`.
 | Client | What install does |
 |---|---|
 | `claude-code` | runs `claude mcp add --scope user polykybd -- <polyctl> mcp` |
-| `opencode` | runs `opencode mcp add polykybd --global -- <polyctl> mcp` |
+| `opencode` | runs `opencode mcp add polykybd --global -- <polyctl> mcp`; uninstall removes `polykybd` from `mcp.servers` (or `mcp`, older versions) in `$XDG_CONFIG_HOME/opencode/opencode.json`, because opencode has no `mcp remove` |
 | `claude-desktop` | `mcpServers.polykybd` in `claude_desktop_config.json` (macOS `~/Library/Application Support/Claude/`, Windows `%APPDATA%\Claude\`, Linux `~/.config/Claude/`) |
 | `codex` | `[mcp_servers.polykybd]` in `$CODEX_HOME/config.toml` (default `~/.codex/`) |
 | `copilot` (alias `vscode`) | `mcpServers.polykybd` with `"type": "local"` in `$COPILOT_HOME/mcp-config.json` (default `~/.copilot/`); VS Code's Copilot reads the same file |
@@ -58,9 +58,14 @@ separate step (maintainer, 2026-12-11). Code: `polyhost/mcp/install.py`.
   is not plain JSON (comments, JSONC) is not touched, and the error says to add the
   entry by hand. Each file written is first copied to `<file>.polykybd.bak`, as the
   agent hook installer does. A JSON file is written back with a 2-space indent.
+- **Codex's TOML is edited by line and then checked.** A header counts only outside a
+  multi-line string, `[[...]]` ends a table, and `mcp_servers . "polykybd"` is the same
+  table. The result must parse (`tomllib`, Python 3.11+) and differ from the file only
+  in our server; otherwise nothing is written and the error says to edit by hand.
+- **A file that changed while the question was open is not written.** polyctl plans
+  again after the answer and stops if the result differs from what it showed.
 - **Not confirmed in the docs:** the per-OS paths of the Gemini, Qwen, Copilot and
-  Cursor files outside the home folder, and whether `opencode mcp remove` takes
-  `--global` (uninstall runs it so).
+  Cursor files outside the home folder.
 
 ## The `mcp_enabled` setting
 
@@ -674,8 +679,11 @@ and `polyctl` already had.
   priority, as on the keyboard. `tests/services/lang_legends_test.py` compares the
   reader with `tools/oled_preview.py` over every language and key. The table can be
   older than the keyboard's firmware; the result names its firmware version.
-- **Base layer, plain keycodes.** A key whose base-layer keycode is a mod-tap or
-  layer-tap of a letter is not found.
+- **Base layer, tap keycodes.** A mod-tap or layer-tap key (`MT(MOD_LCTL, KC_A)`,
+  `LT(1, KC_A)`) is matched by the key it types when tapped; the result names the
+  keycode on the key. A key with a modifier held (`LSFT(KC_A)`) is not matched.
+- **A letter with combining marks is one character.** `find_character` groups them and
+  compares in NFC form, so a user-slot legend of "e" + U+0301 is found for "é".
 
 ## Version 4: notifications (concept)
 

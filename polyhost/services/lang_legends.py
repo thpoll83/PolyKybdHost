@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import pathlib
 import re
+import unicodedata
 
 PREVIEW_DIR = pathlib.Path(__file__).resolve().parent.parent / "res" / "preview"
 
@@ -198,19 +199,35 @@ def _kc_name(keycode: int) -> str:
     raise KeyError(keycode)
 
 
+def characters(text: str) -> list[str]:
+    """`text` split into characters, a letter together with the combining marks after
+    it ("e" + U+0301 is one), as a user-language legend holds them."""
+    out = []
+    for ch in text:
+        if out and unicodedata.combining(ch):
+            out[-1] += ch
+        else:
+            out.append(ch)
+    return out
+
+
 def find(text: str, legends: dict) -> list[dict]:
     """For each character of `text` (in order, repeats once): the keycodes and the
     modifier that show it, as [{"char", "matches": [{"keycode", "hold"}]}]. `hold` is
-    "none", "shift" or "altgr". A character no legend shows has no matches."""
+    "none", "shift" or "altgr". A character no legend shows has no matches. A letter
+    with combining marks is one character, compared in NFC form, so "é" typed as one
+    code point or as "e" + U+0301 matches either form of the legend."""
     out, seen = [], set()
-    for ch in text:
-        if ch in seen:
+    for ch in characters(text):
+        want = unicodedata.normalize("NFC", ch)
+        if want in seen:
             continue
-        seen.add(ch)
+        seen.add(want)
         matches = []
         for kc, legend in legends.items():
             for hold, variant in (("none", "normal"), ("shift", "shift"), ("altgr", "altgr")):
-                if legend and legend.get(variant) == ch:
+                shown = legend.get(variant) if legend else None
+                if shown and unicodedata.normalize("NFC", shown) == want:
                     matches.append({"keycode": kc, "hold": hold})
         out.append({"char": ch, "matches": matches})
     return out

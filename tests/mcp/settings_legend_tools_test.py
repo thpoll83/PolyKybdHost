@@ -145,6 +145,17 @@ class LegendToolsTest(unittest.TestCase):
         self.assertEqual(found["z"], [])      # the slot replaced de-DE's z on that key
         self.assertIn((p.M_ULANG_GET, {"with_keys": True}), client.calls)
 
+    def test_a_mod_tap_key_is_found_by_its_tap_keycode(self):
+        lctl_t_y = 0x2000 | (0x01 << 8) | KC_Y          # MT(MOD_LCTL, KC_Y)
+        row, col = self.keys.by_name[self.y_key]
+        self.base[p.M_KEYMAP_BUFFER][row * tools.MATRIX_COLUMNS + col] = lctl_t_y
+        result, _ = self._run("find_character", {"text": "z"}, {"current_lang": "deDE"})
+        keys = result["characters"][0]["keys"]
+        self.assertEqual([k["key"] for k in keys], [self.y_key])
+        self.assertNotEqual(keys[0]["keycode"], "KC_Y")   # the keycode on the key, MT(...)
+        legends, _ = self._run("get_legends", {}, {"current_lang": "deDE"})
+        self.assertEqual(legends["keys"][self.y_key]["normal"], "z")
+
     def test_unknown_language_and_bad_text(self):
         replies = dict(self.base)
         replies[p.M_STATUS_GET] = {"name": "Split72", "current_lang": "deDE"}

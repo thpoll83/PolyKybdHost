@@ -481,14 +481,18 @@ def _language_legends(link, language):
         raise ToolError("language is a code such as deDE; the keyboard reported none")
     code = lang_legends.compact_code(code)
     table = _lang_table()
+    # One request, so a slot's code and its legends come from the same read (the host
+    # holds its user-language lock for the whole request).
     slots = _optional(link, p.M_ULANG_GET)
-    for slot in (slots or {}).get("slots") or [] if isinstance(slots, dict) else []:
-        if slot.get("filled") and lang_legends.compact_code(slot.get("code") or "") == code:
-            keys = (link.call(p.M_ULANG_GET, {"with_keys": True}) or {}).get("slots") or []
-            stored = next((s.get("keys") or {} for s in keys if s.get("slot") == slot["slot"]), {})
-            en_us = table.language_legends("enUS")
-            return code, f"user language slot {slot['slot']}", \
-                lang_legends.slot_legends(stored, en_us)
+    if isinstance(slots, dict) and any(
+            s.get("filled") and lang_legends.compact_code(s.get("code") or "") == code
+            for s in slots.get("slots") or []):
+        slots = link.call(p.M_ULANG_GET, {"with_keys": True}) or {}
+        for slot in slots.get("slots") or []:
+            if slot.get("filled") and lang_legends.compact_code(slot.get("code") or "") == code:
+                en_us = table.language_legends("enUS")
+                return code, f"user language slot {slot['slot']}", \
+                    lang_legends.slot_legends(slot.get("keys") or {}, en_us)
     legends = table.language_legends(code)
     if legends is None:
         raise ToolError(f"{code} is not a known language; list_languages shows the "
@@ -496,13 +500,23 @@ def _language_legends(link, language):
     return code, f"the language table of firmware {table.table_fw_version}", legends
 
 
+QK_MOD_TAP, QK_LAYER_TAP_MAX = 0x2000, 0x4FFF   # QMK: MT() 0x2000.., LT() 0x4000..0x4FFF
+
+
+def _tap_keycode(code):
+    """The keycode a key types when tapped: the inner basic keycode of a mod-tap or
+    layer-tap (MT(MOD_LCTL, KC_A) types a), the keycode itself otherwise."""
+    return code & 0xFF if QK_MOD_TAP <= code <= QK_LAYER_TAP_MAX else code
+
+
 def _keys_by_keycode(link):
-    """{keycode: [key names]} for the base layer."""
+    """{tap keycode: [(key name, keycode on the key)]} for the base layer."""
     table = _table(link)
     _count, buffer = _keymap(link, 0)
     out = {}
     for name in table.names():
-        out.setdefault(_code_at(buffer, 0, *table.by_name[name]), []).append(name)
+        code = _code_at(buffer, 0, *table.by_name[name])
+        out.setdefault(_tap_keycode(code), []).append((name, code))
     return out
 
 
@@ -512,11 +526,11 @@ def get_legends(link, args):
         raise ToolError("language is a code such as deDE")
     code, source, legends = _language_legends(link, language)
     keys = {}
-    for keycode, names in _keys_by_keycode(link).items():
-        legend = legends.get(keycode)
-        for name in names:
+    for tap, entries in _keys_by_keycode(link).items():
+        legend = legends.get(tap)
+        for name, on_key in entries:
             if legend:
-                keys[name] = {"keycode": _name(keycode), **legend}
+                keys[name] = {"keycode": _name(on_key), **legend}
     return {"language": code, "source": source, "keys": keys,
             "note": ("Legends of the base layer's letter, digit and punctuation keys. "
                      "normal is what the key types, shift with Shift held, altgr with "
@@ -540,8 +554,9 @@ def find_character(link, args):
     found = []
     for entry in lang_legends.find(text, legends):
         found.append({"char": entry["char"],
-                      "keys": [{"key": name, "keycode": _name(m["keycode"]), "hold": m["hold"]}
-                               for m in entry["matches"] for name in keys.get(m["keycode"], [])]})
+                      "keys": [{"key": name, "keycode": _name(on_key), "hold": m["hold"]}
+                               for m in entry["matches"]
+                               for name, on_key in keys.get(m["keycode"], [])]})
     return {"language": code, "source": source, "characters": found,
             "note": ("hold is the modifier to hold: none, shift or altgr. A character "
                      "with no keys is on no base-layer legend of this language.")}

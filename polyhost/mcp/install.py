@@ -4,10 +4,12 @@ The formats come from each client's own documentation (checked 2026-12-11; the
 table is in docs/mcp-server-plan.md -> *Registering the server with a client*).
 Two ways:
 
-- **The client's own command** for Claude Code (`claude mcp add --scope user`) and
-  opencode (`opencode mcp add --global`). Their docs do not say where in the file the
-  entry goes (Claude Code), or the file format just changed (opencode V2). The plan
-  is the command line; when the client is not on PATH, polyctl prints it to run.
+- **The client's own command** for Claude Code (`claude mcp add --scope user`, and
+  `claude mcp remove`) and for installing into opencode (`opencode mcp add
+  --global`). Their docs do not say where in the file the entry goes (Claude Code),
+  or the file format just changed (opencode V2). When the client is not on PATH,
+  polyctl prints the command. opencode has no `mcp remove`, so uninstall takes the
+  entry out of `~/.config/opencode/opencode.json`.
 - **An entry in the client's config file** for the others: a `polykybd` server in
   `mcpServers` (JSON) or a `[mcp_servers.polykybd]` table (Codex, TOML). The rest of
   the file is kept. A file that is not valid JSON is not touched.
@@ -41,13 +43,14 @@ CLIENTS = {
 ALIASES = {"vscode": "copilot", "vs-code": "copilot", "claude": "claude-code"}
 COMMAND_CLIENTS = ("claude-code", "opencode")
 
-# What the client needs after a change, from its documentation.
+# What the client needs after a change, from its documentation. The wording fits
+# both install and uninstall.
 AFTER = {
-    "claude-code": "Start a new Claude Code session; /mcp lists the server.",
+    "claude-code": "Start a new Claude Code session; /mcp lists its servers.",
     "claude-desktop": "Quit Claude Desktop completely and start it again.",
     "codex": "Start a new Codex session.",
     "copilot": "Start a new Copilot CLI session, or reload VS Code.",
-    "gemini": "Start a new Gemini CLI session; /mcp lists the server.",
+    "gemini": "Start a new Gemini CLI session; /mcp lists its servers.",
     "qwen": "Restart Qwen Code.",
     "opencode": "Start a new opencode session.",
     "cursor": "Restart Cursor.",
@@ -157,7 +160,29 @@ def _plan_json(client: str, path: str, install: bool, argv: list[str]) -> list[F
     return [FileChange(path, before, after)]
 
 
-_TABLE = re.compile(r"^\s*\[(?P<name>[^\[\]]+)\]\s*(#.*)?$")
+_HEADER = re.compile(r"^\s*(\[\[?)(?P<key>.*?)(\]\]?)\s*(#.*)?$")
+_QUOTES = ('"""', "'''")
+
+
+def _key_parts(key: str) -> tuple:
+    """The components of a dotted TOML key: `mcp_servers . "polykybd"` ->
+    ("mcp_servers", "polykybd"). Dots inside quotes do not split."""
+    parts, cur, quote = [], "", None
+    for ch in key:
+        if quote:
+            if ch == quote:
+                quote = None
+            else:
+                cur += ch
+        elif ch in "\"'":
+            quote = ch
+        elif ch == ".":
+            parts.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    parts.append(cur.strip())
+    return tuple(parts)
 
 
 def _toml_string(text: str) -> str:
@@ -165,30 +190,96 @@ def _toml_string(text: str) -> str:
     return json.dumps(text, ensure_ascii=False)
 
 
+def _toml_load(text: str, path: str) -> dict:
+    try:
+        import tomllib
+    except ImportError:          # Python 3.10
+        raise InstallError(f"editing {path} needs Python 3.11 or later; add the entry by "
+                           "hand (polyctl mcp --setup prints it)") from None
+    try:
+        return tomllib.loads(text)
+    except tomllib.TOMLDecodeError as exc:
+        raise InstallError(f"{path} is not valid TOML ({exc}); add the entry by hand") from None
+
+
 def _plan_codex(path: str, install: bool, argv: list[str]) -> list[FileChange]:
     """`[mcp_servers.polykybd]` (and its sub-tables) replaced or removed by line, so
-    the user's comments and other tables stay as they are."""
+    the user's comments and other tables stay as they are. A header counts only
+    outside a multi-line string, and `[[...]]` ends the table too. The result must
+    parse and differ from the file only in our server, or nothing is written."""
     before = _read(path)
-    lines = before.splitlines()
-    ours = f"mcp_servers.{SERVER_NAME}"
-    kept, skipping = [], False
-    for line in lines:
-        m = _TABLE.match(line)
-        if m:
-            name = m.group("name").strip().replace('"', "")
-            skipping = name == ours or name.startswith(ours + ".")
+    old = _toml_load(before, path) if before.strip() else {}
+    ours = ("mcp_servers", SERVER_NAME)
+    kept, skipping, in_string = [], False, None
+    for line in before.splitlines():
+        if in_string is None:
+            m = _HEADER.match(line)
+            if m:
+                skipping = _key_parts(m.group("key"))[:2] == ours
         if not skipping:
             kept.append(line)
+        # Track multi-line strings, so a "[...]" line inside one is not a header.
+        for quote in _QUOTES:
+            if line.count(quote) % 2:
+                in_string = None if in_string == quote else (in_string or quote)
     while kept and not kept[-1].strip():
         kept.pop()
     if install:
-        block = [f"[{ours}]", f"command = {_toml_string(argv[0])}",
+        block = [f"[mcp_servers.{SERVER_NAME}]", f"command = {_toml_string(argv[0])}",
                  "args = [" + ", ".join(_toml_string(a) for a in argv[1:]) + "]"]
         kept += ([""] if kept else []) + block
     after = "\n".join(kept) + "\n" if kept else ""
     if after == before or (not after and not before):
         return []
+    want = json.loads(json.dumps(old))
+    servers = want.setdefault("mcp_servers", {})
+    if install:
+        servers[SERVER_NAME] = {"command": argv[0], "args": list(argv[1:])}
+    else:
+        servers.pop(SERVER_NAME, None)
+    if not servers:
+        del want["mcp_servers"]
+    got = _toml_load(after, path) if after.strip() else {}
+    if not got.get("mcp_servers") and "mcp_servers" in got:
+        del got["mcp_servers"]
+    if got != want:
+        raise InstallError(f"{path} has a layout this edit cannot change safely; add or "
+                           "remove the [mcp_servers.polykybd] table by hand")
+    if json.dumps(old, sort_keys=True) == json.dumps(want, sort_keys=True):
+        return []
     return [FileChange(path, before, after)]
+
+
+def opencode_config(home: str, env: dict | None = None) -> str:
+    env = os.environ if env is None else env
+    base = env.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    return os.path.join(base, "opencode", "opencode.json")
+
+
+def _plan_opencode_removal(path: str) -> list[FileChange]:
+    """opencode has no `mcp remove`: take `polykybd` out of the global config file,
+    under `mcp.servers` (V2 docs) or directly under `mcp` (older versions)."""
+    before = _read(path)
+    if not before.strip():
+        return []
+    try:
+        data = json.loads(before)
+    except ValueError:
+        raise InstallError(f"{path} is not plain JSON (opencode allows comments); remove "
+                           "the polykybd server from its mcp section by hand") from None
+    mcp = data.get("mcp") if isinstance(data, dict) else None
+    if not isinstance(mcp, dict):
+        return []
+    mcp = dict(mcp)
+    changed = mcp.pop(SERVER_NAME, None) is not None
+    if isinstance(mcp.get("servers"), dict) and SERVER_NAME in mcp["servers"]:
+        mcp["servers"] = {k: v for k, v in mcp["servers"].items() if k != SERVER_NAME}
+        changed = True
+    if not changed:
+        return []
+    data = dict(data)
+    data["mcp"] = mcp
+    return [FileChange(path, before, json.dumps(data, indent=2, ensure_ascii=False) + "\n")]
 
 
 def plan(client: str, install: bool = True, home: str | None = None,
@@ -201,9 +292,11 @@ def plan(client: str, install: bool = True, home: str | None = None,
                if install else ["claude", "mcp", "remove", "--scope", "user", SERVER_NAME])
         return Plan(client, command=cmd)
     if client == "opencode":
-        cmd = (["opencode", "mcp", "add", SERVER_NAME, "--global", "--"] + argv
-               if install else ["opencode", "mcp", "remove", SERVER_NAME, "--global"])
-        return Plan(client, command=cmd)
+        if install:
+            return Plan(client, command=["opencode", "mcp", "add", SERVER_NAME, "--global",
+                                         "--"] + argv)
+        return Plan(client, files=_plan_opencode_removal(
+            opencode_config(home or os.path.expanduser("~"), env)))
     path = config_path(client, home, platform, env)
     if client == "codex":
         return Plan(client, files=_plan_codex(path, install, argv))
