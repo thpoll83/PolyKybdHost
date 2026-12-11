@@ -5002,6 +5002,22 @@ whatsapp:
   os:
     macos:
       overlay: [whatsapp_template_mac.mods.png, whatsapp_template_mac.combo.mods.png, whatsapp_template_mac.extra.mods.png]
+# NewAmp (overlay_sources/newamp/). NewAmp.exe on Windows, newamp on Linux
+# (electron-builder executableName), "NewAmp" on macOS. Not checked on a
+# running install.
+newamp:
+  overlay: [newamp_template.mods.png, newamp_template.combo.mods.png]
+  os:
+    macos:
+      overlay: [newamp_template_mac.mods.png, newamp_template_mac.combo.mods.png, newamp_template_mac.extra.mods.png]
+# Popamp (overlay_sources/popamp/). popamp.exe on Windows, popamp on Linux,
+# "Popamp" on macOS. One set for all its windows: the window titles are
+# translated. Not checked on a running install.
+popamp:
+  overlay: [popamp_template.mods.png, popamp_template.combo.mods.png]
+  os:
+    macos:
+      overlay: [popamp_template_mac.mods.png, popamp_template_mac.combo.mods.png, popamp_template_mac.extra.mods.png]
 # Soranix (overlay_sources/soranix/). One set for Windows, Linux and macOS: its
 # key handler uses Control on macOS too. Soranix.exe on Windows, soranix on
 # Linux (electron-builder executableName), "Soranix" on macOS. Not checked on
