@@ -70,6 +70,7 @@ M_IDLE_TIMEOUT_GET = "idle.timeout.get"  # {} -> (ok, [preset, seconds])
 M_TAP_TERMS_SET = "tap_terms.set"  # {"tapping_term", "flow_tap_term", "auto_shift": bool, "auto_shift_ms"} (each ms|null) -> (ok, terms)
 # Key attention (firmware protocol v32+): the focus ripple on one key.
 M_KEY_ATTENTION = "key.attention"  # {"row", "col", "count" (0 = until cancelled), "period_ms"} | {"cancel": true} -> (ok, msg)
+M_SCREEN_FX = "screen.fx"  # {"effect": "snow" | "off", "seconds": 1..300} -> (ok, msg); protocol v42+
 M_COMBOS_GET = "combos.get"   # {} -> (ok, {"available", "combo_term_ms", "combos", "tap_dances"}) (v33+)
 M_COMBOS_SET = "combos.set"   # {"combos": [...]?, "tap_dances": [...]?} -> (ok, {"other_half"})
 M_ULANG_GET = "user_lang.get"        # {"with_keys"?} -> (ok, {"available", "slots"}) (v41+)

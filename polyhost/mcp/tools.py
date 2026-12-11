@@ -1242,6 +1242,25 @@ def ring_key(link, args):
     return {"key": name, "count": count}
 
 
+SCREEN_FX_EFFECTS = ("snow", "off")
+SCREEN_FX_MAX_SECS = 300
+
+
+def screen_effect(link, args):
+    effect = args.get("effect")
+    if effect not in SCREEN_FX_EFFECTS:
+        raise ToolError("effect is one of: " + ", ".join(SCREEN_FX_EFFECTS))
+    if effect == "off":
+        link.call(p.M_SCREEN_FX, {"effect": "off"})
+        return {"stopped": True}
+    seconds = args.get("seconds", 60)
+    if (isinstance(seconds, bool) or not isinstance(seconds, int)
+            or not 1 <= seconds <= SCREEN_FX_MAX_SECS):
+        raise ToolError(f"seconds is a whole number from 1 to {SCREEN_FX_MAX_SECS}")
+    link.call(p.M_SCREEN_FX, {"effect": effect, "seconds": seconds})
+    return {"effect": effect, "seconds": seconds}
+
+
 def _text(value):
     """English (or the first) text of a {language: text} dict."""
     if isinstance(value, dict):
@@ -1694,6 +1713,16 @@ TOOLS = {
                                     "maximum": RING_COUNT_MAX, "default": 3},
                           "stop": {"type": "boolean", "default": False}}),
                  _SET),
+    "screen_effect": (screen_effect,
+                      "Draw an effect over every keycap display, for example falling "
+                      "snow, for up to 300 s; the keys keep working while it runs. "
+                      "effect: off ends it early. Split72 only; a split42 refuses. "
+                      "Paused while a tutorial, the idle style or a ring_key ripple draws.",
+                      _schema({"effect": {"type": "string", "enum": list(SCREEN_FX_EFFECTS)},
+                               "seconds": {"type": "integer", "minimum": 1,
+                                           "maximum": SCREEN_FX_MAX_SECS, "default": 60}},
+                              required=["effect"]),
+                      _SET),
     "list_tutorials": (list_tutorials,
                        "The keyboard tutorials (shipped, the user's own, and those an "
                        "assistant saved), the keyboard's firmware protocol, errors in "
@@ -1782,6 +1811,7 @@ TOOL_METHODS = {
                         p.M_USER_OVERLAY_PREVIEW},
     "ring_key": {p.M_STATUS_GET, p.M_KEYMAP_LAYER_COUNT, p.M_KEYMAP_BUFFER,
                  p.M_TUTORIAL_STATE, p.M_KEY_ATTENTION},
+    "screen_effect": {p.M_SCREEN_FX},
     "list_tutorials": {p.M_TUTORIALS_LIST},
     "get_tutorial": {p.M_TUTORIAL_GET},
     "save_tutorial": {p.M_TUTORIAL_SAVE, p.M_STATUS_GET},
@@ -1842,6 +1872,7 @@ RESULT_FIELDS = {
     "delete_overlay": {"app", "removed"},
     "preview_overlay": {"app", "mods", "layer", "notes", "image"},
     "ring_key": {"key", "count", "stopped"},
+    "screen_effect": {"effect", "seconds", "stopped"},
     "list_tutorials": {"tutorials", "keyboard_protocol", "errors", "running"},
     "get_tutorial": {"id", "source", "yaml"},
     "save_tutorial": {"id", "steps", "min_protocol", "replaced", "notes"},

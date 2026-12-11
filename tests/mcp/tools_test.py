@@ -71,6 +71,7 @@ FROZEN_TOOL_METHODS = {
                         "user_overlay.preview"},
     "ring_key": {"status.get", "keymap.layer_count", "keymap.buffer", "tutorial.state",
                  "key.attention"},
+    "screen_effect": {"screen.fx"},
     "list_tutorials": {"tutorials.list"},
     "get_tutorial": {"tutorial.get"},
     "save_tutorial": {"tutorial.save", "status.get"},

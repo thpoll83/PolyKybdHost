@@ -327,6 +327,8 @@ class ControlServer(MpcListenerServer):
                 c.key_attention_cancel() if params.get("cancel") else c.key_attention(
                     params["row"], params["col"], params.get("count", 3),
                     params.get("period_ms", 4000))),
+            p.M_SCREEN_FX: lambda conn, params: _unwrap(
+                c.screen_effect(params.get("effect"), params.get("seconds", 0))),
             p.M_MIDI_GUIDE: lambda conn, params: _unwrap(
                 c.midi_guide(_bool_param(params, "reset") if "reset" in params else False)),
             p.M_TUTORIALS_LIST: lambda conn, params: c.tutorials_list(),

@@ -135,6 +135,7 @@ CMD_MIN_PROTOCOL: dict[int, int] = {
     Cmd.HOST_TUTORIAL.value: 35,
     Cmd.HW_ID.value: 37,
     Cmd.USER_LANG.value: 41,
+    Cmd.SCREEN_FX.value: 42,
     fw.CMD_FW_UP_BEGIN: 0,
     fw.CMD_FW_UP_CHUNK: 0,
     fw.CMD_FW_UP_COMMIT: 0,
@@ -476,6 +477,7 @@ class MockFirmware:
         self.ai_events = []        # [(seq, key)], the newest 8
         self.ai_seq = 0
         self.ai_cards = {}         # pool slot -> bytearray(360)
+        self.screen_fx = None      # cmd 52: (effect, seconds)
         self.key_attention = None  # cmd 47: (row, col, count, period ms)
         self.key_guide = None      # cmd 47 op 2: (steps, target, count, period ms)
         # cmd 49, the host tutorial: what the halves show and what the master watches.
@@ -799,6 +801,18 @@ class MockFirmware:
             return _reply(p[1], False)
         card = self.ai_cards.setdefault(slot, bytearray(360))
         card[segment * 60:(segment + 1) * 60] = bytes(p[4:64]).ljust(60, b"\x00")
+        return _reply(p[1])
+
+    def _screen_fx(self, p):
+        """cmd 52: [2] effect (0 stops, 1 snow), [3..4] seconds LE, 1..300 for a start.
+        The emulated keyboard is a split72, so a start is accepted."""
+        effect, secs = p[2], p[3] | (p[4] << 8)
+        if effect == 0:
+            self.screen_fx = None
+            return _reply(p[1])
+        if effect != 1 or not 1 <= secs <= 300:
+            return _reply(p[1], False)
+        self.screen_fx = (effect, secs)
         return _reply(p[1])
 
     def _key_attention(self, p):
@@ -1529,6 +1543,7 @@ class MockFirmware:
         Cmd.KEY_ATTENTION.value: _key_attention,
         Cmd.COMBOS.value: _combos,
         Cmd.USER_LANG.value: _user_lang,
+        Cmd.SCREEN_FX.value: _screen_fx,
         Cmd.HOST_TUTORIAL.value: _host_tutorial,
         Cmd.GET_DEFAULT_LAYER.value: _default_layer,
         Cmd.ENTER_BOOTLOADER.value: _bootloader,

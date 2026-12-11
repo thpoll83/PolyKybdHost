@@ -666,6 +666,17 @@ def _cmd_attention(client, args):
     return 0
 
 
+def _cmd_fx(client, args):
+    """Start a screen effect over the keycaps (firmware v42+, split72), or stop it."""
+    if args.effect == "off":
+        client.call(protocol.M_SCREEN_FX, {"effect": "off"})
+        print("screen effect stopped")
+        return 0
+    client.call(protocol.M_SCREEN_FX, {"effect": args.effect, "seconds": args.seconds})
+    print(f"{args.effect} for {args.seconds} s")
+    return 0
+
+
 def _print_tutorial_state(state):
     if not state:
         print("no tutorial is running")
@@ -2120,6 +2131,14 @@ def build_parser():
                              help="with --midi: forget which programs had the guide, so "
                                   "each MIDI program shows it again")
     p_attention.set_defaults(func=_cmd_attention)
+
+    p_fx = sub.add_parser(
+        "fx", help="an effect over every keycap for a limited time, such as snow "
+                   "(firmware v42+, split72)")
+    p_fx.add_argument("effect", choices=["snow", "off"], help="the effect, or off to stop it")
+    p_fx.add_argument("--for", dest="seconds", type=int, default=60, metavar="SECONDS",
+                      help="how long it runs, 1..300 s (default 60)")
+    p_fx.set_defaults(func=_cmd_fx)
 
     p_tutorial = sub.add_parser(
         "tutorial", help="list, start, step through or stop a tutorial (firmware v32+)")

@@ -392,6 +392,9 @@ class RemoteCore(Observable):
     def key_attention_cancel(self):
         return self._device(p.M_KEY_ATTENTION, {"cancel": True})
 
+    def screen_effect(self, effect, seconds=0):
+        return self._device(p.M_SCREEN_FX, {"effect": effect, "seconds": seconds})
+
     def midi_guide(self, reset=False):
         return self._device(p.M_MIDI_GUIDE, {"reset": bool(reset)})
 

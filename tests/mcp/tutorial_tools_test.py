@@ -94,6 +94,20 @@ class TutorialToolsTest(unittest.TestCase):
         self.assertIn("no display", self.refused("ring_key", key="L:8.3"))
         self.refused("ring_key", key="L:9.9")
 
+    def test_snow_and_stop_it(self):
+        self.assertEqual(self.run_tool("screen_effect", effect="snow"),
+                         {"effect": "snow", "seconds": 60})
+        self.assertEqual(self.run_tool("screen_effect", effect="snow", seconds=300),
+                         {"effect": "snow", "seconds": 300})
+        self.assertEqual(self.run_tool("screen_effect", effect="off"), {"stopped": True})
+
+    def test_snow_refusals(self):
+        for seconds in (0, 301, True, "60", 1.5):
+            self.assertIn("seconds", self.refused("screen_effect", effect="snow",
+                                                  seconds=seconds))
+        self.assertIn("effect", self.refused("screen_effect", effect="rain"))
+        self.refused("screen_effect")
+
     def test_list_and_read_the_shipped_tutorials(self):
         listed = self.run_tool("list_tutorials")
         entry = next(t for t in listed["tutorials"] if t["id"] == "brightness")

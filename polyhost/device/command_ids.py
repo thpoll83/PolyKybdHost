@@ -131,6 +131,10 @@ class Cmd(Enum):
     # Reply [3] status (UserLang.OK or an error), [4] slot, then the op's fields.
     # Firmware keys_com/user_lang.c, format base/user_lang_store.h.
     USER_LANG = 51
+    # Screen effect over the keycaps (protocol v42+): data[2] effect (ScreenFx), data[3..4]
+    # seconds little-endian, 1..SCREEN_FX_MAX_SECS for a start. Firmware
+    # features/anim/screen_fx.c; split72 only (split42 NACKs a start).
+    SCREEN_FX = 52
 
 
 
@@ -479,3 +483,10 @@ class UserLang:
         10: "a firmware update or another flash write is running",
     }
 
+
+class ScreenFx:
+    """cmd 52 effects. 0 stops the running effect."""
+    OFF = 0
+    SNOW = 1
+    NAMES = {"snow": SNOW}
+    MAX_SECS = 300   # one start runs at most 5 minutes (firmware SCREEN_FX_MAX_SECS)

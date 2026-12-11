@@ -4139,6 +4139,28 @@ class PolyCore(Observable):
             self._midi_guide_owner = None
         return ok, msg
 
+    # ---- Screen effects (cmd 52, protocol v42+) ------------------------------------
+
+    def screen_effect(self, effect, seconds=0):
+        """Start an effect over every keycap ("snow") for `seconds` (1..300), or stop the
+        running one ("off"). (ok, msg)."""
+        from polyhost.device.command_ids import ScreenFx
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        if effect == "off":
+            code, seconds = ScreenFx.OFF, 0
+        elif effect in ScreenFx.NAMES:
+            code = ScreenFx.NAMES[effect]
+            if (isinstance(seconds, bool) or not isinstance(seconds, int)
+                    or not 1 <= seconds <= ScreenFx.MAX_SECS):
+                return False, (f"The time must be a whole number of seconds from 1 to "
+                               f"{ScreenFx.MAX_SECS}, not {seconds!r}")
+        else:
+            return False, (f"Unknown screen effect {effect!r}; known: "
+                           f"{', '.join(sorted(ScreenFx.NAMES))}, off")
+        return self._device_call("screen_effect",
+                                 lambda c: self.keeb.screen_effect(code, seconds))
+
     # ---- Runtime combos and tap dance (cmd 48, protocol v33+) ---------------------
 
     def combos_get(self):

@@ -685,6 +685,24 @@ and `polyctl` already had.
 - **A letter with combining marks is one character.** `find_character` groups them and
   compares in NFC form, so a user-slot legend of "e" + U+0301 is found for "é".
 
+## Screen effects
+
+Built 2026-12-11. Firmware protocol 42 (cmd 52, `docs/features/screen-effects.md` in
+qmk_firmware).
+
+| Tool | Control method | Notes |
+|---|---|---|
+| `screen_effect(effect, seconds=60)` | `screen.fx` | `effect` is `snow` or `off`. `seconds` is 1 to 300. |
+
+- **The keyboard draws the effect, not the host.** Snow falls over every keycap
+  display, at most 5 frames a second, and stops by itself after `seconds`. The host
+  sends one report to start it and one to stop it.
+- **The keys keep working.** Each keycap shows its legend with the flakes drawn over it.
+  The effect pauses while the idle style, a tutorial, the firmware prompt or a
+  `ring_key` ripple draws the keycaps. The RGB lighting does not change.
+- **Split72 only.** A split42 refuses a start; `off` is always accepted.
+- `polyctl fx snow --for 60` and `polyctl fx off` do the same from a shell.
+
 ## Version 4: notifications (concept)
 
 An assistant can say what it learned ("the tests failed") only by calling a tool,
