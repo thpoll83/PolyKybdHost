@@ -190,8 +190,11 @@ and relative links were adjusted to suit a standalone file.
       (`HidHelper._enumerate()` / `_open()`, overridden by `MockHidHelper`).
     - `os.chmod` to a group- or world-readable mode (0644, 0640, `0o600 | 0o040`)
       is "Overly permissive file permissions", **high** severity, and fails the
-      check, also in a test fixture. A test that needs a mode other than 0600 uses
-      0700 (#1128, 2026-12-11: two red runs).
+      check, also in a test fixture (#1128, 2026-12-11: two red runs). A fixture
+      that only needs some mode other than 0600 uses 0700. A test that checks the
+      group or world bits themselves keeps the mode it needs, such as 0o666 in
+      `linux_udev_test.py` for a world-writable rule file: expect the alert on a
+      PR that adds or changes that line, and say on the PR why the mode is needed.
 
 - **GUI tests need a display**: `tests/gui/host_client_test.py` constructs the real `PolyHost` (default + `--connect` client mode) in a subprocess (one `QApplication`/process; `pynput` needs X) with Qt forced to `offscreen`. They **skip unless `DISPLAY` is set** — run them under a virtual X server: `xvfb-run -a .venv/bin/python -m unittest tests.gui.host_client_test`. `host.py` can't even be *imported* without an X server (pynput at module load), so plain `unittest discover` skips them. Installing `x11-xserver-utils` (xrandr) lets the in-process path construct under xvfb too (pywinctl/pymonctl `sys.exit(1)` without it). `tests/gui/forwarder_host_test.py` does the same for the real `PolyForwarder` (needs `pywinctl` too, else it skips): one subprocess runs the host setup scenarios (`--host`, `--host-file`, a found address, the unpaired and detection-off cases), the watcher calls on a window change and on a failed send, and the legacy relay against a fake socket. Nothing in it uses the network or the connection table.
   - ⚠️ **`tests/handler/active_window_test.py` needs a display too.** Without one
