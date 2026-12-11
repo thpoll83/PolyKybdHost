@@ -4,8 +4,8 @@
 
 The game has few keys: the control groups and Alt for a forced attack. The
 group icons are the OpenRA set's (copied from `../openra/icons/`); the Alt icon
-is a Font Awesome Free (CC BY 4.0) silhouette, shaded and dithered the same
-way. The ESC mark is KKND in Black Ops One (SIL OFL 1.1). No art from the
+is a Font Awesome Free (CC BY 4.0) icon, solid in a square frame like the KKnD 2
+set's (`../kknd2/fetch_icons.py` `framed`). The ESC mark is KKND in Black Ops One (SIL OFL 1.1). No art from the
 game is used. SOURCES.md credits each icon.
 
     PYTHONPATH=. python polyhost/res/overlay_sources/kknd/fetch_icons.py
@@ -19,6 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 
 from polyhost.res.overlay_sources.cnc_remastered import fetch_icons as cnc  # noqa: E402
+from polyhost.res.overlay_sources.kknd2 import fetch_icons as k2  # noqa: E402
 from polyhost.res.overlay_sources.openz import fetch_icons as oz  # noqa: E402
 
 SETS = Path(__file__).resolve().parents[1]
@@ -34,7 +35,7 @@ def main() -> int:
         shutil.copy(SETS / "openra" / "icons" / f"{stem}.png", out / f"{stem}.png")
     print(f"  {len(OPENRA)} icons <- ../openra/icons")
     cnc.render(ICONS, out)
-    oz.dither_icons(out, ICONS)
+    k2.framed(out, ICONS, {})
     oz.program(out, (("KKND", 17),))
     print(f"Wrote icons to {out}")
     return 0

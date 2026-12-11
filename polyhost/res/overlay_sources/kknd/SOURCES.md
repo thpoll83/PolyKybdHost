@@ -39,5 +39,5 @@ Tab, Shift+Tab and Enter move through the menu buttons and are not drawn.
 | File | Source | Author | Licence |
 |---|---|---|---|
 | `group*.png`, `groupnew*.png` | copied from `../openra/icons/` | see `../openra/SOURCES.md` | |
-| `forceattack.png` | Font Awesome Free 6.5.2 `crosshairs` (solid), <https://fontawesome.com/icons/crosshairs?s=solid>, shaded and dithered like the OpenZ set | Fonticons, Inc. | CC BY 4.0 |
+| `forceattack.png` | Font Awesome Free 6.5.2 `crosshairs` (solid), <https://fontawesome.com/icons/crosshairs?s=solid>, solid in a square frame like the KKnD 2 set | Fonticons, Inc. | CC BY 4.0 |
 | `program.png` | KKND in Black Ops One, <https://fonts.google.com/specimen/Black+Ops+One> | James Grieshaber | SIL OFL 1.1 |
