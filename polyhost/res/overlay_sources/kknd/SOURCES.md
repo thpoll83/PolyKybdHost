@@ -2,11 +2,10 @@
 
 KKnD (Krush Kill 'n Destroy, Beam Software, 1997) and KKnD Xtreme (the same
 game with the patches and more multiplayer maps) are real-time strategy games.
-No art from the games is used. `fetch_icons.py` rebuilds `icons/` (run
-`../kknd2/fetch_icons.py` first), and `scripts/generate_app_overlays.py` renders `kknd_template.mods.png`:
+No art from the games is used. `fetch_icons.py` rebuilds `icons/`, and
+`scripts/generate_app_overlays.py` renders `kknd_template.mods.png`:
 
 ```
-PYTHONPATH=. python polyhost/res/overlay_sources/kknd2/fetch_icons.py
 PYTHONPATH=. python polyhost/res/overlay_sources/kknd/fetch_icons.py
 python scripts/generate_app_overlays.py polyhost/res/overlay_sources/kknd/kknd.yaml
 ```
@@ -40,5 +39,5 @@ Tab, Shift+Tab and Enter move through the menu buttons and are not drawn.
 | File | Source | Author | Licence |
 |---|---|---|---|
 | `group*.png`, `groupnew*.png` | copied from `../openra/icons/` | see `../openra/SOURCES.md` | |
-| `forceattack.png` | copied from `../kknd2/icons/` | see `../kknd2/SOURCES.md` | |
+| `forceattack.png` | Font Awesome Free 6.5.2 `crosshairs` (solid), <https://fontawesome.com/icons/crosshairs?s=solid>, solid in a square frame like the KKnD 2 set | Fonticons, Inc. | CC BY 4.0 |
 | `program.png` | KKND in Black Ops One, <https://fonts.google.com/specimen/Black+Ops+One> | James Grieshaber | SIL OFL 1.1 |

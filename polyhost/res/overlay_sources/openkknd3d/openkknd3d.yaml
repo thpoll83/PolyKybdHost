@@ -6,7 +6,6 @@
 # controls list; the overlay does not follow those changes. See SOURCES.md.
 #
 # Regenerate:
-#   PYTHONPATH=. python polyhost/res/overlay_sources/kknd2/fetch_icons.py
 #   PYTHONPATH=. python polyhost/res/overlay_sources/openkknd3d/fetch_icons.py
 #   python scripts/generate_app_overlays.py \
 #       polyhost/res/overlay_sources/openkknd3d/openkknd3d.yaml --preview /tmp/okknd_preview
@@ -66,8 +65,8 @@ bindings:
   - { key: RIGHT, icon: right.png, label: "Scroll right" }
 
   # Right panel menus (1.0.41: F1 opens the first menu, F2 the second, ...)
-  - { key: F1, icon: tabinfantry.png, label: "Infantry menu", region: [48, 40] }
-  - { key: F2, icon: tabvehicles.png, label: "Vehicles or beasts menu", region: [48, 40] }
+  - { key: F1, icon: tabinfantry.png, label: "Infantry menu" }
+  - { key: F2, icon: tabvehicles.png, label: "Vehicles or beasts menu" }
   - { key: F3, icon: tabstructures.png, label: "Buildings menu" }
   - { key: F4, icon: tabdefense.png, label: "Towers menu" }
   - { key: F5, icon: walls.png, label: "Walls menu" }
@@ -77,8 +76,14 @@ bindings:
   # In the match
   - { key: SPACE, icon: pause.png, label: "Tactical pause" }
   - { key: M, icon: beacon.png, label: "Ping a spot for your team mate" }
-  - { key: R, icon: rotate.png, label: "Turn the building (while placing)" }
+  # R turns a building while you place it; with vehicles or beasts selected it
+  # sends them to the Repair Bay (CHANGELOG). The icon shows the first use.
+  - { key: R, icon: rotate.png, label: "Turn building / Repair Bay" }
   - { key: R, mods: [SHIFT], icon: rotateback.png, label: "Turn the building back (while placing)" }
   - { key: MINUS, icon: slower.png, label: "Game speed slower" }
   - { key: EQUAL, icon: faster.png, label: "Game speed faster" }
   - { key: ENTER, mods: [ALT], icon: fullscreen.png, label: "Full screen or window" }
+
+  # Ctrl + click: fire on purpose at a unit, a bridge, any map object or the ground
+  - { key: KC_LEFT_CTRL, icon: forceattack.png, label: "Force fire (hold, click)" }
+  - { key: KC_LEFT_CTRL, mods: [CTRL], icon: forceattack.png, label: "Force fire (hold, click)" }
