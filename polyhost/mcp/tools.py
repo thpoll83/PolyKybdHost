@@ -509,7 +509,9 @@ def get_legends(link, args):
     return {"language": code, "source": source, "keys": keys,
             "note": ("Legends of the base layer's letter, digit and punctuation keys. "
                      "normal is what the key types, shift with Shift held, altgr with "
-                     "AltGr held; null means the key shows no legend there.")}
+                     "AltGr held. A null shift means the key has no Shift legend of its "
+                     "own and shows its normal legend with Shift held; a null altgr "
+                     "means no AltGr legend.")}
 
 
 def find_character(link, args):

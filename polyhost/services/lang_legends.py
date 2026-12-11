@@ -140,7 +140,9 @@ class LangTable:
 
     def key_legends(self, lang_idx: int, keycode: int) -> dict | None:
         """{"normal", "shift", "altgr"} for one key in one language (each a string or
-        None), with the firmware's en-US fallbacks; None for a non-language key."""
+        None), with the firmware's en-US fallbacks; None for a non-language key. A None
+        shift means no Shift legend of its own: the keycap then shows the normal legend
+        with Shift held, so `find` does not report the key for a Shift character."""
         row = table_row(keycode)
         if row is None:
             return None
