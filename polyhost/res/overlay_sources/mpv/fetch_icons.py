@@ -149,7 +149,7 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     icon_fetch.borrow(FROM_VLC, out)
     icon_fetch.fluent(FLUENT, out)
-    action_variants.make(out, VARIANTS)
+    action_variants.make(out, VARIANTS, guard=False)
     _mpv_mark(out / "mpv.png")
     print(f"Wrote icons to {out}")
     return 0

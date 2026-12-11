@@ -165,7 +165,7 @@ def main() -> int:
     out = Path(__file__).resolve().parent / "icons"
     out.mkdir(parents=True, exist_ok=True)
     icon_fetch.fluent(FLUENT, out)
-    action_variants.make(out, VARIANTS)
+    action_variants.make(out, VARIANTS, guard=False)
     _kdenlive_mark(out / "kdenlive.png")
     print(f"Wrote icons to {out}")
     return 0
