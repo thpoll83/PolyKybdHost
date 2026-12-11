@@ -99,6 +99,12 @@ class GitHub(private val http: Http = Http.Default, private val clientId: String
         /** The user has not entered the code yet; ask again after [intervalSec]. */
         data class Pending(val intervalSec: Int) : Poll()
         data class Failed(val message: String) : Poll()
+        /**
+         * GitHub could not be reached. Not a sign-in failure: Android cuts network access
+         * for apps in the background (battery saver, Data Saver) while the user is in the
+         * browser entering the code, and the code stays valid. Ask again.
+         */
+        data class Offline(val intervalSec: Int, val reason: String) : Poll()
     }
 
     fun requestDeviceCode(): DeviceCode {
@@ -116,13 +122,17 @@ class GitHub(private val http: Http = Http.Default, private val clientId: String
         )
     }
 
-    fun pollToken(code: DeviceCode, nowMs: Long): Poll {
-        val r = http.request("POST", ACCESS_TOKEN_URL, FORM_HEADERS, form(
-            "client_id" to clientId,
-            "device_code" to code.deviceCode,
-            "grant_type" to "urn:ietf:params:oauth:grant-type:device_code",
-        ))
-        return parsePoll(r, code.intervalSec, nowMs)
+    fun pollToken(code: DeviceCode, nowMs: Long, intervalSec: Int = code.intervalSec): Poll {
+        val r = try {
+            http.request("POST", ACCESS_TOKEN_URL, FORM_HEADERS, form(
+                "client_id" to clientId,
+                "device_code" to code.deviceCode,
+                "grant_type" to "urn:ietf:params:oauth:grant-type:device_code",
+            ))
+        } catch (e: java.io.IOException) {
+            return Poll.Offline(intervalSec, e.message ?: e.javaClass.simpleName)
+        }
+        return parsePoll(r, intervalSec, nowMs)
     }
 
     /** Swaps a refresh token for new tokens. A device-flow token needs no client secret. */
@@ -135,7 +145,7 @@ class GitHub(private val http: Http = Http.Default, private val clientId: String
         ))
         return when (val p = parsePoll(r, 5, nowMs)) {
             is Poll.Done -> p.tokens
-            is Poll.Pending -> throw GitHubException("GitHub did not refresh the sign-in.")
+            is Poll.Pending, is Poll.Offline -> throw GitHubException("GitHub did not refresh the sign-in.")
             is Poll.Failed -> throw GitHubException("Signed out: ${p.message} Sign in again.")
         }
     }
@@ -157,7 +167,13 @@ class GitHub(private val http: Http = Http.Default, private val clientId: String
         val preparedPublished: Boolean,
         /** Tag of the release GitHub calls "latest", or null. */
         val latestTag: String?,
-    )
+    ) {
+        /**
+         * True when there is something new to publish. Once the newest prepared tag is
+         * released, Dry run and Publish stay off until the next notes are prepared.
+         */
+        val canPublish get() = workflowPresent && prepared != null && !preparedPublished
+    }
 
     data class Run(val id: Long, val status: String, val conclusion: String?, val htmlUrl: String) {
         val finished get() = status == "completed"
@@ -200,41 +216,31 @@ class GitHub(private val http: Http = Http.Default, private val clientId: String
      * passed explicitly so the release is the one the user confirmed, not whatever is
      * newest by the time the run starts. Returns the run once GitHub lists it.
      */
-    fun dispatch(token: String, status: RepoStatus, dryRun: Boolean, nowMs: Long): Run {
+    fun dispatch(token: String, status: RepoStatus, dryRun: Boolean): Run {
         val tag = status.prepared?.tag ?: throw GitHubException("No release notes are prepared.")
         val body = JSONObject()
             .put("ref", status.defaultBranch)
             .put("inputs", JSONObject().put("dry_run", dryRun).put("tag", tag))
+            // Without this GitHub answers 204 and names no run.
+            .put("return_run_details", true)
         val repo = status.target.repo
         val r = api(token, "POST", "/repos/$repo/actions/workflows/$WORKFLOW/dispatches", body.toString())
         if (r.code == 200 && r.body.isNotBlank()) {
-            // Newer API: the response names the run.
+            // With return_run_details the response names the run. Built from the response
+            // alone: a failing second request must not make the caller retry the dispatch.
             val j = JSONObject(r.body)
             val id = j.optLong("workflow_run_id", 0)
-            if (id != 0L) return run(token, repo, id)
+            if (id != 0L) return Run(id, "queued", null, j.optString("html_url"))
         }
         if (r.code != 200 && r.code != 204) fail(r, "GitHub refused to start the workflow")
-        return newestDispatchedRun(token, repo, nowMs)
-            ?: throw GitHubException("The workflow was started, but GitHub has not listed the run yet. " +
-                "Check the Actions tab.")
+        // GitHub accepted the dispatch but named no run. The run list cannot tell this run from
+        // one someone else started a moment earlier, so say so instead of guessing.
+        throw GitHubException("The workflow was started, but GitHub did not say which run it is. " +
+            "Check the Actions tab.")
     }
 
     fun run(token: String, repo: String, id: Long): Run =
         parseRun(json(api(token, "GET", "/repos/$repo/actions/runs/$id"), "Could not read the workflow run"))
-
-    private fun newestDispatchedRun(token: String, repo: String, sinceMs: Long): Run? {
-        // Older API answers 204 with no run id: the run appears in the list a moment later.
-        repeat(6) { attempt ->
-            if (attempt > 0) Thread.sleep(2_000)
-            val r = api(token, "GET", "/repos/$repo/actions/workflows/$WORKFLOW/runs?event=workflow_dispatch&per_page=5")
-            val runs = json(r, "Could not list the workflow runs").optJSONArray("runs") ?: JSONArray()
-            for (i in 0 until runs.length()) {
-                val j = runs.getJSONObject(i)
-                if (parseIsoMs(j.optString("created_at")) >= sinceMs - 30_000) return parseRun(j)
-            }
-        }
-        return null
-    }
 
     // ---- HTTP ------------------------------------------------------------------
 
@@ -352,9 +358,5 @@ class GitHub(private val http: Http = Http.Default, private val clientId: String
             conclusion = j.optString("conclusion").ifEmpty { null }.takeIf { it != "null" },
             htmlUrl = j.optString("html_url"),
         )
-
-        fun parseIsoMs(s: String): Long = try {
-            java.time.Instant.parse(s).toEpochMilli()
-        } catch (e: Exception) { 0 }
     }
 }

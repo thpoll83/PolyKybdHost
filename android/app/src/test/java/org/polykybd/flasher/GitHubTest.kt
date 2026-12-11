@@ -64,6 +64,15 @@ class GitHubTest {
         assertTrue(msg("device_flow_disabled").contains("Device flow"))
     }
 
+    @Test fun pollWithoutNetworkKeepsWaiting() {
+        val noDns = GitHub.Http { _, _, _, _ ->
+            throw java.net.UnknownHostException("Unable to resolve host \"github.com\": No address associated with hostname")
+        }
+        val code = GitHub.DeviceCode("dc", "ABCD-EFGH", "https://github.com/login/device", 5, 900)
+        val p = GitHub(noDns, "Iv1.abc").pollToken(code, 0, intervalSec = 10)
+        assertTrue(p.toString(), p is GitHub.Poll.Offline && p.intervalSec == 10)
+    }
+
     @Test fun refreshUsesTheRefreshTokenAndNoSecret() {
         val http = FakeHttp(mapOf("POST https://github.com/login/oauth/access_token" to ok(
             """{"access_token":"ghu_new","expires_in":28800,"refresh_token":"ghr_new"}""")))
@@ -117,6 +126,13 @@ class GitHubTest {
         assertTrue(http.headers.all { it["Authorization"] == "Bearer tok" })
     }
 
+    @Test fun alreadyPublishedTagIsNothingToPublish() {
+        val s = GitHub(FakeHttp(statusRoutes(published = 200)), "id").status("tok", fw)
+        assertTrue(s.preparedPublished)
+        assertFalse(s.canPublish)
+        assertTrue(GitHub(FakeHttp(statusRoutes()), "id").status("tok", fw).canPublish)
+    }
+
     @Test fun statusWithoutWorkflowOrNotes() {
         val routes = statusRoutes().toMutableMap()
         routes.remove("GET /repos/thpoll83/qmk_firmware/actions/workflows/publish-release.yml")
@@ -124,6 +140,7 @@ class GitHubTest {
         val s = GitHub(FakeHttp(routes), "id").status("tok", fw)
         assertFalse(s.workflowPresent)
         assertNull(s.prepared)
+        assertFalse(s.canPublish)
     }
 
     @Test fun unauthorizedIsReportedSoTheCallerCanRefresh() {
@@ -136,35 +153,43 @@ class GitHubTest {
     private val ready = GitHub.RepoStatus(fw, "PolyKybd", true, GitHub.Prepared("PolyKybd-fw-v1.13.0", "T"), false, null)
     private val runJson = """{"id":77,"status":"queued","conclusion":null,"html_url":"https://github.com/r/77","created_at":"2026-11-12T10:00:05Z"}"""
 
+    private val postPath = "POST /repos/thpoll83/qmk_firmware/actions/workflows/publish-release.yml/dispatches"
+    private fun gh(http: GitHub.Http) = GitHub(http, "id")
+
     @Test fun dispatchPassesTheConfirmedTagAndDefaultBranch() {
         val http = FakeHttp(mapOf(
-            "POST /repos/thpoll83/qmk_firmware/actions/workflows/publish-release.yml/dispatches" to
-                ok("""{"workflow_run_id":77,"run_url":"x","html_url":"y"}"""),
-            "GET /repos/thpoll83/qmk_firmware/actions/runs/77" to ok(runJson),
+            postPath to ok("""{"workflow_run_id":77,"run_url":"x","html_url":"https://github.com/r/77"}"""),
         ))
-        val run = GitHub(http, "id").dispatch("tok", ready, dryRun = false, nowMs = 0)
+        val run = gh(http).dispatch("tok", ready, dryRun = false)
         assertEquals(77L, run.id)
+        assertEquals("https://github.com/r/77", run.htmlUrl)
         assertFalse(run.finished)
-        val body = JSONObject(http.calls.first().third!!)
+        // The run comes from the dispatch response alone: no second request that could fail
+        // and make the caller retry the dispatch.
+        assertEquals(listOf("POST"), http.calls.map { it.first })
+        val body = JSONObject(http.calls.first { it.first == "POST" }.third!!)
         assertEquals("PolyKybd", body.getString("ref"))
         assertEquals("PolyKybd-fw-v1.13.0", body.getJSONObject("inputs").getString("tag"))
         assertEquals(false, body.getJSONObject("inputs").getBoolean("dry_run"))
+        assertTrue(body.getBoolean("return_run_details"))
     }
 
-    @Test fun dispatchWithoutRunIdFindsTheNewRun() {
-        val now = GitHub.parseIsoMs("2026-11-12T10:00:00Z")
+    /** Without a run ID the app reports it, rather than take a listed run that may be someone else's. */
+    @Test fun dispatchWithoutRunIdDoesNotGuess() {
         val http = FakeHttp(mapOf(
-            "POST /repos/thpoll83/qmk_firmware/actions/workflows/publish-release.yml/dispatches" to GitHub.Response(204, ""),
+            postPath to GitHub.Response(204, ""),
             "GET /repos/thpoll83/qmk_firmware/actions/workflows/publish-release.yml/runs?event=workflow_dispatch&per_page=5" to
-                ok("""{"runs":[$runJson]}"""),
+                ok("""{"total_count":1,"workflow_runs":[$runJson]}"""),
         ))
-        assertEquals(77L, GitHub(http, "id").dispatch("tok", ready, dryRun = true, nowMs = now).id)
+        val e = runCatching { gh(http).dispatch("tok", ready, dryRun = true) }.exceptionOrNull()
+        assertTrue(e?.message, e is GitHub.GitHubException && e.message!!.contains("did not say which run"))
+        assertTrue(http.calls.none { it.first == "GET" && it.second.contains("/runs?") })
     }
 
     @Test fun dispatchRefusalSaysWhy() {
         val http = FakeHttp(mapOf("POST /repos/thpoll83/qmk_firmware/actions/workflows/publish-release.yml/dispatches" to
             GitHub.Response(403, """{"message":"Resource not accessible by integration"}""")))
-        val e = runCatching { GitHub(http, "id").dispatch("tok", ready, dryRun = false, nowMs = 0) }.exceptionOrNull()
+        val e = runCatching { gh(http).dispatch("tok", ready, dryRun = false) }.exceptionOrNull()
         assertTrue(e?.message, e!!.message!!.contains("403") && e.message!!.contains("not accessible"))
     }
 
