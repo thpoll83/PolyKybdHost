@@ -27,7 +27,40 @@ in your shell, so a bare `polyctl` that is installed only in a venv is not on it
 
 The server starts and lists its tools while the host is not running; each tool then
 answers "PolyKybdHost is not running". While the setting is off, each tool answers
-that AI assistants are turned off, and names the setting.
+that AI assistants are turned off, and names the setting; `get_status` answers
+`{"mcp_enabled": false, "note": ...}` instead of failing, so an assistant can tell
+the user how to turn it on. Only the user can: `settings.set` is not on the
+allow-list.
+
+### Registering the server with a client
+
+`polyctl mcp install <client>` registers the server; `polyctl mcp uninstall <client>`
+removes it. Both show the change and ask first (`--dry-run` shows it only, `-y` does
+not ask), need no running host, and never turn on `mcp_enabled`: that stays a
+separate step (maintainer, 2026-12-11). Code: `polyhost/mcp/install.py`.
+
+| Client | What install does |
+|---|---|
+| `claude-code` | runs `claude mcp add --scope user polykybd -- <polyctl> mcp` |
+| `opencode` | runs `opencode mcp add polykybd --global -- <polyctl> mcp` |
+| `claude-desktop` | `mcpServers.polykybd` in `claude_desktop_config.json` (macOS `~/Library/Application Support/Claude/`, Windows `%APPDATA%\Claude\`, Linux `~/.config/Claude/`) |
+| `codex` | `[mcp_servers.polykybd]` in `$CODEX_HOME/config.toml` (default `~/.codex/`) |
+| `copilot` (alias `vscode`) | `mcpServers.polykybd` with `"type": "local"` in `$COPILOT_HOME/mcp-config.json` (default `~/.copilot/`); VS Code's Copilot reads the same file |
+| `gemini` | `mcpServers.polykybd` in `~/.gemini/settings.json` |
+| `qwen` | `mcpServers.polykybd` in `~/.qwen/settings.json` |
+| `cursor` | `mcpServers.polykybd` with `"type": "stdio"` in `~/.cursor/mcp.json` |
+
+- **The formats are from each client's documentation**, read on 2026-12-11. A
+  client's own command is used where its docs do not show where the entry goes
+  (Claude Code) or where the file format just changed (opencode, V2 docs: entries
+  under `mcp.servers`). When that command is not on `PATH`, polyctl prints it.
+- **Only the `polykybd` entry changes.** Other servers and settings stay; a file that
+  is not plain JSON (comments, JSONC) is not touched, and the error says to add the
+  entry by hand. Each file written is first copied to `<file>.polykybd.bak`, as the
+  agent hook installer does. A JSON file is written back with a 2-space indent.
+- **Not confirmed in the docs:** the per-OS paths of the Gemini, Qwen, Copilot and
+  Cursor files outside the home folder, and whether `opencode mcp remove` takes
+  `--global` (uninstall runs it so).
 
 ## The `mcp_enabled` setting
 
@@ -842,9 +875,8 @@ versions 2024-11-05 to 2025-11-25), not the `mcp` SDK, which would add pydantic,
 anyio, httpx and starlette to every install. `set_key` is in version 1. A host
 setting turns the server off, and it is off by default (`mcp_enabled`, see above).
 
-1. **Which clients to document**, and whether a `polyctl mcp install <client>`
-   command writes their config files, as `polyctl agents hooks install` does for
-   the agent hooks.
+1. **Which clients to document.** Decided 2026-12-11: every client the agent hooks
+   support, plus Claude Desktop and Cursor (*Registering the server with a client*).
 2. **The name of a user overlay that equals a shipped one.** The resolver order
    above uses the user's file; a warning in the log may be enough.
 3. **The names for the split42.** Its boards give the same scheme; it needs its

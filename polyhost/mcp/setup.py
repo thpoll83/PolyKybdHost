@@ -40,6 +40,9 @@ def setup_text(windows: bool | None = None) -> str:
     argv = server_argv()
     entry = json.dumps({SERVER_NAME: {"command": argv[0], "args": argv[1:]}})
     return "\n".join([
+        "polyctl mcp install <client> writes the entry for you (claude-code, "
+        "claude-desktop, codex, copilot, gemini, qwen, opencode, cursor).",
+        "",
         "Claude Code:",
         f"  claude mcp add {SERVER_NAME} -- {command_line(argv, windows)}",
         "",

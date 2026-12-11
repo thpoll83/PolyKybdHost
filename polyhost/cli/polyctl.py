@@ -1879,8 +1879,76 @@ def _cmd_mcp(client, args):
         from polyhost.mcp.setup import setup_text
         print(setup_text())
         return 0
+    if getattr(args, "action", None):
+        return _cmd_mcp_install(args)
     from polyhost.mcp.server import main as mcp_main
     return mcp_main()
+
+
+def _cmd_mcp_install(args) -> int:
+    """`polyctl mcp install|uninstall <client>`: register this MCP server with an AI
+    client (polyhost/mcp/install.py). Local: needs no running host. Shows the change
+    and asks before writing. Never turns on mcp_enabled."""
+    import difflib
+    import shutil
+    import subprocess
+    from polyhost.mcp import install
+    from polyhost.mcp.setup import command_line
+    from polyhost.services.agents import hook_install
+    if not args.client:
+        print("polyctl: give the client: " + ", ".join(install.CLIENTS), file=sys.stderr)
+        return 2
+    installing = args.action == "install"
+    try:
+        plan = install.plan(args.client, install=installing)
+    except install.InstallError as exc:
+        print(f"polyctl: {exc}", file=sys.stderr)
+        return 1
+    name = install.CLIENTS[plan.client]
+    if plan.command is not None:
+        line = command_line(plan.command)
+        if args.dry_run or not shutil.which(plan.command[0]):
+            if not args.dry_run:
+                print(f"{plan.command[0]} is not on PATH. Run this where {name} is "
+                      "installed:")
+            print(line)
+            return 0 if args.dry_run else 1
+        print(line)
+        if not args.yes and input(f"Run this {name} command? [y/N] ").strip().lower() \
+                not in ("y", "yes"):
+            print("Nothing changed.")
+            return 1
+        # The client's own CLI, by the fixed argv above; no shell.
+        # nosemgrep
+        done = subprocess.run(plan.command, check=False)
+        if done.returncode:
+            return done.returncode
+    else:
+        if not plan.files:
+            print("Nothing to change: " + ("the server is already registered."
+                                           if installing else "the server is not registered."))
+            return 0
+        for change in plan.files:
+            diff = difflib.unified_diff(change.before.splitlines(), change.after.splitlines(),
+                                        change.path + " (now)", change.path + " (new)",
+                                        lineterm="")
+            print("\n".join(diff))
+        if args.dry_run:
+            return 0
+        if not args.yes and input("Write these changes? A copy of each file is kept as "
+                                  "<file>.polykybd.bak. [y/N] ").strip().lower() \
+                not in ("y", "yes"):
+            print("Nothing written.")
+            return 1
+        for path in hook_install.apply(plan.files):
+            print(f"wrote {path}")
+    print(install.AFTER[plan.client])
+    if installing:
+        print("PolyKybdHost answers AI assistants only while the setting is on; turn it "
+              "on yourself: Settings > Connections > AI assistants, or "
+              + command_line(hook_install.polyctl_argv()
+                             + ["settings", "set", "mcp_enabled", "true"]))
+    return 0
 
 
 def _cmd_assistant(client, args):
@@ -1940,6 +2008,16 @@ def build_parser():
     p_mcp.add_argument("--setup", action="store_true",
                        help="print the commands that register this server with an AI "
                             "client, with polyctl's absolute path, and exit")
+    p_mcp.add_argument("action", nargs="?", choices=("install", "uninstall"),
+                       help="register this server with an AI client, or remove it; "
+                            "without it, run the server")
+    p_mcp.add_argument("client", nargs="?",
+                       help="claude-code, claude-desktop, codex, copilot (also VS Code), "
+                            "gemini, qwen, opencode or cursor")
+    p_mcp.add_argument("--dry-run", action="store_true",
+                       help="install/uninstall: show the change and write nothing")
+    p_mcp.add_argument("-y", "--yes", action="store_true",
+                       help="install/uninstall: write without asking")
     p_mcp.set_defaults(func=_cmd_mcp)
 
     p_asst = sub.add_parser(

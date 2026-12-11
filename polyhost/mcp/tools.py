@@ -82,6 +82,10 @@ def _disabled_message(message: str) -> str:
     return f"{message} On this computer: {command}"
 
 
+class McpDisabled(ToolError):
+    """The host refused the call because AI assistants are turned off (mcp_enabled)."""
+
+
 class HostLink:
     """A lazily opened control-socket client that sends allowed methods only.
 
@@ -106,7 +110,7 @@ class HostLink:
                 return client.call(method, params)
             except RpcError as exc:
                 if exc.code == p.ERR_MCP_DISABLED:
-                    raise ToolError(_disabled_message(exc.message)) from None
+                    raise McpDisabled(_disabled_message(exc.message)) from None
                 raise ToolError(exc.message) from None
             except (EOFError, OSError):
                 # The host restarted since the last call: reconnect once.
@@ -248,8 +252,15 @@ def _app_names(path=MAPPING_FILE):
 # ---------------------------------------------------------------------------
 
 def get_status(link, args):
-    s = link.call(p.M_STATUS_GET)
+    try:
+        s = link.call(p.M_STATUS_GET)
+    except McpDisabled as exc:
+        # The one answer a turned-off host still gives: that it is off, and how the
+        # user turns it on. The assistant cannot turn it on (settings.set is not on
+        # the allow-list); the user does.
+        return {"mcp_enabled": False, "note": str(exc)}
     return {
+        "mcp_enabled": True,
         "connected": bool(s.get("connected")),
         "device_present": bool(s.get("device_present")),
         "paused": bool(s.get("paused")),
@@ -1399,7 +1410,10 @@ TOOLS = {
     "get_status": (get_status,
                    "Whether the PolyKybd keyboard is connected, its firmware version, "
                    "its current language, and whether overlays are shown now (with the "
-                   "focused app and when the next timed drawing ends).", _schema(), _READ),
+                   "focused app and when the next timed drawing ends). While the user "
+                   "has AI assistants turned off in PolyKybdHost, it returns "
+                   "mcp_enabled false and how the user turns them on; only the user can.",
+                   _schema(), _READ),
     "list_languages": (list_languages,
                        "The language codes the keyboard can show on its keycaps.",
                        _schema(), _READ),
@@ -1765,9 +1779,9 @@ ALLOWED_METHODS = frozenset().union(*TOOL_METHODS.values())
 
 # The fields each tool's result may have. Checked by tests/mcp/tools_test.py.
 RESULT_FIELDS = {
-    "get_status": {"connected", "device_present", "paused", "keyboard", "fw_version",
-                   "protocol", "hw_version", "current_language", "host_version", "safe_mode",
-                   "overlays"},
+    "get_status": {"mcp_enabled", "note", "connected", "device_present", "paused",
+                   "keyboard", "fw_version", "protocol", "hw_version", "current_language",
+                   "host_version", "safe_mode", "overlays"},
     "list_languages": {"languages"},
     "get_keymap": {"layer", "layer_count", "keys"},
     "list_app_overlays": {"apps"},

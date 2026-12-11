@@ -376,7 +376,7 @@ class MockKeyboardTest(unittest.TestCase):
     def test_the_setting_off_refuses_every_tool_and_on_allows_again(self):
         self.values[p.MCP_SETTING] = False
         try:
-            for name in ("get_status", "list_languages", "set_overlays"):
+            for name in ("list_languages", "set_overlays", "get_settings"):
                 result, error = tools.call_tool(self.link, name, {"enabled": True}
                                                 if name == "set_overlays" else {})
                 self.assertIsNone(result, name)
@@ -384,9 +384,14 @@ class MockKeyboardTest(unittest.TestCase):
                 # The command that works on this computer, not a bare polyctl.
                 here = error.split("On this computer:")[1]
                 self.assertIn("settings set mcp_enabled true", here)
+            # get_status answers instead of failing: off, and how the user turns it on.
+            off = self.run_tool("get_status")
+            self.assertEqual(set(off), {"mcp_enabled", "note"})
+            self.assertIs(off["mcp_enabled"], False)
+            self.assertIn("settings set mcp_enabled true", off["note"].split("On this computer:")[1])
         finally:
             self.values[p.MCP_SETTING] = True
-        self.run_tool("get_status")  # the same connection, no restart
+        self.assertIs(self.run_tool("get_status")["mcp_enabled"], True)  # same connection
 
     def test_the_host_refuses_an_mcp_connection_a_method_off_the_list(self):
         # A changed or older MCP server that skips its own check meets the host's.
