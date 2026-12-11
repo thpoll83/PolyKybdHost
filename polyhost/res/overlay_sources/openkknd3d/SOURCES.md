@@ -38,7 +38,8 @@ the default keys and does not follow a player's changes.
 | F12 | Help screen |
 | Space | Tactical pause |
 | M | Ping a spot for your team mate |
-| R, Shift+R | Turn the building while placing, turn it back |
+| R, Shift+R | Turn the building while placing, turn it back. R with vehicles or beasts selected sends them to the Repair Bay (CHANGELOG, Repair Bay entry) |
+| Ctrl, held | Force fire: Ctrl + click fires at a unit, a bridge, any map object or the ground |
 | `-`, `=` | Game speed slower, faster |
 | Alt+Enter | Full screen or window |
 | Esc | Pause menu: the program mark |
@@ -56,6 +57,7 @@ categories, so F7 and F8 are not drawn. Not checked in the game.
 | `walls.png` | game-icons.net `delapouite/stone-wall`, <https://game-icons.net/1x1/delapouite/stone-wall.html> | Delapouite | CC BY 3.0 |
 | `fullscreen.png` | Font Awesome Free 6.5.2 `expand` (solid) | Fonticons, Inc. | CC BY 4.0 |
 | `pause.png` | Font Awesome Free 6.5.2 `pause` (solid), <https://fontawesome.com/license/free> | Fonticons, Inc. | CC BY 4.0 |
+| `forceattack.png` | Font Awesome Free 6.5.2 `crosshairs` (solid), in a square frame like `../kknd/icons/forceattack.png` | Fonticons, Inc. | CC BY 4.0 |
 | `rotate.png`, `rotateback.png` | Font Awesome Free 6.5.2 `rotate-right`, `rotate-left` (solid) | Fonticons, Inc. | CC BY 4.0 |
 | `program.png` | OPEN over KKND3D in Black Ops One, <https://fonts.google.com/specimen/Black+Ops+One> | James Grieshaber | SIL OFL 1.1 |
 

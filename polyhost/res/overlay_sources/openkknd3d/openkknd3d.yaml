@@ -76,8 +76,14 @@ bindings:
   # In the match
   - { key: SPACE, icon: pause.png, label: "Tactical pause" }
   - { key: M, icon: beacon.png, label: "Ping a spot for your team mate" }
-  - { key: R, icon: rotate.png, label: "Turn the building (while placing)" }
+  # R turns a building while you place it; with vehicles or beasts selected it
+  # sends them to the Repair Bay (CHANGELOG). The icon shows the first use.
+  - { key: R, icon: rotate.png, label: "Turn building / Repair Bay" }
   - { key: R, mods: [SHIFT], icon: rotateback.png, label: "Turn the building back (while placing)" }
   - { key: MINUS, icon: slower.png, label: "Game speed slower" }
   - { key: EQUAL, icon: faster.png, label: "Game speed faster" }
   - { key: ENTER, mods: [ALT], icon: fullscreen.png, label: "Full screen or window" }
+
+  # Ctrl + click: fire on purpose at a unit, a bridge, any map object or the ground
+  - { key: KC_LEFT_CTRL, icon: forceattack.png, label: "Force fire (hold, click)" }
+  - { key: KC_LEFT_CTRL, mods: [CTRL], icon: forceattack.png, label: "Force fire (hold, click)" }
