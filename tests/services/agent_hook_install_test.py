@@ -2,8 +2,10 @@
 Copilot CLI, Gemini CLI, Qwen Code and OpenCode, on a temporary home directory."""
 import json
 import os
+import shutil
 import tempfile
 import unittest
+import unittest.mock as mock
 
 from polyhost.cli import polyctl
 from polyhost.services.agents import hook_install as hi
@@ -140,6 +142,92 @@ class HookInstallTest(unittest.TestCase):
         self.assertEqual(ev("permission.updated")["state"], AgentState.WAITING)
         self.assertIsNone(ev("session.status", status={"type": "other"}))
 
+
+
+class ApplyTest(unittest.TestCase):
+    """hook_install.apply, which polyctl agents hooks and polyctl mcp install use."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(prefix="polykybd-apply-")
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
+        self.path = os.path.join(self.dir, "config.json")
+
+    def write(self, text, mode):
+        with open(self.path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.chmod(self.path, mode)
+
+    @unittest.skipIf(os.name == "nt", "POSIX permission bits")
+    def test_the_backup_keeps_the_permissions_of_a_private_file(self):
+        self.write('{"token": "secret"}', 0o600)
+        old = os.umask(0o022)
+        try:
+            hi.apply([hi.FileChange(self.path, '{"token": "secret"}', "{}\n")])
+        finally:
+            os.umask(old)
+        self.assertEqual(os.stat(self.path).st_mode & 0o777, 0o600)
+        self.assertEqual(os.stat(self.path + ".polykybd.bak").st_mode & 0o777, 0o600)
+
+    @unittest.skipIf(os.name == "nt", "POSIX permission bits")
+    def test_an_older_backup_with_another_mode_becomes_0600(self):
+        self.write('{"token": "secret"}', 0o600)
+        with open(self.path + ".polykybd.bak", "w", encoding="utf-8") as fh:
+            fh.write("old")
+        os.chmod(self.path + ".polykybd.bak", 0o700)
+        hi.apply([hi.FileChange(self.path, '{"token": "secret"}', "{}\n")])
+        self.assertEqual(os.stat(self.path + ".polykybd.bak").st_mode & 0o777, 0o600)
+
+    @unittest.skipIf(os.name == "nt", "POSIX permission bits")
+    def test_an_existing_file_is_written_in_place(self):
+        """Same inode, so its mode, ACL and owner stay as the user set them."""
+        self.write("{}", 0o700)
+        inode = os.stat(self.path).st_ino
+        hi.apply([hi.FileChange(self.path, "{}", '{"a": 1}\n')])
+        self.assertEqual(os.stat(self.path).st_ino, inode)
+        self.assertEqual(os.stat(self.path).st_mode & 0o777, 0o700)
+
+    @unittest.skipIf(os.name == "nt", "POSIX permission bits")
+    def test_a_new_file_is_private(self):
+        hi.apply([hi.FileChange(self.path, "", "{}\n")])
+        self.assertEqual(os.stat(self.path).st_mode & 0o777, 0o600)
+
+    def test_a_failed_write_leaves_the_file_whole(self):
+        self.write("{}", 0o600)
+        with self.assertRaises(UnicodeEncodeError):
+            hi.apply([hi.FileChange(self.path, "", '{"command": "/opt/p\udcffx"}')])
+        with open(self.path, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), "{}")
+        self.assertEqual([n for n in os.listdir(self.dir) if n.startswith(".polykybd-")], [])
+
+    def test_a_write_error_after_the_file_was_emptied_puts_the_old_text_back(self):
+        self.write('{"old": 1}', 0o600)
+        real = hi._write
+        calls = []
+
+        def write(path, text, mode=None):
+            calls.append(path)
+            if len(calls) == 2:            # the new text: fail after emptying the file
+                with open(path, "w", encoding="utf-8"):
+                    pass
+                raise OSError(28, "No space left on device")
+            return real(path, text, mode)
+        with mock.patch.object(hi, "_write", write), self.assertRaises(OSError):
+            hi.apply([hi.FileChange(self.path, '{"old": 1}', '{"new": 1}\n')])
+        with open(self.path, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), '{"old": 1}')
+        with open(self.path + ".polykybd.bak", encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), '{"old": 1}')
+
+    @unittest.skipIf(os.name == "nt", "symlinks need extra rights on Windows")
+    def test_a_symlinked_config_keeps_its_link(self):
+        target = os.path.join(self.dir, "real.json")
+        with open(target, "w", encoding="utf-8") as fh:
+            fh.write("{}")
+        os.symlink(target, self.path)
+        hi.apply([hi.FileChange(self.path, "{}", '{"a": 1}\n')])
+        self.assertTrue(os.path.islink(self.path))
+        with open(target, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), '{"a": 1}\n')
 
 if __name__ == "__main__":
     unittest.main()

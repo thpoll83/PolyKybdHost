@@ -40,6 +40,13 @@ class EncodeTest(unittest.TestCase):
         self.assertEqual(data, bytes(len(data)))
         self.assertEqual(ul.decode(data), {})
 
+    def test_a_word_that_is_no_character_reads_as_the_replacement_character(self):
+        data = bytearray(ul.encode({"KC_A": "a"}))
+        struct.pack_into("<I", data, 0, 0x110000)                # KC_A normal, first word
+        struct.pack_into("<I", data, UserLang.CELL_BYTES, 0xD800)  # KC_A shift
+        self.assertEqual(ul.decode(bytes(data))["KC_A"],
+                         {"normal": "\ufffd", "shift": "\ufffd"})
+
     def test_round_trip(self):
         keys = {"KC_Q": {"normal": "q", "shift": "Q", "altgr": "@"}, "KC_GRAVE": {"normal": "ñ"}}
         self.assertEqual(ul.decode(ul.encode(keys)),

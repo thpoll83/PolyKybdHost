@@ -269,18 +269,44 @@ def plan(vendor: str, home: str | None = None, install: bool = True,
     return PLANNERS[vendor](home or os.path.expanduser("~"), install, argv, extra_args)
 
 
+def _write(path: str, text: str, mode: int | None = None) -> None:
+    """Write text to path. The text is encoded first, so an encode error leaves the
+    file as it was. An existing file is written in place: its permission bits, ACL,
+    owner and symlink stay. A new file is created 0600, because an agent's config can
+    hold API keys. mode, when given, is set on the file before the text is written."""
+    data = text.encode("utf-8")
+    folder = os.path.dirname(path)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0),
+                 0o600)
+    with os.fdopen(fd, "wb") as fh:
+        if mode is not None and hasattr(os, "fchmod"):
+            os.fchmod(fh.fileno(), mode)
+        fh.write(data)
+
+
 def apply(changes: list[FileChange]) -> list[str]:
-    """Write the changes. An existing file is first copied to <file>.polykybd.bak.
-    Returns the paths written or removed."""
+    """Write the changes. An existing file is first copied to <file>.polykybd.bak,
+    readable by the owner only (0600), also when an older backup was not. Returns the
+    paths written or removed."""
     done = []
     for change in changes:
         if change.before:
-            with open(change.path + ".polykybd.bak", "w", encoding="utf-8") as fh:
-                fh.write(change.before)
+            _write(change.path + ".polykybd.bak", change.before, 0o600)
         if change.after:
-            os.makedirs(os.path.dirname(change.path), exist_ok=True)
-            with open(change.path, "w", encoding="utf-8") as fh:
-                fh.write(change.after)
+            try:
+                _write(change.path, change.after)
+            except OSError as exc:
+                # The file was emptied before the write failed (a full disk): put the
+                # old text back. The backup has it too.
+                if change.before:
+                    try:
+                        _write(change.path, change.before)
+                    except OSError:
+                        raise OSError(f"cannot write {change.path} ({exc}); the old "
+                                      f"content is in {change.path}.polykybd.bak") from exc
+                raise
         elif os.path.exists(change.path):
             os.remove(change.path)
         done.append(change.path)

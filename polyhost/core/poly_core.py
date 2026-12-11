@@ -1497,8 +1497,10 @@ class PolyCore(Observable):
 
     # ---- User language slots for an AI assistant (logged, undoable) -----------------
 
-    def _user_lang_state(self, slot):
-        """(ok, None for an empty slot, or {"code", "override", "keys"})."""
+    def _user_lang_state(self, slot, restorable=False):
+        """(ok, None for an empty slot, or {"code", "override", "keys"}).
+        restorable=True refuses a slot whose legends do not encode back to the bytes
+        the keyboard holds (damaged flash): undo could not put such a slot back."""
         from polyhost.services import user_languages
         ok, info = self._device_call("user_lang_info", lambda c: self.keeb.get_user_lang_info(slot))
         if not ok:
@@ -1508,8 +1510,17 @@ class PolyCore(Observable):
         ok, cells = self._device_call("user_lang_read", lambda c: self.keeb.read_user_lang(slot))
         if not ok:
             return False, cells
-        return True, {"code": info["code"], "override": info["override"],
-                      "keys": user_languages.decode(cells)}
+        keys = user_languages.decode(cells)
+        if restorable:
+            try:
+                same = user_languages.encode(keys or {"KC_A": ""}) == bytes(cells)
+            except user_languages.UserLanguageError:
+                same = False
+            if not same:
+                return False, (f"slot {slot} holds legends the host cannot restore (damaged "
+                               f"data), so the change could not be undone; clear the slot "
+                               f"first with: polyctl lang clear {slot}")
+        return True, {"code": info["code"], "override": info["override"], "keys": keys}
 
     def _user_lang_put(self, slot, state):
         """Write `state` (None empties the slot) without logging; the caller holds
@@ -1536,7 +1547,7 @@ class PolyCore(Observable):
         if not isinstance(slot, int) or isinstance(slot, bool) or not 0 <= slot <= 2:
             return False, "slot is 0, 1 or 2"
         with self._assistant_lock, self._user_lang_lock:
-            ok, before = self._user_lang_state(slot)
+            ok, before = self._user_lang_state(slot, restorable=True)
             if not ok:
                 return False, before
             ok, res = self._user_lang_put(slot, after)

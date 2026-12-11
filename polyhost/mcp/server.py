@@ -125,7 +125,9 @@ def serve(stdin=None, stdout=None, server=None):
                         response = _error(message.get("id") if isinstance(message, dict) else None,
                                           -32603, "internal error")
             if response is not None:
-                stdout.write(json.dumps(response, ensure_ascii=False) + "\n")
+                # ASCII only: a lone surrogate in an argument or a legend would make a
+                # UTF-8 stdout raise and end the server.
+                stdout.write(json.dumps(response) + "\n")
                 stdout.flush()
     finally:
         server.link.close()
