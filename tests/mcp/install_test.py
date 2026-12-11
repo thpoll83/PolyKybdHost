@@ -3,8 +3,12 @@ import json
 import os
 import shutil
 import tempfile
-import tomllib
 import unittest
+
+try:
+    import tomllib
+except ImportError:          # Python 3.10: install.py refuses Codex edits there
+    tomllib = None
 
 from polyhost.mcp import install
 from polyhost.services.agents import hook_install
@@ -87,6 +91,7 @@ class JsonClientsTest(_Home):
                 self.assertEqual(self.read("gemini"), text)
 
 
+@unittest.skipIf(tomllib is None, "editing the Codex TOML file needs Python 3.11")
 class CodexTest(_Home):
 
     def test_the_table_is_added_replaced_and_removed_by_itself(self):
@@ -151,6 +156,15 @@ class CodexTest(_Home):
         self.write("codex", "not = toml = at all\n")
         with self.assertRaises(install.InstallError):
             self.plan("codex")
+
+    def test_dates_elsewhere_in_the_file_are_kept(self):
+        self.write("codex", 'model = "o3"\nupdated = 2026-12-11T10:00:00Z\n\n[history]\nsince = 2026-01-01\n')
+        self.run_plan("codex")
+        data = tomllib.loads(self.read("codex"))
+        self.assertEqual(str(data["history"]["since"]), "2026-01-01")
+        self.assertIn("polykybd", data["mcp_servers"])
+        self.run_plan("codex", install_=False)
+        self.assertNotIn("mcp_servers", tomllib.loads(self.read("codex")))
 
     def test_codex_home_moves_the_file(self):
         self.env = {"CODEX_HOME": os.path.join(self.home, "elsewhere")}

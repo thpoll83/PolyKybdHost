@@ -19,6 +19,7 @@ Nothing here turns on `mcp_enabled`: that stays a separate step the user takes
 """
 from __future__ import annotations
 
+import copy
 import json
 import os
 import re
@@ -231,7 +232,7 @@ def _plan_codex(path: str, install: bool, argv: list[str]) -> list[FileChange]:
     after = "\n".join(kept) + "\n" if kept else ""
     if after == before or (not after and not before):
         return []
-    want = json.loads(json.dumps(old))
+    want = copy.deepcopy(old)   # TOML dates are not JSON values
     servers = want.setdefault("mcp_servers", {})
     if install:
         servers[SERVER_NAME] = {"command": argv[0], "args": list(argv[1:])}
@@ -245,7 +246,7 @@ def _plan_codex(path: str, install: bool, argv: list[str]) -> list[FileChange]:
     if got != want:
         raise InstallError(f"{path} has a layout this edit cannot change safely; add or "
                            "remove the [mcp_servers.polykybd] table by hand")
-    if json.dumps(old, sort_keys=True) == json.dumps(want, sort_keys=True):
+    if old == want:
         return []
     return [FileChange(path, before, after)]
 
