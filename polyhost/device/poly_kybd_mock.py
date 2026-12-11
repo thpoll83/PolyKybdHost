@@ -410,6 +410,33 @@ class PolyKybdMock:
         self._log_call("commit_combos")
         return self._wire.commit_combos()
 
+    # User language slots (cmd 51): the real wire path against the emulated keyboard.
+    # A stored or cleared slot changes the language list the way cmd 27 does.
+
+    def _relist_languages(self):
+        self._all_languages = list(self.firmware.languages)
+        self._lang_str = "".join(self._all_languages)
+
+    def get_user_lang_info(self, slot) -> tuple[bool, dict | str]:
+        self._log_call("get_user_lang_info", slot)
+        return self._wire.get_user_lang_info(slot)
+
+    def write_user_lang(self, slot, code, cells, override=False) -> tuple[bool, str]:
+        self._log_call("write_user_lang", slot, code, override)
+        ok, msg = self._wire.write_user_lang(slot, code, cells, override)
+        self._relist_languages()
+        return ok, msg
+
+    def clear_user_lang(self, slot) -> tuple[bool, str]:
+        self._log_call("clear_user_lang", slot)
+        ok, msg = self._wire.clear_user_lang(slot)
+        self._relist_languages()
+        return ok, msg
+
+    def read_user_lang(self, slot) -> tuple[bool, bytes | str]:
+        self._log_call("read_user_lang", slot)
+        return self._wire.read_user_lang(slot)
+
     def get_tap_terms(self) -> tuple[bool, dict | str]:
         self._log_call("get_tap_terms")
         if (refusal := self._too_old("tap_terms")):

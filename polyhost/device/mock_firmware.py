@@ -45,6 +45,7 @@ import binascii
 import struct
 import threading
 import time
+import zlib
 from collections import Counter, deque
 from dataclasses import dataclass, field
 
@@ -133,6 +134,7 @@ CMD_MIN_PROTOCOL: dict[int, int] = {
     Cmd.COMBOS.value: 33,
     Cmd.HOST_TUTORIAL.value: 35,
     Cmd.HW_ID.value: 37,
+    Cmd.USER_LANG.value: 41,
     fw.CMD_FW_UP_BEGIN: 0,
     fw.CMD_FW_UP_CHUNK: 0,
     fw.CMD_FW_UP_COMMIT: 0,
@@ -511,6 +513,8 @@ class MockFirmware:
             self.fw_staged_valid = False
             self._apply_pending = False
         self._deaf_until = 0.0
+        # v41 user languages: an upload in progress is RAM state; the slots are flash.
+        self.user_upload = None
         # v39 VIA values: RAM-only RGB changes go, uptime starts again from 0.
         self.rgb = dict(self.rgb_stored)
         self._boot_time = self.clock()
@@ -911,6 +915,109 @@ class MockFirmware:
         words = table[index] if table is not None and index < len(table) else [0] * 5
         body = bytes([kind, index]) + struct.pack("<5H", *words)
         return _reply(p[1], ok, body=body)
+
+    def _user_lang(self, p):
+        """cmd 51: user language slots, firmware keys_com/user_lang.c. Begin empties the
+        slot, data appends in order, commit checks the CRC, every legend and the code
+        rules as the firmware does; a refused commit leaves the slot empty. A slot with
+        a new code is added to `languages`, which cmd 27 sends."""
+        from polyhost.device.command_ids import UserLang
+        from polyhost.services import iso_lang_country
+        if not hasattr(self, "user_slots"):
+            self.user_slots = [None] * UserLang.SLOTS
+            self.builtin_languages = list(self.languages)
+            self.user_upload = None
+        op, slot = p[2], p[3]
+
+        def answer(status, body=b""):
+            return _reply(p[1], status == UserLang.OK, body=bytes([status, slot]) + bytes(body))
+
+        def relist():
+            new = [s["code"] for s in self.user_slots if s and not s["override"]]
+            self.languages = self.builtin_languages + new
+
+        if slot >= UserLang.SLOTS:
+            return answer(1)
+        st = self.user_slots[slot]
+        if op == UserLang.OP_INFO:
+            flags = UserLang.INFO_AVAILABLE
+            body = bytearray([UserLang.SLOTS, UserLang.KEYS, UserLang.VARIANTS, UserLang.CELL_WORDS, 0])
+            if st:
+                flags |= UserLang.INFO_FILLED | UserLang.INFO_OTHER_HALF
+                flags |= UserLang.INFO_OVERRIDE if st["override"] else 0
+                body += st["code"].encode() + bytes(st["iso"])
+                body += bytes([st["base"]]) + st["crc"].to_bytes(4, "little")
+            else:
+                body += bytes(6) + bytes([UserLang.NO_BASE]) + bytes(4)
+            body[4] = flags
+            body += bytes([161 + slot, UserLang.MAX_CHUNK])
+            return answer(UserLang.OK, body)
+        if op == UserLang.OP_BEGIN:
+            code = bytes(p[5:9]).decode("ascii", "replace")
+            if p[4] & ~UserLang.FLAG_OVERRIDE or not (code[:2].islower() and code[2:].isupper()
+                                                       and code.isascii() and code.isalpha()):
+                return answer(6)
+            override = bool(p[4] & UserLang.FLAG_OVERRIDE)
+            builtin = code in self.builtin_languages
+            if override != builtin:                 # the code rules, before anything is erased
+                return answer(7 if override else 8)
+            if any(s and s["code"] == code for i, s in enumerate(self.user_slots) if i != slot):
+                return answer(8)
+            self.user_slots[slot] = None
+            relist()
+            self.user_upload = {"slot": slot, "override": bool(p[4] & UserLang.FLAG_OVERRIDE),
+                                "code": code, "iso": (p[9], p[10]), "data": bytearray()}
+            return answer(UserLang.OK)
+        up = self.user_upload
+        if op == UserLang.OP_DATA:
+            if not up or up["slot"] != slot:
+                return answer(2)
+            off, n = p[4] | (p[5] << 8), p[6]
+            if n and off == up.get("last") and off + n == len(up["data"]):
+                return answer(UserLang.OK)               # the same chunk again: already taken
+            if off != len(up["data"]) or not (1 <= n <= 56) or off + n > UserLang.CELLS_BYTES:
+                return answer(3)
+            up["data"] += bytes(p[7:7 + n])
+            up["last"] = off
+            return answer(UserLang.OK)
+        if op == UserLang.OP_COMMIT:
+            if (not up or up["slot"] != slot) and st and st["crc"] == int.from_bytes(bytes(p[4:8]), "little"):
+                return answer(UserLang.OK)               # a repeated commit
+            if not up or up["slot"] != slot:
+                return answer(2)
+            self.user_upload = None
+            data = bytes(up["data"])
+            if len(data) != UserLang.CELLS_BYTES:
+                return answer(3)
+            crc = int.from_bytes(bytes(p[4:8]), "little")
+            if crc != (zlib.crc32(data) & 0xFFFFFFFF):
+                return answer(4)
+            words = struct.unpack(f"<{len(data) // 4}I", data)
+            for c in range(0, len(words), UserLang.CELL_WORDS):
+                cell = words[c:c + UserLang.CELL_WORDS]
+                if cell[-1] or any(w and (w < 0x20 or w == 0x7F or 0xD800 <= w <= 0xDFFF or w > 0x10FFFF)
+                                   for w in cell):
+                    return answer(5)
+                if any(cell[i] == 0 and cell[i + 1] for i in range(UserLang.CELL_WORDS - 1)):
+                    return answer(5)
+            builtin = up["code"] in self.builtin_languages
+            base = self.builtin_languages.index(up["code"]) if builtin else UserLang.NO_BASE
+            self.user_slots[slot] = {"code": up["code"], "override": up["override"], "iso": up["iso"],
+                                     "base": base, "cells": data, "crc": crc}
+            relist()
+            return answer(UserLang.OK)
+        if op == UserLang.OP_CLEAR:
+            self.user_slots[slot] = None
+            relist()
+            if self.user_upload and self.user_upload["slot"] == slot:
+                self.user_upload = None
+            return answer(UserLang.OK)
+        if op == UserLang.OP_READ:
+            off, n = p[4] | (p[5] << 8), p[6]
+            if not st or not (1 <= n <= 56) or off + n > UserLang.CELLS_BYTES:
+                return answer(3)
+            return answer(UserLang.OK, bytes([off & 0xFF, off >> 8, n]) + st["cells"][off:off + n])
+        return _reply(p[1], False)
 
     def _default_layer(self, p):
         return _reply(p[1], body=b"\x00")
@@ -1421,6 +1528,7 @@ class MockFirmware:
         Cmd.AI_CARD.value: _ai_card,
         Cmd.KEY_ATTENTION.value: _key_attention,
         Cmd.COMBOS.value: _combos,
+        Cmd.USER_LANG.value: _user_lang,
         Cmd.HOST_TUTORIAL.value: _host_tutorial,
         Cmd.GET_DEFAULT_LAYER.value: _default_layer,
         Cmd.ENTER_BOOTLOADER.value: _bootloader,

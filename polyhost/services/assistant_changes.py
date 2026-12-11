@@ -15,6 +15,8 @@ An entry: {"seq", "group", "time", "kind", "target", "before", "after"}.
 - kind "key": target {"layer", "row", "col"}, before/after a keycode.
 - kind "combo" / "tap_dance": target {"slot"}, before/after the five words of the record.
 - kind "macro": target {"id"}, before/after {"steps", "label", "style", "icon"}.
+- kind "user_lang": target {"slot"}, before/after None (an empty slot) or
+  {"code", "override", "keys"} (services/user_languages.decode()).
   A macro's steps are its typed text, so `public()` never returns them.
 """
 from __future__ import annotations
@@ -27,7 +29,7 @@ import time
 LOG_FILE = "assistant_changes.json"
 # The newest 100 changes are kept (maintainer's choice, 2026-12-01); older ones drop off.
 MAX_ENTRIES = 100
-KINDS = ("key", "combo", "tap_dance", "macro")
+KINDS = ("key", "combo", "tap_dance", "macro", "user_lang")
 
 _LOCK = threading.Lock()
 
@@ -129,9 +131,12 @@ def record(changes: list, path: str | None = None, fold: bool = True) -> int:
         now = time.time()
         for c in changes:
             seq += 1
-            entries.append({"seq": seq, "group": group, "time": round(now),
-                            "kind": c["kind"], "target": c["target"],
-                            "before": c["before"], "after": c["after"]})
+            entry = {"seq": seq, "group": group, "time": round(now),
+                     "kind": c["kind"], "target": c["target"],
+                     "before": c["before"], "after": c["after"]}
+            if c.get("uncertain"):
+                entry["uncertain"] = True     # not read back: see poly_core._assistant_user_lang
+            entries.append(entry)
         _save(entries, path, group + 1)
         return group
 
@@ -150,6 +155,23 @@ def drop_entries(seqs, path: str | None = None):
     seqs = set(seqs)
     with _LOCK:
         _save([e for e in load(path) if e.get("seq") not in seqs], path)
+
+
+def set_after(seq, after, path: str | None = None, uncertain: bool = False):
+    """Store what one entry's target holds now, for an undo that changed it part-way
+    (a slot erased by an upload that did not finish): a retry still finds it.
+    `uncertain` keeps `after` and marks the entry: the target holds `after` or is
+    empty (see poly_core._assistant_user_lang)."""
+    with _LOCK:
+        entries = load(path)
+        for e in entries:
+            if e.get("seq") == seq:
+                if uncertain:
+                    e["uncertain"] = True
+                else:
+                    e["after"] = after
+                    e.pop("uncertain", None)      # read back: the value is known again
+        _save(entries, path)
 
 
 def drop_group(group, path: str | None = None):
