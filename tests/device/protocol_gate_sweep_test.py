@@ -28,6 +28,7 @@ from polyhost.device.mock_firmware import (CMD_MIN_PROTOCOL, RETIRED_CMDS, MockF
                                            MockHidHelper, command_known)
 from polyhost.device.overlay_cache import OverlayMRUCache
 from polyhost.device.overlay_data import OverlayData
+from polyhost.services import screen_fx
 from polyhost.device.poly_kybd import MIN_SUPPORTED_PROTOCOL, PolyKybd
 from polyhost.input.unicode_input import InputMethod
 
@@ -109,7 +110,8 @@ CALLS = {
     "read_user_lang": [(0,)],
     "key_attention": [(0, 1), (5, 3, 0, 2300), (2, 2, 255, 10000)],
     "key_attention_cancel": [()],
-    "screen_effect": [(1, 60), (1, 300), (0, 0)],
+    "screen_effect": [(screen_fx.encode(screen_fx.preset("snow"), 60),),
+                      (screen_fx.encode(screen_fx.preset("stars"), 300),), (None,)],
     "key_guide": [([(2, 0, 4), (7, 7, 5)], 8), ([(3, 3, 0)], 8, 0, 2300),
                   ([(0, 0, 0), (0, 1, 1), (0, 2, 2), (0, 3, 3)], 9, 255, 10000)],
     "tutorial_info": [()],

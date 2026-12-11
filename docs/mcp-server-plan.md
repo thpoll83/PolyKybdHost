@@ -692,16 +692,22 @@ qmk_firmware).
 
 | Tool | Control method | Notes |
 |---|---|---|
-| `screen_effect(effect, seconds=60)` | `screen.fx` | `effect` is `snow` or `off`. `seconds` is 1 to 300. |
+| `screen_effect(effect, seconds=60, spec)` | `screen.fx` | `effect` is a preset (snow, rain, stars, bubbles, confetti), `custom` with a `spec`, or `off`. `seconds` is 1 to 300. |
 
-- **The keyboard draws the effect, not the host.** Snow falls over every keycap
-  display, at most 5 frames a second, and stops by itself after `seconds`. The host
-  sends one report to start it and one to stop it.
-- **The keys keep working.** Each keycap shows its legend with the flakes drawn over it.
-  The effect pauses while the idle style, a tutorial, the firmware prompt or a
+- **The keyboard runs a generic particle engine; it knows no effect by name.** A spec
+  gives up to 4 sprites of up to 8 x 8 px (strings of `#` and `.`), up to 24 particles
+  per half, the speed in px per frame, a random extra speed, a sideways wobble, where
+  particles enter (an edge, or anywhere with a life for twinkling), the frame time
+  (100 to 1000 ms) and a halo. `polyhost/services/screen_fx.py` checks a spec against
+  the firmware's limits and encodes it; the presets are specs in the same file.
+- **One report starts it.** The host sends the request once, and each half animates on
+  its own and stops by itself after `seconds`.
+- **The keys keep working.** Each keycap shows its legend with the particles drawn over
+  it. The effect pauses while the idle style, a tutorial, the firmware prompt or a
   `ring_key` ripple draws the keycaps. The RGB lighting does not change.
 - **Split72 only.** A split42 refuses a start; `off` is always accepted.
-- `polyctl fx snow --for 60` and `polyctl fx off` do the same from a shell.
+- `polyctl fx snow --for 60`, `polyctl fx custom --spec FILE.json`, `polyctl fx off` and
+  `polyctl fx list` do the same from a shell.
 
 ## Version 4: notifications (concept)
 

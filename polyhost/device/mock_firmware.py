@@ -804,15 +804,28 @@ class MockFirmware:
         return _reply(p[1])
 
     def _screen_fx(self, p):
-        """cmd 52: [2] effect (0 stops, 1 snow), [3..4] seconds LE, 1..300 for a start.
-        The emulated keyboard is a split72, so a start is accepted."""
-        effect, secs = p[2], p[3] | (p[4] << 8)
-        if effect == 0:
+        """cmd 52: [2] op (0 stops, 1 starts), then the request (firmware
+        base/screen_fx_plan.c checks the same fields). The emulated keyboard is a split72,
+        so a valid start is accepted."""
+        if p[2] == 0:
             self.screen_fx = None
             return _reply(p[1])
-        if effect != 1 or not 1 <= secs <= 300:
+        if p[2] != 1 or len(p) < 50:
             return _reply(p[1], False)
-        self.screen_fx = (effect, secs)
+        count, n, jitter, drift, period, spawn, life, flags, reserved = (
+            p[3], p[4], p[7], p[8], p[9], p[10], p[11], p[12], p[13])
+        vx, vy = (p[5] ^ 0x80) - 0x80, (p[6] ^ 0x80) - 0x80
+        secs, frame_ms = p[14] | (p[15] << 8), p[16] | (p[17] << 8)
+        moves_on = {0: vy > 0, 1: vy < 0, 2: vx > 0, 3: vx < 0, 4: True}
+        ok = (1 <= count <= 24 and 1 <= n <= 4 and abs(vx) <= 32 and abs(vy) <= 32
+              and jitter <= 16 and drift <= 4 and (drift == 0 or 4 <= period <= 64)
+              and moves_on.get(spawn, False) and flags <= 1 and reserved == 0
+              and 1 <= secs <= 300 and 100 <= frame_ms <= 1000)
+        if not ok:
+            return _reply(p[1], False)
+        self.screen_fx = {"count": count, "sprites": n, "vx": vx, "vy": vy, "spawn": spawn,
+                          "life": life, "secs": secs, "frame_ms": frame_ms,
+                          "bitmaps": bytes(p[18:18 + n * 8])}
         return _reply(p[1])
 
     def _key_attention(self, p):

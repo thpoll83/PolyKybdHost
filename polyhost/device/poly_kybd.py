@@ -1329,28 +1329,28 @@ class PolyKybd:
             return False, "The keyboard did not cancel the key attention request"
         return True, "ok"
 
-    def screen_effect(self, effect: int, seconds: int = 0) -> tuple[bool, str]:
-        """Start an effect over every keycap for `seconds` (1..ScreenFx.MAX_SECS), or
-        stop the running one with ScreenFx.OFF. split72 only: split42 NACKs a start."""
+    def screen_effect(self, payload: bytes | None = None) -> tuple[bool, str]:
+        """Start a screen effect with `payload` (services/screen_fx.encode(), the report
+        from byte [2] on), or stop the running one when it is None. split72 only: split42
+        NACKs a start."""
         if not self.supports("screen_fx"):
             return False, (f"Firmware protocol too old for screen effects "
                            f"(need v{SCREEN_FX_MIN_PROTOCOL}+). Please update the "
                            f"PolyKybd firmware.")
-        if effect == ScreenFx.OFF:
-            seconds = 0
-        elif effect not in ScreenFx.NAMES.values():
-            return False, f"Unknown screen effect {effect}"
-        elif (isinstance(seconds, bool) or not isinstance(seconds, int)
-              or not 1 <= seconds <= ScreenFx.MAX_SECS):
-            return False, f"The time must be 1..{ScreenFx.MAX_SECS} s, not {seconds}"
-        result, reply = self.hid.send_and_read_validate(
-            compose_cmd(Cmd.SCREEN_FX, effect, seconds & 0xFF, seconds >> 8),
-            100, expect(Cmd.SCREEN_FX))
+        if payload is None:
+            msg = compose_cmd(Cmd.SCREEN_FX, ScreenFx.OP_STOP)
+        elif (isinstance(payload, (bytes, bytearray)) and len(payload) == ScreenFx.PAYLOAD_LEN
+              and payload[0] == ScreenFx.OP_START):
+            msg = compose_cmd(Cmd.SCREEN_FX, *payload)
+        else:
+            return False, "A screen effect start is the encoded request (services/screen_fx)"
+        result, reply = self.hid.send_and_read_validate(msg, 300, expect(Cmd.SCREEN_FX))
         if not result:
             return False, "The keyboard did not answer the screen effect request"
         if reply[2:3] != b'.':
             return False, ("The keyboard refused the screen effect (split42 has no "
-                           "screen effects)" if effect != ScreenFx.OFF
+                           "screen effects, or the other half did not take it)"
+                           if payload is not None
                            else "The keyboard refused to stop the screen effect")
         return True, "ok"
 

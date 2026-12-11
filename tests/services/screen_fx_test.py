@@ -1,0 +1,66 @@
+"""services/screen_fx: the cmd 52 request a spec encodes to, and the checks that match
+the firmware's limits (qmk_firmware base/screen_fx_plan.c)."""
+import unittest
+
+from polyhost.services import screen_fx as fx
+
+
+class EncodeTest(unittest.TestCase):
+    def test_byte_layout(self):
+        spec = {"sprites": [["#"]], "count": 7, "vx": -1.25, "vy": 2, "jitter": 0.5,
+                "drift": 3, "period": 9, "spawn": "top", "life": 40, "halo": False,
+                "frame_ms": 300}
+        b = fx.encode(spec, 300)
+        self.assertEqual(len(b), fx.PAYLOAD_LEN)
+        self.assertEqual(list(b[:16]), [1, 7, 1, 0xFB, 8, 2, 3, 9, 0, 40, 0, 0,
+                                        0x2C, 0x01, 0x2C, 0x01])
+        self.assertEqual(b[16:24], bytes([0, 0, 0, 0x10, 0, 0, 0, 0]))   # a dot at (3, 3)
+        self.assertEqual(b[24:], bytes(24))                             # unused sprites
+
+    def test_a_sprite_is_centred_in_its_cell(self):
+        self.assertEqual(fx.sprite_rows(["###", "#.#", "###"]),
+                         bytes([0, 0, 0x38, 0x28, 0x38, 0, 0, 0]))
+        self.assertEqual(fx.sprite_rows(["#" * 8] * 8), bytes([0xFF] * 8))
+
+    def test_every_preset_encodes(self):
+        for name in fx.preset_names():
+            self.assertEqual(len(fx.encode(fx.preset(name), 60)), fx.PAYLOAD_LEN, name)
+
+    def test_preset_returns_a_copy(self):
+        fx.preset("snow")["count"] = 1
+        self.assertEqual(fx.preset("snow")["count"], 18)
+
+    def test_limits(self):
+        base = {"sprites": [["#"]], "vy": 1}
+        bad = [
+            {"count": 0}, {"count": 25}, {"vy": 8.25}, {"vx": -8.25}, {"vy": 1.1},
+            {"jitter": 4.25}, {"jitter": -1}, {"drift": 5}, {"period": 3}, {"period": 65},
+            {"life": 256}, {"frame_ms": 99}, {"frame_ms": 1001}, {"halo": 1},
+            {"spawn": "middle"}, {"sprites": []}, {"sprites": [["#"]] * 5},
+            {"sprites": [["#########"]]}, {"sprites": [["#"]] * 1 + [["x"]]},
+            {"sprites": [["..."]]}, {"sprites": [["#"] * 9]}, {"colour": "red"},
+            {"vy": True}, {"count": 3.0},
+        ]
+        for extra in bad:
+            with self.assertRaises(ValueError, msg=extra):
+                fx.encode({**base, **extra}, 60)
+        for seconds in (0, 301, True, 1.5, "60"):
+            with self.assertRaises(ValueError, msg=seconds):
+                fx.encode(base, seconds)
+        fx.encode({**base, "count": 24, "vy": 8, "jitter": 4, "drift": 4, "period": 64,
+                   "life": 255, "frame_ms": 1000, "sprites": [["#"]] * 4}, 300)
+
+    def test_an_edge_spawn_must_move_onto_the_board(self):
+        ok = [("top", 0, 1), ("bottom", 0, -1), ("left", 1, 0), ("right", -1, 0),
+              ("anywhere", 0, 0)]
+        bad = [("top", 0, 0), ("top", 0, -1), ("bottom", 0, 1), ("left", -1, 0),
+               ("right", 0, 0)]
+        for spawn, vx, vy in ok:
+            fx.encode({"sprites": [["#"]], "spawn": spawn, "vx": vx, "vy": vy}, 5)
+        for spawn, vx, vy in bad:
+            with self.assertRaises(ValueError, msg=(spawn, vx, vy)):
+                fx.encode({"sprites": [["#"]], "spawn": spawn, "vx": vx, "vy": vy}, 5)
+
+
+if __name__ == "__main__":
+    unittest.main()

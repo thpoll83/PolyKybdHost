@@ -4141,25 +4141,27 @@ class PolyCore(Observable):
 
     # ---- Screen effects (cmd 52, protocol v42+) ------------------------------------
 
-    def screen_effect(self, effect, seconds=0):
-        """Start an effect over every keycap ("snow") for `seconds` (1..300), or stop the
-        running one ("off"). (ok, msg)."""
-        from polyhost.device.command_ids import ScreenFx
+    def screen_effect(self, effect, seconds=60, spec=None):
+        """Draw a particle effect over every keycap for `seconds` (1..300): a preset by
+        name ("snow", "rain", ...), or "custom" with `spec` (services/screen_fx). "off"
+        stops the running one. (ok, msg)."""
+        from polyhost.services import screen_fx
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
         if effect == "off":
-            code, seconds = ScreenFx.OFF, 0
-        elif effect in ScreenFx.NAMES:
-            code = ScreenFx.NAMES[effect]
-            if (isinstance(seconds, bool) or not isinstance(seconds, int)
-                    or not 1 <= seconds <= ScreenFx.MAX_SECS):
-                return False, (f"The time must be a whole number of seconds from 1 to "
-                               f"{ScreenFx.MAX_SECS}, not {seconds!r}")
-        else:
-            return False, (f"Unknown screen effect {effect!r}; known: "
-                           f"{', '.join(sorted(ScreenFx.NAMES))}, off")
-        return self._device_call("screen_effect",
-                                 lambda c: self.keeb.screen_effect(code, seconds))
+            return self._device_call("screen_effect", lambda c: self.keeb.screen_effect(None))
+        try:
+            if effect == "custom":
+                if spec is None:
+                    raise ValueError("a custom effect needs a spec")
+            else:
+                if spec is not None:
+                    raise ValueError("a spec goes with effect 'custom' only")
+                spec = screen_fx.preset(effect)
+            payload = screen_fx.encode(spec, seconds)
+        except ValueError as exc:
+            return False, str(exc)
+        return self._device_call("screen_effect", lambda c: self.keeb.screen_effect(payload))
 
     # ---- Runtime combos and tap dance (cmd 48, protocol v33+) ---------------------
 

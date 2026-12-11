@@ -328,7 +328,7 @@ class ControlServer(MpcListenerServer):
                     params["row"], params["col"], params.get("count", 3),
                     params.get("period_ms", 4000))),
             p.M_SCREEN_FX: lambda conn, params: _unwrap(
-                c.screen_effect(params.get("effect"), params.get("seconds", 0))),
+                c.screen_effect(params.get("effect"), params.get("seconds", 60), params.get("spec"))),
             p.M_MIDI_GUIDE: lambda conn, params: _unwrap(
                 c.midi_guide(_bool_param(params, "reset") if "reset" in params else False)),
             p.M_TUTORIALS_LIST: lambda conn, params: c.tutorials_list(),
