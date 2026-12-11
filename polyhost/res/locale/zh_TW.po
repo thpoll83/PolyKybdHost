@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-05 12:14+0000\n"
+"POT-Creation-Date: 2026-12-10 13:30+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hant_TW\n"
@@ -18,17 +18,17 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: polyhost/device/command_ids.py:183
+#: polyhost/device/command_ids.py:187
 #, python-brace-format
 msgid "preset {value}"
 msgstr "預設值 {value}"
 
-#: polyhost/device/command_ids.py:185
+#: polyhost/device/command_ids.py:189
 #, python-brace-format
 msgid "{minutes} min"
 msgstr "{minutes} 分鐘"
 
-#: polyhost/device/command_ids.py:186
+#: polyhost/device/command_ids.py:190
 #, python-brace-format
 msgid "{seconds} sec"
 msgstr "{seconds} 秒"
@@ -636,8 +636,8 @@ msgstr "複製到剪貼簿"
 #: polyhost/gui/fontpack_inspector_dialog.py:1000
 #: polyhost/gui/hid_fw_up_dialog.py:487 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
-#: polyhost/gui/split_link_dialog.py:96 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_overlays_dialog.py:144
+#: polyhost/gui/split_link_dialog.py:100 polyhost/gui/tutorials_dialog.py:89
+#: polyhost/gui/user_overlays_dialog.py:146
 msgid "Close"
 msgstr "關閉"
 
@@ -2229,7 +2229,7 @@ msgstr "安裝"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:149
-#: polyhost/gui/user_overlays_dialog.py:268
+#: polyhost/gui/user_overlays_dialog.py:270
 msgid "Remove"
 msgstr "移除"
 
@@ -4614,36 +4614,36 @@ msgstr "請重新啟動編輯器，讓變更生效。"
 msgid "<p>The half connected by USB answered, but the other half did not. Updates and font installs need both halves, so this one stopped.</p><p><b>1.</b> Unplug the cable between the halves and plug it back in firmly at both ends. Then try the update again.</p><p><b>2.</b> If the other half still shows no lights and blank keycaps, it is not running firmware. Unplug both halves. Hold the <b>BOOT</b> button on that half while you connect it to the computer by USB. A drive named <b>RPI-RP2</b> appears. Drag the .uf2 onto it; the drive disappears when the copy is done. Then reconnect both halves.</p>"
 msgstr "<p>以 USB 連接的半邊有回應，但另一半沒有。更新與安裝字型都需要兩個半邊，因此已停止作業。</p><p><b>1.</b> 拔下兩個半邊之間的連接線，再將兩端確實插好。然後再試一次更新。</p><p><b>2.</b> 若另一半仍然沒有燈光、鍵帽也是空白，表示它沒有在執行韌體。請拔下兩個半邊。按住該半邊的 <b>BOOT</b> 按鈕，同時以 USB 將它連接到電腦。會出現名為 <b>RPI-RP2</b> 的磁碟機。將 .uf2 拖曳到其中；複製完成後磁碟機會消失。然後重新連接兩個半邊。</p>"
 
-#: polyhost/gui/split_link_dialog.py:71
+#: polyhost/gui/split_link_dialog.py:75
 msgid "Other keyboard half not answering"
 msgstr "另一個鍵盤半邊沒有回應"
 
-#: polyhost/gui/split_link_dialog.py:89
+#: polyhost/gui/split_link_dialog.py:93
 msgid "Download .uf2"
 msgstr "下載 .uf2"
 
-#: polyhost/gui/split_link_dialog.py:91
+#: polyhost/gui/split_link_dialog.py:95
 msgid "Show in folder"
 msgstr "在資料夾中顯示"
 
-#: polyhost/gui/split_link_dialog.py:94
+#: polyhost/gui/split_link_dialog.py:98
 msgid "Open guide"
 msgstr "開啟指南"
 
-#: polyhost/gui/split_link_dialog.py:116
+#: polyhost/gui/split_link_dialog.py:120
 msgid "Looking up the newest firmware release…"
 msgstr "正在查詢最新的韌體版本…"
 
-#: polyhost/gui/split_link_dialog.py:133
+#: polyhost/gui/split_link_dialog.py:147
 #, python-brace-format
 msgid "Saved: {path}"
 msgstr "已儲存：{path}"
 
-#: polyhost/gui/split_link_dialog.py:135
+#: polyhost/gui/split_link_dialog.py:149
 msgid "Download again"
 msgstr "重新下載"
 
-#: polyhost/gui/split_link_dialog.py:139
+#: polyhost/gui/split_link_dialog.py:171
 #, python-brace-format
 msgid "The download failed ({error}). You can get the .uf2 from <a href=\"{url}\">the release page</a> instead."
 msgstr "下載失敗（{error}）。您可以改從<a href=\"{url}\">發行頁面</a>取得 .uf2。"
@@ -4807,7 +4807,7 @@ msgid "the macro changed since the list was read; it was not emptied"
 msgstr "讀取清單後巨集已變更，未清空"
 
 #: polyhost/gui/user_overlays_dialog.py:88
-#: polyhost/gui/user_overlays_dialog.py:172
+#: polyhost/gui/user_overlays_dialog.py:174
 #, python-brace-format
 msgid "Keys: {n}"
 msgstr "按鍵：{n}"
@@ -4824,134 +4824,139 @@ msgstr "組合鍵：{n}"
 
 #: polyhost/gui/user_overlays_dialog.py:94
 #, python-brace-format
+msgid "Languages: {n}"
+msgstr "語言：{n}"
+
+#: polyhost/gui/user_overlays_dialog.py:96
+#, python-brace-format
 msgid "Tap dances: {n}"
 msgstr "Tap Dance：{n}"
 
-#: polyhost/gui/user_overlays_dialog.py:127
+#: polyhost/gui/user_overlays_dialog.py:129
 msgid "Made by AI assistants"
 msgstr "AI 助理製作的內容"
 
-#: polyhost/gui/user_overlays_dialog.py:132
+#: polyhost/gui/user_overlays_dialog.py:134
 msgid "Key drawings, overlay sets, tutorials and macros that an AI assistant made through the MCP server. A set for an app is drawn over that app's own icons; the set for every app fills the keys an app leaves empty."
 msgstr "AI 助理透過 MCP 伺服器製作的按鍵圖案、覆蓋圖組、教學和巨集。某個應用程式的組會繪製在該應用程式自己的圖示之上；所有應用程式的組會填滿應用程式留空的按鍵。"
 
-#: polyhost/gui/user_overlays_dialog.py:151
+#: polyhost/gui/user_overlays_dialog.py:153
 msgid "Reading the overlay sets..."
 msgstr "正在讀取覆蓋圖組..."
 
-#: polyhost/gui/user_overlays_dialog.py:156
+#: polyhost/gui/user_overlays_dialog.py:158
 #, python-brace-format
 msgid "Cannot read the overlay sets: {error}"
 msgstr "無法讀取覆蓋圖組：{error}"
 
-#: polyhost/gui/user_overlays_dialog.py:162
+#: polyhost/gui/user_overlays_dialog.py:164
 msgid "Overlay sets"
 msgstr "覆蓋圖組"
 
-#: polyhost/gui/user_overlays_dialog.py:166
+#: polyhost/gui/user_overlays_dialog.py:168
 msgid "There are no overlay sets. Ask an AI assistant that has the PolyKybd MCP server to draw on a key."
 msgstr "沒有覆蓋圖組。請讓裝有 PolyKybd MCP 伺服器的 AI 助理在按鍵上繪製。"
 
-#: polyhost/gui/user_overlays_dialog.py:173
+#: polyhost/gui/user_overlays_dialog.py:175
 #, python-brace-format
 msgid "Remove the overlay set for {app}."
 msgstr "移除 {app} 的覆蓋圖組。"
 
-#: polyhost/gui/user_overlays_dialog.py:176
+#: polyhost/gui/user_overlays_dialog.py:178
 msgid "Tutorials"
 msgstr "教學"
 
-#: polyhost/gui/user_overlays_dialog.py:180
+#: polyhost/gui/user_overlays_dialog.py:182
 msgid "There are no tutorials from an AI assistant. They show in Help & About → Tutorials too."
 msgstr "沒有 AI 助理製作的教學。教學也會顯示在 說明 & 關於 → 教學 中。"
 
-#: polyhost/gui/user_overlays_dialog.py:187
+#: polyhost/gui/user_overlays_dialog.py:189
 #, python-brace-format
 msgid "Not loaded: {reason}"
 msgstr "未載入：{reason}"
 
-#: polyhost/gui/user_overlays_dialog.py:188
+#: polyhost/gui/user_overlays_dialog.py:190
 #, python-brace-format
 msgid "Steps: {n}"
 msgstr "步驟：{n}"
 
-#: polyhost/gui/user_overlays_dialog.py:190
+#: polyhost/gui/user_overlays_dialog.py:192
 #, python-brace-format
 msgid "Remove the tutorial {title}."
 msgstr "移除教學 {title}。"
 
 #: polyhost/gui/layout_dialog/keycode_browser.py:83
-#: polyhost/gui/user_overlays_dialog.py:192
+#: polyhost/gui/user_overlays_dialog.py:194
 msgid "Macros"
 msgstr "巨集"
 
-#: polyhost/gui/user_overlays_dialog.py:197
+#: polyhost/gui/user_overlays_dialog.py:199
 #, python-brace-format
 msgid "Cannot read the macros: {error}"
 msgstr "無法讀取巨集：{error}"
 
-#: polyhost/gui/user_overlays_dialog.py:202
+#: polyhost/gui/user_overlays_dialog.py:204
 msgid "There are no macros from an AI assistant. A macro you changed after the assistant is not listed."
 msgstr "沒有來自 AI 助理的巨集。在助理之後被您修改過的巨集不會列出。"
 
-#: polyhost/gui/user_overlays_dialog.py:208
+#: polyhost/gui/user_overlays_dialog.py:210
 #, python-brace-format
 msgid "Macro {n}"
 msgstr "巨集 {n}"
 
-#: polyhost/gui/user_overlays_dialog.py:210
+#: polyhost/gui/user_overlays_dialog.py:212
 #, python-brace-format
 msgid "Types: {text}"
 msgstr "輸入：{text}"
 
-#: polyhost/gui/user_overlays_dialog.py:211
+#: polyhost/gui/user_overlays_dialog.py:213
 msgid "Types keys and waits."
 msgstr "輸入按鍵並等待。"
 
-#: polyhost/gui/user_overlays_dialog.py:212
+#: polyhost/gui/user_overlays_dialog.py:214
 #, python-brace-format
 msgid "On keys: {keys}"
 msgstr "所在按鍵：{keys}"
 
-#: polyhost/gui/user_overlays_dialog.py:213
+#: polyhost/gui/user_overlays_dialog.py:215
 msgid "Not on a key."
 msgstr "不在任何按鍵上。"
 
-#: polyhost/gui/user_overlays_dialog.py:214
+#: polyhost/gui/user_overlays_dialog.py:216
 #, python-brace-format
 msgid "Empty the macro {name}."
 msgstr "清空巨集 {name}。"
 
-#: polyhost/gui/user_overlays_dialog.py:221
+#: polyhost/gui/user_overlays_dialog.py:223
 msgid "Logged changes"
 msgstr "已記錄的變更"
 
-#: polyhost/gui/user_overlays_dialog.py:224
+#: polyhost/gui/user_overlays_dialog.py:226
 msgid "Undo in the AI assistant puts back the newest group. Forget removes a group from the log; the keyboard does not change."
 msgstr "在 AI 助理中執行「復原」會還原最新的一組變更。「忘記」只是從記錄中移除一組，鍵盤不會改變。"
 
-#: polyhost/gui/user_overlays_dialog.py:230
+#: polyhost/gui/user_overlays_dialog.py:232
 #, python-brace-format
 msgid "Cannot read the logged changes: {error}"
 msgstr "無法讀取已記錄的變更：{error}"
 
-#: polyhost/gui/user_overlays_dialog.py:235
+#: polyhost/gui/user_overlays_dialog.py:237
 msgid "There are no logged changes."
 msgstr "沒有已記錄的變更。"
 
-#: polyhost/gui/user_overlays_dialog.py:241
+#: polyhost/gui/user_overlays_dialog.py:243
 msgid "Forget this group. The keyboard does not change."
 msgstr "忘記這一組。鍵盤不會改變。"
 
-#: polyhost/gui/user_overlays_dialog.py:242
+#: polyhost/gui/user_overlays_dialog.py:244
 msgid "Forget"
 msgstr "忘記"
 
-#: polyhost/gui/user_overlays_dialog.py:246
+#: polyhost/gui/user_overlays_dialog.py:248
 msgid "Forget all"
 msgstr "全部忘記"
 
-#: polyhost/gui/user_overlays_dialog.py:285
+#: polyhost/gui/user_overlays_dialog.py:287
 #, python-brace-format
 msgid "Cannot remove it: {error}"
 msgstr "無法移除：{error}"
@@ -6166,72 +6171,72 @@ msgstr "無法以 {path} 的編碼（{encoding}）寫入指令碼路徑。"
 msgid "The script {path} that the line would load is missing."
 msgstr "該行要載入的指令碼 {path} 不存在。"
 
-#: polyhost/services/updater.py:43
+#: polyhost/services/updater.py:44
 #, python-brace-format
 msgid "Preflight failed: {details}"
 msgstr "事前檢查失敗：{details}"
 
-#: polyhost/services/updater.py:44
+#: polyhost/services/updater.py:45
 #, python-brace-format
 msgid "Warning — {name}: {detail}"
 msgstr "警告 — {name}：{detail}"
 
-#: polyhost/services/updater.py:45
+#: polyhost/services/updater.py:46
 #, python-brace-format
 msgid "Install dir not writable: {error}"
 msgstr "安裝目錄無法寫入：{error}"
 
-#: polyhost/services/updater.py:46
+#: polyhost/services/updater.py:47
 #, python-brace-format
 msgid "Could not create a temp directory for the update: {error}"
 msgstr "無法為更新建立暫存目錄：{error}"
 
-#: polyhost/services/updater.py:47
+#: polyhost/services/updater.py:48
 msgid "Starting download..."
 msgstr "正在開始下載..."
 
-#: polyhost/services/updater.py:48
+#: polyhost/services/updater.py:49
 #, python-brace-format
 msgid "Downloading v{version}..."
 msgstr "正在下載 v{version}..."
 
-#: polyhost/services/updater.py:49
+#: polyhost/services/updater.py:50
 msgid "Applying update..."
 msgstr "正在套用更新..."
 
-#: polyhost/services/updater.py:50
+#: polyhost/services/updater.py:51
 msgid "Connecting…"
 msgstr "正在連線…"
 
-#: polyhost/services/updater.py:51
+#: polyhost/services/updater.py:52
 #, python-brace-format
 msgid "Downloading firmware… {done} / {total} KB"
 msgstr "正在下載韌體… {done} / {total} KB"
 
-#: polyhost/services/updater.py:52
+#: polyhost/services/updater.py:53
 #, python-brace-format
 msgid "Downloading firmware… {done} KB"
 msgstr "正在下載韌體… {done} KB"
 
-#: polyhost/services/updater.py:53
+#: polyhost/services/updater.py:54
 msgid "Download cancelled."
 msgstr "已取消下載。"
 
-#: polyhost/services/updater.py:54
+#: polyhost/services/updater.py:55
 msgid "Downloading signature…"
 msgstr "正在下載簽署…"
 
-#: polyhost/services/updater.py:55
+#: polyhost/services/updater.py:56
 #, python-brace-format
 msgid "The signature download failed; trying again in {seconds} s (attempt {attempt} of {total})…"
 msgstr "簽章下載失敗；{seconds} 秒後重試（第 {attempt}/{total} 次）…"
 
-#: polyhost/services/updater.py:57
+#: polyhost/services/updater.py:58
 #, python-brace-format
 msgid "Downloading signature (attempt {attempt} of {total})…"
 msgstr "正在下載簽章（第 {attempt}/{total} 次）…"
 
-#: polyhost/services/updater.py:59
+#: polyhost/services/updater.py:60
 #, python-brace-format
 msgid ""
 "The image downloaded, but its signature did not ({error}).\n"
@@ -6242,12 +6247,12 @@ msgstr ""
 "\n"
 "若不含簽署就燒錄，鍵盤會將此版本視為未簽署的建置並要求您在按鍵上確認，因此已改為停止更新。"
 
-#: polyhost/services/updater.py:65
+#: polyhost/services/updater.py:66
 #, python-brace-format
 msgid "The downloaded file {name} does not match the SHA-256 checksum that GitHub published for it, so it was not used. Nothing was installed or changed. Please try again later."
 msgstr "下載的檔案 {name} 與 GitHub 為其發布的 SHA-256 校驗碼不一致，因此未被使用。沒有安裝或變更任何內容。請稍後再試。"
 
-#: polyhost/services/updater.py:69
+#: polyhost/services/updater.py:70
 #, python-brace-format
 msgid "The download of {name} is incomplete or damaged, so it was not used. Nothing was installed or changed. Please try again."
 msgstr "{name} 的下載不完整或已損毀，因此未被使用。沒有安裝或變更任何內容。請再試一次。"

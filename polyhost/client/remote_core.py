@@ -369,6 +369,16 @@ class RemoteCore(Observable):
     def combos_get(self):
         return self._device(p.M_COMBOS_GET)
 
+    def user_languages_get(self, with_keys=False):
+        return self._device(p.M_ULANG_GET, {"with_keys": bool(with_keys)})
+
+    def user_language_define(self, slot, code, keys, override=False):
+        return self._device(p.M_ULANG_DEFINE, {"slot": slot, "code": code, "keys": keys,
+                                               "override": bool(override)})
+
+    def user_language_clear(self, slot):
+        return self._device(p.M_ULANG_CLEAR, {"slot": slot})
+
     def combos_set(self, combos=None, tap_dances=None):
         return self._device(p.M_COMBOS_SET, {"combos": combos, "tap_dances": tap_dances})
 

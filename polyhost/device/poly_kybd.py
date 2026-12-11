@@ -13,7 +13,7 @@ from polyhost.settings import PolySettings
 from polyhost.device.bit_packing import (pack_report, pairs_per_report,
                                          plan_mapping_reports)
 from polyhost.device.cmd_composer import compose_cmd, compose_request, expect, compose_cmd_str, compose_roi_header, expectReq
-from polyhost.device.command_ids import (Cmd, Combos, HidId, IdleStyle, IdleTimeout, OsType, GlyphPlacement, TapTerms,
+from polyhost.device.command_ids import (Cmd, Combos, UserLang, HidId, IdleStyle, IdleTimeout, OsType, GlyphPlacement, TapTerms,
                                          GlyphScript, GlyphSize, HostTutorial)
 from polyhost.device.hid_helper import DisconnectedHid, HidHelper, IoMeter
 from polyhost.device.hid_fontpack import (parse_id_version_block, parse_id_state_generation,
@@ -166,6 +166,10 @@ KEY_ATTENTION_MIN_PROTOCOL = 32
 # firmware NACKs the command; the DOOM monolith developer build answers INFO with
 # "not available".
 COMBOS_MIN_PROTOCOL = 33
+# Minimum firmware PROTOCOL_VERSION for the user language slots (cmd 51): three keycap
+# languages the host defines. Older firmware NACKs the command; the DOOM monolith
+# answers INFO with "not available".
+USER_LANG_MIN_PROTOCOL = 41
 KEY_ATTENTION_PERIOD_MIN_MS = 2300    # one ripple runs 2.2 s
 KEY_ATTENTION_PERIOD_MAX_MS = 10000
 # Minimum firmware PROTOCOL_VERSION for the key guide (cmd 47 op 2): the ripple walks a
@@ -262,6 +266,7 @@ FEATURE_MIN_PROTOCOL = {
     "agent_pages": AGENT_PAGES_MIN_PROTOCOL,
     "key_attention": KEY_ATTENTION_MIN_PROTOCOL,
     "combos": COMBOS_MIN_PROTOCOL,
+    "user_lang": USER_LANG_MIN_PROTOCOL,
     "key_guide": KEY_GUIDE_MIN_PROTOCOL,
     "host_tutorial": HOST_TUTORIAL_MIN_PROTOCOL,
     "hw_id": HW_ID_MIN_PROTOCOL,
@@ -1049,6 +1054,165 @@ class PolyKybd:
         if reply[2:3] != b'.':
             return False, COMBO_COMMIT_REFUSED
         return True, {"other_half": bool(reply[3] & Combos.FLAG_COMMIT_OTHER_HALF)}
+
+    # ---- User language slots (cmd 51, v41+) -------------------------------------------
+
+    def _user_lang_too_old(self) -> str | None:
+        if self.supports("user_lang"):
+            return None
+        return (f"Firmware protocol too old for user languages "
+                f"(need v{USER_LANG_MIN_PROTOCOL}+). Please update the PolyKybd firmware.")
+
+    def _user_lang_cmd(self, op: int, slot: int, *payload, timeout_ms: int = 100):
+        """(status, reply) of one cmd 51 report; status None when there was no answer.
+        A NACK whose status byte reads OK (a padded or foreign NACK) is no answer, and
+        so is a reply that does not have the shape of this op's reply (a late reply to
+        an earlier cmd 51 request). After a missing or foreign reply, the next request
+        first discards the replies still queued."""
+        if getattr(self, "_user_lang_stale", False) and hasattr(self.hid, "drain_replies"):
+            self.hid.drain_replies(timeout_ms=100)
+        self._user_lang_stale = False
+        result, reply = self.hid.send_and_read_validate(
+            compose_cmd(Cmd.USER_LANG, op, slot, *payload), timeout_ms, expect(Cmd.USER_LANG))
+        if not result or len(reply) < 5:
+            self._user_lang_stale = True
+            return None, reply
+        if reply[2] != ord('.') and reply[3] == UserLang.OK:
+            self._user_lang_stale = True
+            return None, reply
+        if reply[3] == UserLang.OK and not self._user_lang_reply_fits(op, slot, reply):
+            self._user_lang_stale = True
+            return None, reply
+        return reply[3], reply
+
+    @staticmethod
+    def _user_lang_reply_fits(op: int, slot: int, reply) -> bool:
+        """True when an OK reply has the shape of `op`'s reply. INFO starts its payload
+        with the slot count and the key count, which a READ offset (at most
+        CELLS_BYTES) never spells; the ops without a payload reply with zeros there,
+        where a READ reply has its length and an INFO reply its slot count."""
+        if len(reply) < 9 or reply[4] != slot:
+            return False
+        if op == UserLang.OP_INFO:
+            return reply[5] == UserLang.SLOTS and reply[6] == UserLang.KEYS
+        if op == UserLang.OP_READ:
+            return True                     # read_user_lang checks offset and length
+        return reply[5] == 0 and reply[6] == 0 and reply[7] == 0
+
+    def _relist_after(self, ok: bool, msg: str) -> tuple[bool, str]:
+        """Read the language list again after a slot changed (or may have: BEGIN
+        empties the slot). A failed read keeps the write's result and says so."""
+        listed, err = self._enumerate_lang_packed()
+        if listed:
+            return ok, msg
+        return ok, f"{msg}. The language list was not read again ({err}); reconnect the keyboard to refresh it"
+
+    @staticmethod
+    def _user_lang_error(status, what: str) -> str:
+        if status is None:
+            return f"The keyboard did not answer the {what}"
+        return f"The keyboard refused the {what}: {UserLang.ERRORS.get(status, f'error {status}')}"
+
+    def get_user_lang_info(self, slot: int) -> tuple[bool, dict | str]:
+        """One slot (cmd 51 op 0): {"slot", "available", "filled", "override", "other_half",
+        "code", "base_lang", "lang_number", "crc"}. "code" and "crc" are None when empty;
+        "other_half" is True once the other half holds the same slot."""
+        if (refusal := self._user_lang_too_old()):
+            return False, refusal
+        if not (0 <= slot < UserLang.SLOTS):
+            return False, f"No user language slot {slot}; there are {UserLang.SLOTS}"
+        status, reply = self._user_lang_cmd(UserLang.OP_INFO, slot)
+        if status is None or len(reply) < 23:
+            return False, self._user_lang_error(None, "user language info request")
+        if status != UserLang.OK:
+            return False, self._user_lang_error(status, "user language info request")
+        flags = reply[9]
+        filled = bool(flags & UserLang.INFO_FILLED)
+        return True, {
+            "slot": slot,
+            "available": bool(flags & UserLang.INFO_AVAILABLE),
+            "filled": filled,
+            "override": bool(flags & UserLang.INFO_OVERRIDE),
+            "other_half": bool(flags & UserLang.INFO_OTHER_HALF),
+            "code": bytes(reply[10:14]).decode("ascii", "replace") if filled else None,
+            "base_lang": reply[16] if reply[16] != UserLang.NO_BASE else None,
+            "crc": int.from_bytes(bytes(reply[17:21]), "little") if filled else None,
+            "lang_number": reply[21],
+        }
+
+    def write_user_lang(self, slot: int, code: str, cells: bytes, override: bool = False) -> tuple[bool, str]:
+        """Store a language in a slot (cmd 51 ops 1, 2, 3): begin, the legend bytes in
+        56-byte chunks, then commit with their CRC. `cells` is UserLang.CELLS_BYTES
+        bytes (services/user_languages.encode()). The language list is read again."""
+        from polyhost.services import user_languages
+        if (refusal := self._user_lang_too_old()):
+            return False, refusal
+        if not (0 <= slot < UserLang.SLOTS):
+            return False, f"No user language slot {slot}; there are {UserLang.SLOTS}"
+        if len(cells) != UserLang.CELLS_BYTES:
+            return False, f"A slot holds {UserLang.CELLS_BYTES} legend bytes, not {len(cells)}"
+        try:
+            iso_lang, iso_country = user_languages.check_code(code)
+        except user_languages.UserLanguageError as e:
+            return False, str(e)
+        flags = UserLang.FLAG_OVERRIDE if override else 0
+        status, _ = self._user_lang_cmd(UserLang.OP_BEGIN, slot, flags, *code.encode("ascii"),
+                                        iso_lang, iso_country, timeout_ms=1000)
+        if status is None:
+            # BEGIN may have run: the slot may be empty now.
+            return self._relist_after(False, self._user_lang_error(status, "start of the upload"))
+        if status != UserLang.OK:
+            return False, self._user_lang_error(status, "start of the upload")
+        for off in range(0, len(cells), UserLang.MAX_CHUNK):
+            chunk = cells[off:off + UserLang.MAX_CHUNK]
+            status, _ = self._user_lang_cmd(UserLang.OP_DATA, slot, off & 0xFF, off >> 8,
+                                            len(chunk), *chunk, timeout_ms=500)
+            if status != UserLang.OK:
+                return self._relist_after(False, self._user_lang_error(status, f"legend bytes at {off}"))
+        crc = user_languages.crc(cells)
+        status, _ = self._user_lang_cmd(UserLang.OP_COMMIT, slot, *crc.to_bytes(4, "little"),
+                                        timeout_ms=1000)
+        if status != UserLang.OK:
+            return self._relist_after(False, self._user_lang_error(status, "commit"))
+        return self._relist_after(True, f"Stored {code} in user language slot {slot}")
+
+    def clear_user_lang(self, slot: int) -> tuple[bool, str]:
+        """Empty a slot (cmd 51 op 4). The language list is read again."""
+        if (refusal := self._user_lang_too_old()):
+            return False, refusal
+        if not (0 <= slot < UserLang.SLOTS):
+            return False, f"No user language slot {slot}; there are {UserLang.SLOTS}"
+        status, _ = self._user_lang_cmd(UserLang.OP_CLEAR, slot, timeout_ms=1000)
+        if status is None:
+            return self._relist_after(False, self._user_lang_error(status, "clear"))
+        if status != UserLang.OK:
+            return False, self._user_lang_error(status, "clear")
+        return self._relist_after(True, f"Cleared user language slot {slot}")
+
+    def read_user_lang(self, slot: int) -> tuple[bool, bytes | str]:
+        """The legend bytes of a filled slot (cmd 51 op 5)."""
+        if (refusal := self._user_lang_too_old()):
+            return False, refusal
+        if not (0 <= slot < UserLang.SLOTS):
+            return False, f"No user language slot {slot}; there are {UserLang.SLOTS}"
+        out = bytearray()
+        for off in range(0, UserLang.CELLS_BYTES, UserLang.MAX_CHUNK):
+            n = min(UserLang.MAX_CHUNK, UserLang.CELLS_BYTES - off)
+            # The reply names its slot, offset and length: a late reply to an earlier
+            # read is not taken for this one, and the read is asked again (after the
+            # queued replies are discarded, see _user_lang_cmd).
+            for _ in range(3):
+                status, reply = self._user_lang_cmd(UserLang.OP_READ, slot, off & 0xFF, off >> 8, n)
+                if (status == UserLang.OK and len(reply) >= 8 + n and reply[4] == slot
+                        and reply[5] | (reply[6] << 8) == off and reply[7] == n):
+                    break
+                if status == UserLang.OK:
+                    self._user_lang_stale = True
+            else:
+                return False, self._user_lang_error(None if status == UserLang.OK else status,
+                                                    "read of the slot")
+            out += bytes(reply[8:8 + n])
+        return True, bytes(out)
 
     def get_tap_terms(self) -> tuple[bool, dict | str]:
         """Read the tap-hold terms (cmd 44, v29+) as

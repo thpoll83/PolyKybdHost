@@ -45,6 +45,9 @@ FROZEN_TOOL_METHODS = {
     "set_combo": {"assistant.combo.set"},
     "set_tap_dance": {"assistant.combo.set"},
     "clear_combo": {"assistant.combo.set"},
+    "list_language_slots": {"user_lang.get"},
+    "define_language": {"assistant.user_lang.define"},
+    "clear_language_slot": {"assistant.user_lang.clear"},
     "list_macros": {"assistant.macros"},
     "set_macro": {"assistant.macro.set"},
     "clear_macro": {"assistant.macro.clear"},
@@ -81,6 +84,7 @@ EXCLUDED_METHODS = [
     p.M_TELEMETRY_SET, p.M_TELEMETRY_SEND, p.M_TELEMETRY_PREVIEW,
     # Writes go through the logged assistant.* methods, and a macro's text is never read.
     p.M_KEYMAP_SET, p.M_MACRO_LIST, p.M_MACRO_SET, p.M_MACRO_CLEAR, p.M_COMBOS_SET,
+    p.M_ULANG_DEFINE, p.M_ULANG_CLEAR,
     # The tray dialog's macro view returns the text.
     p.M_ASSISTANT_MACRO_REVIEW,
     # Only the user forgets undo log entries.
@@ -145,7 +149,7 @@ class AllowListTest(unittest.TestCase):
                  "list_keys", "show_layout", "find_icons", "list_overlay_keys",
                  "list_user_overlays", "preview_overlay", "list_tutorials",
                  "get_tutorial", "tutorial_status", "list_changes", "get_lighting",
-                 "list_combos", "list_macros"}
+                 "list_combos", "list_macros", "list_language_slots"}
         for entry in tools.tool_list():
             ann = entry["annotations"]
             if entry["name"] in reads:

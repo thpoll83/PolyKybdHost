@@ -90,6 +90,8 @@ def group_detail(counts):
             parts.append(_f("Macros: {n}", n=n))
         elif kind == "combo":
             parts.append(_f("Combos: {n}", n=n))
+        elif kind == "user_lang":
+            parts.append(_f("Languages: {n}", n=n))
         else:
             parts.append(_f("Tap dances: {n}", n=n))
     return ", ".join(parts)

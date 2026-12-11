@@ -66,6 +66,7 @@ class MethodNotAllowed(ToolError):
 NOT_REPEATED = frozenset({
     p.M_ASSISTANT_UNDO, p.M_TUTORIAL_ACTION, p.M_TUTORIAL_START, p.M_ASSISTANT_KEYS_SET,
     p.M_ASSISTANT_COMBO_SET, p.M_ASSISTANT_MACRO_SET, p.M_ASSISTANT_MACRO_CLEAR,
+    p.M_ASSISTANT_ULANG_DEFINE, p.M_ASSISTANT_ULANG_CLEAR,
 })
 LOST_REPLY = ("the connection to PolyKybdHost was lost during the call, so it may or may "
               "not have run; check with list_changes or tutorial_status before trying again")
@@ -458,6 +459,11 @@ def list_changes(link, args):
                          after=_name(e.get("after") or 0))
         elif entry["kind"] == "macro":
             entry.update(macro=t.get("id"), before=e.get("before"), after=e.get("after"))
+        elif entry["kind"] == "user_lang":
+            def lang(state):
+                return None if not state else {"code": state.get("code"),
+                                               "override": bool(state.get("override"))}
+            entry.update(slot=t.get("slot"), before=lang(e.get("before")), after=lang(e.get("after")))
         else:
             entry.update(slot=t.get("slot"), before=_record(entry["kind"], e.get("before")),
                          after=_record(entry["kind"], e.get("after")))
@@ -618,6 +624,47 @@ def clear_macro(link, args):
     mid = _macro_id(args)
     link.call(p.M_ASSISTANT_MACRO_CLEAR, {"id": mid})
     return {"id": mid, "cleared": True, "note": UNDO_NOTE}
+
+
+# ---------------------------------------------------------------------------
+# User language slots (firmware protocol v41): keycap languages the assistant defines
+# ---------------------------------------------------------------------------
+
+LANG_SLOTS = 3
+LANG_NOTE = ("Switch the keycaps to it with set_language and its code. The computer's "
+             "keyboard layout follows the code; legends left out show the en-US ones.")
+
+
+def list_language_slots(link, args):
+    with_keys = args.get("with_keys", False)
+    if not isinstance(with_keys, bool):
+        raise ToolError("with_keys is true or false")
+    info = link.call(p.M_ULANG_GET, {"with_keys": with_keys}) or {}
+    return {"available": bool(info.get("available")), "slots": info.get("slots") or []}
+
+
+def define_language(link, args):
+    slot = _slot(args, LANG_SLOTS)
+    code = args.get("code")
+    if not isinstance(code, str):
+        raise ToolError("code is a language code such as kwGB (language, then country)")
+    keys = args.get("keys")
+    if not isinstance(keys, dict) or not keys:
+        raise ToolError("keys maps key names to legends, e.g. {\"KC_Q\": \"q\"}")
+    override = args.get("override", False)
+    if not isinstance(override, bool):
+        raise ToolError("override is true or false")
+    done = link.call(p.M_ASSISTANT_ULANG_DEFINE, {
+        "slot": slot, "code": code, "keys": keys, "override": override}) or {}
+    return {"slot": slot, "code": code, "override": override,
+            "missing": list(done.get("missing") or []), "previous": done.get("previous"),
+            "note": f"{LANG_NOTE} {UNDO_NOTE}"}
+
+
+def clear_language_slot(link, args):
+    slot = _slot(args, LANG_SLOTS)
+    done = link.call(p.M_ASSISTANT_ULANG_CLEAR, {"slot": slot}) or {}
+    return {"slot": slot, "previous": done.get("previous"), "note": UNDO_NOTE}
 
 
 def set_overlays(link, args):
@@ -1252,6 +1299,37 @@ TOOLS = {
                     _schema({"slot": {"type": "integer", "minimum": 0, "maximum": 15},
                              "kind": {"type": "string", "enum": ["combo", "tap_dance"],
                                       "default": "combo"}}, ["slot"]), _WRITE),
+    "list_language_slots": (list_language_slots,
+                            "The three user language slots: which are filled, their code, "
+                            "whether they replace a built-in language, and with with_keys "
+                            "their legends.",
+                            _schema({"with_keys": {"type": "boolean", "default": False}}), _READ),
+    "define_language": (define_language,
+                        "Store a keycap language in user slot 0, 1 or 2. code is a "
+                        "language and country code such as kwGB; it must be a new code, "
+                        "or a built-in language's code with override: true, which then "
+                        "replaces that language until the slot is cleared. keys maps key "
+                        "names (KC_A..KC_Z, KC_1..KC_0, KC_MINUS, KC_EQUAL, "
+                        "KC_LEFT_BRACKET, KC_RIGHT_BRACKET, KC_BACKSLASH, KC_NONUS_HASH, "
+                        "KC_SEMICOLON, KC_QUOTE, KC_GRAVE, KC_COMMA, KC_DOT, KC_SLASH, "
+                        "KC_NONUS_BACKSLASH) to a legend string, or to {normal, shift, "
+                        "caps, altgr}. A legend is up to 3 characters (a letter and up to "
+                        "two combining marks). One lower-case letter also sets its "
+                        "upper case as the Shift legend. missing lists characters the "
+                        "keyboard has no glyph for.",
+                        _schema({"slot": {"type": "integer", "minimum": 0, "maximum": 2},
+                                 "code": {"type": "string", "pattern": "^[a-z]{2}[A-Z]{2}$"},
+                                 "keys": {"type": "object", "additionalProperties": {"oneOf": [{"type": "string", "maxLength": 3},
+                                   {"type": "object", "additionalProperties": False,
+                                    "properties": {v: {"type": "string", "maxLength": 3}
+                                                   for v in ("normal", "shift", "caps", "altgr")}}]}},
+                                 "override": {"type": "boolean", "default": False}},
+                                ["slot", "code", "keys"]), _WRITE),
+    "clear_language_slot": (clear_language_slot,
+                            "Empty a user language slot. A slot that replaced a built-in "
+                            "language brings that language back.",
+                            _schema({"slot": {"type": "integer", "minimum": 0, "maximum": 2}},
+                                    ["slot"]), _WRITE),
     "list_macros": (list_macros,
                     "The macro slots with their labels and whether they are empty. The "
                     "text a macro types is never shown.", _schema(), _READ),
@@ -1388,6 +1466,9 @@ TOOL_METHODS = {
     "set_combo": {p.M_ASSISTANT_COMBO_SET},
     "set_tap_dance": {p.M_ASSISTANT_COMBO_SET},
     "clear_combo": {p.M_ASSISTANT_COMBO_SET},
+    "list_language_slots": {p.M_ULANG_GET},
+    "define_language": {p.M_ASSISTANT_ULANG_DEFINE},
+    "clear_language_slot": {p.M_ASSISTANT_ULANG_CLEAR},
     "list_macros": {p.M_ASSISTANT_MACROS},
     "set_macro": {p.M_ASSISTANT_MACRO_SET},
     "clear_macro": {p.M_ASSISTANT_MACRO_CLEAR},
@@ -1441,6 +1522,9 @@ RESULT_FIELDS = {
     "set_combo": {"slot", "keys", "result", "previous", "note"},
     "set_tap_dance": {"slot", "key", *TAP_ACTIONS, "term_ms", "previous", "note"},
     "clear_combo": {"kind", "slot", "previous", "note"},
+    "list_language_slots": {"available", "slots"},
+    "define_language": {"slot", "code", "override", "missing", "previous", "note"},
+    "clear_language_slot": {"slot", "previous", "note"},
     "list_macros": {"macros", "capacity", "used", "note"},
     "set_macro": {"id", "label", "key", "note"},
     "clear_macro": {"id", "cleared", "note"},

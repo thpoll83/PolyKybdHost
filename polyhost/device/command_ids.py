@@ -127,6 +127,10 @@ class Cmd(Enum):
     # valid, bit 1: [12..19] valid), [4..11] the flash unique ID of the half the host
     # talks to, [12..19] the other half's. Always ACKs. Firmware lib/drivers/hw_uid.h.
     HW_ID = 50
+    # User language slots (protocol v41+): data[2] op, data[3] slot. See UserLang below.
+    # Reply [3] status (UserLang.OK or an error), [4] slot, then the op's fields.
+    # Firmware keys_com/user_lang.c, format base/user_lang_store.h.
+    USER_LANG = 51
 
 
 
@@ -440,3 +444,38 @@ class HostTutorial:
     POLL_SPOT = 0x02
     POLL_ARMED = 0x04
     WATCHDOG_S = 10
+
+
+class UserLang:
+    """User language slots (HID cmd 51, protocol v41+), firmware base/user_lang_store.h.
+
+    Three slots, language numbers 161..163 on the keyboard. A slot holds the 54 keys of
+    a built-in language (KC_A..KC_SLASH, then KC_NONUS_BACKSLASH) with four legends each
+    (normal, Shift, Caps, AltGr), every legend up to three codepoints of U+0020 and up.
+    A slot has a new language code, or overrides the built-in with its code (FLAG_OVERRIDE)."""
+
+    SLOTS = 3
+    KEYS = 54
+    VARIANTS = 4                     # normal, shift, caps, altgr: the firmware's order
+    CELL_WORDS = 4                   # three codepoints and the 0 terminator
+    CELL_BYTES = CELL_WORDS * 4
+    CELLS_BYTES = KEYS * VARIANTS * CELL_BYTES   # 3456
+    MAX_CHUNK = 56
+    OP_INFO, OP_BEGIN, OP_DATA, OP_COMMIT, OP_CLEAR, OP_READ = 0, 1, 2, 3, 4, 5
+    FLAG_OVERRIDE = 0x01
+    INFO_AVAILABLE, INFO_FILLED, INFO_OVERRIDE, INFO_OTHER_HALF = 0x01, 0x02, 0x04, 0x08
+    NO_BASE = 0xFF
+    OK = 0
+    ERRORS = {
+        1: "no such slot",
+        2: "no upload was started for this slot",
+        3: "a chunk arrived out of order or past the end",
+        4: "the legends do not match their checksum",
+        5: "a legend is not up to three characters of U+0020 and above",
+        6: "the language code is not of the form xxYY, or its ISO indexes name another language",
+        7: "override was asked, but no built-in language has this code",
+        8: "a built-in language or another slot already has this code",
+        9: "the keyboard's flash did not read back",
+        10: "a firmware update or another flash write is running",
+    }
+
