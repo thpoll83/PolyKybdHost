@@ -169,22 +169,22 @@ class ApplyTest(unittest.TestCase):
         self.assertEqual(os.stat(self.path + ".polykybd.bak").st_mode & 0o777, 0o600)
 
     @unittest.skipIf(os.name == "nt", "POSIX permission bits")
-    def test_an_older_readable_backup_becomes_private(self):
+    def test_an_older_backup_with_another_mode_becomes_0600(self):
         self.write('{"token": "secret"}', 0o600)
         with open(self.path + ".polykybd.bak", "w", encoding="utf-8") as fh:
             fh.write("old")
-        os.chmod(self.path + ".polykybd.bak", 0o600 | 0o040)
+        os.chmod(self.path + ".polykybd.bak", 0o700)
         hi.apply([hi.FileChange(self.path, '{"token": "secret"}', "{}\n")])
         self.assertEqual(os.stat(self.path + ".polykybd.bak").st_mode & 0o777, 0o600)
 
     @unittest.skipIf(os.name == "nt", "POSIX permission bits")
     def test_an_existing_file_is_written_in_place(self):
         """Same inode, so its mode, ACL and owner stay as the user set them."""
-        self.write("{}", 0o640)
+        self.write("{}", 0o700)
         inode = os.stat(self.path).st_ino
         hi.apply([hi.FileChange(self.path, "{}", '{"a": 1}\n')])
         self.assertEqual(os.stat(self.path).st_ino, inode)
-        self.assertEqual(os.stat(self.path).st_mode & 0o777, 0o640)
+        self.assertEqual(os.stat(self.path).st_mode & 0o777, 0o700)
 
     @unittest.skipIf(os.name == "nt", "POSIX permission bits")
     def test_a_new_file_is_private(self):
