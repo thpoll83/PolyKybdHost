@@ -1,0 +1,75 @@
+# Soranix shortcut overlay for PolyKybd. See SOURCES.md.
+#
+# Keys are read from Soranix's own key handler, setupKeys() in app.js, and its
+# in-app shortcut list (ABOUT_KEYS in app.js), at commit 79c46677 (1.0.345).
+# One set for Windows, Linux and macOS: the handler tests ctrlKey and not
+# metaKey, so the macOS build also uses the Control key.
+# The global hotkeys (Ctrl+Alt+Space/P/Home, Ctrl+Alt+arrows) are not drawn:
+# they are off by default (Settings > Global hotkeys).
+#
+# Regenerate:
+#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/soranix/fetch_icons.py
+#   .venv/bin/python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/soranix/soranix.yaml --preview /tmp/soranix_preview
+app: soranix
+match: [soranix]
+output: soranix_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [36, 32]
+margin: 0
+mode: auto     # one rule per icon file: see HOUSE_LUMA_THRESHOLD in scripts/generate_app_overlays.py
+threshold: 128
+
+program_icon: soranix.png
+program_icon_mode: alpha
+program_icon_anchor: right
+program_icon_region: [32, 32]
+program_icon_margin: 0
+
+bindings:
+  # --- no modifier: transport (the classic Z X C V B keys) ---
+  - { key: SPACE, mods: [], icon: playpause.png, label: "Play / pause" }
+  - { key: Z, mods: [], icon: previous.png, label: Previous }
+  - { key: X, mods: [], icon: play.png, label: Play }
+  - { key: C, mods: [], icon: pause.png, label: Pause }
+  - { key: V, mods: [], icon: stop.png, label: Stop }
+  - { key: B, mods: [], icon: next.png, label: Next }
+  - { key: S, mods: [], icon: shuffle.png, label: Shuffle }
+  - { key: R, mods: [], icon: repeat.png, label: Repeat }
+  - { key: L, mods: [], icon: library.png, label: "Open library" }
+  - { key: LEFT, mods: [], icon: rewind.png, label: "Seek back 5 seconds" }
+  - { key: RIGHT, mods: [], icon: forward.png, label: "Seek forward 5 seconds" }
+  - { key: UP, mods: [], icon: volumeup.png, label: "Volume up" }
+  - { key: DOWN, mods: [], icon: volumedown.png, label: "Volume down" }
+  # --- no modifier, playlist window focused ---
+  - { key: ENTER, mods: [], icon: playselected.png, label: "Play selected song" }
+  - { key: DELETE, mods: [], icon: remove.png, label: "Remove selected songs" }
+  - { key: BSPC, mods: [], icon: remove.png, label: "Remove selected songs" }
+
+  # --- Ctrl ---
+  - { key: LEFT, mods: [CTRL], icon: previous.png, label: Previous }
+  - { key: RIGHT, mods: [CTRL], icon: next.png, label: Next }
+  - { key: UP, mods: [CTRL], icon: volumeup.png, label: "Volume up" }
+  - { key: DOWN, mods: [CTRL], icon: volumedown.png, label: "Volume down" }
+  - { key: S, mods: [CTRL], icon: shuffle.png, label: Shuffle }
+  - { key: R, mods: [CTRL], icon: repeat.png, label: Repeat }
+  - { key: K, mods: [CTRL], icon: search.png, label: "Search music service" }
+  - { key: L, mods: [CTRL], icon: search.png, label: "Search music service" }
+  - { key: F, mods: [CTRL], icon: findinlist.png, label: "Search in list" }
+  - { key: N, mods: [CTRL], icon: newplaylist.png, label: "New playlist" }
+  - { key: P, mods: [CTRL], icon: settings.png, label: Settings }
+  - { key: M, mods: [CTRL], icon: minimode.png, label: "Mini mode" }
+  - { key: T, mods: [CTRL], icon: timemode.png, label: "Elapsed / remaining time" }
+  - { key: D, mods: [CTRL], icon: doublesize.png, label: "Double size" }
+  - { key: V, mods: [CTRL], icon: pastelink.png, label: "Play copied link" }
+  - { key: A, mods: [CTRL], icon: selectall.png, label: "Select all" }
+
+  # --- Ctrl+Shift ---
+  - { key: DOWN, mods: [CTRL, SHIFT], icon: mute.png, label: Mute }
+
+  # --- Alt ---
+  - { key: LEFT, mods: [ALT], icon: back.png, label: "Library back" }
+  - { key: RIGHT, mods: [ALT], icon: forwardnav.png, label: "Library forward" }
+  - { key: G, mods: [ALT], icon: equalizer.png, label: Equalizer }
