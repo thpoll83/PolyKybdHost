@@ -1,0 +1,84 @@
+# NewAmp shortcut overlay for PolyKybd. See SOURCES.md.
+#
+# Keys are read from NewAmp's own shortcut resolver,
+# shared/keyboard-shortcuts.ts, and the handlers it does not cover (Quick Play
+# in src/components/QuickPlayLauncher.tsx, library rows in
+# src/components/views/LibraryView.tsx, the macOS menu in
+# electron/app-menu.ts), at commit e4c7d47f (2.10.1). They agree with the
+# "Keyboard shortcuts" table of docs/features.md.
+#
+# Windows and Linux share the default set. On macOS, Cmd replaces Ctrl
+# (CMDCTRL), Cmd+Up/Down is the volume, and Cmd+Shift+M toggles deck mode
+# because Cmd+M is Minimize.
+#
+# Not drawn: the fullscreen visualizer's own keys (Q, A, P, R, H, [ and ] and
+# others mean something else there) and the library's Shift+Q only applies to
+# a focused row, like Enter and Q. The overlay shows the main window's meaning.
+#
+# Regenerate:
+#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/newamp/fetch_icons.py
+#   .venv/bin/python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/newamp/newamp.yaml --preview /tmp/newamp_preview
+app: newamp
+match: [newamp]
+output: newamp_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [36, 32]
+margin: 0
+mode: auto     # one rule per icon file: see HOUSE_LUMA_THRESHOLD in scripts/generate_app_overlays.py
+threshold: 128
+
+program_icon: newamp.png
+program_icon_mode: alpha
+program_icon_anchor: right
+program_icon_region: [36, 36]
+program_icon_margin: 0
+
+bindings:
+  # --- no modifier: anywhere in the main window ---
+  - { key: SPACE, mods: [], icon: playpause.png, label: "Play / pause" }
+  - { key: Z, mods: [], icon: previous.png, label: Previous }
+  - { key: X, mods: [], icon: play.png, label: Play }
+  - { key: C, mods: [], icon: pause.png, label: Pause }
+  - { key: V, mods: [], icon: stop.png, label: Stop }
+  - { key: B, mods: [], icon: next.png, label: Next }
+  - { key: LEFT, mods: [], icon: rewind.png, label: "Seek back 5 seconds" }
+  - { key: RIGHT, mods: [], icon: forward.png, label: "Seek forward 5 seconds" }
+  - { key: UP, mods: [], icon: volumeup.png, label: "Volume up" }
+  - { key: DOWN, mods: [], icon: volumedown.png, label: "Volume down" }
+  - { key: L, mods: [], icon: love.png, label: "Love / unlove track" }
+  - { key: "0", mods: [], icon: clearrating.png, label: "Clear rating" }
+  - { key: "1", mods: [], icon: star.png, label: "Rate 1 star" }
+  - { key: "2", mods: [], icon: star.png, label: "Rate 2 stars" }
+  - { key: "3", mods: [], icon: star.png, label: "Rate 3 stars" }
+  - { key: "4", mods: [], icon: star.png, label: "Rate 4 stars" }
+  - { key: "5", mods: [], icon: star.png, label: "Rate 5 stars" }
+  - { key: F, mods: [], icon: fullscreenvis.png, label: "Fullscreen visualizer" }
+  # --- no modifier: library ---
+  - { key: KC_SLASH, mods: [], icon: search.png, label: "Search library" }
+  - { key: ENTER, mods: [], icon: playrow.png, label: "Play row" }
+  - { key: Q, mods: [], icon: addqueue.png, label: "Add row to queue" }
+
+  # --- Shift ---
+  - { key: UP, mods: [SHIFT], icon: volumeboost.png, label: "Volume past 100%" }
+  - { key: S, mods: [SHIFT], icon: nextskin.png, label: "Next skin" }
+  - { key: Q, mods: [SHIFT], icon: playnext.png, label: "Play row next" }
+
+  # --- Ctrl (Cmd on macOS) ---
+  - { key: LEFT, mods: [CMDCTRL], icon: previous.png, label: Previous }
+  - { key: RIGHT, mods: [CMDCTRL], icon: next.png, label: Next }
+  - { key: K, mods: [CMDCTRL], icon: quickplay.png, label: "Quick Play" }
+  - { key: J, mods: [CMDCTRL], icon: quickplay.png, label: "Quick Play" }
+  - { key: F, mods: [CMDCTRL], icon: search.png, label: "Search library" }
+  - { key: S, mods: [CMDCTRL, SHIFT], icon: snapshot.png, label: "Save deck snapshot" }
+  - { key: M, mods: [CTRL], icon: deckmode.png, label: "Deck mode" }
+
+  # --- macOS only ---
+  - { key: UP, mods: [GUI], icon: volumeup.png, label: "Volume up", only: [macos] }
+  - { key: DOWN, mods: [GUI], icon: volumedown.png, label: "Volume down", only: [macos] }
+  - { key: M, mods: [GUI, SHIFT], icon: deckmode.png, label: "Deck mode", only: [macos] }
+  - { key: O, mods: [GUI], icon: openfile.png, label: "Open files", only: [macos] }
+  - { key: O, mods: [GUI, SHIFT], icon: addfolder.png, label: "Add folder to library", only: [macos] }
+  - { key: COMMA, mods: [GUI], icon: settings.png, label: Settings, only: [macos] }
