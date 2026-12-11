@@ -4139,6 +4139,30 @@ class PolyCore(Observable):
             self._midi_guide_owner = None
         return ok, msg
 
+    # ---- Screen effects (cmd 52, protocol v42+) ------------------------------------
+
+    def screen_effect(self, effect, seconds=60, spec=None):
+        """Draw a particle effect over every keycap for `seconds` (1..300): a preset by
+        name ("snow", "rain", ...), or "custom" with `spec` (services/screen_fx). "off"
+        stops the running one. (ok, msg)."""
+        from polyhost.services import screen_fx
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        if effect == "off":
+            return self._device_call("screen_effect", lambda c: self.keeb.screen_effect(None))
+        try:
+            if effect == "custom":
+                if spec is None:
+                    raise ValueError("a custom effect needs a spec")
+            else:
+                if spec is not None:
+                    raise ValueError("a spec goes with effect 'custom' only")
+                spec = screen_fx.preset(effect)
+            payload = screen_fx.encode(spec, seconds)
+        except ValueError as exc:
+            return False, str(exc)
+        return self._device_call("screen_effect", lambda c: self.keeb.screen_effect(payload))
+
     # ---- Runtime combos and tap dance (cmd 48, protocol v33+) ---------------------
 
     def combos_get(self):

@@ -685,6 +685,31 @@ and `polyctl` already had.
 - **A letter with combining marks is one character.** `find_character` groups them and
   compares in NFC form, so a user-slot legend of "e" + U+0301 is found for "é".
 
+## Screen effects
+
+Built 2026-12-11. Firmware protocol 42 (cmd 52, `docs/features/screen-effects.md` in
+qmk_firmware).
+
+| Tool | Control method | Notes |
+|---|---|---|
+| `screen_effect(effect, seconds=60, spec)` | `screen.fx` | `effect` is a preset (snow, rain, stars, bubbles, confetti, fireworks), `custom` with a `spec`, or `off`. `seconds` is 1 to 300. |
+
+- **The keyboard runs a generic particle engine; it knows no effect by name.** A spec
+  gives up to 4 sprites of up to 8 x 8 px (strings of `#` and `.`), up to 24 particles
+  per half, the speed in px per frame, a random extra speed, a sideways wobble, gravity,
+  where particles enter (an edge; anywhere with a life for twinkling; or a burst, where
+  all particles fly out from one point in random directions, for fireworks), the frame
+  time (100 to 1000 ms) and a halo. `polyhost/services/screen_fx.py` checks a spec against
+  the firmware's limits and encodes it; the presets are specs in the same file.
+- **One report starts it.** The host sends the request once, and each half animates on
+  its own and stops by itself after `seconds`.
+- **The keys keep working.** Each keycap shows its legend with the particles drawn over
+  it. The effect pauses while the idle style, a tutorial, the firmware prompt or a
+  `ring_key` ripple draws the keycaps. The RGB lighting does not change.
+- **Split72 only.** A split42 refuses a start; `off` is always accepted.
+- `polyctl fx snow --for 60`, `polyctl fx custom --spec FILE.json`, `polyctl fx off` and
+  `polyctl fx list` do the same from a shell.
+
 ## Version 4: notifications (concept)
 
 An assistant can say what it learned ("the tests failed") only by calling a tool,

@@ -135,6 +135,7 @@ CMD_MIN_PROTOCOL: dict[int, int] = {
     Cmd.HOST_TUTORIAL.value: 35,
     Cmd.HW_ID.value: 37,
     Cmd.USER_LANG.value: 41,
+    Cmd.SCREEN_FX.value: 42,
     fw.CMD_FW_UP_BEGIN: 0,
     fw.CMD_FW_UP_CHUNK: 0,
     fw.CMD_FW_UP_COMMIT: 0,
@@ -476,6 +477,7 @@ class MockFirmware:
         self.ai_events = []        # [(seq, key)], the newest 8
         self.ai_seq = 0
         self.ai_cards = {}         # pool slot -> bytearray(360)
+        self.screen_fx = None      # cmd 52: (effect, seconds)
         self.key_attention = None  # cmd 47: (row, col, count, period ms)
         self.key_guide = None      # cmd 47 op 2: (steps, target, count, period ms)
         # cmd 49, the host tutorial: what the halves show and what the master watches.
@@ -799,6 +801,33 @@ class MockFirmware:
             return _reply(p[1], False)
         card = self.ai_cards.setdefault(slot, bytearray(360))
         card[segment * 60:(segment + 1) * 60] = bytes(p[4:64]).ljust(60, b"\x00")
+        return _reply(p[1])
+
+    def _screen_fx(self, p):
+        """cmd 52: [2] op (0 stops, 1 starts), then the request (firmware
+        base/screen_fx_plan.c checks the same fields). The emulated keyboard is a split72,
+        so a valid start is accepted."""
+        if p[2] == 0:
+            self.screen_fx = None
+            return _reply(p[1])
+        if p[2] != 1 or len(p) < 50:
+            return _reply(p[1], False)
+        count, n, jitter, drift, period, spawn, life, flags, gravity = (
+            p[3], p[4], p[7], p[8], p[9], p[10], p[11], p[12], p[13])
+        vx, vy = (p[5] ^ 0x80) - 0x80, (p[6] ^ 0x80) - 0x80
+        secs, frame_ms = p[14] | (p[15] << 8), p[16] | (p[17] << 8)
+        moves_on = {0: vy > 0 or (vy == 0 and gravity > 0),
+                    1: vy < 0 and (gravity == 0 or vy * vy >= 384 * gravity), 2: vx > 0, 3: vx < 0,
+                    4: True, 5: vx > 0 and life > 0}
+        ok = (1 <= count <= 24 and 1 <= n <= 4 and abs(vx) <= 32 and abs(vy) <= 32
+              and jitter <= 16 and drift <= 4 and (drift == 0 or 4 <= period <= 64)
+              and moves_on.get(spawn, False) and flags <= 1 and gravity <= 4
+              and 1 <= secs <= 300 and 100 <= frame_ms <= 1000)
+        if not ok:
+            return _reply(p[1], False)
+        self.screen_fx = {"count": count, "sprites": n, "vx": vx, "vy": vy, "spawn": spawn,
+                          "life": life, "gravity": gravity, "secs": secs, "frame_ms": frame_ms,
+                          "bitmaps": bytes(p[18:18 + n * 8])}
         return _reply(p[1])
 
     def _key_attention(self, p):
@@ -1529,6 +1558,7 @@ class MockFirmware:
         Cmd.KEY_ATTENTION.value: _key_attention,
         Cmd.COMBOS.value: _combos,
         Cmd.USER_LANG.value: _user_lang,
+        Cmd.SCREEN_FX.value: _screen_fx,
         Cmd.HOST_TUTORIAL.value: _host_tutorial,
         Cmd.GET_DEFAULT_LAYER.value: _default_layer,
         Cmd.ENTER_BOOTLOADER.value: _bootloader,

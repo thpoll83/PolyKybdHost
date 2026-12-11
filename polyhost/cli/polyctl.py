@@ -24,6 +24,7 @@ import time
 from polyhost.device.command_ids import GlyphPlacement, GlyphScript, GlyphSize, IdleStyle, IdleTimeout, TapTerms  # stdlib-only (Enum), no Qt
 from polyhost._version import __protocol__, __version__
 from polyhost.server import protocol
+from polyhost.services import screen_fx as _screen_fx  # stdlib-only
 from polyhost.services.keycode_text import keycode_text as _keycode_text, parse_keycode as _parse_keycode  # Qt-free
 
 # Default timeframe for `polyctl logs` — long enough for "it broke this
@@ -663,6 +664,36 @@ def _cmd_attention(client, args):
     times = "until cancelled" if args.count == 0 else f"{args.count} time(s)"
     print(f"key attention on row {args.row}, col {args.col}: {times}, "
           f"every {args.period_ms} ms")
+    return 0
+
+
+def _cmd_fx(client, args):
+    """Draw a particle effect over the keycaps (firmware v42+, split72), or stop it."""
+    if args.effect == "list":
+        for name in _screen_fx.preset_names():
+            print(name)
+        print("custom (needs --spec FILE, a JSON spec; see polyhost/services/screen_fx.py)")
+        return 0
+    if args.effect == "off":
+        client.call(protocol.M_SCREEN_FX, {"effect": "off"})
+        print("screen effect stopped")
+        return 0
+    params = {"effect": args.effect, "seconds": args.seconds}
+    if args.effect == "custom":
+        if not args.spec:
+            print("custom needs --spec FILE", file=sys.stderr)
+            return 2
+        try:
+            with open(args.spec, encoding="utf-8") as fh:
+                params["spec"] = json.load(fh)
+        except (OSError, ValueError) as exc:   # ValueError covers json.JSONDecodeError
+            print(f"cannot read the spec {args.spec}: {exc}", file=sys.stderr)
+            return 2
+    elif args.spec:
+        print("--spec goes with custom only", file=sys.stderr)
+        return 2
+    client.call(protocol.M_SCREEN_FX, params)
+    print(f"{args.effect} for {args.seconds} s")
     return 0
 
 
@@ -2120,6 +2151,17 @@ def build_parser():
                              help="with --midi: forget which programs had the guide, so "
                                   "each MIDI program shows it again")
     p_attention.set_defaults(func=_cmd_attention)
+
+    p_fx = sub.add_parser(
+        "fx", help="a particle effect over every keycap for a limited time, such as snow "
+                   "(firmware v42+, split72)")
+    p_fx.add_argument("effect", choices=[*_screen_fx.preset_names(), "custom", "off", "list"],
+                      help="a preset, custom (with --spec), off to stop it, or list")
+    p_fx.add_argument("--spec", metavar="FILE",
+                      help="a JSON effect spec for custom (polyhost/services/screen_fx.py)")
+    p_fx.add_argument("--for", dest="seconds", type=int, default=60, metavar="SECONDS",
+                      help="how long it runs, 1..300 s (default 60)")
+    p_fx.set_defaults(func=_cmd_fx)
 
     p_tutorial = sub.add_parser(
         "tutorial", help="list, start, step through or stop a tutorial (firmware v32+)")

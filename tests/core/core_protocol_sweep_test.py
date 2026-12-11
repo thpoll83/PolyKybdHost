@@ -47,7 +47,7 @@ CORE_CALLS = {
     "user_language_clear": (2,),
     "combos_get": (), "combos_set": ([{"slot": 0, "keys": [0x0D, 0x0E], "result": 0x29}],
                                      [{"slot": 1, "on_tap": 0x29, "on_hold": 0x5221}]),
-    "key_attention": (0, 1), "key_attention_cancel": (), "midi_guide": (),
+    "key_attention": (0, 1), "key_attention_cancel": (), "screen_effect": ("snow", 60), "midi_guide": (),
     "tutorial_start": ("midi-layer",), "tutorial_action": ("next",),
     "set_idle": (True,),
     "keymap_buffer": (), "keymap_default_layer": (), "keymap_layer_count": (),

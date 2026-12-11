@@ -22,6 +22,7 @@ import pathlib
 from polyhost.device.command_ids import (GlyphPlacement, GlyphScript, GlyphSize,  # stdlib Enum, no Qt
                                          IdleStyle, IdleTimeout)
 from polyhost.server import protocol as p
+from polyhost.services import screen_fx
 from polyhost.services.keycode_text import keycode_text, parse_keycode
 from polyhost.services.key_names import KeyRefError, load_table
 
@@ -1242,6 +1243,79 @@ def ring_key(link, args):
     return {"key": name, "count": count}
 
 
+SCREEN_FX_EFFECTS = (*screen_fx.preset_names(), "custom", "off")
+
+
+def screen_effect(link, args):
+    effect = args.get("effect")
+    if effect not in SCREEN_FX_EFFECTS:
+        raise ToolError("effect is one of: " + ", ".join(SCREEN_FX_EFFECTS))
+    if effect == "off":
+        link.call(p.M_SCREEN_FX, {"effect": "off"})
+        return {"stopped": True}
+    seconds = args.get("seconds", 60)
+    spec = args.get("spec")
+    if (spec is not None) != (effect == "custom"):
+        raise ToolError("spec goes with effect custom, and custom needs a spec")
+    try:   # the same check the host makes, so the error names the field before any call
+        screen_fx.encode(spec if spec is not None else screen_fx.preset(effect), seconds)
+    except ValueError as exc:
+        raise ToolError(str(exc)) from None
+    params = {"effect": effect, "seconds": seconds}
+    if spec is not None:
+        params["spec"] = spec
+    link.call(p.M_SCREEN_FX, params)
+    return {"effect": effect, "seconds": seconds}
+
+
+_SPRITE = {"type": "array", "minItems": 1, "maxItems": 8,
+           "items": {"type": "string", "minLength": 1, "maxLength": 8, "pattern": "^[#.]+$"}}
+_FX_SPEC = {
+    "type": "object", "additionalProperties": False, "required": ["sprites"],
+    "description": "A custom particle effect. Speeds are pixels per frame in steps of "
+                   "0.25; a keycap display is 72 x 40 px.",
+    "properties": {
+        "sprites": {"type": "array", "minItems": 1, "maxItems": screen_fx.MAX_SPRITES,
+                    "items": _SPRITE,
+                    "description": "1 to 4 small images, each up to 8 rows of up to 8 "
+                                   "characters: '#' lit, '.' dark. Each particle picks one."},
+        "count": {"type": "integer", "minimum": 1, "maximum": screen_fx.MAX_COUNT,
+                  "default": 18, "description": "particles per keyboard half"},
+        "vx": {"type": "number", "minimum": -screen_fx.MAX_SPEED_PX,
+               "maximum": screen_fx.MAX_SPEED_PX, "default": 0},
+        "vy": {"type": "number", "minimum": -screen_fx.MAX_SPEED_PX,
+               "maximum": screen_fx.MAX_SPEED_PX, "default": 0,
+               "description": "positive is down"},
+        "jitter": {"type": "number", "minimum": 0, "maximum": screen_fx.MAX_JITTER_PX,
+                   "default": 0, "description": "random extra speed per particle"},
+        "drift": {"type": "integer", "minimum": 0, "maximum": screen_fx.MAX_DRIFT,
+                  "default": 0, "description": "px of sideways wobble"},
+        "period": {"type": "integer", "minimum": screen_fx.MIN_PERIOD,
+                   "maximum": screen_fx.MAX_PERIOD, "default": 16,
+                   "description": "frames per wobble"},
+        "spawn": {"type": "string", "enum": list(screen_fx.SPAWNS), "default": "top",
+                  "description": "where particles enter; an edge needs a speed onto the "
+                                 "board (top: vy > 0 or gravity, bottom: vy < 0, left: "
+                                 "vx > 0, right: vx < 0). burst: all particles fly out "
+                                 "from one random point in random directions at `speed`, "
+                                 "and a new burst starts when their `life` is over "
+                                 "(fireworks)."},
+        "speed": {"type": "number", "minimum": 0.25, "maximum": screen_fx.MAX_SPEED_PX,
+                  "description": "burst only, and required there: px per frame"},
+        "gravity": {"type": "number", "minimum": 0, "maximum": screen_fx.MAX_GRAVITY_PX,
+                    "default": 0, "description": "px per frame added to the falling "
+                                                 "speed every frame, for arcs"},
+        "life": {"type": "integer", "minimum": 0, "maximum": screen_fx.MAX_LIFE,
+                 "default": 0, "description": "frames until a particle reappears "
+                                              "elsewhere; 0 = when it leaves the board"},
+        "halo": {"type": "boolean", "default": True,
+                 "description": "a black outline so particles show over the legends"},
+        "frame_ms": {"type": "integer", "minimum": screen_fx.MIN_FRAME_MS,
+                     "maximum": screen_fx.MAX_FRAME_MS, "default": 200},
+    },
+}
+
+
 def _text(value):
     """English (or the first) text of a {language: text} dict."""
     if isinstance(value, dict):
@@ -1694,6 +1768,19 @@ TOOLS = {
                                     "maximum": RING_COUNT_MAX, "default": 3},
                           "stop": {"type": "boolean", "default": False}}),
                  _SET),
+    "screen_effect": (screen_effect,
+                      "Draw moving particles over every keycap display for up to 300 s; "
+                      "the keys keep working while it runs. effect: a preset (snow, rain, "
+                      "stars, bubbles, confetti, fireworks), or custom with a spec of your own small "
+                      "sprites and motion, or off to end it early. Split72 only; a "
+                      "split42 refuses. Paused while a tutorial, the idle style or a "
+                      "ring_key ripple draws.",
+                      _schema({"effect": {"type": "string", "enum": list(SCREEN_FX_EFFECTS)},
+                               "seconds": {"type": "integer", "minimum": 1,
+                                           "maximum": screen_fx.MAX_SECS, "default": 60},
+                               "spec": _FX_SPEC},
+                              required=["effect"]),
+                      _SET),
     "list_tutorials": (list_tutorials,
                        "The keyboard tutorials (shipped, the user's own, and those an "
                        "assistant saved), the keyboard's firmware protocol, errors in "
@@ -1782,6 +1869,7 @@ TOOL_METHODS = {
                         p.M_USER_OVERLAY_PREVIEW},
     "ring_key": {p.M_STATUS_GET, p.M_KEYMAP_LAYER_COUNT, p.M_KEYMAP_BUFFER,
                  p.M_TUTORIAL_STATE, p.M_KEY_ATTENTION},
+    "screen_effect": {p.M_SCREEN_FX},
     "list_tutorials": {p.M_TUTORIALS_LIST},
     "get_tutorial": {p.M_TUTORIAL_GET},
     "save_tutorial": {p.M_TUTORIAL_SAVE, p.M_STATUS_GET},
@@ -1842,6 +1930,7 @@ RESULT_FIELDS = {
     "delete_overlay": {"app", "removed"},
     "preview_overlay": {"app", "mods", "layer", "notes", "image"},
     "ring_key": {"key", "count", "stopped"},
+    "screen_effect": {"effect", "seconds", "stopped"},
     "list_tutorials": {"tutorials", "keyboard_protocol", "errors", "running"},
     "get_tutorial": {"id", "source", "yaml"},
     "save_tutorial": {"id", "steps", "min_protocol", "replaced", "notes"},

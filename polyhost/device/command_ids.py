@@ -131,6 +131,10 @@ class Cmd(Enum):
     # Reply [3] status (UserLang.OK or an error), [4] slot, then the op's fields.
     # Firmware keys_com/user_lang.c, format base/user_lang_store.h.
     USER_LANG = 51
+    # Screen effects over the keycaps (protocol v42+): a particle engine. data[2] op
+    # (ScreenFx), then for a start the request from services/screen_fx.encode(). Firmware
+    # base/screen_fx_plan.h.
+    SCREEN_FX = 52
 
 
 
@@ -479,3 +483,9 @@ class UserLang:
         10: "a firmware update or another flash write is running",
     }
 
+
+class ScreenFx:
+    """cmd 52 ops. A start carries services/screen_fx.encode()'s PAYLOAD_LEN bytes."""
+    OP_STOP = 0
+    OP_START = 1
+    PAYLOAD_LEN = 48

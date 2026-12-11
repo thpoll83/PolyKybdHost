@@ -94,6 +94,38 @@ class TutorialToolsTest(unittest.TestCase):
         self.assertIn("no display", self.refused("ring_key", key="L:8.3"))
         self.refused("ring_key", key="L:9.9")
 
+    def test_a_preset_a_custom_effect_and_stop(self):
+        self.assertEqual(self.run_tool("screen_effect", effect="snow"),
+                         {"effect": "snow", "seconds": 60})
+        self.assertEqual(self.run_tool("screen_effect", effect="confetti", seconds=300),
+                         {"effect": "confetti", "seconds": 300})
+        hearts = {"sprites": [[".#.#.", "#####", ".###.", "..#.."]], "count": 10,
+                  "vy": -1, "drift": 2, "spawn": "bottom"}
+        self.assertEqual(self.run_tool("screen_effect", effect="custom", seconds=20,
+                                       spec=hearts),
+                         {"effect": "custom", "seconds": 20})
+        self.assertEqual(self.run_tool("screen_effect", effect="fireworks", seconds=30),
+                         {"effect": "fireworks", "seconds": 30})
+        burst = {"sprites": [["#"]], "spawn": "burst", "speed": 3, "gravity": 0.5,
+                 "life": 10}
+        self.assertEqual(self.run_tool("screen_effect", effect="custom", spec=burst),
+                         {"effect": "custom", "seconds": 60})
+        self.assertEqual(self.run_tool("screen_effect", effect="off"), {"stopped": True})
+
+    def test_screen_effect_refusals(self):
+        for seconds in (0, 301, True, "60", 1.5):
+            self.assertIn("seconds", self.refused("screen_effect", effect="snow",
+                                                  seconds=seconds))
+        self.assertIn("effect", self.refused("screen_effect", effect="rainbow"))
+        self.assertIn("spec", self.refused("screen_effect", effect="custom"))
+        self.assertIn("spec", self.refused("screen_effect", effect="snow",
+                                           spec={"sprites": [["#"]]}))
+        self.assertIn("spawn", self.refused("screen_effect", effect="custom", spec={
+            "sprites": [["#"]], "vy": -1, "spawn": "top"}))
+        self.assertIn("sprite", self.refused("screen_effect", effect="custom",
+                                             spec={"sprites": [["#x"]], "vy": 1}))
+        self.refused("screen_effect")
+
     def test_list_and_read_the_shipped_tutorials(self):
         listed = self.run_tool("list_tutorials")
         entry = next(t for t in listed["tutorials"] if t["id"] == "brightness")

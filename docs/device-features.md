@@ -237,6 +237,15 @@ full wiring, the preview rendering and the label-measurement rules are in
   key is followed. Each step must go to a higher layer, because the keyboard picks the
   step by the highest active layer. Control method `key.midi_guide`,
   `polyctl attention --midi [--reset]`.
+- **Screen effects (cmd 52, v42+, gate `screen_fx`)** run the firmware's particle
+  engine over every keycap display: `PolyKybd.screen_effect(payload)` with the 48 bytes
+  `services/screen_fx.encode(spec, seconds)` returns, or `None` to stop. The firmware
+  knows no effect by name; presets (snow, rain, stars, bubbles, confetti, fireworks) are specs in
+  `services/screen_fx.py`, which also checks every field against the firmware's limits
+  before anything is sent. Control method `screen.fx` (`{"effect": preset | "custom" |
+  "off", "seconds": N, "spec": {...}}`), `polyctl fx PRESET --for N`, `polyctl fx custom
+  --spec FILE`, `polyctl fx off`, MCP tool `screen_effect`. split72 draws it; split42
+  NACKs a start and ACKs a stop. No tray entry.
 - **The agent keys (cmd 45 AI, cmd 46 AI_CARD, v31+, prototype)** put AI agent
   sessions on the number row: `PolyKybd.ai_query/ai_set_keys/ai_read_events/
   ai_upload_card` behind the `agent_keys` gate, driven by

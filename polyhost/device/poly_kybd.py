@@ -13,7 +13,7 @@ from polyhost.settings import PolySettings
 from polyhost.device.bit_packing import (pack_report, pairs_per_report,
                                          plan_mapping_reports)
 from polyhost.device.cmd_composer import compose_cmd, compose_request, expect, compose_cmd_str, compose_roi_header, expectReq
-from polyhost.device.command_ids import (Cmd, Combos, UserLang, HidId, IdleStyle, IdleTimeout, OsType, GlyphPlacement, TapTerms,
+from polyhost.device.command_ids import (Cmd, Combos, ScreenFx, UserLang, HidId, IdleStyle, IdleTimeout, OsType, GlyphPlacement, TapTerms,
                                          GlyphScript, GlyphSize, HostTutorial)
 from polyhost.device.hid_helper import DisconnectedHid, HidHelper, IoMeter
 from polyhost.device.hid_fontpack import (parse_id_version_block, parse_id_state_generation,
@@ -170,6 +170,9 @@ COMBOS_MIN_PROTOCOL = 33
 # languages the host defines. Older firmware NACKs the command; the DOOM monolith
 # answers INFO with "not available".
 USER_LANG_MIN_PROTOCOL = 41
+# Minimum firmware PROTOCOL_VERSION for screen effects (cmd 52): an animation over every
+# keycap for a limited time, such as snow. Older firmware NACKs the command.
+SCREEN_FX_MIN_PROTOCOL = 42
 KEY_ATTENTION_PERIOD_MIN_MS = 2300    # one ripple runs 2.2 s
 KEY_ATTENTION_PERIOD_MAX_MS = 10000
 # Minimum firmware PROTOCOL_VERSION for the key guide (cmd 47 op 2): the ripple walks a
@@ -267,6 +270,7 @@ FEATURE_MIN_PROTOCOL = {
     "key_attention": KEY_ATTENTION_MIN_PROTOCOL,
     "combos": COMBOS_MIN_PROTOCOL,
     "user_lang": USER_LANG_MIN_PROTOCOL,
+    "screen_fx": SCREEN_FX_MIN_PROTOCOL,
     "key_guide": KEY_GUIDE_MIN_PROTOCOL,
     "host_tutorial": HOST_TUTORIAL_MIN_PROTOCOL,
     "hw_id": HW_ID_MIN_PROTOCOL,
@@ -1323,6 +1327,31 @@ class PolyKybd:
             compose_cmd(Cmd.KEY_ATTENTION, 1), 100, expect(Cmd.KEY_ATTENTION))
         if not (result and reply[2:3] == b'.'):
             return False, "The keyboard did not cancel the key attention request"
+        return True, "ok"
+
+    def screen_effect(self, payload: bytes | None = None) -> tuple[bool, str]:
+        """Start a screen effect with `payload` (services/screen_fx.encode(), the report
+        from byte [2] on), or stop the running one when it is None. split72 only: split42
+        NACKs a start."""
+        if not self.supports("screen_fx"):
+            return False, (f"Firmware protocol too old for screen effects "
+                           f"(need v{SCREEN_FX_MIN_PROTOCOL}+). Please update the "
+                           f"PolyKybd firmware.")
+        if payload is None:
+            msg = compose_cmd(Cmd.SCREEN_FX, ScreenFx.OP_STOP)
+        elif (isinstance(payload, (bytes, bytearray)) and len(payload) == ScreenFx.PAYLOAD_LEN
+              and payload[0] == ScreenFx.OP_START):
+            msg = compose_cmd(Cmd.SCREEN_FX, *payload)
+        else:
+            return False, "A screen effect start is the encoded request (services/screen_fx)"
+        result, reply = self.hid.send_and_read_validate(msg, 300, expect(Cmd.SCREEN_FX))
+        if not result:
+            return False, "The keyboard did not answer the screen effect request"
+        if reply[2:3] != b'.':
+            return False, ("The keyboard refused the screen effect (split42 has no "
+                           "screen effects, or the other half did not take it)"
+                           if payload is not None
+                           else "The keyboard refused to stop the screen effect")
         return True, "ok"
 
     def key_guide(self, steps, target_layer: int, count: int = 12,
