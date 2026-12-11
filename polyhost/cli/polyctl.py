@@ -683,8 +683,12 @@ def _cmd_fx(client, args):
         if not args.spec:
             print("custom needs --spec FILE", file=sys.stderr)
             return 2
-        with open(args.spec, encoding="utf-8") as fh:
-            params["spec"] = json.load(fh)
+        try:
+            with open(args.spec, encoding="utf-8") as fh:
+                params["spec"] = json.load(fh)
+        except (OSError, ValueError) as exc:   # ValueError covers json.JSONDecodeError
+            print(f"cannot read the spec {args.spec}: {exc}", file=sys.stderr)
+            return 2
     elif args.spec:
         print("--spec goes with custom only", file=sys.stderr)
         return 2

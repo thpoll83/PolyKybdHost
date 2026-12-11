@@ -39,7 +39,8 @@ class EncodeTest(unittest.TestCase):
             {"spawn": "middle"}, {"sprites": []}, {"sprites": [["#"]] * 5},
             {"sprites": [["#########"]]}, {"sprites": [["#"]] * 1 + [["x"]]},
             {"sprites": [["..."]]}, {"sprites": [["#"] * 9]}, {"colour": "red"},
-            {"vy": True}, {"count": 3.0},
+            {"vy": True}, {"count": 3.0}, {"vx": 1e308}, {"vx": float("inf")},
+            {"vy": float("-inf")}, {"vx": float("nan")}, {"jitter": float("inf")},
         ]
         for extra in bad:
             with self.assertRaises(ValueError, msg=extra):

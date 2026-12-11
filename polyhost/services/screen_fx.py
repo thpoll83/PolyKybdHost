@@ -90,11 +90,11 @@ def _quarter(spec, key, default, limit, signed):
     v = spec.get(key, default)
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         raise ValueError(f"{key} is a number of pixels per frame, not {v!r}")
-    q = v * 4
     lo = -limit if signed else 0
-    if q != int(q) or not lo * 4 <= q <= limit * 4:
+    # The range first: it also refuses inf and nan, which int() cannot convert.
+    if not lo <= v <= limit or (v * 4) != int(v * 4):
         raise ValueError(f"{key} is {lo}..{limit} px per frame in steps of 0.25, not {v!r}")
-    return int(q)
+    return int(v * 4)
 
 
 def sprite_rows(sprite):
