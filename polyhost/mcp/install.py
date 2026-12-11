@@ -166,23 +166,18 @@ _QUOTES = ('"""', "'''")
 
 
 def _key_parts(key: str) -> tuple:
-    """The components of a dotted TOML key: `mcp_servers . "polykybd"` ->
-    ("mcp_servers", "polykybd"). Dots inside quotes do not split."""
-    parts, cur, quote = [], "", None
-    for ch in key:
-        if quote:
-            if ch == quote:
-                quote = None
-            else:
-                cur += ch
-        elif ch in "\"'":
-            quote = ch
-        elif ch == ".":
-            parts.append(cur.strip())
-            cur = ""
-        else:
-            cur += ch
-    parts.append(cur.strip())
+    """The components of a dotted TOML key, decoded as TOML does:
+    `mcp_servers . "poly\\u006bybd"` -> ("mcp_servers", "polykybd").
+    An invalid key gives (), so its table is kept as it is."""
+    try:
+        import tomllib
+        node = tomllib.loads(f"{key} = 0")
+    except Exception:            # invalid key, or Python 3.10 (Codex is refused there)
+        return ()
+    parts = []
+    while isinstance(node, dict) and len(node) == 1:
+        name, node = next(iter(node.items()))
+        parts.append(name)
     return tuple(parts)
 
 

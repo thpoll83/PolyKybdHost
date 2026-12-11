@@ -139,7 +139,7 @@ class CodexTest(_Home):
 
     def test_spaced_and_quoted_headers_are_the_same_table(self):
         for header in ('[mcp_servers . polykybd]', '[mcp_servers."polykybd"]',
-                       "[ 'mcp_servers'.polykybd ]"):
+                       "[ 'mcp_servers'.polykybd ]", '["mcp_servers"."poly\\u006bybd"]'):
             with self.subTest(header=header):
                 self.write("codex", f'{header}\ncommand = "old"\n')
                 self.run_plan("codex")
@@ -147,6 +147,16 @@ class CodexTest(_Home):
                 self.assertEqual(tomllib.loads(text)["mcp_servers"]["polykybd"]["command"],
                                  ARGV[0])
                 self.assertNotIn("old", text)
+                self.run_plan("codex", install_=False)
+                self.assertFalse(os.path.exists(
+                    install.config_path("codex", self.home, "linux", self.env)))
+
+    def test_a_quoted_key_with_a_space_is_another_table(self):
+        self.write("codex", '[mcp_servers." polykybd"]\ncommand = "other"\n')
+        self.run_plan("codex")
+        servers = tomllib.loads(self.read("codex"))["mcp_servers"]
+        self.assertEqual(servers[" polykybd"]["command"], "other")
+        self.assertEqual(servers["polykybd"]["command"], ARGV[0])
 
     def test_a_layout_it_cannot_edit_is_refused(self):
         # A dotted key defines our server outside a table header.
