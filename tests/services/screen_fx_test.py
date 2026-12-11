@@ -71,6 +71,11 @@ class EncodeTest(unittest.TestCase):
                 fx.encode({"sprites": [["#"]], "vy": 1, "gravity": g}, 10)
         # Gravity alone pulls a top spawn onto the board.
         fx.encode({"sprites": [["#"]], "gravity": 0.25}, 10)
+        # A bottom spawn with gravity must rise 48 px: vy^2 >= 384 x gravity (quarter px).
+        fx.encode({"sprites": [["#"]], "spawn": "bottom", "vy": -5, "gravity": 0.25}, 10)
+        for vy, g in ((-4.75, 0.25), (-8, 1)):
+            with self.assertRaises(ValueError, msg=(vy, g)):
+                fx.encode({"sprites": [["#"]], "spawn": "bottom", "vy": vy, "gravity": g}, 10)
 
     def test_an_edge_spawn_must_move_onto_the_board(self):
         ok = [("top", 0, 1), ("bottom", 0, -1), ("left", 1, 0), ("right", -1, 0),

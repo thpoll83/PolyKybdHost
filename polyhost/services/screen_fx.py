@@ -19,7 +19,8 @@ about 450 x 260 px for both halves, a keycap display is 72 x 40 px.
     speed     burst only, and required there: 0.25..8 px per frame. Every particle starts
               at one random point and flies in a random direction; vx is not used, vy is a
               constant drift. A burst needs life; a new one starts when all sparks are over.
-    gravity   0..1 px per frame added to the falling speed every frame (default 0)
+    gravity   0..1 px per frame added to the falling speed every frame (default 0); a
+              bottom spawn with gravity must rise 48 px (gravity 0.25 needs vy <= -5)
     life      0..255 frames until a particle reappears; 0 = when it leaves (default 0)
     halo      a black ring around each lit pixel, so it shows over a legend (default true)
     frame_ms  100..1000 ms between frames (default 200)
@@ -41,6 +42,7 @@ MAX_DRIFT = 4
 MIN_PERIOD, MAX_PERIOD = 4, 64
 MAX_LIFE = 255
 MAX_GRAVITY_PX = 1        # 4 quarter pixels per frame, per frame
+MIN_RISE_PX = 48          # a bottom spawn with gravity must rise this far (firmware rule)
 SPAWNS = ("top", "bottom", "left", "right", "anywhere", "burst")
 PAYLOAD_LEN = 48          # bytes [2..49] of the report
 
@@ -168,6 +170,10 @@ def encode(spec, seconds):
         raise ValueError(f"spawn {spawn} needs a speed that moves onto the board "
                          "(top: vy > 0 or gravity, bottom: vy < 0, left: vx > 0, "
                          "right: vx < 0)")
+    if spawn == "bottom" and gravity and vy * vy < 2 * gravity * 4 * MIN_RISE_PX:
+        raise ValueError(f"with gravity, a bottom spawn needs an upward speed that rises "
+                         f"{MIN_RISE_PX} px: vy^2 >= {2 * 4 * MIN_RISE_PX} x gravity, in "
+                         f"quarter pixels (gravity 0.25 needs vy <= -5)")
     if spawn == "burst" and life == 0:
         raise ValueError("a burst needs a life of 1 to 255 frames")
     halo = spec.get("halo", True)

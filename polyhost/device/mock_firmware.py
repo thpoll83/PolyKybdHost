@@ -816,7 +816,8 @@ class MockFirmware:
             p[3], p[4], p[7], p[8], p[9], p[10], p[11], p[12], p[13])
         vx, vy = (p[5] ^ 0x80) - 0x80, (p[6] ^ 0x80) - 0x80
         secs, frame_ms = p[14] | (p[15] << 8), p[16] | (p[17] << 8)
-        moves_on = {0: vy > 0 or (vy == 0 and gravity > 0), 1: vy < 0, 2: vx > 0, 3: vx < 0,
+        moves_on = {0: vy > 0 or (vy == 0 and gravity > 0),
+                    1: vy < 0 and (gravity == 0 or vy * vy >= 384 * gravity), 2: vx > 0, 3: vx < 0,
                     4: True, 5: vx > 0 and life > 0}
         ok = (1 <= count <= 24 and 1 <= n <= 4 and abs(vx) <= 32 and abs(vy) <= 32
               and jitter <= 16 and drift <= 4 and (drift == 0 or 4 <= period <= 64)
