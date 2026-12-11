@@ -33,8 +33,8 @@ Ctrl+Up and Ctrl+Down are not bound on Windows and Linux.
 
 | File | Source | Licence |
 |---|---|---|
-| `previous`, `play`, `pause`, `stop`, `next`, `rewind`, `forward`, `love`, `star`, `clearrating`, `search`, `openfile`, `addfolder`, `snapshot` | Microsoft Fluent UI System Icons (`Previous`, `Play`, `Pause`, `Stop`, `Next`, `Rewind`, `Fast Forward`, `Heart`, `Star`, `Star Off`, `Search`, `Document`, `Folder Add`, `Camera`), through `icon_fetch` | MIT |
-| `playpause`, `volumeup`, `volumedown`, `volumeboost`, `quickplay`, `playrow`, `addqueue`, `playnext`, `fullscreenvis`, `nextskin`, `deckmode` | Material Symbols (`play_pause`, `volume_up`, `volume_down`, `campaign`, `bolt`, `playlist_play`, `queue_music`, `low_priority`, `fit_screen`, `palette`, `close_fullscreen`), through `icon_fetch` | Apache-2.0 |
+| `previous`, `play`, `pause`, `stop`, `next`, `rewind`, `forward`, `love`, `star`, `clearrating`, `search`, `openfile`, `addfolder`, `snapshot` | Microsoft Fluent UI System Icons (`Previous`, `Play`, `Pause`, `Stop`, `Next`, `Rewind`, `Fast Forward`, `Heart`, `Star`, `Star Off`, `Search`, `Document`, `Folder Add`, `Camera`), from `https://github.com/microsoft/fluentui-system-icons/tree/67e6dec1ee956af3ab4c746a2b3bb6a2e5520a44/assets` (the commit `icon_fetch.py` pins), through `icon_fetch` | MIT |
+| `playpause`, `volumeup`, `volumedown`, `volumeboost`, `quickplay`, `playrow`, `addqueue`, `playnext`, `fullscreenvis`, `nextskin`, `deckmode` | Material Symbols (`play_pause`, `volume_up`, `volume_down`, `campaign`, `bolt`, `playlist_play`, `queue_music`, `low_priority`, `fit_screen`, `palette`, `close_fullscreen`), from `https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7` (the commit `material_symbols.py` pins), through `icon_fetch` | Apache-2.0 |
 | `newamp.png` (ESC mark) | Drawn in `fetch_icons.py`: a ring with NEW over AMP, set in Bebas Neue from google/fonts at the commit `game_set.py` pins | Bebas Neue: SIL OFL 1.1 |
 
 NewAmp's own icon is not used. Its README says: "The NewAmp name and logo are
