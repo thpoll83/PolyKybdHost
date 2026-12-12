@@ -496,6 +496,78 @@ class ResolveTest(unittest.TestCase):
             render.assert_not_called()
 
 
+class TheIconFontsFollowTheAutoFetchSetting(unittest.TestCase):
+    """`shortcut_icon_auto_fetch` covers the icon fonts as well as the app
+    logos. Before this, the fonts were fetched with `allow_network` left at its
+    default True, so the switch stopped only the logo downloads."""
+
+    def setUp(self):
+        self.fetcher = shortcut_fetcher.ShortcutIconFetcher(cache_dir="/tmp")
+
+    def _run(self, icon, auto_fetch, subset):
+        from polyhost.services.shortcut_overlays import Plan, Slot
+        plan = Plan([Slot(modifier=1, keycode=0x16, concept="save", icon=icon,
+                          label="Save", confidence=1.0)], {})
+        subsets, tables = [], []
+
+        def fetch_subset(names, *a, **kw):
+            subsets.append((tuple(names), kw.get("face"), kw.get("allow_network")))
+            return subset(tuple(names), kw.get("face"))
+
+        def load_codepoints(*a, **kw):
+            tables.append(kw.get("allow_network"))
+            return {"save": 1}
+
+        with patch.object(shortcut_fetcher, "_auto_fetch_enabled",
+                          return_value=auto_fetch), \
+             patch.object(shortcut_fetcher.shortcut_overlays, "plan_report",
+                          return_value=plan), \
+             patch.object(shortcut_fetcher.icon_catalog, "load_codepoints",
+                          side_effect=load_codepoints), \
+             patch.object(shortcut_fetcher.icon_catalog, "fetch_subset",
+                          side_effect=fetch_subset), \
+             patch.object(shortcut_fetcher.shortcut_overlays, "render",
+                          return_value=MASKS) as render:
+            self.fetcher._harvested["app"] = (_sc(),)
+            out = self.fetcher._resolve("app", 32, "lower_left")
+        return out, subsets, tables, render
+
+    def test_setting_ON_allows_the_network(self):
+        out, subsets, tables, _ = self._run("save", True, lambda n, f: "f.ttf")
+        self.assertEqual(out, MASKS)
+        self.assertTrue(subsets)
+        self.assertTrue(all(allow is True for _, _, allow in subsets))
+        self.assertTrue(tables and all(allow is True for allow in tables))
+
+    def test_setting_OFF_fetches_nothing_new(self):
+        out, subsets, tables, _ = self._run("save", False, lambda n, f: "f.ttf")
+        self.assertEqual(out, MASKS)          # cached fonts keep drawing
+        self.assertTrue(all(allow is False for _, _, allow in subsets))
+        self.assertTrue(tables and all(allow is False for allow in tables))
+
+    def test_OFFLINE_a_name_outside_the_lexicon_falls_back_to_the_cached_lexicon(self):
+        """⚠️ Without the fall-back the whole Material face is dropped for an
+        app that derived one unusual name, Save and Copy included."""
+        from polyhost.services import shortcut_overlays as so
+        lexicon = tuple(sorted(so.lexicon_names_by_face()["material"]))
+        derived = "zz_not_in_the_lexicon"
+        self.assertNotIn(derived, lexicon)
+        out, subsets, _, render = self._run(
+            "material:" + derived, False,
+            lambda names, face: "lexicon.ttf" if names == lexicon else None)
+        self.assertEqual(out, MASKS)
+        self.assertEqual(subsets[-1], (lexicon, "material", False))
+        self.assertEqual(render.call_args.args[1], "lexicon.ttf")
+
+    def test_ONLINE_there_is_no_fall_back_request(self):
+        from polyhost.services import shortcut_overlays as so
+        lexicon = tuple(sorted(so.lexicon_names_by_face()["material"]))
+        _, subsets, _, render = self._run(
+            "material:zz_not_in_the_lexicon", True, lambda names, face: None)
+        self.assertNotIn((lexicon, "material", False), subsets)
+        render.assert_not_called()
+
+
 class TheSubsetRequestIsStableAcrossApps(unittest.TestCase):
     """⚠️ `icon_catalog.subset_path` keys its cache on the SET of names asked
     for, so asking for only the names one app needs is a new cache file and a
