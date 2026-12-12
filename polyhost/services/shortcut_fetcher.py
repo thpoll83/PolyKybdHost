@@ -120,6 +120,15 @@ def _signature(overlays: dict) -> frozenset:
     return frozenset((source, frozenset(keys)) for source, keys in overlays.items())
 
 
+def _auto_fetch_enabled() -> bool:
+    """May the icon fonts be downloaded? The same switch as the app logos."""
+    try:
+        from polyhost.services import app_icons
+        return app_icons.auto_fetch_enabled()
+    except Exception:   # noqa: BLE001
+        return True
+
+
 def enabled() -> bool:
     """Is the shortcut fall-back switched on?
 
@@ -624,8 +633,13 @@ class ShortcutIconFetcher:
         # derivation the catalog does not carry. A failure here is not fatal --
         # planning without it simply skips that fall-back, which is the
         # behaviour before it existed.
+        # The icon fonts and their codepoint tables are downloads like the app
+        # logos, so `shortcut_icon_auto_fetch` governs them too. Off means
+        # cache-only: fonts already on disk keep drawing.
+        allow_network = _auto_fetch_enabled()
         try:
-            codepoints = icon_catalog.load_codepoints(self._cache_dir)
+            codepoints = icon_catalog.load_codepoints(
+                self._cache_dir, allow_network=allow_network)
         except Exception:
             self.log.debug("shortcut codepoints unavailable for '%s'", app,
                            exc_info=True)
@@ -659,9 +673,20 @@ class ShortcutIconFetcher:
             reasons: dict = {}
             try:
                 font = icon_catalog.fetch_subset(wanted, self._cache_dir, face=face,
+                                                 allow_network=allow_network,
                                                  reasons=reasons)
+                lexicon = sorted(floor.get(face, ()))
+                if not font and not allow_network and lexicon and wanted != lexicon:
+                    # ⚠️ Offline, an app that derived a name outside the lexicon
+                    # asks for a subset that was never fetched. The lexicon-only
+                    # subset may be cached: draw what it carries rather than
+                    # dropping the whole face. `render` skips the names it lacks.
+                    font = icon_catalog.fetch_subset(lexicon, self._cache_dir,
+                                                     face=face, allow_network=False)
                 table = (codepoints if face == icon_catalog.MATERIAL
-                         else icon_catalog.load_codepoints(self._cache_dir, face=face))
+                         else icon_catalog.load_codepoints(
+                             self._cache_dir, allow_network=allow_network,
+                             face=face))
             except Exception:
                 self.log.debug("shortcut icon subset failed for '%s' (%s)", app,
                                face, exc_info=True)
