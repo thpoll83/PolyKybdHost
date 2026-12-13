@@ -138,6 +138,9 @@ jobs:
       - name: Install
         # The hid package loads the system hidapi library at import time.
         run: |
+          # packages.microsoft.com is an apt source on the runner image that this job does
+          # not use; it answers 403 at times and apt-get update then exits 100.
+          grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
           sudo apt-get update -qq
           sudo apt-get install -y -qq libhidapi-hidraw0
           pip install -q -r requirements.txt "hypothesis>=6.100" pyyaml
@@ -178,6 +181,9 @@ jobs:
       - name: Install
         # The hid package loads the system hidapi library at import time.
         run: |
+          # packages.microsoft.com is an apt source on the runner image that this job does
+          # not use; it answers 403 at times and apt-get update then exits 100.
+          grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
           sudo apt-get update -qq
           sudo apt-get install -y -qq libhidapi-hidraw0
           pip install -q -r requirements.txt "hypothesis>=6.100"

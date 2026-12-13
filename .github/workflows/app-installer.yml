@@ -119,6 +119,9 @@ jobs:
       - name: Install Qt runtime libraries
         if: runner.os == 'Linux'
         run: |
+          # packages.microsoft.com is an apt source on the runner image that this job does
+          # not use; it answers 403 at times and apt-get update then exits 100.
+          grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
           sudo apt-get update
           sudo apt-get install -y libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
             libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
