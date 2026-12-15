@@ -1182,6 +1182,18 @@ def shift_preview_cells(L: Lang, li: int, row: int):
     return base, shift
 
 
+def skip_preview_prefix(cps):
+    """A cell that starts with \\x10 (HINT_SMALL) is a half-size preview: when the
+    modifier is held the same cell is the legend, so drop the \\x10 and the 2px nudges
+    right after it. Mirrors skip_preview_prefix() in keys_com/render_key.c."""
+    if not cps or cps[0] != HINT_SMALL:
+        return cps
+    i = 1
+    while i < len(cps) and cps[i] in (0x0c, 0x08, 0x05, 0x06):
+        i += 1
+    return cps[i:]
+
+
 def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool,
                channels: bool = False, report: dict | None = None,
                size: int = 0) -> Image.Image:
@@ -1205,13 +1217,19 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
         return img
 
     # base / shift selection mirrors translate_keycode for the requested view
+    capc = None
     if caps:
         capc = L.var(used_lang, row, VAR_CAPS)
         if capc is not None and not shift: base = capc
         elif capc is None: shift = not shift
+    from_base = not (caps and capc is not None and not shift)
     if shift:
         up = L.var(used_lang, row, VAR_SHIFT)
-        if up is not None: base = up
+        if up is not None: base = up; from_base = False
+    # The legend is a Shift (or caps) cell: drop its preview-only \x10 prefix, as
+    # skip_preview_prefix() in keys_com/render_key.c does.
+    if not from_base:
+        base = skip_preview_prefix(base)
 
     h_small = get_setting(L, hrow, li, VAR_SMALL); v_small = get_setting(L, vrow, li, VAR_SMALL)
     base_x = 28 + h_small; base_v = v_small

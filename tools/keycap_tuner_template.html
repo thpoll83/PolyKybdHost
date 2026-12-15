@@ -193,6 +193,11 @@ function draw(cps,x,y,plot){let xc=x,yc=y,small=false;
 // codes, then the 2px nudges.
 function escOf(e){return(e.half?[0x10]:[]).concat(e.struct,gen(e.dx,e.dy));}
 function cpsOf(e){return e&&!e.drop?escOf(e).concat(e.glyph):null;}
+// The cell as the HELD view draws it: skip_preview_prefix() in render_key.c drops a
+// leading \x10 and the nudges right after it, so the ½ only shrinks the preview.
+// The cell is written as \x10, struct, nudges: with no struct the nudges follow \x10.
+function heldCpsOf(e){if(!e||e.drop)return null;if(!e.half)return cpsOf(e);
+ return e.struct.length?e.struct.concat(gen(e.dx,e.dy),e.glyph):e.glyph.slice();}
 // The three states a keycap can be in. "resting" is the legend plus its two hints;
 // the other two are what the panel ACTUALLY draws while that modifier is held. They
 // are separate branches of the firmware's render_key(), not a re-tint of the resting
@@ -230,7 +235,7 @@ function renderKey(kc,view){view=view||"normal";
  if(view==="altgr"&&K.altgr&&!K.altgr.drop){
   const ao=OFF[cat],vh=ao.altgr.V;
   if(vh!==HIDE&&ao.altgr.H!==HIDE){
-   let acps=cpsOf(K.altgr);
+   let acps=heldCpsOf(K.altgr);
    // A bare nukta is invisible on its own, so the held view composes it onto the
    // base consonant the way the firmware does. Same two codepoints it tests.
    const vis=acps.filter(c=>c>=0x20);
@@ -264,7 +269,7 @@ function renderKey(kc,view){view=view||"normal";
  const sEl=(K.shift&&!K.shift.drop)?K.shift:null;
  const mainIsShift=held&&!!sEl;
  const mainNm=mainIsShift?"shift":"base",mainCh=mainIsShift?4:2;
- const base=cpsOf(mainIsShift?sEl:K.base);if(!base)return{empty:true};
+ const base=mainIsShift?heldCpsOf(sEl):cpsOf(K.base);if(!base)return{empty:true};
  let bx=28+o.small.H,by=BL+o.small.V;
  let scps=null,px2=0,py=BL,pmin=0,pmax=0,pymn=0,pymx=0;
  const[bxmn,bmax,bymn,bymx]=bbox(base);

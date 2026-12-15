@@ -83,7 +83,10 @@ button); both share the same render mirror and page code.
 - Each element also has a **½** box: it draws that one legend at half size by putting
   `\x10` (HINT_SMALL) first in the cell, e.g. `U"\x10" ORIYA_0B14`. Use it for a
   legend that does not fit at full size, before you drop it. It works on base, Shift
-  and AltGr. On an AltGr cell whose category already has the **½ AltGr hint** box
+  and AltGr. On a Shift or AltGr cell it shrinks only the preview: while the modifier
+  is held, the firmware skips the `\x10` and the 2px nudges right after it, so the
+  held legend is full size at the normal legend position (`skip_preview_prefix()` in
+  `keys_com/render_key.c`; the **Shift held** and **AltGr held** views show this). On an AltGr cell whose category already has the **½ AltGr hint** box
   ticked it changes nothing, because that hint is already half size. A changed box is
   marked with an amber `*`. A cell the layout has dropped can be shown again: untick
   **drop**, and the export writes the cell back.
