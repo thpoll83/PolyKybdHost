@@ -53,7 +53,8 @@ class LinuxPlasmaHelper(InputHelper):
                         if alt_lang in self.list:
                             idx = self.list.index(alt_lang)
                             break
-                if not idx:
+                # A fallback matching the FIRST layout has index 0: test for None.
+                if idx is None:
                     return False, f"Language {lang} not present on system: {self.list}"
         try:
             result = subprocess.run(

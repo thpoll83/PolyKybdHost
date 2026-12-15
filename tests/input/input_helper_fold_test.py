@@ -306,5 +306,35 @@ class ThreeMapsTest(unittest.TestCase):
                     self.assertNotIn("-", code, f"{country}={code} looks like a tag")
 
 
+class PlasmaFallbackIndexTest(unittest.TestCase):
+    """`LinuxPlasmaHelper.set_language` reported a compatible layout at index 0
+    as missing (`if not idx`), so `so=us` failed when `us` was the first
+    layout in kxkbrc."""
+
+    def _set(self, layouts, lang, country):
+        from polyhost.input.linux_kde_helper import LinuxPlasmaHelper
+        helper = LinuxPlasmaHelper()
+        helper.list = list(layouts)
+        with patch("polyhost.input.linux_kde_helper.subprocess.run") as run:
+            run.return_value.stdout = b"true\n"
+            ok, _ = helper.set_language(lang, country)
+        return ok, run
+
+    def test_a_fallback_at_index_zero_is_selected(self):
+        ok, run = self._set(["us", "de"], "so", "SO")
+        self.assertTrue(ok)
+        self.assertEqual(run.call_args.args[0][-1], "0")
+
+    def test_a_fallback_at_index_one_is_still_selected(self):
+        ok, run = self._set(["de", "us"], "so", "SO")
+        self.assertTrue(ok)
+        self.assertEqual(run.call_args.args[0][-1], "1")
+
+    def test_no_compatible_layout_is_still_reported(self):
+        ok, run = self._set(["de", "fr"], "so", "SO")
+        self.assertFalse(ok)
+        run.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
