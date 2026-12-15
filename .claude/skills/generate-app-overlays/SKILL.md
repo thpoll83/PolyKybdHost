@@ -488,6 +488,9 @@ Don't hand-download icons. Write a tiny per-app `fetch_icons.py` next to
   ```
   All six apps use this; it's how owner edits to the program marks / line-spacing
   composites survive `python fetch_icons.py`.
+  `action_variants.make()` guards its outputs by default. Every variant it draws
+  (`tag`, `arrow`, `combine`, `mirror`, `flip`) comes from committed icons only, so
+  call it with `guard=False` unless a person retouched one of its outputs.
 
 ## Picking glyphs that actually read at 72×40 1-bit
 
