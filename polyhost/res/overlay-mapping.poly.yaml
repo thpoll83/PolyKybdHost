@@ -2355,6 +2355,28 @@ windowsterminal,wt:
     "(lf)": *lf_tui
     "(lf": *lf_tui
     "^lf": *lf_tui
+    # nnn writes no title by default (with -x only the folder path).
+    nnn: &nnn_tui
+      title: '^(?:(?:sudo\s+)?(?:nnn)(?:$|\s(?![—:-]\s)))|(?:\s[-—:]\s|\(|\]\s|>\s\^?)(?:(?:sudo\s+)?(?:nnn)(?:$|\s|\)))'
+      overlay: nnn_template.mods.png
+    "(nnn)": *nnn_tui
+    "(nnn": *nnn_tui
+    "^nnn": *nnn_tui
+    # vifm writes `<path> - VIFM` with its `title` option on.
+    vifm: &vifm_tui
+      title: '^(?:(?:sudo\s+)?(?:vifm)(?:$|\s(?![—:-]\s)))|(?:\s[-—:]\s|\(|\]\s|>\s\^?)(?:(?:sudo\s+)?(?:vifm)(?:$|\s|\)))'
+      overlay: vifm_template.mods.png
+    "(vifm)": *vifm_tui
+    "(vifm": *vifm_tui
+    "^vifm": *vifm_tui
+    VIFM:
+      title: ' - VIFM$'
+      overlay: vifm_template.mods.png
+    # Far Manager (Windows) writes `{<folder>} - Far <version> <platform>`
+    # while the panels show; its editor and viewer write other titles.
+    Far:
+      title: '^\{.*\} - Far \d+\.\d'
+      overlay: [far_template.mods.png, far_template.combo.mods.png]
     # Terminal programs (sources: overlay_sources/tui/; SOURCES.md there has
     # the title each one writes). Only Midnight Commander writes a
     # title; the others are seen through the shell's title, as nano and
@@ -2378,6 +2400,48 @@ windowsterminal,wt:
     "(mc)": *mc_tui
     "(mc": *mc_tui
     "^mc": *mc_tui
+    # mc's editor and viewer run as their own commands write no title; inside mc they keep mc's title.
+    mcedit: &mcedit_tui
+      title: '^(?:(?:sudo\s+)?(?:mcedit)(?:$|\s(?![—:-]\s)))|(?:\s[-—:]\s|\(|\]\s|>\s\^?)(?:(?:sudo\s+)?(?:mcedit)(?:$|\s|\)))'
+      overlay: [mcedit_template.mods.png, mcedit_template.combo.mods.png]
+    "(mcedit)": *mcedit_tui
+    "(mcedit": *mcedit_tui
+    "^mcedit": *mcedit_tui
+    # mcview: see mcedit.
+    mcview: &mcview_tui
+      title: '^(?:(?:sudo\s+)?(?:mcview)(?:$|\s(?![—:-]\s)))|(?:\s[-—:]\s|\(|\]\s|>\s\^?)(?:(?:sudo\s+)?(?:mcview)(?:$|\s|\)))'
+      overlay: [mcview_template.mods.png, mcview_template.combo.mods.png]
+    "(mcview)": *mcview_tui
+    "(mcview": *mcview_tui
+    "^mcview": *mcview_tui
+    # tig writes no title.
+    tig: &tig_tui
+      title: '^(?:(?:sudo\s+)?(?:tig)(?:$|\s(?![—:-]\s)))|(?:\s[-—:]\s|\(|\]\s|>\s\^?)(?:(?:sudo\s+)?(?:tig)(?:$|\s|\)))'
+      overlay: tig_template.mods.png
+    "(tig)": *tig_tui
+    "(tig": *tig_tui
+    "^tig": *tig_tui
+    # gitui writes `gitui (<path>)` itself; the "gitui" key matches it.
+    gitui: &gitui_tui
+      title: '^(?:(?:sudo\s+)?(?:gitui)(?:$|\s(?![—:-]\s)))|(?:\s[-—:]\s|\(|\]\s|>\s\^?)(?:(?:sudo\s+)?(?:gitui)(?:$|\s|\)))'
+      overlay: gitui_template.mods.png
+    "(gitui)": *gitui_tui
+    "(gitui": *gitui_tui
+    "^gitui": *gitui_tui
+    # lazydocker writes no title.
+    lazydocker: &lazydocker_tui
+      title: '^(?:(?:sudo\s+)?(?:lazydocker)(?:$|\s(?![—:-]\s)))|(?:\s[-—:]\s|\(|\]\s|>\s\^?)(?:(?:sudo\s+)?(?:lazydocker)(?:$|\s|\)))'
+      overlay: lazydocker_template.mods.png
+    "(lazydocker)": *lazydocker_tui
+    "(lazydocker": *lazydocker_tui
+    "^lazydocker": *lazydocker_tui
+    # ncdu writes no title.
+    ncdu: &ncdu_tui
+      title: '^(?:(?:sudo\s+)?(?:ncdu)(?:$|\s(?![—:-]\s)))|(?:\s[-—:]\s|\(|\]\s|>\s\^?)(?:(?:sudo\s+)?(?:ncdu)(?:$|\s|\)))'
+      overlay: ncdu_template.mods.png
+    "(ncdu)": *ncdu_tui
+    "(ncdu": *ncdu_tui
+    "^ncdu": *ncdu_tui
     micro: &micro_tui
       title: '^(?:(?:sudo\s+)?(?:micro)(?:$|\s(?![—:-]\s)))|(?:\s[-—:]\s|\(|\]\s|>\s\^?)(?:(?:sudo\s+)?(?:micro)(?:$|\s|\)))'
       overlay: [micro_template.mods.png, micro_template.combo.mods.png]

@@ -1,0 +1,143 @@
+# nnn file manager for PolyKybd. See SOURCES.md.
+#
+# Keys: nnn v5.3 (tag v5.3, commit 5f1c78b2), the `bindings[]` table in
+# src/nnn.h, checked against `show_help()` in src/nnn.c. Since v5.3 nnn has
+# eight contexts in every build (CTX_MAX, nnn.c), so 1..8 are drawn.
+#
+# nnn writes the key as typed: `G` is Shift+G, `~` is Shift+`, `?` is Shift+/.
+# The arrow keys, Page Up, Page Down, Home and End do what their legends say
+# and are left blank. Esc waits for a second key (two Esc quit); it shows the
+# program mark. Some keys need a program or a variable: `x` moves to the
+# trash only with NNN_TRASH set and deletes otherwise, `;` needs NNN_PLUG,
+# `c` and `u` need sshfs or rclone (SOURCES.md). In type-to-nav mode (`-n`,
+# or Ctrl+N) a letter goes into the filter instead.
+#
+# Terminal program: no Cmd keys. Routed by the terminal's WINDOW TITLE
+# (overlay-mapping.poly.yaml, `&editor_titles`): nnn writes no title by
+# default, so only a shell or terminal that puts the running command into the
+# title shows it. With `-x` nnn writes the folder path alone, which names no
+# program, and the set is not shown.
+#
+# Regenerate:
+#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/tui_file_managers/fetch_icons.py
+#   .venv/bin/python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/tui_file_managers/nnn.yaml --preview /tmp/nnn_preview
+app: nnn
+match: [nnn]
+output: nnn_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [40, 36]
+margin: 0
+mode: auto     # one rule per icon file: see HOUSE_LUMA_THRESHOLD in scripts/generate_app_overlays.py
+threshold: 150
+
+program_icon: nnn.png
+program_icon_mode: luma     # the logo's dark linework; chosen at keycap size (SOURCES.md)
+program_icon_threshold: 140
+program_icon_anchor: right
+program_icon_region: [37, 32]
+program_icon_margin: 0
+
+bindings:
+  # --- navigation: SEL_BACK (h), SEL_OPEN (Enter), SEL_NAV_IN (l), SEL_NEXT (j),
+  # SEL_PREV (k), SEL_CTRL_D, SEL_CTRL_U, SEL_HOME (g, ^A), SEL_END (G, ^E),
+  # SEL_FIRST ('), SEL_JUMP (J), SEL_YOUNG (^Y)
+  - { key: H, icon: parent.png, label: "Parent folder" }
+  - { key: ENTER, icon: open.png, label: "Open" }
+  - { key: L, icon: enter.png, label: "Enter folder" }
+  - { key: J, icon: down.png, label: "Next item" }
+  - { key: K, icon: up.png, label: "Previous item" }
+  - { key: D, mods: [CTRL], icon: half_down.png, label: "Half page down" }
+  - { key: U, mods: [CTRL], icon: half_up.png, label: "Half page up" }
+  - { key: G, icon: first.png, label: "First entry" }
+  - { key: A, mods: [CTRL], icon: first.png, label: "First entry" }
+  - { key: G, mods: [SHIFT], icon: last.png, label: "Last entry" }
+  - { key: E, mods: [CTRL], icon: last.png, label: "Last entry" }
+  - { key: "'", icon: first_file.png, label: "First file" }
+  - { key: J, mods: [SHIFT], icon: goto.png, label: "Jump to entry" }
+  - { key: Y, mods: [CTRL], icon: young_file.png, label: "Next young file" }
+  # --- folders: SEL_CDHOME (~), SEL_CDBEGIN (@), SEL_CDLAST (-), SEL_CDROOT (`),
+  # SEL_BMOPEN (b, ^_), SEL_MARK (,), SEL_BMARK (B), SEL_REMOTE (c), SEL_UMOUNT (u)
+  - { key: "`", mods: [SHIFT], icon: home_folder.png, label: "Home folder" }
+  - { key: "2", mods: [SHIFT], icon: start_folder.png, label: "Start folder" }
+  - { key: "-", icon: back.png, label: "Previous folder" }
+  - { key: "`", icon: root_folder.png, label: "Root folder" }
+  - { key: B, icon: bookmark.png, label: "Bookmarks" }
+  - { key: "/", mods: [CTRL], icon: bookmark.png, label: "Bookmarks" }
+  - { key: ",", icon: mark_folder.png, label: "Mark folder" }
+  - { key: B, mods: [SHIFT], icon: bookmark_add.png, label: "Add bookmark" }
+  - { key: C, icon: remote.png, label: "Connect remote" }
+  - { key: U, icon: unmount.png, label: "Unmount" }
+  # --- contexts: SEL_CYCLE (Tab), SEL_CYCLER (Shift+Tab), SEL_CTX1..SEL_CTX8 (1..8)
+  - { key: TAB, icon: tab_next.png, label: "Next context" }
+  - { key: TAB, mods: [SHIFT], icon: tab_prev.png, label: "Previous context" }
+  - { key: "1", icon: tab1.png, label: "Context 1" }
+  - { key: "2", icon: tab2.png, label: "Context 2" }
+  - { key: "3", icon: tab3.png, label: "Context 3" }
+  - { key: "4", icon: tab4.png, label: "Context 4" }
+  - { key: "5", icon: tab5.png, label: "Context 5" }
+  - { key: "6", icon: tab6.png, label: "Context 6" }
+  - { key: "7", icon: tab7.png, label: "Context 7" }
+  - { key: "8", icon: tab8.png, label: "Context 8" }
+  # --- view: SEL_FLTR (/), SEL_MFLTR (^N), SEL_HIDDEN (.), SEL_DETAIL (d),
+  # SEL_STATS (f, ^F), SEL_SORT (t, ^T), SEL_REDRAW (^L), SEL_TIMETYPE (T),
+  # SEL_PREVIEW (P), SEL_HELP (?)
+  - { key: "/", icon: filter.png, label: "Filter" }
+  - { key: N, mods: [CTRL], icon: type_to_nav.png, label: "Type-to-nav" }
+  - { key: ".", icon: hidden.png, label: "Toggle hidden" }
+  - { key: D, icon: viewmode.png, label: "Detail view" }
+  - { key: F, icon: info.png, label: "File details" }
+  - { key: F, mods: [CTRL], icon: info.png, label: "File details" }
+  - { key: T, icon: sort.png, label: "Sort" }
+  - { key: T, mods: [CTRL], icon: sort.png, label: "Sort" }
+  - { key: L, mods: [CTRL], icon: redraw.png, label: "Redraw" }
+  - { key: T, mods: [SHIFT], icon: time_type.png, label: "Time type" }
+  - { key: P, mods: [SHIFT], icon: preview.png, label: "Preview pane" }
+  - { key: "/", mods: [SHIFT], icon: help.png, label: "Help" }
+  # --- selection: SEL_SEL (Space, +), SEL_SELMUL (m), SEL_SELALL (a), SEL_SELINV (A),
+  # SEL_SELEDIT (E), SEL_SELSIZE (S)
+  - { key: SPACE, icon: toggle_select.png, label: "Select" }
+  - { key: "=", mods: [SHIFT], icon: toggle_select.png, label: "Select" }
+  - { key: M, icon: visual.png, label: "Select range" }
+  - { key: A, icon: select_all.png, label: "Select all" }
+  - { key: A, mods: [SHIFT], icon: invert_select.png, label: "Invert selection" }
+  - { key: E, mods: [SHIFT], icon: edit_selection.png, label: "Edit selection" }
+  - { key: S, mods: [SHIFT], icon: selection_size.png, label: "Selection size" }
+  # --- files: SEL_CP (p, ^P), SEL_MV (v, ^V), SEL_CPMVAS (w, ^W), SEL_TRASH (x, ^X),
+  # SEL_RM_RF (X), SEL_OPENWITH (o, ^O), SEL_NEW (n), SEL_RENAME (^R),
+  # SEL_RENAMEMUL (r), SEL_CHMODX (*), SEL_ARCHIVE (z), SEL_EDIT (e), SEL_EXPORT (>)
+  - { key: P, icon: paste.png, label: "Copy here" }
+  - { key: P, mods: [CTRL], icon: paste.png, label: "Copy here" }
+  - { key: V, icon: move_here.png, label: "Move here" }
+  - { key: V, mods: [CTRL], icon: move_here.png, label: "Move here" }
+  - { key: W, icon: copy_as.png, label: "Copy/move as" }
+  - { key: W, mods: [CTRL], icon: copy_as.png, label: "Copy/move as" }
+  - { key: X, icon: trash.png, label: "Delete or trash" }
+  - { key: X, mods: [CTRL], icon: trash.png, label: "Delete or trash" }
+  - { key: X, mods: [SHIFT], icon: delete_perm.png, label: "Delete for good" }
+  - { key: O, icon: open_with.png, label: "Open with" }
+  - { key: O, mods: [CTRL], icon: open_with.png, label: "Open with" }
+  - { key: N, icon: newfile.png, label: "New file" }
+  - { key: R, mods: [CTRL], icon: rename.png, label: "Rename" }
+  - { key: R, icon: rename_all.png, label: "Batch rename" }
+  - { key: "8", mods: [SHIFT], icon: chmod.png, label: "Toggle executable" }
+  - { key: Z, icon: archive.png, label: "Create archive" }
+  - { key: E, icon: edit.png, label: "Edit file" }
+  - { key: ".", mods: [SHIFT], icon: export.png, label: "Export list" }
+  # --- programs: SEL_AUTONEXT (^J), SEL_PLUGIN (;), SEL_SHELL (!, ^]),
+  # SEL_LAUNCH (=), SEL_PROMPT (]), SEL_LOCK (0), SEL_SESSIONS (s)
+  - { key: J, mods: [CTRL], icon: auto_next.png, label: "Auto-advance" }
+  - { key: ";", icon: plugins.png, label: "Plugins" }
+  - { key: "1", mods: [SHIFT], icon: subshell.png, label: "Shell" }
+  - { key: "]", mods: [CTRL], icon: subshell.png, label: "Shell" }
+  - { key: "=", icon: launch.png, label: "Launch app" }
+  - { key: "]", icon: console.png, label: "Command prompt" }
+  - { key: "0", icon: lock.png, label: "Lock screen" }
+  - { key: S, icon: sessions.png, label: "Sessions" }
+  # --- quit: SEL_QUITCTX (q), SEL_QUITCD (^G), SEL_QUIT (^Q), SEL_QUITERR (Q)
+  - { key: Q, icon: closetab.png, label: "Quit context" }
+  - { key: G, mods: [CTRL], icon: quit.png, label: "Quit and cd" }
+  - { key: Q, mods: [CTRL], icon: quit_nocd.png, label: "Quit" }
+  - { key: Q, mods: [SHIFT], icon: pick_quit.png, label: "Pick and quit" }

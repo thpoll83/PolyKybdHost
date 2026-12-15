@@ -1,0 +1,68 @@
+# ncdu (NCurses Disk Usage) for PolyKybd. See SOURCES.md.
+#
+# Keys: ncdu v2.9.2 (tag v2.9.2, commit 1b3d0a67), `keyInput()` and
+# `keyInputSelection()` in src/browser.zig, checked against the KEYS section of
+# ncdu.1. ncdu 1.19 (browser.c `browse_key()`) has the same keys except `u`,
+# which is new in 2.x.
+#
+# ncdu reads the key as typed: `C` is Shift+C, `?` is Shift+/, `<` is
+# Shift+,. The arrow keys, Page Up, Page Down, Home and End do what their
+# legends say and are left blank; Esc has no binding and shows the program
+# mark. `m` and `M` need ncdu to be started with `-e` (extended mode). The
+# keys of the item-info window (`i`: 1 and 2 switch tabs) are not drawn,
+# because the window has no title of its own.
+#
+# Terminal program: no Cmd keys. Routed by the terminal's WINDOW TITLE
+# (overlay-mapping.poly.yaml, `&editor_titles`): ncdu writes no title, so only
+# a shell or terminal that puts the running command into the title shows it.
+#
+# Regenerate:
+#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/tui/fetch_icons.py
+#   .venv/bin/python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/tui/ncdu.yaml --preview /tmp/ncdu_preview
+app: ncdu
+match: [ncdu]
+output: ncdu_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [40, 36]
+margin: 0
+mode: auto     # one rule per icon file: see HOUSE_LUMA_THRESHOLD in scripts/generate_app_overlays.py
+threshold: 150
+
+program_icon: ncdu.png
+program_icon_mode: alpha
+program_icon_anchor: right
+program_icon_region: [37, 32]
+program_icon_margin: 0
+
+bindings:
+  # --- moving: k, j, l, Enter, h, <, Backspace
+  - { key: K, icon: arrowup.png, label: "Move up" }
+  - { key: J, icon: arrowdown.png, label: "Move down" }
+  - { key: L, icon: cdchild.png, label: "Open folder" }
+  - { key: ENTER, icon: cdchild.png, label: "Open folder" }
+  - { key: H, icon: cdparent.png, label: "Parent folder" }
+  - { key: ",", mods: [SHIFT], icon: cdparent.png, label: "Parent folder" }
+  - { key: BACKSPACE, icon: cdparent.png, label: "Parent folder" }
+  # --- sorting: n, s, C, M, t
+  - { key: N, icon: k9s_sort_name.png, label: "Sort by name" }
+  - { key: S, icon: k9s_sort_size.png, label: "Sort by size" }
+  - { key: C, mods: [SHIFT], icon: k9s_sort_count.png, label: "Sort by count" }
+  - { key: M, mods: [SHIFT], icon: sort_time.png, label: "Sort by modified" }
+  - { key: T, icon: dirs_first.png, label: "Folders first" }
+  # --- columns: a, g, u, c, m, e
+  - { key: A, icon: apparent_size.png, label: "Disk/apparent size" }
+  - { key: G, icon: graph.png, label: "Graph or percent" }
+  - { key: U, icon: shared_size.png, label: "Shared size column" }
+  - { key: C, icon: item_count.png, label: "Item counts" }
+  - { key: M, icon: mtime_column.png, label: "Modified column" }
+  - { key: E, icon: showhidden.png, label: "Hidden files" }
+  # --- items: d, i, r, b, ?, q
+  - { key: D, icon: delete.png, label: "Delete" }
+  - { key: I, icon: fileinfo.png, label: "Item info" }
+  - { key: R, icon: reload.png, label: "Refresh folder" }
+  - { key: B, icon: terminal.png, label: "Open shell" }
+  - { key: "/", mods: [SHIFT], icon: shortcuts.png, label: "Help" }
+  - { key: Q, icon: exit.png, label: "Quit" }

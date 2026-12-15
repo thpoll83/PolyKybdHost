@@ -30,6 +30,9 @@ WT_KEY = "windowsterminal,wt"
 YAZI = "yazi_template.mods.png"
 RANGER = "ranger_template.mods.png"
 LF = "lf_template.mods.png"
+NNN = "nnn_template.mods.png"
+VIFM = "vifm_template.mods.png"
+FAR = ["far_template.mods.png", "far_template.combo.mods.png"]
 WT = "windowsterminal_template.mods.png"
 VIM_INSERT = "vim_insert_template.mods.png"
 
@@ -69,6 +72,18 @@ RANGER_TITLES = dict(_titles("ranger"), **{
     "ranger's own title in Terminal.app": "Documents — ranger:~/src — 80×24",
 })
 LF_TITLES = _titles("lf")
+NNN_TITLES = _titles("nnn")
+VIFM_TITLES = dict(_titles("vifm"), **{
+    "vifm's own title (`set title`)": "/home/me/src - VIFM",
+    "vifm's own title, a path with spaces": "/home/me/My Files - VIFM",
+})
+# Far Manager's console title while the panels show (constitle.cpp).
+FAR_TITLES = {
+    "panels": "{C:\\Users\\me} - Far 3.0.6765.0 x64",
+    "panels, elevated": "{C:\\Windows} - Far 3.0.6765.0 x64 Administrator",
+    "a path with spaces": "{C:\\Program Files} - Far 3.0.6765.0 x86",
+    "a plugin panel": "{ftp://host/pub} - Far 3.0.6765.0 ARM64",
+}
 
 
 def _others(word):
@@ -104,6 +119,18 @@ YAZI_OTHERS = dict(_others("yazi"), **{
     "a word with yazi inside": "yazidoc",
     "Yazi without the colon": "Yazi Downloads",
 })
+NNN_OTHERS = dict(_others("nnn"), **{"a word with nnn inside": "nnnotes"})
+VIFM_OTHERS = dict(_others("vifm"), **{
+    "VIFM inside a word": "notes - VIFMX",
+    "VIFM not at the end": "a - VIFM b",
+})
+FAR_OTHERS = {
+    "far as a word": "How far is it - Notepad",
+    "a far command": "far /e notes.txt",
+    "no braces": "C:\\Users - Far 3.0.6765.0 x64",
+    "the editor": "Editor - C:\\notes.txt - Far 3.0.6765.0 x64",
+    "a plain shell": "cmd",
+}
 RANGER_OTHERS = dict(_others("ranger"), **{
     "power ranger": "vim power-ranger.txt",
     "the word in a path": "vim ~/ranger:notes",
@@ -148,12 +175,14 @@ class TuiFileManagerMappingFileTest(unittest.TestCase):
     def test_each_program_has_one_shared_route(self):
         for first, keys in (("yazi", {"Yazi:", "yazi", "(yazi)", "(yazi", "^yazi"}),
                             ("ranger", {"ranger", "(ranger)", "(ranger", "^ranger"}),
-                            ("lf", {"lf", "(lf)", "(lf", "^lf"})):
+                            ("lf", {"lf", "(lf)", "(lf", "^lf"}),
+                            ("nnn", {"nnn", "(nnn)", "(nnn", "^nnn"}),
+                            ("vifm", {"vifm", "(vifm)", "(vifm", "^vifm"})):
             for key in keys:
                 self.assertIs(self.routes[key], self.routes[first], key)
 
     def test_every_named_file_exists(self):
-        for f in (YAZI, RANGER, LF):
+        for f in [YAZI, RANGER, LF, NNN, VIFM] + FAR:
             self.assertTrue((RES / "overlays" / f).is_file(), f)
 
     def test_ranger_has_no_set_of_its_own_outside_its_os_branches(self):
@@ -188,6 +217,19 @@ class TuiFileManagerRoutingTest(unittest.TestCase):
                     self.assertEqual(self._route(app, title, os_name), [LF],
                                      (os_name, app, fmt))
 
+    def test_nnn_and_vifm_titles_load_their_set_everywhere(self):
+        for files, titles in (([NNN], NNN_TITLES), ([VIFM], VIFM_TITLES)):
+            for os_name in ("windows", "macos", "linux"):
+                for app in ("windowsterminal",) + OTHER_TERMINALS:
+                    for fmt, title in titles.items():
+                        self.assertEqual(self._route(app, title, os_name), files,
+                                         (os_name, app, fmt))
+
+    def test_far_titles_load_the_far_set_in_windows_consoles(self):
+        for app in ("windowsterminal", "conhost"):
+            for fmt, title in FAR_TITLES.items():
+                self.assertEqual(self._route(app, title, "windows"), FAR, (app, fmt))
+
     def test_ranger_titles_load_the_ranger_set_on_macos_and_linux(self):
         for os_name in ("macos", "linux"):
             for app in OTHER_TERMINALS:
@@ -203,7 +245,8 @@ class TuiFileManagerRoutingTest(unittest.TestCase):
     # --- titles that only contain the word ---------------------------------
 
     def test_other_titles_keep_the_terminal_set(self):
-        for others in (YAZI_OTHERS, RANGER_OTHERS, LF_OTHERS):
+        for others in (YAZI_OTHERS, RANGER_OTHERS, LF_OTHERS, NNN_OTHERS, VIFM_OTHERS,
+                       FAR_OTHERS):
             for os_name in ("windows", "macos", "linux"):
                 for fmt, title in others.items():
                     files = self._route("windowsterminal", title, os_name)

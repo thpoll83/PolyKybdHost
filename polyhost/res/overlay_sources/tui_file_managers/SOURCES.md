@@ -1,6 +1,6 @@
-# yazi, ranger and lf overlays: sources
+# yazi, ranger, lf, nnn, vifm and Far Manager overlays: sources
 
-Three overlay sets for three terminal file managers, one per program, with one
+Six overlay sets for six terminal file managers, one per program, with one
 shared icon folder:
 
 | spec | output | platforms | keys + ESC mark |
@@ -8,12 +8,15 @@ shared icon folder:
 | `yazi.yaml` | `yazi_template.mods.png` | Windows, macOS, Linux | 75 + mark |
 | `ranger.yaml` | `ranger_template.mods.png` | macOS, Linux | 92 + mark |
 | `lf.yaml` | `lf_template.mods.png` | Windows, macOS, Linux | 54 + mark |
+| `nnn.yaml` | `nnn_template.mods.png` | Windows, macOS, Linux | 83 + mark |
+| `vifm.yaml` | `vifm_template.mods.png` | Windows, macOS, Linux | 64 + mark |
+| `far.yaml` | `far_template.mods.png`, `.combo` | Windows | 102 + mark |
 
 Regenerate:
 
 ```bash
 PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/tui_file_managers/fetch_icons.py
-for s in yazi ranger lf; do
+for s in yazi ranger lf nnn vifm far; do
   .venv/bin/python scripts/generate_app_overlays.py \
       polyhost/res/overlay_sources/tui_file_managers/$s.yaml --preview /tmp/${s}_preview
 done
@@ -23,19 +26,24 @@ A second run of `fetch_icons.py` and the generator changes no bytes.
 
 ## Where the keys come from
 
-All three are read from the program's own source at its newest release tag.
+All six are read from the program's own source at its newest release tag.
 
 | program | file | release | commit |
 |---|---|---|---|
 | yazi | [`yazi-config/preset/keymap-default.toml`](https://github.com/sxyazi/yazi/blob/8dd895c695a5950330c2623eb43debf323b60654/yazi-config/preset/keymap-default.toml), section `[mgr]` | v26.9.1 | `8dd895c695a5950330c2623eb43debf323b60654` |
 | ranger | [`ranger/config/rc.conf`](https://github.com/ranger/ranger/blob/55fc2839f693aed9486d211694d7317d78161341/ranger/config/rc.conf), the `map` and `copymap` lines | v1.9.4 | `55fc2839f693aed9486d211694d7317d78161341` |
 | lf | [`opts.go`](https://github.com/gokcehan/lf/blob/5b6c393d547970a264bd4f0a78fd6513227f8e10/opts.go) (`init()`, the Normal mode `nkeys`), [`os.go`](https://github.com/gokcehan/lf/blob/5b6c393d547970a264bd4f0a78fd6513227f8e10/os.go) and `os_windows.go` (`setDefaults()`: `e`, `i`, `w`, F1), checked against the command list in [`doc.md`](https://github.com/gokcehan/lf/blob/5b6c393d547970a264bd4f0a78fd6513227f8e10/doc.md) | r42 | `5b6c393d547970a264bd4f0a78fd6513227f8e10` |
+| nnn | [`src/nnn.h`](https://github.com/jarun/nnn/blob/5f1c78b2c591b12fcbdb5b84d16b7ecd28eb12dc/src/nnn.h) (`bindings[]`), checked against `show_help()` in `src/nnn.c` | v5.3 | `5f1c78b2c591b12fcbdb5b84d16b7ecd28eb12dc` |
+| vifm | [`src/modes/normal.c`](https://github.com/vifm/vifm/blob/55c0beae38bc2126fc78f5e79144b0f1711d1f4c/src/modes/normal.c) (`builtin_cmds[]`) and the sample `data/vifmrc` (s, S, w, I, A, F3 to F8), checked against `vifm-app.txt` | v0.14.5 | `55c0beae38bc2126fc78f5e79144b0f1711d1f4c` |
+| Far Manager | [`far/FarEng.hlf.m4`](https://github.com/FarGroup/FarManager/blob/c92c16a890ffdb7dc355c3f89f1dd0c7db63453e/far/FarEng.hlf.m4) (PanelCmd, FuncCmd, MiscCmd, TaskList, ScrSwitch), checked against `filepanels.cpp`, `filelist.cpp` and `manager.cpp` | ci/v3.0.6765.5077 | `c92c16a890ffdb7dc355c3f89f1dd0c7db63453e` |
 
 Only the main browsing view is drawn. The other views have their own key maps
 and no window title of their own, so the host cannot tell them apart: yazi's
 task list, input box and help (`[tasks]`, `[input]`, `[help]`); ranger's pager,
 task view and console (`pmap`, `tmap`, `cmap`); lf's Visual mode (`vkeys`, which
-differs from Normal mode only in Esc, `V` and `o`) and command line (`cmap`).
+differs from Normal mode only in Esc, `V` and `o`) and command line (`cmap`);
+vifm's visual mode, command line and menus; Far's editor, viewer, dialogs and
+command-line editing keys. Each spec header lists what else it leaves out.
 
 The programs write a key as typed, so an upper-case letter is Shift + that
 letter, and a shifted character is drawn on its key's Shift variant on a US
@@ -120,12 +128,15 @@ of a word: `golf`, `self-test` and `lfs` do not select the lf route.
 |---|---|---|
 | yazi | `Yazi: <directory name>`, written on every directory change and tab change, cleared on exit (`yazi-actor/src/app/title.rs`, v26.9.1). Earlier releases had a `title_format` option whose default `Yazi: {cwd}` wrote the full path (removed in favour of the `ind-app-title` event, CHANGELOG #3684). Before its first write, the shell's title shows `yazi`. | `Yazi:`, `yazi`, `(yazi)`, `(yazi`, `^yazi` |
 | ranger | Nothing by default (`set update_title false` in rc.conf). With `set update_title true` it writes `ranger:<path>` (`ranger/gui/ui.py`, `draw()`), shortened to the last 3 parts by `shorten_title`. The shell's title shows `ranger` otherwise. `update_tmux_title` renames the tmux window only. | `ranger`, `(ranger)`, `(ranger`, `^ranger`; `ranger:<path>` is one word, so it is matched by a `titles-match` regex on the terminal entry, `(?:^\|\s[-—:]\s\|\(\|\]\s)ranger:\S` |
+| nnn | Nothing by default. With `-x` it writes the folder path alone, which names no program. | `nnn`, `(nnn)`, `(nnn`, `^nnn` |
+| vifm | `<path> - VIFM` with its `title` option on (needs X11 and `WINDOWID`, `src/ui/ui.c`); otherwise nothing. | `vifm`, `(vifm)`, `(vifm`, `^vifm`, and `VIFM` with the regex ` - VIFM$` |
+| Far Manager | `{<folder>} - Far <version> <platform>` while the panels show, plus ` Administrator` when elevated (`far/constitle.cpp`, `bake_title()`; `Interface.TitleAddons` default `%Ver %Platform %Admin`). A running command, the editor and the viewer write other titles; the user can replace the format with `/title`. Windows only. | `Far`, with the regex `^\{.*\} - Far \d+\.\d` |
 | lf | Nothing (no title escape in the source; doc.md shows an `on-cd` example that writes `$PWD`, which does not name lf). Only the shell's title shows `lf`. | `lf`, `(lf)`, `(lf`, `^lf` |
 
 ranger has no Windows set: its route and its `titles-match` entry have no
 overlay of their own and only `macos` and `linux` branches, and each branch
 repeats the title regex, because an `os:` branch is tried before the entry's
-own `title`. yazi and lf use the same set on all three platforms.
+own `title`. yazi, lf, nnn and vifm use the same set on all three platforms.
 
 As for nano, the terminal's own shortcuts stay on the keycaps, dimmed, under
 the file manager's set, and a vim or emacs mode report takes priority over a
@@ -148,6 +159,11 @@ and the priority of a mode report.
 | `yazi.png` | yazi mark, see below | MIT |
 | `ranger.png` | ranger mark, see below | no licence stated |
 | `lf.png` | drawn in `fetch_icons.py` (`_lf_mark`) | this project |
+| `nnn.png` | nnn's `misc/logo/logo.svg` at v5.3, rendered 256x256 (`_svg_logo`) | BSD-2-Clause |
+| `vifm.png` | vifm's `data/graphics/vifm.svg` at v0.14.5, rendered 256x256 (`_svg_logo`) | GPL-2.0-or-later |
+| `far.png` | the 256 px frame of Far Manager's `far/Far.ico` at ci/v3.0.6765.5077 (`program_marks.own_icon`) | BSD-3-Clause |
+| `copyto`, `moveto`, and the Far keys' drive, viewer, archive, sort, panel, tree and history icons | copied byte for byte from `../totalcmd/icons/` (the same actions) | MIT (Fluent) and this project |
+| `otherpanel`, `increment`, `decrement`, `redo`, `less`, `commandpalette`, `copy_single`, `move_single`, `delete_single`, `menu_last`, `history_edit`, `macro_record`, `screens` | copied byte for byte from `../tui/icons/` (mc's and the other terminal programs' same actions) | MIT, Apache-2.0 and this project |
 
 Where an action is the same as in the Total Commander set (`../totalcmd/`),
 the same Fluent glyph is used: parent folder, back, forward, view, rename,
@@ -158,7 +174,7 @@ renderer instead, byte-identical with every other set that names them.
 
 ### ESC marks
 
-All three are 32x32, drawn at the keycap size so the generator copies them
+yazi, ranger and lf are 32x32, drawn at the keycap size so the generator copies them
 1:1 (`program_icon_region: [37, 32]`, anchor right, margin 0, mode alpha).
 
 - **yazi**: the duck of `assets/logo.png` in the yazi repository
@@ -180,7 +196,20 @@ All three are 32x32, drawn at the keycap size so the generator copies them
   `utilities-terminal` icon, and the repository has no image file), so the mark
   is drawn: a filled folder with the letters "lf" cut out, pixel by pixel.
 
-PolyKybdHost is GPL-3.0-or-later; MIT and Apache-2.0 are GPL-3.0-compatible.
+- **nnn**: the knight with the "n3" of nnn's own logo (BSD-2-Clause), as an
+  SVG rendered at 256x256. The spec lights its dark linework
+  (`program_icon_mode: luma`, threshold 140).
+- **vifm**: vifm's own logo (GPL-2.0-or-later, so GPL-3.0 applies here), as an
+  SVG rendered at 256x256, luma threshold 140.
+- **Far Manager**: the 256 px frame of `Far.ico` (BSD-3-Clause), the two blue
+  panels. `program_icon_mode: bright` at threshold 120 lights the light panel
+  lines; luma lit the whole icon as one block.
+
+The modes and thresholds of these three were chosen from alpha, luma 140, luma
+180 and bright 120, each rendered at keycap size.
+
+PolyKybdHost is GPL-3.0-or-later; MIT, BSD, Apache-2.0 and GPL-2.0-or-later are
+GPL-3.0-compatible.
 
 ## One image per action (2026-11-15)
 
@@ -190,3 +219,15 @@ Two keys of one app share an image only when they do the same thing (maintainer,
 |---|---|---|
 | `copy_menu` | `copy` + "MENU" | ranger `y`, which opens the copy menu (yy, yp, yd, yn ...); F5 is the plain copy |
 | `quit_nocd` | `quit` + "NOCD" | yazi Shift+Q, quit without writing the cwd file |
+| `first`, `first_file` | arrow to top + "TOP" / "FILE" | nnn G and Ctrl+A (first entry), `'` (first file) |
+| `root_folder` | Fluent `Folder` + "ROOT" | nnn `` ` `` |
+| `copy_as`, `pick_quit` | `copy` + "AS"; `quit` + "PICK" | nnn W and Ctrl+W, Shift+Q |
+| `col_first`, `col_last` | bar left / right + "COL" | vifm 0 and Shift+6, Shift+4 |
+| `group_prev`, `group_next`, `kind_prev`, `kind_next` | arrow up / down + "GRP" / "TYPE" | vifm Shift+9, Shift+0, Shift+[, Shift+] |
+| `preview_enter` | arrow right + "PRVW" | vifm Shift+Tab |
+| `save_setup`, `plugin_settings`, `alt_editor`, `int_editor`, `archive_menu` | `options` + "SAVE"; `plugins` + "SET"; `edit` + "ALT" / "INT"; `archive` + "CMD" | Far Shift+F9, Alt+Shift+F9, Alt+F4, Ctrl+Shift+F4, Shift+F3 |
+| `sort_group`, `sort_selected`, `sort_created`, `sort_accessed`, `sort_descr`, `sort_owner`, `sort_menu` | `sort` + "GRP" / "SEL" / "CRT" / "ACC" / "DESC" / "OWNR" / "MENU" | Far Shift+F11, Shift+F12, Ctrl+F8 to Ctrl+F12 |
+| `view_brief` .. `view_altfull` | `viewmode` + "BRF", "MED", "FULL", "WIDE", "DET", "DESC", "LDSC", "OWNR", "LNKS", "ALT" | Far Ctrl+1 .. Ctrl+0 |
+| `copy_names_sel`, `copy_names_full`, `copy_names_unc` | `copy_path` + "SEL" / "FULL" / "UNC" | Far Ctrl+Shift+Insert, Alt+Shift+Insert, Ctrl+Alt+Insert |
+| `apply_command`, `select_restore`, `size_format` | `_shell` + "SEL"; `visual` + "BACK"; "KB" + "SIZE" | Far Ctrl+G, Ctrl+M, Ctrl+Shift+S |
+| `screen_next`, `screen_prev`, `panels_taller`, `panels_shorter` | arrow + "SCRN" / "PNL" | Far Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+Up, Ctrl+Down |

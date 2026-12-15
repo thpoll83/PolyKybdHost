@@ -39,6 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 from polyhost.res.overlay_sources import icon_fetch  # noqa: E402
 from polyhost.res.overlay_sources.emacs import fetch_icons as emacs  # noqa: E402
 from polyhost.res.overlay_sources import number_badge  # noqa: E402
+from polyhost.res.overlay_sources import program_marks  # noqa: E402
 
 FLUENT = {
     # --- movement and navigation ---
@@ -124,6 +125,43 @@ FLUENT = {
     "abort": "ms:cancel",
     "freeze": "Weather Snowflake",
     "undo": "Arrow Undo",
+    # --- nnn (v5.3) ---
+    "home_folder": "Home",
+    "start_folder": "Flag",
+    "mark_folder": "Pin",
+    "remote": "Cloud",
+    "unmount": "ms:eject",
+    "young_file": "ms:update",
+    "type_to_nav": "ms:keyboard",
+    "time_type": "Clock",
+    "preview": "ms:preview",
+    "help": "Question Circle",
+    "edit_selection": "ms:fact_check",
+    "selection_size": "ms:data_usage",
+    "move_here": "ms:drive_file_move",
+    "archive": "Archive",
+    "export": "Share",
+    "auto_next": "ms:playlist_play",
+    "plugins": "Puzzle Piece",
+    "launch": "Rocket",
+    "lock": "Lock Closed",
+    "sessions": "ms:workspaces",
+    # --- vifm (v0.14.5) ---
+    "clone": "Document Copy",
+    "open_norun": "ms:file_open",
+    "repeat_cmd": "ms:repeat",
+    # --- Far Manager (3.0.6765) ---
+    "window_size": "ms:fit_screen",
+    "panel_left": "ms:left_panel_close",
+    "panel_right": "ms:right_panel_close",
+    "panel_other": "ms:view_sidebar",
+    "panels_hide": "ms:web_asset_off",
+    "short_names": "ms:short_text",
+    "run_window": "ms:open_in_new",
+    "run_admin": "ms:admin_panel_settings",
+    "grabber": "ms:screenshot_region",
+    "wipe": "ms:delete_forever",
+    "attributes": "ms:tune",
 }
 
 # Drawn with emacs.composite(): file stem -> (glyph, word). A `png:` glyph is one
@@ -149,12 +187,45 @@ COMPOSITES = {
     # copy menu (yy yp yd yn ...), yazi's Shift+Q quits without the cwd file.
     "copy_menu": ("png:copy", "MENU"),
     "quit_nocd": ("png:quit", "NOCD"),
+    # nnn
+    "first": ("top", "TOP"),
+    "first_file": ("top", "FILE"),
+    "root_folder": ("png:_folder", "ROOT"),
+    "copy_as": ("png:copy", "AS"),
+    "pick_quit": ("png:quit", "PICK"),
+    # vifm
+    "col_first": ("barleft", "COL"), "col_last": ("barright", "COL"),
+    "group_prev": ("up", "GRP"), "group_next": ("down", "GRP"),
+    "kind_prev": ("up", "TYPE"), "kind_next": ("down", "TYPE"),
+    "preview_enter": ("right", "PRVW"),
+    # Far Manager
+    "save_setup": ("png:options", "SAVE"),
+    "plugin_settings": ("png:plugins", "SET"),
+    "alt_editor": ("png:edit", "ALT"), "int_editor": ("png:edit", "INT"),
+    "sort_group": ("png:sort", "GRP"), "sort_selected": ("png:sort", "SEL"),
+    "sort_created": ("png:sort", "CRT"), "sort_accessed": ("png:sort", "ACC"),
+    "sort_descr": ("png:sort", "DESC"), "sort_owner": ("png:sort", "OWNR"),
+    "sort_menu": ("png:sort", "MENU"),
+    "archive_menu": ("png:archive", "CMD"),
+    "apply_command": ("png:_shell", "SEL"),
+    "select_restore": ("png:visual", "BACK"),
+    "size_format": ("text:KB", "SIZE"),
+    "copy_names_sel": ("png:copy_path", "SEL"),
+    "copy_names_full": ("png:copy_path", "FULL"),
+    "copy_names_unc": ("png:copy_path", "UNC"),
+    "screen_next": ("right", "SCRN"), "screen_prev": ("left", "SCRN"),
+    "panels_taller": ("up", "PNL"), "panels_shorter": ("down", "PNL"),
+    **{f"view_{k}": ("png:viewmode", w) for k, w in (
+        ("brief", "BRF"), ("medium", "MED"), ("full", "FULL"), ("wide", "WIDE"),
+        ("detailed", "DET"), ("descr", "DESC"), ("longdescr", "LDSC"),
+        ("owners", "OWNR"), ("links", "LNKS"), ("altfull", "ALT"))},
 }
 
 # Top glyphs used only inside a composite.
 HELPERS = {
     "_shell": "Window Console",
     "_history": "History",
+    "_folder": "Folder",
 }
 
 # Copied byte for byte from the nano set: search forward / backward, and the
@@ -164,6 +235,24 @@ BORROWED = {
     "search_back.png": "nano",
     "find_next.png": "nano",
     "find_prev.png": "nano",
+    # vifm: the same actions as in the Total Commander and tui sets.
+    "copyto.png": "totalcmd",
+    "moveto.png": "totalcmd",
+    "otherpanel.png": "tui",
+    "increment.png": "tui",
+    "decrement.png": "tui",
+    "redo.png": "tui",
+    "less.png": "tui",
+    # Far Manager: the same actions as in the Total Commander and mc sets.
+    **{name: "totalcmd" for name in (
+        "altviewer.png", "buttonbar.png", "cmdhistory.png", "comment.png",
+        "driveleft.png", "driveright.png", "exchange.png", "find.png", "lister.png",
+        "menubar.png", "openarchive.png", "pack.png", "print.png",
+        "quickview.png", "root.png", "sortdate.png", "sortext.png", "sortname.png",
+        "sortsize.png", "switchpanel.png", "tree.png", "unpack.png", "unsorted.png")},
+    **{name: "tui" for name in (
+        "commandpalette.png", "copy_single.png", "move_single.png", "delete_single.png",
+        "menu_last.png", "history_edit.png", "macro_record.png", "screens.png")},
 }
 
 # --------------------------------------------------------------- ESC marks
@@ -257,6 +346,28 @@ def _lf_mark(dest: Path, px: int = MARK_PX) -> None:
     Image.merge("RGBA", (a, a, a, a)).save(dest)
 
 
+# nnn: misc/logo/logo.svg at the v5.3 tag of jarun/nnn (BSD-2-Clause).
+NNN_LOGO_URL = ("https://raw.githubusercontent.com/jarun/nnn/"
+                "5f1c78b2c591b12fcbdb5b84d16b7ecd28eb12dc/misc/logo/logo.svg")
+# vifm: data/graphics/vifm.svg at the v0.14.5 tag of vifm/vifm (GPL-2.0-or-later).
+VIFM_LOGO_URL = ("https://raw.githubusercontent.com/vifm/vifm/"
+                 "55c0beae38bc2126fc78f5e79144b0f1711d1f4c/data/graphics/vifm.svg")
+# Far Manager: far/Far.ico at the ci/v3.0.6765.5077 tag of FarGroup/FarManager
+# (BSD-3-Clause), its 256 px frame.
+FAR_ICON_URL = ("https://raw.githubusercontent.com/FarGroup/FarManager/"
+                "c92c16a890ffdb7dc355c3f89f1dd0c7db63453e/far/Far.ico")
+
+
+def _svg_logo(dest: Path, url: str, px: int = 256) -> None:
+    """The program's own SVG logo, rendered at px*px. The spec sets the mode
+    and threshold that turn it into the 1-bit mark."""
+    import cairosvg
+    req = urllib.request.Request(url, headers={"User-Agent": "PolyKybdHost"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        svg = r.read()
+    dest.write_bytes(cairosvg.svg2png(bytestring=svg, output_width=px, output_height=px))
+
+
 def _guarded(path: Path, draw) -> None:
     if path.exists():
         print(f"  {path.name}  <- committed asset (left as-is)")
@@ -278,6 +389,9 @@ def main() -> int:
     _guarded(out / "yazi.png", lambda p: _logo_mark(p, YAZI_LOGO_URL))
     _guarded(out / "ranger.png", lambda p: _logo_mark(p, RANGER_LOGO_URL))
     _guarded(out / "lf.png", _lf_mark)
+    _guarded(out / "nnn.png", lambda p: _svg_logo(p, NNN_LOGO_URL))
+    _guarded(out / "vifm.png", lambda p: _svg_logo(p, VIFM_LOGO_URL))
+    program_marks.own_icon(out / "far.png", FAR_ICON_URL, 256)
     print(f"Wrote icons to {out}")
     return 0
 

@@ -1,0 +1,79 @@
+# gitui for PolyKybd. See SOURCES.md.
+#
+# Keys: gitui 0.28.1 (tag v0.28.1, commit e24fb45d), `impl Default for
+# KeysList` in src/keys/key_list.rs; which keys each tab reads is in
+# src/app.rs and src/tabs/. The set draws the global keys and the Status tab
+# [1], where gitui starts. The title does not change with the tab, so the
+# keys of the Log, Files, Stashing and Stashes tabs, the diff pane and the
+# popups are left out (SOURCES.md has the list).
+#
+# gitui matches the modifier exactly: `D` is Shift+D. The arrow keys, Page
+# Up, Page Down, Home, End and Enter's move to the next file do what their
+# legends say and are left blank. Esc closes a popup or leaves the diff; it
+# shows the program mark.
+#
+# Terminal program: no Cmd keys. Routed by the terminal's WINDOW TITLE
+# (overlay-mapping.poly.yaml, `&editor_titles`): gitui writes
+# "gitui (<path>)" itself when it starts (src/main.rs, start_terminal), and
+# before that the shell's title shows the command.
+#
+# Regenerate:
+#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/tui/fetch_icons.py
+#   .venv/bin/python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/tui/gitui.yaml --preview /tmp/gitui_preview
+app: gitui
+match: [gitui]
+output: gitui_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [40, 36]
+margin: 0
+mode: auto     # one rule per icon file: see HOUSE_LUMA_THRESHOLD in scripts/generate_app_overlays.py
+threshold: 150
+
+program_icon: gitui.png
+program_icon_mode: luma     # the gear's dark linework; chosen at keycap size (SOURCES.md)
+program_icon_threshold: 180
+program_icon_anchor: right
+program_icon_region: [37, 32]
+program_icon_margin: 0
+
+bindings:
+  # --- global: tab_status..tab_stashes (1..5), tab_toggle (Tab), tab_toggle_reverse
+  # (Shift+Tab), exit (^C), quit (q), open_help (h), open_options (o), cmd_bar_toggle (.)
+  - { key: "1", icon: status.png, label: "Status tab" }
+  - { key: "2", icon: git_log.png, label: "Log tab" }
+  - { key: "3", icon: files.png, label: "Files tab" }
+  - { key: "4", icon: stash.png, label: "Stashing tab" }
+  - { key: "5", icon: stash_list.png, label: "Stashes tab" }
+  - { key: TAB, icon: nexttab.png, label: "Next tab" }
+  - { key: TAB, mods: [SHIFT], icon: prevtab.png, label: "Previous tab" }
+  - { key: C, mods: [CTRL], icon: exit.png, label: "Quit" }
+  - { key: Q, icon: exit.png, label: "Quit" }
+  - { key: H, icon: shortcuts.png, label: "Help" }
+  - { key: O, icon: option.png, label: "Options" }
+  - { key: ".", icon: helplines.png, label: "More commands" }
+  # --- Status tab, file lists: status_stage_all (a), status_reset_item (D),
+  # status_ignore_file (i), push (p), copy (y), blame (B), file_history (H), edit_file (e)
+  - { key: A, icon: stageall.png, label: "Stage all" }
+  - { key: D, mods: [SHIFT], icon: discardfile.png, label: "Reset file" }
+  - { key: I, icon: ignore.png, label: "Ignore file" }
+  - { key: P, icon: push.png, label: "Push" }
+  - { key: Y, icon: copypath.png, label: "Copy path" }
+  - { key: B, mods: [SHIFT], icon: blame.png, label: "Blame file" }
+  - { key: H, mods: [SHIFT], icon: history_file.png, label: "File history" }
+  - { key: E, icon: editor.png, label: "Edit file" }
+  # --- Status tab: open_commit (c), toggle_workarea (w), select_branch (b),
+  # force_push (P), fetch (F), pull (f), undo_commit (U), abort_merge (A),
+  # rebase_branch (R, during a rebase), view_submodules (S)
+  - { key: C, icon: commit.png, label: "Commit" }
+  - { key: W, icon: swap.png, label: "Switch work area" }
+  - { key: B, icon: branches.png, label: "Branches" }
+  - { key: P, mods: [SHIFT], icon: push_force.png, label: "Force push" }
+  - { key: F, mods: [SHIFT], icon: fetch.png, label: "Fetch" }
+  - { key: F, icon: pull.png, label: "Pull" }
+  - { key: U, mods: [SHIFT], icon: undo_commit.png, label: "Undo last commit" }
+  - { key: A, mods: [SHIFT], icon: merge_abort.png, label: "Abort merge" }
+  - { key: R, mods: [SHIFT], icon: rebase.png, label: "Continue rebase" }
+  - { key: S, mods: [SHIFT], icon: submodules.png, label: "Submodules" }

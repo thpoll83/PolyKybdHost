@@ -1,0 +1,94 @@
+# lazydocker for PolyKybd. See SOURCES.md.
+#
+# Keys: lazydocker 0.25.2 (tag v0.25.2, commit 7e7aadc2), GetInitialKeybindings
+# in pkg/gui/keybindings.go. lazydocker's keys cannot be changed in its config
+# (pkg/config/app_config.go has none). The set draws the global keys, the
+# keys every side panel shares, and the Containers panel. The title does not
+# change with the panel, so the keys that mean something else in the Project,
+# Services, Images, Volumes and Networks panels are left out (SOURCES.md has
+# the list); most Services keys mean the same as in Containers.
+#
+# gocui matches the character: `E` is Shift+E, `?` is Shift+/, `+` is
+# Shift+=. The arrow keys, Page Up, Page Down and Home do what their legends
+# say and are left blank. Esc clears the filter or leaves the main pane; it
+# shows the program mark.
+#
+# Terminal program: no Cmd keys. Routed by the terminal's WINDOW TITLE
+# (overlay-mapping.poly.yaml, `&editor_titles`): lazydocker writes no title,
+# so only a shell or terminal that puts the running command into the title
+# shows it.
+#
+# Regenerate:
+#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/tui/fetch_icons.py
+#   .venv/bin/python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/tui/lazydocker.yaml --preview /tmp/lazydocker_preview
+app: lazydocker
+match: [lazydocker]
+output: lazydocker_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [40, 36]
+margin: 0
+mode: auto     # one rule per icon file: see HOUSE_LUMA_THRESHOLD in scripts/generate_app_overlays.py
+threshold: 150
+
+program_icon: lazydocker.png
+program_icon_mode: alpha
+program_icon_anchor: right
+program_icon_region: [37, 32]
+program_icon_margin: 0
+
+bindings:
+  # --- global: quit (q, ^C), scrollUpMain (^U, K), scrollDownMain (^D, J),
+  # scrollLeftMain (H), scrollRightMain (L), autoScrollMain (End),
+  # handleCreateOptionsMenu (x, ?), handleCustomCommand (X),
+  # nextScreenMode (+), prevScreenMode (_)
+  - { key: Q, icon: exit.png, label: "Quit" }
+  - { key: C, mods: [CTRL], icon: exit.png, label: "Quit" }
+  - { key: U, mods: [CTRL], icon: scroll_up.png, label: "Scroll up" }
+  - { key: K, mods: [SHIFT], icon: scroll_up.png, label: "Scroll up" }
+  - { key: D, mods: [CTRL], icon: scroll_down.png, label: "Scroll down" }
+  - { key: J, mods: [SHIFT], icon: scroll_down.png, label: "Scroll down" }
+  - { key: H, mods: [SHIFT], icon: scroll_left.png, label: "Scroll left" }
+  - { key: L, mods: [SHIFT], icon: scroll_right.png, label: "Scroll right" }
+  - { key: END, icon: follow.png, label: "Follow output" }
+  - { key: X, icon: shortcuts.png, label: "Keybinding menu" }
+  - { key: "/", mods: [SHIFT], icon: shortcuts.png, label: "Keybinding menu" }
+  - { key: X, mods: [SHIFT], icon: command.png, label: "Custom command" }
+  - { key: "=", mods: [SHIFT], icon: fullscreen.png, label: "Next screen mode" }
+  - { key: "-", mods: [SHIFT], icon: screenprev.png, label: "Prev screen mode" }
+  # --- global: handleGoTo (1..6)
+  - { key: "1", icon: docker_project.png, label: "Project panel" }
+  - { key: "2", icon: docker_services.png, label: "Services panel" }
+  - { key: "3", icon: containers.png, label: "Containers panel" }
+  - { key: "4", icon: image.png, label: "Images panel" }
+  - { key: "5", icon: docker_volumes.png, label: "Volumes panel" }
+  - { key: "6", icon: docker_networks.png, label: "Networks panel" }
+  # --- every side panel: previousView (h, Shift+Tab), nextView (l, Tab),
+  # HandlePrevLine (k), HandleNextLine (j), handleEnterMain (Enter),
+  # HandlePrevMainTab ([), HandleNextMainTab (]), handleOpenFilter (/)
+  - { key: H, icon: panelprev.png, label: "Previous panel" }
+  - { key: TAB, mods: [SHIFT], icon: panelprev.png, label: "Previous panel" }
+  - { key: L, icon: panelnext.png, label: "Next panel" }
+  - { key: TAB, icon: panelnext.png, label: "Next panel" }
+  - { key: K, icon: itemprev.png, label: "Previous item" }
+  - { key: J, icon: itemnext.png, label: "Next item" }
+  - { key: ENTER, icon: mainview.png, label: "Focus main panel" }
+  - { key: "[", icon: prevtab.png, label: "Previous tab" }
+  - { key: "]", icon: nexttab.png, label: "Next tab" }
+  - { key: "/", icon: filter.png, label: "Filter" }
+  # --- Containers panel: d remove, e hide stopped, p pause, s stop, r restart,
+  # a attach, m view logs, E exec shell, c custom command, b bulk commands,
+  # w open in browser
+  - { key: D, icon: delete.png, label: "Remove" }
+  - { key: E, icon: hide_containers.png, label: "Hide stopped" }
+  - { key: P, icon: pause.png, label: "Pause" }
+  - { key: S, icon: stop.png, label: "Stop" }
+  - { key: R, icon: restart.png, label: "Restart" }
+  - { key: A, icon: attachpod.png, label: "Attach" }
+  - { key: M, icon: logs.png, label: "View logs" }
+  - { key: E, mods: [SHIFT], icon: terminal.png, label: "Exec shell" }
+  - { key: C, icon: command.png, label: "Custom command" }
+  - { key: B, icon: checklist.png, label: "Bulk commands" }
+  - { key: W, icon: browser.png, label: "Open in browser" }
