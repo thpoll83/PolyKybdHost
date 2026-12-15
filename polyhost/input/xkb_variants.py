@@ -9,13 +9,14 @@ country layout is shared with another language or is a different script.
 A language that is not listed here, or whose variant is not installed, falls back to
 the country and compatibility matching in the helpers. Every variant below exists in
 xkeyboard-config (`/usr/share/X11/xkb/symbols/<layout>`).
+
+ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
 
 #: PolyKybd language tag -> (xkb layout, xkb variant).
 XKB_VARIANTS = {
     "tt-RU": ("ru", "tt"),
     "ba-RU": ("ru", "bak"),
-    "ha-NG": ("ng", "hausa"),
     "ig-NG": ("ng", "igbo"),
     "yo-NG": ("ng", "yoruba"),
     "bn-IN": ("in", "ben"),
