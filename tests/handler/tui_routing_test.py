@@ -3,8 +3,8 @@ micro, Helix, less (and man), k9s, GDB, mcedit, mcview, tig, gitui, lazydocker,
 ncdu, and Vim/Neovim with `set title`.
 (lazygit and Yazi: lazygit_routing_test, tui_file_manager_routing_test.)
 
-Only Midnight Commander writes a title of its own; the others are
-seen through the shell's title (`polyhost/res/shell/`). Each route in
+Only Midnight Commander and gitui write a title of their own; the others
+are seen through the shell's title (`polyhost/res/shell/`). Each route in
 `&editor_titles` requires the command at the command position, optionally
 after `sudo`. Drives `polyhost/res/overlay-mapping.poly.yaml` itself. The title
 formats are in `polyhost/res/overlay_sources/tui/SOURCES.md`. What it pins:
