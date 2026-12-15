@@ -6,7 +6,7 @@ KDE and macOS have real selectors and override it entirely — they read the
 same `self.comp`, from their own code."""
 
 import unittest
-from unittest.mock import mock_open, patch
+from unittest.mock import call, mock_open, patch
 
 from polyhost.input.input_helper import InputHelper
 from polyhost.lang.lang_compat import LangComp
@@ -376,36 +376,55 @@ class LinuxXkbVariantTest(unittest.TestCase):
         self.assertEqual(self._kde(rc, "de", "DE"), (True, "1"))
 
     def _gnome(self, mru_orders, lang, country):
-        """`mru_orders` is the MRU list gsettings returns on each read."""
+        """`mru_orders` is the MRU list gsettings returns on each read.
+        Returns (result, the Controller mock)."""
         from polyhost.input.linux_gnome_helper import LinuxGnomeInputHelper
         helper = LinuxGnomeInputHelper()
         reads = iter(mru_orders)
         with patch.object(helper, "_read_sources", side_effect=lambda: next(reads)), \
-             patch("polyhost.input.input_helper.Controller"), \
-             patch("polyhost.input.input_helper.time.sleep"):
-            return helper.set_language(lang, country)
+             patch("polyhost.input.linux_gnome_helper.Controller") as controller, \
+             patch("polyhost.input.linux_gnome_helper.time.sleep"):
+            return helper.set_language(lang, country), controller.return_value
 
-    def test_gnome_cycles_to_the_tatar_variant(self):
-        orders = [["ru", "us", "ru+tt"],   # get_languages
-                  ["ru", "us", "ru+tt"],   # current before the first press
-                  ["us", "ru", "ru+tt"],
-                  ["ru+tt", "us", "ru"]]
-        self.assertEqual(self._gnome(orders, "tt", "RU"), (True, "ru+tt"))
+    def test_gnome_selects_the_third_source_in_one_popup(self):
+        """Three Super+Space presses with Super released would only toggle
+        between ru and us. Super stays down for both Space presses."""
+        from pynput.keyboard import Key
+        orders = [["ru", "us", "ru+tt"],    # sources before the switch
+                  ["ru+tt", "ru", "us"]]    # current after Super is released
+        result, controller = self._gnome(orders, "tt", "RU")
+        self.assertEqual(result, (True, "ru+tt"))
+        self.assertEqual(controller.mock_calls, [
+            call.press(Key.cmd),
+            call.press(Key.space), call.release(Key.space),
+            call.press(Key.space), call.release(Key.space),
+            call.release(Key.cmd)])
 
-    def test_gnome_reads_the_current_source_again_after_each_press(self):
-        orders = [["us", "ru+tt"], ["us", "ru+tt"], ["ru+tt", "us"]]
-        self.assertEqual(self._gnome(orders, "tt", "RU"), (True, "ru+tt"))
+    def test_gnome_current_source_needs_no_keypress(self):
+        result, controller = self._gnome([["ru+tt", "us"], ["ru+tt", "us"]], "tt", "RU")
+        self.assertEqual(result, (True, "ru+tt"))
+        self.assertEqual(controller.mock_calls, [])
 
-    def test_every_variant_exists_in_xkeyboard_config(self):
+    def test_gnome_tatar_falls_back_to_the_russian_layout(self):
+        result, _ = self._gnome([["us", "ru"], ["ru", "us"]], "tt", "RU")
+        self.assertEqual(result, (True, "ru"))
+
+    def test_gnome_reports_a_switch_that_did_not_happen(self):
+        ok, reason = self._gnome([["us", "ru+tt"], ["us", "ru+tt"]], "tt", "RU")[0]
+        self.assertFalse(ok)
+        self.assertIn("ru+tt", reason)
+
+    def test_every_variant_is_in_the_pinned_xkeyboard_config_list(self):
+        """tests/input/data/xkb_evdev_variants.txt is copied from
+        xkeyboard-config's evdev.lst, so the check does not need the system files."""
         import os
         from polyhost.input.xkb_variants import XKB_VARIANTS
-        root = "/usr/share/X11/xkb/symbols"
-        if not os.path.isdir(root):
-            self.skipTest("xkeyboard-config is not installed")
-        for tag, (layout, variant) in XKB_VARIANTS.items():
-            with open(os.path.join(root, layout), encoding="utf-8") as f:
-                self.assertIn(f'xkb_symbols "{variant}"', f.read(), tag)
-
+        path = os.path.join(os.path.dirname(__file__), "data", "xkb_evdev_variants.txt")
+        with open(path, encoding="utf-8") as f:
+            known = {tuple(line.split()) for line in f
+                     if line.strip() and not line.startswith("#")}
+        for tag, pair in XKB_VARIANTS.items():
+            self.assertIn(pair, known, tag)
 
 if __name__ == "__main__":
     unittest.main()
