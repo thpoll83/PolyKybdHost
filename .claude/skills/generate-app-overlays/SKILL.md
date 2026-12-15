@@ -480,6 +480,9 @@ Don't hand-download icons. Write a tiny per-app `fetch_icons.py` next to
   come from a pinned commit, so they may re-fetch freely. A script that downloads
   from the `main` branch of an icon repository by its own URL can return a changed
   drawing.)
+  `action_variants.make()` guards its outputs by default. Its tag, arrow and
+  combined variants are drawn from committed icons only, so call it with
+  `guard=False` unless a person retouched one of them.
   ```python
   if (out / "word.png").exists():
       print("  word.png  <- committed asset (left as-is)")
