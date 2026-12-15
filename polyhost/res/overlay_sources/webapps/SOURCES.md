@@ -615,7 +615,8 @@ Firefox reserves none of these keys.
 
 ### Icons and program mark
 
-- Material Symbols (Apache-2.0), the `MAPS` dict in `fetch_icons.py`:
+- [Material Symbols](https://fonts.google.com/icons) (Apache-2.0), fetched at
+  the commit pinned in `../icon_fetch.py`, the `MAPS` dict in `fetch_icons.py`:
   `gmap_pan` pan_tool, `gmap_pin` location_on, `gmap_streetview` streetview,
   `gmap_back` arrow_back, `gmap_fwd` arrow_forward, `gmap_dblup`/`gmap_dbldown`
   keyboard_double_arrow_up/down, `gmap_turnl`/`gmap_turnr` turn_left/right.
@@ -623,10 +624,14 @@ Firefox reserves none of these keys.
   `../action_variants.py` (same licence as the base): the hand with an arrow
   for the arrow keys, the hand with a double arrow for Page Up/Down, the pin
   with its digit for `1`..`7`, the pin with a back or forward arrow for `8`
-  and `9`, Street View with an arrow (W, S) or a turn arrow (A, D).
+  and `9`, Street View with an arrow (W, S) or a turn arrow (A, D). The
+  digits are set in Liberation Sans Bold, read from
+  `/usr/share/fonts/truetype/liberation/` (`fonts-liberation` on Debian and
+  Ubuntu); `maps_icons()` redraws them on every run.
 - `shortcuts.png` (Ctrl+`/`) is the folder's Fluent `Keyboard` (MIT); Zoom in
   and Zoom out are drawn by the shared concept renderer.
-- `gmaps.png` is the Google Maps mark from Simple Icons (`googlemaps`,
+- `gmaps.png` is the Google Maps mark from
+  [Simple Icons](https://github.com/simple-icons/simple-icons) (`googlemaps`,
   CC0-1.0 artwork), used to name the application (`../brand_marks.py`), as
   `gmail.png`, `gkeep.png` and the other Google marks are.
 

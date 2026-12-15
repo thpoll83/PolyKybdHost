@@ -15,7 +15,9 @@
 # Ctrl+/ is Ctrl on macOS too (Google's page names only Ctrl), so one set
 # serves every OS. Firefox reserves none of these keys.
 #
-# Regenerate:
+# Regenerate (the place digits need Liberation Sans Bold in
+# /usr/share/fonts/truetype/liberation/, package fonts-liberation on Debian
+# and Ubuntu):
 #   PYTHONPATH=. python -c "import sys; sys.path.insert(0, 'polyhost/res/overlay_sources/webapps'); \
 #     import fetch_icons, pathlib; fetch_icons.maps_icons(pathlib.Path('polyhost/res/overlay_sources/webapps/icons'))"
 #   python scripts/generate_app_overlays.py \

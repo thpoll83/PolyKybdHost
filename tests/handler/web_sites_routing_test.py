@@ -70,7 +70,7 @@ SITES = {
                     "https://www.google.de/maps/place/Wien", "https://www.google.co.uk/maps?q=x",
                     "https://maps.google.com/", "https://maps.google.de/?q=x"],
                    ["https://www.google.com/search?q=maps", "https://www.google.com/mapsearch",
-                    "https://example.com/maps", "https://github.com/maps"]),
+                    "https://example.com/maps", "https://www.openstreetmap.org/#map=12/48.2/16.3"]),
     "lichess": ("lichess_template",
                 ["lichess_template.mods.png"], ["lichess_template.mods.png"],
                 ["https://lichess.org/analysis", "https://lichess.org/analysis/standard/x",
@@ -169,12 +169,16 @@ class WebSitesRoutingTest(unittest.TestCase):
                             self.assertNotIn(f, files)
 
     def test_other_pages_keep_the_browser_set(self):
+        # A page no entry names loads the browser's own set; every other page
+        # of a site must load exactly that set, not another site's.
         for name, (prefix, _, _, _, others) in SITES.items():
             for app, os_name in PC + MAC:
+                browser = self._route(app, os_name, "https://example.org/")
+                self.assertTrue(browser, (app, os_name))
+                self.assertFalse(any(f.startswith(prefix) for f in browser), browser)
                 for url in others:
                     with self.subTest(site=name, app=app, os=os_name, url=url):
-                        files = self._route(app, os_name, url)
-                        self.assertFalse(any(f.startswith(prefix) for f in files), files)
+                        self.assertEqual(self._route(app, os_name, url), browser)
 
     def test_every_named_file_exists(self):
         named = [f for _, pc, mac, _, _ in SITES.values() for f in pc + mac]
