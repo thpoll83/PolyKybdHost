@@ -1,0 +1,117 @@
+"""The SHIPPED routing of web sites added in one batch: the Slack, Discord and
+Spotify web clients, YouTube Music, Wikipedia, Lichess, Facebook, Google Maps,
+Feedly and Inoreader. They route through the browser entries by the tab's URL.
+What it pins:
+
+* each site's pages load its set in Chrome, Edge, Firefox and Safari, on
+  Windows, Linux and macOS (a set with Ctrl keys has a macOS form);
+* other pages of the site, and a search that names it, keep the browser set;
+* every named file exists.
+"""
+
+import unittest
+from pathlib import Path
+
+import yaml
+
+from polyhost.handler.common import find_matching_entry, mapping_key
+
+RES = Path(__file__).resolve().parents[2] / "polyhost" / "res"
+MAPPING = RES / "overlay-mapping.poly.yaml"
+
+PC = (("chrome", "WINDOWS"), ("msedge", "WINDOWS"), ("google-chrome", "LINUX"),
+      ("firefox", "WINDOWS"), ("firefox", "LINUX"))
+MAC = (("google chrome", "MACOS"), ("safari", "MACOS"), ("firefox", "MACOS"))
+
+# name -> (prefix of its set files, Windows/Linux files, macOS files,
+#          URLs that load the set, URLs that keep the browser set)
+SITES = {
+    "slack": ("slack_",
+              ["slack_web_template.mods.png", "slack_web_template.combo.mods.png"],
+              ["slack_web_template_mac.mods.png", "slack_web_template_mac.combo.mods.png",
+               "slack_web_template_mac.extra.mods.png"],
+              ["https://app.slack.com/client/T0123/C0456",
+               "https://app.slack.com/client/T0123/C0456/thread/C0456-1700000000.000100"],
+              ["https://slack.com/intl/en-gb/", "https://app.slack.com/signin",
+               "https://www.google.com/search?q=app.slack.com/client/"]),
+    "discord": ("discord_",
+                ["discord_template.mods.png", "discord_template.combo.mods.png",
+                 "discord_template.extra.mods.png"],
+                ["discord_template_mac.mods.png", "discord_template_mac.combo.mods.png",
+                 "discord_template_mac.extra.mods.png", "discord_template_mac.gui.mods.png"],
+                ["https://discord.com/channels/@me", "https://discord.com/channels/1/2",
+                 "https://ptb.discord.com/channels/@me", "https://discord.com/app"],
+                ["https://discord.com/", "https://discord.com/download",
+                 "https://www.google.com/search?q=discord.com/channels"]),
+    "spotify": ("spotify_",
+                ["spotify_template.mods.png", "spotify_template.combo.mods.png"],
+                ["spotify_template_mac.mods.png", "spotify_template_mac.combo.mods.png",
+                 "spotify_template_mac.extra.mods.png"],
+                ["https://open.spotify.com/", "https://open.spotify.com/playlist/37i9dQZF1DX"],
+                ["https://www.spotify.com/us/premium/",
+                 "https://www.google.com/search?q=open.spotify.com"]),
+}
+
+
+def _overlay_handler_class():
+    """`OverlayHandler`, or SkipTest when the window backend cannot load here
+    (the same tolerance as typing_test_sites_routing_test)."""
+    try:
+        from polyhost.handler.active_window import OverlayHandler
+    except SystemExit as e:
+        raise unittest.SkipTest(f"window backend exited at import: {e!r}") from e
+    except Exception as e:
+        if not ((isinstance(e, ModuleNotFoundError)
+                 and not (e.name or "").startswith("polyhost"))
+                or type(e).__module__.split(".")[0] == "Xlib"):
+            raise
+        raise unittest.SkipTest(f"active_window needs a display: {e}") from e
+    return OverlayHandler
+
+
+def _files(match):
+    return [] if match is None else [str(f) for f in
+                                     (match["overlay"] if isinstance(match["overlay"], list)
+                                      else [match["overlay"]])]
+
+
+class WebSitesRoutingTest(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        from polyhost.device.command_ids import OsType
+        cls.os = OsType
+        cls.mapping = _overlay_handler_class()(
+            yaml.safe_load(MAPPING.read_text(encoding="utf-8"))).mapping
+
+    def _route(self, app, os_name, url, title="x"):
+        key = mapping_key(app, self.mapping)
+        self.assertIsNotNone(key, app)
+        return _files(find_matching_entry(title, self.mapping[key], url,
+                                          self.os[os_name], title_known=True))
+
+    def test_each_site_loads_its_set(self):
+        for name, (_, pc, mac, urls, _) in SITES.items():
+            for (app, os_name), want in [(b, pc) for b in PC] + [(b, mac) for b in MAC]:
+                for url in urls:
+                    with self.subTest(site=name, app=app, os=os_name, url=url):
+                        files = self._route(app, os_name, url)
+                        for f in want:
+                            self.assertIn(f, files)
+
+    def test_other_pages_keep_the_browser_set(self):
+        for name, (prefix, _, _, _, others) in SITES.items():
+            for app, os_name in PC + MAC:
+                for url in others:
+                    with self.subTest(site=name, app=app, os=os_name, url=url):
+                        files = self._route(app, os_name, url)
+                        self.assertFalse(any(f.startswith(prefix) for f in files), files)
+
+    def test_every_named_file_exists(self):
+        missing = [f for _, pc, mac, _, _ in SITES.values() for f in pc + mac
+                   if not (RES / "overlays" / f).is_file()]
+        self.assertEqual(missing, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

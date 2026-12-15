@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Write the browser form of a desktop app's overlay spec.
+
+Slack, Discord and Spotify run the same client in a browser tab
+(app.slack.com, discord.com/app, open.spotify.com), with the same keys. The
+browser, however, keeps some keys for itself: a page never receives them. This
+script copies the desktop spec, leaves out every binding whose key the browser
+keeps, and writes `<app>/web.yaml`, so the two sets cannot drift apart. When it
+leaves nothing out (Discord, Spotify), the web set would be the desktop set
+byte for byte, so it writes no file and the mapping routes the web client to
+the desktop set; `tests/res/web_variant_test.py` fails if that stops being
+true.
+
+The keys a browser keeps (read 2026-12-15):
+
+* Chromium (Chrome, Edge, Brave, Vivaldi, Opera, Arc):
+  `kReservedCommandIds` in chrome/browser/ui/accelerator_table.cc at commit
+  4be66ffb1249a4d6a1d031300d2962af5cd69eeb: close tab, close window, new
+  incognito window, new tab, new window, reopen closed tab, next and previous
+  tab, and exit. Their keys are in the same file's accelerator table.
+* Firefox: the `reserved="true"` keys in browser/base/content/browser-sets.inc
+  (mozilla/gecko-dev, master): new window, new tab, close tab, close window,
+  private window, quit.
+
+One web set serves every browser, so the list below is the union of both.
+`accel` is Ctrl on Windows and Linux and Cmd on macOS.
+
+    PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/web_variant.py
+    .venv/bin/python scripts/generate_app_overlays.py polyhost/res/overlay_sources/<app>/web.yaml
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import yaml
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[2] / "scripts"))
+import generate_app_overlays as gen  # noqa: E402  (scripts/ is not a package)
+
+PLATFORMS = (gen.PLAT_WINDOWS, gen.PLAT_LINUX, gen.PLAT_MACOS)
+
+# (key, modifiers) a page never receives. "A" is accel (Ctrl, or Cmd on macOS).
+_ALL = [
+    ("T", "A"), ("N", "A"), ("W", "A"),                    # new tab / window, close tab
+    ("W", "AS"), ("N", "AS"), ("T", "AS"),                 # close window, incognito, reopen tab
+    ("P", "AS"),                                           # Firefox: private window
+    ("TAB", "C"), ("TAB", "CS"),                           # next / previous tab (Ctrl on every OS)
+]
+_PC = [("F4", "C"), ("PAGE_DOWN", "C"), ("PAGE_UP", "C"),  # close tab, next / previous tab
+       ("Q", "CS"),                                        # Chromium on Linux, Firefox on Windows: quit
+       ("Q", "C")]                                         # Firefox on Linux: quit
+_MAC = [("Q", "A"),                                        # quit
+        ("RIGHT", "AO"), ("LEFT", "AO"),                   # Cmd+Option+arrow: next / previous tab
+        ("RBRACKET", "AS"), ("LBRACKET", "AS")]            # Cmd+Shift+] / [: next / previous tab
+
+_MOD = {"C": "CTRL", "S": "SHIFT", "O": "ALT"}
+
+
+def _mod(mods, platform: str):
+    return gen.resolve_modifier(mods, platform=platform)
+
+
+def _bits(mods: str, platform: str):
+    return _mod([("CMDCTRL" if m == "A" else _MOD[m]) for m in mods], platform)
+
+
+def reserved(platform: str) -> set[tuple[str, int]]:
+    rows = _ALL + (_MAC if platform == gen.PLAT_MACOS else _PC)
+    return {(gen.resolve_key(k), _bits(m, platform)) for k, m in rows}
+
+
+# app folder -> (desktop spec, web output name, host the web client runs on)
+APPS = {
+    "slack": ("bindings.yaml", "slack_web_template", "app.slack.com"),
+    "discord": ("bindings.yaml", "discord_web_template", "discord.com"),
+    "spotify": ("bindings.yaml", "spotify_web_template", "open.spotify.com"),
+}
+
+
+def _platforms(b: dict) -> list[str]:
+    return [p for p in PLATFORMS if gen.binding_applies(b, p)]
+
+
+def web_spec(folder: str) -> tuple[dict, list[str]]:
+    """The web spec of `folder` and the labels of the bindings left out."""
+    desktop, output, host = APPS[folder]
+    spec = yaml.safe_load((HERE / folder / desktop).read_text(encoding="utf-8"))
+    kept, dropped = [], []
+    for b in spec["bindings"]:
+        key = gen.resolve_key(b["key"])
+        plats = _platforms(b)
+        free = [p for p in plats
+                if (key, _mod(b.get("mods") or [], p)) not in reserved(p)]
+        if free == plats:
+            kept.append(b)
+            continue
+        dropped.append(f"{'+'.join(b.get('mods') or [])}+{b['key']} {b.get('label', '')}"
+                       f" ({', '.join(p for p in plats if p not in free)})")
+        if free:
+            b = dict(b)
+            b.pop("except", None)
+            b["only"] = free
+            kept.append(b)
+    spec.update(app=f"{spec['app']}-web", match=[host], output=output, bindings=kept)
+    return spec, dropped
+
+
+def write(folder: str) -> list[str]:
+    spec, dropped = web_spec(folder)
+    desktop, _, host = APPS[folder]
+    bindings = spec.pop("bindings")
+    lines = [
+        f"# {spec['app']}: the {host} web client. GENERATED by",
+        "# ../web_variant.py from " + desktop + " -- edit that file, then run",
+        "#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/web_variant.py",
+        "# The keys are the desktop app's, without the keys the browser keeps.",
+    ]
+    lines += [f"# Left out: {d}" for d in dropped] or ["# Left out: none."]
+    # `_r` and the like only hold YAML anchors; the merged bindings carry them.
+    spec = {k: v for k, v in spec.items() if not str(k).startswith("_")}
+    lines.append(yaml.safe_dump(spec, sort_keys=False, allow_unicode=True,
+                                default_flow_style=None, width=1000).rstrip())
+    lines.append("bindings:")
+    for b in bindings:
+        lines.append("  - " + yaml.safe_dump(b, default_flow_style=True, sort_keys=False,
+                                             allow_unicode=True, width=1000).strip())
+    (HERE / folder / "web.yaml").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return dropped
+
+
+def main() -> int:
+    for folder in APPS:
+        dropped = web_spec(folder)[1]
+        if not dropped:
+            print(f"{folder}: nothing left out, the web client uses the desktop set")
+            continue
+        write(folder)
+        print(f"{folder}/web.yaml: {len(dropped)} left out")
+        for d in dropped:
+            print(f"  {d}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

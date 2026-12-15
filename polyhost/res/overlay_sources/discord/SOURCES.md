@@ -17,6 +17,10 @@ pages. A chord no excerpt confirmed was left out.
 
 The Linux client ships the Windows keymap; it shares the Windows artwork set.
 
+The web client (discord.com/channels/, /app) loads the same sets. None of its
+keys is one the browser keeps for itself; `../web_variant.py` checks that, and
+`tests/res/web_variant_test.py` fails if a key added here is one.
+
 ## Reclaimed (hand-drawn, previously shipped)
 
 Cut pixel-for-pixel from the old `discord_template.mods.png`, rendered 1:1.

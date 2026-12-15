@@ -68,6 +68,20 @@ chrome,google chrome,google-chrome,chromium,brave,brave browser,brave-browser,ms
     disneyplus.com:
       url: '^https?://(www\.)?disneyplus\.com/(([^/?#]+/)?play/|video/)'
       overlay: [streaming_player_template.mods.png, disneyplus_template.mods.png]
+    # The web clients of Slack, Discord and Spotify (sources:
+    # overlay_sources/web_variant.py). They have the desktop apps' keys. Slack's
+    # web set leaves out the keys the browser keeps (new message Ctrl+N, threads
+    # Ctrl+Shift+T, close Ctrl+W); Discord and Spotify bind none of those, so
+    # they load the desktop sets. Each gate names the host, as X's does.
+    app.slack.com:
+      url: '^https?://app\.slack\.com/client/'
+      overlay: [slack_web_template.mods.png, slack_web_template.combo.mods.png]
+    discord.com:
+      url: '^https?://((ptb|canary)\.)?discord\.com/(channels|app)([/?#]|$)'
+      overlay: [discord_template.mods.png, discord_template.combo.mods.png, discord_template.extra.mods.png]
+    open.spotify.com:
+      url: '^https?://open\.spotify\.com/'
+      overlay: [spotify_template.mods.png, spotify_template.combo.mods.png]
     miro.com:
       overlay: miro_template.mods.png
     # Photopea (sources: overlay_sources/webapps/photopea.yaml). The editor
@@ -514,6 +528,15 @@ chrome,google chrome,google-chrome,chromium,brave,brave browser,brave-browser,ms
         disneyplus.com:
           url: '^https?://(www\.)?disneyplus\.com/(([^/?#]+/)?play/|video/)'
           overlay: [streaming_player_template.mods.png, disneyplus_template.mods.png]
+        app.slack.com:
+          url: '^https?://app\.slack\.com/client/'
+          overlay: [slack_web_template_mac.mods.png, slack_web_template_mac.combo.mods.png, slack_web_template_mac.extra.mods.png]
+        discord.com:
+          url: '^https?://((ptb|canary)\.)?discord\.com/(channels|app)([/?#]|$)'
+          overlay: [discord_template_mac.mods.png, discord_template_mac.combo.mods.png, discord_template_mac.extra.mods.png, discord_template_mac.gui.mods.png]
+        open.spotify.com:
+          url: '^https?://open\.spotify\.com/'
+          overlay: [spotify_template_mac.mods.png, spotify_template_mac.combo.mods.png, spotify_template_mac.extra.mods.png]
         miro.com:
           overlay: [miro_template_mac.mods.png, miro_template_mac.combo.mods.png]
         photopea.com:
