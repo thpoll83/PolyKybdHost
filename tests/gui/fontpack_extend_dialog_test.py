@@ -318,8 +318,24 @@ class ExtendDialogTest(unittest.TestCase):
         if not rec:
             self.skipTest("no shipped lang_flags.json")
         base, n = int(rec["seq_first"]), int(rec["count"])
-        self.assertIsNotNone(dlg._flags_record_for(base, base, base + n - 1))
-        self.assertIsNone(dlg._flags_record_for(base, base, base + n + 29))
+        total = n + len(rec.get("custom", {}).get("ids", []))   # + the drawn flags
+        self.assertIsNotNone(dlg._flags_record_for(base, base, base + total - 1))
+        self.assertIsNone(dlg._flags_record_for(base, base, base + total + 29))
+
+    def test_a_drawn_flag_is_counted_but_never_gets_the_record(self):
+        # The shipped font is the country flags plus the drawn ones (yi). Editing a
+        # country flag in it still finds the record; the drawn flag itself has no
+        # regional-indicator sequence, so it gets none.
+        dlg = fed.FontPackExtendDialog()
+        self.addCleanup(dlg.deleteLater)
+        rec = fed._lang_flags()
+        if not rec or not rec.get("custom", {}).get("ids"):
+            self.skipTest("no drawn flags in the shipped lang_flags.json")
+        base, n = int(rec["seq_first"]), int(rec["count"])
+        last = base + n + len(rec["custom"]["ids"]) - 1
+        self.assertIsNotNone(dlg._flags_record_for(base + 5, base, last))
+        self.assertIsNone(dlg._flags_record_for(base + n, base, last))
+        self.assertIsNone(dlg._flags_record_for(base + 5, base, base + n - 1))
 
     def test_flag_edit_prefills_sequence_mode(self):
         rec = fed._lang_flags()
@@ -335,7 +351,9 @@ class ExtendDialogTest(unittest.TestCase):
         # record instead, defeating the sequence-mode edit this test covers).
         dlg = fed.FontPackExtendDialog(
             prefill={"bundle": "flags", "first": cp, "last": cp,
-                     "global_index": 9000, "font_first": base, "font_last": base + rec["count"] - 1})
+                     "global_index": 9000, "font_first": base,
+                     # the shipped font: the country flags, then the drawn ones
+                     "font_last": base + rec["count"] + len(rec.get("custom", {}).get("ids", [])) - 1})
         self.addCleanup(dlg.deleteLater)
         self.assertEqual(dlg._mode.currentIndex(), 1)    # HarfBuzz sequence
         self.assertEqual(dlg._seq.text(), groups[2])     # the per-flag regional pair
