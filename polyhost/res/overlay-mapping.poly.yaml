@@ -122,6 +122,14 @@ chrome,google chrome,google-chrome,chromium,brave,brave browser,brave-browser,ms
     inoreader.com:
       url: '^https?://(www\.|jp\.)?inoreader\.com/'
       overlay: inoreader_template.mods.png
+    # Wikipedia (sources: overlay_sources/wikipedia/): MediaWiki's access keys
+    # on the seven largest desktop editions. The modifier depends on the
+    # browser: Alt in Chromium (Alt+Shift for E and F, which open Chromium's
+    # menus), Alt+Shift in Firefox, Ctrl+Option on macOS. Firefox replaces
+    # this entry's overlay below.
+    wikipedia.org/:
+      url: '^https?://(en|de|fr|es|it|ja|ru)\.wikipedia\.org/(wiki/|w/index\.php)'
+      overlay: [wikipedia_template.mods.png, wikipedia_template.combo.mods.png]
     miro.com:
       overlay: miro_template.mods.png
     # Photopea (sources: overlay_sources/webapps/photopea.yaml). The editor
@@ -612,6 +620,9 @@ chrome,google chrome,google-chrome,chromium,brave,brave browser,brave-browser,ms
         inoreader.com:
           url: '^https?://(www\.|jp\.)?inoreader\.com/'
           overlay: inoreader_template.mods.png
+        wikipedia.org/:
+          url: '^https?://(en|de|fr|es|it|ja|ru)\.wikipedia\.org/(wiki/|w/index\.php)'
+          overlay: [wikipedia_template_mac.mods.png, wikipedia_template_mac.combo.mods.png]
         miro.com:
           overlay: [miro_template_mac.mods.png, miro_template_mac.combo.mods.png]
         photopea.com:
@@ -956,6 +967,10 @@ firefox,firefox-esr,firefox-dev,firefox-nightly,firefox_firefox,org.mozilla.fire
     monkeytype.com:
       url: '^https?://(www\.)?monkeytype\.com/([?#].*)?$'
       overlay: monkeytype_firefox_template.mods.png
+    # Firefox fires Wikipedia's access keys on Alt+Shift.
+    wikipedia.org/:
+      url: '^https?://(en|de|fr|es|it|ja|ru)\.wikipedia\.org/(wiki/|w/index\.php)'
+      overlay: [wikipedia_firefox_template.mods.png, wikipedia_firefox_template.combo.mods.png]
   titles-contains:
     <<: *web_titles
     Monkeytype:
@@ -985,6 +1000,9 @@ firefox,firefox-esr,firefox-dev,firefox-nightly,firefox_firefox,org.mozilla.fire
         monkeytype.com:
           url: '^https?://(www\.)?monkeytype\.com/([?#].*)?$'
           overlay: monkeytype_firefox_template.mods.png
+        wikipedia.org/:
+          url: '^https?://(en|de|fr|es|it|ja|ru)\.wikipedia\.org/(wiki/|w/index\.php)'
+          overlay: [wikipedia_firefox_template.mods.png, wikipedia_firefox_template.combo.mods.png]
       titles-contains:
         <<: *web_titles
         Monkeytype:

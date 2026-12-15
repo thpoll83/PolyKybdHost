@@ -2117,6 +2117,7 @@ class TheShippedMappingResolvesWindowlessAppsTest(unittest.TestCase):
                                               OsType[os_name], title_known=True)
                     self.assertFalse(any("trello_" in str(f) for f in got["overlay"]))
                 for url in ("https://www.google.com/search?q=draw.io",
+                            # YouTube Music loads its own set, not the player's.
                             "https://music.youtube.com/watch?v=dQw4w9WgXcQ",
                             "https://www.youtube.com/",
                             "https://www.youtube.com/results?search_query=keyboard",
@@ -2134,7 +2135,7 @@ class TheShippedMappingResolvesWindowlessAppsTest(unittest.TestCase):
                         files = [str(f) for f in got["overlay"]]
                         self.assertFalse(any(s in f for f in files for s in
                                              ("drawio_", "linear_", "jupyter_", "figma_",
-                                              "youtube_", "photopea_",
+                                              "youtube_template", "photopea_",
                                               "trello_")), files)
                 # Photopea's learn pages are titled "Photopea - <topic>".
                 with self.subTest(browser=browser, os=os_name, title="photopea learn"):

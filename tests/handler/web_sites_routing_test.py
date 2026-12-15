@@ -98,6 +98,22 @@ SITES = {
                   ["https://www.inoreader.com/all_articles", "https://inoreader.com/",
                    "https://jp.inoreader.com/feed/x"],
                   ["https://example.com/inoreader.com/", "https://www.google.com/search?q=inoreader.com"]),
+    "wikipedia": ("wikipedia_",
+                  ["wikipedia_template.mods.png", "wikipedia_template.combo.mods.png"],
+                  ["wikipedia_template_mac.mods.png", "wikipedia_template_mac.combo.mods.png"],
+                  ["https://en.wikipedia.org/wiki/Keyboard", "https://de.wikipedia.org/wiki/Tastatur",
+                   "https://ja.wikipedia.org/wiki/x",
+                   "https://en.wikipedia.org/w/index.php?title=Keyboard&action=edit"],
+                  ["https://www.wikipedia.org/", "https://en.m.wikipedia.org/wiki/Keyboard",
+                   "https://commons.wikimedia.org/wiki/x",
+                   "https://www.google.com/search?q=en.wikipedia.org/wiki/"]),
+}
+
+# Firefox on Windows and Linux fires access keys on another modifier, so these
+# sites load a Firefox set there: name -> (Firefox files, files it must not load).
+FIREFOX_PC = {
+    "wikipedia": (["wikipedia_firefox_template.mods.png", "wikipedia_firefox_template.combo.mods.png"],
+                  ["wikipedia_template.mods.png", "wikipedia_template.combo.mods.png"]),
 }
 
 
@@ -141,11 +157,16 @@ class WebSitesRoutingTest(unittest.TestCase):
     def test_each_site_loads_its_set(self):
         for name, (_, pc, mac, urls, _) in SITES.items():
             for (app, os_name), want in [(b, pc) for b in PC] + [(b, mac) for b in MAC]:
+                unwanted = []
+                if app == "firefox" and os_name != "MACOS" and name in FIREFOX_PC:
+                    want, unwanted = FIREFOX_PC[name]
                 for url in urls:
                     with self.subTest(site=name, app=app, os=os_name, url=url):
                         files = self._route(app, os_name, url)
                         for f in want:
                             self.assertIn(f, files)
+                        for f in unwanted:
+                            self.assertNotIn(f, files)
 
     def test_other_pages_keep_the_browser_set(self):
         for name, (prefix, _, _, _, others) in SITES.items():
@@ -156,8 +177,9 @@ class WebSitesRoutingTest(unittest.TestCase):
                         self.assertFalse(any(f.startswith(prefix) for f in files), files)
 
     def test_every_named_file_exists(self):
-        missing = [f for _, pc, mac, _, _ in SITES.values() for f in pc + mac
-                   if not (RES / "overlays" / f).is_file()]
+        named = [f for _, pc, mac, _, _ in SITES.values() for f in pc + mac]
+        named += [f for ff, _ in FIREFOX_PC.values() for f in ff]
+        missing = [f for f in named if not (RES / "overlays" / f).is_file()]
         self.assertEqual(missing, [])
 
 
