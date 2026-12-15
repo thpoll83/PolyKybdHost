@@ -3,6 +3,7 @@ import subprocess
 from pathlib import Path
 
 from polyhost.input.input_helper import InputHelper
+from polyhost.input.xkb_variants import xkb_variant
 
 
 class LinuxPlasmaHelper(InputHelper):
@@ -12,6 +13,7 @@ class LinuxPlasmaHelper(InputHelper):
         # the same defect fixed for MacOSInputHelper in 9d74546.
         super().__init__("linux")
         self.list = None
+        self.variants = []
 
     def get_languages(self):
         return self.get_countries()
@@ -23,39 +25,66 @@ class LinuxPlasmaHelper(InputHelper):
     # VariantList=kr104,,
     def get_countries(self):
         if not self.list:
+            layouts = variants = None
             with open(Path.home() / ".config" / "kxkbrc") as file:
                 for line in file:
                     stripped = line.strip()
                     if stripped.startswith("LayoutList"):
-                        self.list = re.split('[=, ]', stripped)[1:]
-                        return self.list
+                        layouts = re.split('[=, ]', stripped)[1:]
+                    elif stripped.startswith("VariantList"):
+                        variants = stripped.partition("=")[2].split(",")
+            self.list = layouts
+            # VariantList is parallel to LayoutList; an empty entry is the default variant.
+            self.variants = [v.strip() for v in (variants or [])]
+            if self.list:
+                self.variants += [""] * (len(self.list) - len(self.variants))
         return self.list
+
+    def _variant_index(self, layout, variant):
+        """The index of the installed layout with exactly this variant, or None."""
+        for i, name in enumerate(self.list or ()):
+            installed = self.variants[i] if i < len(self.variants) else ""
+            if name == layout and installed == variant:
+                return i
+        return None
+
+    def _layout_index(self, layout):
+        """The index of this layout, preferring its default variant: with `ru` and
+        `ru(tt)` installed, Russian must not select the Tatar entry."""
+        idx = self._variant_index(layout, "")
+        if idx is None and layout in (self.list or ()):
+            idx = self.list.index(layout)
+        return idx
 
     def get_all_languages(self):
         return self.get_countries()
 
-    def set_language(self, lang, country):
-        self.get_countries()
-        idx = None
+    def _fallback_index(self, lang, country):
+        """The layout index by full tag, country, language, then the compatibility map."""
         iso639 = f"{lang}-{country}"
         if iso639 in self.list:
-            idx = self.list.index(iso639)
-        else:
-            country = country.lower()
-            if country in self.list:
-                idx = self.list.index(country)
-            elif lang in self.list:
-                idx = self.list.index(lang)
-            else:
-                alternatives = self.comp.get_compatible_lang_list(country)
-                if alternatives:
-                    for alt_lang in alternatives:
-                        if alt_lang in self.list:
-                            idx = self.list.index(alt_lang)
-                            break
-                # A fallback matching the FIRST layout has index 0: test for None.
-                if idx is None:
-                    return False, f"Language {lang} not present on system: {self.list}"
+            return self.list.index(iso639)
+        country = country.lower()
+        for name in (country, lang):
+            if name in self.list:
+                return self._layout_index(name)
+        for alt_lang in self.comp.get_compatible_lang_list(country) or ():
+            if alt_lang in self.list:
+                return self._layout_index(alt_lang)
+        return None
+
+    def set_language(self, lang, country):
+        self.get_countries()
+        if not self.list:
+            return False, "No layout list loaded"
+        # The exact xkb variant first: tt-RU is ru(tt), not whichever ru comes first.
+        pair = xkb_variant(lang, country)
+        idx = self._variant_index(*pair) if pair else None
+        if idx is None:
+            idx = self._fallback_index(lang, country)
+            # A fallback matching the FIRST layout has index 0: test for None.
+            if idx is None:
+                return False, f"Language {lang} not present on system: {self.list}"
         try:
             result = subprocess.run(
                 ["qdbus", "org.kde.keyboard", "/Layouts", "setLayout", str(idx)],
