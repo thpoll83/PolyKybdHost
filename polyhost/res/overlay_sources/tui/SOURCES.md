@@ -130,8 +130,10 @@ window (Fluent `Layout Row Two`) over the word TUI (`tui_key()`).
   preprocessor, not the pager, so less uses a letter frame. tig and ncdu have
   no logo. lazydocker's logo is an image attached to a GitHub issue with no
   licence stated, so it uses a letter frame.
-- gitui's mark is the gear with "Git" from its own `assets/logo.png` (MIT),
-  at the v0.28.1 commit, cropped to (54, 64, 640, 546) by `gitui_mark()`. The
+- gitui's mark is the gear with the "G" from its own `assets/logo.png` (MIT),
+  at the v0.28.1 commit: `gitui_mark()` clears the "i" (logo pixels 392..470,
+  190..390) and crops to (60, 70, 455, 525). The maintainer chose this crop
+  over the gear with "Git" and the whole word mark (2026-12-15). The
   spec turns it into the 1-bit mark with `program_icon_mode: luma` at
   threshold 180, chosen from alpha, luma 140, luma 180 and bright 120 at
   keycap size.

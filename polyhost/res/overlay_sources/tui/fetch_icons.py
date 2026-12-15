@@ -502,14 +502,16 @@ COMPOSITES = {
 }
 
 # gitui: assets/logo.png at the v0.28.1 tag of gitui-org/gitui (MIT). The
-# logo is a wide word mark; the mark keeps the gear with "Git" in it.
+# logo is a wide word mark; the mark keeps the gear with the "G" in it. The
+# "i" inside the gear's opening is cleared (GITUI_CLEAR, logo pixels).
 GITUI_LOGO_URL = ("https://raw.githubusercontent.com/gitui-org/gitui/"
                   "e24fb45df1584ee8d8ebdc4258531b4a91ca975d/assets/logo.png")
-GITUI_CROP = (54, 64, 640, 546)
+GITUI_CROP = (60, 70, 455, 525)
+GITUI_CLEAR = (392, 190, 470, 390)
 
 
 def gitui_mark(dest: Path) -> None:
-    """The gear of gitui's own logo, cropped from the word mark. Guarded: the
+    """The gear and "G" of gitui's own logo, cut from the word mark. Guarded: the
     spec sets the luma threshold that turns it into the 1-bit mark."""
     if dest.exists():
         print(f"  {dest.name}  <- committed asset (left as-is)")
@@ -519,6 +521,8 @@ def gitui_mark(dest: Path) -> None:
     req = urllib.request.Request(GITUI_LOGO_URL, headers={"User-Agent": "PolyKybdHost"})
     with urllib.request.urlopen(req, timeout=60) as r:
         logo = Image.open(io.BytesIO(r.read())).convert("RGBA")
+    from PIL import ImageDraw
+    ImageDraw.Draw(logo).rectangle(GITUI_CLEAR, fill=(0, 0, 0, 0))
     logo.crop(GITUI_CROP).save(dest)
     print(f"  {dest.name}  <- {GITUI_LOGO_URL} (cropped)")
 
