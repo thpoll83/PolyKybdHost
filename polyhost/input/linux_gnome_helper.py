@@ -1,6 +1,9 @@
 import subprocess
+import time
 
-from polyhost.input.input_helper import InputHelper
+from pynput.keyboard import Key, Controller
+
+from polyhost.input.input_helper import InputHelper, _SWITCH_SETTLE_S
 from polyhost.input.xkb_variants import gnome_source_id
 
 
@@ -28,13 +31,41 @@ class LinuxGnomeInputHelper(InputHelper):
         return self.list
 
     def set_language(self, lang, country):
-        # The exact xkb variant first: tt-RU is ru+tt, and the country match in the
-        # base class would accept any "ru…" source.
-        target = gnome_source_id(lang, country)
-        sources = self.get_languages() or []
-        if target and target in sources:
-            return self._cycle_until(target, lambda current: current == target, len(sources))
+        # A language with an xkb variant takes the exact variant first (tt-RU is
+        # ru+tt), then the plain country layout (ru). The base class matches the
+        # language code, so it finds neither for tt-RU. Other languages keep the
+        # base class matching.
+        variant = gnome_source_id(lang, country)
+        if variant:
+            sources = self._read_sources() or []
+            for target in (variant, country.lower()):
+                if target in sources:
+                    return self._select_source(target, sources)
         return super().set_language(lang, country)
+
+    def _select_source(self, target, sources):
+        """Select `target` from `sources` (MRU order) in one switcher popup.
+
+        GNOME Shell moves the selected source to the front of the MRU list. So
+        Super+Space pressed and released n times only toggles between the first
+        two sources. With Super held, each Space moves the popup one entry down
+        the list, and releasing Super selects that entry."""
+        steps = sources.index(target)
+        if steps:
+            controller = Controller()
+            controller.press(Key.cmd)
+            try:
+                for _ in range(steps):
+                    controller.press(Key.space)
+                    controller.release(Key.space)
+                    time.sleep(_SWITCH_SETTLE_S)
+            finally:
+                controller.release(Key.cmd)
+            time.sleep(_SWITCH_SETTLE_S)
+        success, current = self.get_current_language()
+        if success and current == target:
+            return True, current
+        return False, f"Selected {target} with {steps} Space presses, but the current source is {current}"
 
     def get_all_languages(self):
         try:
