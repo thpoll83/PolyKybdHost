@@ -1,6 +1,6 @@
 # Terminal program overlays: sources
 
-Eight overlay sets for programs that run inside a terminal. One icon folder
+Fourteen overlay sets for programs that run inside a terminal. One icon folder
 (`icons/`, written by `fetch_icons.py`) serves all of them. lazygit and Yazi
 have their own sets in `../lazygit/` and `../tui_file_managers/`.
 
@@ -15,11 +15,25 @@ have their own sets in `../lazygit/` and `../tui_file_managers/`.
 | `k9s.yaml` | k9s | v0.32.5, `internal/view/*.go` | `k9s_template.mods.png` |
 | `gdb.yaml` | GDB | 15.1, `gdb.texinfo` and `help <letter>` | `gdb_template.mods.png` |
 | `gdb_running.yaml` | GDB, program running | 15.1, `gdb.texinfo` node "Interrupting" | `gdb_running_template.mods.png` |
+| `mcedit.yaml` | mc's editor, run as `mcedit` | 4.8.30 (commit `a18c8f28507cd14d7c344ab67a4f59b4e2827d4b`), `misc/mc.default.keymap` `[editor]` | `mcedit_template.mods.png`, `.combo` |
+| `mcview.yaml` | mc's viewer, run as `mcview` | 4.8.30, `misc/mc.default.keymap` `[viewer]` | `mcview_template.mods.png`, `.combo` |
+| `tig.yaml` | tig | 2.6.1 (commit `04126d7d`), `tigrc` generic and main view | `tig_template.mods.png` |
+| `gitui.yaml` | gitui | v0.28.1 (commit `e24fb45df1584ee8d8ebdc4258531b4a91ca975d`), `src/keys/key_list.rs` | `gitui_template.mods.png` |
+| `lazydocker.yaml` | lazydocker | v0.25.2 (commit `7e7aadc2`), `pkg/gui/keybindings.go` | `lazydocker_template.mods.png` |
+| `ncdu.yaml` | ncdu | v2.9.2 (commit `1b3d0a670e730b338de6b716e2a60cf86351e44b`), `src/browser.zig`; 1.19 checked | `ncdu_template.mods.png` |
 
 Each spec's header names the exact files and functions, and what was left out.
 Each set covers the program's main view only: htop's and btop's process
 list, Midnight Commander's panels,
-Helix's Normal mode, k9s's resource list, GDB's prompt.
+Helix's Normal mode, k9s's resource list, GDB's prompt, mcview's text mode,
+tig's main view and the views every tig view shares, gitui's global keys and
+Status tab, lazydocker's global and side-panel keys and its Containers panel,
+ncdu's browser. The other views and tabs have their own keys and no title of
+their own, so the host cannot tell them apart.
+
+mcedit and mcview have their own sets only when they run as their own
+commands. Inside mc, F3 and F4 open them in the same window and mc's title
+stays, so the mc set stays.
 
 Regenerate:
 
@@ -50,6 +64,7 @@ Command names per route:
   another pager in `MANPAGER`, `PAGER` or `-P`, the less keycaps are wrong.
 - GDB: `gdb`, `gdb-multiarch`, `gdbtui`, `arm-none-eabi-gdb`,
   `aarch64-linux-gnu-gdb`, `riscv64-unknown-elf-gdb`.
+- mcedit, mcview, tig, gitui, lazydocker, ncdu: the command name.
 
 ### Titles the programs write themselves
 
@@ -61,7 +76,10 @@ escape it wrote (TERM=xterm-256color).
 | Midnight Commander 4.8.30 | `mc [user@host]:<dir>` |
 | Vim 9.1 with `set title` | `<file> (<dir>) - VIM`, `<file> + (<dir>) - VIM` when modified |
 | Neovim 0.9 with `set title` | `<file> - NVIM` |
+| gitui 0.28.1 | `gitui (<repository path>)`, at start |
 | htop, btop, micro, Helix, less, man, k9s, GDB (plain and `-tui`) | none |
+| mcedit and mcview 4.8.30, tig 2.5.8, ncdu 1.19 | none (recorded) |
+| tig 2.6.1, lazydocker 0.25.2, ncdu 2.9.2 | none (no OSC 0 / OSC 2 in their source) |
 
 A program that writes none leaves the shell's title in place, so the shell has
 to put the command there (`polyhost/res/shell/`, or the shell's own default on
@@ -107,8 +125,24 @@ window (Fluent `Layout Row Two`) over the word TUI (`tui_key()`).
 - Program marks: htop, Helix and micro from Simple Icons (CC0), through
   `../brand_marks.py`. GDB's is a page with a folded corner and a "GDB" band
   across it (`gdb_mark()` in `fetch_icons.py`). The others are drawn letter
-  frames (`../rect_mark.py`): bt, MC, YZ, LG, K9, LS. Simple Icons' `less` is the CSS preprocessor,
-  not the pager, so less uses a letter frame.
+  frames (`../rect_mark.py`): bt, MC, YZ, LG, K9, LS, ME (mcedit), MV
+  (mcview), TIG, NCDU, LD (lazydocker). Simple Icons' `less` is the CSS
+  preprocessor, not the pager, so less uses a letter frame. tig and ncdu have
+  no logo. lazydocker's logo is an image attached to a GitHub issue with no
+  licence stated, so it uses a letter frame.
+- gitui's mark is the gear with the "G" from its own
+  [`assets/logo.png`](https://github.com/gitui-org/gitui/blob/e24fb45df1584ee8d8ebdc4258531b4a91ca975d/assets/logo.png)
+  (MIT), at the v0.28.1 commit: `gitui_mark()` clears the "i" (logo pixels 392..470,
+  190..390) and crops to (60, 70, 455, 525). The maintainer chose this crop
+  over the gear with "Git" and the whole word mark (2026-12-15). The
+  spec turns it into the 1-bit mark with `program_icon_mode: luma` at
+  threshold 180, chosen from alpha, luma 140, luma 180 and bright 120 at
+  keycap size.
+- Copied from other sets for the same action: the Emacs set's character,
+  word and line deletes, quoted insert, redisplay, spell check, grep and line
+  start and end (mcedit, mcview, tig); the lazygit set's git and panel icons
+  (tig, gitui, lazydocker); `blame` from GitKraken, `saveas` from Notepad,
+  `pager` from kitty, `definition` (mcedit Alt+Enter) from Zed, `back` and `col_first` from the file manager sets.
 
 ## One image per action (2026-11-15)
 
@@ -149,6 +183,17 @@ Two keys of one app share an image only when they do the same thing (maintainer,
 | `findfile` | Fluent `Document Search` | mc Alt+Shift+/ |
 | `showhidden` | Fluent `Eye Off` | mc Alt+. (F3 View file keeps the eye) |
 | `history_dir`, `history_edit` | `history` + `namespace` / `fileinfo` badge | mc Alt+Shift+H, Alt+Shift+E |
+| `replace_next` | `replace` + arrow right | mcedit Shift+F4 |
+| `copy_block`, `move_block`, `delete_block`, `save_block` | `copy` / `move` / `delete` / `save` + "BLK" (composite) | mcedit F5, F6, F8, Ctrl+F |
+| `file_insert`, `file_next`, `file_prev` | Fluent `Document` + "INS" / "NEXT" / "PREV" (composite) | mcedit Shift+F5, Alt+Shift+=, Alt+-; mcview Ctrl+F, Ctrl+B |
+| `bm_next`, `bm_prev`, `bm_goto` | Fluent `Bookmark` + "NEXT" / "PREV" / "GO" (composite) | mcedit Alt+J, Alt+I; mcview R |
+| `column_select`, `del_char_back` | selection box + "COL"; kill left + "CHR" (composite) | mcedit Shift+F3, Ctrl+H |
+| `find_fwd`, `find_back`, `hexmode`, `nroff` | `search` + "FWD" / "BACK"; "0x" + "HEX"; "Aa" + "FMT" (composite) | mcview Ctrl+S, Ctrl+R, F4, F9 |
+| `git_main`, `git_log`, `git_reflog`, `git_head`, `git_cherrypick` | Material `commit` + "MAIN" / "LOG" / "REF" / "HEAD" / "PICK" (composite) | tig M, L, Shift+L, Shift+H, Shift+C; gitui 2 |
+| `git_id`, `ignore_ws`, `filter_rev`, `history_file` | "#" + "ID"; `whitespace` + "OFF"; `filter` + "REV"; `history` + "FILE" (composite) | tig Shift+X, Shift+W, Shift+6; gitui Shift+H |
+| `push_force`, `undo_commit`, `merge_abort`, `stash_list` | `push` + "-f"; `commit` + "UNDO"; `merge` + "ABRT"; `stash` + "LIST" (composite) | gitui Shift+P, Shift+U, Shift+A, 5 |
+| `k9s_sort_size`, `k9s_sort_count` | `sort` + "SIZE" / "COUNT" | ncdu S, Shift+C (N uses `k9s_sort_name`) |
+| `apparent_size`, `shared_size`, `item_count`, `dirs_first`, `mtime_column` | "A/D" + "SIZE"; "S/U" + "SIZE"; "#" + "CNT"; folder + "1ST"; clock + "COL" (composite) | ncdu A, U, C, T, M |
 
 Kept as one action: GDB Ctrl+D ("Quit GDB", end of input at the prompt) and
 q ("q: quit") both quit GDB; the label of q keeps the one-letter command form

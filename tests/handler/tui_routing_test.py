@@ -1,9 +1,10 @@
 """The SHIPPED routing of terminal programs: htop, btop, Midnight Commander,
-micro, Helix, less (and man), k9s, GDB, and Vim/Neovim with `set title`.
+micro, Helix, less (and man), k9s, GDB, mcedit, mcview, tig, gitui, lazydocker,
+ncdu, and Vim/Neovim with `set title`.
 (lazygit and Yazi: lazygit_routing_test, tui_file_manager_routing_test.)
 
-Only Midnight Commander writes a title of its own; the others are
-seen through the shell's title (`polyhost/res/shell/`). Each route in
+Only Midnight Commander and gitui write a title of their own; the others
+are seen through the shell's title (`polyhost/res/shell/`). Each route in
 `&editor_titles` requires the command at the command position, optionally
 after `sudo`. Drives `polyhost/res/overlay-mapping.poly.yaml` itself. The title
 formats are in `polyhost/res/overlay_sources/tui/SOURCES.md`. What it pins:
@@ -81,6 +82,18 @@ TITLES = {
         "gdb \u25b6 fw.elf \u2014 Konsole",
         "Default (gdb \u25b6 a.out)",
     ],
+    "mcedit_template": ["mcedit", "mcedit notes.txt", "sudo mcedit /etc/hosts",
+                        "Default (mcedit)"],
+    "mcview_template": ["mcview", "mcview build.log", "~/src> mcview a.txt"],
+    "tig_template": ["tig", "tig --all", "Default (tig)", "[pi] tig"],
+    "gitui_template": [
+        "gitui (/home/me/src)",               # gitui's own title
+        "gitui (C:\\src\\app)",
+        "gitui",
+        "gitui -d ~/src",
+    ],
+    "lazydocker_template": ["lazydocker", "sudo lazydocker", "Default (lazydocker)"],
+    "ncdu_template": ["ncdu", "ncdu /", "sudo ncdu -x /var", "~/src> ncdu"],
     "vim_normal_template": [
         "notes.txt (~) - VIM",
         "notes.txt + (~/src) - VIM",
@@ -93,7 +106,8 @@ TITLES = {
 # The program's complete set (underlays left out), keyed like TITLES.
 SETS = {
     stem: [f"{stem}.mods.png"] + ([f"{stem}.combo.mods.png"] if stem in (
-        "mc_template", "micro_template", "helix_template", "less_template") else [])
+        "mc_template", "micro_template", "helix_template", "less_template",
+        "mcedit_template", "mcview_template") else [])
     for stem in TITLES
 }
 
@@ -113,6 +127,11 @@ OTHER_TITLES = [
     "VIM",
     "vim notes.txt",
     "gdb.txt",
+    "vim tig.c",
+    "cd ncdu",
+    "git log --grep gitui",
+    "user@host: ~/lazydocker",
+    "mcedits",
     "\u25b6 Now playing",
     "echo \u25b6",
     "bash",
@@ -167,7 +186,8 @@ class TuiMappingFileTest(unittest.TestCase):
 
     def test_each_program_has_its_parenthesised_and_caret_keys(self):
         for cmd in ("htop", "btop", "mc", "micro", "hx", "helix",
-                    "less", "man", "k9s", "gdb", "gdb-multiarch", "arm-none-eabi-gdb"):
+                    "less", "man", "k9s", "gdb", "gdb-multiarch", "arm-none-eabi-gdb",
+                    "mcedit", "mcview", "tig", "gitui", "lazydocker", "ncdu"):
             for key in (cmd, f"({cmd})", f"({cmd}", f"^{cmd}"):
                 self.assertIs(self.routes[key], self.routes[cmd], key)
 

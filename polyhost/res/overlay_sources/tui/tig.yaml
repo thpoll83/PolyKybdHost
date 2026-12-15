@@ -1,0 +1,117 @@
+# tig (text-mode interface for Git) for PolyKybd. See SOURCES.md.
+#
+# Keys: tig 2.6.1 (tag tig-2.6.1, commit 04126d7d), the built-in defaults in
+# `tigrc` at the repository root: every `bind generic` line and the `bind
+# main` lines, because tig starts in the main view. The keys of the other
+# views (status, stage, diff, refs, stash) are left out: the window title does
+# not change with the view.
+#
+# tig writes the key as typed: `J` is Shift+J, `<` is Shift+comma, `?` is
+# Shift+/. The arrow keys, Page Up, Page Down, Home and End do what their
+# legends say and are left blank. Esc has no binding and shows the program
+# mark.
+#
+# Terminal program: no Cmd keys. Routed by the terminal's WINDOW TITLE
+# (overlay-mapping.poly.yaml, `&editor_titles`): tig writes no title, so only
+# a shell or terminal that puts the running command into the title shows it.
+#
+# Regenerate:
+#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/tui/fetch_icons.py
+#   .venv/bin/python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/tui/tig.yaml --preview /tmp/tig_preview
+app: tig
+match: [tig]
+output: tig_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [40, 36]
+margin: 0
+mode: auto     # one rule per icon file: see HOUSE_LUMA_THRESHOLD in scripts/generate_app_overlays.py
+threshold: 150
+
+program_icon: tig.png
+program_icon_mode: alpha
+program_icon_anchor: right
+program_icon_region: [37, 32]
+program_icon_margin: 0
+
+bindings:
+  # --- views: "bind generic m view-main" ... "bind generic g view-grep"
+  - { key: M, icon: git_main.png, label: "Main view" }
+  - { key: D, icon: git_diff.png, label: "Diff view" }
+  - { key: L, icon: git_log.png, label: "Log view" }
+  - { key: L, mods: [SHIFT], icon: git_reflog.png, label: "Reflog view" }
+  - { key: T, icon: tree.png, label: "Tree view" }
+  - { key: F, icon: fileinfo.png, label: "File view" }
+  - { key: B, icon: blame.png, label: "Blame view" }
+  - { key: R, icon: branches.png, label: "Refs view" }
+  - { key: P, icon: pager.png, label: "Pager view" }
+  - { key: H, icon: shortcuts.png, label: "Help" }
+  - { key: S, icon: status.png, label: "Status view" }
+  - { key: S, mods: [SHIFT], icon: status.png, label: "Status view" }
+  - { key: C, icon: stage.png, label: "Stage view" }
+  - { key: Y, icon: stash.png, label: "Stash view" }
+  - { key: G, icon: grep.png, label: "Grep view" }
+  # --- "enter", "back" (<), "next" (^N, J), "previous" (^P, K), "parent" (,),
+  # "view-next" (Tab), "refresh" (R, F5), "maximize" (O), "view-close" (q), "quit" (Q, ^C)
+  - { key: ",", mods: [SHIFT], icon: back.png, label: "Back" }
+  - { key: N, mods: [CTRL], icon: itemnext.png, label: "Next item" }
+  - { key: J, mods: [SHIFT], icon: itemnext.png, label: "Next item" }
+  - { key: P, mods: [CTRL], icon: itemprev.png, label: "Previous item" }
+  - { key: K, mods: [SHIFT], icon: itemprev.png, label: "Previous item" }
+  - { key: ",", icon: cdparent.png, label: "Go to parent" }
+  - { key: TAB, icon: focusnext.png, label: "Next view" }
+  - { key: R, mods: [SHIFT], icon: reload.png, label: "Refresh" }
+  - { key: F5, icon: reload.png, label: "Refresh" }
+  - { key: O, mods: [SHIFT], icon: fullscreen.png, label: "Maximize view" }
+  - { key: Q, icon: closeview.png, label: "Close view" }
+  - { key: Q, mods: [SHIFT], icon: exit.png, label: "Quit" }
+  - { key: C, mods: [CTRL], icon: exit.png, label: "Quit" }
+  # --- cursor and scrolling: "move-down" (j), "move-up" (k), "move-half-page-down" (^D),
+  # "move-half-page-up" (^U), "move-page-down" (Space), "move-page-up" (-),
+  # "scroll-first-col" (|), "scroll-line-up" (Ins, ^Y), "scroll-line-down" (Del, ^E)
+  - { key: J, icon: arrowdown.png, label: "Move down" }
+  - { key: K, icon: arrowup.png, label: "Move up" }
+  - { key: D, mods: [CTRL], icon: halfdown.png, label: "Half page down" }
+  - { key: U, mods: [CTRL], icon: halfup.png, label: "Half page up" }
+  - { key: SPACE, icon: page_down.png, label: "Page down" }
+  - { key: "-", icon: page_up.png, label: "Page up" }
+  - { key: "\\", mods: [SHIFT], icon: col_first.png, label: "First column" }
+  - { key: INSERT, icon: scroll_up.png, label: "Scroll line up" }
+  - { key: Y, mods: [CTRL], icon: scroll_up.png, label: "Scroll line up" }
+  - { key: DELETE, icon: scroll_down.png, label: "Scroll line down" }
+  - { key: E, mods: [CTRL], icon: scroll_down.png, label: "Scroll line down" }
+  # --- "search" (/), "search-back" (?), "find-next" (n), "find-prev" (N)
+  - { key: "/", icon: search.png, label: "Search" }
+  - { key: "/", mods: [SHIFT], icon: search_back.png, label: "Search backward" }
+  - { key: N, icon: find_next.png, label: "Find next" }
+  - { key: N, mods: [SHIFT], icon: find_prev.png, label: "Find previous" }
+  # --- options and toggles: "options" (o), ":toggle sort-order" (I), ":toggle sort-field" (i),
+  # line-number (#), date (D), author (A), committer (T), line-graphics (~),
+  # ignore-space (W), id (X), commit-title-overflow ($), file-filter (%), rev-filter (^)
+  - { key: O, icon: option.png, label: "Options" }
+  - { key: I, mods: [SHIFT], icon: sort_invert.png, label: "Sort order" }
+  - { key: I, icon: sort_next.png, label: "Sort field" }
+  - { key: "3", mods: [SHIFT], icon: linenumbers.png, label: "Line numbers" }
+  - { key: D, mods: [SHIFT], icon: git_date.png, label: "Toggle date" }
+  - { key: A, mods: [SHIFT], icon: user.png, label: "Toggle author" }
+  - { key: T, mods: [SHIFT], icon: git_committer.png, label: "Toggle committer" }
+  - { key: "`", mods: [SHIFT], icon: git_linegraphics.png, label: "Line graphics" }
+  - { key: W, mods: [SHIFT], icon: ignore_ws.png, label: "Ignore whitespace" }
+  - { key: X, mods: [SHIFT], icon: git_id.png, label: "Toggle commit ID" }
+  - { key: "4", mods: [SHIFT], icon: git_overflow.png, label: "Title overflow" }
+  - { key: "5", mods: [SHIFT], icon: filter.png, label: "File filter" }
+  - { key: "6", mods: [SHIFT], icon: filter_rev.png, label: "Revision filter" }
+  # --- "edit" (e), "prompt" (:), "screen-redraw" (^L), "stop-loading" (z), "show-version" (v)
+  - { key: E, icon: editor.png, label: "Edit in editor" }
+  - { key: ";", mods: [SHIFT], icon: command.png, label: "Command prompt" }
+  - { key: L, mods: [CTRL], icon: redisplay.png, label: "Redraw screen" }
+  - { key: Z, icon: stop.png, label: "Stop loading" }
+  - { key: V, icon: version.png, label: "Show version" }
+  # --- main view: "bind main C ?git cherry-pick", "H :goto HEAD",
+  # "G :toggle commit-title-graph", "F :toggle commit-title-refs"
+  - { key: C, mods: [SHIFT], icon: git_cherrypick.png, label: "Cherry-pick" }
+  - { key: H, mods: [SHIFT], icon: git_head.png, label: "Jump to HEAD" }
+  - { key: G, mods: [SHIFT], icon: git_graph.png, label: "Toggle graph" }
+  - { key: F, mods: [SHIFT], icon: tag.png, label: "Toggle refs" }

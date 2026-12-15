@@ -231,11 +231,44 @@ FLUENT = {
     "findfile": "Document Search",
     "showhidden": "Eye Off",
     "narrow": "Full Screen Minimize",     # mc Narrow panel, beside expand.png (Widen)
+    # --- mcedit / mcview (mc 4.8.30) ---
+    "mail_block": "Mail",
+    "newline_plain": "ms:keyboard_return",
+    "bm_toggle": "Bookmark",
+    "bm_clear": "Bookmark Off",
+    "bm_set": "Bookmark Add",
+    "ruler": "Ruler",
+    "wrap": "Text Wrap",
+    "_bm": "Bookmark",
+    "_doc": "Document",
+    # --- tig / gitui ---
+    "_git": "ms:commit",
+    "git_diff": "ms:difference",
+    "git_date": "Calendar",
+    "git_committer": "ms:person_edit",
+    "git_linegraphics": "ms:line_style",
+    "git_overflow": "ms:more_horiz",
+    "git_graph": "ms:account_tree",
+    "closeview": "Dismiss",
+    "submodules": "Box Multiple",
+    # --- lazydocker ---
+    "browser": "Globe",
+    "restart": "ms:restart_alt",
+    "docker_project": "ms:stacks",
+    "docker_services": "ms:dns",
+    "docker_volumes": "ms:storage",
+    "docker_networks": "ms:lan",
+    # --- ncdu ---
+    "graph": "ms:bar_chart",
+    "_folder": "Folder",
+    "_clock": "Clock",
 }
 
 BRAND = {"htop.png": "htop", "helix.png": "helix", "micro.png": "microeditor"}
 LETTERS = {"btop.png": "bt", "mc.png": "MC",
-           "k9s.png": "K9", "less.png": "LS"}
+           "k9s.png": "K9", "less.png": "LS",
+           "mcedit.png": "ME", "mcview.png": "MV", "tig.png": "TIG",
+           "ncdu.png": "NCDU", "lazydocker.png": "LD"}
 
 BORROWED = {
     **{name: "aicli" for name in (
@@ -253,7 +286,26 @@ BORROWED = {
     **{name: "vscode" for name in ("stepover.png", "stepinto.png")},
     **{name: "jetbrains" for name in ("runtocursor.png",)},
     **{name: "visualstudio" for name in ("quickwatch.png",)},
+    # mcedit Alt+Enter: the IDE sets' Go to definition (Fluent Target)
+    **{name: "zed" for name in ("definition.png",)},
+    # mcedit and tig: the same editing actions as in Emacs and nano
+    **{name: "emacs" for name in (
+        "del_char.png", "kill_word.png", "kill_word_back.png", "kill_line.png",
+        "quoted.png", "redisplay.png", "spell.png", "grep.png",
+        "line_start.png", "line_end.png")},
+    # tig, gitui and lazydocker: the same git and panel actions as in lazygit
+    **{name: "lazygit" for name in (
+        "branches.png", "commit.png", "copypath.png", "discardfile.png", "fetch.png",
+        "files.png", "fullscreen.png", "ignore.png", "itemnext.png", "itemprev.png",
+        "mainview.png", "nexttab.png", "prevtab.png", "panelnext.png", "panelprev.png",
+        "pull.png", "push.png", "rebase.png", "screenprev.png", "stage.png",
+        "stageall.png", "stash.png", "status.png")},
+    **{name: "tui_file_managers" for name in ("back.png", "col_first.png")},
+    **{name: "gitkraken" for name in ("blame.png",)},
+    **{name: "notepad" for name in ("saveas.png",)},
+    **{name: "kitty" for name in ("pager.png",)},
     **{name: "nano" for name in (
+        "complete.png", "syntax.png", "whitespace.png",
         "bracket.png", "comment.png", "find_next.png", "find_prev.png",
         "goto_line.png", "helplines.png", "indent.png", "linenumbers.png",
         "macro_record.png", "macro_run.png", "mark.png", "recenter.png",
@@ -404,6 +456,11 @@ VARIANTS = {
     "exit_now.png": ("worded", "exit.png", "now"),
     "history_dir.png": ("badged", "history.png", "namespace.png"),
     "history_edit.png": ("badged", "history.png", "fileinfo.png"),
+    # mcedit
+    "replace_next.png": ("arrowed", "replace.png", "right"),
+    # ncdu
+    "k9s_sort_size.png": ("worded", "sort.png", "SIZE"),
+    "k9s_sort_count.png": ("worded", "sort.png", "COUNT"),
 }
 
 
@@ -413,7 +470,63 @@ VARIANTS = {
 COMPOSITES = {
     "jump_fwd": ("right", "JUMP"),
     "jump_back": ("left", "JUMP"),
+    # mcedit: block keys (F5 copy, F6 move, F8 delete, Ctrl+F save)
+    "copy_block": ("png:copy", "BLK"), "move_block": ("png:move", "BLK"),
+    "delete_block": ("png:delete", "BLK"), "save_block": ("png:save", "BLK"),
+    "column_select": ("selbox", "COL"),
+    "del_char_back": ("killleft", "CHR"),
+    "bm_next": ("png:_bm", "NEXT"), "bm_prev": ("png:_bm", "PREV"),
+    "file_insert": ("png:_doc", "INS"),
+    "file_next": ("png:_doc", "NEXT"), "file_prev": ("png:_doc", "PREV"),
+    # mcview
+    "bm_goto": ("png:_bm", "GO"),
+    "find_fwd": ("png:search", "FWD"), "find_back": ("png:search", "BACK"),
+    "hexmode": ("text:0x", "HEX"),
+    "nroff": ("text:Aa", "FMT"),
+    # tig and gitui
+    "git_main": ("png:_git", "MAIN"), "git_log": ("png:_git", "LOG"),
+    "git_reflog": ("png:_git", "REF"), "git_head": ("png:_git", "HEAD"),
+    "git_cherrypick": ("png:_git", "PICK"),
+    "git_id": ("text:#", "ID"),
+    "ignore_ws": ("png:whitespace", "OFF"),
+    "filter_rev": ("png:filter", "REV"),
+    "history_file": ("png:history", "FILE"),
+    "push_force": ("png:push", "-f"),
+    "undo_commit": ("png:commit", "UNDO"),
+    "merge_abort": ("png:merge", "ABRT"),
+    "stash_list": ("png:stash", "LIST"),
+    # ncdu
+    "apparent_size": ("text:A/D", "SIZE"),
+    "shared_size": ("text:S/U", "SIZE"),
+    "item_count": ("text:#", "CNT"),
+    "dirs_first": ("png:_folder", "1ST"),
+    "mtime_column": ("png:_clock", "COL"),
 }
+
+# gitui: assets/logo.png at the v0.28.1 tag of gitui-org/gitui (MIT). The
+# logo is a wide word mark; the mark keeps the gear with the "G" in it. The
+# "i" inside the gear's opening is cleared (GITUI_CLEAR, logo pixels).
+GITUI_LOGO_URL = ("https://raw.githubusercontent.com/gitui-org/gitui/"
+                  "e24fb45df1584ee8d8ebdc4258531b4a91ca975d/assets/logo.png")
+GITUI_CROP = (60, 70, 455, 525)
+GITUI_CLEAR = (392, 190, 470, 390)
+
+
+def gitui_mark(dest: Path) -> None:
+    """The gear and "G" of gitui's own logo, cut from the word mark. Guarded: the
+    spec sets the luma threshold that turns it into the 1-bit mark."""
+    if dest.exists():
+        print(f"  {dest.name}  <- committed asset (left as-is)")
+        return
+    import io
+    import urllib.request
+    req = urllib.request.Request(GITUI_LOGO_URL, headers={"User-Agent": "PolyKybdHost"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        logo = Image.open(io.BytesIO(r.read())).convert("RGBA")
+    from PIL import ImageDraw
+    ImageDraw.Draw(logo).rectangle(GITUI_CLEAR, fill=(0, 0, 0, 0))
+    logo.crop(GITUI_CROP).save(dest)
+    print(f"  {dest.name}  <- {GITUI_LOGO_URL} (cropped)")
 
 
 def variants(out: Path, table: dict = VARIANTS, size=(40, 36)) -> int:
@@ -440,6 +553,7 @@ def main() -> int:
     n += icon_fetch.borrow(BORROWED, out)
     stamp_delete_breakpoint(out)
     gdb_mark(out / "gdb.png")
+    gitui_mark(out / "gitui.png")
     # GDB's Ctrl+X leader of the TUI window keys: a two-pane window over "TUI".
     tui_key(out)
     n += variants(out)

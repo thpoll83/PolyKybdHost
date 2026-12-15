@@ -1,0 +1,128 @@
+# Midnight Commander's editor (mcedit) for PolyKybd. See SOURCES.md.
+#
+# Keys: GNU Midnight Commander 4.8.30, shipped default keymap
+# misc/mc.default.keymap (tag 4.8.30, commit a18c8f28; identical to
+# /etc/mc/mc.default.keymap), section [editor]. ExtendedKeyMap is commented
+# out there, so Ctrl+X is a single key (word right), not a chord prefix.
+# F11..F20 in the keymap are Shift+F1..Shift+F10.
+#
+# Left out, as in the micro set: cursor movement and selection on the arrow
+# keys, Home, End, Page Up and Page Down (with or without Shift, Ctrl or Alt),
+# plain Enter, Tab, Backspace and Delete, and Tab with a modifier (it inserts a
+# tab, as plain Tab does). Esc quits only after mc's Esc timeout, because mc
+# reads Esc as the Meta prefix; it shows the program mark.
+#
+# Terminal program: no Cmd keys. Routed by the terminal's WINDOW TITLE
+# (overlay-mapping.poly.yaml, `&editor_titles`): mcedit writes no title, so
+# only a shell or terminal that puts the running command into the title shows
+# it. The editor that mc opens with F4 keeps mc's own title, so the mc set
+# stays on the keys there.
+#
+# Regenerate:
+#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/tui/fetch_icons.py
+#   .venv/bin/python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/tui/mcedit.yaml --preview /tmp/mcedit_preview
+app: "Midnight Commander editor"
+match: [mcedit]
+output: mcedit_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [40, 36]
+margin: 0
+mode: auto     # one rule per icon file: see HOUSE_LUMA_THRESHOLD in scripts/generate_app_overlays.py
+threshold: 150
+
+program_icon: mcedit.png
+program_icon_mode: alpha
+program_icon_anchor: right
+program_icon_region: [37, 32]
+program_icon_margin: 0
+
+bindings:
+  # --- "Help = f1", "UserMenu = f11", "Menu = f9", "Quit = f10; esc"
+  - { key: F1, icon: shortcuts.png, label: "Help" }
+  - { key: F1, mods: [SHIFT], icon: commandpalette.png, label: "User menu" }
+  - { key: F9, icon: menu.png, label: "Pull-down menu" }
+  - { key: F10, icon: exit.png, label: "Quit" }
+  # --- "Save = f2", "SaveAs = f12; ctrl-f2", "EditNew = ctrl-n", "BlockSave = ctrl-f",
+  # "InsertFile = f15", "History = alt-shift-e"
+  - { key: F2, icon: save.png, label: "Save" }
+  - { key: F2, mods: [SHIFT], icon: saveas.png, label: "Save as" }
+  - { key: F2, mods: [CTRL], icon: saveas.png, label: "Save as" }
+  - { key: N, mods: [CTRL], icon: newfile.png, label: "New file" }
+  - { key: F, mods: [CTRL], icon: save_block.png, label: "Save block to file" }
+  - { key: F5, mods: [SHIFT], icon: file_insert.png, label: "Insert file" }
+  - { key: E, mods: [ALT, SHIFT], icon: history_edit.png, label: "Edit/view history" }
+  # --- "Mark = f3", "MarkColumn = f13", "Copy = f5", "Move = f6", "Remove = f8"
+  - { key: F3, icon: mark.png, label: "Start selection" }
+  - { key: F3, mods: [SHIFT], icon: column_select.png, label: "Column selection" }
+  - { key: F5, icon: copy_block.png, label: "Copy block here" }
+  - { key: F6, icon: move_block.png, label: "Move block here" }
+  - { key: F8, icon: delete_block.png, label: "Delete block" }
+  # --- "Store = ctrl-insert", "Paste = shift-insert", "Cut = shift-delete",
+  # "InsertOverwrite = insert"
+  - { key: INSERT, mods: [CTRL], icon: copy.png, label: "Copy" }
+  - { key: INSERT, mods: [SHIFT], icon: paste.png, label: "Paste" }
+  - { key: DELETE, mods: [SHIFT], icon: cut.png, label: "Cut" }
+  - { key: INSERT, icon: overwrite.png, label: "Insert/overwrite" }
+  # --- "Search = f7", "SearchContinue = f17", "Replace = f4", "ReplaceContinue = f14",
+  # "Find = alt-enter" (go to the definition of the word at the cursor, from
+  # a TAGS file: edit_get_match_keyword_cmd() in src/editor/etags.c)
+  - { key: F7, icon: find.png, label: "Find" }
+  - { key: F7, mods: [SHIFT], icon: find_next.png, label: "Find next" }
+  - { key: F4, icon: replace.png, label: "Replace" }
+  - { key: F4, mods: [SHIFT], icon: replace_next.png, label: "Replace next" }
+  - { key: ENTER, mods: [ALT], icon: definition.png, label: "Go to definition" }
+  # --- "Undo = ctrl-u", "Redo = alt-r"
+  - { key: U, mods: [CTRL], icon: undo.png, label: "Undo" }
+  - { key: R, mods: [ALT], icon: redo.png, label: "Redo" }
+  # --- "WordLeft = ctrl-left; ctrl-z", "WordRight = ctrl-right; ctrl-x" (the letters only)
+  - { key: Z, mods: [CTRL], icon: wordprev.png, label: "Word left" }
+  - { key: X, mods: [CTRL], icon: wordnext.png, label: "Word right" }
+  # --- "Top = ctrl-home; alt-lt", "Bottom = ctrl-end; alt-gt" (the punctuation keys only)
+  - { key: ",", mods: [ALT, SHIFT], icon: file_start.png, label: "Go to file start" }
+  - { key: ".", mods: [ALT, SHIFT], icon: file_end.png, label: "Go to file end" }
+  # --- "Return = shift-enter; ctrl-enter; ctrl-shift-enter"
+  - { key: ENTER, mods: [SHIFT], icon: newline_plain.png, label: "New line, no indent" }
+  - { key: ENTER, mods: [CTRL], icon: newline_plain.png, label: "New line, no indent" }
+  - { key: ENTER, mods: [CTRL, SHIFT], icon: newline_plain.png, label: "New line, no indent" }
+  # --- "BackSpace = backspace; ctrl-h", "Delete = delete; ctrl-d" (the letters only),
+  # "DeleteToWordBegin = alt-backspace", "DeleteToWordEnd = alt-d",
+  # "DeleteLine = ctrl-y", "DeleteToEnd = ctrl-k"
+  - { key: H, mods: [CTRL], icon: del_char_back.png, label: "Delete left" }
+  - { key: D, mods: [CTRL], icon: del_char.png, label: "Delete right" }
+  - { key: BACKSPACE, mods: [ALT], icon: kill_word_back.png, label: "Delete word left" }
+  - { key: D, mods: [ALT], icon: kill_word.png, label: "Delete word right" }
+  - { key: Y, mods: [CTRL], icon: deleteline.png, label: "Delete line" }
+  - { key: K, mods: [CTRL], icon: kill_line.png, label: "Delete to line end" }
+  # --- "Complete = alt-tab", "InsertLiteral = ctrl-q", "Refresh = ctrl-l",
+  # "Goto = alt-l", "Sort = alt-t", "Mail = alt-m", "ParagraphFormat = alt-p",
+  # "MatchBracket = alt-b", "ExternalCommand = alt-u", "Shell = ctrl-o"
+  - { key: TAB, mods: [ALT], icon: complete.png, label: "Complete word" }
+  - { key: Q, mods: [CTRL], icon: quoted.png, label: "Insert literal key" }
+  - { key: L, mods: [CTRL], icon: redisplay.png, label: "Redraw screen" }
+  - { key: L, mods: [ALT], icon: goto_line.png, label: "Go to line" }
+  - { key: T, mods: [ALT], icon: sort.png, label: "Sort lines" }
+  - { key: M, mods: [ALT], icon: mail_block.png, label: "Mail block" }
+  - { key: P, mods: [ALT], icon: format.png, label: "Format paragraph" }
+  - { key: B, mods: [ALT], icon: bracket.png, label: "Matching bracket" }
+  - { key: U, mods: [ALT], icon: pipe.png, label: "Run command" }
+  - { key: O, mods: [CTRL], icon: terminal.png, label: "Show shell" }
+  # --- "Bookmark = alt-k", "BookmarkFlush = alt-o", "BookmarkNext = alt-j",
+  # "BookmarkPrev = alt-i"
+  - { key: K, mods: [ALT], icon: bm_toggle.png, label: "Toggle bookmark" }
+  - { key: O, mods: [ALT], icon: bm_clear.png, label: "Clear bookmarks" }
+  - { key: J, mods: [ALT], icon: bm_next.png, label: "Next bookmark" }
+  - { key: I, mods: [ALT], icon: bm_prev.png, label: "Previous bookmark" }
+  # --- "MacroStartStopRecord = ctrl-r", "ShowNumbers = alt-n", "ShowTabTws = alt-underline",
+  # "SyntaxOnOff = ctrl-s", "SelectCodepage = alt-e", "SpellCheckCurrentWord = ctrl-p"
+  - { key: R, mods: [CTRL], icon: macro_record.png, label: "Record macro" }
+  - { key: N, mods: [ALT], icon: linenumbers.png, label: "Line numbers" }
+  - { key: "-", mods: [ALT, SHIFT], icon: whitespace.png, label: "Show tabs/spaces" }
+  - { key: S, mods: [CTRL], icon: syntax.png, label: "Syntax highlight" }
+  - { key: E, mods: [ALT], icon: codepage.png, label: "Select codepage" }
+  - { key: P, mods: [CTRL], icon: spell.png, label: "Spell check word" }
+  # --- "FilePrev = alt-minus", "FileNext = alt-plus"
+  - { key: "-", mods: [ALT], icon: file_prev.png, label: "Previous file" }
+  - { key: "=", mods: [ALT, SHIFT], icon: file_next.png, label: "Next file" }
