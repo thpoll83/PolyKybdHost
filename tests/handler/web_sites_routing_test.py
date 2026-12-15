@@ -71,6 +71,21 @@ SITES = {
                     "https://maps.google.com/", "https://maps.google.de/?q=x"],
                    ["https://www.google.com/search?q=maps", "https://www.google.com/mapsearch",
                     "https://example.com/maps", "https://github.com/maps"]),
+    "lichess": ("lichess_template",
+                ["lichess_template.mods.png"], ["lichess_template.mods.png"],
+                ["https://lichess.org/analysis", "https://lichess.org/analysis/standard/x",
+                 "https://lichess.org/analysis?fen=x"],
+                ["https://lichess.org/", "https://lichess.org/abcdEFGH", "https://lichess.org/training",
+                 "https://lichess.org/analysisx", "https://lichess.org/study"]),
+    "lichess_study": ("lichess_study_",
+                      ["lichess_study_template.mods.png", "lichess_study_template.combo.mods.png"],
+                      ["lichess_study_template_mac.mods.png", "lichess_study_template_mac.combo.mods.png"],
+                      ["https://lichess.org/study/abcdEFGH", "https://lichess.org/study/abcdEFGH/ijklMNOP",
+                       "https://lichess.org/broadcast/some-event/round-1/abcdEFGH",
+                       "https://lichess.org/broadcast/some-event/round-1/abcdEFGH/ijklMNOP#3"],
+                      ["https://lichess.org/study", "https://lichess.org/study/all/hot",
+                       "https://lichess.org/study/abcdEFGH.pgn", "https://lichess.org/study/abcdEFGH/clone",
+                       "https://lichess.org/broadcast", "https://lichess.org/broadcast/abcdEFGH/players/x"]),
 }
 
 

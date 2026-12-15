@@ -1,0 +1,112 @@
+# Lichess (lichess.org) study and broadcast keycap overlays for PolyKybd
+# (Windows and Linux: lichess_study_template; macOS: lichess_study_template_mac,
+# where "undo arrow changes" is Cmd+Z). See SOURCES.md.
+#
+# Keys: read from Lichess's source, lichess-org/lila at commit
+# 53953fcd5d9881193286eec0be9c98bd02413464: the analysis board keys of
+# ui/analyse/src/keyboard.ts (as lichess.yaml), the study keys of
+# ui/analyse/src/study/studyKeyboard.ts, C from ui/lib/src/chat/discussion.ts,
+# and modules/web/src/main/ui/help.scala (the page's own "?" list, isStudy).
+# A study page and a broadcast page both run the study controller
+# (ui/analyse/src/study/studyCtrl.ts calls studyKeyboard).
+#
+# Loaded for /study/ and /broadcast/ (SOURCES.md has the URL gate). The edit
+# keys (Shift+E, Shift+N) and the glyph keys act only for a member who can
+# contribute to the study.
+#
+# Left out: as lichess.yaml (Shift or Ctrl tapped alone, M), and "$" (Shift+4),
+# which is the ⩱ glyph on a study page.
+#
+# Regenerate (from the repo root, with the project venv):
+#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/lichess/fetch_icons.py
+#   .venv/bin/python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/lichess/lichess_study.yaml --preview /tmp/lichess_study_preview
+app: lichess_study
+match: [chrome]
+output: lichess_study_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [36, 32]
+margin: 0
+mode: auto     # one rule per icon file: see HOUSE_LUMA_THRESHOLD in scripts/generate_app_overlays.py
+
+program_icon: lichess.png
+program_icon_mode: alpha
+program_icon_anchor: right
+program_icon_region: [37, 32]
+program_icon_margin: 0
+
+bindings:
+  # --- move list navigation ---
+  - { key: LEFT,  icon: prevmove.png,  label: "Previous move" }
+  - { key: K,     icon: prevmove.png,  label: "Previous move" }
+  - { key: RIGHT, icon: nextmove.png,  label: "Next move" }
+  - { key: J,     icon: nextmove.png,  label: "Next move" }
+  # Up and Down first select the previous / next variation at a fork, then go
+  # to the start / end; the help list names them with 0, $, Home and End.
+  - { key: UP,    icon: firstmove.png, label: "Go to start" }
+  - { key: "0",   icon: firstmove.png, label: "Go to start" }
+  - { key: HOME,  icon: firstmove.png, label: "Go to start" }
+  - { key: DOWN,  icon: lastmove.png,  label: "Go to end" }
+  - { key: END,   icon: lastmove.png,  label: "Go to end" }
+  - { key: LEFT,  mods: [SHIFT], icon: prevbranch.png, label: "Previous branch" }
+  - { key: K,     mods: [SHIFT], icon: prevbranch.png, label: "Previous branch" }
+  - { key: RIGHT, mods: [SHIFT], icon: nextbranch.png, label: "Next branch" }
+  - { key: J,     mods: [SHIFT], icon: nextbranch.png, label: "Next branch" }
+  - { key: UP,    mods: [SHIFT], icon: prevline.png,   label: "Previous line" }
+  - { key: DOWN,  mods: [SHIFT], icon: nextline.png,   label: "Next line" }
+  # --- analysis options ---
+  - { key: F,     icon: flip.png,            label: "Flip board" }
+  - { key: L,     icon: engine.png,          label: "Local computer analysis" }
+  - { key: SPACE, icon: bestmove.png,        label: "Play best computer move" }
+  - { key: X,     icon: threat.png,          label: "Show threat" }
+  - { key: Z,     icon: allanalysis.png,     label: "All computer analysis" }
+  - { key: A,     icon: bestarrow.png,       label: "Best move arrow" }
+  - { key: V,     icon: variationarrows.png, label: "Variation arrows" }
+  - { key: E,     icon: explorer.png,        label: "Opening/endgame explorer" }
+  - { key: SPACE, mods: [SHIFT], icon: explorermove.png, label: "Play first explorer move" }
+  - { key: B,     icon: boardeditor.png,     label: "Board editor", region: [30, 30], mode: alpha }
+  - { key: H,     icon: menu.png,            label: "Menu" }
+  - { key: "/",   mods: [SHIFT], icon: help.png, label: "Keyboard shortcuts" }   # "?"
+  - { key: C,     mods: [SHIFT], icon: comments.png, label: "Show/hide comments" }
+  - { key: I,     mods: [SHIFT], icon: inline.png,   label: "Inline notation" }
+  # --- study actions (ui/analyse/src/study/studyKeyboard.ts) ---
+  - { key: C, icon: chat.png,        label: "Focus chat" }
+  - { key: D, icon: comment.png,     label: "Comment this position" }
+  - { key: G, icon: glyphpanel.png,  label: "Annotate with glyphs", region: [36, 30], mode: alpha }
+  - { key: N, icon: nextchapter.png, label: "Next chapter" }
+  - { key: P, icon: prevchapter.png, label: "Previous chapter" }
+  - { key: Z, mods: [CMDCTRL], icon: undoarrows.png, label: "Undo arrow changes" }
+  - { key: S, mods: [SHIFT], icon: search.png,      label: "Search" }
+  - { key: H, mods: [SHIFT], icon: editstudy.png,   label: "Edit study" }
+  - { key: E, mods: [SHIFT], icon: editchapter.png, label: "Edit chapter" }
+  - { key: N, mods: [SHIFT], icon: newchapter.png,  label: "Add a new chapter" }
+  # Annotation glyphs, toggled on the current move (contributors only). The
+  # digit keys are bound by key name, so Shift+4 is the ⩱ glyph here and not
+  # "$" (go to end): the keydown binding stops the keypress. Ctrl+Shift is
+  # literal Ctrl on macOS too ("ctrl+shift+N", not "mod").
+  - { key: "1", icon: glyph1.png, label: "Good move (!)", region: [36, 30], mode: alpha }
+  - { key: "2", icon: glyph2.png, label: "Mistake (?)", region: [36, 30], mode: alpha }
+  - { key: "3", icon: glyph3.png, label: "Brilliant move (!!)", region: [36, 30], mode: alpha }
+  - { key: "4", icon: glyph4.png, label: "Blunder (??)", region: [36, 30], mode: alpha }
+  - { key: "5", icon: glyph5.png, label: "Interesting move (!?)", region: [36, 30], mode: alpha }
+  - { key: "6", icon: glyph6.png, label: "Dubious move (?!)", region: [36, 30], mode: alpha }
+  - { key: "7", icon: glyph7.png, label: "Only move (□)", region: [36, 30], mode: alpha }
+  - { key: "8", icon: glyph8.png, label: "Zugzwang (⨀)", region: [36, 30], mode: alpha }
+  - { key: "1", mods: [SHIFT], icon: posglyph1.png, label: "Equal position (=)", region: [36, 30], mode: alpha }
+  - { key: "2", mods: [SHIFT], icon: posglyph2.png, label: "Unclear position (∞)", region: [36, 30], mode: alpha }
+  - { key: "3", mods: [SHIFT], icon: posglyph3.png, label: "White is slightly better (⩲)", region: [36, 30], mode: alpha }
+  - { key: "4", mods: [SHIFT], icon: posglyph4.png, label: "Black is slightly better (⩱)", region: [36, 30], mode: alpha }
+  - { key: "5", mods: [SHIFT], icon: posglyph5.png, label: "White is better (±)", region: [36, 30], mode: alpha }
+  - { key: "6", mods: [SHIFT], icon: posglyph6.png, label: "Black is better (∓)", region: [36, 30], mode: alpha }
+  - { key: "7", mods: [SHIFT], icon: posglyph7.png, label: "White is winning (+−)", region: [36, 30], mode: alpha }
+  - { key: "8", mods: [SHIFT], icon: posglyph8.png, label: "Black is winning (−+)", region: [36, 30], mode: alpha }
+  - { key: "1", mods: [CTRL, SHIFT], icon: obsglyph1.png, label: "Novelty (N)", region: [36, 30], mode: alpha }
+  - { key: "2", mods: [CTRL, SHIFT], icon: obsglyph2.png, label: "Development (↑↑)", region: [36, 30], mode: alpha }
+  - { key: "3", mods: [CTRL, SHIFT], icon: obsglyph3.png, label: "Initiative (↑)", region: [36, 30], mode: alpha }
+  - { key: "4", mods: [CTRL, SHIFT], icon: obsglyph4.png, label: "Attack (→)", region: [36, 30], mode: alpha }
+  - { key: "5", mods: [CTRL, SHIFT], icon: obsglyph5.png, label: "Counterplay (⇆)", region: [36, 30], mode: alpha }
+  - { key: "6", mods: [CTRL, SHIFT], icon: obsglyph6.png, label: "Time trouble (⊕)", region: [36, 30], mode: alpha }
+  - { key: "7", mods: [CTRL, SHIFT], icon: obsglyph7.png, label: "With compensation (=∞)", region: [36, 30], mode: alpha }
+  - { key: "8", mods: [CTRL, SHIFT], icon: obsglyph8.png, label: "With the idea (∆)", region: [36, 30], mode: alpha }

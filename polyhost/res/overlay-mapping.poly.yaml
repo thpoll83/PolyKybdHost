@@ -101,6 +101,19 @@ chrome,google chrome,google-chrome,chromium,brave,brave browser,brave-browser,ms
     maps.google.:
       url: '^https?://(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?/maps([/?#]|$)|^https?://maps\.google\.[a-z]{2,3}(\.[a-z]{2})?([/:?#]|$)'
       overlay: googlemaps_template.mods.png
+    # Lichess (sources: overlay_sources/lichess/): the analysis board, and
+    # the study and broadcast boards, which add annotation keys. Game and
+    # puzzle pages keep the browser set: a live and a finished game share
+    # one URL and have different keys.
+    lichess.org/analysis:
+      url: '^https?://(www\.)?lichess\.org/analysis([/?#]|$)'
+      overlay: lichess_template.mods.png
+    lichess.org/study/:
+      url: '^https?://(www\.)?lichess\.org/(study/\w{8}(/\w{8})?|broadcast/(?!\w{8}/players/)[^/?#]+/[^/?#]+/\w{8}(/\w{8})?)/?([?#]|$)'
+      overlay: [lichess_study_template.mods.png, lichess_study_template.combo.mods.png]
+    lichess.org/broadcast/:
+      url: '^https?://(www\.)?lichess\.org/(study/\w{8}(/\w{8})?|broadcast/(?!\w{8}/players/)[^/?#]+/[^/?#]+/\w{8}(/\w{8})?)/?([?#]|$)'
+      overlay: [lichess_study_template.mods.png, lichess_study_template.combo.mods.png]
     miro.com:
       overlay: miro_template.mods.png
     # Photopea (sources: overlay_sources/webapps/photopea.yaml). The editor
@@ -576,6 +589,15 @@ chrome,google chrome,google-chrome,chromium,brave,brave browser,brave-browser,ms
         maps.google.:
           url: '^https?://(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?/maps([/?#]|$)|^https?://maps\.google\.[a-z]{2,3}(\.[a-z]{2})?([/:?#]|$)'
           overlay: googlemaps_template.mods.png
+        lichess.org/analysis:
+          url: '^https?://(www\.)?lichess\.org/analysis([/?#]|$)'
+          overlay: lichess_template.mods.png
+        lichess.org/study/:
+          url: '^https?://(www\.)?lichess\.org/(study/\w{8}(/\w{8})?|broadcast/(?!\w{8}/players/)[^/?#]+/[^/?#]+/\w{8}(/\w{8})?)/?([?#]|$)'
+          overlay: [lichess_study_template_mac.mods.png, lichess_study_template_mac.combo.mods.png]
+        lichess.org/broadcast/:
+          url: '^https?://(www\.)?lichess\.org/(study/\w{8}(/\w{8})?|broadcast/(?!\w{8}/players/)[^/?#]+/[^/?#]+/\w{8}(/\w{8})?)/?([?#]|$)'
+          overlay: [lichess_study_template_mac.mods.png, lichess_study_template_mac.combo.mods.png]
         miro.com:
           overlay: [miro_template_mac.mods.png, miro_template_mac.combo.mods.png]
         photopea.com:
