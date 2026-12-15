@@ -50,6 +50,13 @@ SITES = {
                 ["https://open.spotify.com/", "https://open.spotify.com/playlist/37i9dQZF1DX"],
                 ["https://www.spotify.com/us/premium/",
                  "https://www.google.com/search?q=open.spotify.com"]),
+    "facebook": ("facebook_",
+                 ["facebook_template.mods.png"], ["facebook_template.mods.png"],
+                 ["https://www.facebook.com/", "https://web.facebook.com/",
+                  "https://www.facebook.com/groups/123/", "https://www.facebook.com/?sk=h_chr"],
+                 ["https://www.facebook.com/messages/t/123", "https://www.facebook.com/messages",
+                  "https://m.facebook.com/", "https://www.messenger.com/",
+                  "https://www.google.com/search?q=facebook.com"]),
 }
 
 

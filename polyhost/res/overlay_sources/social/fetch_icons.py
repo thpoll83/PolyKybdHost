@@ -8,6 +8,7 @@ One icon folder serves four specs, because they share most of their actions
 * `whatsapp.yaml`      the WhatsApp desktop apps (Windows, macOS)
 * `x.yaml`             X (x.com)
 * `mastodon.yaml`      Mastodon's web app on the largest servers
+* `facebook.yaml`      Facebook (facebook.com)
 
 Three kinds of icon are in `icons/`:
 
@@ -15,7 +16,8 @@ Three kinds of icon are in `icons/`:
   Material Symbols (Apache-2.0) for an `ms:` name. A re-run may overwrite them.
 * Numbered: `column1.png` .. `column9.png` (Mastodon 1..9, focus column),
   drawn with `../number_badge.py`.
-* The ESC program marks `whatsapp.png`, `x.png` and `mastodon.png`: each
+* The ESC program marks `whatsapp.png`, `x.png`, `mastodon.png` and
+  `facebook.png`: each
   brand's monochrome logo from Simple Icons (artwork CC0-1.0,
   `../brand_marks.py`). A committed file is left as-is.
 
@@ -102,6 +104,11 @@ FLUENT = {
     "pausevoice": "ms:pause_circle",
     "speedup": "ms:speed",
     "speeddown": "ms:slow_motion_video",
+    # --- Facebook ---
+    "thumblike": "ms:thumb_up",
+    "comment": "Comment",
+    "contactsearch": "Person Search",
+    "seemore": "ms:unfold_more",
     # base glyphs of the numbered sets (not bound themselves)
     "_columnbase": "ms:crop_portrait",
 }
@@ -116,7 +123,7 @@ def main() -> int:
     # their ink they fill the key's icon width instead of a third of it.
     dots = Image.open(out / "goprefix.png")
     dots.crop(dots.getbbox()).save(out / "goprefix.png")
-    for slug in ("whatsapp", "x", "mastodon"):
+    for slug in ("whatsapp", "x", "mastodon", "facebook"):
         brand_marks.ensure(out / f"{slug}.png", slug)
     print(f"Wrote {n} icons to {out}")
     return 0
