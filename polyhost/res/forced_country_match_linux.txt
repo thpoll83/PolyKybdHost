@@ -63,6 +63,12 @@ fj=us
 ws=us
 ph=us
 za=us
+
+# 2026-12 tier 1 batch: Somali and Kinyarwanda type on US QWERTY, and
+# Moldova uses the Romanian layout.
+so=us
+rw=us
+md=ro
 ke=us
 et=us
 ng=us

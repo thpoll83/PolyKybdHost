@@ -956,9 +956,26 @@
   "32678": "KC_DEMO",
   "32679": "KC_DEMO_KEYS",
   "32680": "KC_IME",
-  "32681": "KCL_JAUS"
+  "32681": "KCL_JAUS",
+  "32682": "KCL_SQAL",
+  "32683": "KCL_BRFR",
+  "32684": "KCL_ROMD",
+  "32685": "KCL_NBNO",
+  "32686": "KCL_TKTM",
+  "32687": "KCL_TTRU",
+  "32688": "KCL_BARU",
+  "32689": "KCL_KUTR",
+  "32690": "KCL_HANG",
+  "32691": "KCL_IGNG",
+  "32692": "KCL_ZUZA",
+  "32693": "KCL_XHZA",
+  "32694": "KCL_SOSO",
+  "32695": "KCL_WOSN",
+  "32696": "KCL_RWRW",
+  "32697": "KCL_JVID",
+  "32698": "KCL_SUID"
  },
- "fw_version": "1.13.43",
+ "fw_version": "1.15.2",
  "ime": {
   "families": {
    "en-AU": "RALT",
