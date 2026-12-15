@@ -1,0 +1,65 @@
+# Feedly (feedly.com/i/...) shortcut overlays for PolyKybd. See SOURCES.md.
+#
+# Keys: Feedly's help centre, "What are the keyboard shortcuts?"
+# (help.feedly.com/article/81, last updated 2026-04-12, read 2026-12-15), the
+# same list as the ? dialog in the app. TutorialTactic's Feedly cheat sheet
+# (2026-08-09) lists the same keys except / and [. The single keys act when no
+# text field has focus.
+#
+# Ctrl+K (Go To) is Cmd+K on macOS, so the spec also writes feedly_template_mac.
+# Every other key is a bare key or Shift+key and is the same on Windows, Linux
+# and macOS.
+#
+# Left out:
+# * The second keys of the two-key "g then <key>" navigation (g t Today, g a
+#   All, g l Read Later, g i Index, g o Organize, g p Preferences). G itself
+#   shows a prefix mark, as in the X and Mastodon sets.
+# * Shift+V (preview): only in a third-party list, not in Feedly's own.
+#
+# Regenerate (from the repo root, with the project venv):
+#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/feedreaders/fetch_icons.py
+#   .venv/bin/python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/feedreaders/feedly.yaml --preview /tmp/feedly_preview
+app: feedly
+match: [feedly]
+output: feedly_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [36, 32]
+margin: 0
+mode: auto     # one rule per icon file: see HOUSE_LUMA_THRESHOLD in scripts/generate_app_overlays.py
+threshold: 150
+
+program_icon: feedly.png
+program_icon_mode: alpha
+program_icon_anchor: right
+program_icon_region: [37, 32]
+program_icon_margin: 0
+
+bindings:
+  # --- article lists ---
+  - { key: J, icon: nextpost.png,    label: "Next article" }
+  - { key: K, icon: prevpost.png,    label: "Previous article" }
+  - { key: N, icon: selnext.png,     label: "Select next article" }
+  - { key: P, icon: selprev.png,     label: "Select previous article" }
+  - { key: A, mods: [SHIFT], icon: markallread.png, label: "Mark all as read" }
+  # --- the selected article ---
+  - { key: O, icon: inline.png,      label: "Open / close article" }
+  - { key: V, icon: original.png,    label: "Open original" }
+  - { key: M, icon: markread.png,    label: "Toggle read" }
+  - { key: X, icon: readhide.png,    label: "Mark as read and hide" }
+  - { key: S, icon: readlater.png,   label: "Read later" }
+  - { key: T, icon: board.png,       label: "Save to board" }
+  - { key: B, icon: buffer.png,      label: "Save to Buffer" }
+  - { key: C, icon: clip.png,        label: "Clip to Evernote" }
+  # --- navigation ---
+  - { key: K, mods: [CMDCTRL], icon: jumpto.png, label: "Go to feed or board" }
+  - { key: J, mods: [SHIFT], icon: nextfeed.png, label: "Next feed" }
+  - { key: K, mods: [SHIFT], icon: prevfeed.png, label: "Previous feed" }
+  - { key: "/", icon: askai.png,     label: "Ask AI" }
+  - { key: R,   icon: refresh.png,   label: "Refresh" }
+  - { key: "[", icon: sidebar.png,   label: "Pin / hide sidebar" }
+  - { key: "/", mods: [SHIFT], icon: help.png, label: "Shortcut list" }
+  # --- G starts the two-key "go to" sequences; the second keys are not drawn ---
+  - { key: G, icon: goprefix.png, label: "Go to ... (then a second key)", shared: false }

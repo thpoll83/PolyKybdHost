@@ -86,6 +86,18 @@ SITES = {
                       ["https://lichess.org/study", "https://lichess.org/study/all/hot",
                        "https://lichess.org/study/abcdEFGH.pgn", "https://lichess.org/study/abcdEFGH/clone",
                        "https://lichess.org/broadcast", "https://lichess.org/broadcast/abcdEFGH/players/x"]),
+    "feedly": ("feedly_",
+               ["feedly_template.mods.png"],
+               ["feedly_template_mac.mods.png", "feedly_template_mac.combo.mods.png"],
+               ["https://feedly.com/i/my", "https://feedly.com/i/subscription/feed%2Fx",
+                "https://www.feedly.com/i/latest"],
+               ["https://feedly.com/", "https://feedly.com/news-reader",
+                "https://www.google.com/search?q=feedly.com/i/"]),
+    "inoreader": ("inoreader_",
+                  ["inoreader_template.mods.png"], ["inoreader_template.mods.png"],
+                  ["https://www.inoreader.com/all_articles", "https://inoreader.com/",
+                   "https://jp.inoreader.com/feed/x"],
+                  ["https://example.com/inoreader.com/", "https://www.google.com/search?q=inoreader.com"]),
 }
 
 
