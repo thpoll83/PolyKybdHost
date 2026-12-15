@@ -229,3 +229,7 @@ es=es-ES
 gb=en-GB
 ch=de-CH
 us=en-US
+
+# 2026-12 tier 2 batch: Eritrea has no layout of its own; Tigrinya (ti-ER)
+# types on the Ethiopic layout.
+er=ti-ET,am-ET

@@ -56,7 +56,7 @@ from polyhost.input.macos_helper import MacOSInputHelper
 from polyhost.input.win_helper import WindowsInputHelper
 from polyhost.input.unicode_input import wincompose_running
 from polyhost.services import linux_udev, wincompose_install
-from polyhost.services.lang_regions import LANG_REGION_ORDER, home_country, layout_note, region_of
+from polyhost.services.lang_regions import LANG_REGION_ORDER, custom_flag, home_country, layout_note, region_of
 from polyhost.services.unicode_cache import UnicodeCache
 from polyhost._version import __version__, __protocol__
 
@@ -1498,8 +1498,9 @@ class PolyHost(QApplication):
     def lang_flag_text(cls, lang):
         # The flag of the language's home country, so it matches the row's icon,
         # plus the layout code where that differs: ja-US reads "ja 🇯🇵 US".
+        # A drawn flag (Yiddish) has no emoji: show the country code as text.
         note = layout_note(lang)
-        flag = cls.langcode_to_flag(home_country(lang))
+        flag = lang[2:].upper() if custom_flag(lang) else cls.langcode_to_flag(home_country(lang))
         return f"{flag} {note}" if note else flag
 
     def add_supported_lang(self, menu, lang_list, current_lang):
@@ -1550,7 +1551,7 @@ class PolyHost(QApplication):
                         text = f"{text} {chr(0x2714)}"
                     item = sub.addAction(text, self.change_keeb_language)
                     item.setData(lang)
-                    item.setIcon(self.unicode_cache.get_icon_for(home_country(lang)))
+                    item.setIcon(self.unicode_cache.get_icon_for_lang(lang))
         else:
             self.log.warning("Enumerating PolyKybd languages failed")
 

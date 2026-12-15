@@ -197,10 +197,20 @@ def main():
     g.add_argument('--all', action='store_true', help='bake every layout into one file (dropdown)')
     ap.add_argument('--qmk', default=os.path.join(os.path.dirname(os.path.dirname(HERE)), 'qmk_firmware'))
     ap.add_argument('--out', default=None)
+    ap.add_argument('--highlight', default='',
+                    help='comma-separated layouts to mark as new, e.g. as-IN,yi-IL: '
+                         'they get their own row at the top of the layout bar')
     a = ap.parse_args()
 
     codes = None if a.all else [a.lang]
     data = build_data(a.qmk, codes)
+    data["highlight"] = [c for c in a.highlight.split(',') if c]
+    for c in data["highlight"]:
+        if c not in data["langs"]:
+            sys.exit(f"--highlight: {c} is not in this file")
+    if data["highlight"]:
+        data["order"].remove(data["highlight"][0])
+        data["order"].insert(0, data["highlight"][0])   # open on the first new layout
     tmpl = open(os.path.join(HERE, 'keycap_tuner_template.html'), encoding='utf-8').read()
     # escape "</" so a glyph/token containing "</script>" can't close the <script> block
     data_json = json.dumps(data).replace('</', '<\\/')
