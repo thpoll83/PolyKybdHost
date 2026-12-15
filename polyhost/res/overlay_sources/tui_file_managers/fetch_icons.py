@@ -214,7 +214,7 @@ COMPOSITES = {
     "copy_names_full": ("png:copy_path", "FULL"),
     "copy_names_unc": ("png:copy_path", "UNC"),
     "screen_next": ("right", "SCRN"), "screen_prev": ("left", "SCRN"),
-    "panels_taller": ("up", "PNL"), "panels_shorter": ("down", "PNL"),
+    "panels_shorter": ("up", "PNL"), "panels_taller": ("down", "PNL"),
     **{f"view_{k}": ("png:viewmode", w) for k, w in (
         ("brief", "BRF"), ("medium", "MED"), ("full", "FULL"), ("wide", "WIDE"),
         ("detailed", "DET"), ("descr", "DESC"), ("longdescr", "LDSC"),

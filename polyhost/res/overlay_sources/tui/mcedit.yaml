@@ -67,12 +67,13 @@ bindings:
   - { key: DELETE, mods: [SHIFT], icon: cut.png, label: "Cut" }
   - { key: INSERT, icon: overwrite.png, label: "Insert/overwrite" }
   # --- "Search = f7", "SearchContinue = f17", "Replace = f4", "ReplaceContinue = f14",
-  # "Find = alt-enter" (find a file)
+  # "Find = alt-enter" (go to the definition of the word at the cursor, from
+  # a TAGS file: edit_get_match_keyword_cmd() in src/editor/etags.c)
   - { key: F7, icon: find.png, label: "Find" }
   - { key: F7, mods: [SHIFT], icon: find_next.png, label: "Find next" }
   - { key: F4, icon: replace.png, label: "Replace" }
   - { key: F4, mods: [SHIFT], icon: replace_next.png, label: "Replace next" }
-  - { key: ENTER, mods: [ALT], icon: findfile.png, label: "Find file" }
+  - { key: ENTER, mods: [ALT], icon: definition.png, label: "Go to definition" }
   # --- "Undo = ctrl-u", "Redo = alt-r"
   - { key: U, mods: [CTRL], icon: undo.png, label: "Undo" }
   - { key: R, mods: [ALT], icon: redo.png, label: "Redo" }

@@ -97,9 +97,11 @@ bindings:
   - { key: G, mods: [SHIFT], icon: file_end.png, label: "Go to file end" }
   - { key: END, icon: file_end.png, label: "Go to file end" }
   - { key: ".", mods: [ALT, SHIFT], icon: file_end.png, label: "Go to file end" }
-  # --- "BookmarkGoto = m", "Bookmark = r"
-  - { key: M, icon: bm_goto.png, label: "Go to bookmark" }
-  - { key: R, icon: bm_set.png, label: "Set bookmark" }
+  # --- "BookmarkGoto = m", "Bookmark = r". The names are swapped in mc:
+  # CK_BookmarkGoto stores the position, CK_Bookmark returns to it
+  # (src/viewer/actions_cmd.c, mcview_execute_cmd).
+  - { key: M, icon: bm_set.png, label: "Set bookmark" }
+  - { key: R, icon: bm_goto.png, label: "Go to bookmark" }
   # --- "FileNext = ctrl-f", "FilePrev = ctrl-b", "SelectCodepage = alt-e", "Shell = ctrl-o",
   # "Ruler = alt-r", "History = alt-shift-e"
   - { key: F, mods: [CTRL], icon: file_next.png, label: "Next file" }

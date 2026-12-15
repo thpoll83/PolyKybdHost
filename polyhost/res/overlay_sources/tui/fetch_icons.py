@@ -286,6 +286,8 @@ BORROWED = {
     **{name: "vscode" for name in ("stepover.png", "stepinto.png")},
     **{name: "jetbrains" for name in ("runtocursor.png",)},
     **{name: "visualstudio" for name in ("quickwatch.png",)},
+    # mcedit Alt+Enter: the IDE sets' Go to definition (Fluent Target)
+    **{name: "zed" for name in ("definition.png",)},
     # mcedit and tig: the same editing actions as in Emacs and nano
     **{name: "emacs" for name in (
         "del_char.png", "kill_word.png", "kill_word_back.png", "kill_line.png",

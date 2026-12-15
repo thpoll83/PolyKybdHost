@@ -154,5 +154,6 @@ bindings:
   - { key: PAGE_UP, mods: [CTRL], icon: parent.png, label: "Parent folder" }
   - { key: PAGE_DOWN, mods: [CTRL], icon: enter.png, label: "Enter folder" }
   - { key: PAGE_DOWN, mods: [CTRL, SHIFT], icon: openarchive.png, label: "Open as archive" }
-  - { key: UP, mods: [CTRL], icon: panels_taller.png, label: "Panels taller" }
-  - { key: DOWN, mods: [CTRL], icon: panels_shorter.png, label: "Panels shorter" }
+  # Ctrl+Up raises the panels' bottom edge (filepanels.cpp: ++HeightDecrement)
+  - { key: UP, mods: [CTRL], icon: panels_shorter.png, label: "Panels shorter" }
+  - { key: DOWN, mods: [CTRL], icon: panels_taller.png, label: "Panels taller" }

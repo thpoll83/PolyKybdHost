@@ -230,4 +230,4 @@ Two keys of one app share an image only when they do the same thing (maintainer,
 | `view_brief` .. `view_altfull` | `viewmode` + "BRF", "MED", "FULL", "WIDE", "DET", "DESC", "LDSC", "OWNR", "LNKS", "ALT" | Far Ctrl+1 .. Ctrl+0 |
 | `copy_names_sel`, `copy_names_full`, `copy_names_unc` | `copy_path` + "SEL" / "FULL" / "UNC" | Far Ctrl+Shift+Insert, Alt+Shift+Insert, Ctrl+Alt+Insert |
 | `apply_command`, `select_restore`, `size_format` | `_shell` + "SEL"; `visual` + "BACK"; "KB" + "SIZE" | Far Ctrl+G, Ctrl+M, Ctrl+Shift+S |
-| `screen_next`, `screen_prev`, `panels_taller`, `panels_shorter` | arrow + "SCRN" / "PNL" | Far Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+Up, Ctrl+Down |
+| `screen_next`, `screen_prev`, `panels_shorter`, `panels_taller` | arrow + "SCRN" / "PNL" | Far Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+Up, Ctrl+Down |

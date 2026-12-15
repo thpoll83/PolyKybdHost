@@ -130,8 +130,9 @@ window (Fluent `Layout Row Two`) over the word TUI (`tui_key()`).
   preprocessor, not the pager, so less uses a letter frame. tig and ncdu have
   no logo. lazydocker's logo is an image attached to a GitHub issue with no
   licence stated, so it uses a letter frame.
-- gitui's mark is the gear with the "G" from its own `assets/logo.png` (MIT),
-  at the v0.28.1 commit: `gitui_mark()` clears the "i" (logo pixels 392..470,
+- gitui's mark is the gear with the "G" from its own
+  [`assets/logo.png`](https://github.com/gitui-org/gitui/blob/e24fb45df1584ee8d8ebdc4258531b4a91ca975d/assets/logo.png)
+  (MIT), at the v0.28.1 commit: `gitui_mark()` clears the "i" (logo pixels 392..470,
   190..390) and crops to (60, 70, 455, 525). The maintainer chose this crop
   over the gear with "Git" and the whole word mark (2026-12-15). The
   spec turns it into the 1-bit mark with `program_icon_mode: luma` at
@@ -141,7 +142,7 @@ window (Fluent `Layout Row Two`) over the word TUI (`tui_key()`).
   word and line deletes, quoted insert, redisplay, spell check, grep and line
   start and end (mcedit, mcview, tig); the lazygit set's git and panel icons
   (tig, gitui, lazydocker); `blame` from GitKraken, `saveas` from Notepad,
-  `pager` from kitty, `back` and `col_first` from the file manager sets.
+  `pager` from kitty, `definition` (mcedit Alt+Enter) from Zed, `back` and `col_first` from the file manager sets.
 
 ## One image per action (2026-11-15)
 
@@ -185,7 +186,7 @@ Two keys of one app share an image only when they do the same thing (maintainer,
 | `replace_next` | `replace` + arrow right | mcedit Shift+F4 |
 | `copy_block`, `move_block`, `delete_block`, `save_block` | `copy` / `move` / `delete` / `save` + "BLK" (composite) | mcedit F5, F6, F8, Ctrl+F |
 | `file_insert`, `file_next`, `file_prev` | Fluent `Document` + "INS" / "NEXT" / "PREV" (composite) | mcedit Shift+F5, Alt+Shift+=, Alt+-; mcview Ctrl+F, Ctrl+B |
-| `bm_next`, `bm_prev`, `bm_goto` | Fluent `Bookmark` + "NEXT" / "PREV" / "GO" (composite) | mcedit Alt+J, Alt+I; mcview M |
+| `bm_next`, `bm_prev`, `bm_goto` | Fluent `Bookmark` + "NEXT" / "PREV" / "GO" (composite) | mcedit Alt+J, Alt+I; mcview R |
 | `column_select`, `del_char_back` | selection box + "COL"; kill left + "CHR" (composite) | mcedit Shift+F3, Ctrl+H |
 | `find_fwd`, `find_back`, `hexmode`, `nroff` | `search` + "FWD" / "BACK"; "0x" + "HEX"; "Aa" + "FMT" (composite) | mcview Ctrl+S, Ctrl+R, F4, F9 |
 | `git_main`, `git_log`, `git_reflog`, `git_head`, `git_cherrypick` | Material `commit` + "MAIN" / "LOG" / "REF" / "HEAD" / "PICK" (composite) | tig M, L, Shift+L, Shift+H, Shift+C; gitui 2 |
