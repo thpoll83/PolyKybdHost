@@ -57,6 +57,20 @@ SITES = {
                  ["https://www.facebook.com/messages/t/123", "https://www.facebook.com/messages",
                   "https://m.facebook.com/", "https://www.messenger.com/",
                   "https://www.google.com/search?q=facebook.com"]),
+    "youtube_music": ("youtube_music_",
+                      ["youtube_music_template.mods.png", "youtube_music_template.combo.mods.png"],
+                      ["youtube_music_template.mods.png", "youtube_music_template.combo.mods.png"],
+                      ["https://music.youtube.com/", "https://music.youtube.com/watch?v=abc&list=x",
+                       "https://music.youtube.com/library"],
+                      ["https://www.youtube.com/results?search_query=music",
+                       "https://studio.youtube.com/", "https://www.google.com/search?q=music.youtube.com"]),
+    "googlemaps": ("googlemaps_",
+                   ["googlemaps_template.mods.png"], ["googlemaps_template.mods.png"],
+                   ["https://www.google.com/maps", "https://www.google.com/maps/@48.2,16.3,12z",
+                    "https://www.google.de/maps/place/Wien", "https://www.google.co.uk/maps?q=x",
+                    "https://maps.google.com/", "https://maps.google.de/?q=x"],
+                   ["https://www.google.com/search?q=maps", "https://www.google.com/mapsearch",
+                    "https://example.com/maps", "https://github.com/maps"]),
 }
 
 

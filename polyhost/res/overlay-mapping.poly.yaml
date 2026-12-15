@@ -88,6 +88,19 @@ chrome,google chrome,google-chrome,chromium,brave,brave browser,brave-browser,ms
     open.spotify.com:
       url: '^https?://open\.spotify\.com/'
       overlay: [spotify_template.mods.png, spotify_template.combo.mods.png]
+    # YouTube Music and Google Maps (sources: overlay_sources/youtube/
+    # youtube_music.yaml, overlay_sources/webapps/googlemaps.yaml): one set for
+    # every OS, because both sites read real Ctrl on macOS too. Each gate names
+    # the host. Maps is on google.<tld>/maps and on maps.google.<tld>.
+    music.youtube.com:
+      url: '^https?://music\.youtube\.com/'
+      overlay: [youtube_music_template.mods.png, youtube_music_template.combo.mods.png]
+    /maps:
+      url: '^https?://(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?/maps([/?#]|$)|^https?://maps\.google\.[a-z]{2,3}(\.[a-z]{2})?([/:?#]|$)'
+      overlay: googlemaps_template.mods.png
+    maps.google.:
+      url: '^https?://(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?/maps([/?#]|$)|^https?://maps\.google\.[a-z]{2,3}(\.[a-z]{2})?([/:?#]|$)'
+      overlay: googlemaps_template.mods.png
     miro.com:
       overlay: miro_template.mods.png
     # Photopea (sources: overlay_sources/webapps/photopea.yaml). The editor
@@ -479,6 +492,14 @@ chrome,google chrome,google-chrome,chromium,brave,brave browser,brave-browser,ms
       overlay: [gmail_template.mods.png, gmail_template.combo.mods.png]
     Google Calendar:
       overlay: [googlecalendar_template.mods.png, googlecalendar_template.combo.mods.png]
+    # YouTube Music titles a playing tab "<song> | YouTube Music" and other
+    # pages "YouTube Music"; Google Maps ends its titles in "Google Maps".
+    YouTube Music:
+      title: '(^|\| )YouTube Music( [-—] [^-—]+)?$'
+      overlay: [youtube_music_template.mods.png, youtube_music_template.combo.mods.png]
+    Google Maps:
+      title: '(^| - )Google Maps( [-—] [^-—]+)?$'
+      overlay: googlemaps_template.mods.png
     # A video tab is titled "<video> - YouTube"; the gate requires that ending.
     YouTube:
       title: ' - YouTube( [-—] [^-—]+)?$'
@@ -546,6 +567,15 @@ chrome,google chrome,google-chrome,chromium,brave,brave browser,brave-browser,ms
         open.spotify.com:
           url: '^https?://open\.spotify\.com/'
           overlay: [spotify_template_mac.mods.png, spotify_template_mac.combo.mods.png, spotify_template_mac.extra.mods.png]
+        music.youtube.com:
+          url: '^https?://music\.youtube\.com/'
+          overlay: [youtube_music_template.mods.png, youtube_music_template.combo.mods.png]
+        /maps:
+          url: '^https?://(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?/maps([/?#]|$)|^https?://maps\.google\.[a-z]{2,3}(\.[a-z]{2})?([/:?#]|$)'
+          overlay: googlemaps_template.mods.png
+        maps.google.:
+          url: '^https?://(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?/maps([/?#]|$)|^https?://maps\.google\.[a-z]{2,3}(\.[a-z]{2})?([/:?#]|$)'
+          overlay: googlemaps_template.mods.png
         miro.com:
           overlay: [miro_template_mac.mods.png, miro_template_mac.combo.mods.png]
         photopea.com:
@@ -847,6 +877,12 @@ chrome,google chrome,google-chrome,chromium,brave,brave browser,brave-browser,ms
           overlay: [gmail_template_mac.mods.png, gmail_template_mac.combo.mods.png, gmail_template_mac.extra.mods.png]
         Google Calendar:
           overlay: [googlecalendar_template_mac.mods.png, googlecalendar_template_mac.combo.mods.png, googlecalendar_template_mac.extra.mods.png]
+        YouTube Music:
+          title: '(^|\| )YouTube Music( [-—] [^-—]+)?$'
+          overlay: [youtube_music_template.mods.png, youtube_music_template.combo.mods.png]
+        Google Maps:
+          title: '(^| - )Google Maps( [-—] [^-—]+)?$'
+          overlay: googlemaps_template.mods.png
         YouTube:
           title: ' - YouTube( [-—] [^-—]+)?$'
           overlay: youtube_template_mac.mods.png

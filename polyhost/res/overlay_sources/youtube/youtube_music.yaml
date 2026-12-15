@@ -1,0 +1,69 @@
+# YouTube Music (music.youtube.com in a browser tab) shortcut overlays for
+# PolyKybd. See SOURCES.md.
+#
+# Keys: YouTube Music's own "Keyboard shortcuts" dialog (press ? on
+# music.youtube.com). The page sends the dialog as the HOTKEY_DIALOG config, and
+# the web app's script registers the same keys (read 2026-12-15, SOURCES.md).
+# The keys act when no text field has focus. The web app registers
+# "ctrl+shift+left/right" and refuses a key press with Cmd held, so the Ctrl
+# keys are Ctrl on macOS too and one set serves every platform.
+#
+# Left out:
+# * Esc (queue / expanded player, the same as Q): ESC carries the program mark.
+# * The second keys of the two-key "g then <key>" navigation (g h home, g e
+#   explore, g l library, g , settings). G shows a prefix mark, as on x.com.
+#
+# Regenerate (from the repo root, with the project venv):
+#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/youtube/fetch_icons.py
+#   .venv/bin/python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/youtube/youtube_music.yaml --preview /tmp/ytm_preview
+app: youtube_music
+match: []
+output: youtube_music_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [36, 32]
+margin: 0
+mode: auto     # one rule per icon file: see HOUSE_LUMA_THRESHOLD in scripts/generate_app_overlays.py
+threshold: 150
+
+program_icon: youtube_music.png
+program_icon_mode: alpha
+program_icon_anchor: right
+program_icon_region: [37, 32]
+program_icon_margin: 0
+
+bindings:
+  # --- playback ---
+  - { key: SPACE, icon: playpause.png, label: "Play or pause" }
+  - { key: ";", icon: playpause.png, label: "Play or pause" }
+  - { key: J, icon: nextvideo.png, label: "Next song" }
+  - { key: N, mods: [SHIFT], icon: nextvideo.png, label: "Next song" }
+  - { key: K, icon: prevvideo.png, label: "Previous song" }
+  - { key: P, mods: [SHIFT], icon: prevvideo.png, label: "Previous song" }
+  - { key: L, icon: fwd10.png, label: "Forward 10 s" }
+  - { key: RIGHT, mods: [SHIFT], icon: fwd10.png, label: "Forward 10 s" }
+  - { key: H, icon: back10.png, label: "Back 10 s" }
+  - { key: LEFT, mods: [SHIFT], icon: back10.png, label: "Back 10 s" }
+  - { key: L, mods: [SHIFT], icon: ytm_fwd1.png, label: "Forward 1 s" }
+  - { key: RIGHT, mods: [CTRL, SHIFT], icon: ytm_fwd1.png, label: "Forward 1 s" }
+  - { key: H, mods: [SHIFT], icon: ytm_back1.png, label: "Back 1 s" }
+  - { key: LEFT, mods: [CTRL, SHIFT], icon: ytm_back1.png, label: "Back 1 s" }
+  - { key: S, icon: ytm_shuffle.png, label: "Shuffle queue" }
+  - { key: R, icon: ytm_repeat.png, label: "Repeat mode" }
+
+  # --- general ---
+  - { key: "=", icon: volup.png, label: "Volume up" }
+  - { key: "-", icon: voldown.png, label: "Volume down" }
+  - { key: M, icon: mute.png, label: "Mute", shared: false }
+  - { key: Q, icon: ytm_queue.png, label: "Queue / expanded player" }
+  - { key: F, icon: fullscreen.png, label: "Full screen" }
+  - { key: "=", mods: [SHIFT], icon: ytm_like.png, label: "Like song" }
+  - { key: "-", mods: [SHIFT], icon: ytm_dislike.png, label: "Dislike song" }
+
+  # --- navigation ---
+  - { key: "/", icon: search.png, label: "Search", shared: false }
+  - { key: "/", mods: [SHIFT], icon: shortcuts.png, label: "Shortcuts" }
+  # G starts the two-key "go to" sequences; the second keys are not drawn.
+  - { key: G, icon: ytm_goprefix.png, label: "Go to ... (then a second key)", shared: false }

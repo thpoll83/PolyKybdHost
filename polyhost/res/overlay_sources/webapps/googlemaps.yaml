@@ -1,0 +1,71 @@
+# Google Maps (google.com/maps, in a browser) shortcut overlays for PolyKybd.
+# See SOURCES.md, section "Google Maps".
+#
+# ⚠️ The map keys act only while the MAP CANVAS has focus: click the map, or
+# press Tab until a square is drawn on it. While the search box or the side
+# panel has focus, the arrows, digits, - and + type or move the text cursor.
+# The digit keys 1-9 act only in that Tab focus mode, on the numbered list of
+# places shown under the focused square. W A S D act only in Street View.
+#
+# Shortcuts: Google's help page "Accessibility in Google Maps"
+# https://support.google.com/maps/answer/6396990 (arrows, + and -, 1-7, 8, 9,
+# Ctrl+/), plus keys confirmed by two independent pages each (Page Up and
+# Page Down, Street View W A S D). Left out, and why, is listed in SOURCES.md.
+#
+# Ctrl+/ is Ctrl on macOS too (Google's page names only Ctrl), so one set
+# serves every OS. Firefox reserves none of these keys.
+#
+# Regenerate:
+#   PYTHONPATH=. python -c "import sys; sys.path.insert(0, 'polyhost/res/overlay_sources/webapps'); \
+#     import fetch_icons, pathlib; fetch_icons.maps_icons(pathlib.Path('polyhost/res/overlay_sources/webapps/icons'))"
+#   python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/webapps/googlemaps.yaml --preview /tmp/googlemaps_preview
+app: googlemaps
+match: [googlemaps]
+output: googlemaps_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [40, 36]
+margin: 0
+mode: auto     # one rule per icon file: see HOUSE_LUMA_THRESHOLD in scripts/generate_app_overlays.py
+threshold: 150
+
+program_icon: gmaps.png
+program_icon_mode: alpha
+program_icon_anchor: right
+program_icon_region: [37, 32]
+program_icon_margin: 0
+
+bindings:
+
+  # --- map canvas: move and zoom ---
+  - { key: LEFT,  icon: gmap_pan_left.png,  label: "Pan map left" }
+  - { key: RIGHT, icon: gmap_pan_right.png, label: "Pan map right" }
+  - { key: UP,    icon: gmap_pan_up.png,    label: "Pan map up" }
+  - { key: DOWN,  icon: gmap_pan_down.png,  label: "Pan map down" }
+  - { key: PGUP,  icon: gmap_panfar_up.png,   label: "Pan map far up" }
+  - { key: PGDN,  icon: gmap_panfar_down.png, label: "Pan map far down" }
+  # "+" is Shift+= on a US layout; "-" needs no Shift.
+  - { key: EQUAL, mods: [SHIFT], label: "Zoom in" }
+  - { key: MINUS, label: "Zoom out" }
+
+  # --- keyboard focus square (after Tab): numbered places ---
+  - { key: "1", icon: gmap_place1.png, label: "Place 1 details" }
+  - { key: "2", icon: gmap_place2.png, label: "Place 2 details" }
+  - { key: "3", icon: gmap_place3.png, label: "Place 3 details" }
+  - { key: "4", icon: gmap_place4.png, label: "Place 4 details" }
+  - { key: "5", icon: gmap_place5.png, label: "Place 5 details" }
+  - { key: "6", icon: gmap_place6.png, label: "Place 6 details" }
+  - { key: "7", icon: gmap_place7.png, label: "Place 7 details" }
+  - { key: "8", icon: gmap_prevplaces.png, label: "Previous places" }
+  - { key: "9", icon: gmap_moreplaces.png, label: "More places" }
+
+  # --- Street View ---
+  - { key: W, icon: gmap_sv_up.png,    label: "Street View: look up" }
+  - { key: S, icon: gmap_sv_down.png,  label: "Street View: look down" }
+  - { key: A, icon: gmap_sv_left.png,  label: "Street View: turn left" }
+  - { key: D, icon: gmap_sv_right.png, label: "Street View: turn right" }
+
+  # --- help ---
+  - { key: SLASH, mods: [CTRL], icon: shortcuts.png, label: "Keyboard shortcuts" }
