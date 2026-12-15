@@ -973,7 +973,9 @@
   "32695": "KCL_WOSN",
   "32696": "KCL_RWRW",
   "32697": "KCL_JVID",
-  "32698": "KCL_SUID"
+  "32698": "KCL_SUID",
+  "32699": "KCL_GUIN",
+  "32700": "KCL_PAIN"
  },
  "fw_version": "1.15.2",
  "ime": {
