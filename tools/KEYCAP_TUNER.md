@@ -80,6 +80,13 @@ button); both share the same render mirror and page code.
   gets a tint overlay showing its origin quadrant — everything except the **top-right**
   of the origin. Click an element's control block to activate it and preview its tint
   **without nudging**; selecting a key activates **base** by default.
+- Each element also has a **½** box: it draws that one legend at half size by putting
+  `\x10` (HINT_SMALL) first in the cell, e.g. `U"\x10" ORIYA_0B14`. Use it for a
+  legend that does not fit at full size, before you drop it. It works on base, Shift
+  and AltGr. On an AltGr cell whose category already has the **½ AltGr hint** box
+  ticked it changes nothing, because that hint is already half size. A changed box is
+  marked with an amber `*`. A cell the layout has dropped can be shown again: untick
+  **drop**, and the export writes the cell back.
 - Bottom-right: the **whole-layout offsets** grouped by category (**letter** = purple,
   **num** = orange, **sym** = apple-green; each labelled with examples, e.g. `num: 1, 2,
   3, …`). Each category × small/shift/altgr is a **d-pad** (▲▼ = V up/down, ◀▶ = H
@@ -163,6 +170,7 @@ button); both share the same render mirror and page code.
 === ps-AF ===                          # one block per edited layout (Export adds these)
 KC_Q base: U"\f\f" ARABIC_DAD          # a cell value -> lang_lut.xlsx (var base/shift/altgr)
 KC_D altgr: <drop / empty>             # clear that cell
+KC_E shift: U"\x10" ARABIC_THEH        # ½: \x10 (HINT_SMALL) first draws the cell half size
 [offset] letter shift H = 44           # a settings value -> the SET[cat] offset rows
 [altgrhalf] letter = 1                 # {<cat>.altgrhalf} rows 62/63/64; 0 CLEARS it
 ```
@@ -194,7 +202,8 @@ Embedded in a cell, they nudge the glyph (the tuner d-pad emits these):
 | `\f`   (0x0c) | up 2px   | `\x05` | down 2px |
 | `\b`   (0x08) | left 2px | `\x06` | right 2px |
 
-(`\t`/`\v` are coarse tab stops, `\n`/`\r`/`\x18` reset — see `disp_array.c`.) The
+`\x10` (HINT_SMALL, the **½** box) draws the rest of the cell at half size; the
+nudges after it still move 2px. (`\t`/`\v` are coarse tab stops, `\n`/`\r`/`\x18` reset — see `disp_array.c`.) The
 category **offsets** (VAR_* settings) are arbitrary px and move every key in the
 category at once.
 
