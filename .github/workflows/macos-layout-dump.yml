@@ -1,0 +1,30 @@
+# Scratch workflow: dump Apple's built-in Hausa, Igbo and Yoruba layouts.
+# Runs only on its own scratch branch. Delete the branch after use.
+name: macOS layout dump
+
+on:
+  push:
+    branches: [claude/macos-layout-dump-1797334374]
+
+permissions:
+  contents: read
+
+jobs:
+  dump:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dump layouts
+        run: |
+          sw_vers
+          mkdir out && cd out
+          python3 ../tools/dump_macos_layout.py Hausa Igbo Yoruba Akan keylayout.US | tee dump.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: layout-dump-${{ matrix.os }}
+          path: out/
