@@ -90,16 +90,21 @@ class InputHelper:
                     break
             if not quick_cmp:
                 return False, f"No compatible language for {iso639} in {iso639_langs}"
-        num_langs = len(iso639_langs)
+
+        def matches(current):
+            return iso639 == current or (quick_cmp and country_equal_iso639(iso639, current))
+        return self._cycle_until(iso639, matches, len(iso639_langs))
+
+    def _cycle_until(self, iso639, matches, num_langs):
+        """Press the next-language shortcut until `matches(current language)` holds,
+        at most `num_langs` times. Returns (True, current) or (False, reason)."""
         success, sys_lang_iso639 = self.get_current_language()
 
         controller = Controller()
         seen = [sys_lang_iso639]
         while success and num_langs>0:
             self.log.debug("Comparing: %s with %s", sys_lang_iso639, iso639)
-            if iso639 == sys_lang_iso639:
-                return True, iso639
-            if quick_cmp and country_equal_iso639(iso639, sys_lang_iso639):
+            if matches(sys_lang_iso639):
                 return True, sys_lang_iso639
             controller.press(Key.cmd)
             controller.press(Key.space)

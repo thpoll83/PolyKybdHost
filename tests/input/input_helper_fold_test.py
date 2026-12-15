@@ -6,7 +6,7 @@ KDE and macOS have real selectors and override it entirely — they read the
 same `self.comp`, from their own code."""
 
 import unittest
-from unittest.mock import patch
+from unittest.mock import mock_open, patch
 
 from polyhost.input.input_helper import InputHelper
 from polyhost.lang.lang_compat import LangComp
@@ -304,6 +304,102 @@ class ThreeMapsTest(unittest.TestCase):
             for code in codes:
                 with self.subTest(country=country, code=code):
                     self.assertNotIn("-", code, f"{country}={code} looks like a tag")
+
+
+class PlasmaFallbackIndexTest(unittest.TestCase):
+    """`LinuxPlasmaHelper.set_language` reported a compatible layout at index 0
+    as missing (`if not idx`), so `so=us` failed when `us` was the first
+    layout in kxkbrc."""
+
+    def _set(self, layouts, lang, country):
+        from polyhost.input.linux_kde_helper import LinuxPlasmaHelper
+        helper = LinuxPlasmaHelper()
+        helper.list = list(layouts)
+        with patch("polyhost.input.linux_kde_helper.subprocess.run") as run:
+            run.return_value.stdout = b"true\n"
+            ok, _ = helper.set_language(lang, country)
+        return ok, run
+
+    def test_a_fallback_at_index_zero_is_selected(self):
+        ok, run = self._set(["us", "de"], "so", "SO")
+        self.assertTrue(ok)
+        self.assertEqual(run.call_args.args[0][-1], "0")
+
+    def test_a_fallback_at_index_one_is_still_selected(self):
+        ok, run = self._set(["de", "us"], "so", "SO")
+        self.assertTrue(ok)
+        self.assertEqual(run.call_args.args[0][-1], "1")
+
+    def test_no_compatible_layout_is_still_reported(self):
+        ok, run = self._set(["de", "fr"], "so", "SO")
+        self.assertFalse(ok)
+        run.assert_not_called()
+
+
+class LinuxXkbVariantTest(unittest.TestCase):
+    """On Linux the layout VARIANT tells languages of one country apart: Tatar is
+    ru(tt), Bashkir ru(bak), Russian plain ru. A country-only match picked
+    whichever ru entry came first."""
+
+    def _kde(self, kxkbrc, lang, country):
+        from polyhost.input.linux_kde_helper import LinuxPlasmaHelper
+        helper = LinuxPlasmaHelper()
+        with patch("polyhost.input.linux_kde_helper.open",
+                   mock_open(read_data=kxkbrc), create=True), \
+             patch("polyhost.input.linux_kde_helper.subprocess.run") as run:
+            run.return_value.stdout = b"true\n"
+            ok, _ = helper.set_language(lang, country)
+        return ok, (run.call_args.args[0][-1] if run.called else None)
+
+    _RU = "[Layout]\nLayoutList=us,ru,ru,ru\nVariantList=,tt,,bak\n"
+
+    def test_kde_selects_the_tatar_variant(self):
+        self.assertEqual(self._kde(self._RU, "tt", "RU"), (True, "1"))
+
+    def test_kde_selects_the_bashkir_variant(self):
+        self.assertEqual(self._kde(self._RU, "ba", "RU"), (True, "3"))
+
+    def test_kde_russian_skips_the_variants(self):
+        self.assertEqual(self._kde(self._RU, "ru", "RU"), (True, "2"))
+
+    def test_kde_a_missing_variant_falls_back_to_the_country(self):
+        rc = "[Layout]\nLayoutList=us,ng\nVariantList=,\n"
+        self.assertEqual(self._kde(rc, "ha", "NG"), (True, "1"))
+
+    def test_kde_without_a_variant_list_still_works(self):
+        rc = "[Layout]\nLayoutList=us,de\n"
+        self.assertEqual(self._kde(rc, "de", "DE"), (True, "1"))
+
+    def _gnome(self, mru_orders, lang, country):
+        """`mru_orders` is the MRU list gsettings returns on each read."""
+        from polyhost.input.linux_gnome_helper import LinuxGnomeInputHelper
+        helper = LinuxGnomeInputHelper()
+        reads = iter(mru_orders)
+        with patch.object(helper, "_read_sources", side_effect=lambda: next(reads)), \
+             patch("polyhost.input.input_helper.Controller"), \
+             patch("polyhost.input.input_helper.time.sleep"):
+            return helper.set_language(lang, country)
+
+    def test_gnome_cycles_to_the_tatar_variant(self):
+        orders = [["ru", "us", "ru+tt"],   # get_languages
+                  ["ru", "us", "ru+tt"],   # current before the first press
+                  ["us", "ru", "ru+tt"],
+                  ["ru+tt", "us", "ru"]]
+        self.assertEqual(self._gnome(orders, "tt", "RU"), (True, "ru+tt"))
+
+    def test_gnome_reads_the_current_source_again_after_each_press(self):
+        orders = [["us", "ru+tt"], ["us", "ru+tt"], ["ru+tt", "us"]]
+        self.assertEqual(self._gnome(orders, "tt", "RU"), (True, "ru+tt"))
+
+    def test_every_variant_exists_in_xkeyboard_config(self):
+        import os
+        from polyhost.input.xkb_variants import XKB_VARIANTS
+        root = "/usr/share/X11/xkb/symbols"
+        if not os.path.isdir(root):
+            self.skipTest("xkeyboard-config is not installed")
+        for tag, (layout, variant) in XKB_VARIANTS.items():
+            with open(os.path.join(root, layout), encoding="utf-8") as f:
+                self.assertIn(f'xkb_symbols "{variant}"', f.read(), tag)
 
 
 if __name__ == "__main__":
