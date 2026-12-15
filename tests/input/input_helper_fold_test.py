@@ -366,6 +366,11 @@ class LinuxXkbVariantTest(unittest.TestCase):
         rc = "[Layout]\nLayoutList=us,ng\nVariantList=,\n"
         self.assertEqual(self._kde(rc, "ha", "NG"), (True, "1"))
 
+    def test_kde_hausa_does_not_select_xkb_hausa(self):
+        """xkb ng(hausa) has no ɓ or ƙ; Hausa takes the plain Nigerian layout."""
+        rc = "[Layout]\nLayoutList=us,ng,ng\nVariantList=,hausa,\n"
+        self.assertEqual(self._kde(rc, "ha", "NG"), (True, "2"))
+
     def test_kde_without_a_variant_list_still_works(self):
         rc = "[Layout]\nLayoutList=us,de\n"
         self.assertEqual(self._kde(rc, "de", "DE"), (True, "1"))
