@@ -1,0 +1,47 @@
+"""The xkb layout variant that types each PolyKybd language on Linux.
+
+Windows and macOS select a layout by language, so Tatar, Bashkir and Russian are three
+input sources there. xkb selects by country layout plus variant: Tatar is `ru(tt)`,
+Bashkir is `ru(bak)`, Russian is plain `ru`. Matching on the country alone picks
+whichever `ru` entry comes first. This table names the variant for each language whose
+country layout is shared with another language or is a different script.
+
+A language that is not listed here, or whose variant is not installed, falls back to
+the country and compatibility matching in the helpers. Every variant below exists in
+xkeyboard-config (`/usr/share/X11/xkb/symbols/<layout>`).
+
+ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
+"""
+
+#: PolyKybd language tag -> (xkb layout, xkb variant).
+XKB_VARIANTS = {
+    "tt-RU": ("ru", "tt"),
+    "ba-RU": ("ru", "bak"),
+    "ig-NG": ("ng", "igbo"),
+    "yo-NG": ("ng", "yoruba"),
+    "bn-IN": ("in", "ben"),
+    "ta-IN": ("in", "tam"),
+    "te-IN": ("in", "tel"),
+    "mr-IN": ("in", "marathi"),
+    "gu-IN": ("in", "guj"),
+    "pa-IN": ("in", "guru"),
+    "en-IN": ("in", "eng"),
+    "ps-AF": ("af", "ps"),
+    "ku-IQ": ("iq", "ku_ara"),
+    "ku-TR": ("tr", "ku"),
+    "iu-CA": ("ca", "ike"),
+    "se-NO": ("no", "smi"),
+    "mi-NZ": ("nz", "mao"),
+    "fr-CH": ("ch", "fr"),
+}
+
+
+def xkb_variant(lang: str, country: str):
+    """The (layout, variant) pair for a PolyKybd language, or None."""
+    return XKB_VARIANTS.get(f"{lang.lower()}-{country.upper()}")
+
+
+def gnome_source_id(lang: str, country: str):
+    """The GNOME input-source id ("ru+tt") for a PolyKybd language, or None."""
+    pair = xkb_variant(lang, country)
+    return f"{pair[0]}+{pair[1]}" if pair else None

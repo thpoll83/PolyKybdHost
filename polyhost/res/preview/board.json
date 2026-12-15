@@ -61,6 +61,14 @@
     "keycode": null,
     "matrix": [
      1,
+     0
+    ],
+    "token": "LUSER(0)"
+   },
+   {
+    "keycode": null,
+    "matrix": [
+     1,
      1
     ],
     "token": "LSLOT(0)"
@@ -104,6 +112,14 @@
      6
     ],
     "token": "LSLOT(5)"
+   },
+   {
+    "keycode": null,
+    "matrix": [
+     2,
+     0
+    ],
+    "token": "LUSER(1)"
    },
    {
     "keycode": null,
@@ -160,6 +176,14 @@
      7
     ],
     "token": "MS_BTN1"
+   },
+   {
+    "keycode": null,
+    "matrix": [
+     3,
+     0
+    ],
+    "token": "LUSER(2)"
    },
    {
     "keycode": null,
@@ -1993,7 +2017,7 @@
    }
   ]
  },
- "fw_version": "1.13.43",
+ "fw_version": "1.15.2",
  "keys": [
   {
    "keycode": 41,

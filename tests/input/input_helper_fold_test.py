@@ -6,7 +6,7 @@ KDE and macOS have real selectors and override it entirely — they read the
 same `self.comp`, from their own code."""
 
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, mock_open, patch
 
 from polyhost.input.input_helper import InputHelper
 from polyhost.lang.lang_compat import LangComp
@@ -305,6 +305,126 @@ class ThreeMapsTest(unittest.TestCase):
                 with self.subTest(country=country, code=code):
                     self.assertNotIn("-", code, f"{country}={code} looks like a tag")
 
+
+class PlasmaFallbackIndexTest(unittest.TestCase):
+    """`LinuxPlasmaHelper.set_language` reported a compatible layout at index 0
+    as missing (`if not idx`), so `so=us` failed when `us` was the first
+    layout in kxkbrc."""
+
+    def _set(self, layouts, lang, country):
+        from polyhost.input.linux_kde_helper import LinuxPlasmaHelper
+        helper = LinuxPlasmaHelper()
+        helper.list = list(layouts)
+        with patch("polyhost.input.linux_kde_helper.subprocess.run") as run:
+            run.return_value.stdout = b"true\n"
+            ok, _ = helper.set_language(lang, country)
+        return ok, run
+
+    def test_a_fallback_at_index_zero_is_selected(self):
+        ok, run = self._set(["us", "de"], "so", "SO")
+        self.assertTrue(ok)
+        self.assertEqual(run.call_args.args[0][-1], "0")
+
+    def test_a_fallback_at_index_one_is_still_selected(self):
+        ok, run = self._set(["de", "us"], "so", "SO")
+        self.assertTrue(ok)
+        self.assertEqual(run.call_args.args[0][-1], "1")
+
+    def test_no_compatible_layout_is_still_reported(self):
+        ok, run = self._set(["de", "fr"], "so", "SO")
+        self.assertFalse(ok)
+        run.assert_not_called()
+
+
+class LinuxXkbVariantTest(unittest.TestCase):
+    """On Linux the layout VARIANT tells languages of one country apart: Tatar is
+    ru(tt), Bashkir ru(bak), Russian plain ru. A country-only match picked
+    whichever ru entry came first."""
+
+    def _kde(self, kxkbrc, lang, country):
+        from polyhost.input.linux_kde_helper import LinuxPlasmaHelper
+        helper = LinuxPlasmaHelper()
+        with patch("polyhost.input.linux_kde_helper.open",
+                   mock_open(read_data=kxkbrc), create=True), \
+             patch("polyhost.input.linux_kde_helper.subprocess.run") as run:
+            run.return_value.stdout = b"true\n"
+            ok, _ = helper.set_language(lang, country)
+        return ok, (run.call_args.args[0][-1] if run.called else None)
+
+    _RU = "[Layout]\nLayoutList=us,ru,ru,ru\nVariantList=,tt,,bak\n"
+
+    def test_kde_selects_the_tatar_variant(self):
+        self.assertEqual(self._kde(self._RU, "tt", "RU"), (True, "1"))
+
+    def test_kde_selects_the_bashkir_variant(self):
+        self.assertEqual(self._kde(self._RU, "ba", "RU"), (True, "3"))
+
+    def test_kde_russian_skips_the_variants(self):
+        self.assertEqual(self._kde(self._RU, "ru", "RU"), (True, "2"))
+
+    def test_kde_a_missing_variant_falls_back_to_the_country(self):
+        rc = "[Layout]\nLayoutList=us,ng\nVariantList=,\n"
+        self.assertEqual(self._kde(rc, "ha", "NG"), (True, "1"))
+
+    def test_kde_hausa_does_not_select_xkb_hausa(self):
+        """xkb ng(hausa) has no ɓ or ƙ; Hausa takes the plain Nigerian layout."""
+        rc = "[Layout]\nLayoutList=us,ng,ng\nVariantList=,hausa,\n"
+        self.assertEqual(self._kde(rc, "ha", "NG"), (True, "2"))
+
+    def test_kde_without_a_variant_list_still_works(self):
+        rc = "[Layout]\nLayoutList=us,de\n"
+        self.assertEqual(self._kde(rc, "de", "DE"), (True, "1"))
+
+    def _gnome(self, mru_orders, lang, country):
+        """`mru_orders` is the MRU list gsettings returns on each read.
+        Returns (result, the Controller mock)."""
+        from polyhost.input.linux_gnome_helper import LinuxGnomeInputHelper
+        helper = LinuxGnomeInputHelper()
+        reads = iter(mru_orders)
+        with patch.object(helper, "_read_sources", side_effect=lambda: next(reads)), \
+             patch("polyhost.input.linux_gnome_helper.Controller") as controller, \
+             patch("polyhost.input.linux_gnome_helper.time.sleep"):
+            return helper.set_language(lang, country), controller.return_value
+
+    def test_gnome_selects_the_third_source_in_one_popup(self):
+        """Three Super+Space presses with Super released would only toggle
+        between ru and us. Super stays down for both Space presses."""
+        from pynput.keyboard import Key
+        orders = [["ru", "us", "ru+tt"],    # sources before the switch
+                  ["ru+tt", "ru", "us"]]    # current after Super is released
+        result, controller = self._gnome(orders, "tt", "RU")
+        self.assertEqual(result, (True, "ru+tt"))
+        self.assertEqual(controller.mock_calls, [
+            call.press(Key.cmd),
+            call.press(Key.space), call.release(Key.space),
+            call.press(Key.space), call.release(Key.space),
+            call.release(Key.cmd)])
+
+    def test_gnome_current_source_needs_no_keypress(self):
+        result, controller = self._gnome([["ru+tt", "us"], ["ru+tt", "us"]], "tt", "RU")
+        self.assertEqual(result, (True, "ru+tt"))
+        self.assertEqual(controller.mock_calls, [])
+
+    def test_gnome_tatar_falls_back_to_the_russian_layout(self):
+        result, _ = self._gnome([["us", "ru"], ["ru", "us"]], "tt", "RU")
+        self.assertEqual(result, (True, "ru"))
+
+    def test_gnome_reports_a_switch_that_did_not_happen(self):
+        ok, reason = self._gnome([["us", "ru+tt"], ["us", "ru+tt"]], "tt", "RU")[0]
+        self.assertFalse(ok)
+        self.assertIn("ru+tt", reason)
+
+    def test_every_variant_is_in_the_pinned_xkeyboard_config_list(self):
+        """tests/input/data/xkb_evdev_variants.txt is copied from
+        xkeyboard-config's evdev.lst, so the check does not need the system files."""
+        import os
+        from polyhost.input.xkb_variants import XKB_VARIANTS
+        path = os.path.join(os.path.dirname(__file__), "data", "xkb_evdev_variants.txt")
+        with open(path, encoding="utf-8") as f:
+            known = {tuple(line.split()) for line in f
+                     if line.strip() and not line.startswith("#")}
+        for tag, pair in XKB_VARIANTS.items():
+            self.assertIn(pair, known, tag)
 
 if __name__ == "__main__":
     unittest.main()

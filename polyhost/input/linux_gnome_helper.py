@@ -1,6 +1,10 @@
 import subprocess
+import time
 
-from polyhost.input.input_helper import InputHelper
+from pynput.keyboard import Key, Controller
+
+from polyhost.input.input_helper import InputHelper, _SWITCH_SETTLE_S
+from polyhost.input.xkb_variants import gnome_source_id
 
 
 class LinuxGnomeInputHelper(InputHelper):
@@ -8,20 +12,60 @@ class LinuxGnomeInputHelper(InputHelper):
         super().__init__("linux")
         self.list = None
 
+    def _read_sources(self):
+        """The input-source ids in most-recently-used order ("us", "ru+tt"), or None."""
+        try:
+            result = subprocess.run(['gsettings', 'get', 'org.gnome.desktop.input-sources', 'mru-sources'], stdout=subprocess.PIPE, check=True)
+            for e in result.stdout.splitlines():
+                e = str(e, encoding='utf-8')
+                if e.startswith('[('):
+                    simplify = e.translate(str.maketrans('', '', "[('\" )]"))
+                    return simplify.split(",")[1::2]
+        except subprocess.CalledProcessError as ex:
+            self.log.warning("Exception when running gsettings get: %s", ex)
+        return None
+
     def get_languages(self):
         if not self.list:
-            try:
-                result = subprocess.run(['gsettings', 'get', 'org.gnome.desktop.input-sources', 'mru-sources'], stdout=subprocess.PIPE, check=True)
-                entries = iter(result.stdout.splitlines())
-                for e in entries:
-                    e = str(e, encoding='utf-8')
-                    if e.startswith('[('):
-                        simplify = e.translate(str.maketrans('', '', "[('\" )]"))
-                        self.list = simplify.split(",")[1::2]
-                        return self.list
-            except subprocess.CalledProcessError as ex:
-                self.log.warning("Exception when running gsettings get: %s", ex)
+            self.list = self._read_sources()
         return self.list
+
+    def set_language(self, lang, country):
+        # A language with an xkb variant takes the exact variant first (tt-RU is
+        # ru+tt), then the plain country layout (ru). The base class matches the
+        # language code, so it finds neither for tt-RU. Other languages keep the
+        # base class matching.
+        variant = gnome_source_id(lang, country)
+        if variant:
+            sources = self._read_sources() or []
+            for target in (variant, country.lower()):
+                if target in sources:
+                    return self._select_source(target, sources)
+        return super().set_language(lang, country)
+
+    def _select_source(self, target, sources):
+        """Select `target` from `sources` (MRU order) in one switcher popup.
+
+        GNOME Shell moves the selected source to the front of the MRU list. So
+        Super+Space pressed and released n times only toggles between the first
+        two sources. With Super held, each Space moves the popup one entry down
+        the list, and releasing Super selects that entry."""
+        steps = sources.index(target)
+        if steps:
+            controller = Controller()
+            controller.press(Key.cmd)
+            try:
+                for _ in range(steps):
+                    controller.press(Key.space)
+                    controller.release(Key.space)
+                    time.sleep(_SWITCH_SETTLE_S)
+            finally:
+                controller.release(Key.cmd)
+            time.sleep(_SWITCH_SETTLE_S)
+        success, current = self.get_current_language()
+        if success and current == target:
+            return True, current
+        return False, f"Selected {target} with {steps} Space presses, but the current source is {current}"
 
     def get_all_languages(self):
         try:
@@ -32,5 +76,9 @@ class LinuxGnomeInputHelper(InputHelper):
         return None
     
     def get_current_language(self):
-        langs = self.get_languages()
-        return len(langs)>0, langs[0]
+        # Read again: the MRU order changes with every switch, and the cached list
+        # would report the same "current" source after each keypress.
+        langs = self._read_sources()
+        if not langs:
+            return False, "No input sources from gsettings"
+        return True, langs[0]
