@@ -36,11 +36,11 @@
       "id": "asia",
       "index": 3,
       "file": "asia.plyf",
-      "content_version": 3,
-      "size": 70044,
+      "content_version": 4,
+      "size": 84128,
       "slot_offset": 299008,
       "slot_size": 131072,
-      "sha256": "6b86ae8f8b757ea4"
+      "sha256": "2ab602044a47da7b"
     },
     {
       "id": "flags",
