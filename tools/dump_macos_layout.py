@@ -1,11 +1,16 @@
-"""Print what each key of a macOS keyboard layout types (scratch tool).
+"""Print what each key of a macOS keyboard layout types.
 
 Runs on macOS only. For every installed layout whose input-source ID contains
 one of the given names, it prints the character of each key with no modifier,
 Shift, Option and Shift+Option, marks dead keys, and lists what each dead key
 followed by a letter key produces.
 
-    python3 tools/dump_macos_layout.py Hausa Igbo Yoruba US
+    python3 dump_macos_layout.py Hausa Igbo Yoruba keylayout.US
+
+Each matched layout is also written to <name>.json in the current directory.
+lang/layouts/{ha,ig,yo}-osx.json came from this script on a GitHub macos-latest
+runner (macOS 26.7.3, 2026-12-15). The built-in layouts ship with macOS:
+Igbo since 12, Hausa and Yoruba since 13.3. CLDR has no macOS file for them.
 """
 
 import ctypes
@@ -142,6 +147,7 @@ def main(names):
         with open(sid.rsplit(".", 1)[-1] + ".json", "w", encoding="utf-8") as f:
             json.dump({"id": sid, "kbd_type": KBD_TYPE, "keys": keys, "dead_keys": comps},
                       f, ensure_ascii=False, indent=1)
+            f.write("\n")
     CF.CFRelease(arr)
     print("matched:", found or "nothing")
     return 0 if found else 1
