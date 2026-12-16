@@ -36,6 +36,14 @@ and relative links were adjusted to suit a standalone file.
   under test were deleted?* If the answer is "the fixture", the fixture is the thing
   being tested.
 
+- ⚠️ **A fake module in `sys.modules` must have every attribute the import line
+  reads, and the test must assert that the faked call ran.** A `SimpleNamespace`
+  has no `__name__`, so `from ctypes import wintypes` fails with `ImportError` when
+  the fake has no `wintypes`. Under a broad `except`, the "error is swallowed" test
+  then passes on that `ImportError` and never reaches the call it means to fail
+  (`tests/util/process_priority_test.py`, found by Revix on #1156, 2026-12-16).
+  Set `fake.wintypes = wintypes` and assert `fake.WinDLL.assert_called_once()`.
+
 - ⚠️ **A MODAL's re-entrancy can only be MODELLED, never executed — and the
   model still earns its keep.** The suite cannot open a real dialog, so the thing
   `_fallback_prompt` exists to prevent (`QDialog.exec_()` spinning a nested event
