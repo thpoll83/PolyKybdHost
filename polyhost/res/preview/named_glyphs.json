@@ -1,5 +1,5 @@
 {
- "fw_version": "1.16.2",
+ "fw_version": "1.17.2",
  "named": {
   "ACUTE_ACCENT": [
    180
@@ -2115,6 +2115,9 @@
   ],
   "DEVANAGARI_0964": [
    2404
+  ],
+  "DEVANAGARI_0965": [
+   2405
   ],
   "DEVANAGARI_0966": [
    2406
