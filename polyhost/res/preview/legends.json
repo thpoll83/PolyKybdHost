@@ -986,7 +986,19 @@
   "32708": "KCL_KNIN",
   "32709": "KCL_MLIN",
   "32710": "KCL_ORIN",
-  "32711": "KCL_SILK"
+  "32711": "KCL_SILK",
+  "32712": "KCL_KMKH",
+  "32713": "KCL_LOLA",
+  "32714": "KCL_MYMM",
+  "32715": "KCL_BOCN",
+  "32716": "KCL_DZBT",
+  "32717": "KCL_DVMV",
+  "32718": "KCL_ZGMA",
+  "32719": "KCL_NQGN",
+  "32720": "KCL_KLGL",
+  "32721": "KCL_GDGB",
+  "32722": "KCL_SESE",
+  "32723": "KCL_SEFI"
  },
  "fw_version": "1.17.2",
  "ime": {

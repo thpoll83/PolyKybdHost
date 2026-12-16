@@ -186,6 +186,8 @@ bd=hi-IN
 ba=bs-BA,hr-HR
 si=sl-SI,hr-HR
 fo=da-DK
+# Greenlandic keyboard <-> Danish OS layout (Greenlandic is Danish plus four AltGr letters).
+gl=kl-GL,da-DK
 
 # ── 2026-06 Europe + Americas minority/sibling batch ─────────────────────────
 # Basque (eu-ES) and Galician (gl-ES) use the Spanish layout; Romansh (rm-CH) the

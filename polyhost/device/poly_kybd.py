@@ -146,6 +146,10 @@ GLYPH_PLACEMENT_MIN_PROTOCOL = 26
 # No command changes; older firmware refuses a library over 256 KB at BEGIN, so the
 # host flashes such a library only at v27 (PolyCore._bundle_fits_device).
 ICON_SLOT_512K_MIN_PROTOCOL = 27
+# v43: font-pack layout v5 gives the asia bundle (slot 3) 256 KB instead of 128 KB.
+# Older firmware refuses an asia bundle over 128 KB at BEGIN, so the host flashes
+# such a bundle only at v43 (PolyCore._bundle_fits_device).
+ASIA_SLOT_256K_MIN_PROTOCOL = 43
 # Minimum firmware PROTOCOL_VERSION for the tap-hold terms (cmd 44): the tapping
 # term and the Flow Tap term become settings. Below this they are the firmware's
 # compile-time 200 / 150 ms and there is nothing to read or set, so the tray entry
@@ -227,6 +231,7 @@ AGENT_FLAG_ANY_WAITING = 0x04
 AGENT_FLAG_EXTRA_CARDS = 0x08
 AGENT_FLAGS_VALID = 0x0F
 LEGACY_ICON_SLOT_SIZE = 0x40000
+LEGACY_ASIA_SLOT_SIZE = 0x20000
 # Widest cmd 42 pair the firmware decodes (config.h OVERLAY_MAP_WIDTH_MAX).
 ICON_FILL_MAX_WIDTH = 16
 BOARD_OP_KEEP = 0
@@ -263,6 +268,7 @@ FEATURE_MIN_PROTOCOL = {
     "split_vbus_flag": SPLIT_VBUS_FLAG_MIN_PROTOCOL,
     "glyph_placement": GLYPH_PLACEMENT_MIN_PROTOCOL,
     "icon_slot_512k": ICON_SLOT_512K_MIN_PROTOCOL,
+    "asia_slot_256k": ASIA_SLOT_256K_MIN_PROTOCOL,
     "tap_terms": TAP_TERMS_MIN_PROTOCOL,
     "auto_shift": AUTO_SHIFT_MIN_PROTOCOL,
     "agent_keys": AGENT_KEYS_MIN_PROTOCOL,

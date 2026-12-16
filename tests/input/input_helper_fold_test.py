@@ -409,6 +409,29 @@ class LinuxXkbVariantTest(unittest.TestCase):
         result, _ = self._gnome([["us", "ru"], ["ru", "us"]], "tt", "RU")
         self.assertEqual(result, (True, "ru"))
 
+    def test_gnome_selects_the_country_layout_when_the_language_code_differs(self):
+        """km-KH has no variant and no source named "km": GNOME's Khmer source is
+        "kh". The same holds for nq-GN ("gn")."""
+        for lang, country, src in (("km", "KH", "kh"), ("nq", "GN", "gn")):
+            orders = [["us", src],          # the sources before the switch
+                      [src, "us"]]          # current after the switch
+            result, _ = self._gnome(orders, lang, country)
+            self.assertEqual(result, (True, src))
+
+    def test_gnome_prefers_the_country_layout_over_a_same_named_one(self):
+        """xkb "dz" is Berber (Algeria) and "my" is Malay. With both installed,
+        dz-BT must select "bt" and my-MM "mm", even when the other is current."""
+        for lang, country, wrong, right in (("dz", "BT", "dz", "bt"), ("my", "MM", "my", "mm")):
+            orders = [[wrong, "us", right],
+                      [right, wrong, "us"]]
+            result, _ = self._gnome(orders, lang, country)
+            self.assertEqual(result, (True, right))
+
+    def test_gnome_without_the_country_layout_still_fails(self):
+        result, controller = self._gnome([["us", "de"], ["us", "de"]], "km", "KH")
+        self.assertFalse(result[0])
+        self.assertEqual(controller.mock_calls, [])
+
     def test_gnome_reports_a_switch_that_did_not_happen(self):
         ok, reason = self._gnome([["us", "ru+tt"], ["us", "ru+tt"]], "tt", "RU")[0]
         self.assertFalse(ok)

@@ -105,6 +105,46 @@ class TestIconSlotGate(unittest.TestCase):
         self.assertFalse(PolyCore._bundle_fits_device(core, _BIG_ICONS))
 
 
+_BIG_ASIA = {"id": "asia", "index": 3, "content_version": 4, "size": 165896,
+             "file": "asia.plyf", "path": "/x/asia.plyf"}
+
+
+@unittest.skipUnless(_HAVE_CORE, "PolyCore deps not installed")
+class TestAsiaSlotGate(unittest.TestCase):
+    """An asia bundle over 128 KB goes only to firmware with the 256 KB slot (v43)."""
+
+    def _flashed(self, protocol):
+        core = _fake_core(device_versions={3: 3}, protocol=protocol)
+        manifest = {"layout_version": 5, "bundles": [dict(_BIG_ASIA)]}
+        with patch("polyhost.services.fontpack_bundle.load_bundle_manifest", return_value=manifest), \
+             patch("polyhost.device.hid_fontpack.flash_fontpack",
+                   return_value=(True, "ok", "ok")) as ff:
+            PolyCore._fontpack_flash_bundles_job(core, types.SimpleNamespace(is_set=lambda: False))
+        return ff.call_count
+
+    def test_a_large_asia_bundle_waits_for_protocol_43(self):
+        self.assertEqual(self._flashed(42), 0)
+        self.assertEqual(self._flashed(43), 1)
+
+    def test_an_asia_bundle_that_fits_128_kb_is_not_gated(self):
+        core = _fake_core(protocol=20)
+        self.assertTrue(PolyCore._bundle_fits_device(core, dict(_BIG_ASIA, size=0x20000)))
+        self.assertFalse(PolyCore._bundle_fits_device(core, _BIG_ASIA))
+
+    def test_a_refused_asia_flash_names_protocol_43(self):
+        core = _fake_core(protocol=42)
+        core._bundle_manifest = lambda: {"layout_version": 5, "bundles": [dict(_BIG_ASIA)]}
+        core._find_bundle = PolyCore._find_bundle
+        ok, msg = PolyCore.flash_fontpack_bundle(core, "asia")
+        self.assertFalse(ok)
+        self.assertIn("protocol 43", msg)
+        self.assertIn("128 KB", msg)
+
+    def test_the_gate_is_for_asia_only(self):
+        core = _fake_core(protocol=20)
+        self.assertTrue(PolyCore._bundle_fits_device(core, dict(_BIG_ASIA, id="mideast", index=1)))
+
+
 @unittest.skipUnless(_HAVE_CORE, "PolyCore deps not installed")
 class TestMaybeAutoFlash(unittest.TestCase):
 

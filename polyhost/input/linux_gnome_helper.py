@@ -41,6 +41,13 @@ class LinuxGnomeInputHelper(InputHelper):
             for target in (variant, country.lower()):
                 if target in sources:
                     return self._select_source(target, sources)
+        # GNOME names a source by its xkb layout, so the country's own layout comes
+        # first, as in the KDE helper: Khmer is "kh", N'Ko is "gn", Georgian is "ge".
+        # The language code can name another layout: xkb "dz" is Berber (Algeria),
+        # not Dzongkha, and "my" is Malay, not Burmese.
+        sources = self._read_sources() or []
+        if country.lower() in sources:
+            return self._select_source(country.lower(), sources)
         return super().set_language(lang, country)
 
     def _select_source(self, target, sources):
