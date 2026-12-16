@@ -239,8 +239,10 @@ ReleaseInfo   = namedtuple("ReleaseInfo",   ["tag", "version", "tarball_url", "h
 # without it FwUpDownloader hands hid_fw_up an image with no signature beside
 # it, the enforcing firmware treats a release build as an unsigned one, and the
 # menu flow stalls on the physical A/ACCEPT prompt.
-FwUpReleaseInfo = namedtuple("FwUpReleaseInfo", ["tag", "version", "bin_url", "uf2_url", "html_url", "published_at", "name", "notes", "sig_url", "notes_releases"],
-                             defaults=("", "", "", 1))
+# ``skipped_broken`` is the version of a NEWER release that was passed over
+# because it has no .bin (see FwUpBlocked); "" when this is the newest release.
+FwUpReleaseInfo = namedtuple("FwUpReleaseInfo", ["tag", "version", "bin_url", "uf2_url", "html_url", "published_at", "name", "notes", "sig_url", "notes_releases", "skipped_broken"],
+                             defaults=("", "", "", 1, ""))
 
 
 def dialog_release_name(release) -> str:
@@ -437,6 +439,101 @@ def _skipped_releases(repo: str, current: Version, latest: Version) -> list:
     return [rel for _ver, rel in ordered]
 
 
+def _newest_flashable_below(repo: str, current: Version, below: Version) -> Optional[dict]:
+    """The newest published release strictly between ``current`` and ``below`` that
+    has a ``.bin`` asset, or None. Used when the newest release has none (a failed
+    release build): the release before it is still worth offering.
+
+    Drafts and prereleases are skipped, as ``releases/latest`` skips them. Reads
+    pages of the releases list until a page holds nothing above ``current``.
+    Returns ``{"tag", "version", "bin_url", "uf2_url", "sig_url", "html_url",
+    "name", "notes", "published_at"}``; raises ``requests.RequestException`` or
+    ``ValueError`` when the list cannot be read.
+    """
+    best = None            # (version, release dict)
+    page = 1
+    while True:
+        resp = requests.get(_RELEASES_API.format(repo=repo),
+                            params={"per_page": _RELEASES_PAGE, "page": page},
+                            headers={"User-Agent": USER_AGENT,
+                                     "Accept": "application/vnd.github+json"},
+                            timeout=HTTP_TIMEOUT)
+        if resp.status_code != 200:
+            raise ValueError(f"HTTP {resp.status_code}")
+        items = resp.json()
+        if not isinstance(items, list):
+            raise ValueError("releases list is not a list")
+        page_has_newer = False
+        for rel in items:
+            if not isinstance(rel, dict):
+                raise ValueError("release entry is not an object")
+            if rel.get("draft") or rel.get("prerelease"):
+                continue
+            tag = rel.get("tag_name", "")
+            if not isinstance(tag, str):
+                continue
+            try:
+                ver = Version(_version_from_tag(tag))
+            except InvalidVersion:
+                continue
+            if ver <= current:
+                continue
+            page_has_newer = True
+            if ver >= below or (best is not None and ver <= best[0]):
+                continue
+            assets = [a for a in rel.get("assets") or [] if isinstance(a, dict)]
+            urls = [str(a.get("browser_download_url") or "") for a in assets
+                    if isinstance(a.get("name"), str)]
+            names = [a["name"] for a in assets if isinstance(a.get("name"), str)]
+            pairs = list(zip(names, urls))
+            bin_url = next((u for n, u in pairs if n.endswith(".bin") and u), "")
+            if not bin_url:
+                continue
+            best = (ver, {
+                "tag": tag, "version": str(ver), "bin_url": bin_url,
+                "uf2_url": firmware_uf2_for(bin_url, [u for n, u in pairs if n.endswith(".uf2")]),
+                "sig_url": next((u for n, u in pairs if n.endswith(".bin.sig")), ""),
+                "html_url": str(rel.get("html_url") or ""),
+                "name": str(rel.get("name") or ""), "notes": str(rel.get("body") or ""),
+                "published_at": str(rel.get("published_at") or ""),
+            })
+        if not page_has_newer or len(items) < _RELEASES_PAGE:
+            break
+        page += 1
+    return best[1] if best else None
+
+
+def _offer_before_blocked(blocked, current: Version,
+                          skipped_notes: bool) -> FwUpCheckResult:
+    """``blocked`` (the newest release, which has no .bin) or, when there is one, the
+    newest older release that has a .bin and is still newer than the keyboard, as a
+    FwUpReleaseInfo with ``skipped_broken`` set to the blocked version."""
+    try:
+        below = Version(blocked.version)
+        rel = _newest_flashable_below(FW_REPO, current, below)
+    except (requests.RequestException, ValueError, InvalidVersion) as e:
+        log.info("Firmware update check: could not look for a release before %s: %s",
+                 blocked.version, e)
+        return blocked
+    if rel is None:
+        log.info("Firmware update check: no release between %s and %s has a .bin",
+                 current, blocked.version)
+        return blocked
+    log.info("Firmware update check: %s has no .bin; offering %s instead",
+             blocked.version, rel["version"])
+    notes, notes_releases = rel["notes"], 1
+    if skipped_notes:
+        notes, notes_releases = _with_skipped_notes(
+            FW_REPO, current, Version(rel["version"]), rel["tag"], rel["name"],
+            rel["notes"], rel["published_at"])
+    return FwUpReleaseInfo(
+        tag=rel["tag"], version=rel["version"], bin_url=rel["bin_url"],
+        uf2_url=rel["uf2_url"], html_url=rel["html_url"],
+        published_at=rel["published_at"], name=rel["name"], notes=notes,
+        sig_url=rel["sig_url"], notes_releases=notes_releases,
+        skipped_broken=blocked.version)
+
+
 def format_release_date(published_at: str) -> str:
     """A release's day from its ISO 8601 timestamp (``November 17, 2026``), or ""
     when it is not one. The confirm dialog's lead line and each section of the
@@ -598,9 +695,11 @@ def _check_fw_latest_via_web(current: Version,
     bin_url = assets.get("bin")
     if not bin_url:
         log.warning("Firmware update check (web): release %s is newer but has no .bin asset link", tag)
-        return FwUpBlocked(tag=tag, version=str(latest),
-                           html_url=f"https://github.com/{FW_REPO}/releases/tag/{tag}",
-                           reason="no_bin_asset")
+        return _offer_before_blocked(
+            FwUpBlocked(tag=tag, version=str(latest),
+                        html_url=f"https://github.com/{FW_REPO}/releases/tag/{tag}",
+                        reason="no_bin_asset"),
+            current, skipped_notes=False)
     log.info("Firmware update check (web fallback): new version available: %s -> %s",
              current, latest)
     text = _release_text_via_web(FW_REPO, tag, cached)
@@ -762,9 +861,11 @@ def check_fw_latest(current_version: str,
                 if not fw.get("bin_url"):
                     log.warning("Firmware update check (cached): release %s is newer "
                                 "but has no .bin asset", fw.get("tag", cached_ver))
-                    return FwUpBlocked(tag=fw.get("tag", ""), version=cached_ver,
-                                       html_url=fw.get("html_url", ""),
-                                       reason="no_bin_asset")
+                    return _offer_before_blocked(
+                        FwUpBlocked(tag=fw.get("tag", ""), version=cached_ver,
+                                    html_url=fw.get("html_url", ""),
+                                    reason="no_bin_asset"),
+                        current, skipped_notes)
                 log.info("Firmware update check (cached): new version available: %s -> %s",
                          current_version, cached_ver)
                 notes, notes_releases = fw.get("notes", ""), 1
@@ -847,8 +948,10 @@ def check_fw_latest(current_version: str,
 
     if not bin_url:
         log.warning("Firmware update check: release %s is newer but has no .bin asset", tag)
-        return FwUpBlocked(tag=tag, version=str(latest), html_url=html_url,
-                           reason="no_bin_asset")
+        return _offer_before_blocked(
+            FwUpBlocked(tag=tag, version=str(latest), html_url=html_url,
+                        reason="no_bin_asset"),
+            current, skipped_notes)
 
     log.info("Firmware update check: new version available: %s -> %s", current_version, latest)
     notes_releases = 1

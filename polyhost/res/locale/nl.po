@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-10 13:30+0000\n"
+"POT-Creation-Date: 2026-12-16 22:07+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -18,17 +18,17 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: polyhost/device/command_ids.py:187
+#: polyhost/device/command_ids.py:191
 #, python-brace-format
 msgid "preset {value}"
 msgstr "voorinstelling {value}"
 
-#: polyhost/device/command_ids.py:189
+#: polyhost/device/command_ids.py:193
 #, python-brace-format
 msgid "{minutes} min"
 msgstr "{minutes} min"
 
-#: polyhost/device/command_ids.py:190
+#: polyhost/device/command_ids.py:194
 #, python-brace-format
 msgid "{seconds} sec"
 msgstr "{seconds} s"
@@ -559,7 +559,7 @@ msgstr ""
 "(deze computer)"
 
 #: polyhost/gui/about_dialog.py:201 polyhost/gui/settings_dialog.py:81
-#: polyhost/host.py:2107
+#: polyhost/host.py:2108
 msgid "Keyboard"
 msgstr "Toetsenbord"
 
@@ -1067,7 +1067,7 @@ msgid "Right"
 msgstr "Rechts"
 
 #: polyhost/gui/cmd_menu.py:332 polyhost/gui/fontpack_extend_dialog.py:242
-#: polyhost/gui/fontpack_extend_dialog.py:815
+#: polyhost/gui/fontpack_extend_dialog.py:819
 #: polyhost/gui/hid_fw_up_dialog.py:208 polyhost/gui/log_viewer.py:309
 #: polyhost/host.py:137
 msgid "Cancel"
@@ -1144,7 +1144,7 @@ msgid "ok"
 msgstr "ok"
 
 #. TRANSLATORS: font-pack bundle state in a status table
-#: polyhost/gui/cmd_menu.py:486 polyhost/host.py:2315
+#: polyhost/gui/cmd_menu.py:486 polyhost/host.py:2316
 msgid "stale"
 msgstr "verouderd"
 
@@ -1164,7 +1164,7 @@ msgstr "meegeleverd"
 msgid "PolyKybd commands (*.poly.cmd)"
 msgstr "PolyKybd-opdrachten (*.poly.cmd)"
 
-#: polyhost/gui/cmd_menu.py:497 polyhost/host.py:2447
+#: polyhost/gui/cmd_menu.py:497 polyhost/host.py:2448
 msgid "Open file"
 msgstr "Bestand openen"
 
@@ -1573,7 +1573,7 @@ msgid "Scroll here to zoom the preview"
 msgstr "Scroll hier om in te zoomen op het voorbeeld"
 
 #: polyhost/gui/fontpack_extend_dialog.py:281
-#: polyhost/gui/fontpack_extend_dialog.py:582
+#: polyhost/gui/fontpack_extend_dialog.py:586
 msgid "No valid shipped bundles available to extend."
 msgstr "Geen geldige meegeleverde bundels beschikbaar om uit te breiden."
 
@@ -1600,36 +1600,36 @@ msgstr "Oorspronkelijke instellingen vooraf ingevuld; kies het bronlettertype."
 msgid "Editing {codepoint} in '{bundle}' — Build to preview, then OK to keep it (Cancel to discard)."
 msgstr "{codepoint} in '{bundle}' bewerken — Bouwen voor een voorbeeld, dan OK om te behouden (Annuleren om te verwerpen)."
 
-#: polyhost/gui/fontpack_extend_dialog.py:497
+#: polyhost/gui/fontpack_extend_dialog.py:501
 msgid "Reset to the default render settings."
 msgstr "Terugzetten naar de standaardrenderinstellingen."
 
-#: polyhost/gui/fontpack_extend_dialog.py:521
+#: polyhost/gui/fontpack_extend_dialog.py:525
 msgid "Select font"
 msgstr "Lettertype selecteren"
 
-#: polyhost/gui/fontpack_extend_dialog.py:522
+#: polyhost/gui/fontpack_extend_dialog.py:526
 msgid "Fonts (*.ttf *.otf)"
 msgstr "Lettertypen (*.ttf *.otf)"
 
-#: polyhost/gui/fontpack_extend_dialog.py:522
+#: polyhost/gui/fontpack_extend_dialog.py:526
 #: polyhost/gui/fontpack_inspector_dialog.py:767
 msgid "All files (*)"
 msgstr "Alle bestanden (*)"
 
-#: polyhost/gui/fontpack_extend_dialog.py:582
 #: polyhost/gui/fontpack_extend_dialog.py:586
 #: polyhost/gui/fontpack_extend_dialog.py:590
-#: polyhost/gui/fontpack_extend_dialog.py:600
-#: polyhost/gui/fontpack_extend_dialog.py:623
+#: polyhost/gui/fontpack_extend_dialog.py:594
+#: polyhost/gui/fontpack_extend_dialog.py:604
+#: polyhost/gui/fontpack_extend_dialog.py:627
 msgid "Build"
 msgstr "Bouwen"
 
-#: polyhost/gui/fontpack_extend_dialog.py:586
+#: polyhost/gui/fontpack_extend_dialog.py:590
 msgid "Pick an existing font file first."
 msgstr "Kies eerst een bestaand lettertypebestand."
 
-#: polyhost/gui/fontpack_extend_dialog.py:590
+#: polyhost/gui/fontpack_extend_dialog.py:594
 #, python-brace-format
 msgid ""
 "Building glyphs needs these font-generation dependencies, which aren't installed in this environment:\n"
@@ -1644,7 +1644,7 @@ msgstr ""
 "\n"
 "(Ze worden normaal meegeïnstalleerd met PolyKybdHost: pip install -e .)"
 
-#: polyhost/gui/fontpack_extend_dialog.py:600
+#: polyhost/gui/fontpack_extend_dialog.py:604
 #, python-brace-format
 msgid ""
 "Font building dependencies are missing or broken:\n"
@@ -1657,39 +1657,39 @@ msgstr ""
 "\n"
 "({error})"
 
-#: polyhost/gui/fontpack_extend_dialog.py:615
+#: polyhost/gui/fontpack_extend_dialog.py:619
 #, python-brace-format
 msgid "(auto preview) {error}"
 msgstr "(automatisch voorbeeld) {error}"
 
-#: polyhost/gui/fontpack_extend_dialog.py:617
+#: polyhost/gui/fontpack_extend_dialog.py:621
 msgid "Build failed"
 msgstr "Bouwen mislukt"
 
-#: polyhost/gui/fontpack_extend_dialog.py:623
+#: polyhost/gui/fontpack_extend_dialog.py:627
 #, python-brace-format
 msgid "Editing a single glyph ({codepoint}), but this built {n} glyph. Narrow the range / sequence to one glyph."
 msgid_plural "Editing a single glyph ({codepoint}), but this built {n} glyphs. Narrow the range / sequence to one glyph."
 msgstr[0] "Er wordt één glyph ({codepoint}) bewerkt, maar dit heeft {n} glyph gebouwd. Beperk het bereik / de reeks tot één glyph."
 msgstr[1] "Er wordt één glyph ({codepoint}) bewerkt, maar dit heeft {n} glyphs gebouwd. Beperk het bereik / de reeks tot één glyph."
 
-#: polyhost/gui/fontpack_extend_dialog.py:634
+#: polyhost/gui/fontpack_extend_dialog.py:638
 #, python-brace-format
 msgid "Built {n} glyph(s), {range}, global index {index}. OK to keep it in the '{bundle}' bundle, Cancel to discard."
 msgid_plural "Built {n} glyph(s), {range}, global index {index}. OK to keep it in the '{bundle}' bundle, Cancel to discard."
 msgstr[0] "{n} glyph gebouwd, {range}, globale index {index}. OK om hem in de bundel '{bundle}' te behouden, Annuleren om te verwerpen."
 msgstr[1] "{n} glyphs gebouwd, {range}, globale index {index}. OK om ze in de bundel '{bundle}' te behouden, Annuleren om te verwerpen."
 
-#: polyhost/gui/fontpack_extend_dialog.py:686
+#: polyhost/gui/fontpack_extend_dialog.py:690
 #, python-brace-format
 msgid "Zoom {scale}×  (scroll over the preview to change)"
 msgstr "Zoom {scale}×  (scroll over het voorbeeld om te wijzigen)"
 
-#: polyhost/gui/fontpack_extend_dialog.py:726
+#: polyhost/gui/fontpack_extend_dialog.py:730
 msgid "Download"
 msgstr "Downloaden"
 
-#: polyhost/gui/fontpack_extend_dialog.py:727
+#: polyhost/gui/fontpack_extend_dialog.py:731
 #, python-brace-format
 msgid ""
 "Could not read the font catalog:\n"
@@ -1698,30 +1698,30 @@ msgstr ""
 "Kan de lettertypecatalogus niet lezen:\n"
 "{error}"
 
-#: polyhost/gui/fontpack_extend_dialog.py:734
+#: polyhost/gui/fontpack_extend_dialog.py:738
 msgid "Source fonts — click to use (✓ = downloaded; uncached downloads first)"
 msgstr "Bronlettertypen — klik om te gebruiken (✓ = gedownload; niet-gecachte worden eerst gedownload)"
 
-#: polyhost/gui/fontpack_extend_dialog.py:736
-#: polyhost/gui/fontpack_extend_dialog.py:801
+#: polyhost/gui/fontpack_extend_dialog.py:740
 #: polyhost/gui/fontpack_extend_dialog.py:805
+#: polyhost/gui/fontpack_extend_dialog.py:809
 msgid "Download all"
 msgstr "Alles downloaden"
 
-#: polyhost/gui/fontpack_extend_dialog.py:737
+#: polyhost/gui/fontpack_extend_dialog.py:741
 msgid "Fetch every Noto font in the list into the cache"
 msgstr "Alle Noto-lettertypen in de lijst naar de cache ophalen"
 
-#: polyhost/gui/fontpack_extend_dialog.py:754
+#: polyhost/gui/fontpack_extend_dialog.py:758
 #, python-brace-format
 msgid "{name}  ({filename})  ✓ cached"
 msgstr "{name}  ({filename})  ✓ in cache"
 
-#: polyhost/gui/fontpack_extend_dialog.py:787
+#: polyhost/gui/fontpack_extend_dialog.py:791
 msgid "Download failed"
 msgstr "Downloaden mislukt"
 
-#: polyhost/gui/fontpack_extend_dialog.py:788
+#: polyhost/gui/fontpack_extend_dialog.py:792
 #, python-brace-format
 msgid ""
 "Could not download {name}:\n"
@@ -1730,11 +1730,11 @@ msgstr ""
 "Kan {name} niet downloaden:\n"
 "{error}"
 
-#: polyhost/gui/fontpack_extend_dialog.py:801
+#: polyhost/gui/fontpack_extend_dialog.py:805
 msgid "All fonts are already cached."
 msgstr "Alle lettertypen staan al in de cache."
 
-#: polyhost/gui/fontpack_extend_dialog.py:806
+#: polyhost/gui/fontpack_extend_dialog.py:810
 #, python-brace-format
 msgid ""
 "Stopped on an error:\n"
@@ -1743,11 +1743,11 @@ msgstr ""
 "Gestopt vanwege een fout:\n"
 "{error}"
 
-#: polyhost/gui/fontpack_extend_dialog.py:815
+#: polyhost/gui/fontpack_extend_dialog.py:819
 msgid "Downloading…"
 msgstr "Downloaden…"
 
-#: polyhost/gui/fontpack_extend_dialog.py:827
+#: polyhost/gui/fontpack_extend_dialog.py:831
 #, python-brace-format
 msgid "Downloading {name}  ({index}/{count})…"
 msgstr "{name} downloaden  ({index}/{count})…"
@@ -2182,8 +2182,8 @@ msgstr "Meld je af en weer aan om de extensie te starten."
 msgid "Log out and back in: GNOME starts a new extension only at login."
 msgstr "Meld je af en weer aan: GNOME start een nieuwe extensie alleen bij het aanmelden."
 
-#: polyhost/gui/hid_fw_up_dialog.py:167 polyhost/host.py:3058
-#: polyhost/host.py:3099 polyhost/host.py:3131
+#: polyhost/gui/hid_fw_up_dialog.py:167 polyhost/host.py:3059
+#: polyhost/host.py:3100 polyhost/host.py:3140
 msgid "Firmware Update"
 msgstr "Firmware-update"
 
@@ -2721,7 +2721,7 @@ msgstr "geen voorbeeldgegevens (meegeleverd of checkout)"
 msgid "the shipped language table is missing"
 msgstr "de meegeleverde taaltabel ontbreekt"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:596 polyhost/host.py:3074
+#: polyhost/gui/layout_dialog/keycap_preview.py:596 polyhost/host.py:3075
 msgid "unknown"
 msgstr "onbekend"
 
@@ -3378,7 +3378,7 @@ msgstr "Geen resultaten"
 msgid "{index} of {total}"
 msgstr "{index} van {total}"
 
-#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:1997
+#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:1998
 msgid "Mock keyboard"
 msgstr "Mock-toetsenbord"
 
@@ -3675,11 +3675,11 @@ msgstr "Inactiviteitsweergave"
 msgid "Keycaps"
 msgstr "Toetskappen"
 
-#: polyhost/gui/settings_dialog.py:84 polyhost/host.py:1744
+#: polyhost/gui/settings_dialog.py:84 polyhost/host.py:1745
 msgid "Tap-Hold Timing"
 msgstr "Tik-vasthoudtijden"
 
-#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1740
+#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1741
 msgid "Key lighting"
 msgstr "Toetsverlichting"
 
@@ -3752,7 +3752,7 @@ msgid "Developer"
 msgstr "Ontwikkelaar"
 
 #: polyhost/gui/settings_dialog.py:126 polyhost/gui/tutorials_dialog.py:38
-#: polyhost/services/lang_regions.py:148
+#: polyhost/services/lang_regions.py:163
 msgid "Other"
 msgstr "Overig"
 
@@ -3760,7 +3760,7 @@ msgstr "Overig"
 msgid "Send Unicode input mode"
 msgstr "Unicode-invoermodus verzenden"
 
-#: polyhost/gui/settings_dialog.py:145 polyhost/host.py:1736
+#: polyhost/gui/settings_dialog.py:145 polyhost/host.py:1737
 msgid "Keycap brightness"
 msgstr "Toetskaphelderheid"
 
@@ -3768,19 +3768,19 @@ msgstr "Toetskaphelderheid"
 msgid "Idle animation"
 msgstr "Inactiviteitsanimatie"
 
-#: polyhost/gui/settings_dialog.py:147 polyhost/host.py:1698
+#: polyhost/gui/settings_dialog.py:147 polyhost/host.py:1699
 msgid "Idle After"
 msgstr "Inactief na"
 
-#: polyhost/gui/settings_dialog.py:148 polyhost/host.py:1699
+#: polyhost/gui/settings_dialog.py:148 polyhost/host.py:1700
 msgid "Keycap Script"
 msgstr "Toetskapschrift"
 
-#: polyhost/gui/settings_dialog.py:149 polyhost/host.py:1700
+#: polyhost/gui/settings_dialog.py:149 polyhost/host.py:1701
 msgid "Script placement"
 msgstr "Plaatsing van het schrift"
 
-#: polyhost/gui/settings_dialog.py:150 polyhost/host.py:1701
+#: polyhost/gui/settings_dialog.py:150 polyhost/host.py:1702
 msgid "Keycap Size"
 msgstr "Toetskapgrootte"
 
@@ -4353,7 +4353,7 @@ msgstr "Geavanceerd"
 msgid "Shows the settings that most people never change."
 msgstr "Toont de instellingen die de meeste mensen nooit wijzigen."
 
-#: polyhost/gui/settings_dialog.py:1004 polyhost/host.py:1715
+#: polyhost/gui/settings_dialog.py:1004 polyhost/host.py:1716
 msgid "PolyKybd Settings"
 msgstr "PolyKybd-instellingen"
 
@@ -5112,8 +5112,8 @@ msgstr "Tutorials…"
 msgid "Check for host update..."
 msgstr "Controleren op host-update..."
 
-#: polyhost/host.py:595 polyhost/host.py:2536 polyhost/host.py:3071
-#: polyhost/host.py:3249
+#: polyhost/host.py:595 polyhost/host.py:2537 polyhost/host.py:3072
+#: polyhost/host.py:3258
 msgid "Check for firmware update…"
 msgstr "Controleren op firmware-update…"
 
@@ -5264,50 +5264,50 @@ msgstr "Toepassen van firmware mislukt"
 msgid "Firmware flash failed"
 msgstr "Flashen van firmware mislukt"
 
-#: polyhost/host.py:1515 polyhost/host.py:1568
+#: polyhost/host.py:1516 polyhost/host.py:1569
 #, python-brace-format
 msgid "Selected Language: {language} {country}"
 msgstr "Geselecteerde taal: {language} {country}"
 
-#: polyhost/host.py:1672
+#: polyhost/host.py:1673
 msgid "PolyHost settings"
 msgstr "PolyHost-instellingen"
 
-#: polyhost/host.py:1673
+#: polyhost/host.py:1674
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "De instellingen zijn toegepast, maar konden niet in het instellingenbestand worden opgeslagen. Mogelijk houdt een ander programma het bestand open. Wijzig later opnieuw een instelling om het nogmaals te proberen, of bekijk het logbestand."
 
-#: polyhost/host.py:1697
+#: polyhost/host.py:1698
 msgid "Idle Display"
 msgstr "Inactiviteitsweergave"
 
-#: polyhost/host.py:1716
+#: polyhost/host.py:1717
 #, python-brace-format
 msgid "The keyboard did not accept this setting: {setting}"
 msgstr "Het toetsenbord heeft deze instelling niet geaccepteerd: {setting}"
 
-#: polyhost/host.py:1757 polyhost/host.py:1766
+#: polyhost/host.py:1758 polyhost/host.py:1767
 msgid "Switch to Forwarder"
 msgstr "Overschakelen naar forwarder"
 
-#: polyhost/host.py:1758
+#: polyhost/host.py:1759
 msgid "Use this computer as a forwarder? It will stop controlling a keyboard, and report its windows to the keyboard computer instead. This is for a computer with no keyboard, reached through NoMachine or Remote Desktop. Restart now?"
 msgstr "Deze computer als forwarder gebruiken? Hij stopt met het bedienen van een toetsenbord en meldt zijn vensters aan de toetsenbordcomputer. Dit is voor een computer zonder toetsenbord, bereikt via NoMachine of Extern bureaublad. Nu opnieuw starten?"
 
-#: polyhost/forwarder.py:994 polyhost/forwarder.py:1034 polyhost/host.py:1767
+#: polyhost/forwarder.py:994 polyhost/forwarder.py:1034 polyhost/host.py:1768
 msgid "The settings could not be saved to the settings file, so they will not take effect. Another program may be holding it open. Try again, or see the log."
 msgstr "De instellingen konden niet in het instellingenbestand worden opgeslagen en worden dus niet toegepast. Mogelijk houdt een ander programma het bestand open. Probeer het opnieuw of bekijk het logbestand."
 
-#: polyhost/host.py:1879
+#: polyhost/host.py:1880
 #, python-brace-format
 msgid "{side}: unreadable record {record}"
 msgstr "{side}: onleesbaar record {record}"
 
-#: polyhost/host.py:1882
+#: polyhost/host.py:1883
 msgid "Neither keyboard half holds a crash record."
 msgstr "Geen van beide toetsenbordhelften bevat een crashrecord."
 
-#: polyhost/host.py:1884
+#: polyhost/host.py:1885
 #, python-brace-format
 msgid ""
 "Could not read the crash record.\n"
@@ -5318,117 +5318,117 @@ msgstr ""
 "\n"
 "{errors}"
 
-#: polyhost/host.py:1886
+#: polyhost/host.py:1887
 msgid "Keyboard crash record"
 msgstr "Crashrecord van toetsenbord"
 
-#: polyhost/host.py:1895
+#: polyhost/host.py:1896
 #, python-brace-format
 msgid "Copied to the clipboard. Not read: {errors}"
 msgstr "Gekopieerd naar het klembord. Niet gelezen: {errors}"
 
-#: polyhost/host.py:1987
+#: polyhost/host.py:1988
 msgid "MRU Cache"
 msgstr "MRU-cache"
 
-#: polyhost/host.py:1987
+#: polyhost/host.py:1988
 msgid "MRU cache is not active (device not connected or MRU mode disabled)."
 msgstr "MRU-cache is niet actief (apparaat niet verbonden of MRU-modus uitgeschakeld)."
 
-#: polyhost/host.py:2039
+#: polyhost/host.py:2040
 msgid "daemon client"
 msgstr "daemon-client"
 
-#: polyhost/host.py:2039
+#: polyhost/host.py:2040
 msgid "standalone"
 msgstr "zelfstandig"
 
 #. TRANSLATORS: keyboard connection state (adjective).
 #. TRANSLATORS: the forwarder's relay state, shown in brackets after its target
-#: polyhost/forwarder.py:1066 polyhost/host.py:2097
+#: polyhost/forwarder.py:1066 polyhost/host.py:2098
 msgid "paused"
 msgstr "gepauzeerd"
 
-#: polyhost/host.py:2099
+#: polyhost/host.py:2100
 msgid "connected"
 msgstr "verbonden"
 
-#: polyhost/host.py:2100
+#: polyhost/host.py:2101
 msgid "present — not connected (protocol/version)"
 msgstr "aanwezig — niet verbonden (protocol/versie)"
 
-#: polyhost/host.py:2108
+#: polyhost/host.py:2109
 msgid "No keyboard connected."
 msgstr "Geen toetsenbord verbonden."
 
-#: polyhost/host.py:2112
+#: polyhost/host.py:2113
 msgid "⚠ mismatch"
 msgstr "⚠ komt niet overeen"
 
-#: polyhost/host.py:2114
+#: polyhost/host.py:2115
 #, python-brace-format
 msgid "{n} languages loaded"
 msgid_plural "{n} languages loaded"
 msgstr[0] "{n} taal geladen"
 msgstr[1] "{n} talen geladen"
 
-#: polyhost/host.py:2117
+#: polyhost/host.py:2118
 #, python-brace-format
 msgid "<b>Connected keyboard:</b> {name} {state}"
 msgstr "<b>Verbonden toetsenbord:</b> {name} {state}"
 
-#: polyhost/host.py:2119
+#: polyhost/host.py:2120
 #, python-brace-format
 msgid "<b>Firmware:</b> {firmware} &nbsp;·&nbsp; protocol {protocol}"
 msgstr "<b>Firmware:</b> {firmware} &nbsp;·&nbsp; protocol {protocol}"
 
-#: polyhost/host.py:2121
+#: polyhost/host.py:2122
 #, python-brace-format
 msgid "<b>Hardware:</b> {hardware}"
 msgstr "<b>Hardware:</b> {hardware}"
 
-#: polyhost/host.py:2122
+#: polyhost/host.py:2123
 #, python-brace-format
 msgid "<b>Language:</b> {language}"
 msgstr "<b>Taal:</b> {language}"
 
-#: polyhost/host.py:2125
+#: polyhost/host.py:2126
 #, python-brace-format
 msgid "<b>Link:</b> {link}"
 msgstr "<b>Verbinding:</b> {link}"
 
-#: polyhost/host.py:2132
+#: polyhost/host.py:2133
 #, python-brace-format
 msgid "<b>Uptime:</b> {uptime}"
 msgstr "<b>Actief sinds:</b> {uptime}"
 
-#: polyhost/host.py:2134
+#: polyhost/host.py:2135
 #, python-brace-format
 msgid "<b>Overlay mappings:</b> {n} apps"
 msgid_plural "<b>Overlay mappings:</b> {n} apps"
 msgstr[0] "<b>Overlaytoewijzingen:</b> {n} app"
 msgstr[1] "<b>Overlaytoewijzingen:</b> {n} apps"
 
-#: polyhost/forwarder.py:1086 polyhost/host.py:2136
+#: polyhost/forwarder.py:1086 polyhost/host.py:2137
 #, python-brace-format
 msgid "<b>Config:</b> {path}"
 msgstr "<b>Configuratie:</b> {path}"
 
-#: polyhost/forwarder.py:1087 polyhost/host.py:2137
+#: polyhost/forwarder.py:1087 polyhost/host.py:2138
 #, python-brace-format
 msgid "<b>Logs:</b> {path}"
 msgstr "<b>Logbestanden:</b> {path}"
 
-#: polyhost/forwarder.py:1105 polyhost/host.py:2191
+#: polyhost/forwarder.py:1105 polyhost/host.py:2192
 #, python-brace-format
 msgid "HID protocol P{protocol}"
 msgstr "HID-protocol P{protocol}"
 
-#: polyhost/host.py:2196
+#: polyhost/host.py:2197
 msgid "Host software for the PolyKybd split keyboard with per-keycap OLED displays — tracks the active window and pushes overlays, language and keymap updates to the keyboard."
 msgstr "Hostsoftware voor het gesplitste PolyKybd-toetsenbord met een OLED-display per toetskap — volgt het actieve venster en stuurt overlays, taal- en keymap-updates naar het toetsenbord."
 
-#: polyhost/host.py:2222
+#: polyhost/host.py:2223
 #, python-brace-format
 msgid ""
 "Changing input language to '{language}' failed with:\n"
@@ -5437,124 +5437,124 @@ msgstr ""
 "Wijzigen van de invoertaal naar '{language}' is mislukt met:\n"
 "\"{error}\""
 
-#: polyhost/host.py:2242 polyhost/host.py:2259
+#: polyhost/host.py:2243 polyhost/host.py:2260
 #, python-brace-format
 msgid "Could not set {language}: {error}"
 msgstr "Kan {language} niet instellen: {error}"
 
-#: polyhost/host.py:2273
+#: polyhost/host.py:2274
 msgid "Show on the Number Row"
 msgstr "Tonen op de cijferrij"
 
-#: polyhost/host.py:2282
+#: polyhost/host.py:2283
 msgid "Remove Agent"
 msgstr "Agent verwijderen"
 
-#: polyhost/host.py:2287
+#: polyhost/host.py:2288
 msgid "Set Up Hooks…"
 msgstr "Hooks instellen…"
 
-#: polyhost/host.py:2292
+#: polyhost/host.py:2293
 msgid "Pair a Forwarder…"
 msgstr "Een forwarder koppelen…"
 
-#: polyhost/host.py:2296
+#: polyhost/host.py:2297
 msgid "Connect Cloud Sessions…"
 msgstr "Cloudsessies verbinden…"
 
-#: polyhost/host.py:2311
+#: polyhost/host.py:2312
 msgid "No agents reported"
 msgstr "Geen agents gemeld"
 
-#: polyhost/host.py:2314
+#: polyhost/host.py:2315
 msgid "working"
 msgstr "bezig"
 
-#: polyhost/host.py:2314
+#: polyhost/host.py:2315
 msgid "waiting"
 msgstr "wacht"
 
-#: polyhost/host.py:2314
+#: polyhost/host.py:2315
 msgid "done"
 msgstr "klaar"
 
-#: polyhost/host.py:2315
+#: polyhost/host.py:2316
 msgid "idle"
 msgstr "inactief"
 
-#: polyhost/host.py:2318
+#: polyhost/host.py:2319
 #, python-brace-format
 msgid "Key {key}: {name}, {state}, {title}"
 msgstr "Toets {key}: {name}, {state}, {title}"
 
-#: polyhost/host.py:2323
+#: polyhost/host.py:2324
 #, python-brace-format
 msgid "Page {page}, {text}"
 msgstr "Pagina {page}, {text}"
 
-#: polyhost/host.py:2346
+#: polyhost/host.py:2347
 msgid "Remove All Inactive"
 msgstr "Alle inactieve verwijderen"
 
-#: polyhost/host.py:2408
+#: polyhost/host.py:2409
 msgid "Open Cloud Session"
 msgstr "Cloudsessie openen"
 
-#: polyhost/host.py:2409
+#: polyhost/host.py:2410
 #, python-brace-format
 msgid "No browser tab or Claude app window shows the cloud session \"{title}\". Open it in the browser?"
 msgstr "Geen browsertabblad of venster van de Claude-app toont de cloudsessie “{title}”. In de browser openen?"
 
-#: polyhost/host.py:2416
+#: polyhost/host.py:2417
 msgid "Open in Browser"
 msgstr "Openen in browser"
 
 #. TRANSLATORS: file-dialog filter; keep "(*.poly.yaml)" unchanged.
-#: polyhost/host.py:2446
+#: polyhost/host.py:2447
 msgid "PolyKybd overlay mapping (*.poly.yaml)"
 msgstr "PolyKybd-overlaytoewijzing (*.poly.yaml)"
 
-#: polyhost/host.py:2534 polyhost/host.py:3030 polyhost/host.py:3178
+#: polyhost/host.py:2535 polyhost/host.py:3031 polyhost/host.py:3187
 #, python-brace-format
 msgid "Update firmware to v{version}…"
 msgstr "Firmware bijwerken naar v{version}…"
 
 #: polyhost/forwarder.py:1144 polyhost/forwarder.py:1155
-#: polyhost/forwarder.py:1161 polyhost/host.py:2554 polyhost/host.py:2675
-#: polyhost/host.py:2679
+#: polyhost/forwarder.py:1161 polyhost/host.py:2555 polyhost/host.py:2676
+#: polyhost/host.py:2680
 msgid "Check for updates..."
 msgstr "Controleren op updates..."
 
-#: polyhost/host.py:2622
+#: polyhost/host.py:2623
 #, python-brace-format
 msgid "Update to v{version} available"
 msgstr "Update naar v{version} beschikbaar"
 
 #: polyhost/forwarder.py:1157 polyhost/forwarder.py:1163
-#: polyhost/forwarder.py:1174 polyhost/host.py:2633 polyhost/host.py:2673
-#: polyhost/host.py:2680 polyhost/host.py:2703
+#: polyhost/forwarder.py:1174 polyhost/host.py:2634 polyhost/host.py:2674
+#: polyhost/host.py:2681 polyhost/host.py:2704
 msgid "PolyKybdHost Update"
 msgstr "PolyKybdHost-update"
 
-#: polyhost/host.py:2634
+#: polyhost/host.py:2635
 #, python-brace-format
 msgid "Version {version} is available. Click the tray icon to update."
 msgstr "Versie {version} is beschikbaar. Klik op het pictogram in het systeemvak om bij te werken."
 
-#: polyhost/forwarder.py:1131 polyhost/host.py:2659
+#: polyhost/forwarder.py:1131 polyhost/host.py:2660
 msgid "Checking for updates..."
 msgstr "Controleren op updates..."
 
-#: polyhost/host.py:2672
+#: polyhost/host.py:2673
 msgid "No updates available"
 msgstr "Geen updates beschikbaar"
 
-#: polyhost/forwarder.py:1158 polyhost/host.py:2674
+#: polyhost/forwarder.py:1158 polyhost/host.py:2675
 #, python-brace-format
 msgid "You are running the latest version (v{version})."
 msgstr "U gebruikt de nieuwste versie (v{version})."
 
-#: polyhost/forwarder.py:1164 polyhost/host.py:2681
+#: polyhost/forwarder.py:1164 polyhost/host.py:2682
 #, python-brace-format
 msgid ""
 "Could not check for updates:\n"
@@ -5569,70 +5569,70 @@ msgstr ""
 "\n"
 "Start met --dev 1 voor details."
 
-#: polyhost/host.py:2686 polyhost/host.py:3103
+#: polyhost/host.py:2687 polyhost/host.py:3104
 #, python-brace-format
 msgid "Released: {date}"
 msgstr "Uitgebracht: {date}"
 
-#: polyhost/forwarder.py:1145 polyhost/host.py:2687
+#: polyhost/forwarder.py:1145 polyhost/host.py:2688
 #, python-brace-format
 msgid "Version {version} is available."
 msgstr "Versie {version} is beschikbaar."
 
-#: polyhost/forwarder.py:1146 polyhost/host.py:2688
+#: polyhost/forwarder.py:1146 polyhost/host.py:2689
 msgid "Update PolyKybdHost"
 msgstr "PolyKybdHost bijwerken"
 
-#: polyhost/host.py:2692
+#: polyhost/host.py:2693
 msgid "Download, install, and restart now?"
 msgstr "Nu downloaden, installeren en opnieuw starten?"
 
-#: polyhost/forwarder.py:1173 polyhost/host.py:2703
+#: polyhost/forwarder.py:1173 polyhost/host.py:2704
 #, python-brace-format
 msgid "Downloading v{version}…"
 msgstr "v{version} downloaden…"
 
-#: polyhost/forwarder.py:1215 polyhost/host.py:2828
+#: polyhost/forwarder.py:1215 polyhost/host.py:2829
 msgid "Could not start the update relay; the update is incomplete. See the log for details."
 msgstr "Kan de update-relay niet starten; de update is onvolledig. Zie het logbestand voor details."
 
-#: polyhost/forwarder.py:1227 polyhost/host.py:2843
+#: polyhost/forwarder.py:1227 polyhost/host.py:2844
 msgid "Update failed"
 msgstr "Update mislukt"
 
-#: polyhost/forwarder.py:1227 polyhost/host.py:2843
+#: polyhost/forwarder.py:1227 polyhost/host.py:2844
 msgid "The update did not finish."
 msgstr "De update is niet voltooid."
 
-#: polyhost/host.py:2990
+#: polyhost/host.py:2991
 #, python-brace-format
 msgid "{n} keyboard font bundle is out of date, and Auto Flash is off. Use Updates → Update keyboard fonts."
 msgid_plural "{n} keyboard font bundles are out of date, and Auto Flash is off. Use Updates → Update keyboard fonts."
 msgstr[0] "{n} lettertypepakket van het toetsenbord is verouderd en Automatisch flashen staat uit. Gebruik Updates → Toetsenbordlettertypen bijwerken."
 msgstr[1] "{n} lettertypepakketten van het toetsenbord zijn verouderd en Automatisch flashen staat uit. Gebruik Updates → Toetsenbordlettertypen bijwerken."
 
-#: polyhost/host.py:3041
+#: polyhost/host.py:3042
 msgid "PolyKybd Firmware Update"
 msgstr "PolyKybd-firmware-update"
 
-#: polyhost/host.py:3042
+#: polyhost/host.py:3043
 #, python-brace-format
 msgid "New firmware v{version} is available. Click the tray icon to update."
 msgstr "Nieuwe firmware v{version} is beschikbaar. Klik op het pictogram in het systeemvak om bij te werken."
 
-#: polyhost/host.py:3059 polyhost/host.py:3100
+#: polyhost/host.py:3060 polyhost/host.py:3101
 msgid "The keyboard must be connected to update the firmware."
 msgstr "Het toetsenbord moet verbonden zijn om de firmware bij te werken."
 
-#: polyhost/host.py:3065
+#: polyhost/host.py:3066
 msgid "Checking for firmware update…"
 msgstr "Controleren op firmware-update…"
 
-#: polyhost/host.py:3079 polyhost/host.py:3089 polyhost/host.py:3092
+#: polyhost/host.py:3080 polyhost/host.py:3090 polyhost/host.py:3093
 msgid "PolyKybd Firmware"
 msgstr "PolyKybd-firmware"
 
-#: polyhost/host.py:3080
+#: polyhost/host.py:3081
 #, python-brace-format
 msgid ""
 "Firmware v{version} has been released, but it does not include a downloadable firmware file, so it cannot be installed yet.\n"
@@ -5643,63 +5643,68 @@ msgstr ""
 "\n"
 "Uw toetsenbord gebruikt v{current}. Meestal betekent dit dat de releasebuild is mislukt — de releasepagina krijgt de firmware zodra dat is opgelost."
 
-#: polyhost/host.py:3090
+#: polyhost/host.py:3091
 msgid "No firmware release could be found."
 msgstr "Er is geen firmware-release gevonden."
 
-#: polyhost/host.py:3093
+#: polyhost/host.py:3094
 #, python-brace-format
 msgid "You are running the latest firmware (v{version})."
 msgstr "U gebruikt de nieuwste firmware (v{version})."
 
-#: polyhost/host.py:3105
+#: polyhost/host.py:3106
 #, python-brace-format
 msgid "Installed: v{version}"
 msgstr "Geïnstalleerd: v{version}"
 
-#: polyhost/host.py:3106
+#: polyhost/host.py:3107
 msgid "Installed: unknown (the keyboard did not report its version)"
 msgstr "Geïnstalleerd: onbekend (het toetsenbord heeft zijn versie niet gemeld)"
 
-#: polyhost/host.py:3107
+#: polyhost/host.py:3108
 #, python-brace-format
 msgid "Firmware {version} is available."
 msgstr "Firmware {version} is beschikbaar."
 
-#: polyhost/host.py:3109
+#: polyhost/host.py:3110
 msgid "Both halves update over HID and reboot automatically."
 msgstr "Beide helften worden via HID bijgewerkt en starten automatisch opnieuw op."
 
-#: polyhost/host.py:3112
+#: polyhost/host.py:3115
+#, python-brace-format
+msgid "Firmware v{newer} has been released without a firmware file, so this offers v{version}, the newest release that has one."
+msgstr ""
+
+#: polyhost/host.py:3121
 msgid "This update changes your stored keymap once:"
 msgstr "Deze update wijzigt je opgeslagen keymap één keer:"
 
-#: polyhost/host.py:3114
+#: polyhost/host.py:3123
 msgid "Keys you remapped and your macros stay as they are."
 msgstr "Toetsen die je anders hebt toegewezen en je macro's blijven zoals ze zijn."
 
-#: polyhost/host.py:3115
+#: polyhost/host.py:3124
 msgid "Update PolyKybd Firmware"
 msgstr "PolyKybd-firmware bijwerken"
 
-#: polyhost/host.py:3119
+#: polyhost/host.py:3128
 msgid "Download and flash now?"
 msgstr "Nu downloaden en flashen?"
 
-#: polyhost/host.py:3130
+#: polyhost/host.py:3139
 #, python-brace-format
 msgid "Downloading firmware v{version}…"
 msgstr "Firmware v{version} downloaden…"
 
-#: polyhost/host.py:3152 polyhost/host.py:3453
+#: polyhost/host.py:3161 polyhost/host.py:3462
 msgid "Cancelling…"
 msgstr "Annuleren…"
 
-#: polyhost/host.py:3189
+#: polyhost/host.py:3198
 msgid "Firmware Update Failed"
 msgstr "Firmware-update mislukt"
 
-#: polyhost/host.py:3190
+#: polyhost/host.py:3199
 #, python-brace-format
 msgid ""
 "Could not download the firmware:\n"
@@ -5710,11 +5715,11 @@ msgstr ""
 "\n"
 "{error}"
 
-#: polyhost/host.py:3296 polyhost/host.py:3338 polyhost/host.py:3346
+#: polyhost/host.py:3305 polyhost/host.py:3347 polyhost/host.py:3355
 msgid "Allow access to the keyboard"
 msgstr "Toegang tot het toetsenbord toestaan"
 
-#: polyhost/host.py:3297
+#: polyhost/host.py:3306
 msgid ""
 "On Linux a udev rule lets this app open the keyboard without root: its HID interface, and its serial port for faster firmware and font-pack updates. The rule file is /etc/udev/rules.d/99-hid.rules.\n"
 "\n"
@@ -5724,7 +5729,7 @@ msgstr ""
 "\n"
 "Het systeem vraagt om uw wachtwoord (PolicyKit). Koppel daarna het toetsenbord los en sluit het opnieuw aan."
 
-#: polyhost/host.py:3339
+#: polyhost/host.py:3348
 msgid ""
 "The udev rule is installed.\n"
 "\n"
@@ -5734,11 +5739,11 @@ msgstr ""
 "\n"
 "Koppel het toetsenbord los en sluit het opnieuw aan zodat de nieuwe rechten van kracht worden."
 
-#: polyhost/host.py:3347
+#: polyhost/host.py:3356
 msgid "The udev rule was not installed."
 msgstr "De udev-regel is niet geïnstalleerd."
 
-#: polyhost/host.py:3348
+#: polyhost/host.py:3357
 #, python-brace-format
 msgid ""
 "{error}\n"
@@ -5751,12 +5756,12 @@ msgstr ""
 "U kunt deze opdrachten ook in een terminal uitvoeren:\n"
 "{commands}"
 
-#: polyhost/host.py:3417 polyhost/host.py:3431 polyhost/host.py:3477
-#: polyhost/host.py:3486 polyhost/host.py:3492
+#: polyhost/host.py:3426 polyhost/host.py:3440 polyhost/host.py:3486
+#: polyhost/host.py:3495 polyhost/host.py:3501
 msgid "Install WinCompose"
 msgstr "WinCompose installeren"
 
-#: polyhost/host.py:3418
+#: polyhost/host.py:3427
 msgid ""
 "WinCompose lets your PolyKybd type any unicode character on Windows — emoji, accents and the language layers all go through it. Without it the keyboard falls back to the far more limited native Windows input.\n"
 "\n"
@@ -5766,11 +5771,11 @@ msgstr ""
 "\n"
 "De WinCompose-build van PolyKybd wordt van GitHub gedownload en het installatieprogramma wordt gestart (Windows vraagt u om te bevestigen)."
 
-#: polyhost/host.py:3431
+#: polyhost/host.py:3440
 msgid "Looking for the latest WinCompose release…"
 msgstr "Zoeken naar de nieuwste WinCompose-release…"
 
-#: polyhost/host.py:3478
+#: polyhost/host.py:3487
 msgid ""
 "No ready-made installer was found for download.\n"
 "\n"
@@ -5780,7 +5785,7 @@ msgstr ""
 "\n"
 "De releasepagina wordt in uw browser geopend — download en start de installatie vanaf daar."
 
-#: polyhost/host.py:3487
+#: polyhost/host.py:3496
 #, python-brace-format
 msgid ""
 "The download failed:\n"
@@ -5791,7 +5796,7 @@ msgstr ""
 "\n"
 "{error}"
 
-#: polyhost/host.py:3493
+#: polyhost/host.py:3502
 #, python-brace-format
 msgid ""
 "The installer could not be started:\n"
@@ -5808,7 +5813,7 @@ msgstr ""
 "Het is opgeslagen in:\n"
 "{path}"
 
-#: polyhost/host.py:3501
+#: polyhost/host.py:3510
 msgid "The WinCompose installer has started. Once it finishes and WinCompose is running, PolyKybd will switch to it automatically."
 msgstr "Het installatieprogramma van WinCompose is gestart. Zodra het klaar is en WinCompose draait, schakelt PolyKybd er automatisch naar over."
 
@@ -6062,27 +6067,27 @@ msgstr "GDI"
 msgid "Nod"
 msgstr "Nod"
 
-#: polyhost/services/lang_regions.py:154
+#: polyhost/services/lang_regions.py:169
 msgid "Americas"
 msgstr "Amerika"
 
-#: polyhost/services/lang_regions.py:155
+#: polyhost/services/lang_regions.py:170
 msgid "Europe"
 msgstr "Europa"
 
-#: polyhost/services/lang_regions.py:156
+#: polyhost/services/lang_regions.py:171
 msgid "Middle East & Caucasus"
 msgstr "Midden-Oosten & Kaukasus"
 
-#: polyhost/services/lang_regions.py:157
+#: polyhost/services/lang_regions.py:172
 msgid "Africa"
 msgstr "Afrika"
 
-#: polyhost/services/lang_regions.py:158
+#: polyhost/services/lang_regions.py:173
 msgid "Asia"
 msgstr "Azië"
 
-#: polyhost/services/lang_regions.py:159
+#: polyhost/services/lang_regions.py:174
 msgid "Oceania"
 msgstr "Oceanië"
 

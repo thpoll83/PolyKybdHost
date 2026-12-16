@@ -650,6 +650,95 @@ class TestCheckFwLatest(unittest.TestCase):
         self.assertIsInstance(result, updater.FwUpBlocked)
         self.assertEqual(result.version, "0.9.0")
 
+    def _routed_get(self, latest, releases, latest_status=200):
+        """requests.get answering ``releases/latest`` with ``latest`` and the
+        releases list with ``releases`` (one page)."""
+        def get(url, *args, **kwargs):
+            if url == updater.GITHUB_FW_API:
+                return self._resp(latest_status, latest)
+            if url == updater._RELEASES_API.format(repo=updater.FW_REPO):
+                return self._resp(200, releases)
+            raise AssertionError(f"unexpected URL {url}")
+        return get
+
+    @staticmethod
+    def _rel(version, with_bin=True, **extra):
+        r = _fw_release_json(f"PolyKybd-fw-v{version}", with_bin=with_bin)
+        for a in r["assets"]:
+            a["browser_download_url"] = a["browser_download_url"].replace(
+                "fw.", f"fw-{version}.")
+        r.update({"name": f"Firmware {version}", "body": f"notes {version}", **extra})
+        return r
+
+    def test_without_bin_offers_the_newest_older_release_that_has_one(self):
+        releases = [self._rel("0.9.2", with_bin=False), self._rel("0.9.1"),
+                    self._rel("0.9.0"), self._rel("0.8.1")]
+        with mock.patch.object(updater.requests, "get",
+                               side_effect=self._routed_get(releases[0], releases)):
+            result = updater.check_fw_latest("0.8.1", skipped_notes=False)
+        self.assertIsInstance(result, updater.FwUpReleaseInfo)
+        self.assertEqual((result.version, result.tag, result.skipped_broken),
+                         ("0.9.1", "PolyKybd-fw-v0.9.1", "0.9.2"))
+        self.assertEqual(result.bin_url, "https://example.com/fw-0.9.1.bin")
+        self.assertEqual(result.uf2_url, "https://example.com/fw-0.9.1.uf2")
+        self.assertEqual(result.sig_url, "https://example.com/fw-0.9.1.bin.sig")
+        self.assertEqual(result.notes, "notes 0.9.1")
+
+    def test_the_notes_cover_the_releases_up_to_the_offered_one(self):
+        releases = [self._rel("0.9.2", with_bin=False), self._rel("0.9.1"),
+                    self._rel("0.9.0"), self._rel("0.8.1")]
+        with mock.patch.object(updater.requests, "get",
+                               side_effect=self._routed_get(releases[0], releases)):
+            result = updater.check_fw_latest("0.8.1")
+        self.assertEqual(result.notes_releases, 2)          # 0.9.1 and 0.9.0, not 0.9.2
+        self.assertIn("notes 0.9.1", result.notes)
+        self.assertIn("notes 0.9.0", result.notes)
+        self.assertNotIn("notes 0.9.2", result.notes)
+
+    def test_no_older_release_newer_than_the_keyboard_stays_blocked(self):
+        releases = [self._rel("0.9.2", with_bin=False), self._rel("0.9.1")]
+        with mock.patch.object(updater.requests, "get",
+                               side_effect=self._routed_get(releases[0], releases)):
+            result = updater.check_fw_latest("0.9.1")
+        self.assertIsInstance(result, updater.FwUpBlocked)
+        self.assertEqual(result.version, "0.9.2")
+
+    def test_older_releases_without_bin_drafts_and_prereleases_are_passed_over(self):
+        releases = [self._rel("0.9.3", with_bin=False), self._rel("0.9.2", with_bin=False),
+                    self._rel("0.9.1", draft=True), self._rel("0.9.0", prerelease=True),
+                    self._rel("0.8.5"), self._rel("0.8.1")]
+        with mock.patch.object(updater.requests, "get",
+                               side_effect=self._routed_get(releases[0], releases)):
+            result = updater.check_fw_latest("0.8.1", skipped_notes=False)
+        self.assertEqual((result.version, result.skipped_broken), ("0.8.5", "0.9.3"))
+
+    def test_an_unreadable_releases_list_stays_blocked(self):
+        def get(url, *args, **kwargs):
+            if url == updater.GITHUB_FW_API:
+                return self._resp(200, self._rel("0.9.2", with_bin=False))
+            raise updater.requests.ConnectionError("offline")
+        with mock.patch.object(updater.requests, "get", side_effect=get):
+            result = updater.check_fw_latest("0.8.1")
+        self.assertIsInstance(result, updater.FwUpBlocked)
+
+    def test_cached_newer_without_bin_also_offers_the_older_release(self):
+        self.mock_load.return_value = {"fw": {
+            "etag": '"abc"', "tag": "PolyKybd-fw-v0.9.2", "version": "0.9.2",
+            "bin_url": "", "uf2_url": "", "sig_url": "", "html_url": "https://example/rel",
+        }}
+        releases = [self._rel("0.9.2", with_bin=False), self._rel("0.9.1")]
+        with mock.patch.object(updater.requests, "get",
+                               side_effect=self._routed_get(None, releases, latest_status=304)):
+            result = updater.check_fw_latest("0.8.1", skipped_notes=False)
+        self.assertIsInstance(result, updater.FwUpReleaseInfo)
+        self.assertEqual((result.version, result.skipped_broken), ("0.9.1", "0.9.2"))
+
+    def test_a_normal_release_has_no_skipped_version(self):
+        with mock.patch.object(updater.requests, "get",
+                               return_value=self._resp(200, _fw_release_json("PolyKybd-fw-v0.8.3"))):
+            release = updater.check_fw_latest("0.8.1", skipped_notes=False)
+        self.assertEqual(release.skipped_broken, "")
+
     def test_returns_cached_release_on_304(self):
         self.mock_load.return_value = {"fw": {
             "etag": '"abc"', "tag": "PolyKybd-fw-v0.9.0", "version": "0.9.0",
