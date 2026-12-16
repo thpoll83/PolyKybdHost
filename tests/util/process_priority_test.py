@@ -2,7 +2,7 @@
 import sys
 import types
 import unittest
-from unittest import mock
+import unittest.mock as mock
 from ctypes import wintypes
 
 from polyhost.util import process_priority as pp
@@ -33,7 +33,7 @@ class RaisePriorityTest(unittest.TestCase):
 
     def _run(self, set_result):
         fake, kernel32 = _fake_ctypes(set_result)
-        fake.wintypes = wintypes  # `from ctypes import wintypes` reads the attribute
+        fake.wintypes = wintypes  # the code reads `ctypes.wintypes` from the fake
         log = mock.Mock()
         with mock.patch.object(pp.sys, "platform", "win32"), \
                 mock.patch.dict(sys.modules, {"ctypes": fake}):
@@ -53,10 +53,14 @@ class RaisePriorityTest(unittest.TestCase):
         log.warning.assert_called_once()
 
     def test_exception_is_swallowed(self):
-        fake = types.SimpleNamespace(WinDLL=mock.Mock(side_effect=OSError("no dll")))
+        fake = types.SimpleNamespace(WinDLL=mock.Mock(side_effect=OSError("no dll")),
+                                     wintypes=wintypes)
+        log = mock.Mock()
         with mock.patch.object(pp.sys, "platform", "win32"), \
                 mock.patch.dict(sys.modules, {"ctypes": fake}):
-            self.assertFalse(pp.raise_priority(mock.Mock()))
+            self.assertFalse(pp.raise_priority(log))
+        fake.WinDLL.assert_called_once()
+        self.assertIn("no dll", str(log.warning.call_args))
 
 
 if __name__ == "__main__":

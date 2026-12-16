@@ -39,8 +39,8 @@ def raise_priority(log=None):
     if sys.platform != "win32":
         return False
     try:
-        import ctypes
-        from ctypes import wintypes
+        import ctypes.wintypes  # binds `ctypes` too
+        wintypes = ctypes.wintypes
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel32.GetCurrentProcess.restype = wintypes.HANDLE
         kernel32.SetPriorityClass.argtypes = (wintypes.HANDLE, wintypes.DWORD)
