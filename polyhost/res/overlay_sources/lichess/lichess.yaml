@@ -1,0 +1,83 @@
+# Lichess (lichess.org) analysis board keycap overlays for PolyKybd (Windows,
+# Linux and macOS: no key uses Ctrl or Cmd). See SOURCES.md.
+#
+# Keys: read from Lichess's source, lichess-org/lila at commit
+# 53953fcd5d9881193286eec0be9c98bd02413464, ui/analyse/src/keyboard.ts (the
+# bindings) and modules/web/src/main/ui/help.scala (the page's own "?" list).
+# The page uses lila's Mousetrap (ui/site/src/mousetrap.ts): a key acts only
+# when no text field has focus.
+#
+# Loaded for the analysis board, /analysis (SOURCES.md has the URL gate). The
+# same keys work on a finished game (lichess.org/<game id>), which renders the
+# analysis board, but that URL is also the URL of a live game, whose keys
+# differ (ui/round/src/keyboard.ts: Z is zen mode there, Space and most
+# letters do nothing), so finished games are not gated. Studies and
+# broadcasts load lichess_study.yaml (these keys plus the study keys).
+#
+# "?" and "$" are bound as characters, so they are drawn where a US layout
+# types them (Shift+/ and Shift+4). Every other key is bound by key name.
+#
+# Left out:
+# * Tapping Shift alone (cycle the selected variation) and tapping Ctrl alone
+#   (show/hide the current variation): a modifier key alone has no cell.
+# * C (focus the chat): /analysis has no chat.
+# * M (focus the keyboard move input): only with the "keyboard move" setting,
+#   off by default (ui/analyse/src/ctrl.ts, data.pref.keyboardMove).
+# * The two-key sequences and typed commands of the keyboard move input
+#   (help.scala keyboardMove).
+#
+# Regenerate (from the repo root, with the project venv):
+#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/lichess/fetch_icons.py
+#   .venv/bin/python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/lichess/lichess.yaml --preview /tmp/lichess_preview
+app: lichess
+match: [chrome]
+output: lichess_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [36, 32]
+margin: 0
+mode: auto     # one rule per icon file: see HOUSE_LUMA_THRESHOLD in scripts/generate_app_overlays.py
+
+program_icon: lichess.png
+program_icon_mode: alpha
+program_icon_anchor: right
+program_icon_region: [37, 32]
+program_icon_margin: 0
+
+bindings:
+  # --- move list navigation ---
+  - { key: LEFT,  icon: prevmove.png,  label: "Previous move" }
+  - { key: K,     icon: prevmove.png,  label: "Previous move" }
+  - { key: RIGHT, icon: nextmove.png,  label: "Next move" }
+  - { key: J,     icon: nextmove.png,  label: "Next move" }
+  # Up and Down first select the previous / next variation at a fork, then go
+  # to the start / end; the help list names them with 0, $, Home and End.
+  - { key: UP,    icon: firstmove.png, label: "Go to start" }
+  - { key: "0",   icon: firstmove.png, label: "Go to start" }
+  - { key: HOME,  icon: firstmove.png, label: "Go to start" }
+  - { key: DOWN,  icon: lastmove.png,  label: "Go to end" }
+  - { key: "4", mods: [SHIFT], icon: lastmove.png, label: "Go to end" }   # "$"
+  - { key: END,   icon: lastmove.png,  label: "Go to end" }
+  - { key: LEFT,  mods: [SHIFT], icon: prevbranch.png, label: "Previous branch" }
+  - { key: K,     mods: [SHIFT], icon: prevbranch.png, label: "Previous branch" }
+  - { key: RIGHT, mods: [SHIFT], icon: nextbranch.png, label: "Next branch" }
+  - { key: J,     mods: [SHIFT], icon: nextbranch.png, label: "Next branch" }
+  - { key: UP,    mods: [SHIFT], icon: prevline.png,   label: "Previous line" }
+  - { key: DOWN,  mods: [SHIFT], icon: nextline.png,   label: "Next line" }
+  # --- analysis options ---
+  - { key: F,     icon: flip.png,            label: "Flip board" }
+  - { key: L,     icon: engine.png,          label: "Local computer analysis" }
+  - { key: SPACE, icon: bestmove.png,        label: "Play best computer move" }
+  - { key: X,     icon: threat.png,          label: "Show threat" }
+  - { key: Z,     icon: allanalysis.png,     label: "All computer analysis" }
+  - { key: A,     icon: bestarrow.png,       label: "Best move arrow" }
+  - { key: V,     icon: variationarrows.png, label: "Variation arrows" }
+  - { key: E,     icon: explorer.png,        label: "Opening/endgame explorer" }
+  - { key: SPACE, mods: [SHIFT], icon: explorermove.png, label: "Play first explorer move" }
+  - { key: B,     icon: boardeditor.png,     label: "Board editor", region: [30, 30], mode: alpha }
+  - { key: H,     icon: menu.png,            label: "Menu" }
+  - { key: "/",   mods: [SHIFT], icon: help.png, label: "Keyboard shortcuts" }   # "?"
+  - { key: C,     mods: [SHIFT], icon: comments.png, label: "Show/hide comments" }
+  - { key: I,     mods: [SHIFT], icon: inline.png,   label: "Inline notation" }

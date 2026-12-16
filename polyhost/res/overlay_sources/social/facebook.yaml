@@ -1,0 +1,56 @@
+# Facebook (facebook.com) shortcut overlays for PolyKybd. See SOURCES.md.
+#
+# Keys: Facebook's shortcut list (press ? on facebook.com, or Settings > Display
+# & accessibility > Keyboard > See all keyboard shortcuts). Meta's help centre
+# refused automated access, so every key here is one that at least two
+# independent shortcut lists agree on (SOURCES.md names them, read 2026-12-15).
+# The single keys act when no text field has focus, and only while "Use
+# single-character keyboard shortcuts" is on in Facebook's Keyboard settings.
+# They are the same in every browser and on every OS, so one set serves
+# Windows, Linux and macOS.
+#
+# Left out:
+# * The numbered access keys (Alt+1 .. Alt+0 home, profile, friends ...): their
+#   modifier depends on the browser (Alt, Shift+Alt in Firefox, Ctrl+Option on
+#   macOS), and no current source shows them in the present interface.
+# * The photo viewer keys (J / K previous and next photo, F full screen), which
+#   replace the feed keys only while a photo is open.
+# * Keys that only one list gives: M (new message), Ctrl+Enter (publish),
+#   F1 and Cmd+B, and the old Messenger Ctrl+G / Ctrl+M / Ctrl+Q keys.
+#
+# Regenerate (from the repo root, with the project venv):
+#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/social/fetch_icons.py
+#   .venv/bin/python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/social/facebook.yaml --preview /tmp/facebook_preview
+app: facebook
+match: [facebook]
+output: facebook_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [36, 32]
+margin: 0
+mode: auto     # one rule per icon file: see HOUSE_LUMA_THRESHOLD in scripts/generate_app_overlays.py
+threshold: 150
+
+program_icon: facebook.png
+program_icon_mode: alpha
+program_icon_anchor: right
+program_icon_region: [37, 32]
+program_icon_margin: 0
+
+bindings:
+  # --- feed ---
+  - { key: J,     icon: nextpost.png, label: "Next post" }
+  - { key: K,     icon: prevpost.png, label: "Previous post" }
+  - { key: ENTER, icon: seemore.png,  label: "See more" }
+  - { key: O,     icon: media.png,    label: "Open attachment" }
+  # --- the selected post ---
+  - { key: L, icon: thumblike.png, label: "Like", shared: false }
+  - { key: C, icon: comment.png,   label: "Comment" }
+  - { key: S, icon: share.png,     label: "Share post" }
+  # --- anywhere ---
+  - { key: P,   icon: newpost.png,       label: "Create post" }
+  - { key: "/", icon: search.png,        label: "Search" }
+  - { key: Q,   icon: contactsearch.png, label: "Search Messenger contacts" }
+  - { key: "/", mods: [SHIFT], icon: help.png, label: "Shortcut list" }

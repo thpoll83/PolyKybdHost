@@ -1,0 +1,94 @@
+# Inoreader (www.inoreader.com) shortcut overlays for PolyKybd. See SOURCES.md.
+#
+# Keys: Inoreader's help centre (www.inoreader.com/help), "Which keyboard
+# shortcuts does Inoreader have?" (last updated 2026-12-11) and the pages it
+# links, read 2026-12-15. The app's own list opens with h or ?. TutorialTactic's
+# Inoreader list (2025-10-27) agrees on every key drawn except / (it gives \)
+# and F (it gives "Star"; Inoreader's help now names it Read later). The single
+# keys act when no text field has focus.
+#
+# Every key is a bare key, Shift+key, Alt+P or Ctrl+M. Ctrl+M stays Ctrl on
+# macOS (Cmd+M minimizes the window there), so one set serves Windows, Linux
+# and macOS.
+#
+# Left out:
+# * The second keys of the two-key "g then <key>" navigation (g d Dashboards,
+#   g a Newsfeed, g f Saved, g u feeds, g t folders and tags). G itself shows a
+#   prefix mark, as in the X and Mastodon sets.
+# * E: the shortcut page says "sends the article by email", the Read later and
+#   Archive pages say it archives the article. The two disagree.
+# * S (share with Team): Team plans only.
+#
+# Regenerate (from the repo root, with the project venv):
+#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/feedreaders/fetch_icons.py
+#   .venv/bin/python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/feedreaders/inoreader.yaml --preview /tmp/inoreader_preview
+app: inoreader
+match: [inoreader]
+output: inoreader_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [36, 32]
+margin: 0
+mode: auto     # one rule per icon file: see HOUSE_LUMA_THRESHOLD in scripts/generate_app_overlays.py
+threshold: 150
+
+program_icon: inoreader.png
+program_icon_mode: alpha
+program_icon_anchor: right
+program_icon_region: [37, 32]
+program_icon_margin: 0
+
+bindings:
+  # --- move through articles ---
+  - { key: J,     icon: nextpost.png, label: "Next article" }
+  - { key: K,     icon: prevpost.png, label: "Previous article" }
+  - { key: SPACE, icon: nextpost.png, label: "Next article" }
+  - { key: SPACE, mods: [SHIFT], icon: prevpost.png, label: "Previous article" }
+  - { key: N,     icon: selnext.png,  label: "Select next article" }
+  - { key: P,     icon: selprev.png,  label: "Select previous article" }
+  - { key: O,     icon: inline.png,   label: "Open / close article" }
+  - { key: ENTER, icon: inline.png,   label: "Open / close article" }
+  - { key: V,     icon: original.png, label: "Open original" }
+  - { key: B,     icon: bgtab.png,    label: "Open in background tab" }
+  - { key: W,     icon: fullcontent.png, label: "Load full content" }
+  - { key: Q,     icon: translate.png, label: "Translate article" }
+  # --- mark, save, tag ---
+  - { key: M, icon: markread.png,  label: "Toggle read" }
+  - { key: A, mods: [SHIFT], icon: markallread.png, label: "Mark all as read" }
+  - { key: M, mods: [SHIFT], icon: markbelow.png,   label: "Mark below as read" }
+  - { key: M, mods: [CTRL],  icon: markabove.png,   label: "Mark above as read" }
+  - { key: F, icon: readlater.png, label: "Read later" }
+  - { key: T, icon: tags.png,      label: "Add tags" }
+  # --- change the view ---
+  - { key: "1", icon: viewlist.png,     label: "List view" }
+  - { key: "2", icon: viewexpanded.png, label: "Expanded view" }
+  - { key: "3", icon: viewcolumn.png,   label: "Column view" }
+  - { key: "4", icon: viewcard.png,     label: "Card view" }
+  - { key: "5", icon: viewmagazine.png, label: "Magazine view" }
+  - { key: "1", mods: [SHIFT], icon: showunread.png, label: "Unread only" }
+  - { key: "2", mods: [SHIFT], icon: showall.png,    label: "All articles" }
+  - { key: "3", mods: [SHIFT], icon: showsaved.png,  label: "Saved only" }
+  - { key: "=", icon: textlarger.png,  label: "Larger text" }
+  - { key: "=", mods: [SHIFT], icon: textlarger.png, label: "Larger text" }
+  - { key: "-", icon: textsmaller.png, label: "Smaller text" }
+  - { key: "0", icon: textreset.png,   label: "Reset text size" }
+  # --- the sidebar ---
+  - { key: J, mods: [SHIFT], icon: nextfeed.png,    label: "Next feed" }
+  - { key: K, mods: [SHIFT], icon: prevfeed.png,    label: "Previous feed" }
+  - { key: N, mods: [SHIFT], icon: selnextfeed.png, label: "Highlight next feed" }
+  - { key: P, mods: [SHIFT], icon: selprevfeed.png, label: "Highlight previous feed" }
+  - { key: O, mods: [SHIFT], icon: openfeed.png,    label: "Open highlighted feed" }
+  - { key: X, mods: [SHIFT], icon: folder.png,      label: "Expand / collapse folder" }
+  - { key: D, icon: sidebar.png, label: "Pin / hide sidebar" }
+  # --- anywhere ---
+  - { key: ".", icon: jumpto.png,  label: "Go to feed or folder" }
+  - { key: A,   icon: addfeed.png, label: "Add feed" }
+  - { key: "/", icon: search.png,  label: "Search" }
+  - { key: R,   icon: refresh.png, label: "Refresh" }
+  - { key: H,   icon: help.png,    label: "Shortcut list" }
+  - { key: "/", mods: [SHIFT], icon: help.png, label: "Shortcut list" }
+  - { key: P,   mods: [ALT], icon: prefs.png, label: "Preferences" }
+  # --- G starts the two-key "go to" sequences; the second keys are not drawn ---
+  - { key: G, icon: goprefix.png, label: "Go to ... (then a second key)", shared: false }

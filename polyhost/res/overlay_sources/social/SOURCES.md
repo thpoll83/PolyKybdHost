@@ -9,6 +9,7 @@
 | `whatsapp.yaml` | `whatsapp_template` (3 files), `_mac` (3 files) | the WhatsApp desktop apps, Windows and macOS |
 | `x.yaml` | `x_template` (1 file), `_mac` (2 files) | x.com in a browser |
 | `mastodon.yaml` | `mastodon_template` (1 file), `_mac` (2 files) | Mastodon's web app on 20 servers |
+| `facebook.yaml` | `facebook_template` (1 file) | facebook.com in a browser, Windows, Linux and macOS |
 
 `whatsapp.yaml` also writes `whatsapp_template_linux.mods.png`, which holds only
 the ESC mark because every Windows key is scoped `only: [windows]`. WhatsApp has
@@ -32,6 +33,9 @@ no Linux app and no mapping entry names that file, so it is not committed.
   o3o.ca, organica.social. The directory lists only servers that opted in, so a
   large server outside it is missing. Users of other servers keep the browser
   set.
+
+- **Facebook:** `^https?://(www\.|web\.)?facebook\.com/`. Messenger
+  (messenger.com, facebook.com/messages) is not routed to this set.
 
 ## Shortcut references
 
@@ -115,6 +119,36 @@ G shows a "go to" prefix mark (three dots); the second keys of the "g then
 Alt+PageUp (the same as
 J / K) and the "cheat" sequence.
 
+### Facebook (third-party lists)
+
+Meta's help centre refused automated access (the keyboard shortcut article
+answered "This Page Isn't Available"), so Facebook's own list (press `?` on
+facebook.com, or Settings > Display & accessibility > Keyboard > See all
+keyboard shortcuts) was not read. Every key drawn is in at least two of these
+lists (read 2026-12-15):
+
+- vind-works.io/resources/facebook-keyboard-shortcuts (2025-09): J, K, Enter,
+  O, L, C, S, P, Q, /, Shift+/.
+- tutorialtactic.com/blog/facebook-shortcuts (2026-06): J, K, Enter, O, L, C,
+  S, P, /, ?.
+- statusbrew.com/learn/social-media-keyboard-shortcuts (2023-08): J, K, P, L,
+  C, S, O, /, Q.
+- techbloat.com/use-these-keyboard-shortcuts-for-faster-facebook-navigation.html
+  (2025-01): J, K, L, C, S, /.
+- androidexperto.com/keyboard-shortcuts-for-facebook (2026-05): L, C, O, S, ?.
+
+The keys are the same in every browser and OS, so one set serves Windows, Linux
+and macOS. They act only while "Use single-character keyboard shortcuts" is on
+(Settings > Display & accessibility > Keyboard; webproeducation.org, 2024-09).
+Firefox reserves none of them.
+
+Left out: the numbered access keys (Alt+1 .. Alt+0; Shift+Alt in Firefox,
+Ctrl+Option on macOS), whose modifier depends on the browser and which no
+current source shows in the present interface; the photo viewer keys (J / K, F,
+L), which replace the feed keys while a photo is open; and keys only one list
+gives: M (new message), Ctrl+Enter (publish), F1, Cmd+B, and the old Messenger
+Ctrl+G / Ctrl+M / Ctrl+Q keys.
+
 ## Icons
 
 Fetched by `fetch_icons.py`:
@@ -191,8 +225,13 @@ Fetched by `fetch_icons.py`:
 | `pausevoice.png` | Material Symbols `pause_circle` | Apache-2.0 |
 | `speedup.png` | Material Symbols `speed` | Apache-2.0 |
 | `speeddown.png` | Material Symbols `slow_motion_video` | Apache-2.0 |
+| `thumblike.png` | Material Symbols `thumb_up` | Apache-2.0 |
+| `comment.png` | Fluent `Comment` (the generator draws Facebook's C from the shared `comment` concept) | MIT |
+| `contactsearch.png` | Fluent `Person Search` | MIT |
+| `seemore.png` | Material Symbols `unfold_more` | Apache-2.0 |
 | `_columnbase.png` | Material Symbols `crop_portrait` | Apache-2.0 |
 | `column1.png .. column9.png` | `_columnbase.png` (Material Symbols `crop_portrait`) with the digit drawn in by `../number_badge.py` | Apache-2.0 |
 | `whatsapp.png` | Simple Icons `whatsapp` (`../brand_marks.py`) | CC0-1.0 |
 | `x.png` | Simple Icons `x` (`../brand_marks.py`) | CC0-1.0 |
 | `mastodon.png` | Simple Icons `mastodon` (`../brand_marks.py`) | CC0-1.0 |
+| `facebook.png` | Simple Icons `facebook` (`../brand_marks.py`) | CC0-1.0 |

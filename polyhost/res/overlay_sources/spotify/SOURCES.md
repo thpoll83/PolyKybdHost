@@ -9,6 +9,11 @@
 | `spotify_template` (2 files) | Windows (`Spotify.exe`) and Linux (`spotify`) |
 | `spotify_template_mac` (3 files) | macOS ("Spotify") |
 
+The web player (open.spotify.com) loads the same sets: the support article
+below says its list applies to "the Spotify app or the web player", and none of
+its keys is one the browser keeps for itself (`../web_variant.py` checks that;
+`tests/res/web_variant_test.py` fails if a key added here is one).
+
 App names: the Spotify 1.2.95.453 Linux package (`spotify-client` from
 repository.spotify.com), run under Xvfb on 2026-10-22, runs as `spotify`,
 with WM_CLASS `spotify` / `Spotify` and the window title "Spotify". While a

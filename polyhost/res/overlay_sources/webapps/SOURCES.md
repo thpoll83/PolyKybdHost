@@ -571,3 +571,71 @@ Two keys of this app share an image only when they do the same thing (maintainer
 | `pasteplain.png` | Fluent `Clipboard Letter` (Paste as plain text (Docs, draw.io, Excalidraw); was the Paste glyph) | MIT |
 | `canonical.png` | Fluent `Link Square` (GitHub canonical link, Notion copy page URL; was the Link glyph) | MIT |
 | `searchpage.png` | Fluent `Document Search` (Find / search in page or view (Drive, Notion, Linear)) | MIT |
+
+## Google Maps
+
+`googlemaps.yaml` is written by hand (not by `gen_google_specs.py`): Google's
+help page has no PC/Mac shortcut table to read rows from. Output
+`googlemaps_template.mods.png`, one set for every OS (Ctrl+/ is Ctrl on macOS too).
+
+The map keys act only while the map canvas has focus (click the map, or press
+Tab until a square is drawn on it). The digits act only in that Tab focus mode,
+and W A S D only in Street View.
+
+| Keys | Action | Source (read 2026-12-15) |
+|---|---|---|
+| Arrows | Pan the map | Google: <https://support.google.com/maps/answer/6396990> ("Move around the map: Use the arrow keys"); also MakeUseOf and iGISMAP below |
+| `+` (Shift+`=`), `-` | Zoom the map in, out | Google, same page ("Press the Plus (+) or Minus (-) keys"); also MakeUseOf, DefKey |
+| `1`..`7` | Details of the numbered place in the focused square | Google, same page ("Press the number associated with the place") |
+| `8`, `9` | Previous places, more places (more than 7 in the square) | Google, same page |
+| Ctrl+`/` | List of keyboard shortcuts | Google, same page ("Press Ctrl + /"). The page names no Mac key, so the macOS set shows Ctrl+`/` too |
+| Page Up, Page Down | Pan further up, down than the arrows | DefKey <https://defkey.com/google-maps-shortcuts>, iGISMAP <https://www.igismap.com/google-map-keyboard-navigation-controls-shortcuts/>, and the Google Maps blog <https://maps.googleblog.com/2008/08/tip-of-week-shortcuts.html> (north, south) |
+| W, S | Street View: look up, down | DefKey, iGISMAP, TutorialTactic <https://tutorialtactic.com/blog/google-maps-shortcuts/> |
+| A, D | Street View: turn the camera 45° left, right | DefKey, iGISMAP, TutorialTactic |
+
+MakeUseOf: <https://www.makeuseof.com/google-maps-keyboard-shortcuts/> (2021).
+Firefox reserves none of these keys.
+
+### Left out
+
+- Shift+arrows. Google's page says they move the focus square by one square;
+  MakeUseOf (satellite view) and the Maps JavaScript API vector-map docs
+  (<https://developers.google.com/maps/documentation/javascript/vector-map>)
+  say they tilt and rotate. The sources disagree, so no icon is drawn.
+- Home and End: they pan further left and right, but the sources disagree on
+  the direction (the 2008 blog gives Home east, End west).
+- Ctrl+Shift+1..5 (satellite, traffic, transit, bicycling, terrain layers),
+  `.` (menu), `,` (side panel), Ctrl+Shift+I/H/F/E/D/N/U: MakeUseOf only, no
+  second source.
+- Street View `3` (3D mode): the numeric keypad, which has no keycap cell; the
+  top-row `3` is "Place 3".
+- `=` without Shift (zoom in): not confirmed by a source.
+- Ctrl+`+`, Ctrl+`-`, Ctrl+`0` (page zoom on Google's page) and Esc (close a
+  pop-up; Esc shows the program mark): browser keys, not Maps keys.
+
+### Icons and program mark
+
+- [Material Symbols](https://fonts.google.com/icons) (Apache-2.0), fetched at
+  the commit pinned in `../material_symbols.py` (`COMMIT`), the `MAPS` dict in
+  `fetch_icons.py`:
+  `gmap_pan` pan_tool, `gmap_pin` location_on, `gmap_streetview` streetview,
+  `gmap_back` arrow_back, `gmap_fwd` arrow_forward, `gmap_dblup`/`gmap_dbldown`
+  keyboard_double_arrow_up/down, `gmap_turnl`/`gmap_turnr` turn_left/right.
+- `MAPS_VARIANTS` draws one picture per key from those bases with
+  `../action_variants.py` (same licence as the base): the hand with an arrow
+  for the arrow keys, the hand with a double arrow for Page Up/Down, the pin
+  with its digit for `1`..`7`, the pin with a back or forward arrow for `8`
+  and `9`, Street View with an arrow (W, S) or a turn arrow (A, D). The
+  digits are set in Liberation Sans Bold, read from
+  `/usr/share/fonts/truetype/liberation/` (`fonts-liberation` on Debian and
+  Ubuntu); `maps_icons()` redraws them on every run.
+- `shortcuts.png` (Ctrl+`/`) is the folder's Fluent `Keyboard` (MIT); Zoom in
+  and Zoom out are drawn by the shared concept renderer.
+- `gmaps.png` is the Google Maps mark from
+  [Simple Icons](https://github.com/simple-icons/simple-icons) (`googlemaps`,
+  CC0-1.0 artwork), used to name the application (`../brand_marks.py`), as
+  `gmail.png`, `gkeep.png` and the other Google marks are.
+
+| Set | Keys (Windows/Linux, macOS) |
+|---|---|
+| `googlemaps_template` | 22, 22 |

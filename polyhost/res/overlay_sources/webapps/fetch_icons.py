@@ -535,7 +535,8 @@ ROTATED = {"narrower.png": ("shorter.png", 90)}
 # REAL logo (nominative use; see brand_marks).
 BRAND = {"gh.png": "github", "gl.png": "gitlab",
          "gmail.png": "gmail", "gcal.png": "googlecalendar",
-         "gkeep.png": "googlekeep", "gdrive.png": "googledrive"}
+         "gkeep.png": "googlekeep", "gdrive.png": "googledrive",
+         "gmaps.png": "googlemaps"}
 
 
 def _keep_winding(dest: Path, shift: int = 23) -> None:
@@ -605,12 +606,57 @@ VARIANTS = {
 }
 
 
+# Google Maps (googlemaps.yaml). Material Symbols (Apache-2.0) bases, one per
+# group of keys; MAPS_VARIANTS gives every key its own picture from them
+# (one picture per action). The variants come from these committed bases only,
+# so they are redrawn on every run (guard=False).
+MAPS = {
+    "gmap_pan": "ms:pan_tool",
+    "gmap_pin": "ms:location_on",
+    "gmap_streetview": "ms:streetview",
+    "gmap_back": "ms:arrow_back",
+    "gmap_fwd": "ms:arrow_forward",
+    "gmap_dblup": "ms:keyboard_double_arrow_up",
+    "gmap_dbldown": "ms:keyboard_double_arrow_down",
+    "gmap_turnl": "ms:turn_left",
+    "gmap_turnr": "ms:turn_right",
+}
+MAPS_VARIANTS = {
+    # arrow keys: pan the map (a hand and the direction)
+    "gmap_pan_left.png": ("arrow", "gmap_pan.png", "left"),
+    "gmap_pan_right.png": ("arrow", "gmap_pan.png", "right"),
+    "gmap_pan_up.png": ("arrow", "gmap_pan.png", "up"),
+    "gmap_pan_down.png": ("arrow", "gmap_pan.png", "down"),
+    # Page Up / Page Down: pan further (a hand and a double arrow)
+    "gmap_panfar_up.png": ("combine", "gmap_pan.png", "gmap_dblup.png"),
+    "gmap_panfar_down.png": ("combine", "gmap_pan.png", "gmap_dbldown.png"),
+    # 1..7: the place with that number in the focused square
+    **{f"gmap_place{i}.png": ("tag", "gmap_pin.png", str(i)) for i in range(1, 8)},
+    # 8 / 9: previous / more places
+    "gmap_prevplaces.png": ("combine", "gmap_pin.png", "gmap_back.png"),
+    "gmap_moreplaces.png": ("combine", "gmap_pin.png", "gmap_fwd.png"),
+    # Street View: W / S look up / down, A / D turn left / right
+    "gmap_sv_up.png": ("arrow", "gmap_streetview.png", "up"),
+    "gmap_sv_down.png": ("arrow", "gmap_streetview.png", "down"),
+    "gmap_sv_left.png": ("combine", "gmap_streetview.png", "gmap_turnl.png"),
+    "gmap_sv_right.png": ("combine", "gmap_streetview.png", "gmap_turnr.png"),
+}
+
+
+def maps_icons(out: Path) -> int:
+    """The Google Maps icons alone (run without the rest of the set)."""
+    n = icon_fetch.fluent(MAPS, out)
+    action_variants.make(out, MAPS_VARIANTS, guard=False)
+    return n + len(MAPS_VARIANTS)
+
+
 def main() -> int:
     out = Path(__file__).resolve().parent / "icons"
     n = icon_fetch.fluent(FLUENT, out)
     n += icon_fetch.fluent(GOOGLE, out)
     n += icon_fetch.fluent(DIAGRAM_ETC, out)
     n += icon_fetch.fluent(PHOTOPEA, out)
+    n += maps_icons(out)
     for fname, (src, angle) in ROTATED.items():
         Image.open(out / src).rotate(angle).save(out / fname)
         print(f"  {fname}  <- {src} turned {angle} degrees")

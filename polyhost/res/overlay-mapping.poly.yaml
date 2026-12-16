@@ -42,6 +42,12 @@ chrome,google chrome,google-chrome,chromium,brave,brave browser,brave-browser,ms
     x.com:
       url: '^https?://(www\.|mobile\.)?x\.com/'
       overlay: x_template.mods.png
+    # Facebook (sources: overlay_sources/social/facebook.yaml): single keys,
+    # the same on every OS. Messenger inside facebook.com (/messages) has
+    # other keys and keeps the browser set.
+    facebook.com:
+      url: '^https?://(www\.|web\.)?facebook\.com/(?!messages([/?#]|$))'
+      overlay: facebook_template.mods.png
     https://:
       url: '^https?://(mastodon\.social|mstdn\.jp|infosec\.exchange|mstdn\.social|hachyderm\.io|piaille\.fr|mastodon\.world|social\.vivaldi\.net|troet\.cafe|mastodon\.uno|mastodon\.gamedev\.place|mathstodon\.xyz|mastodon\.nl|social\.tchncs\.de|techhub\.social|occm\.cc|norden\.social|kolektiva\.social|o3o\.ca|organica\.social)/'
       overlay: mastodon_template.mods.png
@@ -68,6 +74,62 @@ chrome,google chrome,google-chrome,chromium,brave,brave browser,brave-browser,ms
     disneyplus.com:
       url: '^https?://(www\.)?disneyplus\.com/(([^/?#]+/)?play/|video/)'
       overlay: [streaming_player_template.mods.png, disneyplus_template.mods.png]
+    # The web clients of Slack, Discord and Spotify (sources:
+    # overlay_sources/web_variant.py). They have the desktop apps' keys. Slack's
+    # web set leaves out the keys the browser keeps (new message Ctrl+N, threads
+    # Ctrl+Shift+T, close Ctrl+W); Discord and Spotify bind none of those, so
+    # they load the desktop sets. Each gate names the host, as X's does.
+    app.slack.com:
+      url: '^https?://app\.slack\.com/client/'
+      overlay: [slack_web_template.mods.png, slack_web_template.combo.mods.png]
+    discord.com:
+      url: '^https?://((ptb|canary)\.)?discord\.com/(channels|app)([/?#]|$)'
+      overlay: [discord_template.mods.png, discord_template.combo.mods.png, discord_template.extra.mods.png]
+    open.spotify.com:
+      url: '^https?://open\.spotify\.com/'
+      overlay: [spotify_template.mods.png, spotify_template.combo.mods.png]
+    # YouTube Music and Google Maps (sources: overlay_sources/youtube/
+    # youtube_music.yaml, overlay_sources/webapps/googlemaps.yaml): one set for
+    # every OS, because both sites read real Ctrl on macOS too. Each gate names
+    # the host. Maps is on google.<tld>/maps and on maps.google.<tld>.
+    music.youtube.com:
+      url: '^https?://music\.youtube\.com/'
+      overlay: [youtube_music_template.mods.png, youtube_music_template.combo.mods.png]
+    /maps:
+      url: '^https?://(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?/maps([/?#]|$)|^https?://maps\.google\.[a-z]{2,3}(\.[a-z]{2})?([/:?#]|$)'
+      overlay: googlemaps_template.mods.png
+    maps.google.:
+      url: '^https?://(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?/maps([/?#]|$)|^https?://maps\.google\.[a-z]{2,3}(\.[a-z]{2})?([/:?#]|$)'
+      overlay: googlemaps_template.mods.png
+    # Lichess (sources: overlay_sources/lichess/): the analysis board, and
+    # the study and broadcast boards, which add annotation keys. Game and
+    # puzzle pages keep the browser set: a live and a finished game share
+    # one URL and have different keys.
+    lichess.org/analysis:
+      url: '^https?://(www\.)?lichess\.org/analysis([/?#]|$)'
+      overlay: lichess_template.mods.png
+    lichess.org/study/:
+      url: '^https?://(www\.)?lichess\.org/(study/\w{8}(/\w{8})?|broadcast/(?!\w{8}/players/)[^/?#]+/[^/?#]+/\w{8}(/\w{8})?)/?([?#]|$)'
+      overlay: [lichess_study_template.mods.png, lichess_study_template.combo.mods.png]
+    lichess.org/broadcast/:
+      url: '^https?://(www\.)?lichess\.org/(study/\w{8}(/\w{8})?|broadcast/(?!\w{8}/players/)[^/?#]+/[^/?#]+/\w{8}(/\w{8})?)/?([?#]|$)'
+      overlay: [lichess_study_template.mods.png, lichess_study_template.combo.mods.png]
+    # Feedly and Inoreader (sources: overlay_sources/feedreaders/). Feedly's
+    # reader is under /i/; Feedly's Go To is Cmd+K on macOS.
+    feedly.com:
+      url: '^https?://(www\.)?feedly\.com/i/'
+      overlay: feedly_template.mods.png
+    inoreader.com:
+      url: '^https?://(www\.|jp\.)?inoreader\.com/'
+      overlay: inoreader_template.mods.png
+    # Wikipedia (sources: overlay_sources/wikipedia/): MediaWiki's access keys
+    # on the seven largest desktop editions. The modifier depends on the
+    # browser: Alt in Chromium (Alt+Shift for E and F, which open Chromium's
+    # menus), Alt+Shift in Firefox, Ctrl+Option on macOS. Firefox replaces
+    # this entry's overlay below.
+    wikipedia.org/:
+      url: '^https?://(en|de|fr|es|it|ja|ru)\.wikipedia\.org/(wiki/|w/index\.php)'
+      overlay: [wikipedia_template.mods.png, wikipedia_template.combo.mods.png]
     miro.com:
       overlay: miro_template.mods.png
     # Photopea (sources: overlay_sources/webapps/photopea.yaml). The editor
@@ -459,6 +521,14 @@ chrome,google chrome,google-chrome,chromium,brave,brave browser,brave-browser,ms
       overlay: [gmail_template.mods.png, gmail_template.combo.mods.png]
     Google Calendar:
       overlay: [googlecalendar_template.mods.png, googlecalendar_template.combo.mods.png]
+    # YouTube Music titles a playing tab "<song> | YouTube Music" and other
+    # pages "YouTube Music"; Google Maps ends its titles in "Google Maps".
+    YouTube Music:
+      title: '(^|\| )YouTube Music( [-—] [^-—]+)?$'
+      overlay: [youtube_music_template.mods.png, youtube_music_template.combo.mods.png]
+    Google Maps:
+      title: '(^| - )Google Maps( [-—] [^-—]+)?$'
+      overlay: googlemaps_template.mods.png
     # A video tab is titled "<video> - YouTube"; the gate requires that ending.
     YouTube:
       title: ' - YouTube( [-—] [^-—]+)?$'
@@ -496,6 +566,9 @@ chrome,google chrome,google-chrome,chromium,brave,brave browser,brave-browser,ms
         x.com:
           url: '^https?://(www\.|mobile\.)?x\.com/'
           overlay: [x_template_mac.mods.png, x_template_mac.combo.mods.png]
+        facebook.com:
+          url: '^https?://(www\.|web\.)?facebook\.com/(?!messages([/?#]|$))'
+          overlay: facebook_template.mods.png
         https://:
           url: '^https?://(mastodon\.social|mstdn\.jp|infosec\.exchange|mstdn\.social|hachyderm\.io|piaille\.fr|mastodon\.world|social\.vivaldi\.net|troet\.cafe|mastodon\.uno|mastodon\.gamedev\.place|mathstodon\.xyz|mastodon\.nl|social\.tchncs\.de|techhub\.social|occm\.cc|norden\.social|kolektiva\.social|o3o\.ca|organica\.social)/'
           overlay: [mastodon_template_mac.mods.png, mastodon_template_mac.combo.mods.png]
@@ -514,6 +587,42 @@ chrome,google chrome,google-chrome,chromium,brave,brave browser,brave-browser,ms
         disneyplus.com:
           url: '^https?://(www\.)?disneyplus\.com/(([^/?#]+/)?play/|video/)'
           overlay: [streaming_player_template.mods.png, disneyplus_template.mods.png]
+        app.slack.com:
+          url: '^https?://app\.slack\.com/client/'
+          overlay: [slack_web_template_mac.mods.png, slack_web_template_mac.combo.mods.png, slack_web_template_mac.extra.mods.png]
+        discord.com:
+          url: '^https?://((ptb|canary)\.)?discord\.com/(channels|app)([/?#]|$)'
+          overlay: [discord_template_mac.mods.png, discord_template_mac.combo.mods.png, discord_template_mac.extra.mods.png, discord_template_mac.gui.mods.png]
+        open.spotify.com:
+          url: '^https?://open\.spotify\.com/'
+          overlay: [spotify_template_mac.mods.png, spotify_template_mac.combo.mods.png, spotify_template_mac.extra.mods.png]
+        music.youtube.com:
+          url: '^https?://music\.youtube\.com/'
+          overlay: [youtube_music_template.mods.png, youtube_music_template.combo.mods.png]
+        /maps:
+          url: '^https?://(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?/maps([/?#]|$)|^https?://maps\.google\.[a-z]{2,3}(\.[a-z]{2})?([/:?#]|$)'
+          overlay: googlemaps_template.mods.png
+        maps.google.:
+          url: '^https?://(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?/maps([/?#]|$)|^https?://maps\.google\.[a-z]{2,3}(\.[a-z]{2})?([/:?#]|$)'
+          overlay: googlemaps_template.mods.png
+        lichess.org/analysis:
+          url: '^https?://(www\.)?lichess\.org/analysis([/?#]|$)'
+          overlay: lichess_template.mods.png
+        lichess.org/study/:
+          url: '^https?://(www\.)?lichess\.org/(study/\w{8}(/\w{8})?|broadcast/(?!\w{8}/players/)[^/?#]+/[^/?#]+/\w{8}(/\w{8})?)/?([?#]|$)'
+          overlay: [lichess_study_template_mac.mods.png, lichess_study_template_mac.combo.mods.png]
+        lichess.org/broadcast/:
+          url: '^https?://(www\.)?lichess\.org/(study/\w{8}(/\w{8})?|broadcast/(?!\w{8}/players/)[^/?#]+/[^/?#]+/\w{8}(/\w{8})?)/?([?#]|$)'
+          overlay: [lichess_study_template_mac.mods.png, lichess_study_template_mac.combo.mods.png]
+        feedly.com:
+          url: '^https?://(www\.)?feedly\.com/i/'
+          overlay: [feedly_template_mac.mods.png, feedly_template_mac.combo.mods.png]
+        inoreader.com:
+          url: '^https?://(www\.|jp\.)?inoreader\.com/'
+          overlay: inoreader_template.mods.png
+        wikipedia.org/:
+          url: '^https?://(en|de|fr|es|it|ja|ru)\.wikipedia\.org/(wiki/|w/index\.php)'
+          overlay: [wikipedia_template_mac.mods.png, wikipedia_template_mac.combo.mods.png]
         miro.com:
           overlay: [miro_template_mac.mods.png, miro_template_mac.combo.mods.png]
         photopea.com:
@@ -815,6 +924,12 @@ chrome,google chrome,google-chrome,chromium,brave,brave browser,brave-browser,ms
           overlay: [gmail_template_mac.mods.png, gmail_template_mac.combo.mods.png, gmail_template_mac.extra.mods.png]
         Google Calendar:
           overlay: [googlecalendar_template_mac.mods.png, googlecalendar_template_mac.combo.mods.png, googlecalendar_template_mac.extra.mods.png]
+        YouTube Music:
+          title: '(^|\| )YouTube Music( [-—] [^-—]+)?$'
+          overlay: [youtube_music_template.mods.png, youtube_music_template.combo.mods.png]
+        Google Maps:
+          title: '(^| - )Google Maps( [-—] [^-—]+)?$'
+          overlay: googlemaps_template.mods.png
         YouTube:
           title: ' - YouTube( [-—] [^-—]+)?$'
           overlay: youtube_template_mac.mods.png
@@ -852,6 +967,10 @@ firefox,firefox-esr,firefox-dev,firefox-nightly,firefox_firefox,org.mozilla.fire
     monkeytype.com:
       url: '^https?://(www\.)?monkeytype\.com/([?#].*)?$'
       overlay: monkeytype_firefox_template.mods.png
+    # Firefox fires Wikipedia's access keys on Alt+Shift.
+    wikipedia.org/:
+      url: '^https?://(en|de|fr|es|it|ja|ru)\.wikipedia\.org/(wiki/|w/index\.php)'
+      overlay: [wikipedia_firefox_template.mods.png, wikipedia_firefox_template.combo.mods.png]
   titles-contains:
     <<: *web_titles
     Monkeytype:
@@ -881,6 +1000,9 @@ firefox,firefox-esr,firefox-dev,firefox-nightly,firefox_firefox,org.mozilla.fire
         monkeytype.com:
           url: '^https?://(www\.)?monkeytype\.com/([?#].*)?$'
           overlay: monkeytype_firefox_template.mods.png
+        wikipedia.org/:
+          url: '^https?://(en|de|fr|es|it|ja|ru)\.wikipedia\.org/(wiki/|w/index\.php)'
+          overlay: [wikipedia_firefox_template.mods.png, wikipedia_firefox_template.combo.mods.png]
       titles-contains:
         <<: *web_titles
         Monkeytype:
