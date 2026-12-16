@@ -122,6 +122,18 @@ chrome,google chrome,google-chrome,chromium,brave,brave browser,brave-browser,ms
     inoreader.com:
       url: '^https?://(www\.|jp\.)?inoreader\.com/'
       overlay: inoreader_template.mods.png
+    # Penpot, Onshape and Lucidchart (overlay_sources/penpot/, onshape/,
+    # lucidchart/): the editors only. Self-hosted Penpot and Onshape
+    # enterprise hosts are not matched.
+    design.penpot.app:
+      url: '^https?://design\.penpot\.app/#/workspace([/?]|$)'
+      overlay: [penpot_template.mods.png, penpot_template.combo.mods.png, penpot_template.extra.mods.png]
+    cad.onshape.com:
+      url: '^https?://cad\.onshape\.com/documents/'
+      overlay: [onshape_template.mods.png, onshape_template.combo.mods.png]
+    lucid.app/lucidchart/:
+      url: '^https?://lucid\.app/lucidchart/[^/?#]+/edit([/?#]|$)'
+      overlay: [lucidchart_template.mods.png, lucidchart_template.combo.mods.png, lucidchart_template.extra.mods.png]
     # Wikipedia (sources: overlay_sources/wikipedia/): MediaWiki's access keys
     # on the seven largest desktop editions. The modifier depends on the
     # browser: Alt in Chromium (Alt+Shift for E and F, which open Chromium's
@@ -620,6 +632,15 @@ chrome,google chrome,google-chrome,chromium,brave,brave browser,brave-browser,ms
         inoreader.com:
           url: '^https?://(www\.|jp\.)?inoreader\.com/'
           overlay: inoreader_template.mods.png
+        design.penpot.app:
+          url: '^https?://design\.penpot\.app/#/workspace([/?]|$)'
+          overlay: [penpot_template_mac.mods.png, penpot_template_mac.combo.mods.png, penpot_template_mac.extra.mods.png, penpot_template_mac.gui.mods.png]
+        cad.onshape.com:
+          url: '^https?://cad\.onshape\.com/documents/'
+          overlay: [onshape_template_mac.mods.png, onshape_template_mac.combo.mods.png, onshape_template_mac.extra.mods.png]
+        lucid.app/lucidchart/:
+          url: '^https?://lucid\.app/lucidchart/[^/?#]+/edit([/?#]|$)'
+          overlay: [lucidchart_template_mac.mods.png, lucidchart_template_mac.combo.mods.png, lucidchart_template_mac.extra.mods.png]
         wikipedia.org/:
           url: '^https?://(en|de|fr|es|it|ja|ru)\.wikipedia\.org/(wiki/|w/index\.php)'
           overlay: [wikipedia_template_mac.mods.png, wikipedia_template_mac.combo.mods.png]

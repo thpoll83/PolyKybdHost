@@ -1,6 +1,7 @@
 """The SHIPPED routing of web sites added in one batch: the Slack, Discord and
 Spotify web clients, YouTube Music, Wikipedia, Lichess, Facebook, Google Maps,
-Feedly and Inoreader. They route through the browser entries by the tab's URL.
+Feedly and Inoreader, and the Penpot, Onshape and Lucidchart editors. They
+route through the browser entries by the tab's URL.
 What it pins:
 
 * each site's pages load its set in Chrome, Edge, Firefox and Safari, on
@@ -107,6 +108,31 @@ SITES = {
                   ["https://www.wikipedia.org/", "https://en.m.wikipedia.org/wiki/Keyboard",
                    "https://commons.wikimedia.org/wiki/x",
                    "https://www.google.com/search?q=en.wikipedia.org/wiki/"]),
+    "penpot": ("penpot_",
+               ["penpot_template.mods.png", "penpot_template.combo.mods.png",
+                "penpot_template.extra.mods.png"],
+               ["penpot_template_mac.mods.png", "penpot_template_mac.combo.mods.png",
+                "penpot_template_mac.extra.mods.png", "penpot_template_mac.gui.mods.png"],
+               ["https://design.penpot.app/#/workspace?team-id=1&file-id=2&page-id=3",
+                "https://design.penpot.app/#/workspace/1/2"],
+               ["https://design.penpot.app/#/dashboard/recent?team-id=1",
+                "https://penpot.app/", "https://www.google.com/search?q=design.penpot.app/#/workspace"]),
+    "onshape": ("onshape_",
+                ["onshape_template.mods.png", "onshape_template.combo.mods.png"],
+                ["onshape_template_mac.mods.png", "onshape_template_mac.combo.mods.png",
+                 "onshape_template_mac.extra.mods.png"],
+                ["https://cad.onshape.com/documents/abc/w/def/e/123"],
+                ["https://cad.onshape.com/documents?nodeId=1", "https://www.onshape.com/en/",
+                 "https://www.google.com/search?q=cad.onshape.com/documents/"]),
+    "lucidchart": ("lucidchart_",
+                   ["lucidchart_template.mods.png", "lucidchart_template.combo.mods.png",
+                    "lucidchart_template.extra.mods.png"],
+                   ["lucidchart_template_mac.mods.png", "lucidchart_template_mac.combo.mods.png",
+                    "lucidchart_template_mac.extra.mods.png"],
+                   ["https://lucid.app/lucidchart/0a1b-2c3d/edit",
+                    "https://lucid.app/lucidchart/0a1b-2c3d/edit?page=0_0#"],
+                   ["https://lucid.app/documents#/home", "https://lucid.app/lucidchart/0a1b-2c3d/view",
+                    "https://lucid.app/lucidspark/0a1b-2c3d/edit"]),
 }
 
 # Firefox on Windows and Linux fires access keys on another modifier, so these
