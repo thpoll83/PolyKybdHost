@@ -1,0 +1,131 @@
+# gedit shortcut overlay for PolyKybd. See SOURCES.md.
+#
+# Keys: gedit 51.1 (commit 76b8d9ad, gitlab.gnome.org/World/gedit/gedit), read
+# from its source: gedit/gedit-app.c (add_accelerator, the application and
+# window actions), gedit/gedit-view.c (Ctrl+D, Ctrl+U, Ctrl+L, Ctrl+~),
+# gedit/gedit-notebook.c (Alt+1..9), and the plugins that are active by default
+# (data/meson.build ACTIVE_PLUGINS: filebrowser, sort, spell, textsize):
+# plugins/spell (Shift+F7) and plugins/textsize (Ctrl+Plus, Ctrl+Minus, Ctrl+0).
+# Checked against the shortcuts window gedit/resources/gtk/help-overlay.ui and
+# the menus gedit/resources/gtk/menus-common.ui. The editing keys under the text
+# come from GtkSourceView (Alt+arrows, Alt+Shift+arrows, Ctrl+%,
+# Ctrl+Shift+A / X) and GTK 3's GtkTextView, as help-overlay.ui lists them.
+#
+# A shifted character is drawn where a US layout types it: Ctrl+Plus is
+# Ctrl+Shift+=, Ctrl+? is Ctrl+Shift+/, Ctrl+% is Ctrl+Shift+5, Ctrl+~ is
+# Ctrl+Shift+`. Ctrl+= alone is not bound.
+#
+# Left out:
+# - The plugins that are not active by default: Bookmarks (Ctrl+Alt+B, Ctrl+B,
+#   Ctrl+Shift+B), Code Comment (Ctrl+M, Ctrl+Shift+M), Insert Date/Time
+#   (Shift+Alt+D).
+# - Ctrl+Space (completion): no completion provider is active by default (Word
+#   Completion is not in ACTIVE_PLUGINS).
+# - Insert (overwrite mode), Home / End and the arrows: the legend names them.
+# - Esc returns the focus to the text; the key shows the program mark.
+#
+# Linux first. gedit also has Windows builds (gedit.exe); the keys are the same.
+#
+# Regenerate:
+#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/gtk_editors/fetch_icons.py
+#   .venv/bin/python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/gtk_editors/gedit.yaml --preview /tmp/gedit_preview
+app: gedit
+match: [gedit, org.gnome.gedit]
+output: gedit_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [36, 32]
+margin: 0
+mode: auto     # one rule per icon file: see HOUSE_LUMA_THRESHOLD in scripts/generate_app_overlays.py
+
+program_icon: gedit.png   # the symbolic app icon, 36x36 at keycap size, placed 1:1
+program_icon_mode: alpha
+program_icon_anchor: right
+program_icon_region: [36, 36]
+program_icon_margin: 0
+
+bindings:
+  # --- Ctrl ---
+  - { key: N, mods: [CTRL], icon: newwindow.png, label: "New window" }
+  - { key: T, mods: [CTRL], label: New }
+  - { key: O, mods: [CTRL], label: Open }
+  - { key: S, mods: [CTRL], label: Save }
+  - { key: W, mods: [CTRL], label: Close }
+  - { key: P, mods: [CTRL], label: Print }
+  - { key: Q, mods: [CTRL], label: Quit }
+  - { key: F, mods: [CTRL], label: Find }
+  - { key: G, mods: [CTRL], label: "Find next" }
+  - { key: H, mods: [CTRL], label: Replace }
+  - { key: I, mods: [CTRL], label: "Go to line", concept: "go to" }
+  - { key: A, mods: [CTRL], label: "Select all" }
+  - { key: BACKSLASH, mods: [CTRL], icon: deselect.png, label: "Unselect all" }
+  - { key: C, mods: [CTRL], label: Copy }
+  - { key: X, mods: [CTRL], label: Cut }
+  - { key: V, mods: [CTRL], label: Paste }
+  - { key: Z, mods: [CTRL], label: Undo }
+  - { key: D, mods: [CTRL], icon: deleteline.png, label: "Delete line" }
+  - { key: U, mods: [CTRL], icon: upper.png, label: Uppercase }
+  - { key: L, mods: [CTRL], icon: lower.png, label: Lowercase }
+  - { key: MINUS, mods: [CTRL], label: "Zoom out" }
+  - { key: "0", mods: [CTRL], label: "Zoom reset" }
+  - { key: COMMA, mods: [CTRL], label: Preferences, concept: settings }
+  - { key: F9, mods: [CTRL], icon: bottompanel.png, label: "Bottom panel" }
+  - { key: F1, mods: [CTRL], icon: shortcuts.png, label: "Keyboard shortcuts" }
+  - { key: HOME, mods: [CTRL], icon: doctop.png, label: "Document start" }
+  - { key: END, mods: [CTRL], icon: docend.png, label: "Document end" }
+
+  # --- Ctrl+Shift ---
+  - { key: S, mods: [CTRL, SHIFT], label: "Save as" }
+  - { key: L, mods: [CTRL, SHIFT], icon: saveall.png, label: "Save all" }
+  - { key: W, mods: [CTRL, SHIFT], icon: closeall.png, label: "Close all" }
+  - { key: T, mods: [CTRL, SHIFT], icon: restoretab.png, label: "Reopen closed document" }
+  - { key: G, mods: [CTRL, SHIFT], icon: findprev.png, label: "Find previous" }
+  - { key: K, mods: [CTRL, SHIFT], icon: clearhighlight.png, label: "Clear highlight" }
+  - { key: Z, mods: [CTRL, SHIFT], label: Redo }
+  - { key: A, mods: [CTRL, SHIFT], icon: incnum.png, label: "Increment number" }
+  - { key: X, mods: [CTRL, SHIFT], icon: decnum.png, label: "Decrement number" }
+  - { key: GRAVE, mods: [CTRL, SHIFT], label: "Invert case", concept: "change case" }
+  - { key: "5", mods: [CTRL, SHIFT], icon: matchbracket.png, label: "Matching bracket" }
+  - { key: EQUAL, mods: [CTRL, SHIFT], label: "Zoom in" }
+  - { key: SLASH, mods: [CTRL, SHIFT], icon: shortcuts.png, label: "Keyboard shortcuts" }
+
+  # --- Ctrl+Alt ---
+  - { key: N, mods: [CTRL, ALT], icon: tabgroup.png, label: "New tab group" }
+  - { key: PGUP, mods: [CTRL, ALT], icon: prevtab.png, label: "Previous document" }
+  - { key: PGDN, mods: [CTRL, ALT], icon: nexttab.png, label: "Next document" }
+
+  # --- Ctrl+Alt+Shift ---
+  - { key: PGUP, mods: [CTRL, ALT, SHIFT], icon: tabgroupprev.png, label: "Previous tab group" }
+  - { key: PGDN, mods: [CTRL, ALT, SHIFT], icon: tabgroupnext.png, label: "Next tab group" }
+
+  # --- Alt ---
+  - { key: UP, mods: [ALT], icon: moveline_up.png, label: "Move line up" }
+  - { key: DOWN, mods: [ALT], icon: moveline_down.png, label: "Move line down" }
+  - { key: LEFT, mods: [ALT], icon: movewordleft.png, label: "Move word left" }
+  - { key: RIGHT, mods: [ALT], icon: movewordright.png, label: "Move word right" }
+  - { key: "1", mods: [ALT], icon: tab1.png, label: "Document 1" }
+  - { key: "2", mods: [ALT], icon: tab2.png, label: "Document 2" }
+  - { key: "3", mods: [ALT], icon: tab3.png, label: "Document 3" }
+  - { key: "4", mods: [ALT], icon: tab4.png, label: "Document 4" }
+  - { key: "5", mods: [ALT], icon: tab5.png, label: "Document 5" }
+  - { key: "6", mods: [ALT], icon: tab6.png, label: "Document 6" }
+  - { key: "7", mods: [ALT], icon: tab7.png, label: "Document 7" }
+  - { key: "8", mods: [ALT], icon: tab8.png, label: "Document 8" }
+  - { key: "9", mods: [ALT], icon: tab9.png, label: "Document 9" }
+
+  # --- Alt+Shift (GtkSourceView: move the view, not the cursor) ---
+  - { key: UP, mods: [ALT, SHIFT], icon: scrollup.png, label: "Scroll up a line" }
+  - { key: DOWN, mods: [ALT, SHIFT], icon: scrolldown.png, label: "Scroll down a line" }
+  - { key: HOME, mods: [ALT, SHIFT], icon: viewtop.png, label: "Scroll to start" }
+  - { key: END, mods: [ALT, SHIFT], icon: viewend.png, label: "Scroll to end" }
+
+  # --- no modifier / Shift ---
+  - { key: F1, mods: [], label: Help }
+  - { key: F7, mods: [], icon: caret.png, label: "Caret browsing" }
+  - { key: F9, mods: [], icon: sidepanel.png, label: "Side panel" }
+  - { key: F10, mods: [], icon: menu.png, label: "Main menu" }
+  - { key: F11, mods: [], label: Fullscreen }
+  - { key: F7, mods: [SHIFT], icon: spellcheck.png, label: "Check spelling" }
+  - { key: F10, mods: [SHIFT], icon: contextmenu.png, label: "Context menu" }

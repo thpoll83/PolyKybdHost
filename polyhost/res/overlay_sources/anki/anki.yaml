@@ -1,0 +1,112 @@
+# Anki shortcut overlay for PolyKybd (main window: deck list, deck overview
+# and reviewer). See SOURCES.md.
+#
+# Keys are read from Anki's source, ankitects/anki at commit d0d3522d
+# (2026-12-15):
+#   qt/aqt/reviewer.py   Reviewer._shortcutKeys (and _contextMenu)
+#   qt/aqt/main.py       AnkiQt.setupKeys (global keys), setupMenus, F11
+#   qt/aqt/overview.py   Overview._shortcutKeys
+#   qt/aqt/forms/main.ui the menu shortcuts
+#   qt/aqt/profiles.py   default_answer_keys (1 to 4)
+#
+# The reviewer and the deck overview give E, R and U different meanings.
+# This set draws the reviewer meaning:
+#   E  reviewer: edit note        overview: empty filtered deck
+#   R  reviewer: replay audio     overview: rebuild filtered deck
+#   U  reviewer: undo             overview: unbury
+# O opens the deck options on both screens. C (custom study) works on the
+# overview only, and no reviewer key uses C.
+#
+# A symbol key is drawn where a US layout types it: "*" is Shift+8, "!" is
+# Shift+1, "@" is Shift+2, "Ctrl+:" is Ctrl+Shift+;.
+#
+# Not drawn: the Korean aliases of the reviewer keys, Ctrl+M (macOS only),
+# ESC, which holds the program mark (ESC closes dialogs), and the Browse,
+# Add and Edit windows, which have keys of their own.
+#
+# Regenerate:
+#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/anki/fetch_icons.py
+#   .venv/bin/python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/anki/anki.yaml --preview /tmp/anki_preview
+app: anki
+match: [anki]
+output: anki_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [36, 32]
+margin: 0
+mode: auto
+threshold: 128
+program_icon: anki.png
+program_icon_mode: alpha
+program_icon_anchor: right
+program_icon_region: [36, 36]
+program_icon_margin: 0
+bindings:
+  # --- reviewer, no modifier ---
+  - { key: SPACE, mods: [], icon: showanswer.png, label: "Show answer / answer Good" }
+  - { key: ENTER, mods: [], icon: showanswer.png, label: "Show answer / answer Good" }
+  - { key: "1", mods: [], icon: again.png, label: "Again", region: [36, 16] }
+  - { key: "2", mods: [], icon: hard.png, label: "Hard", region: [36, 16] }
+  - { key: "3", mods: [], icon: good.png, label: "Good", region: [36, 16] }
+  - { key: "4", mods: [], icon: easy.png, label: "Easy", region: [36, 16] }
+  - { key: E, mods: [], icon: editnote.png, label: "Edit note" }
+  - { key: M, mods: [], icon: more.png, label: "More actions menu" }
+  - { key: R, mods: [], icon: replayaudio.png, label: "Replay audio" }
+  - { key: F5, mods: [], icon: replayaudio.png, label: "Replay audio" }
+  - { key: MINUS, mods: [], icon: burycard.png, label: "Bury card" }
+  - { key: EQUAL, mods: [], icon: burynote.png, label: "Bury note" }
+  - { key: V, mods: [], icon: replayvoice.png, label: "Replay own voice" }
+  - { key: O, mods: [], icon: options.png, label: "Deck options" }
+  - { key: I, mods: [], icon: cardinfo.png, label: "Card info" }
+  - { key: U, mods: [], label: "Undo" }
+  - { key: "5", mods: [], icon: pauseaudio.png, label: "Pause audio" }
+  - { key: "6", mods: [], icon: seekback.png, label: "Audio back 5 s" }
+  - { key: "7", mods: [], icon: seekfwd.png, label: "Audio forward 5 s" }
+  # --- reviewer, Shift ---
+  - { key: "8", mods: [SHIFT], icon: mark.png, label: "Mark note" }
+  - { key: "1", mods: [SHIFT], icon: suspendnote.png, label: "Suspend note" }
+  - { key: "2", mods: [SHIFT], icon: suspendcard.png, label: "Suspend card" }
+  - { key: V, mods: [SHIFT], icon: recordvoice.png, label: "Record own voice" }
+  - { key: A, mods: [SHIFT], icon: autoadvance.png, label: "Auto advance on / off" }
+  # --- reviewer, Ctrl ---
+  - { key: "1", mods: [CTRL], icon: flag1.png, label: "Flag 1 (red)" }
+  - { key: "2", mods: [CTRL], icon: flag2.png, label: "Flag 2 (orange)" }
+  - { key: "3", mods: [CTRL], icon: flag3.png, label: "Flag 3 (green)" }
+  - { key: "4", mods: [CTRL], icon: flag4.png, label: "Flag 4 (blue)" }
+  - { key: "5", mods: [CTRL], icon: flag5.png, label: "Flag 5 (pink)" }
+  - { key: "6", mods: [CTRL], icon: flag6.png, label: "Flag 6 (turquoise)" }
+  - { key: "7", mods: [CTRL], icon: flag7.png, label: "Flag 7 (purple)" }
+  - { key: DELETE, mods: [CTRL], icon: deletenote.png, label: "Delete note" }
+  # --- reviewer, Ctrl+Shift / Ctrl+Alt ---
+  - { key: D, mods: [CTRL, SHIFT], icon: setdue.png, label: "Set due date" }
+  - { key: N, mods: [CTRL, ALT], icon: forget.png, label: "Forget card" }
+  - { key: E, mods: [CTRL, ALT], icon: copynote.png, label: "Create copy" }
+  - { key: I, mods: [CTRL, ALT], icon: previnfo.png, label: "Previous card info" }
+  # --- every screen of the main window (AnkiQt.setupKeys) ---
+  - { key: D, mods: [], icon: decks.png, label: "Decks" }
+  - { key: S, mods: [], icon: study.png, label: "Study / deck overview" }
+  - { key: A, mods: [], icon: addcard.png, label: "Add notes" }
+  - { key: B, mods: [], icon: browse.png, label: "Browse" }
+  - { key: T, mods: [], icon: stats.png, label: "Statistics" }
+  - { key: T, mods: [SHIFT], icon: stats.png, label: "Statistics" }
+  - { key: Y, mods: [], icon: sync.png, label: "Sync" }
+  - { key: ";", mods: [CTRL, SHIFT], icon: debug.png, label: "Debug console" }
+  # --- deck overview only ---
+  - { key: C, mods: [], icon: customstudy.png, label: "Custom study (deck overview)" }
+  # --- menus (forms/main.ui) ---
+  - { key: SLASH, mods: [], icon: studydeck.png, label: "Study deck" }
+  - { key: F, mods: [], icon: filtered.png, label: "Create filtered deck" }
+  - { key: F1, mods: [], label: "Help" }
+  - { key: F11, mods: [], label: "Fullscreen" }
+  - { key: Q, mods: [CTRL], label: "Quit" }
+  - { key: P, mods: [CTRL], icon: prefs.png, label: "Preferences" }
+  - { key: Z, mods: [CTRL], label: "Undo" }
+  - { key: Z, mods: [CTRL, SHIFT], label: "Redo" }
+  - { key: E, mods: [CTRL], icon: exportcol.png, label: "Export" }
+  - { key: I, mods: [CTRL, SHIFT], icon: importcol.png, label: "Import" }
+  - { key: P, mods: [CTRL, SHIFT], icon: profile.png, label: "Switch profile" }
+  - { key: N, mods: [CTRL, SHIFT], icon: notetypes.png, label: "Manage note types" }
+  - { key: A, mods: [CTRL, SHIFT], icon: addons.png, label: "Add-ons" }
+  - { key: "0", mods: [CTRL], icon: zoomreset.png, label: "Reset zoom" }

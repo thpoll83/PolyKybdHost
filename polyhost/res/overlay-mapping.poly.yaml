@@ -122,6 +122,18 @@ chrome,google chrome,google-chrome,chromium,brave,brave browser,brave-browser,ms
     inoreader.com:
       url: '^https?://(www\.|jp\.)?inoreader\.com/'
       overlay: inoreader_template.mods.png
+    # Penpot, Onshape and Lucidchart (overlay_sources/penpot/, onshape/,
+    # lucidchart/): the editors only. Self-hosted Penpot and Onshape
+    # enterprise hosts are not matched.
+    design.penpot.app:
+      url: '^https?://design\.penpot\.app/#/workspace([/?]|$)'
+      overlay: [penpot_template.mods.png, penpot_template.combo.mods.png, penpot_template.extra.mods.png]
+    cad.onshape.com:
+      url: '^https?://cad\.onshape\.com/documents/'
+      overlay: [onshape_template.mods.png, onshape_template.combo.mods.png]
+    lucid.app/lucidchart/:
+      url: '^https?://lucid\.app/lucidchart/[^/?#]+/edit([/?#]|$)'
+      overlay: [lucidchart_template.mods.png, lucidchart_template.combo.mods.png, lucidchart_template.extra.mods.png]
     # Wikipedia (sources: overlay_sources/wikipedia/): MediaWiki's access keys
     # on the seven largest desktop editions. The modifier depends on the
     # browser: Alt in Chromium (Alt+Shift for E and F, which open Chromium's
@@ -620,6 +632,15 @@ chrome,google chrome,google-chrome,chromium,brave,brave browser,brave-browser,ms
         inoreader.com:
           url: '^https?://(www\.|jp\.)?inoreader\.com/'
           overlay: inoreader_template.mods.png
+        design.penpot.app:
+          url: '^https?://design\.penpot\.app/#/workspace([/?]|$)'
+          overlay: [penpot_template_mac.mods.png, penpot_template_mac.combo.mods.png, penpot_template_mac.extra.mods.png, penpot_template_mac.gui.mods.png]
+        cad.onshape.com:
+          url: '^https?://cad\.onshape\.com/documents/'
+          overlay: [onshape_template_mac.mods.png, onshape_template_mac.combo.mods.png, onshape_template_mac.extra.mods.png]
+        lucid.app/lucidchart/:
+          url: '^https?://lucid\.app/lucidchart/[^/?#]+/edit([/?#]|$)'
+          overlay: [lucidchart_template_mac.mods.png, lucidchart_template_mac.combo.mods.png, lucidchart_template_mac.extra.mods.png]
         wikipedia.org/:
           url: '^https?://(en|de|fr|es|it|ja|ru)\.wikipedia\.org/(wiki/|w/index\.php)'
           overlay: [wikipedia_template_mac.mods.png, wikipedia_template_mac.combo.mods.png]
@@ -5234,3 +5255,86 @@ darktable,org.darktable.darktable:
   os:
     macos:
       overlay: [darktable_template_mac.mods.png, darktable_template_mac.combo.mods.png, darktable_template_mac.extra.mods.png]
+# Anki (overlay_sources/anki/). anki.exe or Anki.exe on Windows; anki on Linux
+# (Qt desktop file name, StartupWMClass=anki), net.ankiweb.Anki as a Flatpak.
+# The title gate keeps the main-window set off the Browse, Add and Edit
+# windows, whose titles do not end in "Anki". No macOS set: there the app
+# name matches nothing and the generic shortcut harvest applies. Not checked
+# on a running install.
+anki,net.ankiweb.anki:
+  os:
+    windows:
+      overlay: [anki_template.mods.png, anki_template.combo.mods.png]
+      title: '(^| - )Anki$'
+    linux:
+      overlay: [anki_template.mods.png, anki_template.combo.mods.png]
+      title: '(^| - )Anki$'
+# Sublime Merge (overlay_sources/sublime_merge/). sublime_merge.exe on
+# Windows; sublime_merge on Linux (tarball binary), com.sublimemerge.App as a
+# Flatpak, sublime-merge as a snap. Linux has its own set: Ctrl+Q quits and
+# Ctrl+Alt+P switches repository there. No macOS set: the generic shortcut
+# harvest applies. Not checked on a running install.
+sublime_merge,sublime-merge,com.sublimemerge.app:
+  os:
+    windows:
+      overlay: [sublime_merge_template.mods.png, sublime_merge_template.combo.mods.png]
+    linux:
+      overlay: [sublime_merge_linux_template.mods.png, sublime_merge_linux_template.combo.mods.png]
+# Shotcut (overlay_sources/shotcut/). shotcut.exe on Windows; shotcut on
+# Linux (WM_CLASS Shotcut), org.shotcut.Shotcut as the Wayland app id and
+# Flatpak id. Linux has its own set because Redo is Ctrl+Shift+Z there and
+# Ctrl+Y on Windows. No macOS set: the generic shortcut harvest applies. Not
+# checked on a running install.
+shotcut,org.shotcut.shotcut:
+  os:
+    windows:
+      overlay: [shotcut_template.mods.png, shotcut_template.combo.mods.png]
+    linux:
+      overlay: [shotcut_template_linux.mods.png, shotcut_template_linux.combo.mods.png]
+# calibre (overlay_sources/calibre/), the main library window. calibre.exe on
+# Windows; calibre on Linux (process and X11 WM_CLASS), calibre-gui as the
+# native Wayland app id, com.calibre_ebook.calibre as a Flatpak. The e-book
+# viewer and editor share the WM_CLASS, so the title gate (the main window is
+# "calibre — || <library> ||") keeps the set off them. No macOS set: the
+# generic shortcut harvest applies. Not checked on a running install.
+calibre,calibre-gui,com.calibre_ebook.calibre:
+  os:
+    windows:
+      overlay: [calibre_template.mods.png, calibre_template.combo.mods.png, calibre_template.extra.mods.png]
+      title: '^calibre — \|\|'
+    linux:
+      overlay: [calibre_template.mods.png, calibre_template.combo.mods.png, calibre_template.extra.mods.png]
+      title: '^calibre — \|\|'
+# Zotero 7 (overlay_sources/zotero/): library, tabs, note editor and reader.
+# zotero.exe on Windows; on Linux the zotero launcher starts zotero-bin, and
+# the Flatpak id is org.zotero.Zotero. Linux has its own set because Zotero
+# turns off Ctrl+Q on Windows. No macOS set: the generic shortcut harvest
+# applies. Not checked on a running install.
+zotero,zotero-bin,org.zotero.zotero:
+  os:
+    windows:
+      overlay: [zotero_template.mods.png, zotero_template.combo.mods.png, zotero_template.extra.mods.png]
+    linux:
+      overlay: [zotero_template_linux.mods.png, zotero_template_linux.combo.mods.png, zotero_template_linux.extra.mods.png]
+# GNOME Text Editor, gedit and Geany (overlay_sources/gtk_editors/). Process
+# and X11 WM_CLASS gnome-text-editor, gedit and geany; Wayland app id and
+# Flatpak id org.gnome.TextEditor, org.gnome.gedit and org.geany.Geany;
+# gedit.exe and geany.exe on Windows. GNOME Text Editor runs on Linux only.
+# No macOS set: the generic shortcut harvest applies. Not checked on a
+# running install.
+gnome-text-editor,org.gnome.texteditor:
+  os:
+    linux:
+      overlay: [gnome_text_editor_template.mods.png, gnome_text_editor_template.combo.mods.png]
+gedit,org.gnome.gedit:
+  os:
+    windows:
+      overlay: [gedit_template.mods.png, gedit_template.combo.mods.png, gedit_template.extra.mods.png]
+    linux:
+      overlay: [gedit_template.mods.png, gedit_template.combo.mods.png, gedit_template.extra.mods.png]
+geany,org.geany.geany:
+  os:
+    windows:
+      overlay: [geany_template.mods.png, geany_template.combo.mods.png]
+    linux:
+      overlay: [geany_template.mods.png, geany_template.combo.mods.png]

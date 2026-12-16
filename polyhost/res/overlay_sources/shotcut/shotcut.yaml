@@ -1,0 +1,241 @@
+# Shotcut shortcut overlay for PolyKybd (Windows and Linux). See SOURCES.md.
+#
+# Keys are read from Shotcut's source at tag v26.11.15 (commit a95318e7):
+# src/mainwindow.ui, src/mainwindow.cpp, src/player.cpp and the docks in
+# src/docks/ (timelinedock, playlistdock, filtersdock, filesdock, keyframesdock,
+# subtitlesdock, notesdock). The official reference page
+# https://shotcut.org/howtos/keyboard-shortcuts/ was read too; where the two
+# differ, the source is drawn (see SOURCES.md).
+#
+# A produced key is drawn where a US layout types it: "+" is Shift+=,
+# "<" ">" are Shift+, Shift+. , "{" "}" are Shift+[ Shift+] and "?" is Shift+/.
+# Qt matches Ctrl+"+" and Alt+"+" on Ctrl+Shift+= and Alt+Shift+=.
+#
+# Redo is Ctrl+Y on Windows and Ctrl+Shift+Z on Linux (mainwindow.cpp,
+# Q_OS_WIN), so those two bindings are scoped and a _linux set is written.
+#
+# No macOS set: the maintainer covers macOS apps with the automatic shortcut
+# collection.
+#
+# Not drawn: ESC (holds the program mark, so Shift+Esc "Focus player" is not
+# drawn either), Enter (Add selected filter, works only in the filter chooser),
+# the Rich Text Editor keys (only inside a text filter's editor; all but
+# Ctrl+Shift+V are the standard keys already drawn), the HDR preview window's
+# own F and Esc, F12 (debug log only), and mouse actions.
+#
+# Regenerate:
+#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/shotcut/fetch_icons.py
+#   .venv/bin/python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/shotcut/shotcut.yaml --preview /tmp/shotcut_preview
+app: shotcut
+match: [shotcut]
+output: shotcut_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [36, 32]
+margin: 0
+mode: auto
+threshold: 128
+program_icon: shotcut.png
+program_icon_mode: alpha
+program_icon_anchor: right
+program_icon_region: [36, 36]
+program_icon_margin: 0
+bindings:
+  # --- no modifier: player ---
+  - { key: SPACE, mods: [], icon: playpause.png, label: "Play / pause" }
+  - { key: J, mods: [], icon: rewind.png, label: "Rewind" }
+  - { key: K, mods: [], icon: pause.png, label: "Pause" }
+  - { key: L, mods: [], icon: forward.png, label: "Fast forward" }
+  - { key: BACKSLASH, mods: [], icon: loop.png, label: "Loop" }
+  - { key: I, mods: [], icon: markin.png, label: "Set in / trim clip in" }
+  - { key: O, mods: [], icon: markout.png, label: "Set out / trim clip out" }
+  - { key: RIGHT, mods: [], icon: framefwd.png, label: "Next frame" }
+  - { key: LEFT, mods: [], icon: frameback.png, label: "Previous frame" }
+  - { key: PGDN, mods: [], icon: fwd1s.png, label: "Forward 1 second" }
+  - { key: PGUP, mods: [], icon: back1s.png, label: "Backward 1 second" }
+  - { key: HOME, mods: [], icon: seekstart.png, label: "Seek start" }
+  - { key: END, mods: [], icon: seekend.png, label: "Seek end" }
+  - { key: P, mods: [], icon: switchsource.png, label: "Switch source / project" }
+  # --- no modifier: timeline ---
+  - { key: A, mods: [], icon: append.png, label: "Append to timeline" }
+  - { key: X, mods: [], icon: rippledelete.png, label: "Ripple delete" }
+  - { key: Z, mods: [], icon: lift.png, label: "Lift" }
+  - { key: DELETE, mods: [], icon: lift.png, label: "Lift" }
+  - { key: BSPC, mods: [], icon: lift.png, label: "Lift" }
+  - { key: C, mods: [], label: "Copy" }
+  - { key: V, mods: [], label: "Paste" }
+  - { key: B, mods: [], icon: overwrite.png, label: "Overwrite" }
+  - { key: R, mods: [], icon: replace.png, label: "Replace" }
+  - { key: S, mods: [], icon: split.png, label: "Split at playhead" }
+  - { key: M, mods: [], icon: markeradd.png, label: "Create / edit marker" }
+  - { key: COMMA, mods: [], icon: nudgeback.png, label: "Nudge backward" }
+  - { key: DOT, mods: [], icon: nudgefwd.png, label: "Nudge forward" }
+  - { key: UP, mods: [], icon: trackabove.png, label: "Current track above" }
+  - { key: DOWN, mods: [], icon: trackbelow.png, label: "Current track below" }
+  - { key: MINUS, mods: [], label: "Zoom out" }
+  - { key: "0", mods: [], icon: zoomfit.png, label: "Zoom timeline to fit" }
+  # --- no modifier: playlist, filters, keyframes ---
+  - { key: "1", mods: [], icon: plitem1.png, label: "Select playlist clip 1" }
+  - { key: "2", mods: [], icon: plitem2.png, label: "Select playlist clip 2" }
+  - { key: "3", mods: [], icon: plitem3.png, label: "Select playlist clip 3" }
+  - { key: "4", mods: [], icon: plitem4.png, label: "Select playlist clip 4" }
+  - { key: "5", mods: [], icon: plitem5.png, label: "Select playlist clip 5" }
+  - { key: "6", mods: [], icon: plitem6.png, label: "Select playlist clip 6" }
+  - { key: "7", mods: [], icon: plitem7.png, label: "Select playlist clip 7" }
+  - { key: "8", mods: [], icon: plitem8.png, label: "Select playlist clip 8" }
+  - { key: "9", mods: [], icon: plitem9.png, label: "Select playlist clip 9" }
+  - { key: F, mods: [], icon: filteradd.png, label: "Choose a filter to add" }
+  - { key: LBRACKET, mods: [], icon: filterstart.png, label: "Set filter start" }
+  - { key: RBRACKET, mods: [], icon: filterend.png, label: "Set filter end" }
+  - { key: SEMICOLON, mods: [], icon: keyframe.png, label: "Toggle keyframe at playhead" }
+  - { key: SLASH, mods: [], icon: keybindings.png, label: "Actions and shortcuts" }
+  # --- no modifier: function keys ---
+  - { key: F1, mods: [], label: "Help" }
+  - { key: F2, mods: [], icon: rename.png, label: "Rename clip" }
+  - { key: F3, mods: [], icon: recentfind.png, label: "Find in Recent" }
+  - { key: F4, mods: [], icon: useproxy.png, label: "Use proxy" }
+  - { key: F5, mods: [], label: "Reload" }
+  - { key: F6, mods: [], icon: scalenone.png, label: "Preview scaling none" }
+  - { key: F7, mods: [], icon: scale360.png, label: "Preview scaling 360p" }
+  - { key: F8, mods: [], icon: scale540.png, label: "Preview scaling 540p" }
+  - { key: F9, mods: [], icon: scale720.png, label: "Preview scaling 720p" }
+  - { key: F10, mods: [], icon: files.png, label: "Files panel" }
+  - { key: F11, mods: [], label: "Fullscreen" }
+  # --- Shift ---
+  - { key: PGDN, mods: [SHIFT], icon: fwd2s.png, label: "Forward 2 seconds" }
+  - { key: PGUP, mods: [SHIFT], icon: back2s.png, label: "Backward 2 seconds" }
+  - { key: I, mods: [SHIFT], icon: trimin.png, label: "Ripple trim clip in" }
+  - { key: O, mods: [SHIFT], icon: trimout.png, label: "Ripple trim clip out" }
+  - { key: S, mods: [SHIFT], icon: splitall.png, label: "Split all tracks at playhead" }
+  - { key: DELETE, mods: [SHIFT], icon: rippledelete.png, label: "Ripple delete" }
+  - { key: BSPC, mods: [SHIFT], icon: rippledelete.png, label: "Ripple delete" }
+  - { key: COMMA, mods: [SHIFT], icon: markerprev.png, label: "Previous marker" }
+  - { key: DOT, mods: [SHIFT], icon: markernext.png, label: "Next marker" }
+  - { key: EQUAL, mods: [SHIFT], label: "Zoom in" }
+  - { key: A, mods: [SHIFT], icon: pladd.png, label: "Append to playlist" }
+  - { key: D, mods: [SHIFT], icon: logevent.png, label: "Log event" }
+  - { key: C, mods: [SHIFT], icon: plcopy.png, label: "Open copy in source" }
+  - { key: X, mods: [SHIFT], icon: plremove.png, label: "Remove from playlist" }
+  - { key: Z, mods: [SHIFT], icon: plremove.png, label: "Remove from playlist" }
+  - { key: V, mods: [SHIFT], icon: plinsert.png, label: "Insert into playlist" }
+  - { key: B, mods: [SHIFT], icon: plupdate.png, label: "Update playlist clip" }
+  - { key: ENTER, mods: [SHIFT], icon: plgoto.png, label: "Go to playlist clip" }
+  - { key: F, mods: [SHIFT], icon: filterremove.png, label: "Remove filter" }
+  - { key: LBRACKET, mods: [SHIFT], icon: keyframe1.png, label: "Set first simple keyframe" }
+  - { key: RBRACKET, mods: [SHIFT], icon: keyframe2.png, label: "Set second simple keyframe" }
+  - { key: Q, mods: [SHIFT], icon: subtitle.png, label: "Create / edit subtitle" }
+  - { key: W, mods: [SHIFT], icon: subtitleadd.png, label: "Add subtitle item" }
+  - { key: E, mods: [SHIFT], icon: subtitleremove.png, label: "Remove subtitle item" }
+  - { key: R, mods: [SHIFT], icon: subtitlestart.png, label: "Set subtitle start" }
+  - { key: T, mods: [SHIFT], icon: subtitleend.png, label: "Set subtitle end" }
+  - { key: Y, mods: [SHIFT], icon: subtitlemove.png, label: "Move subtitles" }
+  - { key: SLASH, mods: [SHIFT], icon: keybindings.png, label: "Actions and shortcuts" }
+  - { key: F1, mods: [SHIFT], icon: contexthelp.png, label: "What's this" }
+  # --- Alt ---
+  - { key: "1", mods: [ALT], icon: layoutlogging.png, label: "Layout logging" }
+  - { key: "2", mods: [ALT], icon: layoutediting.png, label: "Layout editing" }
+  - { key: "3", mods: [ALT], icon: layoutfx.png, label: "Layout FX" }
+  - { key: "4", mods: [ALT], icon: layoutcolor.png, label: "Layout color" }
+  - { key: "5", mods: [ALT], icon: layoutaudio.png, label: "Layout audio" }
+  - { key: "6", mods: [ALT], icon: layoutplayer.png, label: "Layout player" }
+  - { key: PGDN, mods: [ALT], icon: jumpfwd.png, label: "Forward jump" }
+  - { key: PGUP, mods: [ALT], icon: jumpback.png, label: "Backward jump" }
+  - { key: RIGHT, mods: [ALT], icon: editnext.png, label: "Seek next edit" }
+  - { key: LEFT, mods: [ALT], icon: editprev.png, label: "Seek previous edit" }
+  - { key: M, mods: [ALT], icon: markerclip.png, label: "Marker around selected clip" }
+  - { key: R, mods: [ALT], icon: ripplemarkers.png, label: "Ripple markers" }
+  - { key: UP, mods: [ALT], icon: plopenprev.png, label: "Open previous playlist clip" }
+  - { key: DOWN, mods: [ALT], icon: plopennext.png, label: "Open next playlist clip" }
+  - { key: MINUS, mods: [ALT], icon: kfzoomout.png, label: "Zoom keyframes out" }
+  - { key: "0", mods: [ALT], icon: kfzoomfit.png, label: "Zoom keyframes to fit" }
+  - { key: LBRACKET, mods: [ALT], icon: keyframeprev.png, label: "Seek previous keyframe" }
+  - { key: RBRACKET, mods: [ALT], icon: keyframenext.png, label: "Seek next keyframe" }
+  - { key: BSPC, mods: [ALT], icon: parentfolder.png, label: "Files go up" }
+  # --- Alt+Shift ---
+  - { key: UP, mods: [ALT, SHIFT], icon: trackmoveup.png, label: "Move track up" }
+  - { key: DOWN, mods: [ALT, SHIFT], icon: trackmovedown.png, label: "Move track down" }
+  - { key: R, mods: [ALT, SHIFT], icon: rippleevery.png, label: "Toggle ripple, all tracks and markers" }
+  - { key: EQUAL, mods: [ALT, SHIFT], icon: kfzoomin.png, label: "Zoom keyframes in" }
+  # --- Ctrl ---
+  - { key: N, mods: [CTRL], label: "New" }
+  - { key: O, mods: [CTRL], label: "Open" }
+  - { key: S, mods: [CTRL], label: "Save" }
+  - { key: W, mods: [CTRL], label: "Close" }
+  - { key: Q, mods: [CTRL], label: "Quit" }
+  - { key: Z, mods: [CTRL], label: "Undo" }
+  - { key: Y, mods: [CTRL], label: "Redo", only: [windows] }
+  - { key: X, mods: [CTRL], label: "Cut" }
+  - { key: C, mods: [CTRL], label: "Copy" }
+  - { key: V, mods: [CTRL], label: "Paste" }
+  - { key: A, mods: [CTRL], label: "Select all" }
+  - { key: E, mods: [CTRL], icon: exportvideo.png, label: "Export video" }
+  - { key: J, mods: [CTRL], icon: jumptime.png, label: "Set jump time" }
+  - { key: T, mods: [CTRL], icon: timecode.png, label: "Set time position" }
+  - { key: U, mods: [CTRL], icon: addaudiotrack.png, label: "Add audio track" }
+  - { key: I, mods: [CTRL], icon: addvideotrack.png, label: "Add video track" }
+  - { key: L, mods: [CTRL], icon: tracklock.png, label: "Lock / unlock track" }
+  - { key: H, mods: [CTRL], icon: trackhide.png, label: "Show / hide track" }
+  - { key: M, mods: [CTRL], icon: trackmute.png, label: "Mute / unmute track" }
+  - { key: D, mods: [CTRL], icon: deselect.png, label: "Select none" }
+  - { key: SPACE, mods: [CTRL], icon: underplayhead.png, label: "Select clip under playhead" }
+  - { key: RIGHT, mods: [CTRL], icon: selectnext.png, label: "Select next clip" }
+  - { key: LEFT, mods: [CTRL], icon: selectprev.png, label: "Select previous clip" }
+  - { key: UP, mods: [CTRL], icon: selectabove.png, label: "Select clip above" }
+  - { key: DOWN, mods: [CTRL], icon: selectbelow.png, label: "Select clip below" }
+  - { key: P, mods: [CTRL], icon: snap.png, label: "Snap" }
+  - { key: R, mods: [CTRL], icon: ripple.png, label: "Ripple" }
+  - { key: G, mods: [CTRL], icon: group.png, label: "Group / ungroup" }
+  - { key: MINUS, mods: [CTRL], icon: trackshorter.png, label: "Make tracks shorter" }
+  - { key: EQUAL, mods: [CTRL], icon: trackheight.png, label: "Reset track height" }
+  - { key: PGDN, mods: [CTRL], icon: fwd5s.png, label: "Forward 5 seconds" }
+  - { key: PGUP, mods: [CTRL], icon: back5s.png, label: "Backward 5 seconds" }
+  - { key: ENTER, mods: [CTRL], icon: plopen.png, label: "Open playlist clip in source" }
+  - { key: F, mods: [CTRL], icon: filesearch.png, label: "Search files" }
+  - { key: GRAVE, mods: [CTRL], icon: hdrpreview.png, label: "Preview window (HDR)" }
+  - { key: "1", mods: [CTRL], icon: audiometer.png, label: "Audio peak meter" }
+  - { key: "2", mods: [CTRL], icon: properties.png, label: "Properties panel" }
+  - { key: "3", mods: [CTRL], icon: recent.png, label: "Recent panel" }
+  - { key: "4", mods: [CTRL], icon: playlist.png, label: "Playlist panel" }
+  - { key: "5", mods: [CTRL], icon: timeline.png, label: "Timeline panel" }
+  - { key: "6", mods: [CTRL], icon: filters.png, label: "Filters panel" }
+  - { key: "7", mods: [CTRL], icon: keyframesdock.png, label: "Keyframes panel" }
+  - { key: "8", mods: [CTRL], icon: historydock.png, label: "History panel" }
+  - { key: "9", mods: [CTRL], icon: exportdock.png, label: "Export panel" }
+  - { key: "0", mods: [CTRL], icon: jobs.png, label: "Jobs panel" }
+  # --- Ctrl+Shift ---
+  - { key: O, mods: [CTRL, SHIFT], icon: openother.png, label: "Open other" }
+  - { key: S, mods: [CTRL, SHIFT], label: "Save as" }
+  - { key: E, mods: [CTRL, SHIFT], icon: exportframe.png, label: "Export frame" }
+  - { key: Z, mods: [CTRL, SHIFT], label: "Redo", only: [linux] }
+  - { key: F, mods: [CTRL, SHIFT], label: "Fullscreen" }
+  - { key: "2", mods: [CTRL, SHIFT], icon: elements.png, label: "Elements panel" }
+  - { key: "3", mods: [CTRL, SHIFT], icon: notes.png, label: "Notes panel" }
+  - { key: "4", mods: [CTRL, SHIFT], icon: files.png, label: "Files panel" }
+  - { key: "6", mods: [CTRL, SHIFT], icon: markersdock.png, label: "Markers panel" }
+  - { key: "9", mods: [CTRL, SHIFT], icon: subtitlesdock.png, label: "Subtitles panel" }
+  - { key: M, mods: [CTRL, SHIFT], icon: markerdel.png, label: "Delete marker" }
+  - { key: R, mods: [CTRL, SHIFT], icon: rippleboth.png, label: "Toggle ripple and all tracks" }
+  - { key: P, mods: [CTRL, SHIFT], icon: centerplayhead.png, label: "Center the playhead" }
+  - { key: H, mods: [CTRL, SHIFT], icon: freeze.png, label: "Freeze frame" }
+  - { key: Q, mods: [CTRL, SHIFT], icon: filteroverlay.png, label: "Toggle filter overlay" }
+  - { key: A, mods: [CTRL, SHIFT], icon: plselectall.png, label: "Select all in playlist" }
+  - { key: D, mods: [CTRL, SHIFT], icon: plselectnone.png, label: "Select none in playlist" }
+  - { key: UP, mods: [CTRL, SHIFT], icon: plmoveup.png, label: "Move playlist clip up" }
+  - { key: DOWN, mods: [CTRL, SHIFT], icon: plmovedown.png, label: "Move playlist clip down" }
+  - { key: EQUAL, mods: [CTRL, SHIFT], icon: tracktaller.png, label: "Make tracks taller" }
+  - { key: PGDN, mods: [CTRL, SHIFT], icon: fwd10s.png, label: "Forward 10 seconds" }
+  - { key: PGUP, mods: [CTRL, SHIFT], icon: back10s.png, label: "Backward 10 seconds" }
+  # --- Ctrl+Alt ---
+  - { key: S, mods: [CTRL, ALT], icon: backupsave.png, label: "Backup and save" }
+  - { key: I, mods: [CTRL, ALT], icon: trackinsert.png, label: "Insert track" }
+  - { key: U, mods: [CTRL, ALT], icon: trackremove.png, label: "Remove track" }
+  - { key: A, mods: [CTRL, ALT], icon: selectontrack.png, label: "Select all on current track" }
+  - { key: B, mods: [CTRL, ALT], icon: trackblend.png, label: "Blend / unblend track" }
+  - { key: M, mods: [CTRL, ALT], icon: markercolor.png, label: "Cycle marker color" }
+  - { key: R, mods: [CTRL, ALT], icon: rippleall.png, label: "Ripple all tracks" }
+  - { key: P, mods: [CTRL, ALT], icon: scrollzoom.png, label: "Scroll to playhead on zoom" }
+  - { key: F, mods: [CTRL, ALT], icon: plsearch.png, label: "Search playlist" }
+  - { key: MINUS, mods: [CTRL, ALT], icon: textsmaller.png, label: "Notes text smaller" }
+  - { key: EQUAL, mods: [CTRL, ALT], icon: textlarger.png, label: "Notes text larger" }
