@@ -72,9 +72,17 @@ class EncodeTest(unittest.TestCase):
         self.assertEqual(enc(scale=2)[10], 0x01 | 0x70)       # sprites 0..2 doubled
         self.assertEqual(enc(scale=[1, 2, 1])[10], 0x01 | 0x20)
         self.assertEqual(enc(scale=[2, 1, 2], halo=False)[10], 0x50)
-        for bad in (3, 0, True, 1.0, "2", [2, 2], [1, 2, 1, 2], [1, 3, 1], [1, True, 1]):
+        self.assertEqual(enc(scale=4)[10], 0x01 | 0x04 | 0x70)
+        self.assertEqual(enc(scale=[1, 4, 1])[10], 0x01 | 0x04 | 0x20)
+        self.assertEqual(enc(scale=[2, 1, 1], smooth=True)[10], 0x01 | 0x08 | 0x10)
+        self.assertEqual(enc(scale=4, smooth=True, halo=False)[10], 0x04 | 0x08 | 0x70)
+        for bad in (3, 0, 8, True, 1.0, "2", [2, 2], [1, 2, 1, 2], [1, 3, 1], [1, True, 1],
+                    [2, 4, 1]):
             with self.assertRaises(ValueError, msg=bad):
                 enc(scale=bad)
+        for bad in ({"smooth": True}, {"smooth": True, "scale": 1}, {"smooth": 1, "scale": 2}):
+            with self.assertRaises(ValueError, msg=bad):
+                enc(**bad)
 
     def test_blizzard_is_per_key(self):
         b = fx.encode(fx.preset("blizzard"), 60)

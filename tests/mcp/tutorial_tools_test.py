@@ -119,6 +119,11 @@ class TutorialToolsTest(unittest.TestCase):
                          {"effect": "custom", "seconds": 60})
         self.assertIn("scale", self.refused("screen_effect", effect="custom",
                                             spec={**big, "scale": [2]}))
+        self.assertEqual(self.run_tool("screen_effect", effect="custom",
+                                       spec={**big, "scale": [1, 4], "smooth": True}),
+                         {"effect": "custom", "seconds": 60})
+        self.assertIn("smooth", self.refused("screen_effect", effect="custom",
+                                             spec={**big, "scale": 1, "smooth": True}))
         self.assertEqual(self.run_tool("screen_effect", effect="off"), {"stopped": True})
 
     def test_screen_effect_refusals(self):

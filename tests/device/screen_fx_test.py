@@ -103,9 +103,13 @@ class ScreenFxTest(unittest.TestCase):
         self.assertEqual(fw.screen_fx["double"], 1 << (n - 1))
         req[10] |= 0x10 << n              # one past the last sprite
         self.assertFalse(kb.screen_effect(bytes(req))[0])
-        req = bytearray(SNOW)
-        req[10] |= 0x04                   # bits 2 and 3 are unknown
-        self.assertFalse(kb.screen_effect(bytes(req))[0])
+        for f in (0x04, 0x08):            # 4x and EPX need a scaled sprite
+            req = bytearray(SNOW)
+            req[10] |= f
+            self.assertFalse(kb.screen_effect(bytes(req))[0], f)
+            req[10] |= 0x10
+            self.assertTrue(kb.screen_effect(bytes(req))[0], f)
+        self.assertEqual((fw.screen_fx["quad"], fw.screen_fx["epx"]), (False, True))
 
     def test_wire_bytes(self):
         kb, _ = _keyboard()

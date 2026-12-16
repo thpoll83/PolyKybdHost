@@ -1311,14 +1311,18 @@ _FX_SPEC = {
                                               "elsewhere; 0 = when it leaves the board"},
         "halo": {"type": "boolean", "default": True,
                  "description": "a black outline so particles show over the legends"},
-        "scale": {"oneOf": [{"type": "integer", "enum": [1, 2]},
+        "scale": {"oneOf": [{"type": "integer", "enum": [1, 2, 4]},
                             {"type": "array", "minItems": 1,
                              "maxItems": screen_fx.MAX_SPRITES,
-                             "items": {"type": "integer", "enum": [1, 2]}}],
+                             "items": {"type": "integer", "enum": [1, 2, 4]}}],
                   "default": 1,
-                  "description": "2 draws a sprite at double size (16 x 16 px): one value "
-                                 "for all sprites, or a list with one value per sprite to "
-                                 "mix small and large ones"},
+                  "description": "2 draws a sprite at 16 x 16 px, 4 at 32 x 32 px: one "
+                                 "value for all sprites, or a list with one value per "
+                                 "sprite to mix small and large ones (a list holds 1 and "
+                                 "either 2 or 4)"},
+        "smooth": {"type": "boolean", "default": False,
+                   "description": "scale with EPX instead of plain pixel doubling, so "
+                                  "diagonal edges get half steps; needs a scaled sprite"},
         "per_key": {"type": "boolean", "default": False,
                     "description": "every particle on every key, at a different place on "
                                    "each, wrapping inside the key: count particles give "
