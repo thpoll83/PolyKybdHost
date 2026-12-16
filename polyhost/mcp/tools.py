@@ -1293,8 +1293,10 @@ _FX_SPEC = {
         "period": {"type": "integer", "minimum": screen_fx.MIN_PERIOD,
                    "maximum": screen_fx.MAX_PERIOD, "default": 16,
                    "description": "frames per wobble"},
-        "spawn": {"type": "string", "enum": list(screen_fx.SPAWNS), "default": "top",
-                  "description": "where particles enter; an edge needs a speed onto the "
+        "spawn": {"type": "string", "enum": list(screen_fx.SPAWNS),
+                  "default": "top",
+                  "description": "where particles enter (default top, anywhere with "
+                                 "per_key); an edge needs a speed onto the "
                                  "board (top: vy > 0 or gravity, bottom: vy < 0, left: "
                                  "vx > 0, right: vx < 0). burst: all particles fly out "
                                  "from one random point in random directions at `speed`, "
@@ -1310,6 +1312,11 @@ _FX_SPEC = {
                                               "elsewhere; 0 = when it leaves the board"},
         "halo": {"type": "boolean", "default": True,
                  "description": "a black outline so particles show over the legends"},
+        "per_key": {"type": "boolean", "default": False,
+                    "description": "every particle on every key, at a different place on "
+                                   "each, wrapping inside the key: count particles give "
+                                   "count sprites per key (a snowstorm). Needs spawn "
+                                   "anywhere, the default with it."},
         "frame_ms": {"type": "integer", "minimum": screen_fx.MIN_FRAME_MS,
                      "maximum": screen_fx.MAX_FRAME_MS, "default": 200},
     },
@@ -1771,7 +1778,7 @@ TOOLS = {
     "screen_effect": (screen_effect,
                       "Draw moving particles over every keycap display for up to 300 s; "
                       "the keys keep working while it runs. effect: a preset (snow, rain, "
-                      "stars, bubbles, confetti, fireworks), or custom with a spec of your own small "
+                      "stars, bubbles, confetti, fireworks, blizzard), or custom with a spec of your own small "
                       "sprites and motion, or off to end it early. Split72 only; a "
                       "split42 refuses. Paused while a tutorial, the idle style or a "
                       "ring_key ripple draws.",

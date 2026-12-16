@@ -6,11 +6,11 @@ The presets (snow, rain, ...) are specs. Wire format: qmk_firmware
 `keyboards/polykybd/base/screen_fx_plan.h`.
 
 A spec is a dict. Speeds are in pixels per frame (0.25 steps); the keyboard's board is
-about 450 x 260 px for both halves, a keycap display is 72 x 40 px.
+1673 x 563 px for both halves (gaps between keys included), a keycap display is 72 x 40 px.
 
     sprites   1..4 sprites; a sprite is up to 8 strings of up to 8 characters,
               '#' for a lit pixel and '.' for a dark one. Centred on the particle.
-    count     1..24 particles per keyboard half (default 18)
+    count     1..48 particles per keyboard half (default 18)
     vx, vy    -8..8 px per frame (default 0); positive vy is down
     jitter    0..4 px per frame added at random to each particle's speed (default 0)
     drift     0..4 px of sideways wobble (default 0); period 4..64 frames (default 16)
@@ -23,6 +23,10 @@ about 450 x 260 px for both halves, a keycap display is 72 x 40 px.
               bottom spawn with gravity must rise 48 px (gravity 0.25 needs vy <= -5)
     life      0..255 frames until a particle reappears; 0 = when it leaves (default 0)
     halo      a black ring around each lit pixel, so it shows over a legend (default true)
+    per_key   every particle shows on every key, each key at its own offset, and wraps
+              around inside the key: `count` particles give `count` sprites per key, for a
+              snowstorm (default false). Needs spawn anywhere, which is the default
+              with it.
     frame_ms  100..1000 ms between frames (default 200)
 """
 from __future__ import annotations
@@ -34,7 +38,7 @@ OP_START = 1
 
 MAX_SECS = 300
 MAX_SPRITES = 4
-MAX_COUNT = 24
+MAX_COUNT = 48
 MIN_FRAME_MS, MAX_FRAME_MS = 100, 1000
 MAX_SPEED_PX = 8          # the firmware counts quarter pixels: 32
 MAX_JITTER_PX = 4         # 16 quarter pixels
@@ -48,7 +52,8 @@ PAYLOAD_LEN = 48          # bytes [2..49] of the report
 
 ON, OFF = "#", "."
 SPEC_KEYS = {"sprites", "count", "vx", "vy", "jitter", "drift", "period", "spawn", "life",
-             "halo", "frame_ms", "speed", "gravity"}
+             "halo", "frame_ms", "speed", "gravity", "per_key"}
+FLAG_HALO, FLAG_PER_KEY = 0x01, 0x02
 
 PRESETS = {
     "snow": {
@@ -71,6 +76,11 @@ PRESETS = {
         "sprites": [["#"], [".#.", "###", ".#."], ["#.#", ".#.", "#.#"]],
         "count": 20, "spawn": "burst", "speed": 2.5, "jitter": 1, "gravity": 0.25,
         "life": 14, "frame_ms": 100,
+    },
+    "blizzard": {
+        "sprites": [["#"], ["#"], ["##"], [".#.", "###", ".#."]],
+        "count": 40, "vx": -1, "vy": 2.5, "jitter": 1, "drift": 1, "period": 12,
+        "per_key": True, "halo": False, "frame_ms": 120,
     },
     "confetti": {
         "sprites": [["##", "##"], ["#.", ".#"], ["###"], ["#", "#"]],
@@ -142,7 +152,12 @@ def encode(spec, seconds):
         raise ValueError(f"sprites is a list of 1 to {MAX_SPRITES} sprites")
     sprite_bytes = b"".join(sprite_rows(s) for s in sprites)
     count = _int(spec, "count", 18, 1, MAX_COUNT)
-    spawn = spec.get("spawn", "top")
+    per_key = spec.get("per_key", False)
+    if not isinstance(per_key, bool):
+        raise ValueError(f"per_key is true or false, not {per_key!r}")
+    spawn = spec.get("spawn", "anywhere" if per_key else "top")
+    if per_key and spawn != "anywhere":
+        raise ValueError("per_key needs spawn anywhere: particles wrap inside each key")
     if spawn not in SPAWNS:
         raise ValueError(f"spawn is one of {', '.join(SPAWNS)}, not {spawn!r}")
     if spawn == "burst":
@@ -181,7 +196,8 @@ def encode(spec, seconds):
         raise ValueError(f"halo is true or false, not {halo!r}")
     payload = bytes([
         OP_START, count, len(sprites), vx & 0xFF, vy & 0xFF, jitter, drift, period,
-        SPAWNS.index(spawn), life, 1 if halo else 0, gravity,
+        SPAWNS.index(spawn), life, (FLAG_HALO if halo else 0) | (FLAG_PER_KEY if per_key else 0),
+        gravity,
         seconds & 0xFF, seconds >> 8, frame_ms & 0xFF, frame_ms >> 8,
     ]) + sprite_bytes.ljust(MAX_SPRITES * 8, b"\0")
     assert len(payload) == PAYLOAD_LEN

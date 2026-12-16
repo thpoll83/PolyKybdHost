@@ -77,11 +77,22 @@ class ScreenFxTest(unittest.TestCase):
     def test_the_keyboard_refuses_an_out_of_range_field(self):
         kb, fw = _keyboard()
         bad = bytearray(SNOW)
-        bad[1] = 25   # count
+        bad[1] = 49   # count
         ok, msg = kb.screen_effect(bytes(bad))
         self.assertFalse(ok)
         self.assertIn("refused", msg)
         self.assertIsNone(fw.screen_fx)
+
+    def test_the_keyboard_refuses_per_key_with_an_edge_spawn(self):
+        kb, fw = _keyboard()
+        bad = bytearray(SNOW)   # spawn top
+        bad[10] |= 0x02         # per key
+        self.assertFalse(kb.screen_effect(bytes(bad))[0])
+        bad[8] = 4              # spawn anywhere
+        self.assertTrue(kb.screen_effect(bytes(bad))[0])
+        self.assertTrue(fw.screen_fx["per_key"])
+        bad[10] |= 0x04         # an unknown flag
+        self.assertFalse(kb.screen_effect(bytes(bad))[0])
 
     def test_wire_bytes(self):
         kb, _ = _keyboard()
