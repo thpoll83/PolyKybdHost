@@ -5259,3 +5259,14 @@ sublime_merge,sublime-merge,com.sublimemerge.app:
       overlay: [sublime_merge_template.mods.png, sublime_merge_template.combo.mods.png]
     linux:
       overlay: [sublime_merge_linux_template.mods.png, sublime_merge_linux_template.combo.mods.png]
+# Shotcut (overlay_sources/shotcut/). shotcut.exe on Windows; shotcut on
+# Linux (WM_CLASS Shotcut), org.shotcut.Shotcut as the Wayland app id and
+# Flatpak id. Linux has its own set because Redo is Ctrl+Shift+Z there and
+# Ctrl+Y on Windows. No macOS set: the generic shortcut harvest applies. Not
+# checked on a running install.
+shotcut,org.shotcut.shotcut:
+  os:
+    windows:
+      overlay: [shotcut_template.mods.png, shotcut_template.combo.mods.png]
+    linux:
+      overlay: [shotcut_template_linux.mods.png, shotcut_template_linux.combo.mods.png]
