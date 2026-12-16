@@ -175,9 +175,10 @@ autocheck job, the retry/verify logic and `polyctl fontpack` are in
   128 KB and moves the `flags`, `emoji`, `fantasy`, `latinbig` and emoji-dictionary
   slots after it. After a firmware update to v5 the keyboard finds no valid bundle at
   the moved addresses and reports those slots as missing, so the next connect flashes
-  them again. No host change is needed for that. An `asia` bundle over 128 KB needs a
-  size check like the icon one below (`_bundle_fits_device`); the bundle shipped with
-  protocol 43 is 122,764 B and still fits older firmware.
+  them again. No host change is needed for that. Older firmware refuses an `asia`
+  bundle over 128 KB at BEGIN, so `_bundle_fits_device` sends one only to protocol 43
+  or later (gate `asia_slot_256k`); the keyboard keeps its old asia bundle until its
+  firmware is updated. The tier 3b bundle is 166,196 B.
 - ⚠️ **A bundle can report a FAILED flash and still read as UP TO DATE, so the version
   comparison alone must never decide what to re-flash.** FONTPACK writes **in place**,
   so a stream whose COMMIT *acknowledgement* was lost leaves a complete, CRC-valid slot

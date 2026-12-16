@@ -137,6 +137,7 @@ LANG_HOME_COUNTRY = {
 # res/flags/custom-<id>.png, made from the same drawing.
 CUSTOM_FLAG = {
     "yiIL": "yi",        # Yiddish: two bars and a menorah
+    "zgMA": "amazigh",   # Tamazight: blue, green and yellow stripes with the yaz ⵣ
 }
 
 

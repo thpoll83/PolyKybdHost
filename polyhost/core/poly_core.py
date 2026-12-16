@@ -34,7 +34,7 @@ from polyhost.core import events
 from polyhost.core.decisions import decide_probe_publish, decide_reconnect_apply
 from polyhost.device import bulk_pipe
 from polyhost.device.poly_kybd import (MIN_SUPPORTED_PROTOCOL, SPLIT_VBUS_FLAG_MIN_PROTOCOL,
-                                       LEGACY_ICON_SLOT_SIZE,
+                                       LEGACY_ICON_SLOT_SIZE, LEGACY_ASIA_SLOT_SIZE,
                                      protocol_supports)
 from polyhost.device.device_manager import DeviceManager
 from polyhost.device.device_settings import DeviceSettings
@@ -5841,15 +5841,20 @@ class PolyCore(Observable):
         return True, dict_id if dict_id is not None else path
 
     def _bundle_fits_device(self, b) -> bool:
-        """False for an icon library larger than the 256 KB icon slot of firmware
-        below protocol 27 (font-pack layout v2): that firmware refuses it at BEGIN,
-        on every connect. The keyboard keeps its old library until it is updated.
+        """False for a bundle larger than its slot on the connected firmware, which
+        refuses it at BEGIN, on every connect; the keyboard keeps its old bundle
+        until it is updated:
+        - an icon library over 256 KB below protocol 27 (font-pack layout v2);
+        - an asia bundle over 128 KB below protocol 43 (font-pack layout v5).
         Reads the CACHED protocol only (no device I/O), because the status
         snapshot calls it; an unread protocol counts as too old."""
-        if b.get("kind") != "icons" or b.get("size", 0) <= LEGACY_ICON_SLOT_SIZE:
-            return True
-        return protocol_supports(getattr(self.keeb, "protocol_version", None),
-                                 "icon_slot_512k")
+        protocol = getattr(self.keeb, "protocol_version", None)
+        size = b.get("size", 0)
+        if b.get("kind") == "icons" and size > LEGACY_ICON_SLOT_SIZE:
+            return protocol_supports(protocol, "icon_slot_512k")
+        if b.get("id") == "asia" and size > LEGACY_ASIA_SLOT_SIZE:
+            return protocol_supports(protocol, "asia_slot_256k")
+        return True
 
     @staticmethod
     def _find_bundle(manifest, bundle):

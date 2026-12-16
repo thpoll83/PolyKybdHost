@@ -14,6 +14,8 @@ as-IN uses the Bengali InScript variant: xkb has no Assamese InScript layout (on
 phonetic `asm-kagapa`), and the firmware draws the two letters that differ (ৰ ৱ) only
 on Windows. ks-IN uses the Windows Urdu variant: no xkb layout has the Kashmiri letters.
 si-LK needs no entry: the default `lk` layout is the phonetic one its Linux legends follow.
+km-KH, lo-LA, my-MM, dz-BT, dv-MV and nq-GN need none either: the default layout of
+their country (kh, la, mm, bt, mv, gn) is the one for the language.
 
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
@@ -36,6 +38,8 @@ XKB_VARIANTS = {
     "as-IN": ("in", "ben"),
     "ks-IN": ("in", "urd-winkeys"),
     "en-IN": ("in", "eng"),
+    "bo-CN": ("cn", "tib"),
+    "zg-MA": ("ma", "tifinagh"),
     "ps-AF": ("af", "ps"),
     "ku-IQ": ("iq", "ku_ara"),
     "ku-TR": ("tr", "ku"),
@@ -43,6 +47,9 @@ XKB_VARIANTS = {
     "ug-CN": ("cn", "ug"),
     "iu-CA": ("ca", "ike"),
     "se-NO": ("no", "smi"),
+    "se-SE": ("se", "smi"),
+    "se-FI": ("fi", "smi"),
+    "gd-GB": ("gb", "gla"),
     "mi-NZ": ("nz", "mao"),
     "fr-CH": ("ch", "fr"),
 }
