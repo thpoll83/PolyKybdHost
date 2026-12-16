@@ -246,6 +246,10 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
     # so it covers every launch path — GUI, headless daemon and forwarder alike.
     from polyhost.util import crash_log
     crash_log.install(slog)
+    # Windows: run above NORMAL so the window tick and the tray still answer
+    # while another program keeps every core busy (field report, 2026-12-16).
+    from polyhost.util.process_priority import raise_priority
+    raise_priority(slog)
     if args.debug_legacy is not None:
         slog.warning("--debug is deprecated; use --dev %d instead.", args.debug_legacy)
     # Pre-logging timing: how long the dependency bootstrap and the imports
