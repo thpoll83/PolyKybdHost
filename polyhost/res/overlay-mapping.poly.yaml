@@ -5284,3 +5284,14 @@ calibre,calibre-gui,com.calibre_ebook.calibre:
     linux:
       overlay: [calibre_template.mods.png, calibre_template.combo.mods.png, calibre_template.extra.mods.png]
       title: '^calibre — \|\|'
+# Zotero 7 (overlay_sources/zotero/): library, tabs, note editor and reader.
+# zotero.exe on Windows; on Linux the zotero launcher starts zotero-bin, and
+# the Flatpak id is org.zotero.Zotero. Linux has its own set because Zotero
+# turns off Ctrl+Q on Windows. No macOS set: the generic shortcut harvest
+# applies. Not checked on a running install.
+zotero,zotero-bin,org.zotero.zotero:
+  os:
+    windows:
+      overlay: [zotero_template.mods.png, zotero_template.combo.mods.png, zotero_template.extra.mods.png]
+    linux:
+      overlay: [zotero_template_linux.mods.png, zotero_template_linux.combo.mods.png, zotero_template_linux.extra.mods.png]
