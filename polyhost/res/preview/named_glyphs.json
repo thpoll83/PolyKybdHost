@@ -1,5 +1,5 @@
 {
- "fw_version": "1.16.1",
+ "fw_version": "1.17.2",
  "named": {
   "ACUTE_ACCENT": [
    180
@@ -2115,6 +2115,9 @@
   ],
   "DEVANAGARI_0964": [
    2404
+  ],
+  "DEVANAGARI_0965": [
+   2405
   ],
   "DEVANAGARI_0966": [
    2406
@@ -4462,6 +4465,180 @@
   "KANGXI_RADICAL_WOMAN": [
    12069
   ],
+  "KANNADA_0C85": [
+   3205
+  ],
+  "KANNADA_0C86": [
+   3206
+  ],
+  "KANNADA_0C87": [
+   3207
+  ],
+  "KANNADA_0C88": [
+   3208
+  ],
+  "KANNADA_0C89": [
+   3209
+  ],
+  "KANNADA_0C8A": [
+   3210
+  ],
+  "KANNADA_0C8B": [
+   3211
+  ],
+  "KANNADA_0C8E": [
+   3214
+  ],
+  "KANNADA_0C8F": [
+   3215
+  ],
+  "KANNADA_0C90": [
+   3216
+  ],
+  "KANNADA_0C92": [
+   3218
+  ],
+  "KANNADA_0C93": [
+   3219
+  ],
+  "KANNADA_0C94": [
+   3220
+  ],
+  "KANNADA_0C95": [
+   3221
+  ],
+  "KANNADA_0C96": [
+   3222
+  ],
+  "KANNADA_0C97": [
+   3223
+  ],
+  "KANNADA_0C98": [
+   3224
+  ],
+  "KANNADA_0C99": [
+   3225
+  ],
+  "KANNADA_0C9A": [
+   3226
+  ],
+  "KANNADA_0C9B": [
+   3227
+  ],
+  "KANNADA_0C9C": [
+   3228
+  ],
+  "KANNADA_0C9D": [
+   3229
+  ],
+  "KANNADA_0C9E": [
+   3230
+  ],
+  "KANNADA_0C9F": [
+   3231
+  ],
+  "KANNADA_0CA0": [
+   3232
+  ],
+  "KANNADA_0CA1": [
+   3233
+  ],
+  "KANNADA_0CA2": [
+   3234
+  ],
+  "KANNADA_0CA3": [
+   3235
+  ],
+  "KANNADA_0CA4": [
+   3236
+  ],
+  "KANNADA_0CA5": [
+   3237
+  ],
+  "KANNADA_0CA6": [
+   3238
+  ],
+  "KANNADA_0CA7": [
+   3239
+  ],
+  "KANNADA_0CA8": [
+   3240
+  ],
+  "KANNADA_0CAA": [
+   3242
+  ],
+  "KANNADA_0CAB": [
+   3243
+  ],
+  "KANNADA_0CAC": [
+   3244
+  ],
+  "KANNADA_0CAD": [
+   3245
+  ],
+  "KANNADA_0CAE": [
+   3246
+  ],
+  "KANNADA_0CAF": [
+   3247
+  ],
+  "KANNADA_0CB0": [
+   3248
+  ],
+  "KANNADA_0CB1": [
+   3249
+  ],
+  "KANNADA_0CB2": [
+   3250
+  ],
+  "KANNADA_0CB3": [
+   3251
+  ],
+  "KANNADA_0CB5": [
+   3253
+  ],
+  "KANNADA_0CB6": [
+   3254
+  ],
+  "KANNADA_0CB7": [
+   3255
+  ],
+  "KANNADA_0CB8": [
+   3256
+  ],
+  "KANNADA_0CB9": [
+   3257
+  ],
+  "KANNADA_0CE6": [
+   3302
+  ],
+  "KANNADA_0CE7": [
+   3303
+  ],
+  "KANNADA_0CE8": [
+   3304
+  ],
+  "KANNADA_0CE9": [
+   3305
+  ],
+  "KANNADA_0CEA": [
+   3306
+  ],
+  "KANNADA_0CEB": [
+   3307
+  ],
+  "KANNADA_0CEC": [
+   3308
+  ],
+  "KANNADA_0CED": [
+   3309
+  ],
+  "KANNADA_0CEE": [
+   3310
+  ],
+  "KANNADA_0CEF": [
+   3311
+  ],
   "KATAKANA_MIDDLE_DOT": [
    12539
   ],
@@ -4473,6 +4650,66 @@
   ],
   "KH_VSOUNDM": [
    12443
+  ],
+  "KNDA_DC_0C81": [
+   57856
+  ],
+  "KNDA_DC_0C82": [
+   57857
+  ],
+  "KNDA_DC_0C83": [
+   57858
+  ],
+  "KNDA_DC_0CBC": [
+   57859
+  ],
+  "KNDA_DC_0CBE": [
+   57860
+  ],
+  "KNDA_DC_0CBF": [
+   57861
+  ],
+  "KNDA_DC_0CC0": [
+   57862
+  ],
+  "KNDA_DC_0CC1": [
+   57863
+  ],
+  "KNDA_DC_0CC2": [
+   57864
+  ],
+  "KNDA_DC_0CC3": [
+   57865
+  ],
+  "KNDA_DC_0CC4": [
+   57866
+  ],
+  "KNDA_DC_0CC6": [
+   57867
+  ],
+  "KNDA_DC_0CC7": [
+   57868
+  ],
+  "KNDA_DC_0CC8": [
+   57869
+  ],
+  "KNDA_DC_0CCA": [
+   57870
+  ],
+  "KNDA_DC_0CCB": [
+   57871
+  ],
+  "KNDA_DC_0CCC": [
+   57872
+  ],
+  "KNDA_DC_0CCD": [
+   57873
+  ],
+  "KNDA_DC_0CD5": [
+   57874
+  ],
+  "KNDA_DC_0CD6": [
+   57875
   ],
   "LANGLE_BRACKET": [
    12296
@@ -5161,6 +5398,207 @@
   "LWCORNER_BRACKET": [
    12302
   ],
+  "MALAYALAM_0D05": [
+   3333
+  ],
+  "MALAYALAM_0D06": [
+   3334
+  ],
+  "MALAYALAM_0D07": [
+   3335
+  ],
+  "MALAYALAM_0D08": [
+   3336
+  ],
+  "MALAYALAM_0D09": [
+   3337
+  ],
+  "MALAYALAM_0D0A": [
+   3338
+  ],
+  "MALAYALAM_0D0B": [
+   3339
+  ],
+  "MALAYALAM_0D0E": [
+   3342
+  ],
+  "MALAYALAM_0D0F": [
+   3343
+  ],
+  "MALAYALAM_0D10": [
+   3344
+  ],
+  "MALAYALAM_0D12": [
+   3346
+  ],
+  "MALAYALAM_0D13": [
+   3347
+  ],
+  "MALAYALAM_0D14": [
+   3348
+  ],
+  "MALAYALAM_0D15": [
+   3349
+  ],
+  "MALAYALAM_0D16": [
+   3350
+  ],
+  "MALAYALAM_0D17": [
+   3351
+  ],
+  "MALAYALAM_0D18": [
+   3352
+  ],
+  "MALAYALAM_0D19": [
+   3353
+  ],
+  "MALAYALAM_0D1A": [
+   3354
+  ],
+  "MALAYALAM_0D1B": [
+   3355
+  ],
+  "MALAYALAM_0D1C": [
+   3356
+  ],
+  "MALAYALAM_0D1D": [
+   3357
+  ],
+  "MALAYALAM_0D1E": [
+   3358
+  ],
+  "MALAYALAM_0D1F": [
+   3359
+  ],
+  "MALAYALAM_0D20": [
+   3360
+  ],
+  "MALAYALAM_0D21": [
+   3361
+  ],
+  "MALAYALAM_0D22": [
+   3362
+  ],
+  "MALAYALAM_0D23": [
+   3363
+  ],
+  "MALAYALAM_0D24": [
+   3364
+  ],
+  "MALAYALAM_0D25": [
+   3365
+  ],
+  "MALAYALAM_0D26": [
+   3366
+  ],
+  "MALAYALAM_0D27": [
+   3367
+  ],
+  "MALAYALAM_0D28": [
+   3368
+  ],
+  "MALAYALAM_0D29": [
+   3369
+  ],
+  "MALAYALAM_0D2A": [
+   3370
+  ],
+  "MALAYALAM_0D2B": [
+   3371
+  ],
+  "MALAYALAM_0D2C": [
+   3372
+  ],
+  "MALAYALAM_0D2D": [
+   3373
+  ],
+  "MALAYALAM_0D2E": [
+   3374
+  ],
+  "MALAYALAM_0D2F": [
+   3375
+  ],
+  "MALAYALAM_0D30": [
+   3376
+  ],
+  "MALAYALAM_0D31": [
+   3377
+  ],
+  "MALAYALAM_0D32": [
+   3378
+  ],
+  "MALAYALAM_0D33": [
+   3379
+  ],
+  "MALAYALAM_0D34": [
+   3380
+  ],
+  "MALAYALAM_0D35": [
+   3381
+  ],
+  "MALAYALAM_0D36": [
+   3382
+  ],
+  "MALAYALAM_0D37": [
+   3383
+  ],
+  "MALAYALAM_0D38": [
+   3384
+  ],
+  "MALAYALAM_0D39": [
+   3385
+  ],
+  "MALAYALAM_0D5F": [
+   3423
+  ],
+  "MALAYALAM_0D66": [
+   3430
+  ],
+  "MALAYALAM_0D67": [
+   3431
+  ],
+  "MALAYALAM_0D68": [
+   3432
+  ],
+  "MALAYALAM_0D69": [
+   3433
+  ],
+  "MALAYALAM_0D6A": [
+   3434
+  ],
+  "MALAYALAM_0D6B": [
+   3435
+  ],
+  "MALAYALAM_0D6C": [
+   3436
+  ],
+  "MALAYALAM_0D6D": [
+   3437
+  ],
+  "MALAYALAM_0D6E": [
+   3438
+  ],
+  "MALAYALAM_0D6F": [
+   3439
+  ],
+  "MALAYALAM_0D7A": [
+   3450
+  ],
+  "MALAYALAM_0D7B": [
+   3451
+  ],
+  "MALAYALAM_0D7C": [
+   3452
+  ],
+  "MALAYALAM_0D7D": [
+   3453
+  ],
+  "MALAYALAM_0D7E": [
+   3454
+  ],
+  "MALAYALAM_0D7F": [
+   3455
+  ],
   "MANAT_SIGN": [
    8380
   ],
@@ -5172,6 +5610,60 @@
   ],
   "MIDDLE_DOT": [
    183
+  ],
+  "MLYM_DC_0D01": [
+   57889
+  ],
+  "MLYM_DC_0D02": [
+   57890
+  ],
+  "MLYM_DC_0D03": [
+   57891
+  ],
+  "MLYM_DC_0D3C": [
+   57893
+  ],
+  "MLYM_DC_0D3E": [
+   57894
+  ],
+  "MLYM_DC_0D3F": [
+   57895
+  ],
+  "MLYM_DC_0D40": [
+   57896
+  ],
+  "MLYM_DC_0D41": [
+   57897
+  ],
+  "MLYM_DC_0D42": [
+   57898
+  ],
+  "MLYM_DC_0D43": [
+   57899
+  ],
+  "MLYM_DC_0D46": [
+   57901
+  ],
+  "MLYM_DC_0D47": [
+   57902
+  ],
+  "MLYM_DC_0D48": [
+   57903
+  ],
+  "MLYM_DC_0D4A": [
+   57904
+  ],
+  "MLYM_DC_0D4B": [
+   57905
+  ],
+  "MLYM_DC_0D4C": [
+   57906
+  ],
+  "MLYM_DC_0D4D": [
+   57907
+  ],
+  "MLYM_DC_0D57": [
+   57908
   ],
   "MOD_BREVE": [
    728
@@ -5299,6 +5791,237 @@
   ],
   "OKINA": [
    699
+  ],
+  "ORIYA_0B05": [
+   2821
+  ],
+  "ORIYA_0B06": [
+   2822
+  ],
+  "ORIYA_0B07": [
+   2823
+  ],
+  "ORIYA_0B08": [
+   2824
+  ],
+  "ORIYA_0B09": [
+   2825
+  ],
+  "ORIYA_0B0A": [
+   2826
+  ],
+  "ORIYA_0B0B": [
+   2827
+  ],
+  "ORIYA_0B0F": [
+   2831
+  ],
+  "ORIYA_0B10": [
+   2832
+  ],
+  "ORIYA_0B13": [
+   2835
+  ],
+  "ORIYA_0B14": [
+   2836
+  ],
+  "ORIYA_0B15": [
+   2837
+  ],
+  "ORIYA_0B16": [
+   2838
+  ],
+  "ORIYA_0B17": [
+   2839
+  ],
+  "ORIYA_0B18": [
+   2840
+  ],
+  "ORIYA_0B19": [
+   2841
+  ],
+  "ORIYA_0B1A": [
+   2842
+  ],
+  "ORIYA_0B1B": [
+   2843
+  ],
+  "ORIYA_0B1C": [
+   2844
+  ],
+  "ORIYA_0B1D": [
+   2845
+  ],
+  "ORIYA_0B1E": [
+   2846
+  ],
+  "ORIYA_0B1F": [
+   2847
+  ],
+  "ORIYA_0B20": [
+   2848
+  ],
+  "ORIYA_0B21": [
+   2849
+  ],
+  "ORIYA_0B22": [
+   2850
+  ],
+  "ORIYA_0B23": [
+   2851
+  ],
+  "ORIYA_0B24": [
+   2852
+  ],
+  "ORIYA_0B25": [
+   2853
+  ],
+  "ORIYA_0B26": [
+   2854
+  ],
+  "ORIYA_0B27": [
+   2855
+  ],
+  "ORIYA_0B28": [
+   2856
+  ],
+  "ORIYA_0B2A": [
+   2858
+  ],
+  "ORIYA_0B2B": [
+   2859
+  ],
+  "ORIYA_0B2C": [
+   2860
+  ],
+  "ORIYA_0B2D": [
+   2861
+  ],
+  "ORIYA_0B2E": [
+   2862
+  ],
+  "ORIYA_0B2F": [
+   2863
+  ],
+  "ORIYA_0B30": [
+   2864
+  ],
+  "ORIYA_0B32": [
+   2866
+  ],
+  "ORIYA_0B33": [
+   2867
+  ],
+  "ORIYA_0B35": [
+   2869
+  ],
+  "ORIYA_0B36": [
+   2870
+  ],
+  "ORIYA_0B37": [
+   2871
+  ],
+  "ORIYA_0B38": [
+   2872
+  ],
+  "ORIYA_0B39": [
+   2873
+  ],
+  "ORIYA_0B5C": [
+   2908
+  ],
+  "ORIYA_0B5F": [
+   2911
+  ],
+  "ORIYA_0B66": [
+   2918
+  ],
+  "ORIYA_0B67": [
+   2919
+  ],
+  "ORIYA_0B68": [
+   2920
+  ],
+  "ORIYA_0B69": [
+   2921
+  ],
+  "ORIYA_0B6A": [
+   2922
+  ],
+  "ORIYA_0B6B": [
+   2923
+  ],
+  "ORIYA_0B6C": [
+   2924
+  ],
+  "ORIYA_0B6D": [
+   2925
+  ],
+  "ORIYA_0B6E": [
+   2926
+  ],
+  "ORIYA_0B6F": [
+   2927
+  ],
+  "ORIYA_0B70": [
+   2928
+  ],
+  "ORIYA_0B71": [
+   2929
+  ],
+  "ORYA_DC_0B01": [
+   57920
+  ],
+  "ORYA_DC_0B02": [
+   57921
+  ],
+  "ORYA_DC_0B03": [
+   57922
+  ],
+  "ORYA_DC_0B3C": [
+   57923
+  ],
+  "ORYA_DC_0B3E": [
+   57924
+  ],
+  "ORYA_DC_0B3F": [
+   57925
+  ],
+  "ORYA_DC_0B40": [
+   57926
+  ],
+  "ORYA_DC_0B41": [
+   57927
+  ],
+  "ORYA_DC_0B42": [
+   57928
+  ],
+  "ORYA_DC_0B43": [
+   57929
+  ],
+  "ORYA_DC_0B44": [
+   57930
+  ],
+  "ORYA_DC_0B47": [
+   57931
+  ],
+  "ORYA_DC_0B48": [
+   57932
+  ],
+  "ORYA_DC_0B4B": [
+   57933
+  ],
+  "ORYA_DC_0B4C": [
+   57934
+  ],
+  "ORYA_DC_0B4D": [
+   57935
+  ],
+  "ORYA_DC_0B62": [
+   57939
+  ],
+  "ORYA_DC_0B63": [
+   57940
   ],
   "O_WITH_ACUTE": [
    211
@@ -6022,6 +6745,246 @@
   ],
   "SECTION": [
    167
+  ],
+  "SINHALA_0D85": [
+   3461
+  ],
+  "SINHALA_0D86": [
+   3462
+  ],
+  "SINHALA_0D87": [
+   3463
+  ],
+  "SINHALA_0D88": [
+   3464
+  ],
+  "SINHALA_0D89": [
+   3465
+  ],
+  "SINHALA_0D8A": [
+   3466
+  ],
+  "SINHALA_0D8B": [
+   3467
+  ],
+  "SINHALA_0D8C": [
+   3468
+  ],
+  "SINHALA_0D8D": [
+   3469
+  ],
+  "SINHALA_0D8E": [
+   3470
+  ],
+  "SINHALA_0D8F": [
+   3471
+  ],
+  "SINHALA_0D90": [
+   3472
+  ],
+  "SINHALA_0D91": [
+   3473
+  ],
+  "SINHALA_0D92": [
+   3474
+  ],
+  "SINHALA_0D93": [
+   3475
+  ],
+  "SINHALA_0D94": [
+   3476
+  ],
+  "SINHALA_0D95": [
+   3477
+  ],
+  "SINHALA_0D96": [
+   3478
+  ],
+  "SINHALA_0D9A": [
+   3482
+  ],
+  "SINHALA_0D9B": [
+   3483
+  ],
+  "SINHALA_0D9C": [
+   3484
+  ],
+  "SINHALA_0D9D": [
+   3485
+  ],
+  "SINHALA_0D9E": [
+   3486
+  ],
+  "SINHALA_0D9F": [
+   3487
+  ],
+  "SINHALA_0DA0": [
+   3488
+  ],
+  "SINHALA_0DA1": [
+   3489
+  ],
+  "SINHALA_0DA2": [
+   3490
+  ],
+  "SINHALA_0DA3": [
+   3491
+  ],
+  "SINHALA_0DA4": [
+   3492
+  ],
+  "SINHALA_0DA5": [
+   3493
+  ],
+  "SINHALA_0DA6": [
+   3494
+  ],
+  "SINHALA_0DA7": [
+   3495
+  ],
+  "SINHALA_0DA8": [
+   3496
+  ],
+  "SINHALA_0DA9": [
+   3497
+  ],
+  "SINHALA_0DAA": [
+   3498
+  ],
+  "SINHALA_0DAB": [
+   3499
+  ],
+  "SINHALA_0DAC": [
+   3500
+  ],
+  "SINHALA_0DAD": [
+   3501
+  ],
+  "SINHALA_0DAE": [
+   3502
+  ],
+  "SINHALA_0DAF": [
+   3503
+  ],
+  "SINHALA_0DB0": [
+   3504
+  ],
+  "SINHALA_0DB1": [
+   3505
+  ],
+  "SINHALA_0DB3": [
+   3507
+  ],
+  "SINHALA_0DB4": [
+   3508
+  ],
+  "SINHALA_0DB5": [
+   3509
+  ],
+  "SINHALA_0DB6": [
+   3510
+  ],
+  "SINHALA_0DB7": [
+   3511
+  ],
+  "SINHALA_0DB8": [
+   3512
+  ],
+  "SINHALA_0DB9": [
+   3513
+  ],
+  "SINHALA_0DBA": [
+   3514
+  ],
+  "SINHALA_0DBB": [
+   3515
+  ],
+  "SINHALA_0DBD": [
+   3517
+  ],
+  "SINHALA_0DC0": [
+   3520
+  ],
+  "SINHALA_0DC1": [
+   3521
+  ],
+  "SINHALA_0DC2": [
+   3522
+  ],
+  "SINHALA_0DC3": [
+   3523
+  ],
+  "SINHALA_0DC4": [
+   3524
+  ],
+  "SINHALA_0DC5": [
+   3525
+  ],
+  "SINHALA_0DC6": [
+   3526
+  ],
+  "SINHALA_0DF4": [
+   3572
+  ],
+  "SINH_DC_0D82": [
+   57953
+  ],
+  "SINH_DC_0D83": [
+   57954
+  ],
+  "SINH_DC_0DCA": [
+   57955
+  ],
+  "SINH_DC_0DCF": [
+   57956
+  ],
+  "SINH_DC_0DD0": [
+   57957
+  ],
+  "SINH_DC_0DD1": [
+   57958
+  ],
+  "SINH_DC_0DD2": [
+   57959
+  ],
+  "SINH_DC_0DD3": [
+   57960
+  ],
+  "SINH_DC_0DD4": [
+   57961
+  ],
+  "SINH_DC_0DD6": [
+   57962
+  ],
+  "SINH_DC_0DD8": [
+   57963
+  ],
+  "SINH_DC_0DD9": [
+   57964
+  ],
+  "SINH_DC_0DDA": [
+   57965
+  ],
+  "SINH_DC_0DDB": [
+   57966
+  ],
+  "SINH_DC_0DDC": [
+   57967
+  ],
+  "SINH_DC_0DDD": [
+   57968
+  ],
+  "SINH_DC_0DDE": [
+   57969
+  ],
+  "SINH_DC_0DDF": [
+   57970
+  ],
+  "SINH_DC_0DF2": [
+   57971
+  ],
+  "SINH_DC_0DF3": [
+   57972
   ],
   "SPACE": [
    32

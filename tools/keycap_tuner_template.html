@@ -111,10 +111,11 @@ function buildSt(keys){const s={};
    // the esc prefix may carry the four 2px nudge codes (editable -> dx/dy) AND other
    // structural control chars (\t \n \v=0x0b \r \x18) that must be replayed verbatim,
    // or glyphs like the Arabic 0x0b-prefixed shift legends render at the wrong place.
-   let dx=0,dy=0;const struct=[];
-   for(const cp of sp.esc){if(cp===6)dx+=2;else if(cp===8)dx-=2;else if(cp===5)dy+=2;else if(cp===12)dy-=2;else struct.push(cp);}
-   s[kc][el]={dx,dy,struct,glyph:sp.glyph,tok:sp.tok,fb:!!sp.fb,sup:!!sp.sup,
-              odx:dx,ody:dy,drop:false,odrop:false};}}
+   // 0x10 HINT_SMALL is the per-cell ½ toggle: kept as a flag, always emitted first.
+   let dx=0,dy=0,half=false;const struct=[];
+   for(const cp of sp.esc){if(cp===6)dx+=2;else if(cp===8)dx-=2;else if(cp===5)dy+=2;else if(cp===12)dy-=2;else if(cp===0x10)half=true;else struct.push(cp);}
+   s[kc][el]={dx,dy,half,struct,glyph:sp.glyph,tok:sp.tok,fb:!!sp.fb,sup:!!sp.sup,
+              odx:dx,ody:dy,ohalf:half,drop:!!sp.dropped,odrop:!!sp.dropped};}}
  return s;}
 function loadLang(code){LANG=code;
  if(!STATE[code]){const off=DATA.langs[code].offsets,ah=DATA.langs[code].altgrhalf;
@@ -187,7 +188,16 @@ function draw(cps,x,y,plot){let xc=x,yc=y,small=false;
   for(let xx=0;xx<g.w;xx++)for(let yy=0;yy<g.h;yy++)
    if(g.bits[xx*cb+(yy>>3)]&(1<<(yy&7)))plot(xc+g.xo+xx-BX,gy+g.yo+yy);
   xc+=g.xadv;}}
-function cpsOf(e){return e&&!e.drop?e.struct.concat(gen(e.dx,e.dy)).concat(e.glyph):null;}
+// The escape prefix of a cell: HINT_SMALL first (render_key checks letter[0] before it
+// adds its own for altgrhalf, so a manual ½ is never doubled), then the structural
+// codes, then the 2px nudges.
+function escOf(e){return(e.half?[0x10]:[]).concat(e.struct,gen(e.dx,e.dy));}
+function cpsOf(e){return e&&!e.drop?escOf(e).concat(e.glyph):null;}
+// The cell as the HELD view draws it: skip_preview_prefix() in render_key.c drops a
+// leading \x10 and the nudges right after it, so the ½ only shrinks the preview.
+// The cell is written as \x10, struct, nudges: with no struct the nudges follow \x10.
+function heldCpsOf(e){if(!e||e.drop)return null;if(!e.half)return cpsOf(e);
+ return e.struct.length?e.struct.concat(gen(e.dx,e.dy),e.glyph):e.glyph.slice();}
 // The three states a keycap can be in. "resting" is the legend plus its two hints;
 // the other two are what the panel ACTUALLY draws while that modifier is held. They
 // are separate branches of the firmware's render_key(), not a re-tint of the resting
@@ -225,7 +235,7 @@ function renderKey(kc,view){view=view||"normal";
  if(view==="altgr"&&K.altgr&&!K.altgr.drop){
   const ao=OFF[cat],vh=ao.altgr.V;
   if(vh!==HIDE&&ao.altgr.H!==HIDE){
-   let acps=cpsOf(K.altgr);
+   let acps=heldCpsOf(K.altgr);
    // A bare nukta is invisible on its own, so the held view composes it onto the
    // base consonant the way the firmware does. Same two codepoints it tests.
    const vis=acps.filter(c=>c>=0x20);
@@ -259,7 +269,7 @@ function renderKey(kc,view){view=view||"normal";
  const sEl=(K.shift&&!K.shift.drop)?K.shift:null;
  const mainIsShift=held&&!!sEl;
  const mainNm=mainIsShift?"shift":"base",mainCh=mainIsShift?4:2;
- const base=cpsOf(mainIsShift?sEl:K.base);if(!base)return{empty:true};
+ const base=mainIsShift?heldCpsOf(sEl):cpsOf(K.base);if(!base)return{empty:true};
  let bx=28+o.small.H,by=BL+o.small.V;
  let scps=null,px2=0,py=BL,pmin=0,pmax=0,pymn=0,pymx=0;
  const[bxmn,bmax,bymn,bymx]=bbox(base);
@@ -361,7 +371,8 @@ function buildKeyCtrl(){const p=document.getElementById("keyctrl");if(!selected)
   if(el==="shift"&&E&&E.sup)h+=`<span class="nm" style="color:#6af" title="the firmware hides this preview as a case pair; the cell is still what Shift draws">no preview</span>`;
   if(!E){h+=` <span class='hint'>none</span></div>`;continue;}
   h+=`<span class="tok">${escHtml(E.tok)}${E.fb?' <span class=fbm>(en-US)</span>':''}</span>${dpad(selected,el)}<span class="off">dx=${E.dx} dy=${E.dy}</span>
-   <label class="drop"><input type="checkbox" ${E.drop?"checked":""} onclick="event.stopPropagation()" onchange="setdrop('${selected}','${el}',this.checked)">drop</label></div>`;}
+   <label class="drop"><input type="checkbox" ${E.drop?"checked":""} onclick="event.stopPropagation()" onchange="setdrop('${selected}','${el}',this.checked)">drop</label>
+   <label class="drop" title="draw this legend at half size (prefixes \\x10 HINT_SMALL to the cell)"><input type="checkbox" ${E.half?"checked":""} onclick="event.stopPropagation()" onchange="sethalf('${selected}','${el}',this.checked)">½${E.half!==E.ohalf?'<span style="color:#fb3">*</span>':''}</label></div>`;}
  p.innerHTML=h;}
 // a category offset as a d-pad (▲▼ = V up/down, ◀▶ = H left/right) over two number
 // inputs, mirroring the per-key d-pad so both feel the same to operate.
@@ -423,14 +434,15 @@ function hideOff(c,t){const o=OFF[c][t];
  else if(o.H===HIDE||o.V===HIDE){o.H=0;o.V=0;}else{o.H=HIDE;o.V=HIDE;}   // toggle hide
  buildOffPanel();buildGrid();}
 function nudge(kc,el,dx,dy){const E=st[kc][el];E.dx+=dx;E.dy+=dy;activeEl=el;buildGrid();buildKeyCtrl();}
-function reset1(kc,el){const E=st[kc][el];E.dx=E.odx;E.dy=E.ody;E.drop=E.odrop;buildGrid();buildKeyCtrl();}
+function reset1(kc,el){const E=st[kc][el];E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.drop=E.odrop;buildGrid();buildKeyCtrl();}
+function sethalf(kc,el,v){st[kc][el].half=v;buildGrid();buildKeyCtrl();}
 function setdrop(kc,el,v){st[kc][el].drop=v;buildGrid();buildKeyCtrl();}
 function setActive(el){activeEl=el;buildGrid();buildKeyCtrl();}
 function escStr(cp){return cp===12?"\\f":cp===8?"\\b":cp===5?"\\x05":cp===6?"\\x06":"\\x"+cp.toString(16);}
 // per-key control-char sequence line under the preview: the leading positioning
 // escapes (\f up, \x05 down, \b left, \x06 right) each element carries, coloured.
 const SEQCOL={base:"#4f4",shift:"#6af",altgr:"#f66"};
-function seqOf(E){return E&&!E.drop?E.struct.concat(gen(E.dx,E.dy)).map(escStr).join(""):"";}
+function seqOf(E){return E&&!E.drop?escOf(E).map(escStr).join(""):"";}
 function seqLine(kc){const K=st[kc],out=[];
  for(const el of["base","shift","altgr"]){const s=seqOf(K[el]);if(s)out.push(`<span style="color:${SEQCOL[el]}">${el[0]}${s}</span>`);}
  return out.join(" ")||"<span style='color:#555'>·</span>";}
@@ -444,14 +456,16 @@ function onDrag(e){if(!drag)return;const f=SCALE/2;          // CSS px per OLED 
  E.dx=drag.dx0+2*Math.round((e.clientX-drag.sx)/f/2);E.dy=drag.dy0+2*Math.round((e.clientY-drag.sy)/f/2);
  paintR(drag.cv,drag.kc);}                                  // live repaint just this key while dragging
 function endDrag(){if(!drag)return;document.removeEventListener("mousemove",onDrag);document.removeEventListener("mouseup",endDrag);drag=null;buildGrid();buildKeyCtrl();}
-function cellFor(E){const esc=E.struct.concat(gen(E.dx,E.dy)),named=/^[A-Z][A-Z0-9_]+$/.test(E.tok);
- if(esc.length===0)return E.tok;const s=esc.map(escStr).join("");return named?`U"${s}" ${E.tok}`:`U"${s}${E.tok}"`;}
+// ⚠️ A plain token goes in its OWN literal: C reads every hex digit after \x, so
+// U"\x10a" is U+010A, not HINT_SMALL + 'a'. U"\x10" U"a" concatenates correctly.
+function cellFor(E){const esc=escOf(E),named=/^[A-Z][A-Z0-9_]+$/.test(E.tok);
+ if(esc.length===0)return E.tok;const s=esc.map(escStr).join("");return named?`U"${s}" ${E.tok}`:`U"${s}" U"${E.tok}"`;}
 // Emit one `=== code ===` block per layout that has changes (across every layout
 // visited this session). apply_tuner.py parses exactly this format.
 function exportLang(S){const out=[];
  for(const kc in S.st)for(const el of["base","shift","altgr"]){const E=S.st[kc][el];if(!E)continue;
   if(E.drop&&!E.odrop){out.push(`${kc} ${el}: <drop / empty>`);continue;}
-  if(E.dx!==E.odx||E.dy!==E.ody)out.push(`${kc} ${el}: ${cellFor(E)}`);}
+  if(E.dx!==E.odx||E.dy!==E.ody||E.half!==E.ohalf||(E.odrop&&!E.drop))out.push(`${kc} ${el}: ${cellFor(E)}`);}
  for(const c in S.off)for(const t in S.off[c])for(const ax of["H","V"])
   if(S.off[c][t][ax]!==S.o0[c][t][ax])out.push(`[offset] ${c} ${t} ${ax} = ${S.off[c][t][ax]}`);
  for(const c of ['letter','num','sym'])if(S.ah[c]!==S.ah0[c])out.push(`[altgrhalf] ${c} = ${S.ah[c]}`);
@@ -489,7 +503,7 @@ function switchLang(code){loadLang(code);document.getElementById("langname").tex
  buildOffPanel();buildGrid();buildKeyCtrl();}
 // revert every edit (nudges, drops, offsets) of the CURRENT layout to its loaded state
 function resetLayout(){const S=STATE[LANG];if(!S)return;
- for(const kc in S.st)for(const el of["base","shift","altgr"]){const E=S.st[kc][el];if(E){E.dx=E.odx;E.dy=E.ody;E.drop=E.odrop;}}
+ for(const kc in S.st)for(const el of["base","shift","altgr"]){const E=S.st[kc][el];if(E){E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.drop=E.odrop;}}
  for(const c in S.off)for(const t in S.off[c])for(const ax of["H","V"])S.off[c][t][ax]=S.o0[c][t][ax];
  // ⚠️ in place — `AH` is a live alias, so replacing the object would leave every
  // keycap drawing the pre-reset ½-AltGr flags (the same trap pasteLayout avoids).

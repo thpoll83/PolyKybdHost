@@ -134,7 +134,7 @@ and relative links were adjusted to suit a standalone file.
 ## Slot 9: the emoji search dictionary
 
 The emoji layer's keyword search reads a dictionary from slot 9 (128 KB, font-pack
-layout v4; firmware: qmk `keyboards/polykybd/docs/features/emoji-search.md`). The host
+layout v4 and later; firmware: qmk `keyboards/polykybd/docs/features/emoji-search.md`). The host
 ships all 79 dictionaries in `res/emojidict/` (gzipped, `manifest.json` from
 `emoji_dict.py build-all`, imported with `scripts/import_emojidict.py`).
 `services/emojidict.py` adds the chosen one to the bundle list
@@ -171,6 +171,13 @@ autocheck job, the retry/verify logic and `polyctl fontpack` are in
 [`docs/fontpack.md`](fontpack.md); firmware-side architecture is in the qmk repo's
 `keyboards/polykybd/docs/display/font-pack.md`.
 
+- Font-pack layout v5 (firmware protocol 43) gives the `asia` slot 256 KB instead of
+  128 KB and moves the `flags`, `emoji`, `fantasy`, `latinbig` and emoji-dictionary
+  slots after it. After a firmware update to v5 the keyboard finds no valid bundle at
+  the moved addresses and reports those slots as missing, so the next connect flashes
+  them again. No host change is needed for that. An `asia` bundle over 128 KB needs a
+  size check like the icon one below (`_bundle_fits_device`); the bundle shipped with
+  protocol 43 is 122,764 B and still fits older firmware.
 - ⚠️ **A bundle can report a FAILED flash and still read as UP TO DATE, so the version
   comparison alone must never decide what to re-flash.** FONTPACK writes **in place**,
   so a stream whose COMMIT *acknowledgement* was lost leaves a complete, CRC-valid slot

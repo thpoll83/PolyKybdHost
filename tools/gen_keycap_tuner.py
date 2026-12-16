@@ -41,7 +41,8 @@ def region_of(code: str) -> str:
     flat = code.replace("-", "")
     return LANG_REGION_OVERRIDE.get(flat, LANG_REGION.get(code[-2:].upper(), "Other"))
 
-CTRL = {0x05, 0x06, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x18}   # cursor / positioning control codes
+# cursor / positioning control codes, plus 0x10 HINT_SMALL (the tuner's per-cell ½ toggle)
+CTRL = {0x05, 0x06, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x10, 0x18}
 
 
 def reverse_named(named: dict) -> dict:
