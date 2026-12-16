@@ -41,16 +41,14 @@ class LinuxGnomeInputHelper(InputHelper):
             for target in (variant, country.lower()):
                 if target in sources:
                     return self._select_source(target, sources)
-        ok, msg = super().set_language(lang, country)
-        if ok:
-            return ok, msg
-        # GNOME names a source by its xkb layout, which is the country code where the
-        # language code differs: Khmer is "kh", N'Ko is "gn", Georgian is "ge". The
-        # base class matches the language code and finds none of them.
+        # GNOME names a source by its xkb layout, so the country's own layout comes
+        # first, as in the KDE helper: Khmer is "kh", N'Ko is "gn", Georgian is "ge".
+        # The language code can name another layout: xkb "dz" is Berber (Algeria),
+        # not Dzongkha, and "my" is Malay, not Burmese.
         sources = self._read_sources() or []
         if country.lower() in sources:
             return self._select_source(country.lower(), sources)
-        return ok, msg
+        return super().set_language(lang, country)
 
     def _select_source(self, target, sources):
         """Select `target` from `sources` (MRU order) in one switcher popup.
