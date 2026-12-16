@@ -740,7 +740,7 @@ has no second key; its Space shows the hotbox, drawn at the top right.
 
 ## Several sets at once, with parallel agents
 
-On 2026-12-16 seven agents built ten sets in parallel (#1159). What worked:
+On 2026-12-16 seven agents built eleven sets in parallel (#1159). What worked:
 
 - **One brief file for all agents** in the scratchpad. Each agent writes only its
   own `overlay_sources/<app>/` folder and its output PNGs. It does not edit the
@@ -762,7 +762,7 @@ On 2026-12-16 seven agents built ten sets in parallel (#1159). What worked:
 - Until a set's mapping entry exists, `overlay_cells_test` fails with "is
   generated but overlay-mapping.poly.yaml never loads it". It names only the
   first such set, so the name changes as entries are added.
-- ⚠️ **A batch of many sets is a PR of many files.** Ten sets with their icons
+- ⚠️ **A batch of many sets is a PR of many files.** Eleven sets with their icons
   were 881 changed files; Sourcery refuses more than 300, and CodeRabbit posted
   no findings (polykybd-claude `docs/review-conventions.md`). Split a large batch
   into PRs of a few sets each.
