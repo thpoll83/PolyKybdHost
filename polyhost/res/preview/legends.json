@@ -982,9 +982,13 @@
   "32704": "KCL_SDPK",
   "32705": "KCL_UGCN",
   "32706": "KCL_KSIN",
-  "32707": "KCL_YIIL"
+  "32707": "KCL_YIIL",
+  "32708": "KCL_KNIN",
+  "32709": "KCL_MLIN",
+  "32710": "KCL_ORIN",
+  "32711": "KCL_SILK"
  },
- "fw_version": "1.16.1",
+ "fw_version": "1.16.2",
  "ime": {
   "families": {
    "en-AU": "RALT",

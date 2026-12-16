@@ -13,6 +13,7 @@ xkeyboard-config (`/usr/share/X11/xkb/symbols/<layout>`).
 as-IN uses the Bengali InScript variant: xkb has no Assamese InScript layout (only the
 phonetic `asm-kagapa`), and the firmware draws the two letters that differ (ৰ ৱ) only
 on Windows. ks-IN uses the Windows Urdu variant: no xkb layout has the Kashmiri letters.
+si-LK needs no entry: the default `lk` layout is the phonetic one its Linux legends follow.
 
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
@@ -29,6 +30,9 @@ XKB_VARIANTS = {
     "mr-IN": ("in", "marathi"),
     "gu-IN": ("in", "guj"),
     "pa-IN": ("in", "guru"),
+    "kn-IN": ("in", "kan"),
+    "ml-IN": ("in", "mal"),
+    "or-IN": ("in", "ori"),
     "as-IN": ("in", "ben"),
     "ks-IN": ("in", "urd-winkeys"),
     "en-IN": ("in", "eng"),
