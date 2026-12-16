@@ -5731,8 +5731,9 @@ class PolyCore(Observable):
             ids = ", ".join(str(x["id"]) for x in manifest["bundles"])
             return False, f"Unknown bundle {bundle!r}. Available: {ids}."
         if not self._bundle_fits_device(b):
+            protocol, slot = (43, "128 KB") if b.get("id") == "asia" else (27, "256 KB")
             return False, (f"The {b['id']} bundle ({b['size']:,} B) needs firmware with "
-                           f"protocol 27 or later; this keyboard's slot holds 256 KB. "
+                           f"protocol {protocol} or later; this keyboard's slot holds {slot}. "
                            f"Update the firmware first.")
         return self.flash_fontpack(b["path"], bundle_id=b["index"])
 

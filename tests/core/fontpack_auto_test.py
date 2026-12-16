@@ -131,6 +131,15 @@ class TestAsiaSlotGate(unittest.TestCase):
         self.assertTrue(PolyCore._bundle_fits_device(core, dict(_BIG_ASIA, size=0x20000)))
         self.assertFalse(PolyCore._bundle_fits_device(core, _BIG_ASIA))
 
+    def test_a_refused_asia_flash_names_protocol_43(self):
+        core = _fake_core(protocol=42)
+        core._bundle_manifest = lambda: {"layout_version": 5, "bundles": [dict(_BIG_ASIA)]}
+        core._find_bundle = PolyCore._find_bundle
+        ok, msg = PolyCore.flash_fontpack_bundle(core, "asia")
+        self.assertFalse(ok)
+        self.assertIn("protocol 43", msg)
+        self.assertIn("128 KB", msg)
+
     def test_the_gate_is_for_asia_only(self):
         core = _fake_core(protocol=20)
         self.assertTrue(PolyCore._bundle_fits_device(core, dict(_BIG_ASIA, id="mideast", index=1)))
