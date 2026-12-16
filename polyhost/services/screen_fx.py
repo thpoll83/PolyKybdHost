@@ -23,6 +23,12 @@ A spec is a dict. Speeds are in pixels per frame (0.25 steps); the keyboard's bo
               bottom spawn with gravity must rise 48 px (gravity 0.25 needs vy <= -5)
     life      0..255 frames until a particle reappears; 0 = when it leaves (default 0)
     halo      a black ring around each lit pixel, so it shows over a legend (default true)
+    scale     1, 2 or 4: every sprite at normal, double (16x16 px) or 4x (32x32 px) size,
+              or a list with one value per sprite to mix small and large ones; the
+              scaled sprites of one effect all have the same size, so a list holds 1
+              and either 2 or 4 (default 1)
+    smooth    scale with EPX instead of plain pixel doubling: diagonal edges get half
+              steps (default false; needs a scaled sprite)
     per_key   every particle shows on every key, each key at its own offset, and wraps
               around inside the key: `count` particles give `count` sprites per key, for a
               snowstorm (default false). Needs spawn anywhere, which is the default
@@ -52,8 +58,10 @@ PAYLOAD_LEN = 48          # bytes [2..49] of the report
 
 ON, OFF = "#", "."
 SPEC_KEYS = {"sprites", "count", "vx", "vy", "jitter", "drift", "period", "spawn", "life",
-             "halo", "frame_ms", "speed", "gravity", "per_key"}
+             "halo", "frame_ms", "speed", "gravity", "per_key", "scale", "smooth"}
 FLAG_HALO, FLAG_PER_KEY = 0x01, 0x02
+FLAG_QUAD, FLAG_EPX = 0x04, 0x08   # scaled sprites at 4x; EPX instead of doubling
+FLAG_DOUBLE_0 = 0x10      # bit 4 + n: sprite n is scaled
 
 PRESETS = {
     "snow": {
@@ -138,6 +146,26 @@ def sprite_rows(sprite):
     return bytes(rows)
 
 
+def _scale_bits(scale, smooth, n_sprites):
+    """`scale` (1, 2, 4, or a list of them per sprite) and `smooth` to flag bits 2..7."""
+    if isinstance(scale, (list, tuple)):
+        if len(scale) != n_sprites:
+            raise ValueError(f"scale lists one value per sprite: {n_sprites}, not {len(scale)}")
+        scales = list(scale)
+    else:
+        scales = [scale] * n_sprites
+    if any(isinstance(v, bool) or not isinstance(v, int) or v not in (1, 2, 4) for v in scales):
+        raise ValueError(f"scale is 1, 2 or 4, or a list of them per sprite, not {scale!r}")
+    if 2 in scales and 4 in scales:
+        raise ValueError("the scaled sprites of one effect have one size: 2 or 4, not both")
+    if not isinstance(smooth, bool):
+        raise ValueError(f"smooth is true or false, not {smooth!r}")
+    bits = sum(FLAG_DOUBLE_0 << i for i, v in enumerate(scales) if v > 1)
+    if smooth and not bits:
+        raise ValueError("smooth needs a scaled sprite (scale 2 or 4)")
+    return bits | (FLAG_QUAD if 4 in scales else 0) | (FLAG_EPX if smooth else 0)
+
+
 def encode(spec, seconds):
     """The cmd 52 start payload (PAYLOAD_LEN bytes, from report byte [2]), or ValueError."""
     if not isinstance(spec, dict):
@@ -194,9 +222,10 @@ def encode(spec, seconds):
     halo = spec.get("halo", True)
     if not isinstance(halo, bool):
         raise ValueError(f"halo is true or false, not {halo!r}")
+    double = _scale_bits(spec.get("scale", 1), spec.get("smooth", False), len(sprites))
     payload = bytes([
         OP_START, count, len(sprites), vx & 0xFF, vy & 0xFF, jitter, drift, period,
-        SPAWNS.index(spawn), life, (FLAG_HALO if halo else 0) | (FLAG_PER_KEY if per_key else 0),
+        SPAWNS.index(spawn), life, (FLAG_HALO if halo else 0) | (FLAG_PER_KEY if per_key else 0) | double,
         gravity,
         seconds & 0xFF, seconds >> 8, frame_ms & 0xFF, frame_ms >> 8,
     ]) + sprite_bytes.ljust(MAX_SPRITES * 8, b"\0")
