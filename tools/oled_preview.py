@@ -1225,7 +1225,9 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
     from_base = not (caps and capc is not None and not shift)
     if shift:
         up = L.var(used_lang, row, VAR_SHIFT)
-        if up is not None: base = up; from_base = False
+        if up is not None:
+            base = up
+            from_base = False
     # The legend is a Shift (or caps) cell: drop its preview-only \x10 prefix, as
     # skip_preview_prefix() in keys_com/render_key.c does.
     if not from_base:
