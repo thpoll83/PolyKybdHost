@@ -441,6 +441,14 @@ the firmware, as qmk#437 did for the thumb row.
 - Re-running the generator must reproduce the same PNGs (it's deterministic given
   the committed `icons/` + `bindings.yaml`). That, plus `SOURCES.md`, is the
   reproducible record.
+- ⚠️ **A desktop app whose macOS keys come from the generic shortcut harvest gets
+  no macOS set** (maintainer, 2026-12-16: macOS apps are covered by the
+  automatic collection). Give the entry `os: windows:` and `os: linux:` branches
+  and no top-level `overlay:`. On macOS the entry then matches nothing, and the
+  app keeps the harvest (`overlay-mapping.md` → *An entry with no overlay of its
+  own*). The eight desktop sets of #1159 (Anki, Zotero, calibre, Shotcut, gedit,
+  Geany, GNOME Text Editor, Sublime Merge) and Telegram use this. A web app still
+  gets a `_mac` set, because the harvest does not read a web page.
 
 ## Reproducible sourcing: a per-app `fetch_icons.py`
 
@@ -729,6 +737,35 @@ supported app (2026-11-09) found Space+key combinations in only two: Houdini
 (14: Space+H, G, A, F, Z, L, B, O, E, Space+1..5) and Paint.NET (8: Space +
 arrow keys, Space + Ctrl + arrow keys). Maya's hold-Space opens the hotbox, which
 has no second key; its Space shows the hotbox, drawn at the top right.
+
+## Several sets at once, with parallel agents
+
+On 2026-12-16 seven agents built ten sets in parallel (#1159). What worked:
+
+- **One brief file for all agents** in the scratchpad. Each agent writes only its
+  own `overlay_sources/<app>/` folder and its output PNGs. It does not edit the
+  mapping, the tests or a shared helper, and it does not change git state. The
+  main session adds each mapping entry and test row, so two agents never edit
+  `overlay-mapping.poly.yaml` at once.
+- **Ask each agent for the report** that the main session needs: files, key
+  count from `preview_black.py`, keys left out and why, the sheet path, the
+  process names (Windows exe, Linux WM_CLASS, Flatpak id) or the URL gate, the
+  ESC mark licence, and what was not verified.
+- ⚠️ **Ask the agent to re-render EVERY sheet after a fix.** The Zotero agent
+  changed both sets but re-rendered only the Windows sheet; the Linux sheet that
+  was reviewed showed the old, too-small tab icons.
+- **Commit a set only after its agent reports** and its sheet is reviewed. The
+  stop hook asks to commit the untracked files of agents that are still
+  running; the answer is to wait, not to commit half a set.
+- **Sets that borrow icons from each other go in one commit** (Lucidchart's
+  icons are copies from the new `penpot/` folder).
+- Until a set's mapping entry exists, `overlay_cells_test` fails with "is
+  generated but overlay-mapping.poly.yaml never loads it". It names only the
+  first such set, so the name changes as entries are added.
+- ⚠️ **A batch of many sets is a PR of many files.** Ten sets with their icons
+  were 881 changed files; Sourcery refuses more than 300, and CodeRabbit posted
+  no findings (polykybd-claude `docs/review-conventions.md`). Split a large batch
+  into PRs of a few sets each.
 
 ## Several overlay PRs open at once
 
