@@ -616,7 +616,8 @@ Firefox reserves none of these keys.
 ### Icons and program mark
 
 - [Material Symbols](https://fonts.google.com/icons) (Apache-2.0), fetched at
-  the commit pinned in `../icon_fetch.py`, the `MAPS` dict in `fetch_icons.py`:
+  the commit pinned in `../material_symbols.py` (`COMMIT`), the `MAPS` dict in
+  `fetch_icons.py`:
   `gmap_pan` pan_tool, `gmap_pin` location_on, `gmap_streetview` streetview,
   `gmap_back` arrow_back, `gmap_fwd` arrow_forward, `gmap_dblup`/`gmap_dbldown`
   keyboard_double_arrow_up/down, `gmap_turnl`/`gmap_turnr` turn_left/right.
