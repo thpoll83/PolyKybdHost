@@ -110,6 +110,10 @@ class TutorialToolsTest(unittest.TestCase):
                  "life": 10}
         self.assertEqual(self.run_tool("screen_effect", effect="custom", spec=burst),
                          {"effect": "custom", "seconds": 60})
+        storm = {"sprites": [["#"]], "count": 48, "vy": 2, "per_key": True}   # no spawn
+        self.assertEqual(self.run_tool("screen_effect", effect="custom", spec=storm),
+                         {"effect": "custom", "seconds": 60})
+        self.assertNotIn("default", tools._FX_SPEC["properties"]["spawn"])
         self.assertEqual(self.run_tool("screen_effect", effect="off"), {"stopped": True})
 
     def test_screen_effect_refusals(self):

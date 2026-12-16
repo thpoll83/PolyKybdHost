@@ -692,14 +692,15 @@ qmk_firmware).
 
 | Tool | Control method | Notes |
 |---|---|---|
-| `screen_effect(effect, seconds=60, spec)` | `screen.fx` | `effect` is a preset (snow, rain, stars, bubbles, confetti, fireworks), `custom` with a `spec`, or `off`. `seconds` is 1 to 300. |
+| `screen_effect(effect, seconds=60, spec)` | `screen.fx` | `effect` is a preset (snow, rain, stars, bubbles, confetti, fireworks, blizzard), `custom` with a `spec`, or `off`. `seconds` is 1 to 300. |
 
 - **The keyboard runs a generic particle engine; it knows no effect by name.** A spec
-  gives up to 4 sprites of up to 8 x 8 px (strings of `#` and `.`), up to 24 particles
+  gives up to 4 sprites of up to 8 x 8 px (strings of `#` and `.`), up to 48 particles
   per half, the speed in px per frame, a random extra speed, a sideways wobble, gravity,
   where particles enter (an edge; anywhere with a life for twinkling; or a burst, where
   all particles fly out from one point in random directions, for fireworks), the frame
-  time (100 to 1000 ms) and a halo. `polyhost/services/screen_fx.py` checks a spec against
+  time (100 to 1000 ms), a halo, and a per-key mode: every particle on every key at a
+  different place, wrapping inside the key, for a snowstorm (`blizzard`). `polyhost/services/screen_fx.py` checks a spec against
   the firmware's limits and encodes it; the presets are specs in the same file.
 - **One report starts it.** The host sends the request once, and each half animates on
   its own and stops by itself after `seconds`.

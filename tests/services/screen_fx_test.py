@@ -33,7 +33,7 @@ class EncodeTest(unittest.TestCase):
     def test_limits(self):
         base = {"sprites": [["#"]], "vy": 1}
         bad = [
-            {"count": 0}, {"count": 25}, {"vy": 8.25}, {"vx": -8.25}, {"vy": 1.1},
+            {"count": 0}, {"count": 49}, {"vy": 8.25}, {"vx": -8.25}, {"vy": 1.1},
             {"jitter": 4.25}, {"jitter": -1}, {"drift": 5}, {"period": 3}, {"period": 65},
             {"life": 256}, {"frame_ms": 99}, {"frame_ms": 1001}, {"halo": 1},
             {"spawn": "middle"}, {"sprites": []}, {"sprites": [["#"]] * 5},
@@ -48,8 +48,26 @@ class EncodeTest(unittest.TestCase):
         for seconds in (0, 301, True, 1.5, "60"):
             with self.assertRaises(ValueError, msg=seconds):
                 fx.encode(base, seconds)
-        fx.encode({**base, "count": 24, "vy": 8, "jitter": 4, "drift": 4, "period": 64,
+        fx.encode({**base, "count": 48, "vy": 8, "jitter": 4, "drift": 4, "period": 64,
                    "life": 255, "frame_ms": 1000, "sprites": [["#"]] * 4}, 300)
+
+    def test_per_key(self):
+        b = fx.encode({"sprites": [["#"]], "count": 48, "vy": 2, "per_key": True,
+                       "halo": False}, 10)
+        # count 48, spawn 4 (anywhere, the default with per_key), flags bit 1 only
+        self.assertEqual((b[1], b[8], b[10]), (48, 4, 0x02))
+        b = fx.encode({"sprites": [["#"]], "per_key": True, "spawn": "anywhere"}, 10)
+        self.assertEqual(b[10], 0x03)   # with the halo
+        self.assertEqual(fx.encode({"sprites": [["#"]], "vy": 1}, 10)[10], 0x01)
+        for bad in ({"spawn": "top", "vy": 1}, {"spawn": "burst", "speed": 1, "life": 9},
+                    {"per_key": 1}, {"per_key": "yes"}):
+            with self.assertRaises(ValueError, msg=bad):
+                fx.encode({"sprites": [["#"]], "per_key": True, **bad}, 10)
+
+    def test_blizzard_is_per_key(self):
+        b = fx.encode(fx.preset("blizzard"), 60)
+        self.assertEqual(b[10] & 0x02, 0x02)
+        self.assertEqual(b[8], fx.SPAWNS.index("anywhere"))
 
     def test_burst_and_gravity(self):
         spec = {"sprites": [["#"]], "spawn": "burst", "speed": 2.5, "vy": -0.5,
