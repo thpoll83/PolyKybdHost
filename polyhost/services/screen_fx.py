@@ -23,6 +23,9 @@ A spec is a dict. Speeds are in pixels per frame (0.25 steps); the keyboard's bo
               bottom spawn with gravity must rise 48 px (gravity 0.25 needs vy <= -5)
     life      0..255 frames until a particle reappears; 0 = when it leaves (default 0)
     halo      a black ring around each lit pixel, so it shows over a legend (default true)
+    scale     1 or 2: every sprite at normal or double size (each pixel 2x2, so an 8x8
+              sprite covers 16x16 px), or a list with 1 or 2 for each sprite, to mix
+              small and large ones (default 1)
     per_key   every particle shows on every key, each key at its own offset, and wraps
               around inside the key: `count` particles give `count` sprites per key, for a
               snowstorm (default false). Needs spawn anywhere, which is the default
@@ -52,8 +55,9 @@ PAYLOAD_LEN = 48          # bytes [2..49] of the report
 
 ON, OFF = "#", "."
 SPEC_KEYS = {"sprites", "count", "vx", "vy", "jitter", "drift", "period", "spawn", "life",
-             "halo", "frame_ms", "speed", "gravity", "per_key"}
+             "halo", "frame_ms", "speed", "gravity", "per_key", "scale"}
 FLAG_HALO, FLAG_PER_KEY = 0x01, 0x02
+FLAG_DOUBLE_0 = 0x10      # bit 4 + n: sprite n at double size
 
 PRESETS = {
     "snow": {
@@ -138,6 +142,19 @@ def sprite_rows(sprite):
     return bytes(rows)
 
 
+def _double_bits(scale, n_sprites):
+    """`scale` (1, 2, or a list of 1/2 per sprite) to the flag bits 4..7."""
+    if isinstance(scale, (list, tuple)):
+        if len(scale) != n_sprites:
+            raise ValueError(f"scale lists one value per sprite: {n_sprites}, not {len(scale)}")
+        scales = list(scale)
+    else:
+        scales = [scale] * n_sprites
+    if any(isinstance(v, bool) or not isinstance(v, int) or v not in (1, 2) for v in scales):
+        raise ValueError(f"scale is 1 or 2, or a list of 1 or 2 per sprite, not {scale!r}")
+    return sum(FLAG_DOUBLE_0 << i for i, v in enumerate(scales) if v == 2)
+
+
 def encode(spec, seconds):
     """The cmd 52 start payload (PAYLOAD_LEN bytes, from report byte [2]), or ValueError."""
     if not isinstance(spec, dict):
@@ -194,9 +211,10 @@ def encode(spec, seconds):
     halo = spec.get("halo", True)
     if not isinstance(halo, bool):
         raise ValueError(f"halo is true or false, not {halo!r}")
+    double = _double_bits(spec.get("scale", 1), len(sprites))
     payload = bytes([
         OP_START, count, len(sprites), vx & 0xFF, vy & 0xFF, jitter, drift, period,
-        SPAWNS.index(spawn), life, (FLAG_HALO if halo else 0) | (FLAG_PER_KEY if per_key else 0),
+        SPAWNS.index(spawn), life, (FLAG_HALO if halo else 0) | (FLAG_PER_KEY if per_key else 0) | double,
         gravity,
         seconds & 0xFF, seconds >> 8, frame_ms & 0xFF, frame_ms >> 8,
     ]) + sprite_bytes.ljust(MAX_SPRITES * 8, b"\0")

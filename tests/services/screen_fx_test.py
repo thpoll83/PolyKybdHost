@@ -64,6 +64,18 @@ class EncodeTest(unittest.TestCase):
             with self.assertRaises(ValueError, msg=bad):
                 fx.encode({"sprites": [["#"]], "per_key": True, **bad}, 10)
 
+    def test_scale(self):
+        sprites = [["#"], ["##"], ["#"]]
+        enc = lambda **kw: fx.encode({"sprites": sprites, "vy": 1, **kw}, 10)
+        self.assertEqual(enc()[10], 0x01)                     # halo only
+        self.assertEqual(enc(scale=1)[10], 0x01)
+        self.assertEqual(enc(scale=2)[10], 0x01 | 0x70)       # sprites 0..2 doubled
+        self.assertEqual(enc(scale=[1, 2, 1])[10], 0x01 | 0x20)
+        self.assertEqual(enc(scale=[2, 1, 2], halo=False)[10], 0x50)
+        for bad in (3, 0, True, 1.0, "2", [2, 2], [1, 2, 1, 2], [1, 3, 1], [1, True, 1]):
+            with self.assertRaises(ValueError, msg=bad):
+                enc(scale=bad)
+
     def test_blizzard_is_per_key(self):
         b = fx.encode(fx.preset("blizzard"), 60)
         self.assertEqual(b[10] & 0x02, 0x02)

@@ -1311,6 +1311,14 @@ _FX_SPEC = {
                                               "elsewhere; 0 = when it leaves the board"},
         "halo": {"type": "boolean", "default": True,
                  "description": "a black outline so particles show over the legends"},
+        "scale": {"oneOf": [{"type": "integer", "enum": [1, 2]},
+                            {"type": "array", "minItems": 1,
+                             "maxItems": screen_fx.MAX_SPRITES,
+                             "items": {"type": "integer", "enum": [1, 2]}}],
+                  "default": 1,
+                  "description": "2 draws a sprite at double size (16 x 16 px): one value "
+                                 "for all sprites, or a list with one value per sprite to "
+                                 "mix small and large ones"},
         "per_key": {"type": "boolean", "default": False,
                     "description": "every particle on every key, at a different place on "
                                    "each, wrapping inside the key: count particles give "

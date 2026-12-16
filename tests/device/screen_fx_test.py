@@ -94,6 +94,19 @@ class ScreenFxTest(unittest.TestCase):
         bad[10] |= 0x04         # an unknown flag
         self.assertFalse(kb.screen_effect(bytes(bad))[0])
 
+    def test_the_keyboard_takes_double_size_only_for_sprites_it_has(self):
+        kb, fw = _keyboard()
+        n = SNOW[2]                       # sprites in SNOW
+        req = bytearray(SNOW)
+        req[10] |= 0x10 << (n - 1)        # the last sprite doubled
+        self.assertTrue(kb.screen_effect(bytes(req))[0])
+        self.assertEqual(fw.screen_fx["double"], 1 << (n - 1))
+        req[10] |= 0x10 << n              # one past the last sprite
+        self.assertFalse(kb.screen_effect(bytes(req))[0])
+        req = bytearray(SNOW)
+        req[10] |= 0x04                   # bits 2 and 3 are unknown
+        self.assertFalse(kb.screen_effect(bytes(req))[0])
+
     def test_wire_bytes(self):
         kb, _ = _keyboard()
         rec = _Recorder()
