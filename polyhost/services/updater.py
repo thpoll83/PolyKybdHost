@@ -694,12 +694,12 @@ def _check_fw_latest_via_web(current: Version,
     assets = _release_assets_via_web(FW_REPO, tag)
     bin_url = assets.get("bin")
     if not bin_url:
+        # No older release is offered here: release_asset_urls() answers [] when
+        # its own request fails, so "no .bin" is not proven on this path.
         log.warning("Firmware update check (web): release %s is newer but has no .bin asset link", tag)
-        return _offer_before_blocked(
-            FwUpBlocked(tag=tag, version=str(latest),
-                        html_url=f"https://github.com/{FW_REPO}/releases/tag/{tag}",
-                        reason="no_bin_asset"),
-            current, skipped_notes=False)
+        return FwUpBlocked(tag=tag, version=str(latest),
+                           html_url=f"https://github.com/{FW_REPO}/releases/tag/{tag}",
+                           reason="no_bin_asset")
     log.info("Firmware update check (web fallback): new version available: %s -> %s",
              current, latest)
     text = _release_text_via_web(FW_REPO, tag, cached)
@@ -811,7 +811,8 @@ def check_latest() -> Optional[ReleaseInfo]:
 
 
 def check_fw_latest(current_version: str,
-                    skipped_notes: bool = True) -> Optional[FwUpCheckResult]:
+                    skipped_notes: bool = True,
+                    offer_older: bool = True) -> Optional[FwUpCheckResult]:
     """Return FwUpReleaseInfo if the latest firmware release is strictly newer; else None.
 
     Uses ETag caching — 304 Not Modified responses don't count against the rate limit.
@@ -823,6 +824,9 @@ def check_fw_latest(current_version: str,
     ``skipped_notes`` adds the notes of every release between ``current_version``
     and the latest one (one more API request per page of 100 releases); pass
     False when nobody reads the notes.
+    ``offer_older``: when the latest release has no .bin, return the newest older
+    release that has one (``skipped_broken`` set) instead of FwUpBlocked. The
+    manual .uf2 download passes False: its dialog promises the latest release.
     """
     try:
         current = Version(current_version.lstrip("vV"))
@@ -861,11 +865,11 @@ def check_fw_latest(current_version: str,
                 if not fw.get("bin_url"):
                     log.warning("Firmware update check (cached): release %s is newer "
                                 "but has no .bin asset", fw.get("tag", cached_ver))
-                    return _offer_before_blocked(
-                        FwUpBlocked(tag=fw.get("tag", ""), version=cached_ver,
-                                    html_url=fw.get("html_url", ""),
-                                    reason="no_bin_asset"),
-                        current, skipped_notes)
+                    blocked = FwUpBlocked(tag=fw.get("tag", ""), version=cached_ver,
+                                          html_url=fw.get("html_url", ""),
+                                          reason="no_bin_asset")
+                    return (_offer_before_blocked(blocked, current, skipped_notes)
+                            if offer_older else blocked)
                 log.info("Firmware update check (cached): new version available: %s -> %s",
                          current_version, cached_ver)
                 notes, notes_releases = fw.get("notes", ""), 1
@@ -948,10 +952,9 @@ def check_fw_latest(current_version: str,
 
     if not bin_url:
         log.warning("Firmware update check: release %s is newer but has no .bin asset", tag)
-        return _offer_before_blocked(
-            FwUpBlocked(tag=tag, version=str(latest), html_url=html_url,
-                        reason="no_bin_asset"),
-            current, skipped_notes)
+        blocked = FwUpBlocked(tag=tag, version=str(latest), html_url=html_url,
+                              reason="no_bin_asset")
+        return _offer_before_blocked(blocked, current, skipped_notes) if offer_older else blocked
 
     log.info("Firmware update check: new version available: %s -> %s", current_version, latest)
     notes_releases = 1
@@ -2220,7 +2223,7 @@ class FwUf2Downloader(threading.Thread):
             # against 0: every published release is newer. Its log line will read
             # "0 -> <version>"; this one says why.
             log.info("Firmware recovery: looking up the newest release's .uf2.")
-            release = check_fw_latest("0", skipped_notes=False)
+            release = check_fw_latest("0", skipped_notes=False, offer_older=False)
             if release is None:
                 raise UpdateCheckError("no firmware release found")
             page = getattr(release, "html_url", "") or page

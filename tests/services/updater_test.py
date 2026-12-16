@@ -733,6 +733,24 @@ class TestCheckFwLatest(unittest.TestCase):
         self.assertIsInstance(result, updater.FwUpReleaseInfo)
         self.assertEqual((result.version, result.skipped_broken), ("0.9.1", "0.9.2"))
 
+    def test_offer_older_false_stays_blocked(self):
+        releases = [self._rel("0.9.2", with_bin=False), self._rel("0.9.1")]
+        with mock.patch.object(updater.requests, "get",
+                               side_effect=self._routed_get(releases[0], releases)):
+            result = updater.check_fw_latest("0", skipped_notes=False, offer_older=False)
+        self.assertIsInstance(result, updater.FwUpBlocked)
+        self.assertEqual(result.version, "0.9.2")
+
+    def test_the_web_fallback_offers_no_older_release(self):
+        # release_asset_urls() answers [] when its request fails, so "no .bin" is
+        # not proven there: the web path must stay blocked.
+        with mock.patch.object(updater, "_latest_tag_via_web", return_value="PolyKybd-fw-v0.9.2"), \
+             mock.patch.object(updater, "_release_assets_via_web", return_value={}), \
+             mock.patch.object(updater, "_newest_flashable_below") as older:
+            result = updater._check_fw_latest_via_web(updater.Version("0.8.1"))
+        self.assertIsInstance(result, updater.FwUpBlocked)
+        older.assert_not_called()
+
     def test_a_normal_release_has_no_skipped_version(self):
         with mock.patch.object(updater.requests, "get",
                                return_value=self._resp(200, _fw_release_json("PolyKybd-fw-v0.8.3"))):
