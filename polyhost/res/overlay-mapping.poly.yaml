@@ -5270,3 +5270,17 @@ shotcut,org.shotcut.shotcut:
       overlay: [shotcut_template.mods.png, shotcut_template.combo.mods.png]
     linux:
       overlay: [shotcut_template_linux.mods.png, shotcut_template_linux.combo.mods.png]
+# calibre (overlay_sources/calibre/), the main library window. calibre.exe on
+# Windows; calibre on Linux (process and X11 WM_CLASS), calibre-gui as the
+# native Wayland app id, com.calibre_ebook.calibre as a Flatpak. The e-book
+# viewer and editor share the WM_CLASS, so the title gate (the main window is
+# "calibre — || <library> ||") keeps the set off them. No macOS set: the
+# generic shortcut harvest applies. Not checked on a running install.
+calibre,calibre-gui,com.calibre_ebook.calibre:
+  os:
+    windows:
+      overlay: [calibre_template.mods.png, calibre_template.combo.mods.png, calibre_template.extra.mods.png]
+      title: '^calibre — \|\|'
+    linux:
+      overlay: [calibre_template.mods.png, calibre_template.combo.mods.png, calibre_template.extra.mods.png]
+      title: '^calibre — \|\|'
