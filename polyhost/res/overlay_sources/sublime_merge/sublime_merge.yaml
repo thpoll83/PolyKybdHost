@@ -1,0 +1,124 @@
+# Sublime Merge shortcut overlays for PolyKybd (Windows and Linux). See SOURCES.md.
+#
+# The keys are the shipped default keymaps of Sublime Merge build 2136:
+# `Default (Windows).sublime-keymap` and `Default (Linux).sublime-keymap` in
+# Packages/Default - Merge.sublime-package (the Git keys) and
+# Packages/Default.sublime-package (the shared text-editing keys). The Merge
+# package loads after Default, so where both bind a key the Merge binding is
+# the one used. The two platforms differ only in Ctrl+Alt+P and Ctrl+Q, which
+# are scoped `only: [linux]`; the generator then writes a Linux set too.
+#
+# Not drawn: the Ctrl+K two-key chords (stage all, toggle side bar), and the
+# bare Enter / Backspace / Space / arrow keys, whose action depends on the
+# focused control (stage hunk, discard hunk, expand, or typing). See SOURCES.md.
+#
+# Regenerate:
+#   PYTHONPATH=. python polyhost/res/overlay_sources/sublime_merge/fetch_icons.py
+#   python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/sublime_merge/sublime_merge.yaml
+app: sublime_merge
+match: [sublime_merge]
+output: sublime_merge_template
+output_linux: sublime_merge_linux_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [36, 32]
+margin: 0
+mode: auto     # one rule per icon file: see HOUSE_LUMA_THRESHOLD in scripts/generate_app_overlays.py
+threshold: 150
+
+# Drawn substitute (merge-graph tile), placed 1:1: region = the PNG's size.
+program_icon: sublime_merge.png
+program_icon_mode: alpha
+program_icon_anchor: right
+program_icon_region: [34, 32]
+program_icon_margin: 0
+
+bindings:
+  # --- repositories and windows ---
+  - { key: N, mods: [CTRL], icon: newrepo.png, label: "New repository", command: prompt_new_repository }
+  - { key: O, mods: [CTRL], icon: openrepo.png, label: "Open repository", command: prompt_open_repository }
+  - { key: O, mods: [CTRL, SHIFT], icon: repolist.png, label: "Switch repository", command: quick_switch_repository }
+  - { key: P, mods: [CTRL, ALT], icon: repolist.png, label: "Switch repository", command: quick_switch_repository, only: [linux] }
+  - { key: N, mods: [CTRL, SHIFT], icon: newwindow.png, label: "New window", command: new_window }
+  - { key: W, mods: [CTRL, SHIFT], icon: closewindow.png, label: "Close window", command: close_window }
+  - { key: Q, mods: [CTRL], label: "Quit", command: exit, only: [linux] }
+  - { key: P, mods: [CTRL], icon: commandpalette.png, label: "Command palette", command: show_command_palette }
+  - { key: P, mods: [CTRL, SHIFT], icon: commandpalette.png, label: "Command palette", command: show_command_palette }
+  - { key: GRAVE, mods: [CTRL], icon: terminalpanel.png, label: "Console", command: toggle_console }
+  - { key: F11, mods: [], icon: fullscreen.png, label: "Full screen", command: toggle_full_screen }
+
+  # --- repository tabs ---
+  - { key: T, mods: [CTRL], icon: newtab.png, label: "New tab", command: new_tab }
+  - { key: W, mods: [CTRL], icon: closetab.png, label: "Close tab", command: close }
+  - { key: F4, mods: [CTRL], icon: closetab.png, label: "Close tab", command: close }
+  - { key: T, mods: [CTRL, SHIFT], icon: reopentab.png, label: "Reopen closed tab", command: restore_tab }
+  - { key: TAB, mods: [CTRL], icon: nexttab.png, label: "Next tab", command: next_tab }
+  - { key: TAB, mods: [CTRL, SHIFT], icon: prevtab.png, label: "Previous tab", command: prev_tab }
+
+  # --- side bar and panes ---
+  - { key: "1", mods: [CTRL], icon: locations.png, label: "Locations tab", command: "select_sidebar_tab 1" }
+  - { key: "2", mods: [CTRL], icon: commits.png, label: "Commits tab", command: "select_sidebar_tab 2" }
+  - { key: "3", mods: [CTRL], icon: files.png, label: "Files tab", command: "select_sidebar_tab 3" }
+  - { key: "4", mods: [CTRL], icon: detailpanel.png, label: "Commit details", command: select_commit_details }
+  - { key: PGUP, mods: [CTRL], icon: prevfiletab.png, label: "Previous file tab", command: prev_file_tab }
+  - { key: PGDN, mods: [CTRL], icon: nextfiletab.png, label: "Next file tab", command: next_file_tab }
+
+  # --- search and filters ---
+  - { key: F, mods: [CTRL], icon: searchcommits.png, label: "Search commits", command: toggle_search }
+  - { key: F, mods: [CTRL, SHIFT], icon: filter.png, label: "Filter locations", command: toggle_ref_filter }
+  - { key: F, mods: [CTRL, ALT], icon: filterfiles.png, label: "Filter files", command: toggle_files_filter }
+
+  # --- navigating the commit graph ---
+  - { key: LEFT, mods: [ALT], icon: back.png, label: "Back", command: navigate_back }
+  - { key: RIGHT, mods: [ALT], icon: forward.png, label: "Forward", command: navigate_forward }
+  - { key: DOWN, mods: [ALT], icon: gotoparent.png, label: "Go to parent", command: navigate_to_parent }
+  - { key: DOWN, mods: [ALT, SHIFT], icon: gotoparent2.png, label: "Go to second parent", command: "navigate_to_parent 1" }
+  - { key: UP, mods: [ALT], icon: gotochild.png, label: "Go to child", command: navigate_to_child }
+  - { key: "0", mods: [CTRL], icon: gotohead.png, label: "Go to HEAD", command: navigate_to_head }
+  - { key: "9", mods: [CTRL], icon: changes.png, label: "Go to commit changes", command: navigate_to_commit_message }
+  - { key: "8", mods: [CTRL], icon: focushead.png, label: "Focus on HEAD branch", command: toggle_focus_ref }
+  - { key: R, mods: [CTRL], icon: gotobranch.png, label: "Navigate to branch", command: navigate_to_branch }
+
+  # --- branches ---
+  - { key: B, mods: [CTRL], icon: branches.png, label: "Checkout branch", command: checkout_branch }
+  - { key: B, mods: [CTRL, SHIFT], icon: newbranch.png, label: "Create branch", command: create_branch }
+
+  # --- committing and staging ---
+  - { key: ENTER, mods: [CTRL], icon: commit.png, label: "Commit", command: commit }
+  - { key: ";", mods: [CTRL], icon: msghistory.png, label: "Commit message history", command: show_commit_message_history }
+  - { key: A, mods: [CTRL, SHIFT], icon: stageall.png, label: "Stage all modified", command: stage_all_modified }
+  - { key: R, mods: [CTRL, SHIFT], icon: unstageall.png, label: "Unstage all", command: unstage_all }
+  - { key: ENTER, mods: [SHIFT], icon: stagetoggle.png, label: "Stage or unstage file", command: "stage_file / unstage_file" }
+  - { key: BSPC, mods: [SHIFT], icon: discardfile.png, label: "Discard file", command: discard_file }
+  - { key: S, mods: [CTRL], icon: stashall.png, label: "Stash", command: stash }
+  - { key: S, mods: [CTRL, SHIFT], icon: popstash.png, label: "Pop stash", command: pop_stash }
+
+  # --- remotes ---
+  - { key: F7, mods: [], icon: pull.png, label: "Pull", command: pull }
+  - { key: DOWN, mods: [CTRL, ALT], icon: pull.png, label: "Pull", command: pull }
+  - { key: F7, mods: [SHIFT], icon: pullopt.png, label: "Pull with options", command: "show_command_palette pull" }
+  - { key: F8, mods: [], icon: push.png, label: "Push", command: "show_command_palette push" }
+  - { key: UP, mods: [CTRL, ALT], icon: push.png, label: "Push", command: "show_command_palette push" }
+  - { key: F8, mods: [SHIFT], icon: pushopt.png, label: "Push with options", command: "show_command_palette push prompt" }
+  - { key: F5, mods: [], icon: refresh.png, label: "Refresh", command: refresh }
+  - { key: H, mods: [CTRL, SHIFT], icon: refresh.png, label: "Refresh", command: refresh }
+
+  # --- diff and merge tool ---
+  - { key: I, mods: [CTRL], icon: imagediff.png, label: "Image diff style", command: toggle_image_diff_style }
+  - { key: F11, mods: [SHIFT], icon: fullcontext.png, label: "Full context", command: toggle_full_context }
+  - { key: "[", mods: [CTRL, SHIFT], icon: useleft.png, label: "Use left hunk", command: use_left_hunk }
+  - { key: "]", mods: [CTRL, SHIFT], icon: useright.png, label: "Use right hunk", command: use_right_hunk }
+  - { key: Q, mods: [ALT], icon: wrap.png, label: "Wrap paragraph", command: wrap_lines }
+
+  # --- text editing (commit message, merge tool), Default.sublime-package ---
+  - { key: Z, mods: [CTRL], label: "Undo", command: undo }
+  - { key: Y, mods: [CTRL], label: "Redo", command: redo_or_repeat }
+  - { key: Z, mods: [CTRL, SHIFT], label: "Redo", command: redo }
+  - { key: X, mods: [CTRL], label: "Cut", command: cut }
+  - { key: C, mods: [CTRL], label: "Copy", command: copy }
+  - { key: V, mods: [CTRL], label: "Paste", command: paste }
+  - { key: A, mods: [CTRL], label: "Select all", command: select_all }
+  - { key: EQUAL, mods: [CTRL], label: "Zoom in", command: increase_font_size }
+  - { key: MINUS, mods: [CTRL], label: "Zoom out", command: decrease_font_size }

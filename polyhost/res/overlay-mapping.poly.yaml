@@ -5234,3 +5234,28 @@ darktable,org.darktable.darktable:
   os:
     macos:
       overlay: [darktable_template_mac.mods.png, darktable_template_mac.combo.mods.png, darktable_template_mac.extra.mods.png]
+# Anki (overlay_sources/anki/). anki.exe or Anki.exe on Windows; anki on Linux
+# (Qt desktop file name, StartupWMClass=anki), net.ankiweb.Anki as a Flatpak.
+# The title gate keeps the main-window set off the Browse, Add and Edit
+# windows, whose titles do not end in "Anki". No macOS set: there the app
+# name matches nothing and the generic shortcut harvest applies. Not checked
+# on a running install.
+anki,net.ankiweb.anki:
+  os:
+    windows:
+      overlay: [anki_template.mods.png, anki_template.combo.mods.png]
+      title: '(^| - )Anki$'
+    linux:
+      overlay: [anki_template.mods.png, anki_template.combo.mods.png]
+      title: '(^| - )Anki$'
+# Sublime Merge (overlay_sources/sublime_merge/). sublime_merge.exe on
+# Windows; sublime_merge on Linux (tarball binary), com.sublimemerge.App as a
+# Flatpak, sublime-merge as a snap. Linux has its own set: Ctrl+Q quits and
+# Ctrl+Alt+P switches repository there. No macOS set: the generic shortcut
+# harvest applies. Not checked on a running install.
+sublime_merge,sublime-merge,com.sublimemerge.app:
+  os:
+    windows:
+      overlay: [sublime_merge_template.mods.png, sublime_merge_template.combo.mods.png]
+    linux:
+      overlay: [sublime_merge_linux_template.mods.png, sublime_merge_linux_template.combo.mods.png]
