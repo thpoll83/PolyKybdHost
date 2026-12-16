@@ -1294,7 +1294,6 @@ _FX_SPEC = {
                    "maximum": screen_fx.MAX_PERIOD, "default": 16,
                    "description": "frames per wobble"},
         "spawn": {"type": "string", "enum": list(screen_fx.SPAWNS),
-                  "default": "top",
                   "description": "where particles enter (default top, anywhere with "
                                  "per_key); an edge needs a speed onto the "
                                  "board (top: vy > 0 or gravity, bottom: vy < 0, left: "
