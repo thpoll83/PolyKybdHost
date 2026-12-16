@@ -1,0 +1,158 @@
+# Geany shortcut overlay for PolyKybd. See SOURCES.md.
+#
+# Keys: Geany 2.1.0 (commit cb5ff3cf), read from its source: the defaults in
+# src/keybindings.c (init_default_kb(), every add_kb() with a key), the fixed
+# keys in check_fixed_kb() (Alt+0..9) and check_menu_key() (Shift+F10), and the
+# Scintilla keys the manual lists (doc/geany.txt, "Scintilla keyboard
+# commands": Ctrl+Backspace / Delete, Ctrl+Home / End, Ctrl+Up / Down).
+# GEANY_PRIMARY_MOD_MASK is Ctrl on Linux and Windows.
+#
+# Left out:
+# - Ctrl+Plus (zoom in): Geany compares the modifiers exactly
+#   (keybindings_check_event), so on a US layout, where + is Shift+=, the key
+#   sends Ctrl+Shift and does not match. It works on layouts with an unshifted +
+#   and on the keypad, which has no keycap cell.
+# - Ctrl+1, Ctrl+2, Ctrl+3 (send selection to custom command 1..3): no custom
+#   command is set by default, so the keys do nothing.
+# - Tab (complete snippet, word part completion): Tab also indents; its legend
+#   names it.
+# - Home / End (start / end of line): the legend names them. Alt+Home / Alt+End
+#   (start / end of the display line) differ from them only while line wrapping
+#   is on.
+# - Ctrl+Left / Right: word left / right, as in every text field.
+# - Esc closes dialogs and the search bar; the key shows the program mark.
+#
+# F4 (switch to the terminal) works only where Geany has its VTE terminal,
+# which is Linux; on Windows the key does nothing.
+#
+# Linux and Windows (geany.exe); the keys are the same.
+#
+# Regenerate:
+#   PYTHONPATH=. .venv/bin/python polyhost/res/overlay_sources/gtk_editors/fetch_icons.py
+#   .venv/bin/python scripts/generate_app_overlays.py \
+#       polyhost/res/overlay_sources/gtk_editors/geany.yaml --preview /tmp/geany_preview
+app: Geany
+match: [geany, org.geany.Geany]
+output: geany_template
+icon_dir: icons
+fit: contain
+anchor: bottom-right
+region: [36, 32]
+margin: 0
+mode: auto     # one rule per icon file: see HOUSE_LUMA_THRESHOLD in scripts/generate_app_overlays.py
+
+program_icon: geany.png   # the colour app icon (a lamp); its outline and face lit (SOURCES.md)
+program_icon_mode: bright
+program_icon_threshold: 170
+program_icon_anchor: right
+program_icon_region: [36, 34]
+program_icon_margin: 0
+
+bindings:
+  # --- Ctrl ---
+  - { key: N, mods: [CTRL], label: New }
+  - { key: O, mods: [CTRL], label: Open }
+  - { key: S, mods: [CTRL], label: Save }
+  - { key: P, mods: [CTRL], label: Print }
+  - { key: W, mods: [CTRL], label: Close }
+  - { key: R, mods: [CTRL], label: Reload }
+  - { key: Q, mods: [CTRL], label: Quit }
+  - { key: Z, mods: [CTRL], label: Undo }
+  - { key: Y, mods: [CTRL], label: Redo }
+  - { key: D, mods: [CTRL], icon: duplicateline.png, label: "Duplicate line" }
+  - { key: K, mods: [CTRL], icon: deleteline.png, label: "Delete line" }
+  - { key: SPACE, mods: [CTRL], icon: completion.png, label: "Complete word" }
+  - { key: X, mods: [CTRL], label: Cut }
+  - { key: C, mods: [CTRL], label: Copy }
+  - { key: V, mods: [CTRL], label: Paste }
+  - { key: A, mods: [CTRL], label: "Select all" }
+  - { key: E, mods: [CTRL], label: "Toggle comment", concept: comment }
+  - { key: I, mods: [CTRL], label: "Increase indent", concept: indent }
+  - { key: U, mods: [CTRL], label: "Decrease indent", concept: outdent }
+  - { key: J, mods: [CTRL], icon: reflow.png, label: "Reflow lines" }
+  - { key: F, mods: [CTRL], label: Find }
+  - { key: G, mods: [CTRL], label: "Find next" }
+  - { key: H, mods: [CTRL], label: Replace }
+  - { key: L, mods: [CTRL], label: "Go to line", concept: "go to" }
+  - { key: B, mods: [CTRL], icon: matchbracket.png, label: "Matching brace" }
+  - { key: M, mods: [CTRL], label: "Toggle marker", concept: bookmark }
+  - { key: DOT, mods: [CTRL], icon: nextmarker.png, label: "Next marker" }
+  - { key: COMMA, mods: [CTRL], icon: prevmarker.png, label: "Previous marker" }
+  - { key: T, mods: [CTRL], icon: gotodef.png, label: "Go to definition" }
+  - { key: SLASH, mods: [CTRL], icon: wordpartprev.png, label: "Previous word part" }
+  - { key: BACKSLASH, mods: [CTRL], icon: wordpartnext.png, label: "Next word part" }
+  - { key: MINUS, mods: [CTRL], label: "Zoom out" }
+  - { key: "0", mods: [CTRL], label: "Zoom reset" }
+  - { key: PGUP, mods: [CTRL], icon: prevtab.png, label: "Previous document" }
+  - { key: PGDN, mods: [CTRL], icon: nexttab.png, label: "Next document" }
+  - { key: TAB, mods: [CTRL], icon: lastused.png, label: "Last used document" }
+  - { key: HOME, mods: [CTRL], icon: doctop.png, label: "Document start" }
+  - { key: END, mods: [CTRL], icon: docend.png, label: "Document end" }
+  - { key: UP, mods: [CTRL], icon: paraprev.png, label: "Previous paragraph" }
+  - { key: DOWN, mods: [CTRL], icon: paranext.png, label: "Next paragraph" }
+  - { key: BSPC, mods: [CTRL], icon: delwordleft.png, label: "Delete to word start" }
+  - { key: DEL, mods: [CTRL], icon: delwordright.png, label: "Delete to word end" }
+
+  # --- Ctrl+Shift ---
+  - { key: O, mods: [CTRL, SHIFT], icon: openselected.png, label: "Open selected file" }
+  - { key: S, mods: [CTRL, SHIFT], icon: saveall.png, label: "Save all" }
+  - { key: V, mods: [CTRL, SHIFT], icon: properties.png, label: "File properties" }
+  - { key: W, mods: [CTRL, SHIFT], icon: closeall.png, label: "Close all" }
+  - { key: R, mods: [CTRL, SHIFT], icon: reloadsymbols.png, label: "Reload symbol list" }
+  - { key: L, mods: [CTRL, SHIFT], icon: scrolltoline.png, label: "Scroll to current line" }
+  - { key: SPACE, mods: [CTRL, SHIFT], icon: paraminfo.png, label: "Show calltip" }
+  - { key: C, mods: [CTRL, SHIFT], icon: copyline.png, label: "Copy line" }
+  - { key: X, mods: [CTRL, SHIFT], icon: cutline.png, label: "Cut line" }
+  - { key: G, mods: [CTRL, SHIFT], icon: findprev.png, label: "Find previous" }
+  - { key: F, mods: [CTRL, SHIFT], icon: findfiles.png, label: "Find in files" }
+  - { key: E, mods: [CTRL, SHIFT], icon: findusage.png, label: "Find usage" }
+  - { key: D, mods: [CTRL, SHIFT], icon: finddocusage.png, label: "Find document usage" }
+  - { key: M, mods: [CTRL, SHIFT], icon: markall.png, label: "Mark all" }
+  - { key: T, mods: [CTRL, SHIFT], icon: gotodecl.png, label: "Go to declaration" }
+  - { key: PGUP, mods: [CTRL, SHIFT], icon: movetableft.png, label: "Move document left" }
+  - { key: PGDN, mods: [CTRL, SHIFT], icon: movetabright.png, label: "Move document right" }
+  - { key: BSPC, mods: [CTRL, SHIFT], icon: dellinestart.png, label: "Delete to line start" }
+  - { key: DEL, mods: [CTRL, SHIFT], icon: dellineend.png, label: "Delete to line end" }
+  - { key: F9, mods: [CTRL, SHIFT], icon: maketarget.png, label: "Make custom target" }
+
+  # --- Ctrl+Alt ---
+  - { key: U, mods: [CTRL, ALT], label: "Toggle case", concept: "change case" }
+  - { key: P, mods: [CTRL, ALT], label: Preferences, concept: settings }
+
+  # --- Alt ---
+  - { key: UP, mods: [ALT], icon: scrollup.png, label: "Scroll up a line" }
+  - { key: DOWN, mods: [ALT], icon: scrolldown.png, label: "Scroll down a line" }
+  - { key: PGUP, mods: [ALT], icon: moveline_up.png, label: "Move line up" }
+  - { key: PGDN, mods: [ALT], icon: moveline_down.png, label: "Move line down" }
+  - { key: LEFT, mods: [ALT], icon: navback.png, label: "Navigate back" }
+  - { key: RIGHT, mods: [ALT], icon: navfwd.png, label: "Navigate forward" }
+  - { key: "1", mods: [ALT], icon: tab1.png, label: "Document 1" }
+  - { key: "2", mods: [ALT], icon: tab2.png, label: "Document 2" }
+  - { key: "3", mods: [ALT], icon: tab3.png, label: "Document 3" }
+  - { key: "4", mods: [ALT], icon: tab4.png, label: "Document 4" }
+  - { key: "5", mods: [ALT], icon: tab5.png, label: "Document 5" }
+  - { key: "6", mods: [ALT], icon: tab6.png, label: "Document 6" }
+  - { key: "7", mods: [ALT], icon: tab7.png, label: "Document 7" }
+  - { key: "8", mods: [ALT], icon: tab8.png, label: "Document 8" }
+  - { key: "9", mods: [ALT], icon: tab9.png, label: "Document 9" }
+  - { key: "0", mods: [ALT], icon: lasttab.png, label: "Last document" }
+
+  # --- Alt+Shift ---
+  - { key: W, mods: [ALT, SHIFT], icon: selword.png, label: "Select word" }
+  - { key: L, mods: [ALT, SHIFT], icon: selline.png, label: "Select line" }
+  - { key: P, mods: [ALT, SHIFT], icon: selpara.png, label: "Select paragraph" }
+  - { key: D, mods: [ALT, SHIFT], icon: insertdate.png, label: "Insert date" }
+
+  # --- no modifier / Shift ---
+  - { key: F1, mods: [], label: Help }
+  - { key: F2, mods: [], icon: focuseditor.png, label: "Switch to editor" }
+  - { key: F4, mods: [], icon: focusvte.png, label: "Switch to terminal" }
+  - { key: F5, mods: [], icon: run.png, label: Run }
+  - { key: F6, mods: [], icon: focusscribble.png, label: "Switch to scribble" }
+  - { key: F7, mods: [], icon: focussearch.png, label: "Switch to search bar" }
+  - { key: F8, mods: [], icon: compile.png, label: Compile }
+  - { key: F9, mods: [], icon: build.png, label: Build }
+  - { key: F11, mods: [], label: Fullscreen }
+  - { key: F8, mods: [SHIFT], icon: makeobject.png, label: "Make object" }
+  - { key: F9, mods: [SHIFT], icon: makeall.png, label: "Make all" }
+  - { key: F10, mods: [SHIFT], icon: contextmenu.png, label: "Context menu" }
