@@ -6,11 +6,11 @@
       "id": "symbol",
       "index": 0,
       "file": "symbol.plyf",
-      "content_version": 13,
-      "size": 90520,
+      "content_version": 14,
+      "size": 92480,
       "slot_offset": 4096,
       "slot_size": 98304,
-      "sha256": "dccd0f6754b3b333"
+      "sha256": "22002ea87b55dee7"
     },
     {
       "id": "mideast",
