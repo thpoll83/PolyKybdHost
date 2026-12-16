@@ -10,6 +10,10 @@ A language that is not listed here, or whose variant is not installed, falls bac
 the country and compatibility matching in the helpers. Every variant below exists in
 xkeyboard-config (`/usr/share/X11/xkb/symbols/<layout>`).
 
+as-IN uses the Bengali InScript variant: xkb has no Assamese InScript layout (only the
+phonetic `asm-kagapa`), and the firmware draws the two letters that differ (ৰ ৱ) only
+on Windows. ks-IN uses the Windows Urdu variant: no xkb layout has the Kashmiri letters.
+
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
 
@@ -25,10 +29,14 @@ XKB_VARIANTS = {
     "mr-IN": ("in", "marathi"),
     "gu-IN": ("in", "guj"),
     "pa-IN": ("in", "guru"),
+    "as-IN": ("in", "ben"),
+    "ks-IN": ("in", "urd-winkeys"),
     "en-IN": ("in", "eng"),
     "ps-AF": ("af", "ps"),
     "ku-IQ": ("iq", "ku_ara"),
     "ku-TR": ("tr", "ku"),
+    "sd-PK": ("pk", "snd"),
+    "ug-CN": ("cn", "ug"),
     "iu-CA": ("ca", "ike"),
     "se-NO": ("no", "smi"),
     "mi-NZ": ("nz", "mao"),

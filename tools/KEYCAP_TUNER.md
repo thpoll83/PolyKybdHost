@@ -13,6 +13,7 @@ python gen_keycap_tuner.py --lang ps-AF          # one layout   -> /tmp/ps-AF_tu
 python gen_keycap_tuner.py --lang te-IN --out /tmp/te.html
 python gen_keycap_tuner.py --all                 # every layout -> /tmp/all_tuner.html
 python gen_keycap_tuner.py --all --out /tmp/all.html
+python gen_keycap_tuner.py --all --highlight as-IN,yi-IL   # a "New" row for these, opens on as-IN
 ```
 
 Open the file in any browser (no install, no network). It already shows the layout's

@@ -10,6 +10,8 @@ import requests
 from PyQt5.QtGui import QIcon, QImage
 from platformdirs import user_config_dir
 
+from polyhost.services.lang_regions import custom_flag, home_country
+
 
 def _unicode_flag_to_codepoints(flag: str) -> str:
     return '-'.join([f"{ord(c) + 127397:x}" for c in flag.upper()])
@@ -73,6 +75,15 @@ class UnicodeCache:
     def _recently_failed(self, codepoints: str) -> bool:
         ts = self._failed.get(codepoints)
         return ts is not None and (time.time() - ts) < self._RETRY_AFTER_S
+
+    def get_icon_for_lang(self, lang: str) -> QIcon:
+        """The flag icon for a 4-char language code ("deDE"): a drawn flag
+        (lang_regions.CUSTOM_FLAG) from res/flags/custom-<id>.png, else the flag
+        of the language's home country."""
+        drawn = custom_flag(lang)
+        if drawn:
+            return QIcon(str(self.flag_dir / f"custom-{drawn}.png"))
+        return self.get_icon_for(home_country(lang))
 
     def get_icon_for(self, flag: str) -> QIcon:
         """Return the flag icon for a 2-letter country code. Never blocks: a flag

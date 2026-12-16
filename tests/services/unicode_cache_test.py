@@ -151,6 +151,20 @@ class TestBundledIconResolution(unittest.TestCase):
         self.assertFalse(icon.isNull())
         cache.shutdown(wait=False)
 
+    @mock.patch("polyhost.services.unicode_cache.requests.Session.get")
+    def test_a_drawn_flag_resolves_to_its_bundled_png(self, get):
+        tmp = tempfile.mkdtemp(prefix="unicode_cache_test_")
+        with mock.patch("polyhost.services.unicode_cache.user_config_dir",
+                        return_value=tmp):
+            cache = UnicodeCache()
+        yiddish = cache.get_icon_for_lang("yiIL")
+        israel = cache.get_icon_for_lang("heIL")
+        cache.flush()
+        self.assertEqual(get.call_count, 0)
+        self.assertFalse(yiddish.isNull())
+        self.assertNotEqual(yiddish.pixmap(32, 32).toImage(), israel.pixmap(32, 32).toImage())
+        cache.shutdown(wait=False)
+
 
 if __name__ == '__main__':
     unittest.main()

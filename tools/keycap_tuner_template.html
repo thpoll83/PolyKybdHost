@@ -23,6 +23,7 @@
     colour, so it reads on a button that is already .mod (amber) or .cur (blue). */
  .langbtn.woob{box-shadow:inset -3px 0 0 #f55} .langbtn.wov{box-shadow:inset -3px 0 0 #fa4}
  .langbtn.wscan{opacity:.55}
+ .langbtn.new{border-color:#4c4;color:#cfc} .langrow.newrow .langreg{color:#6e6}
  #panel{position:fixed;left:0;right:0;bottom:0;height:198px;background:#242424;border-top:2px solid #444;
    padding:6px 10px;display:flex;gap:16px;box-sizing:border-box;overflow-x:auto}
  #keyctrl{display:flex;gap:10px;align-items:flex-start;min-width:480px}
@@ -501,16 +502,20 @@ function resetLayout(){const S=STATE[LANG];if(!S)return;
 // highlighted (.cur); refreshLangBar only re-tags existing buttons.
 function buildLangBar(){const bar=document.getElementById("langbar");bar.innerHTML="";
  const by={};for(const code of DATA.order)(by[DATA.langs[code].region||"Other"] ||= []).push(code);
- for(const reg of DATA.regions){const codes=by[reg];if(!codes||!codes.length)continue;
-  codes.sort();
-  const row=document.createElement("div");row.className="langrow";
+ const HL=DATA.highlight||[];
+ // The --highlight layouts get a "New" row first; their region buttons keep a green border.
+ const groups=HL.length?[["New",HL.slice()]]:[];
+ for(const reg of DATA.regions){const codes=by[reg];if(codes&&codes.length)groups.push([reg,codes.sort()]);}
+ groups.forEach(([reg,codes],gi)=>{const isNew=gi===0&&HL.length>0;
+  const row=document.createElement("div");row.className="langrow"+(isNew?" newrow":"");
   const lbl=document.createElement("span");lbl.className="langreg";lbl.textContent=reg;row.appendChild(lbl);
   // ⚠️ The buttons wrap inside their OWN box, not as flex items of the row: Europe is
   // ~60 layouts, and a row that wraps as a whole leaves its second line unlabelled.
   const box=document.createElement("div");box.className="langbtns";
-  for(const code of codes){const b=document.createElement("button");b.id="lb_"+code;b.className="langbtn";b.textContent=code;
+  for(const code of codes){const b=document.createElement("button");if(!isNew)b.id="lb_"+code;
+   b.className="langbtn"+(HL.includes(code)?" new":"");b.dataset.code=code;b.textContent=code;
    b.onclick=()=>switchLang(code);box.appendChild(b);}
-  row.appendChild(box);bar.appendChild(row);}
+  row.appendChild(box);bar.appendChild(row);});
  refreshLangBar();}
 // ── per-layout warning scan ────────────────────────────────────────────────────
 // WARN[code] = {oob, ov, keys:[...]} — what that layout's keys flag, so the layout
@@ -552,7 +557,7 @@ function scanAll(){let i=0;const step=()=>{
    (()=>{const bad=DATA.order.filter(c=>WARN[c]&&(WARN[c].oob||WARN[c].ov));
     return bad.length?`${bad.length} layout(s) flagged: ${bad.join(" ")}`:"all layouts clean ✓";})();};
  setTimeout(step,0);}
-function refreshLangBar(){for(const code of DATA.order){const b=document.getElementById("lb_"+code);if(!b)continue;
+function refreshLangBar(){for(const b of document.querySelectorAll("#langbar .langbtn")){const code=b.dataset.code;
  b.classList.toggle("cur",code===LANG);
  b.classList.toggle("mod",!!STATE[code]&&exportLang(STATE[code]).length>0);
  const w=WARN[code];

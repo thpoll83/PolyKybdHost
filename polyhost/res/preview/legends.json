@@ -975,9 +975,16 @@
   "32697": "KCL_JVID",
   "32698": "KCL_SUID",
   "32699": "KCL_GUIN",
-  "32700": "KCL_PAIN"
+  "32700": "KCL_PAIN",
+  "32701": "KCL_ASIN",
+  "32702": "KCL_TIER",
+  "32703": "KCL_TIET",
+  "32704": "KCL_SDPK",
+  "32705": "KCL_UGCN",
+  "32706": "KCL_KSIN",
+  "32707": "KCL_YIIL"
  },
- "fw_version": "1.15.2",
+ "fw_version": "1.16.1",
  "ime": {
   "families": {
    "en-AU": "RALT",

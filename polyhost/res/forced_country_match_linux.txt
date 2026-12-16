@@ -188,3 +188,7 @@ gu=us
 sb=us
 vu=us
 fm=us
+
+# 2026-12 tier 2 batch: Eritrea has no layout of its own; Tigrinya (ti-ER)
+# types on the Ethiopic layout.
+er=et

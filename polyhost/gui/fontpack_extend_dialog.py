@@ -341,16 +341,20 @@ class FontPackExtendDialog(QDialog):
         """The flag-font render record (lang_flags.json) if `cp` is a flag codepoint
         (within [seq_first, seq_first+count)), else None.
 
-        When the edited font's range is known it must hold exactly `count` glyphs.
-        A flags pack from before v6 has one glyph per LANGUAGE (160), while the record
-        lists one per COUNTRY, so its groups would prefill another country's flag."""
+        When the edited font's range is known it must hold exactly `count` country
+        flags plus the drawn flags (`custom.ids`, appended after them by
+        custom_flags.py). A flags pack from before v6 has one glyph per LANGUAGE
+        (160), while the record lists one per COUNTRY, so its groups would prefill
+        another country's flag. A drawn flag is past `count` and gets no record:
+        it has no regional-indicator sequence to rebuild."""
         rec = _lang_flags()
         if not rec:
             return None
         base = int(rec.get("seq_first") or 0)
         n = int(rec.get("count") or 0)
+        drawn = len((rec.get("custom") or {}).get("ids") or [])
         if font_first is not None and font_last is not None \
-                and font_last - font_first + 1 != n:
+                and font_last - font_first + 1 != n + drawn:
             return None
         return rec if base <= cp < base + n else None
 

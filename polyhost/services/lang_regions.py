@@ -131,6 +131,20 @@ LANG_HOME_COUNTRY = {
 }
 
 
+# Languages whose flag is no country's flag. The firmware draws it in
+# fonts/custom_flags.py (mirrored by CUSTOM_FLAG in qmk_firmware
+# .../polykybd/fonts/gen-lang-fonts.sh), and the host shows
+# res/flags/custom-<id>.png, made from the same drawing.
+CUSTOM_FLAG = {
+    "yiIL": "yi",        # Yiddish: two bars and a menorah
+}
+
+
+def custom_flag(lang: str):
+    """The drawn-flag id of a 4-char language code ("yiIL"), or None."""
+    return CUSTOM_FLAG.get(lang)
+
+
 def home_country(lang: str) -> str:
     """The country a 4-char language code ("jaJP") belongs to, upper case."""
     return LANG_HOME_COUNTRY.get(lang, lang[2:].upper())

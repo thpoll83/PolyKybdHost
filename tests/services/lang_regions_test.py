@@ -1,6 +1,8 @@
 import unittest
 
-from polyhost.services.lang_regions import home_country, layout_note, region_of
+import os
+
+from polyhost.services.lang_regions import CUSTOM_FLAG, custom_flag, home_country, layout_note, region_of
 
 
 class HomeCountryTest(unittest.TestCase):
@@ -35,6 +37,21 @@ class RegionTest(unittest.TestCase):
         langs = ["enUS", "jaUS", "deDE", "jaJP", "koKR"]
         ordered = sorted(langs, key=home_country)
         self.assertEqual(abs(ordered.index("jaUS") - ordered.index("jaJP")), 1)
+
+
+
+class CustomFlagTest(unittest.TestCase):
+    def test_yiddish_draws_its_own_flag_not_israels(self):
+        self.assertEqual(custom_flag("yiIL"), "yi")
+        self.assertIsNone(custom_flag("heIL"))
+
+    def test_yiddish_still_sorts_under_israel(self):
+        self.assertEqual(home_country("yiIL"), "IL")
+
+    def test_every_drawn_flag_has_a_bundled_icon(self):
+        flags = os.path.join(os.path.dirname(__file__), "..", "..", "polyhost", "res", "flags")
+        for fid in CUSTOM_FLAG.values():
+            self.assertTrue(os.path.isfile(os.path.join(flags, f"custom-{fid}.png")), fid)
 
 
 if __name__ == "__main__":
