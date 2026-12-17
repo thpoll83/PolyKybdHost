@@ -342,8 +342,34 @@ class TestTurnOffGate(unittest.TestCase):
         keeb = self._keeb(TURN_OFF_MIN_PROTOCOL)
         keeb.hid.send_and_read_validate.return_value = (
             True, bytes([ord("P"), Cmd.IDLE_TIMEOUT.value, ord("."),
-                         TurnOffTime.MIN_60.value, 3600 & 0xFF, 3600 >> 8]))
+                         TurnOffTime.MIN_60.value, 3600 & 0xFF, 3600 >> 8, 0xFE]))
         self.assertEqual(keeb.get_turn_off(), (True, (TurnOffTime.MIN_60.value, 3600)))
+
+    def test_a_late_idle_timeout_reply_is_not_a_turn_off(self):
+        # Same prefix, ACK and shape; only the echoed request byte differs
+        # (CodeRabbit on PolyKybdHost#1181).
+        keeb = self._keeb(TURN_OFF_MIN_PROTOCOL)
+        for echo in (0x00, 0xFF):
+            with self.subTest(echo=echo):
+                keeb.hid.send_and_read_validate.return_value = (
+                    True, bytes([ord("P"), Cmd.IDLE_TIMEOUT.value, ord("."), 4, 120, 0, echo]))
+                self.assertEqual(keeb.get_turn_off(), (False, (0, 0)))
+
+    def test_a_late_turn_off_reply_is_not_an_idle_timeout(self):
+        keeb = self._keeb(TURN_OFF_MIN_PROTOCOL)
+        keeb.hid.send_and_read_validate.return_value = (
+            True, bytes([ord("P"), Cmd.IDLE_TIMEOUT.value, ord("."), 2, 0xB0, 0x04, 0xFE]))
+        self.assertEqual(keeb.get_idle_timeout(), (False, (0, 0)))
+
+    def test_set_rejects_a_reply_for_another_request(self):
+        keeb = self._keeb(TURN_OFF_MIN_PROTOCOL)
+        keeb.hid.send_and_read_validate.return_value = (
+            True, bytes([ord("P"), Cmd.IDLE_TIMEOUT.value, ord("."), 1, 30, 0, 0x01]))
+        ok, msg = keeb.set_turn_off(TurnOffTime.MIN_10)
+        self.assertFalse(ok)
+        keeb.hid.send_and_read_validate.return_value = (
+            True, bytes([ord("P"), Cmd.IDLE_TIMEOUT.value, ord("."), 1, 0x58, 0x02, 0x81]))
+        self.assertTrue(keeb.set_turn_off(TurnOffTime.MIN_10)[0])
 
     def test_labels_and_seconds(self):
         self.assertEqual([t.seconds for t in TurnOffTime], [300, 600, 1200, 1800, 3600])

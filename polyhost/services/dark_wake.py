@@ -38,20 +38,30 @@ class DarkWakeGuard:
         self._gap = gap_seconds
         self._last_tick = None
         self._off_pending = False   # woke with the display asleep, not yet sent
-        self._off_by_us = False     # the keyboard is off because this guard said so
+        # The keyboard is (or may be) off because this guard asked: an OFF that was
+        # acknowledged, or one whose reply was lost (the transport writes before it
+        # reads, so a timeout does not prove the OFF was not applied). Either way the
+        # display waking sends a WAKE; waking an awake board does nothing.
+        self._off_by_us = False
+
+    @property
+    def holds_off(self) -> bool:
+        """True while the keyboard should stay off: the caller must not wake it
+        for anything but the display waking (an overlay send ends in a wake)."""
+        return self._off_by_us
 
     def tick(self, now: float, display_asleep: bool | None) -> str | None:
         """``now`` is wall-clock seconds (``time.time()``: it keeps counting while
         the system sleeps, unlike macOS's monotonic clock). ``display_asleep`` is
-        None when the platform cannot tell; the guard then does nothing."""
+        None when the platform cannot tell: the guard then sends nothing and keeps
+        what it knows (a pending OFF stays pending) until it can tell again."""
         woke = self._last_tick is not None and now - self._last_tick > self._gap
         self._last_tick = now
+        if woke:
+            self._off_pending = True   # decided below once the display state is known
         if display_asleep is None:
-            self._off_pending = False
             return None
         if display_asleep:
-            if woke:
-                self._off_pending = True
             return OFF if self._off_pending else None
         # The display is awake: nothing is pending any more.
         self._off_pending = False
@@ -60,12 +70,14 @@ class DarkWakeGuard:
     def sent(self, action: str, ok: bool, refused: bool = False) -> None:
         """``refused``: the keyboard declined the OFF (a prompt or a game owns
         the displays). It is not asked again for this wake, and nothing is woken
-        later, because nothing was turned off."""
+        later, because nothing was turned off. A failed OFF stays pending and
+        counts as possibly applied."""
         if action == OFF and refused:
             self._off_pending = False
-        elif action == OFF and ok:
-            self._off_pending = False
+        elif action == OFF:
             self._off_by_us = True
+            if ok:
+                self._off_pending = False
         elif action == WAKE and ok:
             self._off_by_us = False
 

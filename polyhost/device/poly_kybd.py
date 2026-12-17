@@ -16,7 +16,8 @@ from polyhost.device.cmd_composer import compose_cmd, compose_request, expect, c
 from polyhost.device.command_ids import (Cmd, Combos, ScreenFx, UserLang, HidId, IdleStyle, IdleTimeout, TurnOffTime, OsType, GlyphPlacement, TapTerms,
                                          GlyphScript, GlyphSize, HostTutorial,
                                          IDLE_STATE_START, IDLE_STATE_STOP, IDLE_STATE_TURN_OFF_NOW,
-                                         IDLE_TIMEOUT_WIRE_QUERY, TURN_OFF_WIRE_QUERY, TURN_OFF_WIRE_SET_BASE)
+                                         IDLE_TIMEOUT_WIRE_QUERY, TURN_OFF_WIRE_QUERY, TURN_OFF_WIRE_SET_BASE,
+                                         CMD40_REPLY_ECHO_IDX)
 from polyhost.device.hid_helper import DisconnectedHid, HidHelper, IoMeter
 from polyhost.device.hid_fontpack import (parse_id_version_block, parse_id_state_generation,
                                           parse_id_anim_state)
@@ -295,6 +296,18 @@ FEATURE_MIN_PROTOCOL = {
     "key_overlay": KEY_OVERLAY_MIN_PROTOCOL,
     "turn_off": TURN_OFF_MIN_PROTOCOL,
 }
+
+def _cmd40_reply_echo(reply) -> int:
+    """The request byte a cmd 40 reply echoes (firmware v44+), 0 when absent."""
+    return reply[CMD40_REPLY_ECHO_IDX] if len(reply) > CMD40_REPLY_ECHO_IDX else 0
+
+
+def _cmd40_reply_is_for(reply, arg: int) -> bool:
+    """True when a cmd 40 reply answers the turn-off request ``arg``. Every v44
+    keyboard echoes it; a reply without the echo is an idle-timeout reply that
+    arrived late, which has the same prefix and the same shape."""
+    return _cmd40_reply_echo(reply) == arg
+
 
 # The lowest firmware protocol the host can talk to at all: below this it cannot
 # even enumerate the language list (no ASCII fallback), so connecting is pointless.
@@ -1001,10 +1014,13 @@ class PolyKybd:
                 f"Firmware protocol too old for the turn-off time "
                 f"(need v{TURN_OFF_MIN_PROTOCOL}+). Please update the PolyKybd firmware.")
         self.log.info("Setting the display turn-off to preset %d...", v)
+        arg = TURN_OFF_WIRE_SET_BASE + v
         result, reply = self.hid.send_and_read_validate(
-            compose_cmd(Cmd.IDLE_TIMEOUT, TURN_OFF_WIRE_SET_BASE + v), 100, expect(Cmd.IDLE_TIMEOUT))
+            compose_cmd(Cmd.IDLE_TIMEOUT, arg), 100, expect(Cmd.IDLE_TIMEOUT))
         if result and not (len(reply) > 2 and reply[2:3] == b'.'):
             return False, "The keyboard refused that turn-off preset"
+        if result and not _cmd40_reply_is_for(reply, arg):
+            return False, "The keyboard's reply did not answer the turn-off request"
         return result, reply
 
     @staticmethod
@@ -1646,7 +1662,10 @@ class PolyKybd:
         try:
             result, reply = self.hid.send_and_read_validate(
                 compose_cmd(Cmd.IDLE_TIMEOUT, IDLE_TIMEOUT_WIRE_QUERY), 100, expect(Cmd.IDLE_TIMEOUT))
-            if result and len(reply) > 5 and reply[2:3] == b'.':
+            # Firmware v44+ echoes the request byte; a turn-off reply that arrived
+            # late carries 0xFE or 0x80+n there and is not an idle timeout.
+            if (result and len(reply) > 5 and reply[2:3] == b'.'
+                    and _cmd40_reply_echo(reply) in (0, IDLE_TIMEOUT_WIRE_QUERY)):
                 seconds = reply[4] | (reply[5] << 8)
                 return True, (reply[3], seconds)
         except Exception as e:
@@ -1671,7 +1690,8 @@ class PolyKybd:
         try:
             result, reply = self.hid.send_and_read_validate(
                 compose_cmd(Cmd.IDLE_TIMEOUT, TURN_OFF_WIRE_QUERY), 100, expect(Cmd.IDLE_TIMEOUT))
-            if result and len(reply) > 5 and reply[2:3] == b'.':
+            if (result and len(reply) > 5 and reply[2:3] == b'.'
+                    and _cmd40_reply_is_for(reply, TURN_OFF_WIRE_QUERY)):
                 return True, (reply[3], reply[4] | (reply[5] << 8))
         except Exception as e:
             # Same as get_idle_timeout(): every caller is a UI refresh.

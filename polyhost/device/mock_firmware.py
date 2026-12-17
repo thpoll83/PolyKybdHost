@@ -722,7 +722,10 @@ class MockFirmware:
         is_turn_off = (arg == TURN_OFF_WIRE_QUERY
                        or TURN_OFF_WIRE_SET_BASE <= arg < TURN_OFF_WIRE_SET_BASE + 0x40)
         if not is_turn_off:
-            return self._get_or_set(p)
+            reply = self._get_or_set(p)
+            if self.protocol >= 44:   # v44 echoes the request byte in data[6]
+                reply = reply[:6] + bytes([arg]) + reply[7:]
+            return reply
         if self.protocol < 44:
             self._refuse(cmd, "the display turn-off needs protocol 44")
             return _reply(cmd, ok=False)
@@ -733,7 +736,9 @@ class MockFirmware:
             self.turn_off = value
             self.state_generation += 1
         value = getattr(self, "turn_off", TurnOffTime.MIN_20.value)
-        return _reply(cmd, body=bytes([value]) + struct.pack("<H", TurnOffTime(value).seconds))
+        # data[6] echoes the request byte (v44), as every v44 cmd 40 reply does.
+        return _reply(cmd, body=bytes([value]) + struct.pack("<H", TurnOffTime(value).seconds)
+                      + bytes([arg]))
 
     def _idle_state(self, p):
         """cmd 15: 0 stops idle, any other value starts it. v44 gives 2 the meaning

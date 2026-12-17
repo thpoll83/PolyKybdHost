@@ -63,13 +63,35 @@ class DarkWakeGuardTest(unittest.TestCase):
         guard.tick(1000.0, False)
         self.assertIsNone(guard.tick(1600.0, False))
 
-    def test_a_pending_off_is_dropped_when_the_display_wakes(self):
+    def test_an_off_whose_reply_was_lost_still_wakes_on_display_wake(self):
+        # The transport writes before it reads: a timeout does not prove the OFF
+        # was not applied, so the display waking sends a WAKE anyway.
         guard = DarkWakeGuard()
         guard.tick(1000.0, True)
         guard.tick(1600.0, True)
         guard.sent(OFF, False)
-        self.assertIsNone(guard.tick(1601.0, False))   # never turned it off: no wake
+        self.assertEqual(guard.tick(1601.0, False), WAKE)
+        guard.sent(WAKE, True)
         self.assertIsNone(guard.tick(1602.0, True))
+
+    def test_an_unknown_display_state_keeps_the_wake_pending(self):
+        guard = DarkWakeGuard()
+        guard.tick(1000.0, True)
+        self.assertIsNone(guard.tick(1600.0, None))
+        self.assertEqual(guard.tick(1601.0, True), OFF)
+
+    def test_holds_off_until_the_wake_is_acknowledged(self):
+        guard = DarkWakeGuard()
+        self.assertFalse(guard.holds_off)
+        guard.tick(1000.0, True)
+        guard.tick(1600.0, True)
+        guard.sent(OFF, True)
+        self.assertTrue(guard.holds_off)
+        guard.tick(1601.0, False)
+        guard.sent(WAKE, False)
+        self.assertTrue(guard.holds_off)
+        guard.sent(WAKE, True)
+        self.assertFalse(guard.holds_off)
 
     def test_a_refused_off_is_not_asked_again_and_wakes_nothing(self):
         guard = DarkWakeGuard()
@@ -99,6 +121,7 @@ class CoreDarkWakePeriodicTest(unittest.TestCase):
         core.log = logging.getLogger("dark_wake_test")
         core._dark_wake = DarkWakeGuard()
         core.connected = connected
+        core.safe_mode = False
         core.keeb = mock.MagicMock()
         core.keeb.supports.return_value = supports
         core.keeb.turn_off_now.return_value = (True, b"P\x0f.")
@@ -125,6 +148,33 @@ class CoreDarkWakePeriodicTest(unittest.TestCase):
         core.keeb.turn_off_now.assert_called_once_with()
         core._dark_wake_periodic(now=1602.0, display_asleep=False)
         core.keeb.set_idle.assert_not_called()
+
+    def test_safe_mode_gets_nothing(self):
+        core = self._core()
+        core.safe_mode = True
+        core._dark_wake_periodic(now=1000.0, display_asleep=True)
+        core._dark_wake_periodic(now=1600.0, display_asleep=True)
+        core.keeb.turn_off_now.assert_not_called()
+
+    def test_an_overlay_send_does_not_wake_a_keyboard_the_guard_holds_off(self):
+        core = self._core()
+        core._dark_wake_periodic(now=1000.0, display_asleep=True)
+        core._dark_wake_periodic(now=1600.0, display_asleep=True)
+        core._wake_after_overlay()
+        core.keeb.set_idle.assert_not_called()
+        core._dark_wake_periodic(now=1601.0, display_asleep=False)
+        core.keeb.set_idle.assert_called_once_with(False)
+        core._wake_after_overlay()
+        self.assertEqual(core.keeb.set_idle.call_count, 2)
+
+    def test_a_nacked_wake_is_sent_again(self):
+        core = self._core()
+        core._dark_wake_periodic(now=1000.0, display_asleep=True)
+        core._dark_wake_periodic(now=1600.0, display_asleep=True)
+        core.keeb.set_idle.return_value = (True, b"P\x0f!")
+        core._dark_wake_periodic(now=1601.0, display_asleep=False)
+        core._dark_wake_periodic(now=1602.0, display_asleep=False)
+        self.assertEqual(core.keeb.set_idle.call_count, 2)
 
     def test_old_firmware_gets_nothing(self):
         core = self._core(supports=False)

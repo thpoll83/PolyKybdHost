@@ -1651,6 +1651,12 @@ class PolyHostsOwnWindowArmsTheSkipTest(unittest.TestCase):
             self.assertFalse(self._tick(handler, 4242, ("polyhost", 4242)),
                              "the own window was queried again on an unchanged focus")
 
+    def test_a_pid_that_moved_between_the_two_reads_does_not_arm_the_skip(self):
+        # The AX read saw 77, own_front_app() then answered for PolyHost's 4242.
+        handler = OverlayHandler({})
+        self._tick(handler, 77, ("polyhost", 4242))
+        self.assertTrue(self._tick(handler, 77, ("polyhost", 4242)))
+
     def test_another_app_taking_the_focus_is_queried_again(self):
         handler = OverlayHandler({})
         self._tick(handler, 4242, ("polyhost", 4242))

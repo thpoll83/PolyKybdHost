@@ -238,6 +238,9 @@ class TurnOffTime(Enum):
 IDLE_TIMEOUT_WIRE_QUERY = 0xFF
 TURN_OFF_WIRE_SET_BASE = 0x80
 TURN_OFF_WIRE_QUERY = 0xFE
+# Since v44 every cmd 40 reply echoes the request byte at this index; older firmware
+# leaves 0 there. It tells a late idle-timeout reply from a turn-off reply.
+CMD40_REPLY_ECHO_IDX = 6
 
 # Cmd 15's byte: 0 stops idle, 1 starts it. v44 adds 2, turn the displays off now.
 # Firmware before v44 reads 2 as "start idle", so it is gated on v44.

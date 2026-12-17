@@ -836,7 +836,9 @@ class OverlayHandler:
             # with a stutter (macOS report, 2026-12-17). The skip still needs
             # `focused_app_pid()` to stay on our pid: activating another app,
             # with or without a window, moves it and the next tick queries again.
-            self._macos_resolved = own is not None
+            # The pid must be the one the AX read cached: focus can move between
+            # that read and `own_front_app()` (CodeRabbit on #1181).
+            self._macos_resolved = own is not None and own[1] == self._macos_front
             if self.win is not None or app != self.windowless_app:
                 self.set_win()
                 self.windowless_app, self.windowless_pid = app, pid

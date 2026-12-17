@@ -18,7 +18,16 @@ class GetTurnOffTest(unittest.TestCase):
         core = PolyCore.__new__(PolyCore)   # no device, no worker
         core.log = logging.getLogger("turn_off_core_test")
         core._device_call = mock.MagicMock(return_value=device_answer)
+        core.safe_mode = False
         return core
+
+    def test_safe_mode_refuses_all_three(self):
+        from polyhost.core.poly_core import SAFE_MODE_REFUSAL
+        core = self._core((True, (2, 1200)))
+        core.safe_mode = True
+        for call in (core.get_turn_off, core.turn_off_now, lambda: core.set_turn_off(1)):
+            self.assertEqual(call(), (False, SAFE_MODE_REFUSAL))
+        core._device_call.assert_not_called()
 
     def test_firmware_without_the_setting_is_a_success_with_no_value(self):
         self.assertEqual(self._core((False, None)).get_turn_off(), (True, None))

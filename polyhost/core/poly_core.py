@@ -176,6 +176,13 @@ def _load_tutorials(assistant=True):
 
 
 
+def _acked(result) -> bool:
+    """True for a raw ``send_and_read_validate`` result whose reply carries the ACK
+    marker. ``expect()`` matches a NACK too, so the prefix alone proves nothing."""
+    return (isinstance(result, tuple) and len(result) == 2 and result[0] is True
+            and isinstance(result[1], (bytes, bytearray)) and result[1][2:3] == b".")
+
+
 def _accepted(result) -> bool:
     """True for an (ok, payload) result whose ok is true; a mock or None is not."""
     return isinstance(result, tuple) and bool(result) and result[0] is True
@@ -2258,7 +2265,7 @@ class PolyCore(Observable):
             msg = f"Failed to clear the generic overlays: {e}"
             self.log.warning(msg)
             self.emit("overlay_warning", msg)
-        self.keeb.set_idle(False)
+        self._wake_after_overlay()
 
     def _say_no_remote_shortcuts(self, name):
         """Say it once per app, at INFO, because it is not a failure to debug.
@@ -2478,7 +2485,7 @@ class PolyCore(Observable):
             msg = f"Failed to send the generic overlays: {e}"
             self.log.warning(msg)
             self.emit("overlay_warning", msg)
-        self.keeb.set_idle(False)
+        self._wake_after_overlay()
         # Same as `_overlay_send_job`: this send now also carries the
         # templates on a window switch, so it must mark the deaf window too.
         self._last_overlay_activity = time.monotonic()
@@ -2826,7 +2833,7 @@ class PolyCore(Observable):
             # loop (the Qt client shows a tray warning).
             self.emit("overlay_warning", msg)
 
-        self.keeb.set_idle(False)
+        self._wake_after_overlay()
         # The send + enable just bridged data to the slave; mark the deaf window
         # so the next reconnect probe skips it (avoids the EMPTY REPLY).
         self._last_overlay_activity = time.monotonic()
@@ -3478,7 +3485,8 @@ class PolyCore(Observable):
         if display_asleep is None:
             display_asleep = dark_wake.main_display_asleep()
         action = self._dark_wake.tick(now, display_asleep)
-        if action is None or not self.connected or not self.keeb.supports("turn_off"):
+        if (action is None or not self.connected or self.safe_mode
+                or not self.keeb.supports("turn_off")):
             return
         if action == dark_wake.OFF:
             self.log.info("The system woke with the display asleep (a macOS DarkWake): "
@@ -3490,7 +3498,16 @@ class PolyCore(Observable):
             self._dark_wake.sent(action, _accepted(result), refused=refused)
             return
         self.log.info("The display woke: waking the keyboard displays.")
-        self._dark_wake.sent(action, _accepted(self.keeb.set_idle(False)))
+        self._dark_wake.sent(action, _acked(self.keeb.set_idle(False)))
+
+    def _wake_after_overlay(self):
+        """The `set_idle(False)` every overlay send ends in, except while the
+        DarkWake guard keeps the keyboard off: a resend after the wake's reconnect
+        would otherwise light the keycaps again with the display still asleep."""
+        guard = getattr(self, "_dark_wake", None)   # absent on a core built without __init__
+        if guard is not None and guard.holds_off:
+            return
+        self.keeb.set_idle(False)
 
     def _engage_brightness(self, cancel):
         """Deliberate (re-)assert of the host's brightness mode — runs on a
@@ -4125,6 +4142,8 @@ class PolyCore(Observable):
             "idle_timeout_get", lambda c: self.keeb.get_idle_timeout())
 
     def set_turn_off(self, value):
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
         try:
             v = int(value)
         except (TypeError, ValueError):
@@ -4139,6 +4158,8 @@ class PolyCore(Observable):
         device layer answers ``(False, None)`` there; it is turned into a success
         here because the control socket sends a failure as an error text, and a
         client could then not tell "no such setting" from a failed read."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
         ok, value = self._device_call(
             "turn_off_get", lambda c: self.keeb.get_turn_off())
         if not ok and value is None:
@@ -4147,6 +4168,8 @@ class PolyCore(Observable):
 
     def turn_off_now(self):
         """Turn the keycap displays off now (cmd 15 value 2, v44+)."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
         return self._device_call(
             "turn_off_now", lambda c: self.keeb.turn_off_now())
 

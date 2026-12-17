@@ -226,8 +226,13 @@ class TestSimpleCommandPayloads(unittest.TestCase, LockCheckMixin):
 
     def test_set_turn_off_uses_the_0x80_range_of_cmd_40(self):
         # v44: 0x80 + preset on cmd 40; firmware base/turn_off.h turn_off_wire_is_set().
-        self.assertEqual(self._payload('set_turn_off', 0)[:3], bytes([POLY, 40, 0x80]))
-        self.assertEqual(self._payload('set_turn_off', 4)[:3], bytes([POLY, 40, 0x84]))
+        # The auto-ACK fake sends no request echo, which set_turn_off() requires,
+        # so the bytes are read without asserting success.
+        for preset, arg in ((0, 0x80), (4, 0x84)):
+            keeb, device = make_keeb(auto_ack=True)
+            keeb.set_turn_off(preset)
+            self.assert_lock_free(keeb)
+            self.assertEqual(device.payloads()[0][:3], bytes([POLY, 40, arg]))
 
     def test_get_turn_off_queries_with_0xfe(self):
         keeb, device = make_keeb(auto_ack=True)
