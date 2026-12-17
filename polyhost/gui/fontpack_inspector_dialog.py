@@ -1003,7 +1003,9 @@ class FontPackSaveDialog(QDialog):
         self._refresh()
 
     def _bytes(self) -> bytes:
-        return fpr.encode_pack(self._fonts, self._version.value(), load_addr=self._base.load_addr)
+        # Keep the file's ABI: an ABI 2 pack has no load address to re-encode with.
+        return fpr.encode_pack(self._fonts, self._version.value(),
+                               abi_version=self._base.abi_version, load_addr=self._base.load_addr)
 
     def _refresh(self, *_args):
         nonempty = sum(1 for f in self._fonts for g in f.glyphs

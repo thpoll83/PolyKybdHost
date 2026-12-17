@@ -12,8 +12,10 @@ keyboard on its resident-only fonts (a safe degraded state, never a brick).
 """
 
 import binascii
+import json
 import struct
 import time
+from pathlib import Path
 
 from polyhost.device.split_link import split_link_timeout_message
 
@@ -117,6 +119,21 @@ def check_slot_address(info: dict, slot_offset: int) -> str:
                 f"it is sent to starts at 0x{want:08X}. The keyboard would reject it. "
                 "Rebuild the pack for this slot.")
     return ""
+
+
+def shipped_slot_offset(bundle_id: int, bundles_json: Path | None = None) -> int | None:
+    """The slot offset of bundle `bundle_id` in the shipped res/fontpack/bundles.json,
+    or None when the file or the entry is missing. Read here, not through
+    services.fontpack_bundle, which imports this module."""
+    path = bundles_json or Path(__file__).resolve().parent.parent / "res" / "fontpack" / "bundles.json"
+    try:
+        doc = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+    for b in doc.get("bundles", []):
+        if b.get("index") == bundle_id and isinstance(b.get("slot_offset"), int):
+            return b["slot_offset"]
+    return None
 
 
 def build_empty_pack() -> bytes:
@@ -587,12 +604,9 @@ def flash_fontpack(hid, pack_path: str, progress_cb=None, cancel_flag: list = No
     if not valid:
         return False, reason, "validate"
     _, info = parse_fontpack_header(pack_bytes)
-    # Lazy import: services imports device modules, not the other way round.
-    from polyhost.services.fontpack_bundle import load_bundle_manifest
-    manifest = load_bundle_manifest() or {}
-    slot = next((b for b in manifest.get("bundles", []) if b.get("index") == bundle_id), None)
-    if slot is not None and "slot_offset" in slot:
-        reason = check_slot_address(info, slot["slot_offset"])
+    slot_offset = shipped_slot_offset(bundle_id)
+    if slot_offset is not None:
+        reason = check_slot_address(info, slot_offset)
         if reason:
             return False, reason, "validate"
 

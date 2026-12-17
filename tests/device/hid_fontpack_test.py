@@ -12,6 +12,7 @@ import os
 import struct
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from polyhost.device.hid_fontpack import (
@@ -44,9 +45,9 @@ from polyhost.device.hid_fontpack import (
     FONTPACK_ABI_VERSION,
     _HEADER_SIZE,
     check_slot_address,
+    shipped_slot_offset,
     slot_load_addr,
 )
-from polyhost.services.fontpack_bundle import load_bundle_manifest
 
 ACK  = ord('.')
 NACK = ord('!')
@@ -60,9 +61,7 @@ POLL = ord('~')
 def _bundle0_load_addr() -> int:
     """The address a pack for bundle 0 is built for. flash_fontpack checks it
     against the shipped bundles.json, so the sample packs use the same slot."""
-    manifest = load_bundle_manifest()
-    slot = next(b for b in manifest["bundles"] if b["index"] == 0)
-    return slot_load_addr(slot["slot_offset"])
+    return slot_load_addr(shipped_slot_offset(0))
 
 
 def _make_pack(body: bytes = b'\xAB' * 248, content_version: int = 7,
@@ -1061,6 +1060,13 @@ class TestSlotAddress(unittest.TestCase):
         for info in ({**ok_info, "font_count": 0}, {**ok_info, "flags": 1},
                      {**ok_info, "magic": "PlyI"}):
             self.assertEqual(check_slot_address(info, 8192), "")
+
+    def test_shipped_slot_offset(self):
+        self.assertEqual(shipped_slot_offset(0), 4096)   # symbol, the first slot after the directory
+        self.assertIsNone(shipped_slot_offset(250))
+        with tempfile.TemporaryDirectory() as d:
+            missing = os.path.join(d, "bundles.json")
+            self.assertIsNone(shipped_slot_offset(0, Path(missing)))
 
 
 if __name__ == '__main__':
