@@ -371,6 +371,9 @@ class PolyCore(Observable):
         # _fontpack_flash_bundles_job). In-memory only — a daemon restart re-reads the
         # device versions anyway, and a persisted failure could outlive its cause.
         self._fontpack_failed = {}
+        # One "update the firmware" notice per run when the keyboard is on another
+        # font-pack ABI (_fontpack_flash_bundles_job).
+        self._fontpack_abi_notified = False
 
         self.poly_settings = PolySettings()
         self.device_settings = DeviceSettings()
@@ -6184,6 +6187,26 @@ class PolyCore(Observable):
             return   # no bundles shipped with this host — feature inert
         if self._fontpack_flash_in_progress:
             return   # a flash is already running (connection flapped) — don't double-flash
+        # The keyboard refuses every bundle whose header ABI is not its own (icon
+        # library and emoji dictionary included), after BEGIN has erased the slot.
+        # So flash nothing to a keyboard on another font-pack ABI: it keeps what it
+        # has until its firmware matches this host (field 2026-12-17: host 1.35.0's
+        # ABI 3 icon library sent to firmware 1.19.2, refused, slot left empty).
+        device_abi = self._device_fontpack_abi()
+        if device_abi is not None and device_abi != hid_fontpack.FONTPACK_ABI_VERSION:
+            msg = (f"Keyboard fonts not updated: the keyboard firmware uses font-pack format "
+                   f"{device_abi}, this host ships format {hid_fontpack.FONTPACK_ABI_VERSION}. "
+                   f"Update the keyboard firmware to get the new fonts and icons.")
+            self.log.warning("Font pack flash skipped: device ABI %d, host ABI %d.",
+                             device_abi, hid_fontpack.FONTPACK_ABI_VERSION)
+            if not auto or not self._fontpack_abi_notified:
+                self._fontpack_abi_notified = True
+                # ok False: the tray shows its "font update failed" text with msg,
+                # not "fonts updated".
+                self.emit("fontpack_flash_done",
+                          {"ok": False, "msg": msg, "auto": auto, "abi_mismatch": True,
+                           "kind": events.FLASH_KIND_FONTPACK, "split_link_down": False})
+            return
         device_versions = dict(getattr(self.keeb, "fontpack_bundle_versions", {}) or {})
         if force_all:
             targets = [b for b in manifest["bundles"]
@@ -6273,6 +6296,12 @@ class PolyCore(Observable):
                                         skipped=skipped, split_link=split_link)
         finally:
             self._fontpack_flash_in_progress = False
+
+    def _device_fontpack_abi(self):
+        """The keyboard's FONTPACK_ABI_VERSION (FONTPACK_STATUS, cmd 0x53), or None
+        when it does not answer: then the flash goes ahead as before."""
+        ok, info = hid_fontpack.get_fontpack_status(self.keeb.hid)
+        return info.get("abi") if ok else None
 
     def _verify_flashed_bundle(self, bundle, status, msg):
         """After a failed COMMIT, ask the keyboard whether the bundle landed anyway.
