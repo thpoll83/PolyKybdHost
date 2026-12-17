@@ -298,7 +298,8 @@ class TestTurnOffGate(unittest.TestCase):
         ok, msg = keeb.turn_off_now()
         self.assertFalse(ok)
         self.assertIn("too old", msg)
-        self.assertEqual(keeb.get_turn_off(), (False, (0, 0)))
+        # None, not (0, 0): "no such setting" is not a failed read.
+        self.assertEqual(keeb.get_turn_off(), (False, None))
         keeb.hid.send_and_read_validate.assert_not_called()
 
     def test_set_idle_still_works_below_the_threshold(self):

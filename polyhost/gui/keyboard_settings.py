@@ -162,11 +162,13 @@ def values_from_reads(reads):
     # (preset index, seconds); the preset is what the host sends back.
     put(IDLE_TIMEOUT, ok and bool(value), int(value[0]) if ok and value else value)
     ok, value = _ok_value(reads.get("turn_off"))
-    # (preset index, seconds), firmware v44+. get_turn_off() answers (False, ...)
-    # both for older firmware and for a failed read, so a missing value leaves the
-    # row disabled as "not in this firmware" rather than as a read failure.
+    # (preset index, seconds), firmware v44+. PolyCore.get_turn_off() answers
+    # (True, None) when the firmware has no such setting: the row is then in
+    # neither dict and says so. A failure is a read that failed.
     if ok and value:
         values[TURN_OFF] = int(value[0])
+    elif not ok:
+        failed[TURN_OFF] = str(value)
     ok, rgb = _ok_value(reads.get("rgb_matrix"))
     if ok and isinstance(rgb, dict):
         values[RGB_ENABLED] = bool(rgb.get("enabled"))

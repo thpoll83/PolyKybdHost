@@ -416,7 +416,7 @@ class PolyKybdMock:
     def get_turn_off(self) -> tuple[bool, tuple[int, int]]:
         self._log_call("get_turn_off")
         if self._too_old("turn_off"):
-            return False, (0, 0)
+            return False, None
         value = getattr(self, "_turn_off", TurnOffTime.MIN_20.value)
         return True, (value, TurnOffTime(value).seconds)
 

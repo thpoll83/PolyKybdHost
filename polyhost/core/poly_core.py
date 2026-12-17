@@ -4130,9 +4130,17 @@ class PolyCore(Observable):
             "turn_off_set", lambda c, v=v: self.keeb.set_turn_off(v))
 
     def get_turn_off(self):
-        """(ok, (preset index, seconds)), the seconds as the KEYBOARD reports them."""
-        return self._device_call(
+        """(ok, (preset index, seconds)), the seconds as the KEYBOARD reports them.
+
+        ``(True, None)`` when the firmware has no such setting (before v44). The
+        device layer answers ``(False, None)`` there; it is turned into a success
+        here because the control socket sends a failure as an error text, and a
+        client could then not tell "no such setting" from a failed read."""
+        ok, value = self._device_call(
             "turn_off_get", lambda c: self.keeb.get_turn_off())
+        if not ok and value is None:
+            return True, None
+        return ok, value
 
     def turn_off_now(self):
         """Turn the keycap displays off now (cmd 15 value 2, v44+)."""

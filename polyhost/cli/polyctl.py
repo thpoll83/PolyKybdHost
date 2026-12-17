@@ -503,7 +503,12 @@ def _cmd_turn_off(client, args):
         client.call(protocol.M_TURN_OFF_NOW, {})
         print("keyboard displays turned off (a key press wakes them)")
     elif args.preset is None:
-        value, seconds = client.call(protocol.M_TURN_OFF_GET, {})
+        reply = client.call(protocol.M_TURN_OFF_GET, {})
+        if reply is None:
+            print("display turn-off: this keyboard's firmware has no such setting "
+                  "(needs protocol 44); the displays turn off after 20 min")
+            return 0
+        value, seconds = reply
         print(f"display turn-off: {TurnOffTime.label_for(value, seconds)} "
               f"(preset {value}, {seconds}s)")
     else:

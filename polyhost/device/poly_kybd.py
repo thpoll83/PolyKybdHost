@@ -1651,12 +1651,15 @@ class PolyKybd:
             self.log.debug("Could not read the idle timeout (%s: %s)", type(e).__name__, e)
         return False, (0, 0)
 
-    def get_turn_off(self) -> tuple[bool, tuple[int, int]]:
+    def get_turn_off(self) -> tuple[bool, tuple[int, int] | None]:
         """Read the display turn-off as (preset index, seconds), v44+. The seconds
         come from the keyboard, as for the idle timeout, so a preset this host does
-        not know still has a label."""
+        not know still has a label.
+
+        ``(False, None)`` means the firmware has no such setting; ``(False, (0, 0))``
+        means the read failed. The Settings dialog shows the two differently."""
         if not self.supports("turn_off"):
-            return False, (0, 0)
+            return False, None
         try:
             result, reply = self.hid.send_and_read_validate(
                 compose_cmd(Cmd.IDLE_TIMEOUT, TURN_OFF_WIRE_QUERY), 100, expect(Cmd.IDLE_TIMEOUT))
