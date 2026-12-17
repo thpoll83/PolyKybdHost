@@ -1,4 +1,4 @@
-"""The UI Automation harvest, run in a helper process (Windows).
+"""The shortcut harvest, run in a helper process: UIA (Windows), AT-SPI (Linux).
 
 `python -m polyhost.services.shortcut_source.worker` reads one JSON request per
 line on stdin and answers one JSON line on stdout:
@@ -6,7 +6,10 @@ line on stdin and answers one JSON line on stdout:
     request   {"id": 3, "app": "chrome", "pid": 1234, "hwnd": 198342}
     answer    {"id": 3, "shortcuts": [{...Shortcut fields...}], "elements": 81234,
                "seconds": 63.2, "why": null, "retry": false, "hwnd": 198342,
-               "root_pid": 1234, "root_class": "Chrome_WidgetWin_1"}
+               "root_pid": 1234, "root_class": "Chrome_WidgetWin_1",
+               "backend": "uia"}
+
+`hwnd`, `root_pid` and `root_class` are Windows-only; on Linux they are null.
 
 It exits when stdin closes, so a dead parent never leaves it behind.
 
@@ -28,18 +31,40 @@ import time
 import traceback
 
 
+def _backend() -> str:
+    """The backend this helper runs: `shortcut_source.backend_name()`."""
+    from polyhost.services import shortcut_source
+    return shortcut_source.backend_name()
+
+
+def _walk(name: str, request: dict, reason: dict) -> list:
+    app = str(request.get("app") or "")
+    if name == "uia":
+        from polyhost.services.shortcut_source import uia
+        return uia.shortcuts_for_app(app, reason=reason, pid=request.get("pid"),
+                                     hwnd=request.get("hwnd"))
+    from polyhost.services.shortcut_source import atspi
+    # ⚠️ Checked here, in the helper, before every read: it calls
+    # `Atspi.init()`, which the host must not (see `host_side_reason`). A bus
+    # that is down is a fact about this session, not a failed read, so it is
+    # not marked retry.
+    why = atspi.unavailable_reason()
+    if why:
+        reason["why"] = why
+        return []
+    return atspi.shortcuts_for_app(app, reason=reason, pid=request.get("pid"))
+
+
 def answer(request: dict) -> dict:
     """Run one harvest and describe it. Never raises."""
-    from polyhost.services.shortcut_source import uia
+    name = _backend()
     reason: dict = {}
     started = time.monotonic()
     try:
-        found = uia.shortcuts_for_app(str(request.get("app") or ""),
-                                      reason=reason, pid=request.get("pid"),
-                                      hwnd=request.get("hwnd"))
+        found = _walk(name, request, reason)
     except Exception as exc:  # the backend's own guard should catch this
         found = []
-        reason["why"] = f"the UIA harvest raised: {type(exc).__name__}: {exc}"
+        reason["why"] = f"the {name} harvest raised: {type(exc).__name__}: {exc}"
         reason["retry"] = True
         traceback.print_exc(file=sys.stderr)
     return {
@@ -52,6 +77,7 @@ def answer(request: dict) -> dict:
         "hwnd": request.get("hwnd"),
         "root_pid": reason.get("root_pid"),
         "root_class": reason.get("root_class"),
+        "backend": name,
     }
 
 
@@ -59,7 +85,7 @@ def main(stdin=None, stdout=None) -> int:
     stdin = stdin or sys.stdin.buffer
     stdout = stdout or sys.stdout.buffer
     try:
-        # A native fault in UIA/COM then leaves a stack in the host's log
+        # A native fault in UIA/COM or libatspi then leaves a stack in the host's log
         # (stderr is forwarded) instead of a helper that silently vanished.
         faulthandler.enable(file=sys.stderr)
     except Exception:
@@ -78,8 +104,9 @@ def main(stdin=None, stdout=None) -> int:
             stdout.write(json.dumps(answer(request)).encode("utf-8") + b"\n")
             stdout.flush()
     finally:
-        from polyhost.services.shortcut_source import uia
-        uia.release_thread()
+        if _backend() == "uia":
+            from polyhost.services.shortcut_source import uia
+            uia.release_thread()
     return 0
 
 
