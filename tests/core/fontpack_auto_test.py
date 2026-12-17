@@ -24,7 +24,7 @@ except Exception:   # noqa: BLE001 — heavy optional deps (numpy/PIL/pvlib/…)
 
 
 def _fake_core(auto=True, in_progress=False, device_versions=None, failed=None,
-               pipe_port=None, protocol=27):
+               pipe_port=None, protocol=27, device_abi=None):
     """Minimal stand-in exposing exactly what the two methods touch. ``pipe_port``
     is what pipe_port_for_update() answers: the bundle pass hands it to every
     flash, None meaning HID (no pipe, or dev_force_hid_link on)."""
@@ -42,7 +42,11 @@ def _fake_core(auto=True, in_progress=False, device_versions=None, failed=None,
         _fontpack_flash_in_progress=in_progress,
         _fontpack_failed=dict(failed or {}),
         pipe_port_for_update=lambda: pipe_port,
+        _fontpack_abi_notified=False,
+        # None: the keyboard did not answer FONTPACK_STATUS, so the pass goes ahead.
+        _device_fontpack_abi=lambda: device_abi,
     )
+    core._fontpack_abi_mismatch = PolyCore._fontpack_abi_mismatch
     # The real implementations, bound to the stand-in — these are what the tests
     # below exercise; only _maybe_auto_flash_fontpack's submit is stubbed.
     core._fontpack_flash_bundles_job = lambda cancel, **kw: PolyCore._fontpack_flash_bundles_job(
@@ -677,6 +681,64 @@ class TestEmojiSearchDictionary(unittest.TestCase):
         self.assertNotIn(9, core._fontpack_failed, "clearing the file queues no forced write")
         PolyCore.note_settings_changed(core, ["fontpack_auto_flash"])
         self.assertEqual(calls, [False, False], "other settings must not flash it")
+
+
+@unittest.skipUnless(_HAVE_CORE, "PolyCore deps not installed")
+class TestFontpackAbiGate(unittest.TestCase):
+    """A keyboard on another font-pack ABI refuses every bundle after BEGIN has
+    erased its slot, so nothing is flashed to it (field 2026-12-17)."""
+
+    def _run(self, device_abi, auto=True, passes=1):
+        core = _fake_core(device_versions={0: 1, 5: 1}, device_abi=device_abi)
+        flashed = []
+        with patch("polyhost.services.fontpack_bundle.load_bundle_manifest", return_value=_MANIFEST), \
+             patch.object(hid_fontpack, "flash_fontpack",
+                          side_effect=lambda hid, path, **kw: flashed.append(kw["bundle_id"]) or (True, "ok", hid_fontpack.COMMIT_OK)):
+            for _ in range(passes):
+                core._fontpack_flash_bundles_job(None, auto=auto)
+        return core, flashed
+
+    def test_other_abi_flashes_nothing_and_says_why(self):
+        core, flashed = self._run(hid_fontpack.FONTPACK_ABI_VERSION - 1)
+        self.assertEqual(flashed, [])
+        done = [p for n, p in core._emitted if n == "fontpack_flash_done"]
+        self.assertEqual(len(done), 1)
+        self.assertFalse(done[0]["ok"])
+        self.assertTrue(done[0]["abi_mismatch"])
+        self.assertIn("Update the keyboard firmware", done[0]["msg"])
+
+    def test_newer_keyboard_asks_for_a_newer_host(self):
+        core, flashed = self._run(hid_fontpack.FONTPACK_ABI_VERSION + 1)
+        self.assertEqual(flashed, [])
+        msg = next(p for n, p in core._emitted if n == "fontpack_flash_done")["msg"]
+        self.assertIn("Update PolyKybd Host", msg)
+        self.assertNotIn("Update the keyboard firmware", msg)
+
+    def test_auto_pass_notifies_once(self):
+        core, flashed = self._run(hid_fontpack.FONTPACK_ABI_VERSION - 1, passes=3)
+        self.assertEqual(flashed, [])
+        self.assertEqual(sum(1 for n, _ in core._emitted if n == "fontpack_flash_done"), 1)
+
+    def test_single_flash_is_checked_too(self):
+        # polyctl fontpack flash <id>, the inspector and a file go through
+        # _flash_fontpack_checked, not the bundle pass.
+        for abi, called in ((hid_fontpack.FONTPACK_ABI_VERSION - 1, False),
+                            (hid_fontpack.FONTPACK_ABI_VERSION, True), (None, True)):
+            with self.subTest(abi=abi):
+                core = _fake_core(device_abi=abi)
+                with patch.object(hid_fontpack, "flash_fontpack",
+                                  return_value=(True, "ok", hid_fontpack.COMMIT_OK)) as fl:
+                    ok, msg, status = PolyCore._flash_fontpack_checked(core, "/x/icons.plyi", 8, None, [False])
+                self.assertEqual(fl.called, called)
+                if not called:
+                    self.assertEqual((ok, status), (False, "validate"))
+                    self.assertIn("Update the keyboard firmware", msg)
+
+    def test_same_or_unknown_abi_flashes_the_stale_bundles(self):
+        for abi in (hid_fontpack.FONTPACK_ABI_VERSION, None):
+            with self.subTest(abi=abi):
+                _core, flashed = self._run(abi)
+                self.assertEqual(flashed, [0, 5])
 
 
 if __name__ == "__main__":
