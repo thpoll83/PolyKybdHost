@@ -699,6 +699,11 @@ class MockFirmware:
     def _get_or_set(self, p):
         """The 0xFF-queries-else-sets shape of cmds 28/29/30/34/40."""
         cmd = p[1]
+        if cmd == Cmd.SET_OS.value and p[2] < 0xFE and p[2] >= (12 if self.protocol >= 44 else 8):
+            # cmd 29: the firmware takes an OS value below POLY_OS_COUNT only (8 before
+            # protocol 44, which added Xfce, Cinnamon, COSMIC and MATE as 8..11).
+            self._refuse(cmd, f"OS value {p[2]} needs protocol 44")
+            return _reply(cmd, False)
         if p[2] != 0xFF:
             self.settings_bytes[cmd] = p[2]
             self.state_generation += 1

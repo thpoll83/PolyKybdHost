@@ -177,6 +177,11 @@ USER_LANG_MIN_PROTOCOL = 41
 # Minimum firmware PROTOCOL_VERSION for screen effects (cmd 52): an animation over every
 # keycap for a limited time, such as snow. Older firmware NACKs the command.
 SCREEN_FX_MIN_PROTOCOL = 42
+# cmd 29 OS values 8..11 (Xfce, Cinnamon, COSMIC, MATE). Older firmware NACKs them, so
+# set_os() sends plain Linux there.
+LINUX_DESKTOPS_MIN_PROTOCOL = 44
+LINUX_DESKTOPS_44 = (OsType.LINUX_XFCE, OsType.LINUX_CINNAMON, OsType.LINUX_COSMIC,
+                     OsType.LINUX_MATE)
 KEY_ATTENTION_PERIOD_MIN_MS = 2300    # one ripple runs 2.2 s
 KEY_ATTENTION_PERIOD_MAX_MS = 10000
 # Minimum firmware PROTOCOL_VERSION for the key guide (cmd 47 op 2): the ripple walks a
@@ -277,6 +282,7 @@ FEATURE_MIN_PROTOCOL = {
     "combos": COMBOS_MIN_PROTOCOL,
     "user_lang": USER_LANG_MIN_PROTOCOL,
     "screen_fx": SCREEN_FX_MIN_PROTOCOL,
+    "linux_desktops_44": LINUX_DESKTOPS_MIN_PROTOCOL,
     "key_guide": KEY_GUIDE_MIN_PROTOCOL,
     "host_tutorial": HOST_TUTORIAL_MIN_PROTOCOL,
     "hw_id": HW_ID_MIN_PROTOCOL,
@@ -2134,6 +2140,9 @@ class PolyKybd:
         otherwise. pin=True: a manual pin that overrides everything and persists.
         Independent of the unicode input mode (set_unicode_mode / cmd 20)."""
         value = os.value if isinstance(os, OsType) else int(os)
+        if value in {d.value for d in LINUX_DESKTOPS_44} and not self.supports("linux_desktops_44"):
+            # The keyboard knows only GNOME and KDE: plain Linux shows the generic hints.
+            value = OsType.LINUX.value
         if not self._os_supported():
             return False, (
                 f"Firmware protocol too old for OS control "
