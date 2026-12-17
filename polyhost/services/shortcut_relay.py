@@ -118,10 +118,16 @@ class RelaySource:
     """
 
     def __init__(self, log, *, harvest=None, reason=None, allowed=None,
-                 on_ready=None, spawn=None):
+                 on_ready=None, spawn=None, clock=None):
         self.log = log
         self._cache = {}
         self._inflight = set()
+        # app -> (interval, not_before) after a read that did not run.
+        self._backoff = {}
+        if clock is None:
+            import time
+            clock = time.monotonic
+        self._clock = clock
         self._harvest = harvest
         self._reason = reason
         self._allowed = allowed
@@ -156,6 +162,9 @@ class RelaySource:
         cached = self._cache.get(key)
         if cached is not None:
             return cached
+        _, not_before = self._backoff.get(key, (0.0, 0.0))
+        if self._clock() < not_before:
+            return None
         if key not in self._inflight:
             self._inflight.add(key)
             self._spawn(lambda: self._run(key), "poly-fwd-shortcuts")
@@ -180,20 +189,40 @@ class RelaySource:
         Caches the WIRE form, not the `Shortcut` objects: it is what gets sent,
         it is bounded, and it keeps the backend's raw accelerator strings off
         both the cache and the frame.
+
+        ⚠️ **A read that did not run is not cached** (`reason["retry"]`): the
+        helper process died, hung past its timeout or could not start. Cached
+        as [], it would stand for the rest of the forwarder's life, and the
+        helper exists so that a crash in it costs one read, not the app's
+        shortcuts (CodeRabbit on #1179). The next try waits out the same
+        backoff as the keyboard side (`shortcut_fetcher`, 5 s doubling to
+        2 min), so an app that crashes the helper on every read does not
+        restart it on every window report. A read that ran and found nothing
+        is still cached as [].
         """
         wire = []
+        why = {}
         try:
             reason, harvest = self._backend()
             unusable = reason()
             if unusable is not None:
                 self.log.info("No shortcuts to relay for %r (%s)", name, unusable)
             else:
-                wire = encode(harvest(name))
-                self.log.info("Shortcuts for %r: %d to relay", name, len(wire))
+                wire = encode(harvest(name, reason=why))
+                if not why.get("retry"):
+                    self.log.info("Shortcuts for %r: %d to relay", name, len(wire))
         except Exception as e:
             self.log.debug("Shortcut harvest for %r failed: %s", name, e)
         finally:
-            self._cache[name] = wire
+            if why.get("retry"):
+                wire = []
+                interval = self._back_off(name)
+                self.log.info("Shortcuts for %r not read (%s); trying again "
+                              "in %.0f s", name, why.get("why") or "no reason",
+                              interval)
+            else:
+                self._cache[name] = wire
+                self._backoff.pop(name, None)
             self._inflight.discard(name)
             self._release_backend()
         if wire and self._on_ready is not None:
@@ -205,6 +234,21 @@ class RelaySource:
                 # spurious crash in every later problem report.
                 self.log.debug("shortcut relay ready callback failed",
                                exc_info=True)
+
+    def _back_off(self, name):
+        """Double `name`'s wait before the next read, 5 s to 2 min; return it.
+
+        The keyboard side's numbers, imported here and not at the top: this
+        module is also imported by the receiver's network listener, where
+        `shortcut_fetcher` and its imports are not wanted.
+        """
+        from polyhost.services.shortcut_fetcher import (
+            REHARVEST_BACKOFF_FIRST, REHARVEST_BACKOFF_MAX)
+        interval, _ = self._backoff.get(name, (0.0, 0.0))
+        interval = min(max(REHARVEST_BACKOFF_FIRST, interval * 2),
+                       REHARVEST_BACKOFF_MAX)
+        self._backoff[name] = (interval, self._clock() + interval)
+        return interval
 
     def _release_backend(self):
         """Free what the harvest backend built on THIS thread, before it ends.
