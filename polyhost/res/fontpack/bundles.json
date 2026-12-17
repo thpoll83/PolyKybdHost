@@ -10,7 +10,7 @@
       "size": 92480,
       "slot_offset": 4096,
       "slot_size": 98304,
-      "sha256": "22002ea87b55dee7"
+      "sha256": "80c872a8a22a028d"
     },
     {
       "id": "mideast",
@@ -20,7 +20,7 @@
       "size": 48008,
       "slot_offset": 102400,
       "slot_size": 98304,
-      "sha256": "0f1dfbddfad31f60"
+      "sha256": "28cfe8fe1a390e33"
     },
     {
       "id": "syllabic",
@@ -30,7 +30,7 @@
       "size": 50464,
       "slot_offset": 200704,
       "slot_size": 98304,
-      "sha256": "c7cdf2489000703a"
+      "sha256": "dae11944914ef6a2"
     },
     {
       "id": "asia",
@@ -40,7 +40,7 @@
       "size": 166196,
       "slot_offset": 299008,
       "slot_size": 262144,
-      "sha256": "ee06984af5a23ec3"
+      "sha256": "9dde9eee119f2a1f"
     },
     {
       "id": "flags",
@@ -50,7 +50,7 @@
       "size": 59068,
       "slot_offset": 561152,
       "slot_size": 131072,
-      "sha256": "8596302ff69ba5f7"
+      "sha256": "6c0b4c41b8106d06"
     },
     {
       "id": "emoji",
@@ -60,7 +60,7 @@
       "size": 220628,
       "slot_offset": 692224,
       "slot_size": 393216,
-      "sha256": "a1e5b08121798484"
+      "sha256": "e7fb95d315a574ac"
     },
     {
       "id": "fantasy",
@@ -70,7 +70,7 @@
       "size": 32564,
       "slot_offset": 1216512,
       "slot_size": 131072,
-      "sha256": "961377788254124e"
+      "sha256": "13f1690063cb3189"
     },
     {
       "id": "latinbig",
@@ -80,18 +80,18 @@
       "size": 162528,
       "slot_offset": 1347584,
       "slot_size": 225280,
-      "sha256": "59f9e85ad666b842"
+      "sha256": "7ddc1097c39a7b2a"
     },
     {
       "id": "icons",
       "index": 8,
       "file": "icons.plyi",
       "kind": "icons",
-      "content_version": 9,
-      "size": 384872,
+      "content_version": 10,
+      "size": 421180,
       "slot_offset": 1572864,
       "slot_size": 524288,
-      "sha256": "7adb2cfde15db2eb"
+      "sha256": "3d40278611dd2ff7"
     }
   ]
 }

@@ -27,7 +27,7 @@ import binascii
 import struct
 
 MAGIC = b"PlyI"
-ABI_VERSION = 2                  # FONTPACK_ABI_VERSION: the shared header layout
+ABI_VERSION = 3                  # FONTPACK_ABI_VERSION: the shared header layout (PlyI keeps offsets, load_addr 0)
 FRAME_W, FRAME_H = 72, 40
 FRAME_BYTES = FRAME_W * FRAME_H // 8          # 360
 BUNDLE_ID = 8                    # FONTPACK_ICONS_BUNDLE_ID (fontpack_layout.h)
@@ -129,7 +129,9 @@ def parse(data: bytes) -> tuple[int, list[bytes]]:
     magic, abi, _flags, cver, n_rec, table_off, total, crc, _r = struct.unpack_from(_HDR, data)
     if magic != MAGIC:
         raise IconLibraryError(f"bad magic {magic!r}")
-    if abi != ABI_VERSION or total != len(data):
+    # ABI 2 and 3 have the same PlyI layout (3 changed only PlyF font records),
+    # so a library from before the change still reads; it is built as 3.
+    if abi not in (2, ABI_VERSION) or total != len(data):
         raise IconLibraryError("ABI or size mismatch")
     if binascii.crc32(data[HDR_SIZE:]) & 0xFFFFFFFF != crc:
         raise IconLibraryError("CRC mismatch")

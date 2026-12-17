@@ -12,8 +12,10 @@ keyboard on its resident-only fonts (a safe degraded state, never a brick).
 """
 
 import binascii
+import json
 import struct
 import time
+from pathlib import Path
 
 from polyhost.device.split_link import split_link_timeout_message
 
@@ -85,11 +87,53 @@ DOOMPACK_MAX_SIZE  = 0x3E000        # the 248 KB engine-pack slot (flash 0x7C000
 # Pack format (base/fontpack.h). The host only needs to parse/validate the header.
 FONTPACK_MAGIC        = b"PlyF"
 ICONPACK_MAGIC        = b"PlyI"         # the overlay icon library (bundle 8): same layout
-FONTPACK_ABI_VERSION  = 2            # must match FONTPACK_ABI_VERSION in the firmware (v2 = column-native glyphs)
-_HEADER_FMT           = "<4sHHIIIIII"  # magic, abi, flags, content_version, font_count, font_table_off, total_size, crc32, reserved
+FONTPACK_ABI_VERSION  = 3            # must match FONTPACK_ABI_VERSION in the firmware (v3 = records at absolute addresses)
+_HEADER_FMT           = "<4sHHIIIIII"  # magic, abi, flags, content_version, font_count, font_table_off, total_size, crc32, load_addr
 _HEADER_SIZE          = struct.calcsize(_HEADER_FMT)   # 32
 
 assert _HEADER_SIZE == 32, "fontpack header must be 32 bytes"
+
+
+# Where a bundle slot is in the RP2040 address space. ABI 3 packs are built for
+# their slot (base/fontpack.h, FIXED LOAD ADDRESS). FW_RESOURCE_OFFSET mirrors
+# qmk lib/drivers/fw_staging.h.
+FLASH_XIP_BASE      = 0x10000000
+FW_RESOURCE_OFFSET  = 0x400000
+
+
+def slot_load_addr(slot_offset: int) -> int:
+    """The address a PlyF bundle in the slot at `slot_offset` must be built for."""
+    return FLASH_XIP_BASE + FW_RESOURCE_OFFSET + slot_offset
+
+
+def check_slot_address(info: dict, slot_offset: int) -> str:
+    """'' when the parsed header suits the slot at `slot_offset`, else the reason.
+    Only a PlyF with fonts carries addresses; PlyI, the emoji dictionary and the
+    empty wipe pack fit any slot."""
+    if info.get("magic") != "PlyF" or not info.get("font_count") or info.get("flags"):
+        return ""
+    want = slot_load_addr(slot_offset)
+    got = info.get("load_addr", 0)
+    if got != want:
+        return (f"This font pack is built for flash address 0x{got:08X}, but the slot "
+                f"it is sent to starts at 0x{want:08X}. The keyboard would reject it. "
+                "Rebuild the pack for this slot.")
+    return ""
+
+
+def shipped_slot_offset(bundle_id: int, bundles_json: Path | None = None) -> int | None:
+    """The slot offset of bundle `bundle_id` in the shipped res/fontpack/bundles.json,
+    or None when the file or the entry is missing. Read here, not through
+    services.fontpack_bundle, which imports this module."""
+    path = bundles_json or Path(__file__).resolve().parent.parent / "res" / "fontpack" / "bundles.json"
+    try:
+        doc = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+    for b in doc.get("bundles", []):
+        if b.get("index") == bundle_id and isinstance(b.get("slot_offset"), int):
+            return b["slot_offset"]
+    return None
 
 
 def build_empty_pack() -> bytes:
@@ -98,7 +142,7 @@ def build_empty_pack() -> bytes:
     → that slot contributes no fonts. Built from the shared header constants so the
     wipe format can't drift from the main pack implementation."""
     body_crc = binascii.crc32(b"") & 0xFFFFFFFF          # CRC32 of an empty body
-    # _HEADER_FMT: magic, abi, flags, content_version, font_count, font_table_off, total_size, crc32, reserved
+    # _HEADER_FMT: magic, abi, flags, content_version, font_count, font_table_off, total_size, crc32, load_addr
     return struct.pack(_HEADER_FMT, FONTPACK_MAGIC, FONTPACK_ABI_VERSION, 0, 0, 0,
                        _HEADER_SIZE, _HEADER_SIZE, body_crc, 0)
 
@@ -109,7 +153,7 @@ def parse_fontpack_header(pack_bytes) -> tuple[bool, dict]:
     if len(data) < _HEADER_SIZE:
         return False, {"error": f"too small ({len(data)} bytes) to be a font pack"}
     (magic, abi, flags, content_version, font_count,
-     font_table_off, total_size, crc32, _reserved) = struct.unpack_from(_HEADER_FMT, data, 0)
+     font_table_off, total_size, crc32, load_addr) = struct.unpack_from(_HEADER_FMT, data, 0)
     if magic not in (FONTPACK_MAGIC, ICONPACK_MAGIC):
         return False, {"error": f"bad magic {magic!r} (expected {FONTPACK_MAGIC!r} or "
                                 f"{ICONPACK_MAGIC!r}); not a PolyKybd font or icon pack"}
@@ -128,6 +172,7 @@ def parse_fontpack_header(pack_bytes) -> tuple[bool, dict]:
         "font_count": font_count,
         "total_size": total_size,
         "crc32": crc32,
+        "load_addr": load_addr,
     }
 
 
@@ -559,6 +604,11 @@ def flash_fontpack(hid, pack_path: str, progress_cb=None, cancel_flag: list = No
     if not valid:
         return False, reason, "validate"
     _, info = parse_fontpack_header(pack_bytes)
+    slot_offset = shipped_slot_offset(bundle_id)
+    if slot_offset is not None:
+        reason = check_slot_address(info, slot_offset)
+        if reason:
+            return False, reason, "validate"
 
     what = "icon record(s)" if info.get("magic") == "PlyI" else "fonts"
     report(0, f"Sending FONTPACK_BEGIN — {len(pack_bytes) // 1024} KB, "

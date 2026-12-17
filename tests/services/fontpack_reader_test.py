@@ -12,6 +12,7 @@ import struct
 import unittest
 
 from polyhost.services import fontpack_reader as fr
+from polyhost.device.hid_fontpack import slot_load_addr
 
 RES = os.path.join(os.path.dirname(__file__), "..", "..", "polyhost", "res", "fontpack")
 
@@ -23,7 +24,7 @@ def _load_bundles():
         return [b for b in json.load(f)["bundles"] if b.get("kind", "fonts") == "fonts"]
 
 
-def _build_pack(fonts, content_version=0):
+def _build_pack(fonts, content_version=0, load_addr=0, abi=fr.ABI_VERSION):
     """Serialize fonts the way fonts/fontpack.py does (header, table, glyph
     arrays, bitmap blobs; 4-aligned).  `fonts` = list of dicts with
     first/last/yadv/glyphs(list of 6-tuples)/bitmap(bytes)/gidx."""
@@ -42,7 +43,7 @@ def _build_pack(fonts, content_version=0):
         bitmap_blocks.append(f["bitmap"])
         cur = (cur + len(f["bitmap"]) + 3) & ~3
     total = cur
-    table = b"".join(struct.pack(fr._FONT_FMT, bitmap_offs[i], glyph_offs[i],
+    table = b"".join(struct.pack(fr._FONT_FMT, load_addr + bitmap_offs[i], load_addr + glyph_offs[i],
                                  f["first"], f["last"], f["yadv"], f.get("gidx", 0))
                      for i, f in enumerate(fonts))
     body = bytearray(total - fr.HEADER_SIZE)
@@ -55,8 +56,8 @@ def _build_pack(fonts, content_version=0):
     for off, blob in zip(bitmap_offs, bitmap_blocks):
         place(off, blob)
     crc = binascii.crc32(bytes(body)) & 0xFFFFFFFF
-    header = struct.pack(fr._HEADER_FMT, fr.MAGIC, fr.ABI_VERSION, 0, content_version,
-                         n, table_off, total, crc, 0)
+    header = struct.pack(fr._HEADER_FMT, fr.MAGIC, abi, 0, content_version,
+                         n, table_off, total, crc, load_addr)
     return header + bytes(body)
 
 
@@ -97,6 +98,26 @@ class RoundTripTest(unittest.TestCase):
         pack = fr.decode_pack(data)
         re_enc = fr.encode_pack(pack.fonts, pack.content_version)
         self.assertEqual(re_enc, data, "encode(decode(x)) != x")
+
+    def test_v3_addresses_are_read_relative_to_load_addr(self):
+        fonts = [{"first": 0x41, "last": 0x41, "yadv": 12, "gidx": 7,
+                  "glyphs": [(0, 2, 2, 3, 0, -2)], "bitmap": bytes([0xC0, 0x40])}]
+        plain = fr.decode_pack(_build_pack(fonts, 4))
+        la = 0x10401000
+        data = _build_pack(fonts, 4, load_addr=la)
+        pack = fr.decode_pack(data)
+        self.assertEqual(pack.load_addr, la)
+        self.assertEqual(pack.fonts[0].bitmap, plain.fonts[0].bitmap)
+        self.assertEqual(pack.fonts[0].glyphs, plain.fonts[0].glyphs)
+        self.assertEqual(fr.encode_pack(pack.fonts, 4, load_addr=la), data)
+
+    def test_v2_pack_still_decodes(self):
+        # The preview data (res/preview/*.plyf) is ABI 2: offsets, reserved field.
+        fonts = [{"first": 0x41, "last": 0x41, "yadv": 12, "gidx": 1,
+                  "glyphs": [(0, 2, 2, 3, 0, -2)], "bitmap": bytes([0xC0, 0x40])}]
+        pack = fr.decode_pack(_build_pack(fonts, 2, abi=2))
+        self.assertEqual((pack.abi_version, pack.load_addr), (2, 0))
+        self.assertEqual(pack.fonts[0].bitmap[:2], bytes([0xC0, 0x40]))
 
     def test_splice_replace(self):
         pack = fr.decode_pack(_build_pack([
@@ -211,7 +232,11 @@ class ShippedBundlesTest(unittest.TestCase):
             with self.subTest(bundle=b["id"]):
                 raw = open(os.path.join(RES, b["file"]), "rb").read()
                 pack = fr.decode_pack(raw, b["id"])
-                self.assertEqual(fr.encode_pack(pack.fonts, pack.content_version), raw)
+                self.assertEqual(pack.abi_version, fr.ABI_VERSION)
+                # ABI 3: each bundle is built for its own slot address.
+                self.assertEqual(pack.load_addr, slot_load_addr(b["slot_offset"]))
+                self.assertEqual(fr.encode_pack(pack.fonts, pack.content_version,
+                                                load_addr=pack.load_addr), raw)
 
     def test_global_indices_unique_across_bundles(self):
         bundles = _load_bundles()

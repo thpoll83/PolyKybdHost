@@ -109,11 +109,19 @@ def release_thread() -> None:
 def _out_of_process(name: str) -> bool:
     """Does this backend's harvest run in the helper process?
 
-    Only UIA. `harvest()` and `unavailable_reason()` then never import the
-    in-process `uia` module, so `release_thread()` finds nothing to free in the
-    host: see `shortcut_source.out_of_process`.
+    UIA and AT-SPI. For UIA, `harvest()` and `unavailable_reason()` never
+    import the in-process `uia` module, so `release_thread()` finds nothing to
+    free in the host: see `shortcut_source.out_of_process`.
+
+    ⚠️ AT-SPI moved there after a forwarder died with a segfault inside
+    `Atspi.Accessible.get_name()` on the harvest thread (XFCE, 2026-12-17,
+    reading xfce4-appfinder). libatspi is not thread-safe, and its D-Bus
+    connection is on the default GLib main context, which Qt's event loop runs
+    on the main thread. In the helper, a native fault ends only the helper.
+    The host still imports `atspi` for `host_side_reason()` and the
+    accessibility flag, neither of which calls into libatspi.
     """
-    return name == "uia"
+    return name in ("uia", "atspi")
 
 
 def unavailable_reason() -> str | None:
@@ -131,6 +139,16 @@ def unavailable_reason() -> str | None:
         # `backend_name()` answers for whatever `sys.platform` says, and a new
         # platform must degrade to a sentence rather than an AttributeError.
         return "this platform has no accessibility backend"
+    if name == "atspi":
+        # ⚠️ Not `atspi.unavailable_reason()`: that calls `Atspi.init()` and
+        # reads the desktop, which connects libatspi in THIS process -- the
+        # thing the helper exists to keep out. The helper checks the bus
+        # before each read and names a missing bus in its answer.
+        try:
+            backend = _backend_module(name)
+        except Exception as exc:
+            return "the %s backend could not be imported: %s" % (name, exc)
+        return backend.host_side_reason()
     if _out_of_process(name):
         # ⚠️ Not `uia.available()`: that builds an IUIAutomation object, and
         # with it a COM apartment, in THIS process -- the thing the helper
@@ -177,7 +195,10 @@ def harvest(app: str, reason: dict | None = None,
     window instead of whatever has focus when it runs. Ignored by the other
     backends.
     """
-    if _out_of_process(backend_name()):
+    name = backend_name()
+    if name == "atspi":
+        _ensure_accessibility_flag()
+    if _out_of_process(name):
         from polyhost.services.shortcut_source import out_of_process
         return out_of_process.harvest(app, reason=reason, pid=pid, cancel=cancel,
                                       hwnd=hwnd)
@@ -195,3 +216,20 @@ def harvest(app: str, reason: dict | None = None,
                              % (backend_name(), type(exc).__name__, exc))
             reason["retry"] = True
         return []
+
+
+def _ensure_accessibility_flag() -> None:
+    """Turn the session's accessibility flag on from the HOST, before a read.
+
+    The helper would do the same, but it has no log handler, so the INFO line
+    that tells the user the flag was turned on would be lost. This is a Gio
+    D-Bus call to `org.a11y.Bus`, not a libatspi call, so it is safe on the
+    harvest thread. Never raises.
+    """
+    try:
+        from polyhost.services.shortcut_source import atspi
+        atspi.ensure_accessibility_once()
+    except Exception:
+        # The module docstring's rule: nothing here raises. A failure here
+        # costs Qt apps their shortcuts, as before; the read still runs.
+        pass

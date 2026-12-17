@@ -147,7 +147,7 @@ def splice_into_bundle(bundle_path: str, new_font, content_version: int = None) 
     pack = fpr.decode_pack_file(bundle_path)
     fonts = fpr.splice_font(pack, new_font)
     cv = pack.content_version + 1 if content_version is None else content_version
-    return fpr.encode_pack(fonts, cv)
+    return fpr.encode_pack(fonts, cv, abi_version=pack.abi_version, load_addr=pack.load_addr)
 
 
 def splice_into_pack_bytes(pack_bytes: bytes, new_font, content_version: int = None) -> bytes:
@@ -156,4 +156,4 @@ def splice_into_pack_bytes(pack_bytes: bytes, new_font, content_version: int = N
     pack = fpr.decode_pack(pack_bytes)
     fonts = fpr.splice_font(pack, new_font)
     cv = pack.content_version + 1 if content_version is None else content_version
-    return fpr.encode_pack(fonts, cv)
+    return fpr.encode_pack(fonts, cv, abi_version=pack.abi_version, load_addr=pack.load_addr)

@@ -224,6 +224,15 @@ These are the ones that have produced wrong diagnoses:
   current `main` rather than the last release (2026-09-23), which moved the search
   from "old code" to the pid path in one step.
 
+- ⚠️ **A segfault dump whose other thread is in `shortcut_source/atspi.py`
+  (`walk`, `_safe`) is the AT-SPI harvest, not the window tracking.** In every
+  release up to v1.34.0 the Linux walk ran on a thread of the tray, daemon or forwarder, so a
+  native fault in libatspi ended that process with no log line about it
+  (2026-12-17, forwarder on XFCE, reading xfce4-appfinder). The time is the
+  `Active App:` line for the app with no `Shortcuts for` line after it. Later
+  hosts run the walk in the helper process: the same fault reads
+  `Shortcut harvest helper exited (code -11) while reading '<app>'`, and the
+  host keeps running.
 - **An app switch is slow** (the keycaps change seconds after the window):
   read the `Overlay switch stats:` line for that switch. It ends with
   `wall … ms = N rate-limit pause(s) … ms + device … ms (calls, median, max;
@@ -244,8 +253,9 @@ These are the ones that have produced wrong diagnoses:
   tray is slow to open): read the `Shortcut harvest for '<app>'` and `Generic
   overlays for '<app>'` lines against the table in `docs/generic-icons-plan.md`
   → *What the log shows* (under *A browser walked again on every tab switch*).
-  Only the Windows helper writes `Shortcut harvest for` lines, so their absence
-  on Linux or macOS is not a failure. Each read logs its window, element count and
+  The Windows helper writes `Shortcut harvest for` lines, and the Linux one
+  too once a host runs the AT-SPI walk in the helper (not in any release up to
+  v1.34.0). Their absence on macOS, or on an older Linux host, is not a failure. Each read logs its window, element count and
   seconds; a refused read names both process ids. On every platform, check the
   daemon's `Window-tracking tick took` warnings in the same minutes. Two bundles on 2026-10-16 were judged this way:
   reads of 0.001–0.44 s and no tick stall meant the helper process was working.
