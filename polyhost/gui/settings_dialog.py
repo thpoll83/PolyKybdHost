@@ -982,6 +982,7 @@ class _Section(ColorSection):
         label.setBuddy(self.advanced_switch)
         self.head_layout.addWidget(label)
         self.head_layout.addWidget(self.advanced_switch)
+        self.fit_head()
         self.advanced_switch.toggled.connect(on_toggled)
 
     @property
