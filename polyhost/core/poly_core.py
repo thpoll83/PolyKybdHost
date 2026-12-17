@@ -6194,9 +6194,13 @@ class PolyCore(Observable):
         # ABI 3 icon library sent to firmware 1.19.2, refused, slot left empty).
         device_abi = self._device_fontpack_abi()
         if device_abi is not None and device_abi != hid_fontpack.FONTPACK_ABI_VERSION:
+            # Advice by direction: an older keyboard needs a firmware update, a
+            # newer one a newer host.
+            fix = ("Update the keyboard firmware" if device_abi < hid_fontpack.FONTPACK_ABI_VERSION
+                   else "Update PolyKybd Host")
             msg = (f"Keyboard fonts not updated: the keyboard firmware uses font-pack format "
                    f"{device_abi}, this host ships format {hid_fontpack.FONTPACK_ABI_VERSION}. "
-                   f"Update the keyboard firmware to get the new fonts and icons.")
+                   f"{fix} to get matching fonts and icons.")
             self.log.warning("Font pack flash skipped: device ABI %d, host ABI %d.",
                              device_abi, hid_fontpack.FONTPACK_ABI_VERSION)
             if not auto or not self._fontpack_abi_notified:

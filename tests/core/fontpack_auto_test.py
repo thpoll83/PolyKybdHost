@@ -706,6 +706,13 @@ class TestFontpackAbiGate(unittest.TestCase):
         self.assertTrue(done[0]["abi_mismatch"])
         self.assertIn("Update the keyboard firmware", done[0]["msg"])
 
+    def test_newer_keyboard_asks_for_a_newer_host(self):
+        core, flashed = self._run(hid_fontpack.FONTPACK_ABI_VERSION + 1)
+        self.assertEqual(flashed, [])
+        msg = next(p for n, p in core._emitted if n == "fontpack_flash_done")["msg"]
+        self.assertIn("Update PolyKybd Host", msg)
+        self.assertNotIn("Update the keyboard firmware", msg)
+
     def test_auto_pass_notifies_once(self):
         core, flashed = self._run(hid_fontpack.FONTPACK_ABI_VERSION - 1, passes=3)
         self.assertEqual(flashed, [])
