@@ -35,7 +35,7 @@ from polyhost.core.decisions import decide_probe_publish, decide_reconnect_apply
 from polyhost.device import bulk_pipe
 from polyhost.device.poly_kybd import (MIN_SUPPORTED_PROTOCOL, SPLIT_VBUS_FLAG_MIN_PROTOCOL,
                                        LEGACY_ICON_SLOT_SIZE, LEGACY_ASIA_SLOT_SIZE,
-                                     protocol_supports)
+                                     TURN_OFF_REFUSED, protocol_supports)
 from polyhost.device.device_manager import DeviceManager
 from polyhost.device.device_settings import DeviceSettings
 from polyhost.device import hid_fw_up
@@ -3483,11 +3483,14 @@ class PolyCore(Observable):
         if action == dark_wake.OFF:
             self.log.info("The system woke with the display asleep (a macOS DarkWake): "
                           "turning the keyboard displays off.")
-            ok = _accepted(self.keeb.turn_off_now())
-        else:
-            self.log.info("The display woke: waking the keyboard displays.")
-            ok = _accepted(self.keeb.set_idle(False))
-        self._dark_wake.sent(action, ok)
+            result = self.keeb.turn_off_now()
+            refused = isinstance(result, tuple) and result[1:] == (TURN_OFF_REFUSED,)
+            if refused:
+                self.log.info("The keyboard kept its displays on: %s.", TURN_OFF_REFUSED)
+            self._dark_wake.sent(action, _accepted(result), refused=refused)
+            return
+        self.log.info("The display woke: waking the keyboard displays.")
+        self._dark_wake.sent(action, _accepted(self.keeb.set_idle(False)))
 
     def _engage_brightness(self, cancel):
         """Deliberate (re-)assert of the host's brightness mode — runs on a

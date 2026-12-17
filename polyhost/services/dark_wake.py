@@ -57,8 +57,13 @@ class DarkWakeGuard:
         self._off_pending = False
         return WAKE if self._off_by_us else None
 
-    def sent(self, action: str, ok: bool) -> None:
-        if action == OFF and ok:
+    def sent(self, action: str, ok: bool, refused: bool = False) -> None:
+        """``refused``: the keyboard declined the OFF (a prompt or a game owns
+        the displays). It is not asked again for this wake, and nothing is woken
+        later, because nothing was turned off."""
+        if action == OFF and refused:
+            self._off_pending = False
+        elif action == OFF and ok:
             self._off_pending = False
             self._off_by_us = True
         elif action == WAKE and ok:

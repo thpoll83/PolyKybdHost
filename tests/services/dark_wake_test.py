@@ -71,6 +71,14 @@ class DarkWakeGuardTest(unittest.TestCase):
         self.assertIsNone(guard.tick(1601.0, False))   # never turned it off: no wake
         self.assertIsNone(guard.tick(1602.0, True))
 
+    def test_a_refused_off_is_not_asked_again_and_wakes_nothing(self):
+        guard = DarkWakeGuard()
+        guard.tick(1000.0, True)
+        self.assertEqual(guard.tick(1600.0, True), OFF)
+        guard.sent(OFF, False, refused=True)
+        self.assertIsNone(guard.tick(1601.0, True))
+        self.assertIsNone(guard.tick(1602.0, False))
+
     def test_an_unknown_display_state_does_nothing(self):
         guard = DarkWakeGuard()
         guard.tick(1000.0, None)
@@ -106,6 +114,17 @@ class CoreDarkWakePeriodicTest(unittest.TestCase):
         core.keeb.turn_off_now.assert_called_once_with()
         core._dark_wake_periodic(now=1602.0, display_asleep=False)
         core.keeb.set_idle.assert_called_once_with(False)
+
+    def test_a_refusal_is_not_retried(self):
+        from polyhost.device.poly_kybd import TURN_OFF_REFUSED
+        core = self._core()
+        core.keeb.turn_off_now.return_value = (False, TURN_OFF_REFUSED)
+        core._dark_wake_periodic(now=1000.0, display_asleep=True)
+        core._dark_wake_periodic(now=1600.0, display_asleep=True)
+        core._dark_wake_periodic(now=1601.0, display_asleep=True)
+        core.keeb.turn_off_now.assert_called_once_with()
+        core._dark_wake_periodic(now=1602.0, display_asleep=False)
+        core.keeb.set_idle.assert_not_called()
 
     def test_old_firmware_gets_nothing(self):
         core = self._core(supports=False)

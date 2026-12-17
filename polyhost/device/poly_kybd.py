@@ -216,6 +216,9 @@ KEY_OVERLAY_MIN_PROTOCOL = 40
 # turn-off is the firmware's old 20 minutes; firmware v18..v43 NACKs both cmd 40
 # values, and reads cmd 15 value 2 as "start idle".
 TURN_OFF_MIN_PROTOCOL = 44
+# turn_off_now()'s answer when the keyboard refused (a prompt or a game owns the
+# displays). Not a failure to retry: the keyboard decided.
+TURN_OFF_REFUSED = "The keyboard refused to turn its displays off (a prompt or a game is showing)"
 # VIA value ids (qmk quantum/via.h).
 VIA_ID_UNHANDLED = 0xFF
 VIA_UPTIME = 0x01
@@ -909,8 +912,13 @@ class PolyKybd:
                 f"Firmware protocol too old to turn the displays off "
                 f"(need v{TURN_OFF_MIN_PROTOCOL}+). Please update the PolyKybd firmware.")
         self.log.info("Turning the keyboard displays off...")
-        return self.hid.send_and_read_validate(
+        result, reply = self.hid.send_and_read_validate(
             compose_cmd(Cmd.IDLE_STATE, IDLE_STATE_TURN_OFF_NOW), 100, expect(Cmd.IDLE_STATE))
+        # The firmware NACKs it while an ACCEPT/REJECT prompt is up or a DOOM game
+        # runs. `expect()` matches a NACK too, so the verdict byte decides.
+        if result and not (len(reply) > 2 and reply[2:3] == b'.'):
+            return False, TURN_OFF_REFUSED
+        return result, reply
 
     def _idle_style_supported(self) -> bool:
         return self.supports("idle_style")

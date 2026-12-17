@@ -310,6 +310,17 @@ class TestTurnOffGate(unittest.TestCase):
         report = keeb.hid.send_and_read_validate.call_args.args[0]
         self.assertEqual((report[1], report[2]), (Cmd.IDLE_STATE.value, 0))
 
+    def test_turn_off_now_reports_a_nack_as_a_refusal(self):
+        # v44 firmware NACKs it while a prompt is up or a DOOM game runs.
+        from polyhost.device.poly_kybd import TURN_OFF_REFUSED
+        keeb = self._keeb(TURN_OFF_MIN_PROTOCOL)
+        keeb.hid.send_and_read_validate.return_value = (
+            True, bytes([ord("P"), Cmd.IDLE_STATE.value, ord("!")]))
+        self.assertEqual(keeb.turn_off_now(), (False, TURN_OFF_REFUSED))
+        keeb.hid.send_and_read_validate.return_value = (
+            True, bytes([ord("P"), Cmd.IDLE_STATE.value, ord(".")]))
+        self.assertTrue(keeb.turn_off_now()[0])
+
     def test_set_refuses_a_preset_the_enum_does_not_carry(self):
         keeb = self._keeb(TURN_OFF_MIN_PROTOCOL)
         for bad in (99, -1, len(TurnOffTime), "20min"):
