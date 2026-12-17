@@ -302,18 +302,22 @@ display mapping it already sends.
 
 ---
 
-## Move the Linux AT-SPI walk out of the daemon process too
+## Match the Linux AT-SPI app by process id, not by name
 
-**Status:** not done. Compared by reading the code on 2026-10-16 (#393); no Linux
-or macOS walk has ever been timed.
+**Status:** not done. Found by reading the code on 2026-10-16 (#393).
 
-PolyKybdHost#393 fixed two Windows faults: a UIA walk on a daemon thread stalled
-the whole host (most likely through the interpreter lock), and a read could be
-filed under the wrong app.
-The three backends in `polyhost/services/shortcut_source/` compare like this:
+`atspi.shortcuts_for_app` reads the first accessible app whose name contains
+the requested name, or is contained in it; `pid` is unused. Two apps whose
+names share a substring can swap answers. The Windows backend checks the
+window's process id, and the macOS backend starts from the process id.
 
-| | Windows (`uia.py`) | Linux (`atspi.py`) | macOS (`macos.py`) |
-|---|---|---|---|
+The Linux walk runs in the harvest helper process since 2026-12-17, like the
+Windows one: a forwarder on XFCE died with a segfault inside libatspi on its
+harvest thread. Each Linux read now logs `Shortcut harvest for '<app>': the
+accessibility tree -> N accessible node(s) read in T s`, so a log bundle from a
+Linux run with Firefox or Chromium shows how long a 4000-node walk takes.
+
+---|---|---|---|
 | What it reads | the whole window, web content included, no cap | the app's whole tree, web content included, up to 4000 nodes, depth 24 | the menu bar only, up to 3000 items |
 | Where it runs | helper process | daemon thread | daemon thread |
 | Which app | window handle, then a process-id check | first accessible app whose name contains the requested name, or is contained in it; `pid` is unused | process id, then a name check |

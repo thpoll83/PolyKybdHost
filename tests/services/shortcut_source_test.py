@@ -119,20 +119,22 @@ class UnavailableReasonTest(unittest.TestCase):
         # does `from polyhost.services.shortcut_source import atspi`, and once
         # the submodule has been imported once that resolves to the package
         # attribute, so a sys.modules patch silently hands back the real module.
+        # macOS: the one backend still asked in process (AT-SPI moved to the
+        # helper, whose host-side gate is RoutingTest's).
         backend = Mock(unavailable_reason=lambda: None)
-        with patch.object(ss, "backend_name", return_value="atspi"), \
-             patch.object(ss, "atspi", backend, create=True):
+        with patch.object(ss, "backend_name", return_value="macos"), \
+             patch.object(ss, "macos", backend, create=True):
             self.assertIsNone(ss.unavailable_reason())
 
     def test_a_backend_WITHOUT_the_reason_api_still_answers(self):
         # Reporting such a backend as working would be worse than a vague
-        # sentence. (The uia backend was the example until it moved into the
-        # helper process, whose gate is RoutingTest's, in
+        # sentence. (The uia and atspi backends were the example until they
+        # moved into the helper process, whose gate is RoutingTest's, in
         # shortcut_source_out_of_process_test.)
         backend = Mock(spec=["available"])
         backend.available.return_value = False
-        with patch.object(ss, "backend_name", return_value="atspi"), \
-             patch.object(ss, "atspi", backend, create=True):
+        with patch.object(ss, "backend_name", return_value="macos"), \
+             patch.object(ss, "macos", backend, create=True):
             self.assertIn("unusable", ss.unavailable_reason())
 
 
@@ -256,6 +258,14 @@ class BusProbeTest(unittest.TestCase):
 
 
 class HarvestTest(unittest.TestCase):
+    """The in-process path, which only macOS takes now: UIA and AT-SPI run in
+    the helper process (shortcut_source_out_of_process_test). Without the
+    patch these tests would start a real helper on Linux and Windows."""
+
+    def setUp(self):
+        backend = patch.object(ss, "backend_name", return_value="macos")
+        backend.start()
+        self.addCleanup(backend.stop)
 
     def test_no_backend_harvests_nothing(self):
         with patch.object(ss, "pick", return_value=None):
