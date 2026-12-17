@@ -149,8 +149,10 @@ class HelperClient:
         lines: queue.Queue = queue.Queue()
         threading.Thread(target=self._read, args=(proc, lines),
                          name="poly-shortcut-helper-reader", daemon=True).start()
-        threading.Thread(target=self._forward_stderr, args=(proc,),
-                         name="poly-shortcut-helper-stderr", daemon=True).start()
+        stderr = threading.Thread(target=self._forward_stderr, args=(proc,),
+                                  name="poly-shortcut-helper-stderr", daemon=True)
+        stderr.start()
+        self._stderr_thread = stderr
         self._proc, self._lines = proc, lines
         self._stopping = False
         log.info("Shortcut harvest helper started (pid %s, %s)", proc.pid,
@@ -281,6 +283,7 @@ class HelperClient:
                 continue
             if line is None:
                 code = self._exit_code()
+                self._drain_stderr()
                 if self._stopping:
                     log.info("Shortcut harvest for '%s' ended: the host stopped "
                              "the helper", app)
@@ -297,6 +300,19 @@ class HelperClient:
             if not isinstance(answer, dict) or answer.get("id") != request_id:
                 continue
             return self._accept(app, answer, reason)
+
+    def _drain_stderr(self):
+        """Let the stderr thread forward what the dead helper wrote. Never raises.
+
+        ⚠️ stdout's end and the stderr thread race: without this wait,
+        `_kill()` could close stderr before the thread had read a
+        `faulthandler` dump, and the log would show only the exit code
+        (CodeRabbit on #1179). The helper has exited, so its stderr ends
+        at once; the 2 s bound is `_kill()`'s own wait for the process.
+        """
+        thread = getattr(self, "_stderr_thread", None)
+        if thread is not None:
+            thread.join(timeout=2)
 
     def _exit_code(self):
         """The helper's exit code, once it has ended; None if it has not."""

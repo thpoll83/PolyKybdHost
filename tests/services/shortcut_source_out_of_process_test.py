@@ -174,6 +174,33 @@ class HelperClientTest(unittest.TestCase):
                 time.sleep(0.02)
         self.assertTrue(any("boom in UIA" in x for x in logs.output), logs.output)
 
+    def test_a_DUMP_written_just_before_death_reaches_the_log(self):
+        """⚠️ stdout's end can beat the stderr thread; the dump must still
+        be forwarded before the pipes are closed (CodeRabbit on #1179)."""
+        script = textwrap.dedent("""
+            import os, sys
+            sys.stdin.buffer.readline()
+            sys.stderr.write("Fatal Python error: Segmentation fault\\n" * 200)
+            sys.stderr.flush()
+            os._exit(139)
+        """)
+        client = out_of_process.HelperClient(command=[sys.executable, "-c", script])
+        self.addCleanup(client.stop)
+        forward = out_of_process.HelperClient._forward_stderr
+
+        def late(proc):
+            # The stderr thread loses the race on purpose: stdout's end is
+            # seen first, and the pipe must stay open until it has read.
+            time.sleep(0.5)
+            forward(proc)
+
+        with patch.object(out_of_process.HelperClient, "_forward_stderr",
+                          staticmethod(late)), \
+                self.assertLogs("PolyHost", logging.INFO) as logs:
+            client.harvest("xfce4-appfinder", reason={})
+        dumped = [x for x in logs.output if "Segmentation fault" in x]
+        self.assertEqual(len(dumped), 200, "every dump line forwarded")
+
     def test_the_EXIT_CODE_is_logged(self):
         with self.assertLogs("PolyHost", logging.WARNING) as logs:
             self.client.harvest("die")

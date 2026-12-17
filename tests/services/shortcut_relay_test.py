@@ -165,7 +165,7 @@ class RelaySourceTest(unittest.TestCase):
         self.spawned = []
         return shortcut_relay.RelaySource(
             logging.getLogger("test.relaysource"),
-            harvest=lambda app, reason=None: (self.harvested.append(app), shortcuts)[1],
+            harvest=lambda app, **kw: (self.harvested.append(app), shortcuts)[1],
             reason=lambda: reason, allowed=allowed, on_ready=on_ready,
             spawn=lambda fn, name: self.spawned.append(fn))
 
@@ -207,7 +207,7 @@ class RelaySourceTest(unittest.TestCase):
         self.spawned = []
         it = iter(results)
 
-        def harvest(app, reason=None):
+        def harvest(app, reason=None, cancel=None):
             got = next(it)
             if got == "died":
                 reason.update(retry=True, why="the harvest helper exited (code -11)")
@@ -238,6 +238,21 @@ class RelaySourceTest(unittest.TestCase):
         self.spawned[1]()
         self.assertEqual(src.shortcuts_for("xfce4-appfinder"), [[1, 0x16, "Save"]])
 
+    def test_the_read_rechecks_the_PRIVACY_SWITCH_when_it_starts(self):
+        """⚠️ A read can wait behind another app's in the one helper; the
+        switch may be turned off meanwhile. `cancel` carries it to the read."""
+        allowed = [True]
+        seen = []
+        src = shortcut_relay.RelaySource(
+            logging.getLogger("test.relaysource"),
+            harvest=lambda app, reason=None, cancel=None: seen.append(cancel()) or [],
+            reason=lambda: None, allowed=lambda: allowed[0],
+            spawn=lambda fn, name: self.__dict__.setdefault("fn", fn))
+        src.shortcuts_for("gimp")
+        allowed[0] = False
+        self.fn()
+        self.assertEqual(seen, [True], "cancel() answers True once switched off")
+
     def test_the_backoff_DOUBLES_up_to_two_minutes(self):
         src = self._dying_source(["died"] * 8)
         waits = []
@@ -261,7 +276,7 @@ class RelaySourceTest(unittest.TestCase):
     def test_a_RAISING_harvest_costs_an_empty_answer_and_nothing_else(self):
         src = shortcut_relay.RelaySource(
             logging.getLogger("test.relaysource"),
-            harvest=lambda app, reason=None: 1 / 0, reason=lambda: None,
+            harvest=lambda app, **kw: 1 / 0, reason=lambda: None,
             allowed=lambda: True,
             spawn=lambda fn, name: self.__dict__.setdefault("fn", fn))
         src.shortcuts_for("gimp")
@@ -421,7 +436,7 @@ class RelayThreadReleaseTest(unittest.TestCase):
         from polyhost.services import shortcut_source
         with patch.object(shortcut_source, "release_thread") as release:
             self._run_on_default_thread(shortcut_relay.RelaySource(
-                Mock(), harvest=lambda app, reason=None: [], reason=lambda: None,
+                Mock(), harvest=lambda app, **kw: [], reason=lambda: None,
                 allowed=lambda: True))
         release.assert_not_called()
 

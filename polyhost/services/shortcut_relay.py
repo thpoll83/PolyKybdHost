@@ -208,7 +208,13 @@ class RelaySource:
             if unusable is not None:
                 self.log.info("No shortcuts to relay for %r (%s)", name, unusable)
             else:
-                wire = encode(harvest(name, reason=why))
+                # ⚠️ `cancel` re-reads the privacy switch when the read is
+                # about to start and while it runs: one helper serves one
+                # read at a time, so this one may wait behind another app's,
+                # and the user may turn shortcut reading off meanwhile
+                # (CodeRabbit on #1179). A cancelled read is "did not run".
+                wire = encode(harvest(name, reason=why,
+                                      cancel=lambda: not self._is_allowed()))
                 if not why.get("retry"):
                     self.log.info("Shortcuts for %r: %d to relay", name, len(wire))
         except Exception as e:
