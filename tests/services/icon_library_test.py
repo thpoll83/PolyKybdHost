@@ -87,7 +87,8 @@ class FormatTest(unittest.TestCase):
         data = il.build([box(40, 2, 3, 3)], 1)
         magic, abi = struct.unpack_from("<4sH", data)
         self.assertEqual(magic, b"PlyI")
-        self.assertEqual(abi, 2)
+        self.assertEqual(abi, il.ABI_VERSION)
+        self.assertEqual(struct.unpack_from("<I", data, 28)[0], 0, "PlyI keeps offsets: load_addr 0")
         self.assertEqual(len(data) % 4, 0)
 
     def test_it_is_byte_reproducible(self):

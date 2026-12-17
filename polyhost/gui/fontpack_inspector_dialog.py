@@ -286,7 +286,7 @@ class _BundleTab(QWidget):
         if all_fonts is not None:
             self._all_fonts = list(all_fonts)
         self._pack = fpr.Pack(self._pack.abi_version, self._pack.content_version,
-                              len(fonts), 0, 0, True, list(fonts))
+                              len(fonts), 0, 0, True, list(fonts), load_addr=self._pack.load_addr)
         self._modified = set(modified)
         self._winner_cache = None
         self._stack_cache = None
@@ -1003,7 +1003,11 @@ class FontPackSaveDialog(QDialog):
         self._refresh()
 
     def _bytes(self) -> bytes:
-        return fpr.encode_pack(self._fonts, self._version.value())
+        # Keep the file's ABI: an ABI 2 pack has no load address to re-encode with.
+        # Anything the reader does not know is written as the current ABI.
+        abi = self._base.abi_version if self._base.abi_version in fpr.READ_ABI_VERSIONS else fpr.ABI_VERSION
+        return fpr.encode_pack(self._fonts, self._version.value(),
+                               abi_version=abi, load_addr=self._base.load_addr)
 
     def _refresh(self, *_args):
         nonempty = sum(1 for f in self._fonts for g in f.glyphs

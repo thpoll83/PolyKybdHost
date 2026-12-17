@@ -627,6 +627,13 @@ class FontPackInspectorDialogTest(unittest.TestCase):
         pk = fpr.decode_pack(dlg._bytes())
         self.assertTrue(pk.crc_ok)
         self.assertEqual(pk.content_version, 5)
+        self.assertEqual(pk.abi_version, fpr.ABI_VERSION)      # an unknown ABI (1) is written as current
+        # A shipped ABI 3 bundle keeps its slot address; an ABI 2 pack stays ABI 2.
+        for abi, la in ((3, 0x10401000), (2, 0)):
+            d2 = fid.FontPackSaveDialog("sym", fpr.Pack(abi, 4, 0, 0, 0, True, [], load_addr=la), [f], [])
+            self.addCleanup(d2.deleteLater)
+            got = fpr.decode_pack(d2._bytes())
+            self.assertEqual((got.abi_version, got.load_addr), (abi, la))
         with patch.object(message_box, "question", return_value=QMessageBox.Yes):
             dlg._discard()
         self.assertTrue(dlg.discarded)

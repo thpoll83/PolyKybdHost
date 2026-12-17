@@ -26,7 +26,9 @@ import struct
 from dataclasses import dataclass, field
 
 MAGIC = b"PlyF"
-ABI_VERSION = 2   # v2: glyph bitmaps are COLUMN-NATIVE (OLED page format)
+ABI_VERSION = 3   # v2: glyph bitmaps are COLUMN-NATIVE (OLED page format)
+                  # v3: font records hold absolute addresses (header load_addr + offset)
+READ_ABI_VERSIONS = (2, 3)   # v2 packs (the preview data) decode too; only v3 is flashed
 
 
 def _glyph_len(w: int, h: int) -> int:
@@ -40,8 +42,8 @@ HEADER_SIZE = 32
 FONT_REC_SIZE = 20
 GLYPH_REC_SIZE = 8
 
-_HEADER_FMT = "<4sHHIIIIII"  # magic, abi, flags, content_ver, count, table_off, total, crc, reserved
-_FONT_FMT = "<IIIIhH"        # bitmap_off, glyph_off, first, last, yAdvance(i16), global_index(u16)
+_HEADER_FMT = "<4sHHIIIIII"  # magic, abi, flags, content_ver, count, table_off, total, crc, load_addr
+_FONT_FMT = "<IIIIhH"        # bitmap_addr, glyph_addr, first, last, yAdvance(i16), global_index(u16)
 _GLYPH_FMT = "<Hbbbbbx"      # bitmapOffset(u16), w, h, xAdvance, xOffset, yOffset (i8), pad
 
 assert struct.calcsize(_HEADER_FMT) == HEADER_SIZE
@@ -88,6 +90,9 @@ class Pack:
     crc32: int
     crc_ok: bool
     fonts: list = field(default_factory=list)   # list[PackFont]
+    # v3: the XIP address the pack is built for (its flash slot). The firmware
+    # refuses a pack read from another address; re-encode with the same value.
+    load_addr: int = 0
 
     def codepoint_count(self) -> int:
         return sum(f.glyph_count for f in self.fonts)
@@ -108,12 +113,14 @@ def decode_pack(data, name_hint: str = "") -> Pack:
     if len(data) < HEADER_SIZE:
         raise PackDecodeError(f"too small ({len(data)} bytes) to be a font pack")
     (magic, abi, _flags, content_ver, count,
-     table_off, total, crc, _res) = struct.unpack_from(_HEADER_FMT, data, 0)
+     table_off, total, crc, load_addr) = struct.unpack_from(_HEADER_FMT, data, 0)
     if magic != MAGIC:
         raise PackDecodeError(f"bad magic {magic!r} (expected {MAGIC!r})")
-    if abi != ABI_VERSION:
+    if abi not in READ_ABI_VERSIONS:
         raise PackDecodeError(f"unsupported ABI v{abi} (expected v{ABI_VERSION}); "
                               "rebuild/reship the pack")
+    if abi < 3:
+        load_addr = 0   # v2: the records hold offsets, and this field was reserved
     if total != len(data):
         raise PackDecodeError(f"total_size {total} != file size {len(data)}")
     table_end = table_off + count * FONT_REC_SIZE
@@ -128,7 +135,9 @@ def decode_pack(data, name_hint: str = "") -> Pack:
         base = table_off + i * FONT_REC_SIZE
         if base + FONT_REC_SIZE > len(data):
             raise PackDecodeError(f"font table entry {i} runs past end of pack")
-        boff, goff, first, last, yadv, gidx = struct.unpack_from(_FONT_FMT, data, base)
+        baddr, gaddr, first, last, yadv, gidx = struct.unpack_from(_FONT_FMT, data, base)
+        boff = (baddr - load_addr) & 0xFFFFFFFF
+        goff = (gaddr - load_addr) & 0xFFFFFFFF
         if last < first:
             raise PackDecodeError(f"font {i}: last 0x{last:X} < first 0x{first:X}")
         recs.append((boff, goff, first, last, yadv, gidx))
@@ -174,7 +183,7 @@ def decode_pack(data, name_hint: str = "") -> Pack:
                               first=first, last=last, yAdvance=yadv, global_index=gidx))
 
     return Pack(abi_version=abi, content_version=content_ver, font_count=count,
-                total_size=total, crc32=crc, crc_ok=crc_ok, fonts=fonts)
+                total_size=total, crc32=crc, crc_ok=crc_ok, fonts=fonts, load_addr=load_addr)
 
 
 def decode_pack_file(path, name_hint: str = "") -> Pack:
@@ -186,14 +195,19 @@ def _align4(n: int) -> int:
     return (n + 3) & ~3
 
 
-def encode_pack(fonts, content_version: int = 0, abi_version: int = ABI_VERSION) -> bytes:
+def encode_pack(fonts, content_version: int = 0, abi_version: int = ABI_VERSION,
+                load_addr: int = 0) -> bytes:
     """Serialize fonts → a "PlyF" pack, byte-identical to the firmware/build
     serializer (fonts/fontpack.py serialize_pack): header, font table (with each
     font's global ALL_FONTS index in the record `reserved`), 4-aligned glyph
     arrays, 4-aligned bitmap blobs.  `fonts` is any iterable of PackFont.
 
-    decode_pack(encode_pack(p.fonts, p.content_version)) reproduces p, and for a
-    pack decoded from disk, encode reproduces the original bytes exactly."""
+    `load_addr` is the flash address the pack goes to (ABI 3): pass the decoded
+    pack's ``load_addr`` when re-encoding a bundle, or the keyboard rejects it.
+
+    decode_pack(encode_pack(p.fonts, p.content_version, load_addr=p.load_addr))
+    reproduces p, and for a pack decoded from disk, encode reproduces the original
+    bytes exactly."""
     fonts = list(fonts)
     for i, f in enumerate(fonts):
         expected = f.last - f.first + 1
@@ -222,7 +236,9 @@ def encode_pack(fonts, content_version: int = 0, abi_version: int = ABI_VERSION)
         cur = _align4(cur + len(blob))
     total_size = cur
 
-    table = b"".join(struct.pack(_FONT_FMT, bitmap_offs[i], glyph_offs[i],
+    if abi_version < 3:
+        load_addr = 0
+    table = b"".join(struct.pack(_FONT_FMT, load_addr + bitmap_offs[i], load_addr + glyph_offs[i],
                                  f.first, f.last, f.yAdvance, f.global_index)
                      for i, f in enumerate(fonts))
     body = bytearray(total_size - HEADER_SIZE)
@@ -237,7 +253,7 @@ def encode_pack(fonts, content_version: int = 0, abi_version: int = ABI_VERSION)
 
     crc = binascii.crc32(bytes(body)) & 0xFFFFFFFF
     header = struct.pack(_HEADER_FMT, MAGIC, abi_version, 0, content_version,
-                         n, table_off, total_size, crc, 0)
+                         n, table_off, total_size, crc, load_addr)
     return header + bytes(body)
 
 
