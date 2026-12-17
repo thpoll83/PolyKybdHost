@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-17 07:15+0000\n"
+"POT-Creation-Date: 2026-12-17 14:26+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ko\n"
@@ -1372,7 +1372,7 @@ msgid "pick one from Source fonts below, or Browse…"
 msgstr "아래 원본 글꼴에서 선택하거나 찾아보기…"
 
 #: polyhost/gui/fontpack_extend_dialog.py:120
-#: polyhost/gui/settings_dialog.py:1431 polyhost/gui/settings_dialog.py:1432
+#: polyhost/gui/settings_dialog.py:1432 polyhost/gui/settings_dialog.py:1433
 msgid "Browse…"
 msgstr "찾아보기…"
 
@@ -2422,7 +2422,7 @@ msgid "Eden"
 msgstr "Eden"
 
 #. TRANSLATORS: shown in the Flow Tap spin box when its value is 0.
-#: polyhost/gui/keyboard_settings.py:79 polyhost/gui/settings_dialog.py:1246
+#: polyhost/gui/keyboard_settings.py:79 polyhost/gui/settings_dialog.py:1247
 msgid "Off"
 msgstr "끄기"
 
@@ -4344,36 +4344,36 @@ msgstr "고급"
 msgid "Shows the settings that most people never change."
 msgstr "대부분의 사람이 변경하지 않는 설정을 표시합니다."
 
-#: polyhost/gui/settings_dialog.py:1008 polyhost/host.py:1717
+#: polyhost/gui/settings_dialog.py:1009 polyhost/host.py:1717
 msgid "PolyKybd Settings"
 msgstr "PolyKybd 설정"
 
-#: polyhost/gui/settings_dialog.py:1077
+#: polyhost/gui/settings_dialog.py:1078
 msgid "Search settings"
 msgstr "설정 검색"
 
-#: polyhost/gui/settings_dialog.py:1129
+#: polyhost/gui/settings_dialog.py:1130
 msgid "An overlay is a set of icons for one app. Help & About, Basics shows an example."
 msgstr "오버레이는 한 앱을 위한 아이콘 모음입니다. 도움말 & 정보, 기본 사항에서 예를 볼 수 있습니다."
 
-#: polyhost/gui/settings_dialog.py:1133
+#: polyhost/gui/settings_dialog.py:1134
 msgid "Reading the settings stored on the keyboard…"
 msgstr "키보드에 저장된 설정을 읽는 중…"
 
-#: polyhost/gui/settings_dialog.py:1137
+#: polyhost/gui/settings_dialog.py:1138
 msgid "No setting matches the search."
 msgstr "검색과 일치하는 설정이 없습니다."
 
-#: polyhost/gui/settings_dialog.py:1152
+#: polyhost/gui/settings_dialog.py:1153
 msgid "Some settings might need a restart to take effect."
 msgstr "일부 설정은 다시 시작해야 적용될 수 있습니다."
 
-#: polyhost/gui/settings_dialog.py:1187
+#: polyhost/gui/settings_dialog.py:1188
 #, python-brace-format
 msgid "Set by {flag} for this run. This setting applies when the app starts without it."
 msgstr "이번 실행에서는 {flag} 플래그로 설정되었습니다. 이 설정은 앱을 이 플래그 없이 시작할 때 적용됩니다."
 
-#: polyhost/gui/settings_dialog.py:1208
+#: polyhost/gui/settings_dialog.py:1209
 msgid "Blink"
 msgstr "깜박이기"
 
@@ -4381,35 +4381,35 @@ msgstr "깜박이기"
 #. TRANSLATORS: unit suffix of a duration spin box (milliseconds).
 #: polyhost/gui/layout_dialog/combo_tab.py:371
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:359
-#: polyhost/gui/settings_dialog.py:1243
+#: polyhost/gui/settings_dialog.py:1244
 msgid " ms"
 msgstr " ms"
 
-#: polyhost/gui/settings_dialog.py:1296
+#: polyhost/gui/settings_dialog.py:1297
 msgid "This keyboard's firmware does not have this setting."
 msgstr "이 키보드의 펌웨어에는 이 설정이 없습니다."
 
-#: polyhost/gui/settings_dialog.py:1298
+#: polyhost/gui/settings_dialog.py:1299
 msgid "Could not read this setting from the keyboard."
 msgstr "키보드에서 이 설정을 읽을 수 없습니다."
 
-#: polyhost/gui/settings_dialog.py:1312
+#: polyhost/gui/settings_dialog.py:1313
 msgid "Connect the keyboard to change the settings stored on it."
 msgstr "키보드에 저장된 설정을 변경하려면 키보드를 연결하십시오."
 
-#: polyhost/gui/settings_dialog.py:1314
+#: polyhost/gui/settings_dialog.py:1315
 msgid "Some settings could not be read from the keyboard. Update the keyboard firmware to change them here."
 msgstr "일부 설정을 키보드에서 읽을 수 없습니다. 여기서 변경하려면 키보드 펌웨어를 업데이트하십시오."
 
-#: polyhost/gui/settings_dialog.py:1369
+#: polyhost/gui/settings_dialog.py:1370
 msgid "These developer settings are not at their default, so they stay in effect while developer mode is off."
 msgstr "이 개발자 설정은 기본값이 아니므로 개발자 모드가 꺼져 있어도 계속 적용됩니다."
 
-#: polyhost/gui/settings_dialog.py:1439
+#: polyhost/gui/settings_dialog.py:1440
 msgid "Generate"
 msgstr "생성"
 
-#: polyhost/gui/settings_dialog.py:1440
+#: polyhost/gui/settings_dialog.py:1441
 msgid "Fills in a new random token and copies it. Paste it into the browser extension's Options and save both."
 msgstr "새 무작위 토큰을 입력하고 복사합니다. 브라우저 확장 프로그램의 옵션에 붙여넣고 양쪽 모두 저장하십시오."
 
@@ -5657,7 +5657,7 @@ msgstr "두 반쪽 모두 HID를 통해 업데이트되고 자동으로 재부�
 #: polyhost/host.py:3116
 #, python-brace-format
 msgid "Firmware v{newer} has been released without a firmware file, so this offers v{version}, the newest release that has one."
-msgstr ""
+msgstr "펌웨어 v{newer}이(가) 펌웨어 파일 없이 릴리스되어, 파일이 포함된 최신 릴리스인 v{version}을(를) 제공합니다."
 
 #: polyhost/host.py:3122
 msgid "This update changes your stored keymap once:"

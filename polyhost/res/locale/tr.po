@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-17 07:15+0000\n"
+"POT-Creation-Date: 2026-12-17 14:26+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: tr\n"
@@ -1372,7 +1372,7 @@ msgid "pick one from Source fonts below, or Browse…"
 msgstr "aşağıdaki Kaynak yazı tiplerinden birini seçin veya Gözat…"
 
 #: polyhost/gui/fontpack_extend_dialog.py:120
-#: polyhost/gui/settings_dialog.py:1431 polyhost/gui/settings_dialog.py:1432
+#: polyhost/gui/settings_dialog.py:1432 polyhost/gui/settings_dialog.py:1433
 msgid "Browse…"
 msgstr "Gözat…"
 
@@ -2422,7 +2422,7 @@ msgid "Eden"
 msgstr "Eden"
 
 #. TRANSLATORS: shown in the Flow Tap spin box when its value is 0.
-#: polyhost/gui/keyboard_settings.py:79 polyhost/gui/settings_dialog.py:1246
+#: polyhost/gui/keyboard_settings.py:79 polyhost/gui/settings_dialog.py:1247
 msgid "Off"
 msgstr "Kapalı"
 
@@ -4344,36 +4344,36 @@ msgstr "Gelişmiş"
 msgid "Shows the settings that most people never change."
 msgstr "Çoğu kişinin hiç değiştirmediği ayarları gösterir."
 
-#: polyhost/gui/settings_dialog.py:1008 polyhost/host.py:1717
+#: polyhost/gui/settings_dialog.py:1009 polyhost/host.py:1717
 msgid "PolyKybd Settings"
 msgstr "PolyKybd Ayarları"
 
-#: polyhost/gui/settings_dialog.py:1077
+#: polyhost/gui/settings_dialog.py:1078
 msgid "Search settings"
 msgstr "Ayarlarda ara"
 
-#: polyhost/gui/settings_dialog.py:1129
+#: polyhost/gui/settings_dialog.py:1130
 msgid "An overlay is a set of icons for one app. Help & About, Basics shows an example."
 msgstr "Kaplama, tek bir uygulama için bir simge setidir. Yardım & Hakkında, Temel Bilgiler bir örnek gösterir."
 
-#: polyhost/gui/settings_dialog.py:1133
+#: polyhost/gui/settings_dialog.py:1134
 msgid "Reading the settings stored on the keyboard…"
 msgstr "Klavyede kayıtlı ayarlar okunuyor…"
 
-#: polyhost/gui/settings_dialog.py:1137
+#: polyhost/gui/settings_dialog.py:1138
 msgid "No setting matches the search."
 msgstr "Aramayla eşleşen ayar yok."
 
-#: polyhost/gui/settings_dialog.py:1152
+#: polyhost/gui/settings_dialog.py:1153
 msgid "Some settings might need a restart to take effect."
 msgstr "Bazı ayarların etkili olması için yeniden başlatma gerekebilir."
 
-#: polyhost/gui/settings_dialog.py:1187
+#: polyhost/gui/settings_dialog.py:1188
 #, python-brace-format
 msgid "Set by {flag} for this run. This setting applies when the app starts without it."
 msgstr "Bu çalıştırma için {flag} ile ayarlandı. Bu ayar, uygulama onsuz başlatıldığında geçerli olur."
 
-#: polyhost/gui/settings_dialog.py:1208
+#: polyhost/gui/settings_dialog.py:1209
 msgid "Blink"
 msgstr "Yakıp söndür"
 
@@ -4381,35 +4381,35 @@ msgstr "Yakıp söndür"
 #. TRANSLATORS: unit suffix of a duration spin box (milliseconds).
 #: polyhost/gui/layout_dialog/combo_tab.py:371
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:359
-#: polyhost/gui/settings_dialog.py:1243
+#: polyhost/gui/settings_dialog.py:1244
 msgid " ms"
 msgstr " ms"
 
-#: polyhost/gui/settings_dialog.py:1296
+#: polyhost/gui/settings_dialog.py:1297
 msgid "This keyboard's firmware does not have this setting."
 msgstr "Bu klavyenin ürün yazılımında bu ayar yok."
 
-#: polyhost/gui/settings_dialog.py:1298
+#: polyhost/gui/settings_dialog.py:1299
 msgid "Could not read this setting from the keyboard."
 msgstr "Bu ayar klavyeden okunamadı."
 
-#: polyhost/gui/settings_dialog.py:1312
+#: polyhost/gui/settings_dialog.py:1313
 msgid "Connect the keyboard to change the settings stored on it."
 msgstr "Klavyede kayıtlı ayarları değiştirmek için klavyeyi bağlayın."
 
-#: polyhost/gui/settings_dialog.py:1314
+#: polyhost/gui/settings_dialog.py:1315
 msgid "Some settings could not be read from the keyboard. Update the keyboard firmware to change them here."
 msgstr "Bazı ayarlar klavyeden okunamadı. Bunları burada değiştirmek için klavyenin ürün yazılımını güncelleyin."
 
-#: polyhost/gui/settings_dialog.py:1369
+#: polyhost/gui/settings_dialog.py:1370
 msgid "These developer settings are not at their default, so they stay in effect while developer mode is off."
 msgstr "Bu geliştirici ayarları varsayılan değerlerinde değil, bu yüzden geliştirici modu kapalıyken de geçerli kalır."
 
-#: polyhost/gui/settings_dialog.py:1439
+#: polyhost/gui/settings_dialog.py:1440
 msgid "Generate"
 msgstr "Oluştur"
 
-#: polyhost/gui/settings_dialog.py:1440
+#: polyhost/gui/settings_dialog.py:1441
 msgid "Fills in a new random token and copies it. Paste it into the browser extension's Options and save both."
 msgstr "Yeni rastgele bir belirteç girer ve kopyalar. Bunu tarayıcı uzantısının seçeneklerine yapıştırın ve iki tarafı da kaydedin."
 
@@ -5657,7 +5657,7 @@ msgstr "Her iki yarı da HID üzerinden güncellenir ve otomatik olarak yeniden 
 #: polyhost/host.py:3116
 #, python-brace-format
 msgid "Firmware v{newer} has been released without a firmware file, so this offers v{version}, the newest release that has one."
-msgstr ""
+msgstr "Ürün yazılımı v{newer} bir ürün yazılımı dosyası olmadan yayımlandı, bu nedenle dosya içeren en yeni sürüm olan v{version} sunuluyor."
 
 #: polyhost/host.py:3122
 msgid "This update changes your stored keymap once:"

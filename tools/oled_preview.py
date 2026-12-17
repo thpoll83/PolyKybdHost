@@ -47,6 +47,8 @@ OVERSHOOT = 2
 # old fall-through, which measured and drew the op byte AND each of its arguments as
 # a substituted '!'.
 HINT_SMALL = 0x10      # rest of the run at half scale (kdisp_write_gfx_char_half)
+HINT_HELD = 0x19       # first in a Shift/AltGr cell: no preview at rest, only the held
+                       # legend (render_key.c cell_is_held_only); draws nothing itself
 ALTGR_HALF_MIN_INK_H = 7   # halve the AltGr hint only when its ink is taller than this
 HINT_MID = 0x16        # rest of the run from the standalone 19px UI face
 HINT_BASE = 0x17       # ...and back to the caller pool at full size — the one op that
@@ -59,7 +61,8 @@ SUPPORTED_OPS = CURSOR_OPS | {HINT_SMALL, HINT_MID, HINT_BASE,
                               0x0F,   # HALF  - one glyph halved, plotted at the cursor
                               0x13,   # BADGE - the lock-indicator box
                               0x14,   # ERASE - plot as a hole
-                              0x15}   # ROT   - rotated, halved glyph
+                              0x15,   # ROT   - rotated, halved glyph
+                              HINT_HELD}
 # op -> how many following codepoints are its arguments.
 OP_ARGS = {0x0E: 2,    # MOVE (x, y)  - an ABSOLUTE buffer position
            0x0F: 1,    # HALF    (glyph) - composite at the cursor, no advance
@@ -67,7 +70,8 @@ OP_ARGS = {0x0E: 2,    # MOVE (x, y)  - an ABSOLUTE buffer position
            0x12: 2,    # FRAME   (w, h)
            0x13: 3,    # BADGE   (w, h, style)
            0x14: 0,    # ERASE   - a plotter mode, no extent
-           0x15: 2}    # ROT     (angle, glyph)
+           0x15: 2,    # ROT     (angle, glyph)
+           HINT_HELD: 0}  # a cell marker: no extent, draws nothing
 
 
 def _half_floor(v: int) -> int:
@@ -1185,7 +1189,10 @@ def shift_preview_cells(L: Lang, li: int, row: int):
 def skip_preview_prefix(cps):
     """A cell that starts with \\x10 (HINT_SMALL) is a half-size preview: when the
     modifier is held the same cell is the legend, so drop the \\x10 and the 2px nudges
-    right after it. Mirrors skip_preview_prefix() in keys_com/render_key.c."""
+    right after it. A leading \\x19 (HINT_HELD) goes first. Mirrors
+    skip_preview_prefix() in keys_com/render_key.c."""
+    if cps and cps[0] == HINT_HELD:
+        cps = cps[1:]
     if not cps or cps[0] != HINT_SMALL:
         return cps
     i = 1
@@ -1282,6 +1289,8 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
             rule = shift_preview_rule(L)
             if rule and shift_letter is not None and rule(*shift_preview_cells(L, li, row)):
                 shift_letter = None
+            if shift_letter and shift_letter[0] == HINT_HELD:
+                shift_letter = None     # held-only: no preview (cell_is_held_only)
             if shift_letter is not None:
                 pmin, pmax, pymn, pymx = R.bbox(shift_letter)
                 preview_x = 28 + h_pv
@@ -1306,6 +1315,8 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
         v_off = get_setting(L, vrow, li, VAR_ALTGR); h_off = get_setting(L, hrow, li, VAR_ALTGR)
         if v_off != HIDE and h_off != HIDE:
             alt = L.var(li, row, VAR_ALTGR)
+            if alt and alt[0] == HINT_HELD:
+                alt = None              # held-only: no hint at rest
             if alt is not None:
                 amin, amax, aymn, aymx = R.bbox(alt)
                 # The AltGr glyph is a HINT -- what this key would type with a

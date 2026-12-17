@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-17 07:15+0000\n"
+"POT-Creation-Date: 2026-12-17 14:26+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hant_TW\n"
@@ -1372,7 +1372,7 @@ msgid "pick one from Source fonts below, or Browse…"
 msgstr "從下方的來源字型中選擇一個，或按「瀏覽…」"
 
 #: polyhost/gui/fontpack_extend_dialog.py:120
-#: polyhost/gui/settings_dialog.py:1431 polyhost/gui/settings_dialog.py:1432
+#: polyhost/gui/settings_dialog.py:1432 polyhost/gui/settings_dialog.py:1433
 msgid "Browse…"
 msgstr "瀏覽…"
 
@@ -2422,7 +2422,7 @@ msgid "Eden"
 msgstr "Eden"
 
 #. TRANSLATORS: shown in the Flow Tap spin box when its value is 0.
-#: polyhost/gui/keyboard_settings.py:79 polyhost/gui/settings_dialog.py:1246
+#: polyhost/gui/keyboard_settings.py:79 polyhost/gui/settings_dialog.py:1247
 msgid "Off"
 msgstr "關閉"
 
@@ -4344,36 +4344,36 @@ msgstr "進階"
 msgid "Shows the settings that most people never change."
 msgstr "顯示大多數人從不變更的設定。"
 
-#: polyhost/gui/settings_dialog.py:1008 polyhost/host.py:1717
+#: polyhost/gui/settings_dialog.py:1009 polyhost/host.py:1717
 msgid "PolyKybd Settings"
 msgstr "PolyKybd 設定"
 
-#: polyhost/gui/settings_dialog.py:1077
+#: polyhost/gui/settings_dialog.py:1078
 msgid "Search settings"
 msgstr "搜尋設定"
 
-#: polyhost/gui/settings_dialog.py:1129
+#: polyhost/gui/settings_dialog.py:1130
 msgid "An overlay is a set of icons for one app. Help & About, Basics shows an example."
 msgstr "覆蓋圖是為某一個應用程式準備的一組圖示。說明 & 關於，基礎知識 中有一個範例。"
 
-#: polyhost/gui/settings_dialog.py:1133
+#: polyhost/gui/settings_dialog.py:1134
 msgid "Reading the settings stored on the keyboard…"
 msgstr "正在讀取鍵盤中儲存的設定…"
 
-#: polyhost/gui/settings_dialog.py:1137
+#: polyhost/gui/settings_dialog.py:1138
 msgid "No setting matches the search."
 msgstr "沒有符合搜尋的設定。"
 
-#: polyhost/gui/settings_dialog.py:1152
+#: polyhost/gui/settings_dialog.py:1153
 msgid "Some settings might need a restart to take effect."
 msgstr "部分設定可能需要重新啟動才會生效。"
 
-#: polyhost/gui/settings_dialog.py:1187
+#: polyhost/gui/settings_dialog.py:1188
 #, python-brace-format
 msgid "Set by {flag} for this run. This setting applies when the app starts without it."
 msgstr "本次執行由 {flag} 設定。應用程式不帶此參數啟動時，會套用此設定。"
 
-#: polyhost/gui/settings_dialog.py:1208
+#: polyhost/gui/settings_dialog.py:1209
 msgid "Blink"
 msgstr "閃爍"
 
@@ -4381,35 +4381,35 @@ msgstr "閃爍"
 #. TRANSLATORS: unit suffix of a duration spin box (milliseconds).
 #: polyhost/gui/layout_dialog/combo_tab.py:371
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:359
-#: polyhost/gui/settings_dialog.py:1243
+#: polyhost/gui/settings_dialog.py:1244
 msgid " ms"
 msgstr " ms"
 
-#: polyhost/gui/settings_dialog.py:1296
+#: polyhost/gui/settings_dialog.py:1297
 msgid "This keyboard's firmware does not have this setting."
 msgstr "此鍵盤的韌體沒有此設定。"
 
-#: polyhost/gui/settings_dialog.py:1298
+#: polyhost/gui/settings_dialog.py:1299
 msgid "Could not read this setting from the keyboard."
 msgstr "無法從鍵盤讀取此設定。"
 
-#: polyhost/gui/settings_dialog.py:1312
+#: polyhost/gui/settings_dialog.py:1313
 msgid "Connect the keyboard to change the settings stored on it."
 msgstr "請連接鍵盤以變更其中儲存的設定。"
 
-#: polyhost/gui/settings_dialog.py:1314
+#: polyhost/gui/settings_dialog.py:1315
 msgid "Some settings could not be read from the keyboard. Update the keyboard firmware to change them here."
 msgstr "部分設定無法從鍵盤讀取。請更新鍵盤韌體以在此處變更。"
 
-#: polyhost/gui/settings_dialog.py:1369
+#: polyhost/gui/settings_dialog.py:1370
 msgid "These developer settings are not at their default, so they stay in effect while developer mode is off."
 msgstr "這些開發人員設定不是預設值，因此在開發人員模式關閉時仍會生效。"
 
-#: polyhost/gui/settings_dialog.py:1439
+#: polyhost/gui/settings_dialog.py:1440
 msgid "Generate"
 msgstr "產生"
 
-#: polyhost/gui/settings_dialog.py:1440
+#: polyhost/gui/settings_dialog.py:1441
 msgid "Fills in a new random token and copies it. Paste it into the browser extension's Options and save both."
 msgstr "填入新的隨機權杖並複製。請將其貼到瀏覽器擴充功能的選項中，然後兩邊都儲存。"
 
@@ -5657,7 +5657,7 @@ msgstr "兩個半邊都會透過 HID 更新並自動重新啟動。"
 #: polyhost/host.py:3116
 #, python-brace-format
 msgid "Firmware v{newer} has been released without a firmware file, so this offers v{version}, the newest release that has one."
-msgstr ""
+msgstr "韌體 v{newer} 發行時未附帶韌體檔案，因此這裡提供 v{version}，也就是包含韌體檔案的最新版本。"
 
 #: polyhost/host.py:3122
 msgid "This update changes your stored keymap once:"
