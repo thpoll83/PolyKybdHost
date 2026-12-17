@@ -194,6 +194,58 @@ class IdleTimeout(Enum):
         return tr(N_("{seconds} sec")).format(seconds=seconds)
 
 
+class TurnOffTime(Enum):
+    """When the keyboard turns its displays off after the last key press. Mirrors
+    the firmware's poly_turn_off (base/turn_off.h, HID cmd 40, protocol v44+).
+
+    It replaces the firmware's compile-time TURN_OFF_TIME (20 minutes on every
+    board), so MIN_20 is the default. A CLOSED set for the reason IdleTimeout gives.
+    Cmd 40 carries it in its own range of the argument byte: ``WIRE_SET_BASE + value``
+    sets it and ``WIRE_QUERY`` reads it; the reply is the preset and its seconds.
+
+    Values are append-only and shared on the wire. Never reorder.
+    """
+
+    MIN_5 = 0
+    MIN_10 = 1
+    MIN_20 = 2   # the firmware default, and what TURN_OFF_TIME always was
+    MIN_30 = 3
+    MIN_60 = 4
+
+    @property
+    def seconds(self) -> int:
+        return {0: 300, 1: 600, 2: 1200, 3: 1800, 4: 3600}[self.value]
+
+    @property
+    def label(self) -> str:
+        return self.label_for(self.value, self.seconds)
+
+    @staticmethod
+    def label_for(value: int, seconds: int | None = None, tr=None) -> str:
+        """Human label for a preset INDEX, from the seconds the keyboard reported
+        when this host does not know the index (same rule as IdleTimeout)."""
+        if seconds is None:
+            try:
+                seconds = TurnOffTime(value).seconds
+            except ValueError:
+                tr = tr or (lambda text: text)
+                return tr(N_("preset {value}")).format(value=value)
+        return IdleTimeout.label_for(value, seconds, tr)
+
+
+# Cmd 40's argument byte: 0..5 sets the idle timeout and 0xFF reads it (v18);
+# 0x80 + TurnOffTime sets the turn-off and 0xFE reads it (v44).
+IDLE_TIMEOUT_WIRE_QUERY = 0xFF
+TURN_OFF_WIRE_SET_BASE = 0x80
+TURN_OFF_WIRE_QUERY = 0xFE
+
+# Cmd 15's byte: 0 stops idle, 1 starts it. v44 adds 2, turn the displays off now.
+# Firmware before v44 reads 2 as "start idle", so it is gated on v44.
+IDLE_STATE_STOP = 0
+IDLE_STATE_START = 1
+IDLE_STATE_TURN_OFF_NOW = 2
+
+
 class TapTerms:
     """The ranges of the tap-hold terms (HID cmd 44, protocol v29+) and of Auto
     Shift (v30+). Mirrors the firmware's base/tap_terms.h.

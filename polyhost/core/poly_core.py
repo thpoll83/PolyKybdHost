@@ -50,6 +50,7 @@ from polyhost.services.sunlight_helper import Sunlight
 from polyhost.settings import PolySettings
 from polyhost.services.crash_report import CrashRecord, CrashScanner
 from polyhost.services import problem_scan
+from polyhost.services import dark_wake
 from polyhost.services.agents.controller import AgentKeysController
 from polyhost.services.agents.registry import AgentRegistry
 from polyhost.util.observable import Observable
@@ -467,6 +468,11 @@ class PolyCore(Observable):
         self.worker.add_periodic("brightness", PERIODIC_10MIN_CYCLE_MSEC / 1000.0,
                                  self._brightness_periodic)
         self.worker.add_periodic("tutorial", 0.5, self._tutorial_periodic)
+        # macOS DarkWake: the USB resume lights the keycaps while the display stays
+        # asleep (services/dark_wake.py). Only macOS can tell, so only macOS runs it.
+        self._dark_wake = dark_wake.DarkWakeGuard()
+        if sys.platform == "darwin":
+            self.worker.add_periodic("dark_wake", 1.0, self._dark_wake_periodic)
         self._init_agents()
 
         # Persist the keyboard MRU just before the system sleeps (Linux/logind).
@@ -3464,6 +3470,25 @@ class PolyCore(Observable):
             if _accepted(self.keeb.set_brightness(val, flags)):
                 self._note_brightness(val, daylight=True)
 
+    def _dark_wake_periodic(self, _cancel=None, *, now=None, display_asleep=None):
+        """Worker periodic (1 s, macOS): turn the keyboard displays off when the
+        system wakes with the display asleep, and back on when the display wakes.
+        ``now`` and ``display_asleep`` are for tests."""
+        now = time.time() if now is None else now
+        if display_asleep is None:
+            display_asleep = dark_wake.main_display_asleep()
+        action = self._dark_wake.tick(now, display_asleep)
+        if action is None or not self.connected or not self.keeb.supports("turn_off"):
+            return
+        if action == dark_wake.OFF:
+            self.log.info("The system woke with the display asleep (a macOS DarkWake): "
+                          "turning the keyboard displays off.")
+            ok = _accepted(self.keeb.turn_off_now())
+        else:
+            self.log.info("The display woke: waking the keyboard displays.")
+            ok = _accepted(self.keeb.set_idle(False))
+        self._dark_wake.sent(action, ok)
+
     def _engage_brightness(self, cancel):
         """Deliberate (re-)assert of the host's brightness mode — runs on a
         settings change or on connect. Daylight on -> engage auto mode and push
@@ -4095,6 +4120,24 @@ class PolyCore(Observable):
         preset this host does not know still renders as a duration."""
         return self._device_call(
             "idle_timeout_get", lambda c: self.keeb.get_idle_timeout())
+
+    def set_turn_off(self, value):
+        try:
+            v = int(value)
+        except (TypeError, ValueError):
+            return False, f"Invalid turn-off preset: {value!r}"
+        return self._device_call(
+            "turn_off_set", lambda c, v=v: self.keeb.set_turn_off(v))
+
+    def get_turn_off(self):
+        """(ok, (preset index, seconds)), the seconds as the KEYBOARD reports them."""
+        return self._device_call(
+            "turn_off_get", lambda c: self.keeb.get_turn_off())
+
+    def turn_off_now(self):
+        """Turn the keycap displays off now (cmd 15 value 2, v44+)."""
+        return self._device_call(
+            "turn_off_now", lambda c: self.keeb.turn_off_now())
 
     def set_tap_terms(self, tapping_term=None, flow_tap_term=None,
                       auto_shift=None, auto_shift_ms=None):

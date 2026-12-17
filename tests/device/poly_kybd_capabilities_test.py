@@ -16,9 +16,10 @@ from polyhost.device.poly_kybd import (
     OVERLAY_PACKED_HEADER_MIN_PROTOCOL, GLYPH_SIZE_MIN_PROTOCOL,
     MACRO_MIN_PROTOCOL, UNICODE_MODE_VOLATILE_MIN_PROTOCOL,
     IDLE_TIMEOUT_MIN_PROTOCOL, PRC_OVERLAY_MIN_PROTOCOL, HW_ID_MIN_PROTOCOL,
+    TURN_OFF_MIN_PROTOCOL,
 )
 from polyhost.device.device_settings import DeviceSettings
-from polyhost.device.command_ids import HidId, Cmd, GlyphScript, GlyphSize, IdleTimeout
+from polyhost.device.command_ids import HidId, Cmd, GlyphScript, GlyphSize, IdleTimeout, TurnOffTime
 from polyhost.device.keys import Modifier, LEGACY_MAX_MODIFIER_VALUE
 from polyhost.input.unicode_input import InputMethod
 from polyhost.settings import PolySettings
@@ -270,6 +271,74 @@ class TestIdleTimeoutGate(unittest.TestCase):
         self.assertEqual(IdleTimeout.label_for(6, 90), "90 sec")
         # With no seconds to go on there is nothing to name it with.
         self.assertEqual(IdleTimeout.label_for(6), "preset 6")
+
+
+class TestTurnOffGate(unittest.TestCase):
+    """The display turn-off (cmd 40 with 0x80 + preset / 0xFE) and "turn off now"
+    (cmd 15 value 2), both v44. A closed range like the idle timeout. Cmd 15 itself is
+    ancient: the gate is on value 2 only, so set_idle() still works below v44."""
+
+    def _keeb(self, protocol):
+        keeb = PolyKybd(DeviceSettings(), PolySettings())
+        keeb.protocol_version = protocol
+        keeb.hid = MagicMock()
+        return keeb
+
+    def test_feature_threshold(self):
+        self.assertEqual(TURN_OFF_MIN_PROTOCOL, 44)
+        self.assertEqual(FEATURE_MIN_PROTOCOL["turn_off"], TURN_OFF_MIN_PROTOCOL)
+        self.assertFalse(protocol_supports(TURN_OFF_MIN_PROTOCOL - 1, "turn_off"))
+        self.assertTrue(protocol_supports(TURN_OFF_MIN_PROTOCOL, "turn_off"))
+
+    def test_old_firmware_refuses_all_three_without_touching_the_device(self):
+        keeb = self._keeb(TURN_OFF_MIN_PROTOCOL - 1)
+        ok, msg = keeb.set_turn_off(TurnOffTime.MIN_5)
+        self.assertFalse(ok)
+        self.assertIn("too old", msg)
+        ok, msg = keeb.turn_off_now()
+        self.assertFalse(ok)
+        self.assertIn("too old", msg)
+        self.assertEqual(keeb.get_turn_off(), (False, (0, 0)))
+        keeb.hid.send_and_read_validate.assert_not_called()
+
+    def test_set_idle_still_works_below_the_threshold(self):
+        keeb = self._keeb(TURN_OFF_MIN_PROTOCOL - 1)
+        keeb.hid.send_and_read_validate.return_value = (True, b"P\x0f.")
+        ok, _ = keeb.set_idle(False)
+        self.assertTrue(ok)
+        report = keeb.hid.send_and_read_validate.call_args.args[0]
+        self.assertEqual((report[1], report[2]), (Cmd.IDLE_STATE.value, 0))
+
+    def test_set_refuses_a_preset_the_enum_does_not_carry(self):
+        keeb = self._keeb(TURN_OFF_MIN_PROTOCOL)
+        for bad in (99, -1, len(TurnOffTime), "20min"):
+            with self.subTest(value=bad):
+                ok, msg = keeb.set_turn_off(bad)
+                self.assertFalse(ok)
+                self.assertIn("preset", msg)
+        keeb.hid.send_and_read_validate.assert_not_called()
+
+    def test_set_reports_a_nack_as_failure(self):
+        keeb = self._keeb(TURN_OFF_MIN_PROTOCOL)
+        keeb.hid.send_and_read_validate.return_value = (
+            True, bytes([ord("P"), Cmd.IDLE_TIMEOUT.value, ord("!")]))
+        ok, _ = keeb.set_turn_off(TurnOffTime.MIN_10)
+        self.assertFalse(ok)
+
+    def test_get_reads_preset_plus_little_endian_seconds(self):
+        # 3600 s needs both bytes: read big-endian, 60 minutes would be 16 s.
+        keeb = self._keeb(TURN_OFF_MIN_PROTOCOL)
+        keeb.hid.send_and_read_validate.return_value = (
+            True, bytes([ord("P"), Cmd.IDLE_TIMEOUT.value, ord("."),
+                         TurnOffTime.MIN_60.value, 3600 & 0xFF, 3600 >> 8]))
+        self.assertEqual(keeb.get_turn_off(), (True, (TurnOffTime.MIN_60.value, 3600)))
+
+    def test_labels_and_seconds(self):
+        self.assertEqual([t.seconds for t in TurnOffTime], [300, 600, 1200, 1800, 3600])
+        self.assertEqual(TurnOffTime.MIN_20.label, "20 min")
+        # A preset this host does not know is labelled from the keyboard's seconds.
+        self.assertEqual(TurnOffTime.label_for(9, 7200), "120 min")
+        self.assertEqual(TurnOffTime.label_for(9), "preset 9")
 
 
 class TestPrcOverlayGate(unittest.TestCase):

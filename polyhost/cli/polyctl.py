@@ -21,7 +21,7 @@ import os
 import sys
 import time
 
-from polyhost.device.command_ids import GlyphPlacement, GlyphScript, GlyphSize, IdleStyle, IdleTimeout, TapTerms  # stdlib-only (Enum), no Qt
+from polyhost.device.command_ids import GlyphPlacement, GlyphScript, GlyphSize, IdleStyle, IdleTimeout, TapTerms, TurnOffTime  # stdlib-only (Enum), no Qt
 from polyhost._version import __protocol__, __version__
 from polyhost.server import protocol
 from polyhost.services import screen_fx as _screen_fx  # stdlib-only
@@ -491,6 +491,25 @@ def _cmd_idle_timeout(client, args):
         value = _IDLE_TIMEOUT_VALUES[args.preset]
         client.call(protocol.M_IDLE_TIMEOUT_SET, {"value": value})
         print(f"idle timeout set to {args.preset} (preset {value})")
+    return 0
+
+
+_TURN_OFF_NAMES = {t.value: t.label.replace(" ", "") for t in TurnOffTime}
+_TURN_OFF_VALUES = {v: k for k, v in _TURN_OFF_NAMES.items()}
+
+
+def _cmd_turn_off(client, args):
+    if args.preset == "now":
+        client.call(protocol.M_TURN_OFF_NOW, {})
+        print("keyboard displays turned off (a key press wakes them)")
+    elif args.preset is None:
+        value, seconds = client.call(protocol.M_TURN_OFF_GET, {})
+        print(f"display turn-off: {TurnOffTime.label_for(value, seconds)} "
+              f"(preset {value}, {seconds}s)")
+    else:
+        value = _TURN_OFF_VALUES[args.preset]
+        client.call(protocol.M_TURN_OFF_SET, {"value": value})
+        print(f"display turn-off set to {args.preset} (preset {value})")
     return 0
 
 
@@ -2119,9 +2138,19 @@ def build_parser():
     p_idle_timeout.add_argument(
         "preset", nargs="?", choices=list(_IDLE_TIMEOUT_VALUES.keys()), default=None,
         help="omit to print the current timeout; otherwise one of the fixed presets. "
-             "This is the delay before the idle STYLE engages, not the 20-minute "
-             "display-off deadline, which is fixed.")
+             "This is the delay before the idle STYLE engages, not the display "
+             "turn-off (see 'turn-off').")
     p_idle_timeout.set_defaults(func=_cmd_idle_timeout)
+
+    p_turn_off = sub.add_parser(
+        "turn-off",
+        help="get or set when the keyboard turns its displays off, or turn them off "
+             "now (firmware v44+)")
+    p_turn_off.add_argument(
+        "preset", nargs="?", choices=list(_TURN_OFF_VALUES.keys()) + ["now"], default=None,
+        help="omit to print the current turn-off time; one of the fixed presets "
+             "(counted from the last key press); or 'now'")
+    p_turn_off.set_defaults(func=_cmd_turn_off)
 
     p_fwd = sub.add_parser(
         "forwarder", help="pair a forwarder with the keyboard computer (local, no host needed)")

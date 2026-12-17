@@ -8,7 +8,7 @@ if TYPE_CHECKING:
     import numpy as np  # for the get_display_image return annotation only
 
 from polyhost.device import bulk_pipe
-from polyhost.device.command_ids import IdleTimeout
+from polyhost.device.command_ids import IdleTimeout, TurnOffTime
 from polyhost.device.device_settings import DeviceSettings
 from polyhost.util.dict_util import split_by_n_chars
 from polyhost.device.im_converter import ImageConverter
@@ -344,7 +344,17 @@ class PolyKybdMock:
     def set_idle(self, idle: bool) -> tuple[bool, str]:
         self._log_call("set_idle", idle)
         self._idle = idle
+        if not idle:
+            self._displays_off = False
         self._forward("set_idle", idle)
+        return True, ""
+
+    def turn_off_now(self) -> tuple[bool, str]:
+        self._log_call("turn_off_now")
+        if (refusal := self._too_old("turn_off")):
+            return False, refusal
+        self._displays_off = True
+        self._forward("turn_off_now")
         return True, ""
 
     def set_idle_style(self, style) -> tuple[bool, str]:
@@ -388,6 +398,27 @@ class PolyKybdMock:
         except ValueError:
             seconds = 0
         return True, (value, seconds)
+
+    def set_turn_off(self, value) -> tuple[bool, str]:
+        # A closed range, as set_idle_timeout: refuse what the firmware NACKs.
+        v = getattr(value, "value", value)
+        self._log_call("set_turn_off", v)
+        if (refusal := self._too_old("turn_off")):
+            return False, refusal
+        try:
+            v = TurnOffTime(int(v)).value
+        except (ValueError, TypeError):
+            return False, f"{value!r} is not a turn-off preset"
+        self._forward("set_turn_off", v)
+        self._turn_off = v
+        return True, ""
+
+    def get_turn_off(self) -> tuple[bool, tuple[int, int]]:
+        self._log_call("get_turn_off")
+        if self._too_old("turn_off"):
+            return False, (0, 0)
+        value = getattr(self, "_turn_off", TurnOffTime.MIN_20.value)
+        return True, (value, TurnOffTime(value).seconds)
 
     # ---- cmd 48: runtime combos / tap dance --------------------------------------
     # Answered by the emulated firmware itself (mock_firmware._combos), as

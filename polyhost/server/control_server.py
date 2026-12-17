@@ -310,6 +310,9 @@ class ControlServer(MpcListenerServer):
             p.M_IDLE_STYLE_GET: lambda conn, params: _unwrap(c.get_idle_style()),
             p.M_IDLE_TIMEOUT_SET: lambda conn, params: _unwrap(c.set_idle_timeout(params["value"])),
             p.M_IDLE_TIMEOUT_GET: lambda conn, params: _unwrap(c.get_idle_timeout()),
+            p.M_TURN_OFF_SET: lambda conn, params: _unwrap(c.set_turn_off(params["value"])),
+            p.M_TURN_OFF_GET: lambda conn, params: _unwrap(c.get_turn_off()),
+            p.M_TURN_OFF_NOW: lambda conn, params: _unwrap(c.turn_off_now()),
             p.M_TAP_TERMS_SET: lambda conn, params: _unwrap(c.set_tap_terms(
                 params.get("tapping_term"), params.get("flow_tap_term"),
                 params.get("auto_shift"), params.get("auto_shift_ms"))),

@@ -13,8 +13,10 @@ from polyhost.settings import PolySettings
 from polyhost.device.bit_packing import (pack_report, pairs_per_report,
                                          plan_mapping_reports)
 from polyhost.device.cmd_composer import compose_cmd, compose_request, expect, compose_cmd_str, compose_roi_header, expectReq
-from polyhost.device.command_ids import (Cmd, Combos, ScreenFx, UserLang, HidId, IdleStyle, IdleTimeout, OsType, GlyphPlacement, TapTerms,
-                                         GlyphScript, GlyphSize, HostTutorial)
+from polyhost.device.command_ids import (Cmd, Combos, ScreenFx, UserLang, HidId, IdleStyle, IdleTimeout, TurnOffTime, OsType, GlyphPlacement, TapTerms,
+                                         GlyphScript, GlyphSize, HostTutorial,
+                                         IDLE_STATE_START, IDLE_STATE_STOP, IDLE_STATE_TURN_OFF_NOW,
+                                         IDLE_TIMEOUT_WIRE_QUERY, TURN_OFF_WIRE_QUERY, TURN_OFF_WIRE_SET_BASE)
 from polyhost.device.hid_helper import DisconnectedHid, HidHelper, IoMeter
 from polyhost.device.hid_fontpack import (parse_id_version_block, parse_id_state_generation,
                                           parse_id_anim_state)
@@ -209,6 +211,11 @@ VIA_VALUES_MIN_PROTOCOL = 39
 # draws it where its keycode has no image. Older firmware ignores such a `from` as
 # padding, so the host leaves the `.keys.png` files out below v40.
 KEY_OVERLAY_MIN_PROTOCOL = 40
+# Minimum firmware PROTOCOL_VERSION for the display TURN-OFF time (cmd 40 with
+# 0x80 + preset / 0xFE) and for "turn off now" (cmd 15 value 2). Below it the
+# turn-off is the firmware's old 20 minutes; firmware v18..v43 NACKs both cmd 40
+# values, and reads cmd 15 value 2 as "start idle".
+TURN_OFF_MIN_PROTOCOL = 44
 # VIA value ids (qmk quantum/via.h).
 VIA_ID_UNHANDLED = 0xFF
 VIA_UPTIME = 0x01
@@ -283,6 +290,7 @@ FEATURE_MIN_PROTOCOL = {
     "mac_compose": MAC_COMPOSE_MIN_PROTOCOL,
     "via_values": VIA_VALUES_MIN_PROTOCOL,
     "key_overlay": KEY_OVERLAY_MIN_PROTOCOL,
+    "turn_off": TURN_OFF_MIN_PROTOCOL,
 }
 
 # The lowest firmware protocol the host can talk to at all: below this it cannot
@@ -888,7 +896,21 @@ class PolyKybd:
     def set_idle(self, idle: bool) -> tuple[bool, Any]:
         self.log.debug("Setting idle state to %s...",
                        "True" if idle else "False")
-        return self.hid.send_and_read_validate(compose_cmd(Cmd.IDLE_STATE, 1 if idle else 0))
+        return self.hid.send_and_read_validate(
+            compose_cmd(Cmd.IDLE_STATE, IDLE_STATE_START if idle else IDLE_STATE_STOP))
+
+    def turn_off_now(self) -> tuple[bool, Any]:
+        """Turn the keycap displays off now (cmd 15 value 2, v44+): the end state the
+        firmware's turn-off deadline reaches. A key press or ``set_idle(False)``
+        wakes the board. Older firmware reads the value as "start idle", so the gate
+        refuses it there instead of sending it."""
+        if not self.supports("turn_off"):
+            return False, (
+                f"Firmware protocol too old to turn the displays off "
+                f"(need v{TURN_OFF_MIN_PROTOCOL}+). Please update the PolyKybd firmware.")
+        self.log.info("Turning the keyboard displays off...")
+        return self.hid.send_and_read_validate(
+            compose_cmd(Cmd.IDLE_STATE, IDLE_STATE_TURN_OFF_NOW), 100, expect(Cmd.IDLE_STATE))
 
     def _idle_style_supported(self) -> bool:
         return self.supports("idle_style")
@@ -953,6 +975,28 @@ class PolyKybd:
             compose_cmd(Cmd.IDLE_TIMEOUT, v), 100, expect(Cmd.IDLE_TIMEOUT))
         if result and not (len(reply) > 2 and reply[2:3] == b'.'):
             return False, "The keyboard refused that idle-timeout preset"
+        return result, reply
+
+    def set_turn_off(self, value: TurnOffTime | int) -> tuple[bool, Any]:
+        """Select when the keyboard turns its displays off (cmd 40 with
+        0x80 + preset, v44+). Persisted like the idle timeout. A CLOSED range: an
+        out-of-enum value is refused here, and the ACK byte is checked because
+        ``expect()`` also matches a NACK."""
+        try:
+            v = TurnOffTime(value.value if isinstance(value, TurnOffTime)
+                            else int(value)).value
+        except (ValueError, TypeError):
+            return False, (f"{value!r} is not a turn-off preset "
+                           f"(0..{len(TurnOffTime) - 1})")
+        if not self.supports("turn_off"):
+            return False, (
+                f"Firmware protocol too old for the turn-off time "
+                f"(need v{TURN_OFF_MIN_PROTOCOL}+). Please update the PolyKybd firmware.")
+        self.log.info("Setting the display turn-off to preset %d...", v)
+        result, reply = self.hid.send_and_read_validate(
+            compose_cmd(Cmd.IDLE_TIMEOUT, TURN_OFF_WIRE_SET_BASE + v), 100, expect(Cmd.IDLE_TIMEOUT))
+        if result and not (len(reply) > 2 and reply[2:3] == b'.'):
+            return False, "The keyboard refused that turn-off preset"
         return result, reply
 
     @staticmethod
@@ -1593,7 +1637,7 @@ class PolyKybd:
             return False, (0, 0)
         try:
             result, reply = self.hid.send_and_read_validate(
-                compose_cmd(Cmd.IDLE_TIMEOUT, 0xFF), 100, expect(Cmd.IDLE_TIMEOUT))
+                compose_cmd(Cmd.IDLE_TIMEOUT, IDLE_TIMEOUT_WIRE_QUERY), 100, expect(Cmd.IDLE_TIMEOUT))
             if result and len(reply) > 5 and reply[2:3] == b'.':
                 seconds = reply[4] | (reply[5] << 8)
                 return True, (reply[3], seconds)
@@ -1605,6 +1649,22 @@ class PolyKybd:
             # above and this round trip. Logged rather than silently swallowed, so a
             # keyboard that answers this command but not others is still traceable.
             self.log.debug("Could not read the idle timeout (%s: %s)", type(e).__name__, e)
+        return False, (0, 0)
+
+    def get_turn_off(self) -> tuple[bool, tuple[int, int]]:
+        """Read the display turn-off as (preset index, seconds), v44+. The seconds
+        come from the keyboard, as for the idle timeout, so a preset this host does
+        not know still has a label."""
+        if not self.supports("turn_off"):
+            return False, (0, 0)
+        try:
+            result, reply = self.hid.send_and_read_validate(
+                compose_cmd(Cmd.IDLE_TIMEOUT, TURN_OFF_WIRE_QUERY), 100, expect(Cmd.IDLE_TIMEOUT))
+            if result and len(reply) > 5 and reply[2:3] == b'.':
+                return True, (reply[3], reply[4] | (reply[5] << 8))
+        except Exception as e:
+            # Same as get_idle_timeout(): every caller is a UI refresh.
+            self.log.debug("Could not read the turn-off (%s: %s)", type(e).__name__, e)
         return False, (0, 0)
 
     def _glyph_script_supported(self) -> bool:

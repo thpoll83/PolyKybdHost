@@ -224,6 +224,25 @@ class TestSimpleCommandPayloads(unittest.TestCase, LockCheckMixin):
         # keyboards/polykybd/lib/hid/hid_com.c case 40.
         self.assertEqual(self._payload('set_idle_timeout', 2)[:3], bytes([POLY, 40, 0x02]))
 
+    def test_set_turn_off_uses_the_0x80_range_of_cmd_40(self):
+        # v44: 0x80 + preset on cmd 40; firmware base/turn_off.h turn_off_wire_is_set().
+        self.assertEqual(self._payload('set_turn_off', 0)[:3], bytes([POLY, 40, 0x80]))
+        self.assertEqual(self._payload('set_turn_off', 4)[:3], bytes([POLY, 40, 0x84]))
+
+    def test_get_turn_off_queries_with_0xfe(self):
+        keeb, device = make_keeb(auto_ack=True)
+        keeb.get_turn_off()
+        self.assert_lock_free(keeb)
+        self.assertEqual(device.payloads()[0][:3], bytes([POLY, 40, 0xFE]))
+
+    def test_turn_off_now_is_cmd_15_value_2(self):
+        self.assertEqual(self._payload('turn_off_now')[:3], bytes([POLY, 15, 0x02]))
+
+    def test_set_idle_keeps_values_0_and_1(self):
+        # The legacy values of cmd 15 must not move with the new value 2.
+        self.assertEqual(self._payload('set_idle', True)[:3], bytes([POLY, 15, 0x01]))
+        self.assertEqual(self._payload('set_idle', False)[:3], bytes([POLY, 15, 0x00]))
+
     def test_get_hw_ids_sends_cmd_50_with_no_payload(self):
         # Firmware hid_com.c hid_cmd_50 reads no request byte.
         keeb, device = make_keeb(auto_ack=True)
