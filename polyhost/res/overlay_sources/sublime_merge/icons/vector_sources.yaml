@@ -1,0 +1,24 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_merge: ms:call_merge
+back: Arrow Left
+closewindow: ms:tab_close
+commits: Timeline
+discardfile: Document Dismiss
+files: Document Multiple
+focushead: ms:center_focus_strong
+forward: Arrow Right
+fullcontext: Arrow Autofit Height
+gotohead: ms:my_location
+imagediff: Image Split
+locations: ms:account_tree
+msghistory: Chat History
+newwindow: Window New
+nextfiletab: Document Arrow Right
+popstash: ms:unarchive
+prevfiletab: Document Arrow Left
+refresh: Arrow Clockwise
+stagetoggle: ms:swap_vert
+useleft: Arrow Circle Left
+useright: Arrow Circle Right
+wrap: Text Wrap

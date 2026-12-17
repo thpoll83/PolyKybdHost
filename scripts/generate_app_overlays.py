@@ -56,6 +56,7 @@ from polyhost.device.keys import Modifier  # noqa: E402
 from polyhost.res.overlay_layout import (  # noqa: E402
     CH, COMBO_CH, EXTRA_CH, GUI_CH, IMG_H, IMG_W, PRIMARY_CH, SLOT_H, SLOT_W,
     cell_for, region_box, resolve_key)
+from polyhost.res.overlay_sources import vector_icons  # noqa: E402
 
 MOD_BIT = {"CTRL": 1, "CONTROL": 1, "CTL": 1,
            "SHIFT": 2, "SFT": 2,
@@ -390,6 +391,41 @@ def concept_to_share(binding: dict) -> str:
     return hit.concept
 
 
+_GLYPH_CONCEPT: dict[str, str] | None = None
+
+
+def _concept_for_icon(binding: dict, icon_dir: Path) -> str:
+    """The concept whose shared glyph IS this binding's icon, or "".
+
+    Identical entries first: a PNG fetched from the same Fluent / Material icon
+    a lexicon concept draws would otherwise be the same picture a pixel or two
+    off (the shared renderer has its own corner margin), and cost a second
+    library slot. Drawn by the shared renderer instead, it is the same bytes.
+    Declined like `concept_to_share` declines: `shared: false`, or a geometry
+    key on the binding."""
+    global _GLYPH_CONCEPT
+    icon = binding.get("icon")
+    if not icon or not binding.get("shared", True) or binding.get("invert"):
+        return ""
+    if any(key in binding for key in GEOMETRY_KEYS):
+        return ""
+    vspec = vector_icons.load_sidecar(icon_dir).get(Path(icon).stem)
+    if not vspec:
+        return ""
+    if _GLYPH_CONCEPT is None:
+        from polyhost.services import shortcut_icons
+        _GLYPH_CONCEPT = {}
+        for name in sorted(shortcut_icons.LEXICON):
+            glyph = shortcut_icons.icon_for(name)
+            if glyph:
+                _GLYPH_CONCEPT.setdefault(glyph, name)
+    if vspec.startswith(vector_icons.MS_PREFIX):
+        glyph = "material:" + vspec[len(vector_icons.MS_PREFIX):]
+    else:
+        glyph = "fluent:" + vector_icons._snake(vspec)
+    return _GLYPH_CONCEPT.get(glyph, "")
+
+
 def shared_concept_mask(concept: str, cache_dir: str | None = None):
     """The mask the RUNNING APP would draw for this label, or None.
 
@@ -424,7 +460,8 @@ def shared_concept_mask(concept: str, cache_dir: str | None = None):
         return None, ""
     face, bare = icon_catalog.split_face(qualified)
     table = _codepoints(cache_dir, face)
-    font = icon_catalog.fetch_subset([bare], cache_dir, face=face)
+    font = icon_catalog.fetch_subset([bare], cache_dir, face=face,
+                                     opsz=icon_catalog.DEFAULT_ICON_HEIGHT)
     if not font or not table:
         raise RuntimeError(
             f"the {face} icon catalog is unreachable, so {concept!r} cannot be "
@@ -460,8 +497,13 @@ def _resample_for(src: Image.Image, nw: int, nh: int):
     return Image.BOX if anti_aliased else Image.LANCZOS
 
 
-def _fit_stamp(src: Image.Image, fit: str, region: tuple[int, int, int, int]) -> Image.Image:
-    """Scale `src` into `region` and paste onto a full 72x40 canvas (same mode)."""
+def _fit_stamp(src: Image.Image, fit: str, region: tuple[int, int, int, int],
+               anchor: str | None = None) -> Image.Image:
+    """Scale `src` into `region` and paste onto a full 72x40 canvas (same mode).
+
+    With `anchor` the scaled icon sits in that corner of the region rather than
+    its centre, so one drawing lands on the same pixels in regions of different
+    sizes (see vector_icons.render)."""
     x0, y0, bw, bh = region
     if fit == "stretch":
         nw, nh = bw, bh
@@ -471,14 +513,16 @@ def _fit_stamp(src: Image.Image, fit: str, region: tuple[int, int, int, int]) ->
         nw, nh = max(1, round(sw * scale)), max(1, round(sh * scale))
     scaled = src.resize((nw, nh), _resample_for(src, nw, nh))
     canvas = Image.new(src.mode, (SLOT_W, SLOT_H), 0 if src.mode == "L" else (0, 0, 0, 0))
-    # centre within the region
-    canvas.paste(scaled, (x0 + (bw - nw) // 2, y0 + (bh - nh) // 2))
+    a = (anchor or "").lower()
+    px = x0 + bw - nw if "right" in a else x0 if "left" in a else x0 + (bw - nw) // 2
+    py = y0 + bh - nh if "bottom" in a else y0 if "top" in a else y0 + (bh - nh) // 2
+    canvas.paste(scaled, (px, py))
     return canvas
 
 
 def render_icon(path: Path, fit: str, threshold: int, invert: bool | None,
                 region: tuple[int, int, int, int], mode: str = "auto",
-                alpha_cut: int = ALPHA_CUT) -> np.ndarray:
+                alpha_cut: int = ALPHA_CUT, anchor: str | None = None) -> np.ndarray:
     """Load an icon and reduce it to a bool (40,72) lit-pixel mask, placed inside
     `region` (defaults bottom-right, see DEFAULT_ANCHOR).
 
@@ -505,7 +549,7 @@ def render_icon(path: Path, fit: str, threshold: int, invert: bool | None,
             dark = ink.size and float((ink @ [0.2989, 0.5870, 0.1140]).mean()) < DARK_ART_LUMA
             mode, threshold = ("luma", HOUSE_LUMA_THRESHOLD) if dark else ("alpha", threshold)
 
-    fitted = _fit_stamp(img, fit, region)
+    fitted = _fit_stamp(img, fit, region, anchor)
     if mode == "alpha":
         mask = np.asarray(fitted.split()[3], dtype=np.uint8) > alpha_cut
     else:
@@ -664,6 +708,91 @@ def member_output(spec: dict, member: str) -> str:
     return name
 
 
+_UNIFIED: dict[str, int] | None = None
+
+
+def unified_icon_heights(sources: Path | None = None) -> dict[str, int]:
+    """{vector spec: drawn height} -- the LARGEST height any app draws it at.
+
+    The maintainer's rule (2026-12-17): one icon, one size. An icon the regions
+    would draw at 32 px in one app and 36 px in another is drawn at 36 px in
+    both, so the two cells are the same bytes and share one library slot.
+    Read from every committed spec, so the result does not depend on which
+    spec is being generated."""
+    global _UNIFIED
+    if _UNIFIED is not None and sources is None:
+        return _UNIFIED
+    root = sources or (REPO_ROOT / "polyhost" / "res" / "overlay_sources")
+    out: dict[str, int] = {}
+    looks: dict[str, tuple[Path, set]] = {}
+    for y in sorted(set(root.glob("*/bindings.yaml")) | set(root.glob("*/*.yaml"))):
+        try:
+            spec = yaml.safe_load(y.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(spec, dict) or "bindings" not in spec:
+            continue
+        icon_dir = y.parent / spec.get("icon_dir", "icons")
+        side = vector_icons.load_sidecar(icon_dir)
+        size = tuple(spec.get("region", (DEFAULT_REGION_W, DEFAULT_REGION_H)))
+        for b in spec.get("bindings", []):
+            icon = b.get("icon")
+            if not icon or b.get("invert") or b.get("fit", spec.get("fit")) == "stretch":
+                continue
+            _, _, bw, bh = region_box(b.get("anchor", spec.get("anchor", DEFAULT_ANCHOR)),
+                                      tuple(b.get("region", size)),
+                                      int(b.get("margin", spec.get("margin", DEFAULT_MARGIN))))
+            vspec = side.get(Path(icon).stem)
+            if vspec and vspec in vector_icons.own_size():
+                continue                  # drawn at each app's own size
+            if vspec and vector_icons.sizes(vspec):
+                _, drawn = vector_icons.choose(vector_icons.sizes(vspec), min(bw, bh))
+                key = vspec
+            else:
+                # A PNG: the same file is one icon too, whichever app draws it.
+                key = _png_key(icon_dir / icon)
+                if key is None:
+                    continue
+                drawn = min(bw, bh)
+                looks.setdefault(key, (icon_dir / icon, set()))[1].add(
+                    (str(b.get("mode", spec.get("mode", "auto"))),
+                     int(b.get("threshold", spec.get("threshold", 128)))))
+            out[key] = max(out.get(key, 0), drawn)
+    # One file, one look: where apps draw the same PNG with different
+    # mode/threshold settings, all of them use the setting that inks the most
+    # (the bigger drawing, the maintainer's rule).
+    _UNIFIED_LOOK.clear()
+    for key, (path, variants) in looks.items():
+        if len(variants) < 2:
+            continue
+        box = (0, 0, out[key], out[key])
+        best = max(sorted(variants), key=lambda v: int(render_icon(
+            path, "contain", v[1], None, box, v[0]).sum()))
+        _UNIFIED_LOOK[key] = best
+    if sources is None:
+        _UNIFIED = out
+    return out
+
+
+_UNIFIED_LOOK: dict[str, tuple[str, int]] = {}
+
+
+_PNG_KEYS: dict[Path, str | None] = {}
+
+
+def _png_key(path: Path) -> str | None:
+    """`png:<sha256>` of an icon file, the key unified_icon_heights uses for a
+    PNG, or None when the file is missing."""
+    path = Path(path)
+    if path not in _PNG_KEYS:
+        try:
+            import hashlib
+            _PNG_KEYS[path] = "png:" + hashlib.sha256(path.read_bytes()).hexdigest()[:20]
+        except OSError:
+            _PNG_KEYS[path] = None
+    return _PNG_KEYS[path]
+
+
 def generate(spec: dict, base_dir: Path, macos: bool | None = None,
              platform: str | None = None) -> dict:
     """Render one complete artwork set for `platform`.
@@ -741,7 +870,7 @@ def generate(spec: dict, base_dir: Path, macos: bool | None = None,
         # true. It costs 3 cells of 258 today, all in VS Code's block of lifted
         # original artwork, which is drawn full-cell centred on purpose.
         shared, qualified = (None, "")
-        concept = concept_to_share(b)
+        concept = concept_to_share(b) or _concept_for_icon(b, icon_dir)
         if concept:
             shared, qualified = shared_concept_mask(concept)
             if shared is None and b.get("concept"):
@@ -750,9 +879,26 @@ def generate(spec: dict, base_dir: Path, macos: bool | None = None,
         if shared is not None:
             mask, source = shared, f"concept:{qualified}"
         elif src and src.exists():
-            mask = render_icon(src, b.get("fit", fit),
-                               int(b.get("threshold", threshold)), b.get("invert"),
-                               region, b.get("mode", mode))
+            mask = None
+            vspec = vector_icons.load_sidecar(src.parent).get(src.stem)
+            # A PNG fetched from Fluent / Material is drawn from its SVG at the
+            # design size (vector_icons). An inverted binding keeps the PNG path.
+            if vspec and not b.get("invert"):
+                mask = vector_icons.render(vspec, region, b.get("fit", fit), SLOT_W, SLOT_H,
+                                           target=unified_icon_heights().get(vspec),
+                                           anchor=b.get("anchor", anchor))
+            if mask is None:
+                b_anchor = b.get("anchor", anchor)
+                # No size rule for a PNG: scaling bitmap art up thickens its
+                # strokes unevenly. Only its look is unified (_UNIFIED_LOOK).
+                png_region = region
+                look_mode, look_threshold = b.get("mode", mode), int(b.get("threshold", threshold))
+                if not b.get("invert"):
+                    unified_icon_heights()
+                    look_mode, look_threshold = _UNIFIED_LOOK.get(
+                        _png_key(src), (look_mode, look_threshold))
+                mask = render_icon(src, b.get("fit", fit), look_threshold, b.get("invert"),
+                                   png_region, look_mode, anchor=b_anchor)
             source = icon
         else:
             if icon:

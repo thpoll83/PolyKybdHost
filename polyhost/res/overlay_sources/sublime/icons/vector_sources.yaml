@@ -1,0 +1,36 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+autocomplete: Text Grammar Wand
+blockcomment: Comment Multiple
+bookmark: Bookmark
+bookmark_toggle: Bookmark Add
+build: Play
+closetab: Dismiss
+commandpalette: Apps List Detail
+comment: Comment
+cutline: Cut
+cycletableft: Chevron Left
+cycletabright: Chevron Right
+duplicate: Row Triple
+find: Search
+findinfiles: Folder Open
+gotoanything: Document Search
+gotoline: Text Number Format
+gotosymbol: Symbols
+gotosymbolproject: Folder Search
+gotoword: Text Word Count
+indent: Text Indent Increase
+insertafter: Text Add Space After
+insertbefore: Text Add Space Before
+joinlines: Text Wrap Off
+matchbracket: Braces
+pasteindent: Clipboard Paste
+redo: Arrow Redo
+reopentab: Tab Desktop
+replace: Arrow Swap
+selectalloccur: Select All On
+sidebar: Panel Left
+softundo: Arrow Undo
+swapup: Arrow Sort Up
+syntaxinfo: Info
+unindent: Text Indent Decrease

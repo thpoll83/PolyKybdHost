@@ -1,0 +1,21 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+down: Arrow Down
+floating: ms:picture_in_picture
+group: Checkbox Checked
+groupmark: ms:checklist
+grow: Arrow Maximize
+layout: Board
+left: Arrow Left
+lock: Lock Closed
+move: Arrow Move
+newpane: ms:splitscreen_vertical_add
+pane: Split Vertical
+quit: Power
+resize: Resize
+right: Arrow Right
+scroll: ms:height
+session: ms:dns
+shrink: Arrow Minimize
+tab: ms:tab
+up: Arrow Up

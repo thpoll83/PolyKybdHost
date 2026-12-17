@@ -1,0 +1,188 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+actualsize: Ratio One To One
+addfootage: Video Add
+adjustment: Layer Diagonal
+applyinterp: ms:format_paint
+autoorient: Compass Northwest
+back10: Chevron Double Left
+bicubic: ms:blur_on
+bilinear: ms:blur_linear
+blend_next: Arrow Circle Right
+blend_prev: Arrow Circle Left
+bringforward: ms:arrow_upward
+bringtofront: ms:flip_to_front
+brush: Paint Brush
+camera: Camera
+centerview: ms:center_focus_strong
+clear: Delete
+closeall: Dismiss Square Multiple
+compfromsel: Add Square Multiple
+compsettings: ms:video_settings
+copylinks: Link Square
+deletenoconfirm: Delete Dismiss
+deselectall: Select All Off
+deselectkeys: ms:deselect
+dolly: ms:open_in_full
+easyease: ms:line_curve
+easyeasein: ms:line_start_circle
+easyeaseout: ms:line_end_circle
+editoriginal: Open
+effectcontrols: Options
+expression: Math Formula
+extend_next: ms:expand_circle_down
+extend_prev: ms:expand_circle_up
+find: Search
+fit: ms:fit_page
+fitcomp: Resize Large
+fitheight: ms:height
+fitto100: ms:aspect_ratio
+fitwidth: ms:width
+flowchart: Flowchart
+fwd10: Chevron Double Right
+goend: Next
+gostart: Previous
+gototime: Clock
+grapheditor: ms:show_chart
+grid: Grid
+group: Group
+guides: ms:grid_guides
+help: Question Circle
+hideothervideo: Eye Off
+holdkey: ms:pause
+importmulti: Document Multiple
+incrementsave: Save Multiple
+interpolation: ms:timeline
+interpret: Filmstrip
+keynudge10_l: ms:fast_rewind
+keynudge10_r: ms:fast_forward
+keynudge_l: ms:line_start_diamond
+keynudge_r: ms:line_end_diamond
+lasteffect: ms:auto_fix_high
+layer_earlier: ms:arrow_left_alt
+layer_earlier10: ms:keyboard_return
+layer_later: ms:arrow_right_alt
+layer_later10: ms:subdirectory_arrow_right
+layer_next: ms:keyboard_arrow_down
+layer_prev: ms:keyboard_arrow_up
+layer_toend: ms:line_end_square
+layer_tostart: ms:line_start_square
+layercontrols: Eye
+layersettings: ms:tune
+levels: Speaker 2
+light: Lightbulb
+lock: Lock Closed
+lockguides: ms:lock_reset
+lookat: ms:center_focus_weak
+maskinvert: ms:invert_colors
+masknext: ms:move_down
+maskprev: ms:move_up
+masks: Shape Subtract
+maskshape: ms:pentagon
+maxapp: Full Screen Maximize
+maxpanel: Maximize
+miniflow: Flowchart Circle
+movein: ms:line_start_arrow_notch
+moveout: ms:line_end_arrow_notch
+newcamera: Camera Add
+newfolder: Folder Add
+newmask: Shape Union
+newproject: Document Add
+newtext: ms:text_fields
+newviewer: Window New
+next_inout: ms:skip_next
+nextcomp: ms:switch_right
+nextframe: Chevron Right
+nextkey: Arrow Next
+nextpanel: ms:tab_move
+nudge10_down: ms:keyboard_double_arrow_down
+nudge10_left: ms:keyboard_double_arrow_left
+nudge10_right: ms:keyboard_double_arrow_right
+nudge10_up: ms:keyboard_double_arrow_up
+nudge_down: Arrow Down
+nudge_left: Arrow Left
+nudge_right: Arrow Right
+nudge_up: Arrow Up
+nullobject: ms:select
+opacity: Circle Half Fill
+openrecent: ms:history
+orbit: ms:3d_rotation
+orientation: ms:explore
+p_audio: Music Note 2
+p_brushes: ms:brush
+p_effects: Sparkle
+p_info: Info
+p_paint: Paint Bucket
+p_paragraph: Text Paragraph
+p_preview: Play Circle
+p_project: Folder
+p_tools: Toolbox
+pancamera: ms:pan_tool_alt
+parentcol: Link
+pastereversed: ms:swap_horiz
+preferences: Settings
+prev_inout: ms:skip_previous
+prevcomp: ms:switch_left
+prevframe: Chevron Left
+prevkey: Arrow Previous
+prevpanel: ms:tab_inactive
+projectsettings: Document Settings
+proxy: ms:switch_video
+puppet: Pin
+purgesnapshot: ms:no_photography
+quality_best: ms:high_quality
+quality_draft: ms:sd
+quickapply: Flash
+quit: Power
+recentpreset: ms:animation
+reload: Arrow Clockwise
+removeeffects: ms:auto_fix_off
+rename: Rename
+replacefootage: Arrow Sync
+rotationtool: ms:rotate_right
+rotobrush: ms:auto_fix_normal
+rq_panel: ms:list_alt
+rulers: Ruler
+safemargins: ms:fit_screen
+saveframe: ms:image
+scrolllayer: ms:vertical_align_top
+scrolltime: ms:my_location
+selectkeys: ms:select_all
+sendbackward: ms:arrow_downward
+sendtoback: ms:flip_to_back
+shadows: ms:shadow
+shortcuts: Keyboard
+snapgrid: ms:grid_on
+snapguides: ms:border_inner
+snapshot: ms:photo_camera
+stretchin: ms:line_start
+stretchout: ms:line_end
+swappanel: Arrow Swap
+switches: Toggle Left
+timeremap: ms:timer
+timereverse: ms:u_turn_left
+trimcomp: Crop
+trimin: ms:keyboard_tab_rtl
+trimout: ms:keyboard_tab
+twirl: ms:unfold_more
+ungroup: ms:ungroup
+unlock: Lock Open
+velocity: Top Speed
+view_activecam: Video
+view_custom: Cube Rotate
+view_front: Cube
+viewoptions: Eye Tracking
+viewzoomin: ms:zoom_in
+viewzoomout: ms:zoom_out
+wa_begin: ms:align_horizontal_left
+wa_end: ms:align_horizontal_right
+wa_goend: ms:last_page
+wa_gostart: ms:first_page
+wa_toselection: ms:settings_ethernet
+wireframe: ms:deployed_code
+ws_default: ms:dashboard
+ws_small: ms:view_compact
+ws_standard: ms:space_dashboard
+zoomframe: ms:zoom_in_map
+zoomtime_in: ms:unfold_more_double
+zoomtime_out: ms:unfold_less_double

@@ -1,0 +1,92 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_bookmark: Bookmark
+_down: ms:arrow_downward
+_note: ms:music_note
+_subtitles: ms:subtitles
+_up: ms:arrow_upward
+abloop: ms:linear_scale
+aspect: ms:aspect_ratio
+audiodevice: ms:speaker_group
+audioeffects: ms:graphic_eq
+audiotrack: ms:library_music
+back10: ms:replay_10
+back3: ms:keyboard_arrow_left
+back300: ms:fast_rewind
+back60: ms:keyboard_double_arrow_left
+chapternext: ms:last_page
+chapterprev: ms:first_page
+clearplaylist: ms:playlist_remove
+codecinfo: ms:memory
+convert: ms:transform
+crop: ms:crop
+cropbottom: ms:border_bottom
+cropleft: ms:border_left
+cropright: ms:border_right
+croptop: ms:border_top
+deinterlace: ms:blur_linear
+deinterlacemode: ms:blur_on
+discmenu: ms:menu_book
+effects: ms:tune
+errors: Warning
+faster: ms:speed
+fitscreen: ms:fit_screen
+framenext: ms:resume
+fsinterface: ms:fullscreen
+fullscreen: Full Screen Maximize
+fwd10: ms:forward_10
+fwd3: ms:keyboard_arrow_right
+fwd300: ms:fast_forward
+fwd60: ms:keyboard_double_arrow_right
+jumptime: ms:schedule
+mediainfo: Info
+messages: ms:article
+minimal: ms:web_asset_off
+mute: Speaker Mute
+next: Next
+openadvanced: Document Settings
+opencapture: Camera
+openclipboard: Clipboard Link
+opendisc: ms:album
+openfile: Document
+openfolder: Folder Open
+openmulti: Document Multiple
+opennetwork: Globe
+playlist: ms:playlist_play
+position: ms:timer
+previous: Previous
+programnext: ms:live_tv
+programprev: ms:tv
+ratenormal: ms:1x_mobiledata
+record: Record
+repeatall: Arrow Repeat All
+reveal: Folder Search
+saveplaylist: Save
+scaledown: ms:zoom_in_map
+scaleup: ms:zoom_out_map
+shuffle: Arrow Shuffle
+slower: ms:slow_motion_video
+snapshot: ms:photo_camera
+stop: ms:stop
+stream: ms:cast
+subsize: ms:format_size
+subtoggle: ms:subtitles_off
+subtrack: ms:subtitles
+syncapply: ms:sync
+syncsub: ms:closed_caption
+titlenext: ms:skip_next
+titleprev: ms:skip_previous
+uncropbottom: ms:arrow_downward
+uncropleft: ms:arrow_back
+uncropright: ms:arrow_forward
+uncroptop: ms:arrow_upward
+unzoom: ms:zoom_out
+videoeffects: ms:video_settings
+voldown: Speaker 1
+volup: Speaker 2
+wallpaper: ms:wallpaper
+zoom: ms:zoom_in
+zoomdouble: ms:open_in_full
+zoomhalf: ms:photo_size_select_large
+zoomoriginal: ms:crop_square
+zoomquarter: ms:photo_size_select_small

@@ -1,0 +1,17 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+addloop: ms:add_to_photos
+clearsolo: ms:headset_off
+countin: ms:timer_3
+guides: ms:straighten
+library: Library
+loopbrowser: ms:library_music
+loopregion: ms:autorenew
+nextpatch: Arrow Next
+nexttrack: ms:keyboard_arrow_down
+notepad: ms:sticky_note_2
+preview: ms:volume_up
+prevpatch: Arrow Previous
+prevtrack: ms:keyboard_arrow_up
+smartcontrols: ms:adjust
+trackheader: ms:view_headline

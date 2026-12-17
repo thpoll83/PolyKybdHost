@@ -1,0 +1,15 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+admin: Shield
+back: Arrow Left
+console: Window Console
+copypath: Document Copy
+filter: Filter
+folder: Folder Open
+home: Home
+more: More Horizontal
+otheruser: Person Swap
+pin: Pin
+run: Play
+secondary: Arrow Enter
+settings: Settings

@@ -1,0 +1,15 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+extendleft: ms:keyboard_double_arrow_left
+extendright: ms:keyboard_double_arrow_right
+fineleft: ms:arrow_left
+fineright: ms:arrow_right
+longer: ms:keyboard_tab
+nexttrack: ms:keyboard_arrow_down
+nudgeleft: ms:keyboard_arrow_left
+nudgeright: ms:keyboard_arrow_right
+prevtrack: ms:keyboard_arrow_up
+seltoggle: ms:swap_horiz
+shorter: ms:keyboard_tab_rtl
+subdivless: ms:grid_3x3
+subdivmore: ms:grid_4x4

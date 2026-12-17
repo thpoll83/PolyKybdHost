@@ -1,0 +1,36 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+activity: Pulse
+agentdash: ms:dashboard
+checklist: ms:checklist
+clear: Eraser
+clearinput: Dismiss Circle
+copymode: Copy Select
+deleteline: Text Clear Formatting
+editqueue: Text Edit Style
+effortdown: Arrow Trending Down
+errordetails: Error Circle
+history: History
+ide: Window Dev Tools
+leader: Keyboard Shift
+markdown: ms:markdown
+mute: Mic Off
+newline: Arrow Enter Left
+notify: Alert
+plan: ms:assignment
+queue: Text Bullet List Add
+rawoutput: Code Text
+redo: Arrow Redo
+retry: Arrow Counterclockwise
+skip: Next
+stackback: Arrow Previous
+stash: Archive
+stop: Stop
+suspend: Pause
+terminal: Window Console
+thinking: Lightbulb
+tooldesc: Wrench
+transcript: Document Text
+undo: Arrow Undo
+warnings: Warning
+yolo: Flash

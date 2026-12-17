@@ -1,0 +1,33 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+chordpads: ms:dialpad
+color: Color
+dop: ms:auto_fix_high
+drumstick: ms:diamond
+editinplace: ms:edit_square
+locsel: ms:settings_ethernet
+loopsolo: ms:repeat_one
+lowermix: ms:splitscreen_bottom
+lowerzone: ms:bottom_panel_open
+mixredo: ms:redo
+nextevent: ms:skip_next
+nexttool: ms:arrow_forward_ios
+nexttrack: ms:keyboard_arrow_down
+nudgeleft: ms:keyboard_arrow_left
+nudgeright: ms:keyboard_arrow_right
+pasterel: ms:content_paste_search
+playsel: ms:play_circle
+playselsolo: ms:hearing
+pool: ms:inventory_2
+prevevent: ms:skip_previous
+prevtool: ms:arrow_back_ios
+prevtrack: ms:keyboard_arrow_up
+punchin: ms:login
+punchout: ms:logout
+rangetool: ms:select_all
+readall: ms:menu_book
+removetrack: ms:playlist_remove
+rightzone: ms:right_panel_open
+stationary: ms:vertical_align_center
+taptempo: ms:touch_app
+unlock: Lock Open

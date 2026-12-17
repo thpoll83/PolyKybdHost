@@ -1,0 +1,29 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+animapply: Sparkle
+animpainter: Paint Brush Sparkle
+changecase: Text Change Case
+clearformat: Text Clear Formatting
+comment: Comment Add
+delete: Delete
+edittext: Rename
+filetab: Document Briefcase
+firstslide: Arrow Previous
+gridlines: Grid
+lastslide: Arrow Next
+mediaplay: Video Play Pause
+nextshape: Arrow Right
+nextslide: Chevron Down
+nextwindow: Window Multiple
+palette: ms:manage_search
+pastetext: Clipboard Text Edit
+prefs: Settings
+prevshape: Arrow Left
+prevslide: Chevron Up
+regroup: Group Return
+ribbon: Panel Top Contract
+strikethrough: Text Strikethrough
+superscript: Text Superscript
+zoomfit: Zoom Fit
+zoomin: Zoom In
+zoomout: Zoom Out

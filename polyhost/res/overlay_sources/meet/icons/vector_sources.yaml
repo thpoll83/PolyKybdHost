@@ -1,0 +1,13 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+camera: Video
+chat: Chat
+fewertiles: ms:grid_view
+minimize: ms:picture_in_picture_alt
+moretiles: ms:grid_on
+mute: Mic Off
+people: People
+present: Share Screen Start
+raisehand: Hand Right
+roominfo: Info
+speaker: ms:record_voice_over

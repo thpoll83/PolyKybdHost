@@ -1,0 +1,7 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_cut: Cut
+_eye: Eye
+screenmodes: Desktop
+stepbackward: Arrow Step Back
+zoomtool: Search

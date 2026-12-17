@@ -1,0 +1,100 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_quad: ms:grid_view
+_toggle: ms:toggle_on
+advlighting: ms:light_mode
+anglesnap: ms:rotate_90_degrees_ccw
+animsequence: ms:theaters
+assettracking: ms:inventory
+autokey: ms:radio_button_checked
+axisconstraints: ms:linear_scale
+backfacing: ms:flip_to_front
+background: ms:image
+bgupdate: ms:wallpaper
+bracket: ms:crop
+cam_physical: ms:add_a_photo
+cam_standard: ms:camera
+cameraview: ms:videocam
+cat_cameras: ms:videocam
+cat_geometry: ms:deployed_code
+cat_grids: ms:grid_on
+cat_helpers: ms:my_location
+cat_lights: ms:lightbulb
+cat_particles: ms:grain
+cat_shapes: ms:shape_line
+cat_spacewarps: ms:cyclone
+centercycle: ms:adjust
+children: ms:account_tree
+circleloops: ms:circle
+cycleselect: ms:ink_selection
+degradation: ms:speed
+delete: Delete
+disableviewport: ms:desktop_access_disabled
+edgedfaces: ms:grid_4x4
+endresult: ms:layers
+environment: ms:public
+expert: ms:width_full
+fetch: ms:outbox
+floating: ms:picture_in_picture
+frame_next: ms:keyboard_arrow_right
+frame_prev: ms:keyboard_arrow_left
+geomvisibility: ms:checklist
+geopoly: ms:hexagon
+gizmo_down: ms:do_not_disturb_on
+gizmo_up: ms:add_circle
+globalsearch: ms:manage_search
+groupattach: ms:group_add
+hide: ms:visibility_off
+highlights: ms:highlight
+highquality: ms:hd
+hold: ms:move_to_inbox
+homeview: ms:home
+insertloop: ms:view_stream
+lighting: ms:lightbulb
+lock: ms:lock
+loop: ms:all_inclusive
+material: ms:texture
+new: Document Add
+normalalign: ms:arrow_outward
+open: Folder Open
+orbit: ms:3d_rotation
+pan: ms:pan_tool
+pan_view: ms:back_hand
+polyshift: ms:moving
+quad_windows: ms:tab_group
+quickalign: ms:align_horizontal_center
+redo: Arrow Redo
+refine: ms:polyline
+renderlast: ms:repeat
+rendersetup: ms:video_settings
+ring: ms:donut_large
+safeframes: ms:crop_free
+save: Save
+saveas: ms:save_as
+scalecycle: ms:photo_size_select_large
+selectall: Select All On
+selectbyname: ms:format_list_bulleted
+setflow: ms:waves
+shadeselected: ms:imagesearch_roller
+shortcutoverride: ms:keyboard_command_key
+smartplace: ms:place_item
+smartselect: Cursor
+sound: ms:volume_up
+spacing: ms:horizontal_distribute
+spinedge: ms:rotate_90_degrees_cw
+spotview: ms:flashlight_on
+statistics: ms:query_stats
+straighten: ms:straighten
+trackparams: ms:tune
+typein: ms:keyboard
+undo: Arrow Undo
+view_persp: ms:view_in_ar
+viewredo: ms:update
+viewundo: ms:history
+windowcrossing: ms:select
+zoom2x: ms:pageview
+zoomextall: ms:aspect_ratio
+zoomextsel: ms:fit_screen
+zoomin: Zoom In
+zoommode: ms:search
+zoomout: Zoom Out

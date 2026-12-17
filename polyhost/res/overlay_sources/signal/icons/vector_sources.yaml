@@ -1,0 +1,57 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_chatbase: Chat Empty
+acceptaudio: Call Checkmark
+acceptvideo: Video
+archive: Archive
+attach: Attach
+audiocall: Call
+bold: Text Bold
+bottom: ms:vertical_align_bottom
+chatmenu: ms:more_vert
+closechat: Chat Dismiss
+closewindow: Dismiss Square
+composer: Compose
+copy: Copy
+cut: Cut
+decline: Call Dismiss
+delete: Delete
+details: Info
+emoji: Emoji
+expand: Arrow Maximize
+forward: Arrow Forward
+fullscreen: Full Screen Maximize
+hangup: Call End
+italic: Text Italic
+latest: ms:mark_chat_read
+media: Image Multiple
+monospace: Code
+newchat: Chat Add
+nextchat: Arrow Circle Down
+noattach: ms:attach_file_off
+nolinkpreview: Link Dismiss
+paste: Clipboard Paste
+prevchat: Arrow Circle Up
+react: Emoji Add
+redo: Arrow Redo
+reply: Arrow Reply
+saveattach: Document Arrow Down
+search: Search
+searchchat: ms:manage_search
+section: Navigation
+selectall: Select All On
+send: Send
+settings: Settings
+shortcuts: Keyboard
+spoiler: Eye Off
+sticker: Sticker
+strike: Text Strikethrough
+top: ms:vertical_align_top
+unarchive: ms:unarchive
+undo: Arrow Undo
+unread: ms:mark_chat_unread
+videocall: Video Add
+voicenote: Mic
+zoomin: Zoom In
+zoomout: Zoom Out
+zoomreset: ms:fit_screen

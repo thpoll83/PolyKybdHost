@@ -152,6 +152,31 @@ told you to drop them long after that stopped being true.
 
 ### 2. Source one icon per action (official art first; record the license)
 
+**Identical entries first** (maintainer's rule, 2026-12-17). Before you pick an
+icon for an action, look for the same action in the other apps:
+
+```bash
+grep -rh "<keyword>" polyhost/res/overlay_sources/*/icons/vector_sources.yaml
+```
+
+Reuse the Fluent / Material spec another app already uses for that action. The
+generator then draws the identical cell (one size per icon, aligned to the
+region's corner), and the overlay icon library stores it once. A similar icon
+from another source is the same picture a few pixels off: a second library slot
+and a fill miss. After `build_icon_library.py`, run
+`python scripts/build_icon_library.py --near-duplicates`: it lists icon pairs
+within 6 px of each other. Merge a pair by giving both bindings the same spec,
+or accept it in `res/fontpack/icon_near_duplicates.yaml` when the two mean
+different things.
+
+**Icons from `icon_fetch.fluent` are drawn from their SVG**
+(`overlay_sources/vector_icons.py`): the fetch stores every design size in
+`overlay_sources/vector/` and the PNG's source in `icons/vector_sources.yaml`.
+The generator draws the largest design that fits the region 1:1 (pixel-exact
+strokes), one height per icon across all apps. The 96 px PNG is only the
+preview and the fallback. A PNG you edit by hand must leave
+`vector_sources.yaml`, or the generator keeps drawing the SVG.
+
 **Always prefer the app's own GitHub repo over a generic icon package** — those
 are the icons the user actually sees. Order of preference:
 1. **The app's own icon set** — toolbar/menu icons from its source repo. Find

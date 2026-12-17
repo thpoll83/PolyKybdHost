@@ -1,0 +1,89 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+absref: Lock Closed
+aligncenter: Text Align Center
+alignleft: Text Align Left
+arrayformula: Braces
+autosum: Math Formula
+bold: Text Bold
+borderbottom: Border Bottom
+borderleft: Border Left
+bordernone: Border None
+borderoutside: Border Outside
+borderright: Border Right
+bordertop: Border Top
+calc: Calculator
+calcsheet: Calculator Multiple
+clear: Eraser
+clearedit: Table Cell Edit
+close: Document Dismiss
+comment: Comment Add
+contextmenu: More Horizontal
+createnames: ms:new_label
+cut: Cut
+definename: Tag
+delcells: Table Delete Row
+dropdown: ms:arrow_drop_down_circle
+editcell: Edit
+errorcheck: Warning
+filldown: Arrow Down
+fillright: Arrow Right
+fillselection: Paint Bucket
+filter: Filter
+find: Search
+flashfill: Flash
+fmtcurrency: Money
+fmtdate: Calendar
+fmtgeneral: Text Number Format
+fmtnumber: Number Symbol
+fmtsci: Text Superscript
+fmttime: Clock
+formatcells: Table Settings
+formulaabove: Arrow Hook Down Left
+goend: Arrow Down Right
+gostart: Arrow Up Left
+goto: Target
+group: Group List
+hiderows: Arrow Minimize Vertical
+hyperlink: Link
+insertcells: ms:add_row_below
+insertchart: Data Bar Vertical Add
+insertdate: Calendar Add
+insertfunction: ms:function
+insertsheet: Tab Add
+inserttime: Clock Arrow Download
+italic: Text Italic
+keytips: Keyboard
+macros: Code
+namemanager: Tag Multiple
+new: Document Add
+nextsheet: Document Arrow Right
+note: Note Add
+open: Folder Open
+paste: Clipboard Paste
+pastespecial: ms:content_paste_go
+prevsheet: Document Arrow Left
+print: Print
+redo: Arrow Redo
+region: ms:select
+replace: Arrow Swap
+ribbon: Panel Top Contract
+rowstart: Arrow Previous
+save: Save
+screenleft: Chevron Double Left
+screenright: Chevron Double Right
+selectall: Select All On
+selectbox: ms:select
+selectcol: Table Insert Column
+selectrow: Table Insert Row
+showformulas: Eye
+sort: Arrow Sort
+spelling: Text Proofing Tools
+statistics: Data Histogram
+strike: Text Strikethrough
+tableadd: Table Add
+underline: Text Underline
+undo: Arrow Undo
+ungroup: Group Dismiss
+unhiderows: Arrow Maximize Vertical
+valueabove: ms:vertical_align_bottom

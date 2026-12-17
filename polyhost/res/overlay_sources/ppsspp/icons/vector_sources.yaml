@@ -1,0 +1,17 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+cheat: ms:key
+debugger: ms:bug_report
+ffhold: ms:keyboard_double_arrow_right
+fullscreen: ms:fullscreen
+loadstate: Folder Open
+open: ms:file_open
+pause: ms:pause
+rapidfire: ms:bolt
+reset: ms:restart_alt
+resolution: ms:aspect_ratio
+rewind: ms:fast_rewind
+savestate: Save
+slotplus: ms:exposure_plus_1
+speed: ms:speed
+stop: ms:stop

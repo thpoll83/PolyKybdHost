@@ -1,0 +1,8 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+debugger: ms:bug_report
+freeze: ms:ac_unit
+fullscreen: ms:fullscreen
+gui: ms:menu
+pause: ms:pause
+screenshot: Camera

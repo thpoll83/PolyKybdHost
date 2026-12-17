@@ -1,0 +1,4 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+altassets: ms:swap_horiz
+tts: ms:record_voice_over

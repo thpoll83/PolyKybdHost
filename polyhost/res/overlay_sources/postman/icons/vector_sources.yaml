@@ -1,0 +1,39 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_tabbase: Tab
+back: Arrow Left
+clearconsole: ms:clear_all
+closetab: Dismiss
+closewindow: Dismiss Circle
+console: Window Console
+devtools: Window Dev Tools
+findreplace: ms:find_replace
+forceclosetab: Dismiss Square
+forward: Arrow Right
+group: Folder Add
+import: ms:input
+lasttab: ms:last_page
+movedown: Arrow Down
+moveup: Arrow Up
+newtab: Tab Add
+newwindow: Window New
+nexttab: ms:keyboard_tab
+prevtab: ms:keyboard_tab_rtl
+rename: Rename
+reopentab: ms:tab_recent
+resetlayout: ms:restart_alt
+resetzoom: ms:fit_screen
+rightsidebar: Panel Right
+runner: ms:play_circle
+send: Send
+senddownload: ms:cloud_download
+shortcuts: Keyboard
+sidebar: Panel Left
+swapsidebars: ms:swap_horiz
+switchpane: ms:flip_to_front
+torequest: ms:vertical_align_top
+toresponse: ms:vertical_align_bottom
+twopane: ms:vertical_split
+universalsearch: ms:travel_explore
+url: Link
+workbench: ms:handyman

@@ -1,0 +1,44 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_nohook: Prohibited
+collapseall: ms:unfold_less
+commandlog: ms:receipt_long
+contextless: ms:compress
+contextmore: ms:expand
+copypath: Clipboard Link
+discardfile: Delete
+edit: Edit
+editconfig: Document Settings
+expandall: ms:unfold_more
+files: Document Multiple
+filteroptions: ms:tune
+fixupbase: ms:manage_search
+ignore: Eye Off
+itemnext: ms:keyboard_arrow_down
+itemprev: ms:keyboard_arrow_up
+jumptofile: ms:find_in_page
+mainview: Panel Right
+pagenext: ms:keyboard_double_arrow_down
+pageprev: ms:keyboard_double_arrow_up
+panelnext: ms:arrow_forward
+panelprev: ms:arrow_back
+patch: ms:healing
+quitkeepdir: Power
+rangeselect: ms:select
+refresh: Arrow Clockwise
+refreshfiles: Document Sync
+resetoptions: Arrow Reset
+screenprev: Full Screen Minimize
+scrollbottom: ms:align_vertical_bottom
+scrolldown: ms:swipe_down
+scrollleft: ms:swipe_left
+scrollright: ms:swipe_right
+scrolltop: ms:align_vertical_top
+scrollup: ms:swipe_up
+stashoptions: Archive Settings
+status: Info
+statusfilter: ms:filter_alt
+suspend: Pause
+treeview: Text Bullet List Tree
+upstreamreset: ms:cloud_sync
+whitespace: ms:space_bar

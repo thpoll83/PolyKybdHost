@@ -1,0 +1,37 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_bury: ms:snooze
+_flag: ms:flag
+_suspend: ms:pause_circle
+addcard: ms:note_add
+addons: Puzzle Piece
+autoadvance: ms:autoplay
+browse: ms:manage_search
+cardinfo: ms:info
+copynote: ms:file_copy
+debug: ms:terminal
+decks: ms:stacks
+deletenote: ms:delete
+editnote: ms:edit_note
+exportcol: ms:upload_file
+filtered: ms:filter_alt
+forget: ms:fiber_new
+importcol: ms:download
+mark: ms:star
+more: ms:more_horiz
+notetypes: ms:category
+options: ms:tune
+pauseaudio: ms:pause
+prefs: ms:settings
+recordvoice: ms:mic
+replayaudio: ms:replay
+replayvoice: ms:record_voice_over
+seekback: ms:replay_5
+seekfwd: ms:forward_5
+setdue: ms:event
+showanswer: ms:visibility
+stats: ms:bar_chart
+study: ms:school
+studydeck: ms:menu_book
+sync: Arrow Sync
+zoomreset: ms:center_focus_strong

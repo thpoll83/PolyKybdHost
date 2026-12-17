@@ -1,0 +1,154 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_gridbase: Square
+anchor: ms:anchor
+array: ms:view_module
+autoplace: ms:auto_awesome_mosaic
+autoroute: ms:automation
+backlayer: ms:flip_to_back
+bezier: ms:line_curve
+boarddown: ms:arrow_circle_down
+boardleft: ms:arrow_circle_left
+boardright: ms:arrow_circle_right
+boardup: ms:arrow_circle_up
+bus: ms:view_headline
+busentry: ms:subdirectory_arrow_right
+center: ms:center_focus_strong
+clearhighlight: Eraser
+contrast: Dark Theme
+copytext: ms:text_snippet
+corner: ms:rounded_corner
+datasheet: Document PDF
+dcodes: ms:numbers
+delfulltrack: ms:delete_sweep
+designblock: ms:widgets
+diffpair: ms:conversion_path
+dimension: ms:width
+drag: ms:gesture
+drag45: ms:north_east
+dragfree: ms:moving
+dupincrement: ms:exposure_plus_1
+duplicate: ms:library_add
+expandconn: ms:hub
+fill: Paint Bucket
+findprev: Arrow Previous
+findreplace: ms:find_replace
+flip: ms:flip
+flipboard: ms:flip_camera_android
+footprint: ms:developer_board
+footprints: ms:memory
+frontlayer: ms:flip_to_front
+gbrlayernext: ms:keyboard_double_arrow_down
+gbrlayerprev: ms:keyboard_double_arrow_up
+getfootprint: Target Arrow
+globallabel: Globe
+grabnearest: ms:pan_tool
+gridcycle: ms:autorenew
+gridnext: Grid
+gridoverride: ms:grid_goldenratio
+gridprev: ms:grid_4x4
+hierarchy: ms:account_tree
+hierlabel: ms:label_important
+homeview: Home
+hotkeys: Keyboard
+importgfx: ms:add_photo_alternate
+junction: ms:fiber_manual_record
+layerdown: ms:move_down
+layerpair: ms:swap_vert
+layerup: ms:move_up
+leavesheet: ms:logout
+library: Library
+linemode: ms:architecture
+lines: Line
+localorigin: ms:my_location
+lock: Lock Closed
+measure: ms:straighten
+mirrorh: Flip Horizontal
+mirrorv: Flip Vertical
+move: Arrow Move
+moveexact: ms:pin_drop
+moveindiv: ms:scatter_plot
+navback: Arrow Left
+navforward: Arrow Right
+navup: Arrow Up
+netlabel: Tag
+nextlayer: Arrow Up
+nextmarker: ms:flag
+nextnet: ms:keyboard_tab
+nextsheet: Document Arrow Down
+nextwidth: Line Thickness
+noconnect: Dismiss
+opacitydec: ms:water_drop
+opacityinc: ms:opacity
+openeditor: Open
+pack: ms:view_compact
+pastespecial: ms:content_paste_go
+pin: ms:pin_end
+pivot: ms:filter_center_focus
+placesymbol: ms:change_history
+polygon: ms:pentagon
+posrelative: ms:place_item
+power: ms:bolt
+prefs: Settings
+prevlayer: Arrow Down
+prevnet: ms:keyboard_tab_rtl
+prevsheet: Document Arrow Up
+prevwidth: ms:line_weight
+properties: Edit
+reference: ms:badge
+refresh: Arrow Clockwise
+repeat: Arrow Repeat All
+rotccw: Arrow Rotate Counterclockwise
+rotcw: Arrow Rotate Clockwise
+route: ms:polyline
+routeother: ms:u_turn_left
+routesel: ms:route
+rulearea: ms:block
+savelibas: Save Multiple
+search: ms:manage_search
+selectnode: ms:radio_button_checked
+selnode: ms:share
+sheet: ms:article
+sheetup: ms:drive_folder_upload
+showdnp: ms:do_not_disturb_on
+shownotpos: ms:location_off
+showsmd: ms:developer_board
+showtht: ms:settings_input_component
+showvirtual: ms:question_mark
+similarzone: ms:add_box
+sketch: Line Dashes
+sketchflashed: ms:radio_button_unchecked
+sketchlines: ms:line_style
+sketchpoly: ms:shape_line
+skew: ms:compare_arrows
+smdmodels: ms:deployed_code
+snaplayers: ms:layers
+swap: Arrow Swap
+symbol: ms:memory
+text: Text T
+togglehl: ms:flashlight_on
+togglelayer: Layer
+tune: ms:airwave
+tunediff: ms:waves
+unconnected: ms:select
+unfill: ms:format_color_reset
+units: Ruler
+unselectall: ms:deselect
+updatepcb: Arrow Sync
+value: ms:123
+via: ms:radio_button_checked
+viadec: Subtract Circle
+viainc: Add Circle
+viewback: ms:flip_to_back
+viewbottom: ms:vertical_align_bottom
+viewer3d: Cube
+viewfront: ms:flip_to_front
+viewleft: ms:align_horizontal_left
+viewright: ms:align_horizontal_right
+viewtop: ms:vertical_align_top
+wire: ms:timeline
+zone: ms:texture
+zonecutout: ms:crop
+zoomarea: ms:zoom_in_map
+zoomfit: ms:fit_screen
+zoomobjects: ms:zoom_out_map

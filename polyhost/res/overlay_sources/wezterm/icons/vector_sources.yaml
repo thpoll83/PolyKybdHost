@@ -1,0 +1,37 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+charselect: Emoji
+clear: Broom
+closetab: Dismiss Square
+copy: Copy
+copysel: Copy Select
+debug: Bug
+find: Search
+focusdown: Arrow Down
+focusleft: Arrow Left
+focusright: Arrow Right
+focusup: Arrow Up
+fontreset: Text Font Size
+fullscreen: Full Screen Maximize
+hideapp: Eye Off
+lasttab: Arrow Download
+minimize: Arrow Minimize
+movetableft: Arrow Previous
+movetabright: Arrow Next
+newtab: Tab Add
+newwindow: Window New
+nexttab: Chevron Right
+pagedown: Arrow Circle Down
+pageup: Arrow Circle Up
+palette: Apps List
+paste: Clipboard Paste
+pastesel: Clipboard Arrow Right
+prevtab: Chevron Left
+quickselect: Lasso
+quit: Power
+reload: Arrow Sync
+resizepane: Resize
+splitdown: Split Horizontal
+splitright: Split Vertical
+tab: Tab
+zoompane: Arrow Expand

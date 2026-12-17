@@ -1,0 +1,12 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+call: Call
+deafen: ms:headset_off
+inbox: Mail Inbox
+mention: Mention
+mute: Mic Off
+quickswitcher: Arrow Swap
+server: ms:dns
+unread: ms:mark_chat_unread
+upload: Arrow Upload
+voicechannel: Speaker 2

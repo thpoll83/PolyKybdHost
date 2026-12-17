@@ -1,0 +1,9 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+g_open: Folder Open
+openurl: Globe
+pause: Pause
+rewind: ms:fast_rewind
+settings: Settings
+zoomin: Zoom In
+zoomout: Zoom Out

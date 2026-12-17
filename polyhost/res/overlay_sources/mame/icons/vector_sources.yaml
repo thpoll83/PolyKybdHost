@@ -1,0 +1,24 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+cheat: ms:key
+fastfwd: ms:fast_forward
+gfx: ms:grid_view
+hardreset: ms:power_settings_new
+loadstate: Folder Open
+menu: ms:menu
+osd: ms:tune
+pause: ms:pause
+quickload: ms:file_open
+quicksave: ms:save_as
+recordavi: ms:movie
+recordmng: ms:videocam
+rewindstep: ms:skip_previous
+savestate: Save
+service: ms:build
+skipminus: ms:exposure_neg_1
+skipplus: ms:exposure_plus_1
+snapshot: Camera
+softreset: ms:restart_alt
+step: ms:skip_next
+throttle: ms:speed
+tilt: ms:vibration

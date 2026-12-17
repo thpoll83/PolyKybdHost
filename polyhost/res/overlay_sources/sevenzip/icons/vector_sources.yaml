@@ -1,0 +1,29 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+addrleft: Panel Left
+addrright: Panel Right
+comment: Comment Note
+copyname: Clipboard Letter
+details: Document Table
+edit: Text Edit Style
+history: History
+largeicons: Grid
+listview: Text Bullet List Square
+moveto: Arrow Forward
+newfile: Document Add
+newfolder: Folder Add
+openfolder: Folder Zip
+otherpanel: Arrow Export Up
+parent: Folder Arrow Up
+props: Info
+refresh: Arrow Sync
+root: Home
+smallicons: Apps List
+sortdate: Calendar
+sortname: Text Sort Ascending
+sortsize: Data Bar Vertical
+sorttype: Filter
+switchpanel: Arrow Swap
+twopanel: Split Vertical
+unsorted: Arrow Sort
+view: Eye

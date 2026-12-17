@@ -1,0 +1,26 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+area: ms:expand
+breaktoggle: ms:wrap_text
+calcsheet: ms:calculate
+chart: ms:bar_chart
+gotopage: ms:find_in_page
+include: ms:post_add
+insertcol: Table Insert Column
+labels: ms:label
+link: ms:link
+matrixcol: ms:view_column
+matrixrow: ms:table_rows
+object: ms:widgets
+pagebreak: ms:insert_page_break
+plot3d: ms:view_in_ar
+polarplot: ms:track_changes
+recalcpage: ms:refresh
+scaling: ms:straighten
+separateh: ms:horizontal_distribute
+separatev: ms:vertical_distribute
+table: Table
+textblock: ms:subject
+textbox: Rename
+tooperator: ms:swap_horiz
+xyplot: ms:show_chart

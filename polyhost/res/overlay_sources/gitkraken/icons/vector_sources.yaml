@@ -1,0 +1,31 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_starbase: Star
+_tabbase: Tab
+blame: Document Search
+closetab: Dismiss
+detailpanel: Panel Right
+difftool: ms:difference
+filemanager: Folder Open
+firstcommit: ms:vertical_align_top
+init: ms:create_new_folder
+lastcommit: ms:vertical_align_bottom
+leftpanel: Panel Left
+newtab: Tab Add
+nexttab: ms:keyboard_tab
+openpalette: Folder Search
+openrepo: ms:folder_open
+palette: ms:keyboard_command_key
+prevtab: ms:keyboard_tab_rtl
+reopentab: ms:tab_recent
+repomanagement: ms:library_books
+searchcommits: ms:manage_search
+shortcuts: Keyboard
+stage: Add Square
+stageall: Add Square Multiple
+stagecommit: ms:done_all
+tabslist: ms:view_list
+terminal: Window Console
+terminalpanel: ms:terminal
+unstage: Subtract Square
+unstageall: Subtract Square Multiple

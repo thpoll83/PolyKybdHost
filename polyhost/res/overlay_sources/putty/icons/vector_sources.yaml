@@ -1,0 +1,27 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+capitalize: Text Case Title
+charback: Arrow Left
+charfwd: Arrow Right
+clear: Broom
+complete: Text Position Line
+delchar: Backspace
+downcase: Text Case Lowercase
+eof: Sign Out
+fullscreen: Full Screen Maximize
+interrupt: Stop
+lastarg: Arrow Hook Up Left
+lineend: Arrow Next
+linestart: Arrow Previous
+nextcmd: Arrow Down
+prevcmd: Arrow Up
+revertline: Arrow Undo
+searchback: Search
+searchfwd: History
+suspend: Pause
+transpose: Arrow Swap
+undo: Arrow Undo
+upcase: Text Case Uppercase
+wordback: Skip Back 10
+wordfwd: Skip Forward 10
+yank: Clipboard Paste

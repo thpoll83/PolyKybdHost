@@ -1,0 +1,64 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_arrowdown: ms:arrow_downward_alt
+_arrowup: ms:arrow_upward_alt
+_heading: ms:title
+_lbase: Panel Left
+_rbase: Panel Right
+blockcomment: ms:code_blocks
+cellabove: Arrow Up
+cellbelow: Arrow Down
+closetab: Dismiss
+cmdmode: ms:edit_off
+collapseall: ms:unfold_less_double
+comment: ms:code_off
+continue: ms:resume
+cutcell: Cut
+debugger: Bug
+expandall: ms:unfold_more_double
+extendabove: ms:keyboard_double_arrow_up
+extendbelow: ms:keyboard_double_arrow_down
+extensions: Puzzle Piece
+filebrowser: Folder Open
+findnext: Chevron Down
+findprev: Chevron Up
+findsel: ms:frame_inspect
+histnext: ms:update
+histprev: ms:history
+insertabove: ms:add_row_above
+insertbelow: ms:add_row_below
+inspector: Question Circle
+lasttab: ms:swap_horiz
+launcher: Rocket
+leftarea: Panel Left
+mergeabove: ms:vertical_align_top
+mergebelow: ms:vertical_align_bottom
+mergecells: ms:call_merge
+movedown: ms:move_down
+moveup: ms:move_up
+nexttab: ms:keyboard_tab
+nexttabbar: ms:switch_right
+palette: Apps List Detail
+pastecell: Clipboard Paste
+prevtab: ms:keyboard_tab_rtl
+prevtabbar: ms:switch_left
+propinsp: Wrench
+redocell: Arrow Redo
+rightarea: Panel Right
+run: Play
+runinsert: ms:playlist_add
+running: ms:memory
+saveas: Save Copy
+selectnext: ms:text_select_move_forward_word
+settings: Settings
+shortcuts: Keyboard
+sidebyside: Split Vertical
+splitcell: Split Horizontal
+stepout: ms:step_out
+stepover: ms:step_over
+terminate: ms:stop_circle
+toc: ms:toc
+tocode: Code
+tomarkdown: ms:markdown
+toraw: ms:raw_on
+undocell: Arrow Undo

@@ -1,0 +1,27 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+audioeditor: ms:airwave
+bounceinplace: ms:move_down
+closeproject: ms:disabled_by_default
+delmarker: ms:bookmark_remove
+dequantize: ms:shuffle
+environment: ms:hub
+exportall: ms:file_copy
+fromtemplate: ms:post_add
+globaltracks: ms:view_day
+goto: ms:my_location
+hidetrack: ms:visibility_off
+hideview: ms:hide_source
+keycommands: ms:keyboard_command_key
+liveloops: ms:grid_view
+navback: ms:arrow_back
+navfwd: ms:arrow_forward
+nexttrack: ms:keyboard_arrow_down
+nudgeleft: ms:keyboard_arrow_left
+nudgeright: ms:keyboard_arrow_right
+overlaps: ms:layers_clear
+prevtrack: ms:keyboard_arrow_up
+projaudio: ms:perm_media
+stack: ms:stacks
+tools: ms:handyman
+transform: ms:transform

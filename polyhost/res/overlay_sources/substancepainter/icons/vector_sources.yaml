@@ -1,0 +1,41 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+absolute: ms:my_location
+bakemaps: ms:local_fire_department
+cam_ortho: ms:crop_square
+cam_persp: ms:view_in_ar
+channel: ms:layers
+close: Dismiss
+copy: Copy
+copycontent: ms:format_paint
+cut: Cut
+delete: Delete
+duplicate: ms:control_point_duplicate
+export: Arrow Export
+group: ms:folder
+hideexcluded: ms:disabled_visible
+hideui: ms:fullscreen
+ignorestencil: ms:hide_image
+invertgray: ms:exposure
+layout_2d: ms:map
+layout_3d: ms:deployed_code
+layout_3d2d: ms:splitscreen_vertical_add
+material: Circle Half Fill
+meshmap: ms:texture
+mode_bake: ms:oven_gen
+mode_paint: ms:palette
+new: Document Add
+open: Folder Open
+particles: ms:grain
+paste: Clipboard Paste
+pastecontent: ms:content_paste_go
+quit: Power
+redo: Arrow Redo
+save: Save
+tool_clone: ms:approval
+tool_eraser: ms:ink_eraser
+tool_paint: ms:brush
+tool_projection: ms:wallpaper
+tool_smudge: ms:touch_app
+undo: Arrow Undo
+warp: ms:transform

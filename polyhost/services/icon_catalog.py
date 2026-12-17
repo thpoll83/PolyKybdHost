@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import tempfile
 import urllib.parse
 import urllib.request
@@ -59,7 +60,16 @@ MATERIAL_WEIGHT = 300
 #: `opsz,wght,FILL,GRAD` in that order -- the CSS2 API wants registered (lower
 #: case) axes first, then custom ones, each alphabetically, and rejects any
 #: other ordering.
-MATERIAL_AXES = "opsz,wght,FILL,GRAD@24,{wght},0,0"
+MATERIAL_AXES = "opsz,wght,FILL,GRAD@{opsz},{wght},0,0"
+#: The optical size is the drawing height (clamped to the axis): Material draws
+#: thinner, more open strokes for a larger size, so a 36 px keycap icon gets the
+#: design made for that size instead of the 24 px one scaled up. The endpoint
+#: serves fixed instances (measured: 36 and 40 return the same font).
+MATERIAL_OPSZ_MIN, MATERIAL_OPSZ_MAX = 20, 48
+
+
+def material_opsz(height: int) -> int:
+    return max(MATERIAL_OPSZ_MIN, min(MATERIAL_OPSZ_MAX, int(height)))
 CODEPOINTS_URL = (
     "https://raw.githubusercontent.com/google/material-design-icons/master/"
     "variablefont/MaterialSymbolsOutlined%5BFILL%2CGRAD%2Copsz%2Cwght%5D.codepoints"
@@ -331,6 +341,34 @@ def _cached_text(path: str, url: str, allow_network: bool) -> str:
     return text
 
 
+#: {stem: {design size: codepoint}} for the regular Fluent glyphs, filled by
+#: `_fluent_codepoints`. Fluent draws each icon separately at 16..48 px, and a
+#: glyph is pixel-exact only at its own size; `render_overlay` picks the size.
+FLUENT_SIZED: dict[str, dict[int, int]] = {}
+FLUENT_FONT_FILE = "fluent-regular.ttf"
+NATIVE_SLACK = 4
+
+
+def choose_size(available, target: int) -> tuple[int, int]:
+    """(design size, drawn size) for an icon `target` px high.
+
+    A design up to NATIVE_SLACK px below the target is drawn 1:1, so its
+    strokes stay on whole pixels. Otherwise the smallest larger design is drawn
+    at the target height, else the largest one is. Shared with the overlay
+    generator (`overlay_sources/vector_icons.py`), so both draw the same size.
+    """
+    available = sorted(set(available))
+    if not available:
+        raise ValueError("no design sizes")
+    native = [s for s in available if target - NATIVE_SLACK <= s <= target]
+    if native:
+        return max(native), max(native)
+    larger = [s for s in available if s > target]
+    if larger:
+        return min(larger), target
+    return max(available), target
+
+
 def _fluent_codepoints(text: str) -> dict[str, int]:
     """Fluent's table -> {stem: codepoint} for the 24px regular set.
 
@@ -344,14 +382,24 @@ def _fluent_codepoints(text: str) -> dict[str, int]:
     except Exception:
         return {}
     out: dict[str, int] = {}
+    sized: dict[str, dict[int, int]] = {}
     for key, value in (raw or {}).items():
-        if not (key.startswith(FLUENT_PREFIX) and key.endswith(FLUENT_SUFFIX)):
+        m = _FLUENT_KEY.match(key)
+        if not m:
             continue
         try:
-            out[key[len(FLUENT_PREFIX):-len(FLUENT_SUFFIX)]] = int(value)
+            cp = int(value)
         except (TypeError, ValueError):
             continue
+        stem, size = m.group(1), int(m.group(2))
+        sized.setdefault(stem, {})[size] = cp
+        if key.endswith(FLUENT_SUFFIX):
+            out[stem] = cp
+    FLUENT_SIZED.update(sized)
     return out
+
+
+_FLUENT_KEY = re.compile(r"^ic_fluent_(.+)_(\d+)_regular$")
 
 
 def load_codepoints(cache_dir: str | None = None,
@@ -379,7 +427,7 @@ def load_codepoints(cache_dir: str | None = None,
 
 
 def subset_path(names, cache_dir: str | None = None,
-                face: str = DEFAULT_FACE) -> str:
+                face: str = DEFAULT_FACE, opsz: int | None = None) -> str:
     """Cache file for one SET of icon names.
 
     Keyed on the sorted set, so growing the lexicon fetches a new subset and
@@ -390,7 +438,7 @@ def subset_path(names, cache_dir: str | None = None,
     keyed, which is also what stops a growing lexicon re-downloading 2.8 MB.
     """
     if face == FLUENT:
-        return os.path.join(cache_dir or default_cache_dir(), "fluent-regular.ttf")
+        return os.path.join(cache_dir or default_cache_dir(), FLUENT_FONT_FILE)
     key = hashlib.sha256(",".join(sorted(set(names))).encode()).hexdigest()[:16]
     # WARNING: THE WEIGHT IS IN THE FILENAME, and it has to be: the cache is
     # keyed on what the file CONTAINS, not on what was asked for. Leave it out
@@ -400,8 +448,10 @@ def subset_path(names, cache_dir: str | None = None,
     # fresh install. In the name rather than folded into the hash so a mismatch
     # is readable in the cache dir instead of being one opaque digest against
     # another.
+    # The optical size is in the name for the same reason as the weight.
+    opsz = material_opsz(icon_height() if opsz is None else opsz)
     return os.path.join(cache_dir or default_cache_dir(),
-                        f"symbols-w{MATERIAL_WEIGHT}-{key}.ttf")
+                        f"symbols-w{MATERIAL_WEIGHT}-o{opsz}-{key}.ttf")
 
 
 def _store_font(path: str, data: bytes) -> str | None:
@@ -464,7 +514,8 @@ def _cached_ttf(path: str) -> str | None:
 def fetch_subset(names, cache_dir: str | None = None,
                  allow_network: bool = True,
                  face: str = DEFAULT_FACE,
-                 reasons: dict | None = None) -> str | None:
+                 reasons: dict | None = None,
+                 opsz: int | None = None) -> str | None:
     """Path to a TTF that can draw `names`, downloading it once if needed.
 
     Returns None when it is neither cached nor reachable -- the caller then draws
@@ -487,7 +538,8 @@ def fetch_subset(names, cache_dir: str | None = None,
     names = sorted(set(n for n in names if n))
     if not names:
         return None
-    path = subset_path(names, cache_dir, face)
+    opsz = material_opsz(icon_height() if opsz is None else opsz)
+    path = subset_path(names, cache_dir, face, opsz)
     cached = _cached_ttf(path)
     if cached:
         return cached
@@ -502,7 +554,7 @@ def fetch_subset(names, cache_dir: str | None = None,
                 or why("the download was not a usable TTF (%d B) or could not "
                        "be cached" % len(data)))
     try:
-        family = f"{FAMILY}:{MATERIAL_AXES.format(wght=MATERIAL_WEIGHT)}"
+        family = f"{FAMILY}:{MATERIAL_AXES.format(opsz=opsz, wght=MATERIAL_WEIGHT)}"
         query = urllib.parse.urlencode({"family": family.replace(" ", "+"),
                                         "icon_names": ",".join(names)},
                                        safe="+,@")
@@ -590,6 +642,13 @@ def render_overlay(name: str, font_path: str, codepoints: dict[str, int],
         return None
     height = icon_height() if height is None else height
     placement = icon_placement() if placement is None else placement
+    # Fluent: draw the glyph designed for this size (choose_size), not the
+    # 24 px one scaled up, so the strokes stay on whole pixels.
+    sized = FLUENT_SIZED.get(name) if os.path.basename(font_path) == FLUENT_FONT_FILE else None
+    if sized and codepoints.get(name) == sized.get(24):
+        design, drawn = choose_size(sized, height)
+        if font_covers(font_path, sized[design]):
+            cp, height = sized[design], drawn
     try:
         font = ImageFont.truetype(font_path, height)
     except Exception:

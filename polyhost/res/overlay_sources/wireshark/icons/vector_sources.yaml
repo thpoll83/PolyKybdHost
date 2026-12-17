@@ -1,0 +1,39 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_chevleft: Chevron Left
+_chevright: Chevron Right
+_clock: Clock
+_copy: Copy
+_eye: Eye
+_eyeoff: Eye Off
+_find: Search
+_follow: ms:swap_horiz
+_mark: Bookmark
+_palette: Color
+_reload: Arrow Clockwise
+_timer: Timer
+_timeroff: Timer Off
+_unmark: Bookmark Off
+applycol: ms:view_column
+bytes: ms:data_array
+collapseall: ms:collapse_all
+decodeas: ms:transform
+expandall: ms:expand_all
+export: Arrow Export
+fileprops: Info
+filter: Filter
+fullscreen: Full Screen Maximize
+histback: Arrow Circle Left
+histfwd: Arrow Circle Right
+ignore: Eye Off
+mark: Bookmark
+nextpacket: Arrow Down
+prefs: Settings
+prevpacket: Arrow Up
+profiles: ms:manage_accounts
+protocols: ms:checklist
+refreshif: ms:refresh
+subcollapse: ms:unfold_less
+subexpand: ms:unfold_more
+timeref: Timer
+timeshift: ms:more_time

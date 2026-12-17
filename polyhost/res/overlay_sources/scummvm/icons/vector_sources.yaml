@@ -1,0 +1,15 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+aspect: ms:aspect_ratio
+debugger: ms:bug_report
+filter: ms:blur_on
+fullscreen: ms:fullscreen
+grabmouse: ms:mouse
+menu: ms:menu
+mute: Speaker Mute
+quit: Sign Out
+scaledown: ms:zoom_out
+scalernext: ms:navigate_next
+scalerprev: ms:navigate_before
+screenshot: Camera
+stretch: ms:fit_screen

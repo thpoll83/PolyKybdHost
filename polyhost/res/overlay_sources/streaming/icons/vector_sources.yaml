@@ -1,0 +1,17 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+audiotrack: ms:record_voice_over
+back10: ms:replay_10
+captions: Closed Caption
+chat: ms:chat
+clip: ms:content_cut
+faster: ms:speed
+fullscreen: Full Screen Maximize
+fwd10: ms:forward_10
+mute: Speaker Mute
+shortcuts: Keyboard
+skipintro: ms:skip_next
+slower: ms:slow_motion_video
+theatre: ms:theaters
+voldown: ms:volume_down
+volup: ms:volume_up

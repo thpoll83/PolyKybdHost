@@ -1,0 +1,31 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_bell: Alert
+_bullets: Text Bullet List
+_center: ms:center_focus_strong
+_choose: ms:checklist
+_copy: Copy
+_cycle: ms:cycle
+_delete: Delete
+_dismiss: Dismiss
+_history: History
+_keyboard: Keyboard
+_layout: ms:dashboard
+_menu: ms:menu
+_move: Arrow Move
+_opennew: ms:open_in_new
+_rename: Rename
+_rotate: Arrow Rotate Clockwise
+_rotateccw: Arrow Rotate Counterclockwise
+clock: Clock
+command: ms:terminal
+customize: Settings
+detach: Plug Disconnected
+info: Info
+listkeys: Question Circle
+messages: ms:chat
+newwindow: Window New
+paste: Clipboard Paste
+redraw: Arrow Sync
+suspend: Arrow Minimize
+zoom: Full Screen Maximize

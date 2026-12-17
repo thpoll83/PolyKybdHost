@@ -1,0 +1,113 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_folder: Folder
+_history: History
+_shell: Window Console
+abort: ms:cancel
+archive: Archive
+attributes: ms:tune
+auto_next: ms:playlist_play
+back: Arrow Left
+bookmark: Bookmark
+bookmark_add: Bookmark Add
+bookmark_off: Bookmark Off
+bulk_create: ms:library_add
+chmod: Key
+clone: Document Copy
+closetab: Dismiss
+cmdhistory: Window Console
+console: Text Field
+copy: Copy
+copy_path: Clipboard Link
+cut: Cut
+delete_perm: Delete Dismiss
+down: Arrow Down
+edit: Edit
+edit_selection: ms:fact_check
+enter: Folder Arrow Right
+export: Share
+filter: Filter
+find_file: Search Square
+forward: Arrow Right
+freeze: Weather Snowflake
+goto: Location Arrow
+grabber: ms:screenshot_region
+hardlink: Link Multiple
+help: Question Circle
+hidden: Eye Off
+history: History
+home_folder: Home
+info: Info
+invert_select: ms:flip
+jump_dir: Folder Search
+launch: Rocket
+linemode: ms:view_list
+lock: Lock Closed
+log: Document Text
+mark_folder: Pin
+move_here: ms:drive_file_move
+newfile: Document Add
+newfolder: Folder Add
+newtab: Tab Add
+open: Open
+open_norun: ms:file_open
+options: Options
+panel_left: ms:left_panel_close
+panel_other: ms:view_sidebar
+panel_right: ms:right_panel_close
+panels_hide: ms:web_asset_off
+parent: Folder Arrow Up
+paste: Clipboard Paste
+paste_force: ms:content_paste_go
+plugins: Puzzle Piece
+preview: ms:preview
+quit: Power
+redraw: ms:screenshot_monitor
+reload: Arrow Sync
+remote: Cloud
+rename: Rename
+rename_all: ms:edit_note
+rename_start: ms:text_select_start
+repeat_cmd: ms:repeat
+reset: Arrow Reset
+run_admin: ms:admin_panel_settings
+run_window: ms:open_in_new
+screen_low: ms:align_vertical_bottom
+screen_mid: ms:align_vertical_center
+screen_top: ms:align_vertical_top
+search: Search
+search_cancel: ms:search_off
+search_content: Document Search
+select_all: Select All On
+selection_size: ms:data_usage
+sessions: ms:workspaces
+shell: Window Console
+short_names: ms:short_text
+sort: Arrow Sort
+start_folder: Flag
+subshell: ms:terminal
+suspend: Pause
+symlink: Link
+symlink_rel: Link Square
+tab: Tab
+tab_group: Tab Desktop Multiple
+tag: Tag
+tag_with: Tag Multiple
+tasks: ms:task
+time_type: Clock
+toggle_select: Checkbox Checked
+trash: Delete
+traverse_back: ms:subdirectory_arrow_left
+traverse_fwd: ms:subdirectory_arrow_right
+type_to_nav: ms:keyboard
+undo: Arrow Undo
+unmount: ms:eject
+unyank: ms:content_paste_off
+up: Arrow Up
+view: Eye
+viewmode: ms:view_column
+visual: ms:select
+visual_unset: ms:deselect
+window_size: ms:fit_screen
+wipe: ms:delete_forever
+young_file: ms:update

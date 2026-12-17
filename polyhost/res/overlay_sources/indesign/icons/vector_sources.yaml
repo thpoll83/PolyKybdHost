@@ -1,0 +1,103 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+actualsize: Ratio One To One
+addpage: Document Add
+addpages: ms:add_to_photos
+align: ms:align_horizontal_center
+aligncenter: Text Align Center
+alignleft: Text Align Left
+alignright: Text Align Right
+allcaps: ms:match_case
+back: ms:flip_to_back
+backward: Arrow Down
+centercontent: ms:center_focus_strong
+charstyles: ms:format_size
+close: Document Dismiss
+color: Color
+compound: ms:join
+convertpoint: ms:conversion_path
+deselect: Select All Off
+directsel: ms:arrow_selector_tool
+docgrid: Grid
+docsetup: Document Settings
+dropshadow: ms:shadow
+ellipse: Circle
+export: Arrow Export LTR
+eyedropper: Eyedropper
+fillprop: ms:photo_size_select_large
+fillstroke: ms:format_color_fill
+findchange: Search
+findnext: Search Info
+fitcontent: ms:fit_screen
+fitframe: ms:crop_free
+fitpage: Document Fit
+fitprop: ms:aspect_ratio
+fitspread: ms:auto_stories
+forward: Arrow Up
+freetransform: Resize
+front: ms:flip_to_front
+gap: ms:space_bar
+gotopage: Document Arrow Right
+gradient: ms:gradient
+group: Group
+guides: ms:grid_guides
+hand: Hand Right
+hiddenchars: ms:format_paragraph
+hide: Eye Off
+info: Info
+justify: Text Align Justify
+layers: Layer
+line: Line
+links: Link
+lock: Lock Closed
+lockguides: ms:lock_clock
+move: Arrow Move
+new: Document Add
+newdefault: Document One Page Add
+open: Folder Open
+outlines: ms:format_shapes
+overprint: ms:layers
+package: Box
+page: Document
+pages: Document Multiple
+paragraph: Text Paragraph
+parastyles: ms:format_list_bulleted
+pasteinplace: ms:content_paste
+pasteinto: ms:input
+pasteplain: ms:content_paste_go
+pen: Pen
+pencil: ms:stylus
+place: Image Add
+preflight: Checkmark Circle
+presentation: ms:co_present
+preview: Eye
+print: Print
+quickapply: Flash
+rectangle: Rectangle Landscape
+rectframe: ms:image
+rotate: Arrow Rotate Clockwise
+rulers: Ruler
+save: Save
+savecopy: Save Copy
+scale: ms:open_in_full
+scissors: Cut
+selection: Cursor
+settings: Settings
+smartguides: ms:auto_awesome_motion
+snapguides: ms:straighten
+spelling: Text Proofing Tools
+steprepeat: ms:repeat
+storyeditor: ms:article
+stroke: ms:line_weight
+superscript: Text Superscript
+swapfill: Arrow Swap
+swatches: ms:style
+tabs: ms:keyboard_tab
+textframe: ms:text_fields
+textwrap: Text Wrap
+threads: ms:timeline
+type: Text T
+typepath: ms:text_rotation_angleup
+ungroup: Group Dismiss
+unlockall: Lock Open
+zoom: Zoom In

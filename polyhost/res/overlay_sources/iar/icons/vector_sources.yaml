@@ -1,0 +1,18 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_bookmark: ms:bookmark
+_down: Arrow Down
+_error: ms:error
+_up: Arrow Up
+batchbuild: ms:dynamic_feed
+bpenable: ms:motion_photos_off
+compile: ms:build_circle
+folds: ms:unfold_less
+newfile: Document Add
+openencoding: ms:file_open
+options: Settings
+searchprev: Arrow Previous
+stopbuild: ms:cancel
+template: ms:data_object
+togglebookmark: Bookmark Add
+togglehdr: ms:swap_horiz

@@ -1,0 +1,133 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+actions: Play Circle
+addabove: ms:keyboard_double_arrow_up
+addbelow: ms:keyboard_double_arrow_down
+alllayers: Stack
+autocolor: ms:invert_colors
+autocontrast: ms:contrast
+autotone: ms:auto_fix_high
+blackwhite: ms:filter_b_and_w
+blendnext: Arrow Next
+blendprev: Arrow Previous
+bringforward: ms:arrow_upward
+bringfront: ms:flip_to_front
+brush: Paint Brush
+brushsettings: Paint Brush Sparkle
+camraw: Camera
+canvassize: ms:aspect_ratio
+channelbase: Square
+clear: Delete
+clipmask: Arrow Turn Down Right
+close: Document Dismiss
+closeall: Dismiss Square Multiple
+closeothers: Tab Desktop Multiple
+colorbalance: Color Fill
+colorpanel: ms:palette
+colorsettings: ms:display_settings
+composite: Image
+contentawarescale: Resize Image
+crop: Crop
+cursor: Cursor
+curves: Data Line
+cut: Cut
+desaturate: Color Line
+deselect: Select All Off
+duplayer: Layer
+eraser: Eraser
+exit: Sign Out
+exportas: Share
+extras: Eye Off
+eyedropper: Eyedropper
+fade: ms:gradient
+feather: Blur
+fileinfo: Document Bullet List
+fill: Paint Bucket
+fillhistory: ms:settings_backup_restore
+findlayers: Search Square
+fitscreen: Zoom Fit
+flowfill: Drop
+frame: Frame
+freetransform: Resize
+gamut: Warning
+grid: Grid
+group: Group
+guides: ms:grid_guides
+hand: Hand Right
+hidelayers: ms:layers_clear
+huesat: Color
+imagesize: ms:photo_size_select_large
+infopanel: Info
+invert: Color Background
+invertsel: Arrow Swap
+keyboardshortcuts: Keyboard
+lastfilter: ms:filter
+layerabove: ms:keyboard_arrow_up
+layerbelow: ms:keyboard_arrow_down
+layerbottom: ms:vertical_align_bottom
+layerexport: Arrow Export
+layermask: ms:vignette
+layerspanel: ms:layers
+layertop: ms:vertical_align_top
+lenscorr: ms:camera
+levels: Data Histogram
+liquify: ms:waves
+lockbadge: Lock Closed
+lockguides: Lock Closed
+locktransp: Lock Multiple
+luminosity: ms:brightness_6
+menus: Navigation
+mergedown: Layer Diagonal
+mergevisible: Merge
+move: Arrow Move
+new: Document Add
+newlayer: Add Square
+nextdoc: Document Arrow Right
+opacity: ms:opacity
+open: Folder Open
+openas: Open
+panelsall: Panel Left Contract
+panelsdock: Panel Right Contract
+paste: Clipboard Paste
+pasteinplace: Clipboard Arrow Right
+pasteinto: Clipboard Image
+pathtosel: ms:select
+pen: Pen
+prefs: Settings
+prevdoc: Document Arrow Left
+print: Print
+printone: Print Add
+proof: Eye
+quickexport: Image Arrow Forward
+redo: Arrow Redo
+reselect: Arrow Counterclockwise
+revert: Arrow Reset
+rotateview: Arrow Rotate Clockwise
+rulers: Ruler
+save: Save
+saveacopy: Save Copy
+saveforweb: Globe
+screenmode: Full Screen Maximize
+search: Search
+selectall: Select All On
+selectandmask: Select Object
+sendback: ms:flip_to_back
+sendbackward: ms:arrow_downward
+shape: Shapes
+snap: Arrow Fit
+stampdown: ms:move_down
+stampvisible: ms:approval
+stepback: History
+targetpath: Bezier Curve Square
+transformagain: Arrow Repeat All
+transformagaincopy: Square Multiple
+type: Text T
+typesizedown: ms:text_decrease
+typesizeup: ms:text_increase
+undo: Arrow Undo
+ungroup: Group Dismiss
+vanishing: ms:view_in_ar
+wideangle: ms:panorama_wide_angle
+zoom1to1: Ratio One To One
+zoomin: Zoom In
+zoomout: Zoom Out

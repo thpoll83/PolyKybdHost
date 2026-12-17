@@ -1,0 +1,26 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+albums: ms:album
+artists: ms:artist
+audiobooks: ms:auto_stories
+charts: ms:trending_up
+contextmenu: More Horizontal
+filter: Filter
+help: Keyboard
+home: Home
+library: Library
+libsidebar: Panel Left
+like: Heart
+liked: ms:heart_check
+logout: Sign Out
+madeforyou: Person Heart
+newreleases: ms:new_releases
+nowplaying: ms:music_note
+npsidebar: Panel Right
+playlists: ms:library_music
+podcasts: ms:podcasts
+queue: ms:queue_music
+repeat: Arrow Repeat All
+search: Search
+searchpage: ms:manage_search
+shuffle: Arrow Shuffle
