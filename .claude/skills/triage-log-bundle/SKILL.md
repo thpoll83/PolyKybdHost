@@ -152,14 +152,18 @@ These are the ones that have produced wrong diagnoses:
   maintenance), often 20 to 30 times a night. Each one resumes USB, and the
   firmware's USB resume lights the keycaps: `Wake: overlays back on` and a reprinted
   boot banner in `keyboard-console.txt`, then Eden after the idle timeout. Ask for
-  `pmset -g log | grep -E 'DarkWake|Wake from' | tail -40` and match the times. In
+  `pmset -g log | grep -E 'DarkWake|Wake from'` (no `tail`: later wakes push the
+  incident's lines out of a short tail) and match the times. In
   the 2026-12-16 bundle every `Wake: overlays back on` was a DarkWake within 1 to 2 s,
   and seven of them lasted 2.5 to 15 min with the keycaps lit. ⚠️ The console is
   recorded only while the host reads it, so nothing is logged while the Mac sleeps,
   and the gaps cannot show whether a half stayed lit. A manual sleep (Apple menu,
   Sleep) is the control test: there the keycaps go dark within seconds. Host 1.35.0
-  and firmware v44 turn the keycaps off on a DarkWake (`services/dark_wake.py`); an
-  older pair shows this behaviour by design.
+  with firmware 1.20.0 (protocol 44) turns the keycaps off on a DarkWake
+  (`services/dark_wake.py`); an older pair shows this behaviour by design. Even then
+  the keyboard refuses the turn-off while an ACCEPT/REJECT prompt is up or a DOOM game
+  runs: look for `Turn off (host) refused` in the console and `The keyboard kept its
+  displays on` in the host log before calling it a fault.
 - **"Eden / idle keeps turning off"**: for each `Stop idle.` in
   `keyboard-console.txt`, look in `daemon.txt` at the same second for
   `Setting idle state to False...` (DEBUG, so the daemon must log at `--dev 1`
