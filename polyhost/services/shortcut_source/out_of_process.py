@@ -1,4 +1,8 @@
-"""Run the Windows UIA harvest in a helper process, so it cannot stall the host.
+"""Run the shortcut harvest in a helper process, so it cannot stall or crash the host.
+
+Windows (UIA) since 2026-10-16, Linux (AT-SPI) since 2026-12-17. The Linux
+reason is the crash, not the stall: a forwarder died with a segfault inside
+libatspi on its harvest thread (`shortcut_source._out_of_process`).
 
 ⚠️ **A background THREAD was not enough.** The harvest already ran on its own
 thread (`ShortcutIconFetcher._loop`), and still froze the whole daemon while it
@@ -145,8 +149,10 @@ class HelperClient:
         lines: queue.Queue = queue.Queue()
         threading.Thread(target=self._read, args=(proc, lines),
                          name="poly-shortcut-helper-reader", daemon=True).start()
-        threading.Thread(target=self._forward_stderr, args=(proc,),
-                         name="poly-shortcut-helper-stderr", daemon=True).start()
+        stderr = threading.Thread(target=self._forward_stderr, args=(proc,),
+                                  name="poly-shortcut-helper-stderr", daemon=True)
+        stderr.start()
+        self._stderr_thread = stderr
         self._proc, self._lines = proc, lines
         self._stopping = False
         log.info("Shortcut harvest helper started (pid %s, %s)", proc.pid,
@@ -169,7 +175,7 @@ class HelperClient:
         """Every stderr line of the helper into the host log, as a WARNING.
 
         The helper writes there only when something went wrong: an uncaught
-        traceback, or a `faulthandler` dump of a native fault in UIA/COM.
+        traceback, or a `faulthandler` dump of a native fault in UIA/COM or libatspi.
         """
         try:
             for raw in iter(proc.stderr.readline, b""):
@@ -277,6 +283,7 @@ class HelperClient:
                 continue
             if line is None:
                 code = self._exit_code()
+                self._drain_stderr()
                 if self._stopping:
                     log.info("Shortcut harvest for '%s' ended: the host stopped "
                              "the helper", app)
@@ -293,6 +300,19 @@ class HelperClient:
             if not isinstance(answer, dict) or answer.get("id") != request_id:
                 continue
             return self._accept(app, answer, reason)
+
+    def _drain_stderr(self):
+        """Let the stderr thread forward what the dead helper wrote. Never raises.
+
+        ⚠️ stdout's end and the stderr thread race: without this wait,
+        `_kill()` could close stderr before the thread had read a
+        `faulthandler` dump, and the log would show only the exit code
+        (CodeRabbit on #1179). The helper has exited, so its stderr ends
+        at once; the 2 s bound is `_kill()`'s own wait for the process.
+        """
+        thread = getattr(self, "_stderr_thread", None)
+        if thread is not None:
+            thread.join(timeout=2)
 
     def _exit_code(self):
         """The helper's exit code, once it has ended; None if it has not."""
@@ -312,9 +332,11 @@ class HelperClient:
             reason["retry"] = True
         if elements is not None:
             reason["elements"] = elements
-        log.info("Shortcut harvest for '%s': %s -> %s UI element(s) read in "
+        noun = ("accessible node(s)" if answer.get("backend") == "atspi"
+                else "UI element(s)")
+        log.info("Shortcut harvest for '%s': %s -> %s %s read in "
                  "%s s, %d shortcut(s)%s", app, _describe_root(answer),
-                 elements if elements is not None else "?",
+                 elements if elements is not None else "?", noun,
                  seconds if seconds is not None else "?", len(found),
                  f" ({why})" if why else "")
         return found
@@ -339,6 +361,8 @@ def _describe_root(answer: dict) -> str:
     so it is safe in a log bundle; the window's NAME is its title and is left
     out for that reason.
     """
+    if answer.get("backend") == "atspi":
+        return "the accessibility tree"
     hwnd = answer.get("hwnd")
     where = (f"window 0x{int(hwnd):X}" if isinstance(hwnd, int)
              else "the focused window")
@@ -367,7 +391,7 @@ def client() -> HelperClient:
 
 def harvest(app: str, reason: dict | None = None, pid: int | None = None,
             cancel=None, hwnd: int | None = None) -> list[Shortcut]:
-    """`shortcut_source.harvest` for the UIA backend, through the helper."""
+    """`shortcut_source.harvest` for the UIA and AT-SPI backends, through the helper."""
     return client().harvest(app, reason=reason, pid=pid, cancel=cancel, hwnd=hwnd)
 
 

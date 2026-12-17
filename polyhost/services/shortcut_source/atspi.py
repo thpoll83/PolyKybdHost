@@ -268,7 +268,7 @@ def _a11y_bus_calls():
     return get_flag, set_flag
 
 
-def _ensure_accessibility_once() -> None:
+def ensure_accessibility_once() -> None:
     global _A11Y_ASKED
     if _A11Y_ASKED or not accessibility_setting_enabled():
         return
@@ -354,6 +354,27 @@ def unavailable_reason() -> str | None:
     return None
 
 
+def host_side_reason() -> str | None:
+    """`unavailable_reason()` without touching the accessibility bus.
+
+    The host asks this one, because the harvest runs in the helper process
+    (`shortcut_source._out_of_process`). It names the two causes that are a
+    property of this interpreter, PyGObject and the Atspi typelib, and loads
+    the typelib without calling `Atspi.init()`. A bus that is down is the
+    helper's to report: it runs `unavailable_reason()` before each read.
+    """
+    try:
+        _import_gi()
+    except ImportError:
+        return _no_pygobject_reason()
+    try:
+        _atspi()
+    except Exception as exc:
+        return ("the Atspi typelib is missing (install gir1.2-atspi-2.0): %s"
+                % exc)
+    return None
+
+
 def _no_pygobject_reason() -> str:
     """`gi` is not importable AND `_import_gi`'s rescue could not fix it.
 
@@ -402,25 +423,25 @@ def shortcuts_for_app(name: str, budget: int = DEFAULT_NODE_BUDGET,
     `--app` uses, because the accessible name ("gedit") and the window-manager
     class the host tracks ("org.gnome.gedit") agree only loosely.
 
-    ⚠️ Returns [] rather than raising on ANY failure. This runs on a background
-    thread for a cosmetic feature; an app that died mid-walk, a bridge that is
-    not running, or a D-Bus timeout must all cost nothing.
+    ⚠️ Returns [] rather than raising on ANY failure: an app that died
+    mid-walk or a D-Bus timeout must cost nothing. It runs in the harvest
+    helper process (`shortcut_source.worker`), so a native fault in libatspi
+    ends the helper, not the host.
 
-    `reason` and `pid` are accepted and unused, so all three backends share ONE
-    signature and `harvest()` needs no branch to call them -- the same reason
-    `_backend_module()` replaced the if/else that `pick()` and
-    `unavailable_reason()` each carried. A backend that fills it tells the
-    caller WHICH empty answer this was (`macos` does); one that does not leaves
-    the caller on its generic sentence, which is today's behaviour.
+    `reason["elements"]` is set to the number of nodes walked, for the
+    helper's log line. `pid` is accepted and unused, so all three backends
+    share one signature.
     """
     if not name:
         return []
     needle = name.lower()
-    _ensure_accessibility_once()
+    ensure_accessibility_once()
+    counter = [budget]
+    if reason is not None:
+        reason["elements"] = 0
     try:
         atspi = _atspi()
         desktop = atspi.get_desktop(0)
-        counter = [budget]
         for i in range(desktop.get_child_count()):
             child = _safe(lambda i=i: desktop.get_child_at_index(i))
             if child is None:
@@ -428,7 +449,12 @@ def shortcuts_for_app(name: str, budget: int = DEFAULT_NODE_BUDGET,
             child_name = (_safe(child.get_name, "") or "").lower()
             if not child_name or needle not in child_name and child_name not in needle:
                 continue
-            return shortcuts_for(child, atspi, counter)
+            try:
+                return shortcuts_for(child, atspi, counter)
+            finally:
+                if reason is not None:
+                    # Nodes walked, for the helper's log line.
+                    reason["elements"] = budget - counter[0]
     except Exception:
         return []
     return []
