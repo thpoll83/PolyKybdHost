@@ -316,7 +316,7 @@ def main():
         fw_file(pk, 'keys_com/lang_layer.c'), fw_file(pk, 'keys_com/lang_layer.h'))
     static_map = parse_static_text_map(fw_file(pk, 'keys_com/keycode_helper.c'))
     named = load_named_glyphs(os.path.join(pk, 'lang', 'named_glyphs.h'))
-    L = Lang(os.path.join(pk, 'lang', 'lang_lut.xlsx'), named)
+    L = Lang(os.path.join(pk, 'lang'), named)
     g_all = load_all_fonts(font_dir(pk))
     R = Renderer(g_all)
     # The faces render_lang_flag_key (poly_keymap.c) / render_lang_region_tab (render_key.c) use.

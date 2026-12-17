@@ -54,7 +54,7 @@ def legend_renderer(qmk: Path):
     from gfx_font import BUFFER_X
     op.OVERSHOOT = 0
     pk = qmk / "keyboards" / "polykybd"
-    lang = op.Lang(str(pk / "lang" / "lang_lut.xlsx"), op.load_named_glyphs(str(pk / "lang" / "named_glyphs.h")))
+    lang = op.Lang(str(pk / "lang"), op.load_named_glyphs(str(pk / "lang" / "named_glyphs.h")))
     rend = op.load_renderer(font_dir(pk))
 
     def legend(kc: str) -> np.ndarray:

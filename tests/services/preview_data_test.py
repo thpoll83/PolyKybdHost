@@ -224,7 +224,7 @@ class ShippedRendersLikeTheCheckoutTest(unittest.TestCase):
         """
 
         pk = checkout_dir()
-        if not os.path.exists(os.path.join(pk, "lang", "lang_lut.xlsx")):
+        if not os.path.exists(os.path.join(pk, "lang")):
             self.skipTest("no firmware checkout beside this repo")
 
         d = PreviewData()
@@ -233,7 +233,7 @@ class ShippedRendersLikeTheCheckoutTest(unittest.TestCase):
         named.update(op.load_named_glyphs(fw_file(pk, "keys_com/keycode_helper.h")))
         shipped = (d.lang_reader(),
                    op.Renderer(d.fonts, mid_fonts=[d.ui_fonts[mkl.MID_FONT_SYMBOL]]))
-        checkout = (op.Lang(os.path.join(pk, "lang", "lang_lut.xlsx"), named),
+        checkout = (op.Lang(os.path.join(pk, "lang"), named),
                     op.load_renderer(ml.default_font_dir()))
 
         differ, checked = [], 0
