@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-16 22:07+0000\n"
+"POT-Creation-Date: 2026-12-17 07:19+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: cs\n"
@@ -5697,7 +5697,7 @@ msgstr "Obě poloviny se aktualizují přes HID a automaticky se restartují."
 #: polyhost/host.py:3115
 #, python-brace-format
 msgid "Firmware v{newer} has been released without a firmware file, so this offers v{version}, the newest release that has one."
-msgstr ""
+msgstr "Firmware v{newer} byl vydán bez souboru firmwaru, proto se zde nabízí v{version}, nejnovější vydání, které ho obsahuje."
 
 #: polyhost/host.py:3121
 msgid "This update changes your stored keymap once:"
