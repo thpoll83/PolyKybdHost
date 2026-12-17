@@ -140,7 +140,10 @@ class RelaySource:
         threading.Thread(target=fn, name=name, daemon=True).start()
 
     def shortcuts_for(self, name):
-        """The wire list for `name`, `[]`, or None while a harvest is running.
+        """The wire list for `name`, `[]`, or None while there is no answer yet.
+
+        None while a harvest is running, and while a read that did not run
+        (`_run`) waits out its backoff before the next try.
 
         ⚠️ Never harvests INLINE. The window poll calls this, and a harvest is a
         tree walk over another process -- AT-SPI charges a D-Bus round trip per
