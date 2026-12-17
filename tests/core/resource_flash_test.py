@@ -30,6 +30,10 @@ def make_core(*, connected=True, device_present=True, paused=False):
     core.paused = paused
     core.worker = mock.MagicMock()
     core.keeb = spec_keyboard()
+    # A font-pack flash first asks the keyboard's font-pack ABI (FONTPACK_STATUS);
+    # these tests cover the flash plumbing, so the keyboard does not answer (None),
+    # which lets the flash go ahead. tests/core/fontpack_auto_test.py covers the check.
+    core._device_fontpack_abi = lambda: None
     core.telemetry = mock.MagicMock()
     # Every resource flash asks pipe_port_for_update(), which reads the
     # dev_force_hid_link setting before the cached pipe port.

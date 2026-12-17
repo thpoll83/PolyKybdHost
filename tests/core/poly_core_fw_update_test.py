@@ -28,6 +28,10 @@ def make_core(*, connected=True, device_present=True, paused=False):
     core._observers_lock = threading.Lock()
     core.worker = mock.MagicMock()
     core.keeb = spec_keyboard()
+    # A font-pack flash first asks the keyboard's font-pack ABI (FONTPACK_STATUS);
+    # these tests cover the flash plumbing, so the keyboard does not answer (None),
+    # which lets the flash go ahead. tests/core/fontpack_auto_test.py covers the check.
+    core._device_fontpack_abi = lambda: None
     # flash_firmware / flash_fontpack / install_update bump census counters.
     core.telemetry = mock.MagicMock()
     return core
