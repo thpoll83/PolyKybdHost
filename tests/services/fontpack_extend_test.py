@@ -71,6 +71,19 @@ class ExtendRoundTripTest(unittest.TestCase):
         for f0 in before.fonts:
             f1 = next(x for x in after.fonts if x.global_index == f0.global_index)
             self.assertEqual((f1.first, f1.last, f1.glyphs), (f0.first, f0.last, f0.glyphs))
+        # ABI 3: the spliced bundle keeps the slot address it was built for.
+        self.assertEqual((after.abi_version, after.load_addr), (before.abi_version, before.load_addr))
+
+    def test_splice_keeps_an_abi2_pack_abi2(self):
+        # An ABI 2 pack has no load address; re-encoding it as ABI 3 at address 0
+        # would give a file no slot accepts.
+        before = fpr.decode_pack_file(_SYMBOL, "symbol")
+        v2 = fpr.encode_pack(before.fonts, before.content_version, abi_version=2)
+        gidx = max(f.global_index for f in before.fonts) + 1
+        new = ext.render_packfont(_FONT, codepoint_range=(0x2190, 0x2190),
+                                  opts=RenderOptions(size=24), global_index=gidx)
+        after = fpr.decode_pack(ext.splice_into_pack_bytes(v2, new), "symbol")
+        self.assertEqual((after.abi_version, after.load_addr), (2, 0))
 
     def test_render_options_from_manifest(self):
         ro = ext.render_options_from_manifest(
