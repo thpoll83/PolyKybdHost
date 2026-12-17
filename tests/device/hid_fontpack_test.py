@@ -43,7 +43,10 @@ from polyhost.device.hid_fontpack import (
     FONTPACK_MAX_SIZE,
     FONTPACK_ABI_VERSION,
     _HEADER_SIZE,
+    check_slot_address,
+    slot_load_addr,
 )
+from polyhost.services.fontpack_bundle import load_bundle_manifest
 
 ACK  = ord('.')
 NACK = ord('!')
@@ -54,14 +57,25 @@ POLL = ord('~')
 # Pack fixture helpers
 # ---------------------------------------------------------------------------
 
+def _bundle0_load_addr() -> int:
+    """The address a pack for bundle 0 is built for. flash_fontpack checks it
+    against the shipped bundles.json, so the sample packs use the same slot."""
+    manifest = load_bundle_manifest()
+    slot = next(b for b in manifest["bundles"] if b["index"] == 0)
+    return slot_load_addr(slot["slot_offset"])
+
+
 def _make_pack(body: bytes = b'\xAB' * 248, content_version: int = 7,
-               font_count: int = 3, abi: int = FONTPACK_ABI_VERSION) -> bytes:
-    """Build a structurally-valid 'PlyF' pack. Default body 248 B -> 280 B total
-    = exactly 5 chunks of 56 B (no padding on the last chunk)."""
+               font_count: int = 3, abi: int = FONTPACK_ABI_VERSION,
+               load_addr: int | None = None) -> bytes:
+    """Build a structurally-valid 'PlyF' pack for bundle 0's slot. Default body
+    248 B -> 280 B total = exactly 5 chunks of 56 B (no padding on the last chunk)."""
     total = _HEADER_SIZE + len(body)
     crc = binascii.crc32(body) & 0xFFFFFFFF
+    if load_addr is None:
+        load_addr = _bundle0_load_addr()
     hdr = struct.pack("<4sHHIIIIII", b"PlyF", abi, 0, content_version,
-                      font_count, _HEADER_SIZE, total, crc, 0)
+                      font_count, _HEADER_SIZE, total, crc, load_addr)
     return hdr + body
 
 
@@ -1020,6 +1034,33 @@ class TestFlashFontpackOverThePipe(unittest.TestCase):
                 ok, _msg, _st = flasher(MagicMock(), image, pipe_port="/dev/ttyACM9")
             self.assertTrue(ok)
             self.assertEqual(stream.call_args.kwargs["pipe_port"], "/dev/ttyACM9")
+
+
+class TestSlotAddress(unittest.TestCase):
+    """ABI 3: a PlyF with fonts is built for one slot; the host refuses to send it
+    to another, where the keyboard would reject it after the whole stream."""
+
+    def test_pack_for_another_slot_is_refused_before_begin(self):
+        hid = MagicMock()
+        with tempfile.NamedTemporaryFile(suffix=".plyf", delete=False) as f:
+            f.write(_make_pack(load_addr=slot_load_addr(0x2000)))
+        try:
+            ok, msg, status = flash_fontpack(hid, f.name, bundle_id=0)
+        finally:
+            os.unlink(f.name)
+        self.assertFalse(ok)
+        self.assertEqual(status, "validate")
+        self.assertIn("0x10402000", msg)
+        hid.send_and_read.assert_not_called()
+
+    def test_check_slot_address(self):
+        ok_info = {"magic": "PlyF", "font_count": 3, "flags": 0, "load_addr": slot_load_addr(4096)}
+        self.assertEqual(check_slot_address(ok_info, 4096), "")
+        self.assertIn("Rebuild", check_slot_address(ok_info, 8192))
+        # No addresses to check: an empty wipe pack, a data bundle, an icon library.
+        for info in ({**ok_info, "font_count": 0}, {**ok_info, "flags": 1},
+                     {**ok_info, "magic": "PlyI"}):
+            self.assertEqual(check_slot_address(info, 8192), "")
 
 
 if __name__ == '__main__':
