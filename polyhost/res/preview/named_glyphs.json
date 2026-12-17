@@ -1,5 +1,5 @@
 {
- "fw_version": "1.19.1",
+ "fw_version": "1.19.2",
  "named": {
   "ACUTE_ACCENT": [
    180
@@ -3445,6 +3445,9 @@
   ],
   "HINT_HALF": [
    15
+  ],
+  "HINT_HELD": [
+   25
   ],
   "HINT_MID": [
    22
@@ -8827,6 +8830,9 @@
   ],
   "TIBETAN_0F0F": [
    3855
+  ],
+  "TIBETAN_0F10": [
+   3856
   ],
   "TIBETAN_0F11": [
    3857

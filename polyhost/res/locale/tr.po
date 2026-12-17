@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-10 13:30+0000\n"
+"POT-Creation-Date: 2026-12-17 07:19+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: tr\n"
@@ -18,17 +18,17 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: polyhost/device/command_ids.py:187
+#: polyhost/device/command_ids.py:191
 #, python-brace-format
 msgid "preset {value}"
 msgstr "ön ayar {value}"
 
-#: polyhost/device/command_ids.py:189
+#: polyhost/device/command_ids.py:193
 #, python-brace-format
 msgid "{minutes} min"
 msgstr "{minutes} dk"
 
-#: polyhost/device/command_ids.py:190
+#: polyhost/device/command_ids.py:194
 #, python-brace-format
 msgid "{seconds} sec"
 msgstr "{seconds} sn"
@@ -559,7 +559,7 @@ msgstr ""
 "(bu bilgisayar)"
 
 #: polyhost/gui/about_dialog.py:201 polyhost/gui/settings_dialog.py:81
-#: polyhost/host.py:2107
+#: polyhost/host.py:2108
 msgid "Keyboard"
 msgstr "Klavye"
 
@@ -1066,7 +1066,7 @@ msgid "Right"
 msgstr "Sağ"
 
 #: polyhost/gui/cmd_menu.py:332 polyhost/gui/fontpack_extend_dialog.py:242
-#: polyhost/gui/fontpack_extend_dialog.py:815
+#: polyhost/gui/fontpack_extend_dialog.py:819
 #: polyhost/gui/hid_fw_up_dialog.py:208 polyhost/gui/log_viewer.py:309
 #: polyhost/host.py:137
 msgid "Cancel"
@@ -1143,7 +1143,7 @@ msgid "ok"
 msgstr "tamam"
 
 #. TRANSLATORS: font-pack bundle state in a status table
-#: polyhost/gui/cmd_menu.py:486 polyhost/host.py:2315
+#: polyhost/gui/cmd_menu.py:486 polyhost/host.py:2316
 msgid "stale"
 msgstr "eski"
 
@@ -1163,7 +1163,7 @@ msgstr "birlikte gelen"
 msgid "PolyKybd commands (*.poly.cmd)"
 msgstr "PolyKybd komutları (*.poly.cmd)"
 
-#: polyhost/gui/cmd_menu.py:497 polyhost/host.py:2447
+#: polyhost/gui/cmd_menu.py:497 polyhost/host.py:2448
 msgid "Open file"
 msgstr "Dosya aç"
 
@@ -1570,7 +1570,7 @@ msgid "Scroll here to zoom the preview"
 msgstr "Önizlemeyi yakınlaştırmak için burada kaydırın"
 
 #: polyhost/gui/fontpack_extend_dialog.py:281
-#: polyhost/gui/fontpack_extend_dialog.py:582
+#: polyhost/gui/fontpack_extend_dialog.py:586
 msgid "No valid shipped bundles available to extend."
 msgstr "Genişletilebilecek geçerli, birlikte gelen demet yok."
 
@@ -1597,36 +1597,36 @@ msgstr "Özgün ayarlar önceden dolduruldu; kaynak yazı tipini seçin."
 msgid "Editing {codepoint} in '{bundle}' — Build to preview, then OK to keep it (Cancel to discard)."
 msgstr "Düzenleniyor: {codepoint}, demet: '{bundle}' — önizlemek için Oluştur, korumak için Tamam (atmak için İptal)."
 
-#: polyhost/gui/fontpack_extend_dialog.py:497
+#: polyhost/gui/fontpack_extend_dialog.py:501
 msgid "Reset to the default render settings."
 msgstr "Varsayılan çizim ayarlarına sıfırla."
 
-#: polyhost/gui/fontpack_extend_dialog.py:521
+#: polyhost/gui/fontpack_extend_dialog.py:525
 msgid "Select font"
 msgstr "Yazı tipi seç"
 
-#: polyhost/gui/fontpack_extend_dialog.py:522
+#: polyhost/gui/fontpack_extend_dialog.py:526
 msgid "Fonts (*.ttf *.otf)"
 msgstr "Yazı tipleri (*.ttf *.otf)"
 
-#: polyhost/gui/fontpack_extend_dialog.py:522
+#: polyhost/gui/fontpack_extend_dialog.py:526
 #: polyhost/gui/fontpack_inspector_dialog.py:767
 msgid "All files (*)"
 msgstr "Tüm dosyalar (*)"
 
-#: polyhost/gui/fontpack_extend_dialog.py:582
 #: polyhost/gui/fontpack_extend_dialog.py:586
 #: polyhost/gui/fontpack_extend_dialog.py:590
-#: polyhost/gui/fontpack_extend_dialog.py:600
-#: polyhost/gui/fontpack_extend_dialog.py:623
+#: polyhost/gui/fontpack_extend_dialog.py:594
+#: polyhost/gui/fontpack_extend_dialog.py:604
+#: polyhost/gui/fontpack_extend_dialog.py:627
 msgid "Build"
 msgstr "Oluştur"
 
-#: polyhost/gui/fontpack_extend_dialog.py:586
+#: polyhost/gui/fontpack_extend_dialog.py:590
 msgid "Pick an existing font file first."
 msgstr "Önce var olan bir yazı tipi dosyası seçin."
 
-#: polyhost/gui/fontpack_extend_dialog.py:590
+#: polyhost/gui/fontpack_extend_dialog.py:594
 #, python-brace-format
 msgid ""
 "Building glyphs needs these font-generation dependencies, which aren't installed in this environment:\n"
@@ -1641,7 +1641,7 @@ msgstr ""
 "\n"
 "(Bunlar normalde PolyKybdHost yüklenirken gelir: pip install -e .)"
 
-#: polyhost/gui/fontpack_extend_dialog.py:600
+#: polyhost/gui/fontpack_extend_dialog.py:604
 #, python-brace-format
 msgid ""
 "Font building dependencies are missing or broken:\n"
@@ -1654,37 +1654,37 @@ msgstr ""
 "\n"
 "({error})"
 
-#: polyhost/gui/fontpack_extend_dialog.py:615
+#: polyhost/gui/fontpack_extend_dialog.py:619
 #, python-brace-format
 msgid "(auto preview) {error}"
 msgstr "(otomatik önizleme) {error}"
 
-#: polyhost/gui/fontpack_extend_dialog.py:617
+#: polyhost/gui/fontpack_extend_dialog.py:621
 msgid "Build failed"
 msgstr "Oluşturma başarısız"
 
-#: polyhost/gui/fontpack_extend_dialog.py:623
+#: polyhost/gui/fontpack_extend_dialog.py:627
 #, python-brace-format
 msgid "Editing a single glyph ({codepoint}), but this built {n} glyph. Narrow the range / sequence to one glyph."
 msgid_plural "Editing a single glyph ({codepoint}), but this built {n} glyphs. Narrow the range / sequence to one glyph."
 msgstr[0] "Tek bir glif ({codepoint}) düzenleniyor, ancak bu işlem {n} glif oluşturdu. Aralığı / diziyi tek glife daraltın."
 
-#: polyhost/gui/fontpack_extend_dialog.py:634
+#: polyhost/gui/fontpack_extend_dialog.py:638
 #, python-brace-format
 msgid "Built {n} glyph(s), {range}, global index {index}. OK to keep it in the '{bundle}' bundle, Cancel to discard."
 msgid_plural "Built {n} glyph(s), {range}, global index {index}. OK to keep it in the '{bundle}' bundle, Cancel to discard."
 msgstr[0] "{n} glif oluşturuldu, {range}, genel dizin {index}. '{bundle}' demetinde tutmak için Tamam, atmak için İptal."
 
-#: polyhost/gui/fontpack_extend_dialog.py:686
+#: polyhost/gui/fontpack_extend_dialog.py:690
 #, python-brace-format
 msgid "Zoom {scale}×  (scroll over the preview to change)"
 msgstr "Yakınlaştırma {scale}×  (değiştirmek için önizleme üzerinde kaydırın)"
 
-#: polyhost/gui/fontpack_extend_dialog.py:726
+#: polyhost/gui/fontpack_extend_dialog.py:730
 msgid "Download"
 msgstr "İndir"
 
-#: polyhost/gui/fontpack_extend_dialog.py:727
+#: polyhost/gui/fontpack_extend_dialog.py:731
 #, python-brace-format
 msgid ""
 "Could not read the font catalog:\n"
@@ -1693,30 +1693,30 @@ msgstr ""
 "Yazı tipi kataloğu okunamadı:\n"
 "{error}"
 
-#: polyhost/gui/fontpack_extend_dialog.py:734
+#: polyhost/gui/fontpack_extend_dialog.py:738
 msgid "Source fonts — click to use (✓ = downloaded; uncached downloads first)"
 msgstr "Kaynak yazı tipleri — kullanmak için tıklayın (✓ = indirildi; önbellekte olmayanlar önce indirilir)"
 
-#: polyhost/gui/fontpack_extend_dialog.py:736
-#: polyhost/gui/fontpack_extend_dialog.py:801
+#: polyhost/gui/fontpack_extend_dialog.py:740
 #: polyhost/gui/fontpack_extend_dialog.py:805
+#: polyhost/gui/fontpack_extend_dialog.py:809
 msgid "Download all"
 msgstr "Tümünü indir"
 
-#: polyhost/gui/fontpack_extend_dialog.py:737
+#: polyhost/gui/fontpack_extend_dialog.py:741
 msgid "Fetch every Noto font in the list into the cache"
 msgstr "Listedeki tüm Noto yazı tiplerini önbelleğe indir"
 
-#: polyhost/gui/fontpack_extend_dialog.py:754
+#: polyhost/gui/fontpack_extend_dialog.py:758
 #, python-brace-format
 msgid "{name}  ({filename})  ✓ cached"
 msgstr "{name}  ({filename})  ✓ önbellekte"
 
-#: polyhost/gui/fontpack_extend_dialog.py:787
+#: polyhost/gui/fontpack_extend_dialog.py:791
 msgid "Download failed"
 msgstr "İndirme başarısız"
 
-#: polyhost/gui/fontpack_extend_dialog.py:788
+#: polyhost/gui/fontpack_extend_dialog.py:792
 #, python-brace-format
 msgid ""
 "Could not download {name}:\n"
@@ -1725,11 +1725,11 @@ msgstr ""
 "İndirilemedi: {name}\n"
 "{error}"
 
-#: polyhost/gui/fontpack_extend_dialog.py:801
+#: polyhost/gui/fontpack_extend_dialog.py:805
 msgid "All fonts are already cached."
 msgstr "Tüm yazı tipleri zaten önbellekte."
 
-#: polyhost/gui/fontpack_extend_dialog.py:806
+#: polyhost/gui/fontpack_extend_dialog.py:810
 #, python-brace-format
 msgid ""
 "Stopped on an error:\n"
@@ -1738,11 +1738,11 @@ msgstr ""
 "Bir hata nedeniyle durdu:\n"
 "{error}"
 
-#: polyhost/gui/fontpack_extend_dialog.py:815
+#: polyhost/gui/fontpack_extend_dialog.py:819
 msgid "Downloading…"
 msgstr "İndiriliyor…"
 
-#: polyhost/gui/fontpack_extend_dialog.py:827
+#: polyhost/gui/fontpack_extend_dialog.py:831
 #, python-brace-format
 msgid "Downloading {name}  ({index}/{count})…"
 msgstr "İndiriliyor: {name}  ({index}/{count})…"
@@ -2175,8 +2175,8 @@ msgstr "Uzantıyı başlatmak için oturumu kapatıp yeniden açın."
 msgid "Log out and back in: GNOME starts a new extension only at login."
 msgstr "Oturumu kapatıp yeniden açın: GNOME yeni bir uzantıyı yalnızca oturum açarken başlatır."
 
-#: polyhost/gui/hid_fw_up_dialog.py:167 polyhost/host.py:3058
-#: polyhost/host.py:3099 polyhost/host.py:3131
+#: polyhost/gui/hid_fw_up_dialog.py:167 polyhost/host.py:3059
+#: polyhost/host.py:3100 polyhost/host.py:3140
 msgid "Firmware Update"
 msgstr "Ürün Yazılımı Güncellemesi"
 
@@ -2714,7 +2714,7 @@ msgstr "önizleme verisi yok (birlikte gelen veya kaynak kopyası)"
 msgid "the shipped language table is missing"
 msgstr "birlikte gelen dil tablosu eksik"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:596 polyhost/host.py:3074
+#: polyhost/gui/layout_dialog/keycap_preview.py:596 polyhost/host.py:3075
 msgid "unknown"
 msgstr "bilinmiyor"
 
@@ -3363,7 +3363,7 @@ msgstr "Eşleşme yok"
 msgid "{index} of {total}"
 msgstr "{index} / {total}"
 
-#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:1997
+#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:1998
 msgid "Mock keyboard"
 msgstr "Sanal klavye"
 
@@ -3658,11 +3658,11 @@ msgstr "Boşta ekranı"
 msgid "Keycaps"
 msgstr "Tuş kapakları"
 
-#: polyhost/gui/settings_dialog.py:84 polyhost/host.py:1744
+#: polyhost/gui/settings_dialog.py:84 polyhost/host.py:1745
 msgid "Tap-Hold Timing"
 msgstr "Dokunma-Basılı Tutma Süreleri"
 
-#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1740
+#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1741
 msgid "Key lighting"
 msgstr "Tuş aydınlatması"
 
@@ -3735,7 +3735,7 @@ msgid "Developer"
 msgstr "Geliştirici"
 
 #: polyhost/gui/settings_dialog.py:126 polyhost/gui/tutorials_dialog.py:38
-#: polyhost/services/lang_regions.py:148
+#: polyhost/services/lang_regions.py:163
 msgid "Other"
 msgstr "Diğer"
 
@@ -3743,7 +3743,7 @@ msgstr "Diğer"
 msgid "Send Unicode input mode"
 msgstr "Unicode giriş modunu gönder"
 
-#: polyhost/gui/settings_dialog.py:145 polyhost/host.py:1736
+#: polyhost/gui/settings_dialog.py:145 polyhost/host.py:1737
 msgid "Keycap brightness"
 msgstr "Tuş Kapağı Parlaklığı"
 
@@ -3751,19 +3751,19 @@ msgstr "Tuş Kapağı Parlaklığı"
 msgid "Idle animation"
 msgstr "Boşta animasyonu"
 
-#: polyhost/gui/settings_dialog.py:147 polyhost/host.py:1698
+#: polyhost/gui/settings_dialog.py:147 polyhost/host.py:1699
 msgid "Idle After"
 msgstr "Boşta Kalma Süresi"
 
-#: polyhost/gui/settings_dialog.py:148 polyhost/host.py:1699
+#: polyhost/gui/settings_dialog.py:148 polyhost/host.py:1700
 msgid "Keycap Script"
 msgstr "Tuş Kapağı Yazısı"
 
-#: polyhost/gui/settings_dialog.py:149 polyhost/host.py:1700
+#: polyhost/gui/settings_dialog.py:149 polyhost/host.py:1701
 msgid "Script placement"
 msgstr "Yazı konumu"
 
-#: polyhost/gui/settings_dialog.py:150 polyhost/host.py:1701
+#: polyhost/gui/settings_dialog.py:150 polyhost/host.py:1702
 msgid "Keycap Size"
 msgstr "Tuş Kapağı Boyutu"
 
@@ -4336,7 +4336,7 @@ msgstr "Gelişmiş"
 msgid "Shows the settings that most people never change."
 msgstr "Çoğu kişinin hiç değiştirmediği ayarları gösterir."
 
-#: polyhost/gui/settings_dialog.py:1004 polyhost/host.py:1715
+#: polyhost/gui/settings_dialog.py:1004 polyhost/host.py:1716
 msgid "PolyKybd Settings"
 msgstr "PolyKybd Ayarları"
 
@@ -5093,8 +5093,8 @@ msgstr "Eğitimler…"
 msgid "Check for host update..."
 msgstr "Ana uygulama güncellemesini denetle..."
 
-#: polyhost/host.py:595 polyhost/host.py:2536 polyhost/host.py:3071
-#: polyhost/host.py:3249
+#: polyhost/host.py:595 polyhost/host.py:2537 polyhost/host.py:3072
+#: polyhost/host.py:3258
 msgid "Check for firmware update…"
 msgstr "Ürün yazılımı güncellemesini denetle…"
 
@@ -5243,50 +5243,50 @@ msgstr "Ürün yazılımı uygulama başarısız"
 msgid "Firmware flash failed"
 msgstr "Ürün yazılımı yazma başarısız"
 
-#: polyhost/host.py:1515 polyhost/host.py:1568
+#: polyhost/host.py:1516 polyhost/host.py:1569
 #, python-brace-format
 msgid "Selected Language: {language} {country}"
 msgstr "Seçilen dil: {language} {country}"
 
-#: polyhost/host.py:1672
+#: polyhost/host.py:1673
 msgid "PolyHost settings"
 msgstr "PolyHost ayarları"
 
-#: polyhost/host.py:1673
+#: polyhost/host.py:1674
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "Ayarlar uygulandı, ancak ayar dosyasına kaydedilemedi. Dosya başka bir program tarafından açık tutuluyor olabilir. Yeniden denemek için daha sonra bir ayarı tekrar değiştirin veya günlüğe bakın."
 
-#: polyhost/host.py:1697
+#: polyhost/host.py:1698
 msgid "Idle Display"
 msgstr "Boşta Ekranı"
 
-#: polyhost/host.py:1716
+#: polyhost/host.py:1717
 #, python-brace-format
 msgid "The keyboard did not accept this setting: {setting}"
 msgstr "Klavye bu ayarı kabul etmedi: {setting}"
 
-#: polyhost/host.py:1757 polyhost/host.py:1766
+#: polyhost/host.py:1758 polyhost/host.py:1767
 msgid "Switch to Forwarder"
 msgstr "Yönlendiriciye Geç"
 
-#: polyhost/host.py:1758
+#: polyhost/host.py:1759
 msgid "Use this computer as a forwarder? It will stop controlling a keyboard, and report its windows to the keyboard computer instead. This is for a computer with no keyboard, reached through NoMachine or Remote Desktop. Restart now?"
 msgstr "Bu bilgisayar yönlendirici olarak kullanılsın mı? Artık bir klavyeyi denetlemeyi bırakacak ve bunun yerine pencerelerini klavye bilgisayarına bildirecek. Bu, klavyesi olmayan ve NoMachine veya Remote Desktop ile erişilen bir bilgisayar içindir. Şimdi yeniden başlatılsın mı?"
 
-#: polyhost/forwarder.py:994 polyhost/forwarder.py:1034 polyhost/host.py:1767
+#: polyhost/forwarder.py:994 polyhost/forwarder.py:1034 polyhost/host.py:1768
 msgid "The settings could not be saved to the settings file, so they will not take effect. Another program may be holding it open. Try again, or see the log."
 msgstr "Ayarlar ayar dosyasına kaydedilemedi, bu yüzden etkili olmayacaklar. Dosya başka bir program tarafından açık tutuluyor olabilir. Yeniden deneyin veya günlüğe bakın."
 
-#: polyhost/host.py:1879
+#: polyhost/host.py:1880
 #, python-brace-format
 msgid "{side}: unreadable record {record}"
 msgstr "{side}: okunamayan kayıt {record}"
 
-#: polyhost/host.py:1882
+#: polyhost/host.py:1883
 msgid "Neither keyboard half holds a crash record."
 msgstr "Hiçbir klavye yarısında çökme kaydı yok."
 
-#: polyhost/host.py:1884
+#: polyhost/host.py:1885
 #, python-brace-format
 msgid ""
 "Could not read the crash record.\n"
@@ -5297,115 +5297,115 @@ msgstr ""
 "\n"
 "{errors}"
 
-#: polyhost/host.py:1886
+#: polyhost/host.py:1887
 msgid "Keyboard crash record"
 msgstr "Klavye çökme kaydı"
 
-#: polyhost/host.py:1895
+#: polyhost/host.py:1896
 #, python-brace-format
 msgid "Copied to the clipboard. Not read: {errors}"
 msgstr "Panoya kopyalandı. Okunamayanlar: {errors}"
 
-#: polyhost/host.py:1987
+#: polyhost/host.py:1988
 msgid "MRU Cache"
 msgstr "MRU Önbelleği"
 
-#: polyhost/host.py:1987
+#: polyhost/host.py:1988
 msgid "MRU cache is not active (device not connected or MRU mode disabled)."
 msgstr "MRU önbelleği etkin değil (cihaz bağlı değil veya MRU modu devre dışı)."
 
-#: polyhost/host.py:2039
+#: polyhost/host.py:2040
 msgid "daemon client"
 msgstr "arka plan hizmeti istemcisi"
 
-#: polyhost/host.py:2039
+#: polyhost/host.py:2040
 msgid "standalone"
 msgstr "bağımsız"
 
 #. TRANSLATORS: keyboard connection state (adjective).
 #. TRANSLATORS: the forwarder's relay state, shown in brackets after its target
-#: polyhost/forwarder.py:1066 polyhost/host.py:2097
+#: polyhost/forwarder.py:1066 polyhost/host.py:2098
 msgid "paused"
 msgstr "duraklatıldı"
 
-#: polyhost/host.py:2099
+#: polyhost/host.py:2100
 msgid "connected"
 msgstr "bağlı"
 
-#: polyhost/host.py:2100
+#: polyhost/host.py:2101
 msgid "present — not connected (protocol/version)"
 msgstr "mevcut — bağlı değil (protokol/sürüm)"
 
-#: polyhost/host.py:2108
+#: polyhost/host.py:2109
 msgid "No keyboard connected."
 msgstr "Bağlı klavye yok."
 
-#: polyhost/host.py:2112
+#: polyhost/host.py:2113
 msgid "⚠ mismatch"
 msgstr "⚠ uyuşmazlık"
 
-#: polyhost/host.py:2114
+#: polyhost/host.py:2115
 #, python-brace-format
 msgid "{n} languages loaded"
 msgid_plural "{n} languages loaded"
 msgstr[0] "{n} dil yüklendi"
 
-#: polyhost/host.py:2117
+#: polyhost/host.py:2118
 #, python-brace-format
 msgid "<b>Connected keyboard:</b> {name} {state}"
 msgstr "<b>Bağlı klavye:</b> {name} {state}"
 
-#: polyhost/host.py:2119
+#: polyhost/host.py:2120
 #, python-brace-format
 msgid "<b>Firmware:</b> {firmware} &nbsp;·&nbsp; protocol {protocol}"
 msgstr "<b>Ürün yazılımı:</b> {firmware} &nbsp;·&nbsp; protokol {protocol}"
 
-#: polyhost/host.py:2121
+#: polyhost/host.py:2122
 #, python-brace-format
 msgid "<b>Hardware:</b> {hardware}"
 msgstr "<b>Donanım:</b> {hardware}"
 
-#: polyhost/host.py:2122
+#: polyhost/host.py:2123
 #, python-brace-format
 msgid "<b>Language:</b> {language}"
 msgstr "<b>Dil:</b> {language}"
 
-#: polyhost/host.py:2125
+#: polyhost/host.py:2126
 #, python-brace-format
 msgid "<b>Link:</b> {link}"
 msgstr "<b>Bağlantı:</b> {link}"
 
-#: polyhost/host.py:2132
+#: polyhost/host.py:2133
 #, python-brace-format
 msgid "<b>Uptime:</b> {uptime}"
 msgstr "<b>Çalışma süresi:</b> {uptime}"
 
-#: polyhost/host.py:2134
+#: polyhost/host.py:2135
 #, python-brace-format
 msgid "<b>Overlay mappings:</b> {n} apps"
 msgid_plural "<b>Overlay mappings:</b> {n} apps"
 msgstr[0] "<b>Kaplama eşlemeleri:</b> {n} uygulama"
 
-#: polyhost/forwarder.py:1086 polyhost/host.py:2136
+#: polyhost/forwarder.py:1086 polyhost/host.py:2137
 #, python-brace-format
 msgid "<b>Config:</b> {path}"
 msgstr "<b>Yapılandırma:</b> {path}"
 
-#: polyhost/forwarder.py:1087 polyhost/host.py:2137
+#: polyhost/forwarder.py:1087 polyhost/host.py:2138
 #, python-brace-format
 msgid "<b>Logs:</b> {path}"
 msgstr "<b>Günlükler:</b> {path}"
 
-#: polyhost/forwarder.py:1105 polyhost/host.py:2191
+#: polyhost/forwarder.py:1105 polyhost/host.py:2192
 #, python-brace-format
 msgid "HID protocol P{protocol}"
 msgstr "HID protokolü P{protocol}"
 
-#: polyhost/host.py:2196
+#: polyhost/host.py:2197
 msgid "Host software for the PolyKybd split keyboard with per-keycap OLED displays — tracks the active window and pushes overlays, language and keymap updates to the keyboard."
 msgstr "Her tuş kapağında OLED ekran bulunan PolyKybd bölünmüş klavye için ana bilgisayar yazılımı — etkin pencereyi izler ve kaplamaları, dil ve tuş haritası güncellemelerini klavyeye gönderir."
 
-#: polyhost/host.py:2222
+#: polyhost/host.py:2223
 #, python-brace-format
 msgid ""
 "Changing input language to '{language}' failed with:\n"
@@ -5414,124 +5414,124 @@ msgstr ""
 "Giriş dili değiştirilemedi ('{language}'). Hata:\n"
 "\"{error}\""
 
-#: polyhost/host.py:2242 polyhost/host.py:2259
+#: polyhost/host.py:2243 polyhost/host.py:2260
 #, python-brace-format
 msgid "Could not set {language}: {error}"
 msgstr "Ayarlanamadı: {language} — {error}"
 
-#: polyhost/host.py:2273
+#: polyhost/host.py:2274
 msgid "Show on the Number Row"
 msgstr "Sayı Satırında Göster"
 
-#: polyhost/host.py:2282
+#: polyhost/host.py:2283
 msgid "Remove Agent"
 msgstr "Ajanı Kaldır"
 
-#: polyhost/host.py:2287
+#: polyhost/host.py:2288
 msgid "Set Up Hooks…"
 msgstr "Kancaları Ayarla…"
 
-#: polyhost/host.py:2292
+#: polyhost/host.py:2293
 msgid "Pair a Forwarder…"
 msgstr "Yönlendirici Eşleştir…"
 
-#: polyhost/host.py:2296
+#: polyhost/host.py:2297
 msgid "Connect Cloud Sessions…"
 msgstr "Bulut Oturumlarını Bağla…"
 
-#: polyhost/host.py:2311
+#: polyhost/host.py:2312
 msgid "No agents reported"
 msgstr "Bildirilen ajan yok"
 
-#: polyhost/host.py:2314
+#: polyhost/host.py:2315
 msgid "working"
 msgstr "çalışıyor"
 
-#: polyhost/host.py:2314
+#: polyhost/host.py:2315
 msgid "waiting"
 msgstr "bekliyor"
 
-#: polyhost/host.py:2314
+#: polyhost/host.py:2315
 msgid "done"
 msgstr "bitti"
 
-#: polyhost/host.py:2315
+#: polyhost/host.py:2316
 msgid "idle"
 msgstr "boşta"
 
-#: polyhost/host.py:2318
+#: polyhost/host.py:2319
 #, python-brace-format
 msgid "Key {key}: {name}, {state}, {title}"
 msgstr "Tuş {key}: {name}, {state}, {title}"
 
-#: polyhost/host.py:2323
+#: polyhost/host.py:2324
 #, python-brace-format
 msgid "Page {page}, {text}"
 msgstr "Sayfa {page}, {text}"
 
-#: polyhost/host.py:2346
+#: polyhost/host.py:2347
 msgid "Remove All Inactive"
 msgstr "Tüm Etkin Olmayanları Kaldır"
 
-#: polyhost/host.py:2408
+#: polyhost/host.py:2409
 msgid "Open Cloud Session"
 msgstr "Bulut Oturumunu Aç"
 
-#: polyhost/host.py:2409
+#: polyhost/host.py:2410
 #, python-brace-format
 msgid "No browser tab or Claude app window shows the cloud session \"{title}\". Open it in the browser?"
 msgstr "“{title}” bulut oturumunu gösteren bir tarayıcı sekmesi veya Claude uygulaması penceresi yok. Tarayıcıda açılsın mı?"
 
-#: polyhost/host.py:2416
+#: polyhost/host.py:2417
 msgid "Open in Browser"
 msgstr "Tarayıcıda Aç"
 
 #. TRANSLATORS: file-dialog filter; keep "(*.poly.yaml)" unchanged.
-#: polyhost/host.py:2446
+#: polyhost/host.py:2447
 msgid "PolyKybd overlay mapping (*.poly.yaml)"
 msgstr "PolyKybd kaplama eşlemesi (*.poly.yaml)"
 
-#: polyhost/host.py:2534 polyhost/host.py:3030 polyhost/host.py:3178
+#: polyhost/host.py:2535 polyhost/host.py:3031 polyhost/host.py:3187
 #, python-brace-format
 msgid "Update firmware to v{version}…"
 msgstr "Ürün yazılımını güncelle: v{version}…"
 
 #: polyhost/forwarder.py:1144 polyhost/forwarder.py:1155
-#: polyhost/forwarder.py:1161 polyhost/host.py:2554 polyhost/host.py:2675
-#: polyhost/host.py:2679
+#: polyhost/forwarder.py:1161 polyhost/host.py:2555 polyhost/host.py:2676
+#: polyhost/host.py:2680
 msgid "Check for updates..."
 msgstr "Güncellemeleri denetle..."
 
-#: polyhost/host.py:2622
+#: polyhost/host.py:2623
 #, python-brace-format
 msgid "Update to v{version} available"
 msgstr "Güncelleme kullanılabilir: v{version}"
 
 #: polyhost/forwarder.py:1157 polyhost/forwarder.py:1163
-#: polyhost/forwarder.py:1174 polyhost/host.py:2633 polyhost/host.py:2673
-#: polyhost/host.py:2680 polyhost/host.py:2703
+#: polyhost/forwarder.py:1174 polyhost/host.py:2634 polyhost/host.py:2674
+#: polyhost/host.py:2681 polyhost/host.py:2704
 msgid "PolyKybdHost Update"
 msgstr "PolyKybdHost Güncellemesi"
 
-#: polyhost/host.py:2634
+#: polyhost/host.py:2635
 #, python-brace-format
 msgid "Version {version} is available. Click the tray icon to update."
 msgstr "Sürüm {version} kullanılabilir. Güncellemek için sistem tepsisi simgesine tıklayın."
 
-#: polyhost/forwarder.py:1131 polyhost/host.py:2659
+#: polyhost/forwarder.py:1131 polyhost/host.py:2660
 msgid "Checking for updates..."
 msgstr "Güncellemeler denetleniyor..."
 
-#: polyhost/host.py:2672
+#: polyhost/host.py:2673
 msgid "No updates available"
 msgstr "Güncelleme yok"
 
-#: polyhost/forwarder.py:1158 polyhost/host.py:2674
+#: polyhost/forwarder.py:1158 polyhost/host.py:2675
 #, python-brace-format
 msgid "You are running the latest version (v{version})."
 msgstr "En son sürümü kullanıyorsunuz (v{version})."
 
-#: polyhost/forwarder.py:1164 polyhost/host.py:2681
+#: polyhost/forwarder.py:1164 polyhost/host.py:2682
 #, python-brace-format
 msgid ""
 "Could not check for updates:\n"
@@ -5546,69 +5546,69 @@ msgstr ""
 "\n"
 "Ayrıntılar için --dev 1 ile çalıştırın."
 
-#: polyhost/host.py:2686 polyhost/host.py:3103
+#: polyhost/host.py:2687 polyhost/host.py:3104
 #, python-brace-format
 msgid "Released: {date}"
 msgstr "Yayım tarihi: {date}"
 
-#: polyhost/forwarder.py:1145 polyhost/host.py:2687
+#: polyhost/forwarder.py:1145 polyhost/host.py:2688
 #, python-brace-format
 msgid "Version {version} is available."
 msgstr "Sürüm {version} kullanılabilir."
 
-#: polyhost/forwarder.py:1146 polyhost/host.py:2688
+#: polyhost/forwarder.py:1146 polyhost/host.py:2689
 msgid "Update PolyKybdHost"
 msgstr "PolyKybdHost'u Güncelle"
 
-#: polyhost/host.py:2692
+#: polyhost/host.py:2693
 msgid "Download, install, and restart now?"
 msgstr "Şimdi indirilsin, yüklensin ve yeniden başlatılsın mı?"
 
-#: polyhost/forwarder.py:1173 polyhost/host.py:2703
+#: polyhost/forwarder.py:1173 polyhost/host.py:2704
 #, python-brace-format
 msgid "Downloading v{version}…"
 msgstr "İndiriliyor: v{version}…"
 
-#: polyhost/forwarder.py:1215 polyhost/host.py:2828
+#: polyhost/forwarder.py:1215 polyhost/host.py:2829
 msgid "Could not start the update relay; the update is incomplete. See the log for details."
 msgstr "Güncelleme aktarımı başlatılamadı; güncelleme tamamlanmadı. Ayrıntılar için günlüğe bakın."
 
-#: polyhost/forwarder.py:1227 polyhost/host.py:2843
+#: polyhost/forwarder.py:1227 polyhost/host.py:2844
 msgid "Update failed"
 msgstr "Güncelleme başarısız"
 
-#: polyhost/forwarder.py:1227 polyhost/host.py:2843
+#: polyhost/forwarder.py:1227 polyhost/host.py:2844
 msgid "The update did not finish."
 msgstr "Güncelleme tamamlanmadı."
 
-#: polyhost/host.py:2990
+#: polyhost/host.py:2991
 #, python-brace-format
 msgid "{n} keyboard font bundle is out of date, and Auto Flash is off. Use Updates → Update keyboard fonts."
 msgid_plural "{n} keyboard font bundles are out of date, and Auto Flash is off. Use Updates → Update keyboard fonts."
 msgstr[0] "{n} klavye yazı tipi paketi güncel değil ve Otomatik yazma kapalı. Güncellemeler → Klavye yazı tiplerini güncelle seçeneğini kullanın."
 
-#: polyhost/host.py:3041
+#: polyhost/host.py:3042
 msgid "PolyKybd Firmware Update"
 msgstr "PolyKybd Ürün Yazılımı Güncellemesi"
 
-#: polyhost/host.py:3042
+#: polyhost/host.py:3043
 #, python-brace-format
 msgid "New firmware v{version} is available. Click the tray icon to update."
 msgstr "Yeni ürün yazılımı v{version} kullanılabilir. Güncellemek için sistem tepsisi simgesine tıklayın."
 
-#: polyhost/host.py:3059 polyhost/host.py:3100
+#: polyhost/host.py:3060 polyhost/host.py:3101
 msgid "The keyboard must be connected to update the firmware."
 msgstr "Ürün yazılımını güncellemek için klavyenin bağlı olması gerekir."
 
-#: polyhost/host.py:3065
+#: polyhost/host.py:3066
 msgid "Checking for firmware update…"
 msgstr "Ürün yazılımı güncellemesi denetleniyor…"
 
-#: polyhost/host.py:3079 polyhost/host.py:3089 polyhost/host.py:3092
+#: polyhost/host.py:3080 polyhost/host.py:3090 polyhost/host.py:3093
 msgid "PolyKybd Firmware"
 msgstr "PolyKybd Ürün Yazılımı"
 
-#: polyhost/host.py:3080
+#: polyhost/host.py:3081
 #, python-brace-format
 msgid ""
 "Firmware v{version} has been released, but it does not include a downloadable firmware file, so it cannot be installed yet.\n"
@@ -5619,63 +5619,68 @@ msgstr ""
 "\n"
 "Klavyenizdeki sürüm: v{current}. Bu genellikle sürüm derlemesinin başarısız olduğu anlamına gelir — sorun giderildiğinde sürüm sayfasına ürün yazılımı eklenecektir."
 
-#: polyhost/host.py:3090
+#: polyhost/host.py:3091
 msgid "No firmware release could be found."
 msgstr "Ürün yazılımı sürümü bulunamadı."
 
-#: polyhost/host.py:3093
+#: polyhost/host.py:3094
 #, python-brace-format
 msgid "You are running the latest firmware (v{version})."
 msgstr "En son ürün yazılımını kullanıyorsunuz (v{version})."
 
-#: polyhost/host.py:3105
+#: polyhost/host.py:3106
 #, python-brace-format
 msgid "Installed: v{version}"
 msgstr "Yüklü: v{version}"
 
-#: polyhost/host.py:3106
+#: polyhost/host.py:3107
 msgid "Installed: unknown (the keyboard did not report its version)"
 msgstr "Yüklü: bilinmiyor (klavye sürümünü bildirmedi)"
 
-#: polyhost/host.py:3107
+#: polyhost/host.py:3108
 #, python-brace-format
 msgid "Firmware {version} is available."
 msgstr "Ürün yazılımı {version} kullanılabilir."
 
-#: polyhost/host.py:3109
+#: polyhost/host.py:3110
 msgid "Both halves update over HID and reboot automatically."
 msgstr "Her iki yarı da HID üzerinden güncellenir ve otomatik olarak yeniden başlar."
 
-#: polyhost/host.py:3112
+#: polyhost/host.py:3115
+#, python-brace-format
+msgid "Firmware v{newer} has been released without a firmware file, so this offers v{version}, the newest release that has one."
+msgstr "Ürün yazılımı v{newer} bir ürün yazılımı dosyası olmadan yayımlandı, bu nedenle dosya içeren en yeni sürüm olan v{version} sunuluyor."
+
+#: polyhost/host.py:3121
 msgid "This update changes your stored keymap once:"
 msgstr "Bu güncelleme kayıtlı tuş haritanızı bir kez değiştirir:"
 
-#: polyhost/host.py:3114
+#: polyhost/host.py:3123
 msgid "Keys you remapped and your macros stay as they are."
 msgstr "Yeniden atadığınız tuşlar ve makrolarınız olduğu gibi kalır."
 
-#: polyhost/host.py:3115
+#: polyhost/host.py:3124
 msgid "Update PolyKybd Firmware"
 msgstr "PolyKybd Ürün Yazılımını Güncelle"
 
-#: polyhost/host.py:3119
+#: polyhost/host.py:3128
 msgid "Download and flash now?"
 msgstr "Şimdi indirilip yazılsın mı?"
 
-#: polyhost/host.py:3130
+#: polyhost/host.py:3139
 #, python-brace-format
 msgid "Downloading firmware v{version}…"
 msgstr "Ürün yazılımı indiriliyor: v{version}…"
 
-#: polyhost/host.py:3152 polyhost/host.py:3453
+#: polyhost/host.py:3161 polyhost/host.py:3462
 msgid "Cancelling…"
 msgstr "İptal ediliyor…"
 
-#: polyhost/host.py:3189
+#: polyhost/host.py:3198
 msgid "Firmware Update Failed"
 msgstr "Ürün Yazılımı Güncellemesi Başarısız"
 
-#: polyhost/host.py:3190
+#: polyhost/host.py:3199
 #, python-brace-format
 msgid ""
 "Could not download the firmware:\n"
@@ -5686,11 +5691,11 @@ msgstr ""
 "\n"
 "{error}"
 
-#: polyhost/host.py:3296 polyhost/host.py:3338 polyhost/host.py:3346
+#: polyhost/host.py:3305 polyhost/host.py:3347 polyhost/host.py:3355
 msgid "Allow access to the keyboard"
 msgstr "Klavyeye erişime izin ver"
 
-#: polyhost/host.py:3297
+#: polyhost/host.py:3306
 msgid ""
 "On Linux a udev rule lets this app open the keyboard without root: its HID interface, and its serial port for faster firmware and font-pack updates. The rule file is /etc/udev/rules.d/99-hid.rules.\n"
 "\n"
@@ -5700,7 +5705,7 @@ msgstr ""
 "\n"
 "Sistem parolanızı soracaktır (PolicyKit). Ardından klavyeyi çıkarıp yeniden takın."
 
-#: polyhost/host.py:3339
+#: polyhost/host.py:3348
 msgid ""
 "The udev rule is installed.\n"
 "\n"
@@ -5710,11 +5715,11 @@ msgstr ""
 "\n"
 "Yeni izinlerin uygulanması için klavyeyi çıkarıp yeniden takın."
 
-#: polyhost/host.py:3347
+#: polyhost/host.py:3356
 msgid "The udev rule was not installed."
 msgstr "udev kuralı yüklenemedi."
 
-#: polyhost/host.py:3348
+#: polyhost/host.py:3357
 #, python-brace-format
 msgid ""
 "{error}\n"
@@ -5727,12 +5732,12 @@ msgstr ""
 "Bu komutları bir terminalde de çalıştırabilirsiniz:\n"
 "{commands}"
 
-#: polyhost/host.py:3417 polyhost/host.py:3431 polyhost/host.py:3477
-#: polyhost/host.py:3486 polyhost/host.py:3492
+#: polyhost/host.py:3426 polyhost/host.py:3440 polyhost/host.py:3486
+#: polyhost/host.py:3495 polyhost/host.py:3501
 msgid "Install WinCompose"
 msgstr "WinCompose'u Yükle"
 
-#: polyhost/host.py:3418
+#: polyhost/host.py:3427
 msgid ""
 "WinCompose lets your PolyKybd type any unicode character on Windows — emoji, accents and the language layers all go through it. Without it the keyboard falls back to the far more limited native Windows input.\n"
 "\n"
@@ -5742,11 +5747,11 @@ msgstr ""
 "\n"
 "WinCompose'un PolyKybd derlemesi GitHub'dan indirilecek ve yükleyicisi başlatılacak (Windows sizden onay isteyecek)."
 
-#: polyhost/host.py:3431
+#: polyhost/host.py:3440
 msgid "Looking for the latest WinCompose release…"
 msgstr "En son WinCompose sürümü aranıyor…"
 
-#: polyhost/host.py:3478
+#: polyhost/host.py:3487
 msgid ""
 "No ready-made installer was found for download.\n"
 "\n"
@@ -5756,7 +5761,7 @@ msgstr ""
 "\n"
 "Sürümler sayfası tarayıcınızda açılacak — kurulum dosyasını oradan indirip çalıştırın."
 
-#: polyhost/host.py:3487
+#: polyhost/host.py:3496
 #, python-brace-format
 msgid ""
 "The download failed:\n"
@@ -5767,7 +5772,7 @@ msgstr ""
 "\n"
 "{error}"
 
-#: polyhost/host.py:3493
+#: polyhost/host.py:3502
 #, python-brace-format
 msgid ""
 "The installer could not be started:\n"
@@ -5784,7 +5789,7 @@ msgstr ""
 "Kaydedildiği yer:\n"
 "{path}"
 
-#: polyhost/host.py:3501
+#: polyhost/host.py:3510
 msgid "The WinCompose installer has started. Once it finishes and WinCompose is running, PolyKybd will switch to it automatically."
 msgstr "WinCompose yükleyicisi başladı. Yükleme bittiğinde ve WinCompose çalıştığında PolyKybd otomatik olarak ona geçecek."
 
@@ -6038,27 +6043,27 @@ msgstr "GDI"
 msgid "Nod"
 msgstr "Nod"
 
-#: polyhost/services/lang_regions.py:154
+#: polyhost/services/lang_regions.py:169
 msgid "Americas"
 msgstr "Amerika"
 
-#: polyhost/services/lang_regions.py:155
+#: polyhost/services/lang_regions.py:170
 msgid "Europe"
 msgstr "Avrupa"
 
-#: polyhost/services/lang_regions.py:156
+#: polyhost/services/lang_regions.py:171
 msgid "Middle East & Caucasus"
 msgstr "Orta Doğu & Kafkasya"
 
-#: polyhost/services/lang_regions.py:157
+#: polyhost/services/lang_regions.py:172
 msgid "Africa"
 msgstr "Afrika"
 
-#: polyhost/services/lang_regions.py:158
+#: polyhost/services/lang_regions.py:173
 msgid "Asia"
 msgstr "Asya"
 
-#: polyhost/services/lang_regions.py:159
+#: polyhost/services/lang_regions.py:174
 msgid "Oceania"
 msgstr "Okyanusya"
 

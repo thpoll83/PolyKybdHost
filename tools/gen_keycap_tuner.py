@@ -42,7 +42,8 @@ def region_of(code: str) -> str:
     return LANG_REGION_OVERRIDE.get(flat, LANG_REGION.get(code[-2:].upper(), "Other"))
 
 # cursor / positioning control codes, plus 0x10 HINT_SMALL (the tuner's per-cell ½ toggle)
-CTRL = {0x05, 0x06, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x10, 0x18}
+# and 0x19 HINT_HELD (its "held only" toggle)
+CTRL = {0x05, 0x06, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x10, 0x18, 0x19}
 
 
 def reverse_named(named: dict) -> dict:

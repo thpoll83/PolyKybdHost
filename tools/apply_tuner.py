@@ -74,6 +74,20 @@ def str_cell(ref, v): return f'<c r="{ref}" t="inlineStr"><is><t xml:space="pres
 CELL_RE = re.compile(r'<c (?:[^>]*?/>|[^>]*?>.*?</c>)', re.S)
 
 
+def held_first(cell):
+    """Move a \\x19 (HINT_HELD) in the cell's leading U"..." literal to the front.
+
+    The firmware reads the marker only as the FIRST codepoint (render_key.c
+    cell_is_held_only). A tuner generated before the marker existed treats it as
+    part of the glyph and writes its nudges in front of it, which would silently
+    turn a held-only cell back into a resting preview."""
+    m = re.match(r'^U"((?:\\[^"]|[^"\\])*)"', cell)
+    if not m or "\\x19" not in m.group(1) or m.group(1).startswith("\\x19"):
+        return cell
+    body = m.group(1).replace("\\x19", "", 1)
+    return 'U"\\x19' + body + '"' + cell[m.end():]
+
+
 def parse_export(text):
     """text -> { lang_code: [ (row, col_in_group, value), ... ] }.
 
@@ -115,6 +129,8 @@ def parse_export(text):
             kc, el, val = mk.group(1), mk.group(2), mk.group(3).strip()
             if kc not in ROW: sys.exit(f"unknown keycode {kc}")
             cell = None if val.startswith("<drop") or val in ("", "<empty>") else val
+            if cell is not None:
+                cell = held_first(cell)
             edits[lang].append((ROW[kc], VAR[el], cell))
             continue
         sys.exit(f"unparseable export line: {raw!r}")

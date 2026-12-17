@@ -3108,6 +3108,14 @@ class PolyHost(QApplication):
         message = (_f("Firmware {version} is available.", version=release.version) + "\n"
                    + info + installed + "\n\n"
                    + _("Both halves update over HID and reboot automatically."))
+        skipped = getattr(release, "skipped_broken", "")
+        if skipped:
+            # The newest release has no firmware file (a failed release build); this
+            # is the newest one before it that has one.
+            message += "\n\n" + _f("Firmware v{newer} has been released without a "
+                                    "firmware file, so this offers v{version}, the newest "
+                                    "release that has one.",
+                                    newer=skipped, version=release.version)
         changes = keymap_changes(current, release.version)
         if changes:
             message += ("\n\n" + _("This update changes your stored keymap once:")
