@@ -101,6 +101,28 @@ class DarkWakeGuardTest(unittest.TestCase):
         self.assertIsNone(guard.tick(1601.0, True))
         self.assertIsNone(guard.tick(1602.0, False))
 
+    def test_a_busy_worker_is_not_a_sleep(self):
+        # A 20 s HID job delays the tick, but both clocks advance.
+        guard = DarkWakeGuard()
+        guard.tick(1000.0, True, mono=50.0)
+        self.assertIsNone(guard.tick(1020.0, True, mono=70.0))
+
+    def test_a_sleep_is_wall_time_the_monotonic_clock_did_not_see(self):
+        guard = DarkWakeGuard()
+        guard.tick(1000.0, True, mono=50.0)
+        self.assertEqual(guard.tick(1600.0, True, mono=51.0), OFF)
+
+    def test_a_refusal_clears_an_earlier_off(self):
+        guard = DarkWakeGuard()
+        guard.tick(1000.0, True)
+        guard.tick(1600.0, True)
+        guard.sent(OFF, True)
+        self.assertTrue(guard.holds_off)
+        guard.tick(3000.0, True)      # the next DarkWake; this OFF is refused
+        guard.sent(OFF, False, refused=True)
+        self.assertFalse(guard.holds_off)
+        self.assertIsNone(guard.tick(3001.0, False))
+
     def test_an_unknown_display_state_does_nothing(self):
         guard = DarkWakeGuard()
         guard.tick(1000.0, None)

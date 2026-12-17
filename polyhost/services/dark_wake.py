@@ -18,8 +18,10 @@ Qt-free; the decision class has no I/O so it is unit-testable on any platform.
 
 import sys
 
-# The guard runs every second. A wall-clock step longer than this between two ticks
-# means the process was not running: the system slept.
+# The guard runs every second. When the wall clock moved this much more than the
+# monotonic clock between two ticks, the system slept: on macOS `time.monotonic()`
+# (mach_absolute_time) stops during sleep and `time.time()` does not. A worker busy
+# with a long HID job delays the tick but advances both clocks, so it is not a sleep.
 SLEEP_GAP_SECONDS = 5.0
 
 OFF = "off"
@@ -36,7 +38,7 @@ class DarkWakeGuard:
 
     def __init__(self, gap_seconds: float = SLEEP_GAP_SECONDS):
         self._gap = gap_seconds
-        self._last_tick = None
+        self._last_tick = None      # (wall, monotonic) of the previous tick
         self._off_pending = False   # woke with the display asleep, not yet sent
         # The keyboard is (or may be) off because this guard asked: an OFF that was
         # acknowledged, or one whose reply was lost (the transport writes before it
@@ -50,13 +52,20 @@ class DarkWakeGuard:
         for anything but the display waking (an overlay send ends in a wake)."""
         return self._off_by_us
 
-    def tick(self, now: float, display_asleep: bool | None) -> str | None:
-        """``now`` is wall-clock seconds (``time.time()``: it keeps counting while
-        the system sleeps, unlike macOS's monotonic clock). ``display_asleep`` is
-        None when the platform cannot tell: the guard then sends nothing and keeps
-        what it knows (a pending OFF stays pending) until it can tell again."""
-        woke = self._last_tick is not None and now - self._last_tick > self._gap
-        self._last_tick = now
+    def tick(self, now: float, display_asleep: bool | None,
+             mono: float | None = None) -> str | None:
+        """``now`` is ``time.time()`` and ``mono`` ``time.monotonic()``, in seconds;
+        ``mono`` None counts as a monotonic clock that stood still, so the whole
+        wall-clock step is sleep (the tests' shorthand). ``display_asleep``
+        is None when the platform cannot tell: the guard then sends nothing and
+        keeps what it knows (a pending OFF stays pending) until it can tell again."""
+        if mono is None:
+            mono = self._last_tick[1] if self._last_tick is not None else 0.0
+        woke = False
+        if self._last_tick is not None:
+            last_wall, last_mono = self._last_tick
+            woke = (now - last_wall) - (mono - last_mono) > self._gap
+        self._last_tick = (now, mono)
         if woke:
             self._off_pending = True   # decided below once the display state is known
         if display_asleep is None:
@@ -73,7 +82,9 @@ class DarkWakeGuard:
         later, because nothing was turned off. A failed OFF stays pending and
         counts as possibly applied."""
         if action == OFF and refused:
+            # The keyboard is on and stays on, whatever an earlier wake did.
             self._off_pending = False
+            self._off_by_us = False
         elif action == OFF:
             self._off_by_us = True
             if ok:

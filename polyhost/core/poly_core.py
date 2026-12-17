@@ -3477,14 +3477,15 @@ class PolyCore(Observable):
             if _accepted(self.keeb.set_brightness(val, flags)):
                 self._note_brightness(val, daylight=True)
 
-    def _dark_wake_periodic(self, _cancel=None, *, now=None, display_asleep=None):
+    def _dark_wake_periodic(self, _cancel=None, *, now=None, mono=None, display_asleep=None):
         """Worker periodic (1 s, macOS): turn the keyboard displays off when the
         system wakes with the display asleep, and back on when the display wakes.
-        ``now`` and ``display_asleep`` are for tests."""
-        now = time.time() if now is None else now
+        ``now``, ``mono`` and ``display_asleep`` are for tests."""
+        if now is None:
+            now, mono = time.time(), time.monotonic()
         if display_asleep is None:
             display_asleep = dark_wake.main_display_asleep()
-        action = self._dark_wake.tick(now, display_asleep)
+        action = self._dark_wake.tick(now, display_asleep, mono)
         if (action is None or not self.connected or self.safe_mode
                 or not self.keeb.supports("turn_off")):
             return
