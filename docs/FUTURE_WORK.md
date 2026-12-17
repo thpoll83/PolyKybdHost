@@ -448,3 +448,44 @@ questions (which key, which host events) need the maintainer.
 
 **What would settle it.** The agent keys pass a hardware round and the maintainer
 answers the open questions.
+
+---
+
+## Switch the Unicode input mode to the forwarder's OS
+
+**Status:** not done. Found while planning the second promo video on 2026-12-17.
+
+The keyboard's Unicode input mode follows the computer it is plugged into. PolyHost
+reads its own OS on connect (`input/unicode_input.py` `get_input_method()`) and sends
+the mode with cmd 20. The forwarder leaves the mode alone: `FORWARDER_SETTING_KEYS`
+in `forwarder.py` excludes it, since the forwarder has no keyboard.
+
+So a keyboard on a Linux PC that types into a Windows PC through NoMachine or Remote
+Desktop still sends the Linux sequence (Ctrl+Shift+U, the hex code, space) for every
+Unicode key. That affects the language layers, the Latin picker and recorded macros
+that contain Unicode. Whether the character arrives depends on whether the remote
+client hands the keys to the local input method first or passes them to Windows raw.
+
+Most of the path exists already:
+
+- The forwarder sends its OS with every window report (`os` in
+  `server/window_report_client.py`).
+- `PolyCore._track_active_os()` already pushes that OS to the keyboard (cmd `set_os`,
+  for the shortcut hints) while a forwarded window drives the display, and reverts to
+  the local OS when local tracking takes over.
+- Firmware protocol 17+ applies a Unicode mode without storing it
+  (`_push_unicode_mode(mode, persist=False)`), so switching on every focus change
+  would not wear the EEPROM.
+
+The change would push the forwarder's Unicode mode next to its OS in
+`_track_active_os()`, deduped the same way, and restore the stored local mode
+afterwards. The forwarder would need to report its input method too, not only its OS,
+because Windows has two modes (Windows and WinCompose) and macOS MacCompose needs the
+event tap on the machine that types.
+
+**Why it waits.** Nobody has checked how NoMachine and Remote Desktop pass the
+sequences through. If a client composes on the local machine, the local mode is
+already right for it, and switching to the remote OS's mode would break it.
+
+**What would settle it.** On each client, type one Unicode key in each mode and note
+which mode produces the character on the remote side.
