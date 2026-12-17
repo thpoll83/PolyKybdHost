@@ -1697,6 +1697,7 @@ class PolyHost(QApplication):
         kbd = keyboard_settings
         calls = [(kbd.IDLE_STYLE, "set_idle_style", _("Idle Display")),
                  (kbd.IDLE_TIMEOUT, "set_idle_timeout", _("Idle After")),
+                 (kbd.TURN_OFF, "set_turn_off", _("Displays off after")),
                  (kbd.GLYPH_SCRIPT, "set_glyph_script", _("Keycap Script")),
                  (kbd.GLYPH_PLACEMENT, "set_glyph_placement", _("Script placement")),
                  (kbd.GLYPH_SIZE, "set_glyph_size", _("Keycap Size"))]

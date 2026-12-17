@@ -24,7 +24,7 @@ import unittest.mock as mock
 
 from polyhost._version import __protocol__
 from polyhost.core.poly_core import PolyCore
-from polyhost.device.command_ids import IdleTimeout
+from polyhost.device.command_ids import IdleTimeout, TurnOffTime
 from polyhost.device.poly_kybd import MIN_SUPPORTED_PROTOCOL
 from polyhost.settings import PolySettings
 
@@ -42,6 +42,7 @@ CORE_CALLS = {
     "get_glyph_placement": (), "set_glyph_placement": (1,),
     "get_idle_style": (), "set_idle_style": (0,),
     "get_idle_timeout": (), "set_idle_timeout": (IdleTimeout.MIN_2.value,),
+    "get_turn_off": (), "set_turn_off": (TurnOffTime.MIN_10.value,), "turn_off_now": (),
     "get_tap_terms": (), "set_tap_terms": (250, 120),
     "user_languages_get": (), "user_language_define": (1, "kwGB", {"KC_A": "a"}),
     "user_language_clear": (2,),

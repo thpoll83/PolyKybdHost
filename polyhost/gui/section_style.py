@@ -117,6 +117,10 @@ class ColorSection(QFrame):
         outer.setSpacing(0)
         self.head = QLabel(title)
         self.head.setObjectName("colorSectionTitle")
+        # The band's vertical padding: the style sheet's top and bottom padding with a
+        # colour, the top contents margin without one. fit_head() adds it to the
+        # height of the controls in the band.
+        self._head_pad_v = 2 * px(6) if color else px(6)
         if not color:
             self.head.setContentsMargins(px(14), px(6), px(14), 0)
             font = self.head.font()
@@ -135,6 +139,17 @@ class ColorSection(QFrame):
         self.body_layout = QVBoxLayout(body)
         self.body_layout.setContentsMargins(px(12), px(12), px(12), px(12))
         self.body_layout.setSpacing(14)
+
+    def fit_head(self):
+        """Make the title band tall enough for the controls in ``head_layout``.
+
+        A QLabel's size hint counts only its text, not a layout set on it, so a
+        control taller than the title text was cut off at top and bottom. On macOS
+        (72 dpi, 15 pt title) the band left the Advanced switch 19 px of the 26 px
+        it needs. Call this after adding a control to the band."""
+        need = self.head_layout.sizeHint().height() + self._head_pad_v
+        if need > self.head.sizeHint().height():
+            self.head.setMinimumHeight(need)
 
     def set_title(self, title):
         self.title = title

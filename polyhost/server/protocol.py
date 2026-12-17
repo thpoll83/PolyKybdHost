@@ -64,6 +64,9 @@ M_IDLE_STYLE_SET = "idle.style.set"    # {"value": 0|1|2} -> (ok, payload)  (0=p
 M_IDLE_STYLE_GET = "idle.style.get"    # {} -> (ok, value)
 M_IDLE_TIMEOUT_SET = "idle.timeout.set"  # {"value": 0..5} -> (ok, payload)  (IdleTimeout preset)
 M_IDLE_TIMEOUT_GET = "idle.timeout.get"  # {} -> (ok, [preset, seconds])
+M_TURN_OFF_SET = "turn_off.set"          # {"value": 0..4} -> (ok, payload)  (TurnOffTime preset, v44)
+M_TURN_OFF_GET = "turn_off.get"          # {} -> (ok, [preset, seconds])
+M_TURN_OFF_NOW = "turn_off.now"          # {} -> (ok, payload)  (displays off now, v44)
 # Tap-hold timing (firmware protocol v29+; Auto Shift v30+). All ranges CLOSED
 # (TapTerms): tapping term 100..500 ms, Flow Tap term 0..300 ms (0 = off), Auto
 # Shift timeout 100..500 ms, 10 ms steps. An omitted or null value is left unchanged.

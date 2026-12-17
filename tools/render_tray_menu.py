@@ -115,6 +115,9 @@ class _FakeCore:
     def get_idle_timeout(self):
         return (True, (2, 300))   # the third preset
 
+    def get_turn_off(self):
+        return (True, (2, 1200))  # 20 min, the default
+
     def get_tap_terms(self):
         return (True, {"tapping_term": 200, "flow_tap_term": 150,
                        "flow_tap_available": True, "auto_shift_available": True,

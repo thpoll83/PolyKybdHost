@@ -199,6 +199,19 @@ full wiring, the preview rendering and the label-measurement rules are in
   6". `IdleTimeout.label_for()` is the one place that decides; don't relabel from the
   local enum. The SET range stays closed (see the GlyphSize/GlyphScript note below —
   this one follows GlyphSize).
+- **The display TURN-OFF (cmd 40 again, v44+)** is gated on `"turn_off"`: five presets
+  (5, 10, 20 default, 30, 60 min, `TurnOffTime`) in its own range of cmd 40's argument
+  byte, `0x80 + preset` to set and `0xFE` to read, which firmware v18..v43 NACKs. The
+  reply has the idle-timeout shape and is labelled the same way
+  (`TurnOffTime.label_for()`). Settings > Keyboard shows it as "Displays off after";
+  `polyctl turn-off [5min|…|60min|now]`; control methods `turn_off.set/get/now`.
+- **"Turn off now" (cmd 15 value 2, v44+)**, `PolyKybd.turn_off_now()`, gated on
+  `"turn_off"` because older firmware reads 2 as "start idle". On macOS the core sends it
+  from the `dark_wake` worker periodic (`services/dark_wake.py`): when the wall clock
+  jumped more than 5 s between two 1 s ticks (the system slept) and the main display is
+  still asleep, the wake was a DarkWake, whose USB resume lit the keycaps. When the
+  display wakes later, the core sends cmd 15 value 0. Field case: 2026-12-16 bundle,
+  seven DarkWakes of 2.5 to 15 min with the keycaps lit.
 - **The tap-hold terms (cmd 44, v29+) are the same wiring again**, gated on
   `"tap_terms"`, except the tray entry is a dialog (`gui/tap_terms_dialog.py`), not a
   submenu: tapping term 100..500 ms and Flow Tap term 0..300 ms (0 = off) in 10 ms

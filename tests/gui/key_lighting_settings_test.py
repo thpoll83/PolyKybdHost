@@ -31,6 +31,26 @@ class ReadsTest(unittest.TestCase):
         self.assertEqual(set(kbd.RGB_KEYS) - set(failed), set())
 
 
+class TurnOffReadTest(unittest.TestCase):
+    """Displays off after (v44): a firmware without the setting and a failed read
+    are told apart (Revix on PolyKybdHost#1181)."""
+
+    def test_a_read_fills_the_row(self):
+        values, failed = kbd.values_from_reads({"turn_off": (True, [3, 1800])})
+        self.assertEqual(values[kbd.TURN_OFF], 3)
+        self.assertNotIn(kbd.TURN_OFF, failed)
+
+    def test_older_firmware_is_in_neither(self):
+        values, failed = kbd.values_from_reads({"turn_off": (True, None)})
+        self.assertNotIn(kbd.TURN_OFF, values)
+        self.assertNotIn(kbd.TURN_OFF, failed)
+
+    def test_a_failed_read_is_reported_as_one(self):
+        values, failed = kbd.values_from_reads({"turn_off": (False, "timeout")})
+        self.assertNotIn(kbd.TURN_OFF, values)
+        self.assertIn(kbd.TURN_OFF, failed)
+
+
 class CallTest(unittest.TestCase):
     def test_nothing_changed(self):
         self.assertIsNone(kbd.rgb_matrix_call({kbd.GLYPH_SIZE: 1}, {}))

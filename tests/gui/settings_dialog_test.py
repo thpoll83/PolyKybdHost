@@ -346,6 +346,41 @@ class SectionLayoutTest(unittest.TestCase):
                 self.assertIn(f'msgid "{text}"', pot)
 
 
+@unittest.skipUnless(os.environ.get("DISPLAY")
+                     or os.environ.get("QT_QPA_PLATFORM") == "offscreen",
+                     "building the dialog needs a display (xvfb-run)")
+class TitleBandFitTest(unittest.TestCase):
+    """The Advanced switch sits in a layout on the section's title QLabel, whose
+    size hint counts only the text. On macOS (72 dpi) the band left the switch 19 px
+    of its 26 px and cut it at top and bottom. fit_head() makes room."""
+
+    @classmethod
+    def setUpClass(cls):
+        from PyQt5.QtWidgets import QApplication
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_the_switch_gets_its_full_height_with_a_small_title_font(self):
+        from PyQt5.QtWidgets import QLabel
+        from polyhost.gui.section_style import ColorSection
+        from polyhost.gui.settings_dialog import ToggleSwitch
+        for color in ("#3b82f6", None):
+            with self.subTest(color=color):
+                section = ColorSection("Keyboard", color)
+                self.addCleanup(section.deleteLater)
+                # Shrink the title text as 72 dpi does: 15 pt is then 15 px.
+                font = section.head.font()
+                font.setPixelSize(12)
+                section.head.setFont(font)
+                switch = ToggleSwitch()
+                section.head_layout.addWidget(switch)
+                section.body_layout.addWidget(QLabel("row\n" * 20))
+                section.fit_head()
+                section.resize(600, 10)
+                section.show()
+                self.app.processEvents()
+                self.assertGreaterEqual(switch.height(), switch.sizeHint().height())
+
+
 class SectionColorTest(unittest.TestCase):
     """Each section's band, tint, sidebar stripe and switches share one colour
     (gui/section_colors.py)."""

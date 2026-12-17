@@ -359,6 +359,16 @@ class RemoteCore(Observable):
         Callers index it, so both shapes work; don't compare it to a tuple."""
         return self._device(p.M_IDLE_TIMEOUT_GET)
 
+    def set_turn_off(self, value):
+        return self._device(p.M_TURN_OFF_SET, {"value": value})
+
+    def get_turn_off(self):
+        """(ok, [preset, seconds]), a list over the wire like get_idle_timeout()."""
+        return self._device(p.M_TURN_OFF_GET)
+
+    def turn_off_now(self):
+        return self._device(p.M_TURN_OFF_NOW)
+
     def set_tap_terms(self, tapping_term=None, flow_tap_term=None,
                       auto_shift=None, auto_shift_ms=None):
         return self._device(p.M_TAP_TERMS_SET, {"tapping_term": tapping_term,

@@ -15,7 +15,7 @@ from PyQt5.QtCore import Qt, pyqtSignal
 from PyQt5.QtWidgets import QButtonGroup, QToolButton, QWidget
 
 from polyhost.device.command_ids import (GlyphPlacement, GlyphScript, GlyphSize, IdleStyle,
-                                         IdleTimeout, TapTerms)
+                                         IdleTimeout, TapTerms, TurnOffTime)
 from polyhost.gui.flow_layout import FlowLayout
 from polyhost.gui.menu_tiles import wrap_caption
 from polyhost.gui.ui_kit import px
@@ -81,6 +81,7 @@ BRIGHTNESS_PRESETS = ((0, N_("Off")), (2, "1%"), (25, "50%"), (50, "100%"))
 # The pseudo keys, in the order the dialog shows them.
 IDLE_STYLE = "kbd_idle_style"
 IDLE_TIMEOUT = "kbd_idle_timeout"
+TURN_OFF = "kbd_turn_off"
 GLYPH_SCRIPT = "kbd_glyph_script"
 GLYPH_PLACEMENT = "kbd_glyph_placement"
 GLYPH_SIZE = "kbd_glyph_size"
@@ -105,13 +106,13 @@ RGB_RANGES = {RGB_BRIGHTNESS: (0, 255), RGB_EFFECT: (1, 255), RGB_SPEED: (0, 255
 _RGB_ARGS = {RGB_ENABLED: "enabled", RGB_BRIGHTNESS: "brightness", RGB_EFFECT: "effect",
              RGB_SPEED: "speed", RGB_HUE: "hue", RGB_SAT: "sat"}
 
-KEYS = (BRIGHTNESS, IDLE_STYLE, IDLE_TIMEOUT, GLYPH_SCRIPT, GLYPH_PLACEMENT, GLYPH_SIZE,
+KEYS = (BRIGHTNESS, IDLE_STYLE, IDLE_TIMEOUT, TURN_OFF, GLYPH_SCRIPT, GLYPH_PLACEMENT, GLYPH_SIZE,
         TAPPING_TERM, FLOW_TAP_TERM, AUTO_SHIFT, AUTO_SHIFT_MS) + RGB_KEYS
 TAP_KEYS = (TAPPING_TERM, FLOW_TAP_TERM, AUTO_SHIFT, AUTO_SHIFT_MS)
 
 # The core getter for each read. The dialog asks all of them in one background
 # call, see read_all().
-READS = ("idle_style", "idle_timeout", "glyph_script", "glyph_placement", "glyph_size",
+READS = ("idle_style", "idle_timeout", "turn_off", "glyph_script", "glyph_placement", "glyph_size",
          "tap_terms", "rgb_matrix")
 
 
@@ -160,6 +161,14 @@ def values_from_reads(reads):
     ok, value = _ok_value(reads.get("idle_timeout"))
     # (preset index, seconds); the preset is what the host sends back.
     put(IDLE_TIMEOUT, ok and bool(value), int(value[0]) if ok and value else value)
+    ok, value = _ok_value(reads.get("turn_off"))
+    # (preset index, seconds), firmware v44+. PolyCore.get_turn_off() answers
+    # (True, None) when the firmware has no such setting: the row is then in
+    # neither dict and says so. A failure is a read that failed.
+    if ok and value:
+        values[TURN_OFF] = int(value[0])
+    elif not ok:
+        failed[TURN_OFF] = str(value)
     ok, rgb = _ok_value(reads.get("rgb_matrix"))
     if ok and isinstance(rgb, dict):
         values[RGB_ENABLED] = bool(rgb.get("enabled"))
@@ -335,6 +344,11 @@ def make_glyph_size_editor():
 def idle_timeout_choices():
     """[(preset value, label)] for the Idle after list."""
     return [(p.value, IdleTimeout.label_for(p.value, p.seconds, tr=_)) for p in IdleTimeout]
+
+
+def turn_off_choices():
+    """[(preset value, label)] for the Displays off after list."""
+    return [(p.value, TurnOffTime.label_for(p.value, p.seconds, tr=_)) for p in TurnOffTime]
 
 
 def glyph_placement_choices():
