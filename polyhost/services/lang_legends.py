@@ -1,7 +1,7 @@
 """The legend each language key shows, and the key that shows a character.
 
 Pure (no device I/O, no Qt). It reads the language table the host ships
-(`res/preview/lang_lut.json`, exported from the firmware's `lang/lang_lut.xlsx` by
+(`res/preview/lang_lut.json`, exported from the firmware's `lang/lut/` tables by
 `scripts/export_preview_data.py`) and follows the firmware's fallback rules
 (`translate_keycode`): an empty normal legend shows the en-US one, an empty Shift
 legend shows the en-US Shift legend only when the normal legend came from en-US too,

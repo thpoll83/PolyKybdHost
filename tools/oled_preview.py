@@ -10,8 +10,8 @@ h/v offsets, and the unshifted view also lays out the shift-preview (with the
 same clear/clamp/stagger rules) and the AltGr-preview. Glyphs, sizes and
 positions therefore match what the hardware draws.
 
-Data comes straight from lang/lang_lut.xlsx + lang/named_glyphs.h, so it always
-reflects the current spreadsheet (run it right after editing, before flashing).
+Data comes straight from lang/lut/*.yaml + lang/named_glyphs.h, so it always
+reflects the current tables (run it right after editing, before flashing).
 
 Usage:
     python tools/oled_preview.py --lang ka-GE                 # contact sheet of all keys
@@ -576,23 +576,52 @@ def _resolve_macro_bodies(out: dict, bodies: dict, calls: dict) -> None:
             break
 
 
-class Lang:
-    def __init__(self, xlsx: str, named: dict):
+def _open_lang_workbook(lang_dir: str):
+    """The firmware's language tables, opened like the old lang_lut.xlsx.
+
+    A current firmware checkout keeps the tables as YAML under lang/lut/ and ships
+    lang/lang_table.py to read them. An older checkout has lang/lang_lut.xlsx
+    (needs openpyxl). Both give the same cell values."""
+    if os.path.exists(os.path.join(lang_dir, 'lang_table.py')) and \
+            os.path.isdir(os.path.join(lang_dir, 'lut')):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            'lang_table', os.path.join(lang_dir, 'lang_table.py'))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod.load_workbook(os.path.join(lang_dir, 'lut'))
+    xlsx = os.path.join(lang_dir, 'lang_lut.xlsx')
+    if os.path.exists(xlsx):
         from openpyxl import load_workbook
-        self.xlsx = xlsx          # so shift_preview.py can be found beside it
-        wb = load_workbook(xlsx, data_only=True, read_only=True)
+        return load_workbook(xlsx, data_only=True, read_only=True)
+    raise FileNotFoundError(f"no language tables in {lang_dir} (lut/ or lang_lut.xlsx)")
+
+
+def lang_data_present(lang_dir: str) -> bool:
+    """True if `lang_dir` holds the language tables in either format."""
+    return os.path.isdir(os.path.join(lang_dir, 'lut')) or \
+        os.path.exists(os.path.join(lang_dir, 'lang_lut.xlsx'))
+
+
+class Lang:
+    def __init__(self, lang_dir: str, named: dict):
+        # `lang_dir` is keyboards/polykybd/lang. A path to a file in it (the old
+        # lang_lut.xlsx argument) is accepted too.
+        if not os.path.isdir(lang_dir):
+            lang_dir = os.path.dirname(os.path.abspath(lang_dir))
+        self.lang_dir = lang_dir  # shift_preview.py is in this directory
+        wb = _open_lang_workbook(lang_dir)
         ws = wb['key_lut']
         self.named = named
-        # Materialise the sheet once. A read_only worksheet streams forward, so random
-        # `.cell(row, col)` access re-scans and is O(n) per call - fine for one layout,
-        # but it made --all (every layout x ~49 keys) crawl. A single iter_rows pass
-        # into a {(row,col): value} grid makes every later lookup O(1).
+        # Materialise the sheet once: a {(row,col): value} grid makes every later
+        # lookup O(1) (an openpyxl read_only sheet re-scans on each .cell()).
         self.grid = {}
         for r, rowvals in enumerate(ws.iter_rows(values_only=True), start=1):
             for c, v in enumerate(rowvals, start=1):
                 if v is not None and v != '':
                     self.grid[(r, c)] = v
-        wb.close()
+        if hasattr(wb, 'close'):
+            wb.close()
         self.langs = []
         i = 0
         while self.grid.get((1, 2 + i * 4)):
@@ -1094,8 +1123,8 @@ def shift_preview_rule(L: Lang):
     baked = getattr(L, "shift_suppressed", None)
     if baked is not None:
         rule = _BakedShiftRule(baked)
-    elif getattr(L, "xlsx", None):
-        path = os.path.join(os.path.dirname(os.path.abspath(L.xlsx)), 'shift_preview.py')
+    elif getattr(L, "lang_dir", None):
+        path = os.path.join(L.lang_dir, 'shift_preview.py')
         if os.path.exists(path):
             import importlib.util
             spec = importlib.util.spec_from_file_location('shift_preview', path)
@@ -1331,7 +1360,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
                 # letters against 21 px on Latin. What differs is that on those
                 # layouts the base and Shift are wide too, so the row reads crowded --
                 # a per-LAYOUT judgement no glyph measurement can make. It lives in
-                # `{letter|num|sym.altgrhalf}` in lang_lut.xlsx, one cell per language
+                # `{letter|num|sym.altgrhalf}` in the firmware's lang/lut/ tables, one cell per language
                 # PER CATEGORY; only the letter row is set today.
                 #
                 # ⚠️ The size test that REMAINS is only the mark guard: a glyph that is
@@ -1495,7 +1524,7 @@ def main():
 
     pk = os.path.join(a.qmk, 'keyboards', 'polykybd')
     named = load_named_glyphs(os.path.join(pk, 'lang', 'named_glyphs.h'))
-    L = Lang(os.path.join(pk, 'lang', 'lang_lut.xlsx'), named)
+    L = Lang(os.path.join(pk, 'lang'), named)
     if a.lang != 'ALL' and a.lang not in L.langs: sys.exit(f"unknown lang {a.lang}; have {L.langs}")
     R = load_renderer(font_dir(pk))
     s = a.cell_scale

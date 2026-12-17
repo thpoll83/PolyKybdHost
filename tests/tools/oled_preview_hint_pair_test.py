@@ -8,7 +8,7 @@ each other -- every `ar-*` layout on `KC_F` (13 px), and `bn-BD` up to 57 px on
 `KC_D`. It is what the field report "for a lot of arabic keys i saw collision"
 was looking at.
 
-⚠️ It is NOT fixable in `lang_lut.xlsx`. The offsets are per LANGUAGE while the
+⚠️ It is NOT fixable in the firmware's language tables (`lang/lut/`). The offsets are per LANGUAGE while the
 room left over is decided by the WIDTH of this key's three glyphs, so one number
 would have to satisfy the worst key of the layout and would crush every other key
 into the base. Hence the rule lives in `render_key()` (`keys_com/render_key.c`,
@@ -65,11 +65,11 @@ class HintPairTest(unittest.TestCase):
         pk = _fw()
         if not pk:
             raise unittest.SkipTest("no firmware checkout beside this repo")
-        xlsx = os.path.join(pk, "lang", "lang_lut.xlsx")
-        if not os.path.isfile(xlsx):
-            raise unittest.SkipTest("lang_lut.xlsx not in this checkout")
+        lang_dir = os.path.join(pk, "lang")
+        if not op.lang_data_present(lang_dir):
+            raise unittest.SkipTest("no language tables in this checkout")
         cls.R = op.Renderer(load_all_fonts(font_dir(pk)))
-        cls.L = op.Lang(xlsx, op.load_named_glyphs(
+        cls.L = op.Lang(lang_dir, op.load_named_glyphs(
             os.path.join(pk, "lang", "named_glyphs.h")))
 
     def _report(self, lang, kc):
@@ -119,7 +119,7 @@ class HintPairTest(unittest.TestCase):
 class HalfSizeAltGrTest(HintPairTest):
     """The AltGr hint is drawn at HALF size on the layouts that ask for it.
 
-    ⚠️ WHICH layouts is DATA -- `{letter.altgrhalf}` in `lang_lut.xlsx` -- and the
+    ⚠️ WHICH layouts is DATA -- `{letter.altgrhalf}` in the firmware's language tables (`lang/lut/`) -- and the
     measurement is why. The intuition is "Arabic and Indic have very large glyphs",
     but AltGr ink HEIGHT does not separate them: median 20 px on Arabic letters
     against 21 px on Latin ones. What actually differs is that on those layouts the

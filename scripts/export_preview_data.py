@@ -119,7 +119,7 @@ def build(pk: pathlib.Path) -> dict:
     # rendered 628 of 686 sample keycaps differently from the firmware -- caught by
     # drawing them, not by reading the code. Shipping the grid lets the host
     # instantiate the REAL `Lang`, so every rule stays in one implementation.
-    L = op.Lang(str(pk / "lang" / "lang_lut.xlsx"), named)
+    L = op.Lang(str(pk / "lang"), named)
     grid = {f"{r},{c}": ("" if v is None else str(v)) for (r, c), v in L.grid.items()
             if v is not None and str(v) != ""}
 

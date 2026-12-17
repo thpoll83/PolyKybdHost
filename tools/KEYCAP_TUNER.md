@@ -2,7 +2,7 @@
 
 An interactive, **offline HTML** tool for hand-placing the per-keycap OLED glyphs of
 a PolyKybd language layout (base / Shift / AltGr) and the whole-layout offsets, then
-exporting the result for `lang_lut.xlsx`. It renders **pixel-identical to the
+exporting the result for the firmware's language tables (`lang/lut/`). It renders **pixel-identical to the
 firmware**, so what you see is what the panel shows.
 
 ## Generate one for any layout — or all of them
@@ -17,9 +17,9 @@ python gen_keycap_tuner.py --all --highlight as-IN,yi-IL   # a "New" row for the
 ```
 
 Open the file in any browser (no install, no network). It already shows the layout's
-**current** state from `lang_lut.xlsx`.
+**current** state from `lang/lut/`.
 
-It works for **every** layout in `lang_lut.xlsx` — the generator pulls that lang's
+It works for **every** layout in `lang/lut/` — the generator pulls that lang's
 cells, the exact glyph bitmaps it uses (any script), the category offsets, and the
 en-US fallback glyphs, and embeds them in the page.
 
@@ -171,15 +171,15 @@ button); both share the same render mirror and page code.
 
 ```text
 === ps-AF ===                          # one block per edited layout (Export adds these)
-KC_Q base: U"\f\f" ARABIC_DAD          # a cell value -> lang_lut.xlsx (var base/shift/altgr)
+KC_Q base: U"\f\f" ARABIC_DAD          # a cell value -> lang/lut/ (var base/shift/altgr)
 KC_D altgr: <drop / empty>             # clear that cell
 KC_E shift: U"\x10" ARABIC_THEH        # ½: \x10 (HINT_SMALL) first draws the cell half size
 [offset] letter shift H = 44           # a settings value -> the SET[cat] offset rows
-[altgrhalf] letter = 1                 # {<cat>.altgrhalf} rows 62/63/64; 0 CLEARS it
+[altgrhalf] letter = 1                 # the {<cat>.altgrhalf} row; 0 CLEARS it
 ```
 
-**Apply it automatically** — `apply_tuner.py` parses exactly this format and writes the
-cells straight back into `lang_lut.xlsx`:
+**Apply it automatically**: `apply_tuner.py` parses exactly this format and writes the
+cells into `qmk_firmware/keyboards/polykybd/lang/lut/key_lut/NNN-<code>.yaml`:
 
 ```bash
 python apply_tuner.py changes.txt              # from a file
@@ -187,14 +187,13 @@ pbpaste | python apply_tuner.py -              # from the clipboard (paste the E
 python apply_tuner.py changes.txt --dry-run    # just print the resolved cell edits
 ```
 
-It edits **only** `xl/worksheets/sheet2.xml` (set / clear cells) and copies every other
-zip entry byte-for-byte, so the formula caches in the other sheets stay intact — the
-same surgical approach as `lang/scripts/_patch_xlsx.py`, which only *appends* columns. Per-key
-lines map to the `key_lut` sheet (`KC_* row`, col = lang\*4 + {base:0, shift:1,
-altgr:3}); `[offset]` lines map to the offset rows (`oled_preview.SET[cat]` =
-voffset/hoffset, var {small:0, shift:1, altgr:3}); `<drop / empty>` clears the cell.
-After applying: `cog -r lang_lut.c`, build, flash. (To apply by hand instead, the same
-row/col mapping is all you need.)
+It edits through the firmware's `lang/scripts/lut_edit.py`. A per-key line sets one
+sub-column (base 0, shift 1, altgr 3) of the key's row (`KC_Q`). An `[offset]` line
+sets the `{<cat>.voffset}` / `{<cat>.hoffset}` row (var small 0, shift 1, altgr 3), or
+the `{<cat>.heldvoffset}` / `{<cat>.heldhoffset}` row for `held`. `<drop / empty>`
+clears the cell. After applying: `bash dev/scripts/run_cog.sh` in
+`keyboards/polykybd`, then build and flash. To apply by hand, `lut_edit.py set-cell`
+takes the same row name and sub-column.
 
 ## The 2px positioning control codes (cells)
 
@@ -273,7 +272,7 @@ What the check asserts is JS == Python, not any particular total.
 - `--lang` is one layout per file; `--all` puts every layout in one file behind the
   layout button bar, sharing a single codepoint-keyed glyph pool to keep the page small.
 - Combining marks the layout drops (e.g. Arabic harakat, the nukta hint) follow the
-  layout; the tuner shows what `lang_lut.xlsx` has.
+  layout; the tuner shows what `lang/lut/` has.
 - A key with no own glyph renders the **en-US** fallback (tagged); nudging it exports a
   real per-lang cell that overrides the fallback — leave it alone to keep the fallback.
 - ⚠️ **A key whose Shift form is just its base letter in the other case shows NO Shift

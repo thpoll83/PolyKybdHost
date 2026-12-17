@@ -14,7 +14,7 @@ With --all every layout is baked into the same file behind a dropdown. The glyph
 bitmaps are stored once in a *shared pool* keyed by codepoint (Latin layouts reuse
 the same a/b/c bitmaps), so the file stays a few MB even with every script. Edits
 are kept per-layout while you switch; Export emits one `=== code ===` block per
-edited layout, which apply_tuner.py writes straight back into lang_lut.xlsx.
+edited layout, which apply_tuner.py writes straight back into lang/lut/.
 
 It reuses oled_preview.py for the layout/glyph/offset data, so the JS render mirror
 in keycap_tuner_template.html MUST be kept in sync with oled_preview.render_key /
@@ -155,10 +155,10 @@ def glyph_pool(R: "op.Renderer", used: set) -> dict:
 
 
 def build_data(qmk: str, codes=None) -> dict:
-    """codes=None -> every layout in lang_lut.xlsx; else the given list (in order)."""
+    """codes=None -> every layout in the language tables; else the given list (in order)."""
     pk = os.path.join(qmk, 'keyboards', 'polykybd')
     named = op.load_named_glyphs(os.path.join(pk, 'lang', 'named_glyphs.h'))
-    L = op.Lang(os.path.join(pk, 'lang', 'lang_lut.xlsx'), named)
+    L = op.Lang(os.path.join(pk, 'lang'), named)
     # Fail loudly if a settings row moved -- every offset the tuner shows is read from a
     # hardcoded row number, so an insert above one of them would silently mis-tune a
     # whole category rather than error.

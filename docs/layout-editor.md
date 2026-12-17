@@ -616,7 +616,7 @@ tab by prefix. A name that matches no rule lands in "Additional", the second tab
     `preview_data.lang_reader()` and `KeycapPreview._load_shipped` do this
     deliberately (the storage changes, the rules stay in one implementation), so any
     helper reaching for an attribute `Lang.__init__` assigns must use `getattr`. The
-    Shift-preview rule read `L.xlsx` to find the firmware module beside the workbook;
+    Shift-preview rule read `L.xlsx` (now `L.lang_dir`) to find the firmware module;
     on the shipped path that raised `AttributeError` inside `render_key`, the caller's
     handler dropped that keycap, and the resolver's **module-global cache had already
     been written** — so every LATER preview silently lost its suppression too. Caught

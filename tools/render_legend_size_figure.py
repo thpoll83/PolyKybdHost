@@ -80,7 +80,7 @@ def _panel_pixels(img):
 
 
 def load(fw: str):
-    L = OP.Lang(f"{fw}/lang/lang_lut.xlsx", OP.load_named_glyphs(f"{fw}/lang/named_glyphs.h"))
+    L = OP.Lang(f"{fw}/lang", OP.load_named_glyphs(f"{fw}/lang/named_glyphs.h"))
     return L, OP.Renderer(load_all_fonts(font_dir(fw)))
 
 
