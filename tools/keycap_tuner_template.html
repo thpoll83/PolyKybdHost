@@ -447,7 +447,7 @@ function hideOff(c,t){const o=OFF[c][t];
  else if(o.H===HIDE||o.V===HIDE){o.H=0;o.V=0;}else{o.H=HIDE;o.V=HIDE;}   // toggle hide
  buildOffPanel();buildGrid();}
 function nudge(kc,el,dx,dy){const E=st[kc][el];E.dx+=dx;E.dy+=dy;activeEl=el;buildGrid();buildKeyCtrl();}
-function reset1(kc,el){const E=st[kc][el];E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.drop=E.odrop;swapCirc(E,E.ocirc);swapCirc(st[kc].caps,st[kc].caps&&st[kc].caps.ocirc);buildGrid();buildKeyCtrl();buildOffPanel();}
+function reset1(kc,el){const E=st[kc][el];E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.drop=E.odrop;swapKey(kc,el,E.ocirc);buildGrid();buildKeyCtrl();buildOffPanel();}
 function sethalf(kc,el,v){st[kc][el].half=v;buildGrid();buildKeyCtrl();}
 function sethold(kc,el,v){st[kc][el].hold=v;buildGrid();buildKeyCtrl();}
 // ◌: swap a cell between the mark on the dotted circle and the bare mark.

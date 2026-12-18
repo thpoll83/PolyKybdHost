@@ -25,7 +25,7 @@ in keycap_tuner_template.html MUST be kept in sync with oled_preview.render_key 
 Renderer.bounds / Renderer.draw (which themselves mirror the firmware — see
 KEYCAP_TUNER.md). Verify with the headless diff documented there after any change.
 """
-import sys, json, math, os, re, argparse
+import sys, json, os, re, argparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))          # the host package, for lang_regions
