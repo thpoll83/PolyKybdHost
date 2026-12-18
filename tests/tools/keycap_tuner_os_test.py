@@ -44,8 +44,13 @@ class OsKeysTest(unittest.TestCase):
         m = keys["linux"]["KC_M"]
         self.assertTrue(m["base"]["fb"])
         self.assertEqual(m["base"]["tok"], "m")
-        self.assertIsNone(m["altgr"])   # en-US has none: the override's altgr is not drawn
+        self.assertEqual(m["altgr"]["tok"], "y")   # the key's own AltGr cell is still drawn
         self.assertEqual(m["ov"], list(G.CELLS))   # the whole key is the OS's
+
+    def test_an_empty_base_with_no_altgr_takes_en_us_altgr(self):
+        keys = G.os_keys(L, 1, "xx-XX", {"xx-XX": {"linux": {"KC_Q": {"base": ""}}}},
+                         TOK, None, None)
+        self.assertIsNone(keys["linux"]["KC_Q"]["altgr"])   # en-US has none either
 
     def test_an_os_without_entries_is_left_out(self):
         self.assertEqual(G.os_keys(L, 1, "xx-XX", {}, TOK, None, None), {})

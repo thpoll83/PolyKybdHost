@@ -72,11 +72,10 @@ class LevelChoicesTest(unittest.TestCase):
         lin = choices({"xx-XX": {"linux": {"KC_T": {"altgr": ""}}}})["linux"]
         self.assertEqual(lin["KC_T"]["init"], [False, False])
 
-    def test_a_key_drawn_from_en_us_has_no_choice(self):
-        # an empty base draws the whole key from en-US: its AltGr cell is never drawn
-        lin = choices({"xx-XX": {"linux": {"KC_T": {"base": "", "altgr": "ŧ"}}}})
-        self.assertNotIn("linux", lin)
-        self.assertIn("KC_T", lin and choices()["linux"])
+    def test_a_key_with_an_empty_base_still_has_the_choice(self):
+        # the firmware draws the key's own AltGr cell even when the base is empty
+        lin = choices({"xx-XX": {"linux": {"KC_T": {"base": "", "altgr": "ŧ"}}}})["linux"]
+        self.assertEqual(lin["KC_T"]["init"], [True, False])
 
     def test_a_glyph_no_font_draws_is_flagged(self):
         w = choices(missing={ord("Ω")})["windows"]

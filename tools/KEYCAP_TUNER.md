@@ -75,7 +75,10 @@ button); both share the same render mirror and page code.
 - On the selected key you can **drag** the active glyph in the preview to position it;
   it **snaps to 2px** (one control char — the firmware has no 1px positioning code).
   The d-pad does the same in fixed 2px steps.
-- Click a key → bottom-left: nudge **base/Shift/AltGr** with the ↑↓←→ d-pad (2px per
+- The controls are in a panel on the right. At its top: the view buttons (resting,
+  Shift held, AltGr held) and the OS switch. Below them: the selected key's editor,
+  then the whole-layout offsets.
+- Click a key → the key editor in the panel: nudge **base/Shift/AltGr** with the ↑↓←→ d-pad (2px per
   press) or tick **drop**. The active element (base/Shift/AltGr, in its own colour)
   gets a tint overlay showing its origin quadrant — everything except the **top-right**
   of the origin. Click an element's control block to activate it and preview its tint
@@ -90,7 +93,7 @@ button); both share the same render mirror and page code.
   ticked it changes nothing, because that hint is already half size. A changed box is
   marked with an amber `*`. A cell the layout has dropped can be shown again: untick
   **drop**, and the export writes the cell back.
-- Bottom-right: the **whole-layout offsets** grouped by category (**letter** = purple,
+- Below the key editor: the **whole-layout offsets** grouped by category (**letter** = purple,
   **num** = orange, **sym** = apple-green; each labelled with examples, e.g. `num: 1, 2,
   3, …`). Each category × small/shift/altgr is a **d-pad** (▲▼ = V up/down, ◀▶ = H
   left/right) over H/V number inputs, mirroring the per-key d-pad. **Click a category
@@ -103,7 +106,7 @@ button); both share the same render mirror and page code.
   AltGr-held view (`VAR_SMALL`); the unshifted **base** is never hidden (it always
   draws), so hiding **small** only affects the AltGr-held view — in the tuner's
   unshifted preview it just pushes the base off-keycap (flagged out-of-bounds).
-- Top-right of that panel: **½ AltGr hint · letter · num · sym** — the
+- Above the offsets: **½ AltGr hint · letter · num · sym** — the
   `{letter|num|sym.altgrhalf}` opt-in, one checkbox per category. Tick one and every
   key of that category redraws its AltGr hint at half size, so "should this layout
   halve?" is a question you answer by looking. It is per **layout** *and* per
@@ -190,7 +193,9 @@ button); both share the same render mirror and page code.
   that OS. A character no font has is shown as "no glyph" and cannot be ticked.
   The characters come from `lang/altgr_levels.yaml` in the firmware
   (`lang/scripts/gen_altgr_levels.py`: CLDR for Windows, xkb for Linux, the macOS
-  layout dumps for macOS). In the layout bar, a layout with such keys on the OS
+  layout dumps for macOS). A key whose Shift+AltGr character is not on the keycap
+  has a red **⇧AltGr** badge with that character in its bottom-left corner. In the
+  layout bar, a layout with such keys on the OS
   shown is underlined in red; the more keys, the stronger the red. A solid line
   means some key types a character only with Shift+AltGr (AltGr alone types
   nothing there).

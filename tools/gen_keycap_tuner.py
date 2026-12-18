@@ -215,10 +215,15 @@ def os_keys(L: "op.Lang", li: int, code: str, legends: dict, tok_for,
                 if c in raw:
                     raw[c] = v if v != "" else None
             base = L.resolve(raw["base"])
-            if base is None:          # the whole key falls back to en-US
+            if base is None:          # base and Shift come from en-US
+                # ...but the AltGr legend is the key's own AltGr cell when it has one,
+                # and en-US's only when it has none (translate_keycode_only_altgr).
+                altgr = L.resolve(raw["altgr"])
+                if altgr is None:
+                    altgr = L.resolve(L.cell(0, row, op.VAR_ALTGR))
                 e = {"base": split_cps(L.resolve(L.cell(0, row, op.VAR_SMALL)), tok_for),
                      "shift": split_cps(L.resolve(L.cell(0, row, op.VAR_SHIFT)), tok_for),
-                     "altgr": split_cps(L.resolve(L.cell(0, row, op.VAR_ALTGR)), tok_for)}
+                     "altgr": split_cps(altgr, tok_for)}
                 if e["base"]:
                     e["base"]["fb"] = True
                 e["ov"] = list(CELLS)     # the whole key is the OS's
@@ -287,17 +292,12 @@ def level_choices(L: "op.Lang", li: int, code: str, levels: dict, legends: dict,
             if kc not in op.ROW:
                 continue
             row = op.ROW[kc]
-            cell, base = L.cell(li, row, op.VAR_ALTGR), L.cell(li, row, op.VAR_SMALL)
+            # The AltGr legend is the layout's AltGr cell even where the base is empty
+            # (translate_keycode_only_altgr), so every key has the choice.
+            cell = L.cell(li, row, op.VAR_ALTGR)
             entry = ((legends.get(code) or {}).get(os_name) or {}).get(kc)
-            if os_name != "windows" and isinstance(entry, dict):
-                if "altgr" in entry:
-                    cell = entry["altgr"] or None
-                if "base" in entry:
-                    base = entry["base"] or None
-            # A key whose base ends up empty is drawn from en-US, all of it (os_keys):
-            # its AltGr cell is never drawn, so there is nothing to choose.
-            if L.resolve(base) is None:
-                continue
+            if os_name != "windows" and isinstance(entry, dict) and "altgr" in entry:
+                cell = entry["altgr"] or None
             cur = [c for c in norm(L.resolve(cell)) if c not in (0x10, 0x19)]
             a, s = el(v.get("altgr")), el(v.get("shift_altgr"))
             na, ns = norm(a and a["glyph"]), norm(s and s["glyph"])

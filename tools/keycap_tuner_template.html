@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>PolyKybd keycap tuner</title>
 <style>
- body{font-family:system-ui,sans-serif;background:#1b1b1b;color:#ddd;margin:0;padding:12px 12px 215px}
+ body{font-family:system-ui,sans-serif;background:#1b1b1b;color:#ddd;margin:0;padding:12px calc(var(--pw) + 14px) 12px 12px}
+ :root{--pw:430px}
  h1{font-size:17px;margin:0 0 2px} .sub{color:#888;font-size:12px;margin-bottom:6px;max-width:1150px}
  #warnsum{font-size:12px;margin:4px 0;color:#f3a}
  #grid{display:flex;flex-wrap:wrap;gap:4px;max-width:1500px}
@@ -10,6 +11,8 @@
  .key .lab{position:absolute;top:1px;left:3px;font-size:10px;color:#9b9;pointer-events:none;text-shadow:0 0 2px #000}
  .key .wl{position:absolute;bottom:1px;right:3px;font-size:9px;color:#f66;pointer-events:none}
  .key .fb{position:absolute;top:1px;right:3px;font-size:8px;color:#a85;pointer-events:none}
+ /* a Shift+AltGr character the keycap does not show (altgr_levels.yaml) */
+ .key .lvb{position:absolute;bottom:1px;left:3px;font-size:11px;color:#f66;background:#300;border-radius:3px;padding:0 3px}
  .key .seq{font-size:9px;font-family:monospace;line-height:1.15;text-align:center;min-height:10px;word-break:break-all;overflow-wrap:anywhere;margin-top:1px}
  .key.sel canvas{cursor:move}
  #langbar{margin-bottom:6px;max-width:1500px}
@@ -29,11 +32,15 @@
  .langbtn.lvl.lvonly{text-decoration-style:solid}
  .lv{display:block;margin:3px 0;font-size:12px} .lv .g{font-size:15px;color:#fcc}
  .langbtn.new{border-color:#4c4;color:#cfc} .langrow.newrow .langreg{color:#6e6}
- #panel{position:fixed;left:0;right:0;bottom:0;height:198px;background:#242424;border-top:2px solid #444;
-   padding:6px 10px;display:flex;gap:16px;box-sizing:border-box;overflow-x:auto}
- #keyctrl{display:flex;gap:10px;align-items:flex-start;min-width:480px}
- #keyctrl h2{font-size:15px;margin:0 6px 0 0;align-self:center}
- .el{border-left:1px solid #3a3a3a;padding:0 8px;min-width:140px}
+ /* the controls: a panel on the right, view and OS switches at its top, then the
+    selected key's editor, then the whole-layout offsets */
+ #panel{position:fixed;top:0;right:0;bottom:0;width:var(--pw);background:#242424;border-left:2px solid #444;
+   padding:8px 10px;display:flex;flex-direction:column;gap:10px;box-sizing:border-box;overflow-y:auto}
+ #panelhead{display:flex;flex-direction:column;gap:5px;border-bottom:1px solid #3a3a3a;padding-bottom:8px}
+ #panelhead .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+ #keyctrl{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+ #keyctrl h2{font-size:15px;margin:0}
+ .el{border-left:2px solid #3a3a3a;padding:2px 8px}
  .el .nm{font-weight:bold} .el.base .nm{color:#4f4}.el.shift .nm{color:#6af}.el.altgr .nm{color:#f66}
  .el .tok{color:#aaa;font-size:11px;word-break:break-all;display:block;margin:2px 0}
  .el .fbm{color:#a85;font-size:10px}
@@ -42,9 +49,9 @@
  .dpad button,.offpad button{background:#333;color:#ddd;border:1px solid #555;border-radius:3px;cursor:pointer}
  .dpad button{width:27px;height:21px;font-size:13px} .dpad button:hover{background:#444} .dpad .sp{visibility:hidden}
  .off{font-size:11px;color:#9c9;margin-left:4px} .drop{font-size:11px;margin-left:4px}
- #offctrl{border-left:2px solid #3a3a3a;padding-left:12px}
+ #offctrl{border-top:1px solid #3a3a3a;padding-top:8px}
  .offhdr{font-size:12px;color:#9bd;margin-bottom:4px}
- .offgroups{display:flex;gap:10px}
+ .offgroups{display:flex;flex-direction:column;gap:6px}
  .offgroup{display:flex;flex-direction:column;gap:2px;border:1px solid #444;border-radius:4px;padding:3px 6px}
  .offgroup .gname{font-size:11px;cursor:pointer;white-space:nowrap;user-select:none} .offgroup .gname .ex{color:#888;font-size:10px}
  .offrow{display:flex;gap:8px}
@@ -54,37 +61,39 @@
  .offpad button{width:18px;height:15px;font-size:10px;padding:0} .offpad button:hover{background:#444} .offpad .sp{visibility:hidden}
  .offpad .hbtn{font-weight:bold;color:#fa6} .offpad .hbtn.on{background:#a33;color:#fff;border-color:#c55}
  .offins{display:flex;align-items:center;gap:1px;font-size:10px;color:#888}
- .offins input{width:26px;background:#111;color:#dd9;border:1px solid #444;font-size:10px;text-align:center}
+ .offins input{width:32px;background:#111;color:#dd9;border:1px solid #444;font-size:10px;text-align:center}
  .offdpad.hidden .vn{text-decoration:line-through;opacity:.85} .offdpad.hidden .offins input{color:#f88;border-color:#a44}
  .top{display:flex;gap:10px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
  button.act{background:#264;color:#cfc;border:1px solid #485;border-radius:4px;padding:5px 9px;cursor:pointer}
- #exp{width:100%;max-width:1150px;height:80px;background:#111;color:#9f9;font-family:monospace;font-size:11px;border:1px solid #444;margin-top:4px}
+ #exp{width:100%;height:80px;background:#111;color:#9f9;font-family:monospace;font-size:11px;border:1px solid #444;margin-top:4px}
  .hint{font-size:12px;color:#888;align-self:center}
- .vw{background:#222}
- .vw.on{background:#2c5aa0;border-color:#4a8; color:#fff}
+ /* button groups: one choice of several, joined into one bar */
+ .seg{display:inline-flex}
+ .seg button{background:#2a2a2a;color:#ccc;border:1px solid #555;border-left-width:0;padding:5px 11px;cursor:pointer;font-size:13px}
+ .seg button:first-child{border-left-width:1px;border-radius:4px 0 0 4px}
+ .seg button:last-child{border-radius:0 4px 4px 0}
+ .seg button:hover{background:#383838}
+ .seg button.on{background:#2c5aa0;border-color:#4a8;color:#fff}
 </style></head><body>
 <h1>PolyKybd · <span id="langname"></span> keycap tuner</h1>
-<div class="sub">base=<span style="color:#4f4">green</span> · Shift=<span style="color:#6af">blue</span> · AltGr=<span style="color:#f66">red</span> · overlaps mix · faded = clipped off-keycap · faint crosshair = each element's offset <b>origin</b>. <span style="color:#a85">en-US</span>=Latin fallback. The line under each preview is its positioning <b>control-char sequence</b> (\f up · \x05 down · \b left · \x06 right). Click a key; <b>drag</b> the active glyph in the preview to move it (snaps to 2px), or nudge it (bottom-left) / the whole-layout offsets (bottom-right).</div>
+<div class="sub">base=<span style="color:#4f4">green</span> · Shift=<span style="color:#6af">blue</span> · AltGr=<span style="color:#f66">red</span> · overlaps mix · faded = clipped off-keycap · faint crosshair = each element's offset <b>origin</b>. <span style="color:#a85">en-US</span>=Latin fallback. The line under each preview is its positioning <b>control-char sequence</b> (\f up · \x05 down · \b left · \x06 right). Click a key; <b>drag</b> the active glyph in the preview to move it (snaps to 2px), or nudge it / the whole-layout offsets in the panel on the right.</div>
 <div id="langbar"></div>
 <div class="top"><button class="act" onclick="exportAll()">Export changes</button>
  <button class="act" onclick="resetLayout()">Reset layout</button>
  <button class="act" id="copybtn" onclick="copyLayout()">Copy positions</button>
  <button class="act" id="pastebtn" onclick="pasteLayout()" disabled>Paste positions</button>
  <span class="hint">…then paste the box back to Claude (or feed it to apply_tuner.py)</span></div>
-<div class="top"><span class="hint">view:</span>
- <button class="act vw on" id="vw_normal" onclick="setView('normal')">resting</button>
- <button class="act vw" id="vw_shift" onclick="setView('shift')">Shift held</button>
- <button class="act vw" id="vw_altgr" onclick="setView('altgr')">AltGr held</button>
- <span class="hint" id="viewhint"></span>
- <span class="hint" style="margin-left:18px" title="Linux and macOS apply the layout's os_legends.yaml entries; keys they change have a dashed frame. Underlined layouts have keys with a Shift+AltGr character on this OS, the stronger the red the more keys; solid: some key has it with nothing on AltGr alone">OS:</span>
- <label><input type="radio" name="os" value="windows" checked onchange="setOS(this.value)">Windows</label>
- <label><input type="radio" name="os" value="linux" onchange="setOS(this.value)">Linux</label>
- <label><input type="radio" name="os" value="macos" onchange="setOS(this.value)">macOS</label></div>
 <textarea id="exp" placeholder="changed cells + offsets appear here on Export"></textarea>
 <div id="warnsum"></div>
 <div id="scanmsg" style="font-size:12px;color:#888;margin:2px 0 4px">scanning every layout…</div>
 <div id="grid"></div>
-<div id="panel"><div id="keyctrl"><span class="hint">click a key to edit</span></div><div id="offctrl"></div></div>
+<div id="panel"><div id="panelhead">
+ <div class="row"><span class="hint">view:</span><span class="seg">
+ <button class="on" id="vw_normal" onclick="setView('normal')">resting</button><button id="vw_shift" onclick="setView('shift')">Shift held</button><button id="vw_altgr" onclick="setView('altgr')">AltGr held</button></span></div>
+ <span class="hint" id="viewhint"></span>
+ <div class="row"><span class="hint" title="Linux and macOS apply the layout's os_legends.yaml entries; keys they change have a dashed frame. Underlined layouts have keys with a Shift+AltGr character on this OS, the stronger the red the more keys; solid: some key has it with nothing on AltGr alone">OS:</span>
+<span class="seg"><button class="on" id="os_windows" onclick="setOS('windows')">Windows</button><button id="os_linux" onclick="setOS('linux')">Linux</button><button id="os_macos" onclick="setOS('macos')">macOS</button></span></div></div>
+ <div id="keyctrl"><span class="hint">click a key to edit</span></div><div id="offctrl"></div></div>
 <script>
 const DATA=__DATA__;
 const C=DATA.consts,HIDE=DATA.HIDE,BY=DATA.base_yadv;
@@ -153,7 +162,8 @@ function loadLang(code){LANG=code;
   st[kc]={};for(const el of["base","shift","altgr","caps"])st[kc][el]=o.includes(el)?((own[kc]||{})[el]||null):S.st[kc][el];}}
 function osKeys(){return(DATA.langs[LANG].os||{})[OS]||{};}
 // a drag belongs to the view it started in: end it before the view changes
-function setOS(v){endDrag();OS=v;switchLang(LANG);refreshLangBar();}
+function setOS(v){endDrag();OS=v;
+ for(const k of["windows","linux","macos"])document.getElementById("os_"+k).classList.toggle("on",k===v);switchLang(LANG);refreshLangBar();}
 function gen(dx,dy){const e=[];if(dy<0)for(let i=0;i<-dy/2;i++)e.push(12);if(dy>0)for(let i=0;i<dy/2;i++)e.push(5);
  if(dx<0)for(let i=0;i<-dx/2;i++)e.push(8);if(dx>0)for(let i=0;i<dx/2;i++)e.push(6);return e;}
 function glyphOf(cp){return DATA.glyphs[cp]||null;}
@@ -376,6 +386,10 @@ function buildGrid(){const g=document.getElementById("grid");g.innerHTML="";let 
    cv.style.width=((OW+2*MARG)*SCALE/2)+"px";cv.style.height=((OH+2*MARG)*SCALE/2)+"px";d.appendChild(cv);
    const lab=document.createElement("div");lab.className="lab";lab.textContent=kc.replace("KC_","");d.appendChild(lab);
    if(st[kc].base&&st[kc].base.fb){const fb=document.createElement("div");fb.className="fb";fb.textContent="en-US";d.appendChild(fb);}
+   const lvd=lvData(kc);if(lvd&&lvd.s&&!lvState()[kc].s){const lb=document.createElement("div");lb.className="lvb";
+    lb.textContent="⇧AltGr "+lvGlyph(lvd.s);
+    lb.title=`Shift+AltGr types ${lvGlyph(lvd.s)} on ${OS}, and the keycap does not show it. Click the key and tick Shift+AltGr in the panel to show it${lvd.a?" (alone or next to the AltGr character)":""}.`+(lvd.s.miss?" No font has this glyph yet.":"");
+    d.appendChild(lb);}
    const r=paintR(cv,kc),w=keyWarn(r);
    if(w){d.classList.add("warn");const wl=document.createElement("div");wl.className="wl";wl.textContent=w;d.appendChild(wl);warnN++;
     wkeys.push(kc.replace("KC_","")+" "+w);woob+=r.oob.base+r.oob.shift+r.oob.altgr;wov+=r.overlap;}
@@ -401,7 +415,7 @@ function buildKeyCtrl(){const p=document.getElementById("keyctrl");if(!selected)
  if(OS!=="windows"){const o=osKeys()[selected];
   p.innerHTML=`<h2>${selected.replace("KC_","")}</h2><span class="hint">${OS} view: `
    +(o?`this key is changed by <b>os_legends.yaml</b> (${OS}).`:`same as the layout's column.`)
-   +` Nudges are view only: move glyphs in the Windows view. The AltGr choice below writes an ${OS} entry in os_legends.yaml.</span>`+levelCtl(selected);return;}
+   +` Nudges are view only: move glyphs in the Windows view. The AltGr choice below writes an entry for this OS in os_legends.yaml.</span>`+levelCtl(selected);return;}
  const K=st[selected];let h=`<h2>${selected.replace("KC_","")}</h2>`;
  // the whole .el block is clickable to activate that element (show its tint) without
  // editing; the inner buttons/checkbox stopPropagation so they don't double-fire.
@@ -482,8 +496,9 @@ function circCtl(){if(OS!=="windows")return"";const c=circCells();if(!c.length)r
   + `<button onclick="setCircAll(true)">all ◌</button> <button onclick="setCircAll(false)">no ◌</button></span>`;}
 function buildOffPanel(){const S=STATE[LANG];
  let h=`<div class="offhdr">layout offsets (whole ${LANG}) — click a category to frame its keys`
-  + `<span style="float:right">${circCtl()}½ AltGr hint: ${['letter','num','sym'].map(halfChk).join('')}</span>`
-  + `</div><div class="offgroups">`;
+  + `</div><div class="offhdr">½ AltGr hint: ${['letter','num','sym'].map(halfChk).join('')}</div>`
+  + (circCtl()?`<div class="offhdr">${circCtl()}</div>`:"")
+  + `<div class="offgroups">`;
  for(const c of['letter','num','sym']){const hl=hlCat===c?`box-shadow:0 0 0 2px ${CATCOL[c]} inset;`:'';
   h+=`<div class="offgroup" style="border-color:${CATCOL[c]};${hl}"><span class="gname" style="color:${CATCOL[c]}" onclick="toggleCat('${c}')">${c}: <span class="ex">${CATEX[c]}</span></span><div class="offrow">`;
   for(const t of['small','shift','altgr','held'])h+=offCtl(c,t);h+='</div></div>';}
