@@ -33,8 +33,8 @@ classes again and the RandR errors sit at `first_error + 0..2`.
 connection at import time, and `Xlib.display.Display()` runs the RandR
 `init()` as it opens. So every `import pywinctl` in this package follows an
 `install()` call (pinned by `tests/util/xlib_randr_errors_test.py`), and
-`install()` also repairs the connections `ewmhlib` already opened, in case
-some other import reached pywinctl first.
+`install()` also gives the core codes back on the connections `ewmhlib`
+already opened, in case some other import reached pywinctl first.
 
 Never raises, and does nothing where python-xlib is not installed (Windows,
 macOS). Safe to call any number of times.
@@ -132,27 +132,23 @@ def _open_displays():
 
 
 def _repair_display(display, randr, error) -> int:
-    """Correct one connection that was opened before `install()`."""
+    """Correct one connection that was opened before `install()`.
+
+    ⚠️ **No request is sent on the connection.** Finding RandR's own error
+    base would need `query_extension()`, a round trip, and a round trip on a
+    connection with the broken table can itself freeze: it parses any error
+    already queued (CodeRabbit on #1192), and a connection that an earlier
+    error already froze never answers (J-Bot on #1192). So only the core
+    codes are given back. The RandR errors on such a connection then parse
+    as plain `XError`s at their real codes, which python-xlib's default
+    handles without breaking the connection.
+    """
     table = getattr(getattr(display, "display", None), "error_classes", None)
     if not isinstance(table, dict):
         return 0
     if not any(table.get(raw) in _RANDR_CLASSES for raw, _ in RANDR_ERRORS):
         return 0
-    # ⚠️ Core codes first, BEFORE the round trip below: `query_extension()`
-    # waits for a reply and parses any error already queued on this
-    # connection. A queued core BadValue would hit the broken class and
-    # freeze the connection this function exists to repair (CodeRabbit on
-    # #1192).
-    changed = _fix_table(table, 0, randr, error)
-    first_error = 0
-    try:
-        info = display.query_extension("RANDR")
-        first_error = getattr(info, "first_error", 0) if info else 0
-    except Exception:
-        # Without the base the core codes are still given back; the RandR
-        # errors then parse as plain XErrors, which is harmless.
-        first_error = 0
-    return changed + _fix_table(table, first_error, randr, error)
+    return _fix_table(table, 0, randr, error)
 
 
 def install() -> int:

@@ -123,34 +123,28 @@ class RandrErrorTest(unittest.TestCase):
 
     def test_a_connection_opened_BEFORE_install_is_repaired(self):
         """ewmhlib opens its connection at import; one that beat install()
-        keeps python-xlib's wrong table."""
+        keeps python-xlib's wrong table. Its core codes are given back."""
         table = self.open_display()
         opened = mock.Mock()
         opened.display.error_classes = table
-        opened.query_extension.return_value = mock.Mock(first_error=FIRST_ERROR)
         with mock.patch.object(xlib_randr_errors, "_open_displays",
                                return_value=[opened]):
             self.assertGreater(xlib_randr_errors.install(), 0)
         self.assertIsInstance(self.parse(table, 2), self.error.BadValue)
-        self.assertEqual(type(self.parse(table, FIRST_ERROR + 2)).__name__,
-                         "BadRRModeError")
+        self.assertIsInstance(self.parse(table, 1), self.error.BadRequest)
 
-    def test_the_core_codes_are_fixed_BEFORE_the_round_trip(self):
-        """⚠️ query_extension() parses any error already queued on the
-        connection; a queued core BadValue must meet the core class."""
+    def test_the_repair_sends_NO_request_on_the_connection(self):
+        """⚠️ A round trip on a connection with the broken table can freeze
+        it (a queued BadValue), and one that is already frozen never
+        answers. The repair only edits the table."""
         table = self.open_display()
-        seen = {}
         opened = mock.Mock()
         opened.display.error_classes = table
-
-        def query(name):
-            seen["at_query"] = table.get(2)
-            return mock.Mock(first_error=FIRST_ERROR)
-        opened.query_extension.side_effect = query
         with mock.patch.object(xlib_randr_errors, "_open_displays",
                                return_value=[opened]):
             xlib_randr_errors.install()
-        self.assertIs(seen["at_query"], self.error.BadValue)
+        opened.query_extension.assert_not_called()
+        self.assertIsInstance(self.parse(table, 2), self.error.BadValue)
 
     def test_a_connection_without_RandR_entries_is_left_alone(self):
         table = self.error.xerror_class.copy()
