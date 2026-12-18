@@ -281,11 +281,13 @@ These are the ones that have produced wrong diagnoses:
   `settings.yaml` before comparing pause counts: the default is 15.
 - ⚠️ **"I opened the app again and it did not crash" is not a second shortcut read.**
   A forwarder keeps a COMPLETED read for the rest of the process: `ShortcutRelay`
-  caches each answer by app name. The keyboard computer's daemon also keeps it
-  (`_forwarded_shortcuts` in `remote_window.py`) and asks again only while it has no
-  answer for that app (`want_shortcuts`). So a forwarder restart alone is not
-  enough, and neither is quitting the tray on the keyboard computer: the daemon
-  keeps running. To repeat a read:
+  caches each answer by app name, with no limit. The keyboard computer's daemon also
+  keeps it (`_forwarded_shortcuts` in `remote_window.py`) and asks again only while
+  it has no answer for that app (`want_shortcuts`). The daemon keeps answers for
+  the 64 most recently used apps (`MAX_FORWARDED_APPS`), so after more than 64
+  other apps a forwarder restart alone can bring a new read; with fewer it does
+  not. Quitting the tray on the keyboard computer does not help either: the daemon
+  keeps running. To repeat a read for certain:
   1. Check that `shortcut_icons_enabled` is on in both computers' settings; off on
      either one means no read at all.
   2. Quit the forwarder, and on the keyboard computer run `polyctl shutdown` to stop
