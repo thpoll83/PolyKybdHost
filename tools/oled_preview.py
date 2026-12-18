@@ -49,6 +49,8 @@ OVERSHOOT = 2
 HINT_SMALL = 0x10      # rest of the run at half scale (kdisp_write_gfx_char_half)
 HINT_HELD = 0x19       # first in a Shift/AltGr cell: no preview at rest, only the held
                        # legend (render_key.c cell_is_held_only); draws nothing itself
+HINT_TOP = 0x1A        # first in a cell (or right after \x19): a legend too tall for the
+                       # keycap keeps its top (render_key.c cell_keeps_top); draws nothing
 ALTGR_HALF_MIN_INK_H = 7   # halve the AltGr hint only when its ink is taller than this
 HINT_MID = 0x16        # rest of the run from the standalone 19px UI face
 HINT_BASE = 0x17       # ...and back to the caller pool at full size — the one op that
@@ -62,7 +64,7 @@ SUPPORTED_OPS = CURSOR_OPS | {HINT_SMALL, HINT_MID, HINT_BASE,
                               0x13,   # BADGE - the lock-indicator box
                               0x14,   # ERASE - plot as a hole
                               0x15,   # ROT   - rotated, halved glyph
-                              HINT_HELD}
+                              HINT_HELD, HINT_TOP}
 # op -> how many following codepoints are its arguments.
 OP_ARGS = {0x0E: 2,    # MOVE (x, y)  - an ABSOLUTE buffer position
            0x0F: 1,    # HALF    (glyph) - composite at the cursor, no advance
@@ -71,7 +73,8 @@ OP_ARGS = {0x0E: 2,    # MOVE (x, y)  - an ABSOLUTE buffer position
            0x13: 3,    # BADGE   (w, h, style)
            0x14: 0,    # ERASE   - a plotter mode, no extent
            0x15: 2,    # ROT     (angle, glyph)
-           HINT_HELD: 0}  # a cell marker: no extent, draws nothing
+           HINT_HELD: 0,  # a cell marker: no extent, draws nothing
+           HINT_TOP: 0}   # likewise
 
 
 def _half_floor(v: int) -> int:
@@ -1063,7 +1066,7 @@ class Renderer:
             xc += g['xAdvance']
 
 
-def clamp_legend(x, y, xmn, xmx, ymn, ymx):
+def clamp_legend(x, y, xmn, xmx, ymn, ymx, keep_top=False):
     """legend_plan_clamp() -- slide a draw origin so a measured ink box lands on the
     panel. ONE definition of the edge for all three elements (base / Shift / AltGr).
 
@@ -1074,9 +1077,21 @@ def clamp_legend(x, y, xmn, xmx, ymn, ymx):
     """
     if x + xmx > BUFFER_X + SCREEN_WIDTH - 1: x = BUFFER_X + SCREEN_WIDTH - 1 - xmx
     if x + xmn < BUFFER_X:                    x = BUFFER_X - xmn
+    if keep_top:   # legend_plan_clamp_keep_top(): the bottom first, so the top wins
+        if y + ymx > OLED_H - 1:              y = OLED_H - 1 - ymx
+        if y + ymn < 0:                       y = -ymn
+        return x, y
     if y + ymn < 0:                           y = -ymn
     if y + ymx > OLED_H - 1:                  y = OLED_H - 1 - ymx
     return x, y
+
+
+def keeps_top(cps):
+    """cell_keeps_top() in render_key.c: the cell starts with \\x1A (HINT_TOP), alone or
+    right after \\x19 (HINT_HELD)."""
+    if cps and cps[0] == HINT_HELD:
+        cps = cps[1:]
+    return bool(cps) and cps[0] == HINT_TOP
 
 
 def shift_preview_rule(L: Lang):
@@ -1222,6 +1237,8 @@ def skip_preview_prefix(cps):
     skip_preview_prefix() in keys_com/render_key.c."""
     if cps and cps[0] == HINT_HELD:
         cps = cps[1:]
+    if cps and cps[0] == HINT_TOP:
+        cps = cps[1:]
     if not cps or cps[0] != HINT_SMALL:
         return cps
     i = 1
@@ -1299,7 +1316,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
         base_v -= BASELINE
         base_ink_max = base_x + _bxmx
 
-    shift_letter = None; preview_x = 0; preview_y = BASELINE
+    shift_letter = None; preview_x = 0; preview_y = BASELINE; shift_top = False
     if not shift and not caps:
         v_pv = get_setting(L, vrow, li, VAR_SHIFT); h_pv = get_setting(L, hrow, li, VAR_SHIFT)
         if v_pv != HIDE and h_pv != HIDE:
@@ -1320,12 +1337,13 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
                 shift_letter = None
             if shift_letter and shift_letter[0] == HINT_HELD:
                 shift_letter = None     # held-only: no preview (cell_is_held_only)
+            shift_top = keeps_top(shift_letter)
             if shift_letter is not None:
                 pmin, pmax, pymn, pymx = R.bbox(shift_letter)
                 preview_x = 28 + h_pv
                 if preview_x + pmin < base_ink_max + 2: preview_x = base_ink_max + 2 - pmin
                 preview_y = BASELINE + v_pv
-                preview_x, preview_y = clamp_legend(preview_x, preview_y, pmin, pmax, pymn, pymx)
+                preview_x, preview_y = clamp_legend(preview_x, preview_y, pmin, pmax, pymn, pymx, shift_top)
                 if preview_x + pmin <= base_ink_max:
                     # Both moves are re-clamped: the panel edge wins over the stagger,
                     # which is a readability nicety and not worth a clipped glyph.
@@ -1335,7 +1353,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
                         base_v -= BASELINE
                         base_ink_max = base_x + _bxmx
                     preview_y += 4
-                    preview_x, preview_y = clamp_legend(preview_x, preview_y, pmin, pmax, pymn, pymx)
+                    preview_x, preview_y = clamp_legend(preview_x, preview_y, pmin, pmax, pymn, pymx, shift_top)
 
     # Resolve the AltGr hint BEFORE anything is drawn, for the same reason the Shift
     # preview above is resolved first: the two hints have to be laid out as a pair.
@@ -1346,6 +1364,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
             alt = L.var(li, row, VAR_ALTGR)
             if alt and alt[0] == HINT_HELD:
                 alt = None              # held-only: no hint at rest
+            alt_top = keeps_top(alt)    # before the ½ prefix goes in front
             if alt is not None:
                 amin, amax, aymn, aymx = R.bbox(alt)
                 # The AltGr glyph is a HINT -- what this key would type with a
@@ -1380,7 +1399,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
                 # left is horizontal (keymap.c does the same).
                 if big is not None and alt_x + amin < base_ink_max + 2:
                     alt_x = base_ink_max + 2 - amin
-                alt_x, alt_y = clamp_legend(alt_x, BASELINE + v_off, amin, amax, aymn, aymx)
+                alt_x, alt_y = clamp_legend(alt_x, BASELINE + v_off, amin, amax, aymn, aymx, alt_top)
 
     # --- keep the two hints off EACH OTHER ---------------------------------
     # Both sit right of the base -- Shift upper, AltGr lower -- and it is their
@@ -1408,7 +1427,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
             if want < preview_x: preview_x = want
             # The pull only moves LEFT, so only the west edge can be violated -- but
             # re-clamp through the shared helper rather than open-coding that test.
-            preview_x, preview_y = clamp_legend(preview_x, preview_y, pmin, pmax, pymn, pymx)
+            preview_x, preview_y = clamp_legend(preview_x, preview_y, pmin, pmax, pymn, pymx, shift_top)
 
     EXP = OVERSHOOT
     # report: per-element pixel sets so callers can flag out-of-bounds (a pixel the
@@ -1448,9 +1467,23 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
     return img
 
 
-def warn_key(L: Lang, R: Renderer, lang: str, kc: str) -> list[str]:
+def load_bounds_accept(lang_dir: str) -> dict:
+    """lang/bounds_accept.yaml: {lang: {keycode: {base|shift|altgr: px}}} -- clipping
+    the maintainer accepted in the keycap tuner, or {} when the file is not there."""
+    path = os.path.join(lang_dir, 'bounds_accept.yaml')
+    if not os.path.exists(path):
+        return {}
+    import yaml
+    with open(path, encoding='utf-8') as f:
+        return yaml.safe_load(f) or {}
+
+
+def warn_key(L: Lang, R: Renderer, lang: str, kc: str, accept: dict | None = None) -> list[str]:
     """Render a key off-screen with a wide margin and report any element that draws
-    out of bounds (clipped at the keycap edge) or overlaps another element."""
+    out of bounds (clipped at the keycap edge) or overlaps another element.
+
+    `accept` is load_bounds_accept(): an element whose clipping is no more than the
+    pixels accepted for it is not reported; clipping that grew is."""
     global OVERSHOOT
     save = OVERSHOOT; OVERSHOOT = 60
     try:
@@ -1459,8 +1492,10 @@ def warn_key(L: Lang, R: Renderer, lang: str, kc: str) -> list[str]:
     finally:
         OVERSHOOT = save
     msgs = []
+    ok = ((accept or {}).get(lang) or {}).get(kc) or {}
     for el, n in rep['oob'].items():
-        if n: msgs.append(f"OUT-OF-BOUNDS {el} {n}px clipped")
+        if n and n > (ok.get(el) or 0):
+            msgs.append(f"OUT-OF-BOUNDS {el} {n}px clipped")
     if rep['overlap']:
         d = ", ".join(f"{k}={v}" for k, v in rep['overlap_detail'].items() if v)
         msgs.append(f"OVERLAP {rep['overlap']}px ({d})")
@@ -1519,6 +1554,8 @@ def main():
     ap.add_argument('--out', default=None)
     ap.add_argument('--check-bounds', action='store_true',
                     help='audit out-of-bounds + element overlap (this lang, or ALL langs with --lang ALL); no image')
+    ap.add_argument('--no-accept', action='store_true',
+                    help='with --check-bounds: also report clipping accepted in lang/bounds_accept.yaml')
     a = ap.parse_args()
     OVERSHOOT = a.overshoot
 
@@ -1531,11 +1568,12 @@ def main():
 
     if a.check_bounds:
         langs = L.langs if a.lang == 'ALL' else [a.lang]
+        accept = {} if a.no_accept else load_bounds_accept(os.path.join(pk, 'lang'))
         total = 0
         for lang in langs:
             hits = []
             for kc in ROW:
-                w = warn_key(L, R, lang, kc)
+                w = warn_key(L, R, lang, kc, accept)
                 if w: hits.append(f"  {kc.replace('KC_',''):6s} {'; '.join(w)}")
             if hits:
                 print(f"{lang}:"); print("\n".join(hits)); total += len(hits)

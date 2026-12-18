@@ -77,6 +77,12 @@ class LevelChoicesTest(unittest.TestCase):
         lin = choices({"xx-XX": {"linux": {"KC_T": {"base": "", "altgr": "ŧ"}}}})["linux"]
         self.assertEqual(lin["KC_T"]["init"], [True, False])
 
+    def test_the_note_key_is_not_a_keycode(self):
+        levels = {"xx-XX": {"linux": {"note": "Shift+AltGr on 1 key(s).",
+                                      "KC_T": {"altgr": "ŧ", "shift_altgr": "Ŧ"}}}}
+        lin = G.level_choices(L, 1, "xx-XX", levels, {}, TOK, _Renderer(), {}, {})["linux"]
+        self.assertEqual(list(lin), ["KC_T"])
+
     def test_a_glyph_no_font_draws_is_flagged(self):
         w = choices(missing={ord("Ω")})["windows"]
         self.assertTrue(w["KC_Q"]["s"]["miss"])
@@ -121,6 +127,22 @@ class SetOsAltgrTest(unittest.TestCase):
         self.assertEqual(A.parse_os_export(text),
                          [("aa-AA", "linux", "KC_M", "A B"), ("aa-AA", "macos", "KC_T", "")])
         self.assertEqual(A.parse_export(text)["aa-AA"], [("KC_Q", 3, "q")])
+
+
+class AcceptTest(unittest.TestCase):
+
+    def test_accept_lines_are_parsed_and_skipped_by_the_cell_parser(self):
+        text = "=== aa-AA ===\n[accept] KC_J shift = 5\n[accept] KC_K altgr = 0\nKC_Q altgr: q\n"
+        self.assertEqual(A.parse_accept_export(text),
+                         [("aa-AA", "KC_J", "shift", 5), ("aa-AA", "KC_K", "altgr", 0)])
+        self.assertEqual(A.parse_export(text)["aa-AA"], [("KC_Q", 3, "q")])
+
+    def test_zero_removes_and_empty_entries_go(self):
+        data = {"aa-AA": {"KC_K": {"altgr": 3}}}
+        data = A.apply_accept(data, [("aa-AA", "KC_J", "shift", 5), ("aa-AA", "KC_K", "altgr", 0)])
+        self.assertEqual(data, {"aa-AA": {"KC_J": {"shift": 5}}})
+        self.assertEqual(yaml.safe_load(A.dump_accept(data)), data)
+        self.assertEqual(A.apply_accept(data, [("aa-AA", "KC_J", "shift", 0)]), {})
 
 
 if __name__ == "__main__":

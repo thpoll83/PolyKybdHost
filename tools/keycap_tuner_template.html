@@ -92,7 +92,8 @@
  <button class="on" id="vw_normal" onclick="setView('normal')">resting</button><button id="vw_shift" onclick="setView('shift')">Shift held</button><button id="vw_altgr" onclick="setView('altgr')">AltGr held</button></span></div>
  <span class="hint" id="viewhint"></span>
  <div class="row"><span class="hint" title="Linux and macOS apply the layout's os_legends.yaml entries; keys they change have a dashed frame. Underlined layouts have keys with a Shift+AltGr character on this OS, the stronger the red the more keys; solid: some key has it with nothing on AltGr alone">OS:</span>
-<span class="seg"><button class="on" id="os_windows" onclick="setOS('windows')">Windows</button><button id="os_linux" onclick="setOS('linux')">Linux</button><button id="os_macos" onclick="setOS('macos')">macOS</button></span></div></div>
+<span class="seg"><button class="on" id="os_windows" onclick="setOS('windows')">Windows</button><button id="os_linux" onclick="setOS('linux')">Linux</button><button id="os_macos" onclick="setOS('macos')">macOS</button></span></div>
+ <span class="hint" id="lvnote"></span></div>
  <div id="keyctrl"><span class="hint">click a key to edit</span></div><div id="offctrl"></div></div>
 <script>
 const DATA=__DATA__;
@@ -134,17 +135,18 @@ function buildSt(keys){const s={};
    // 0x10 HINT_SMALL is the per-cell ½ toggle: kept as a flag, always emitted first.
    // 0x19 HINT_HELD is the per-cell "held only" toggle: no preview at rest, the
    // legend only while the modifier is held. Kept as a flag, emitted before \x10.
-   let dx=0,dy=0,half=false,hold=false;const struct=[];
-   for(const cp of sp.esc){if(cp===6)dx+=2;else if(cp===8)dx-=2;else if(cp===5)dy+=2;else if(cp===12)dy-=2;else if(cp===0x10)half=true;else if(cp===HINT_HELD)hold=true;else struct.push(cp);}
+   // 0x1A HINT_TOP: a legend too tall for the keycap keeps its top (the "top" box).
+   let dx=0,dy=0,half=false,hold=false,top=false;const struct=[];
+   for(const cp of sp.esc){if(cp===6)dx+=2;else if(cp===8)dx-=2;else if(cp===5)dy+=2;else if(cp===12)dy-=2;else if(cp===0x10)half=true;else if(cp===HINT_HELD)hold=true;else if(cp===0x1A)top=true;else struct.push(cp);}
    // alt: the same combining mark in its other form, on the dotted circle ◌ or bare
    // (gen_keycap_tuner.add_circle_alt). circ says which form the cell holds now.
    const alt=sp.alt?{glyph:sp.alt.glyph,tok:sp.alt.tok}:null,circ=alt?!!sp.circ:null;
-   s[kc][el]={dx,dy,half,hold,struct,glyph:sp.glyph,tok:sp.tok,oglyph:sp.glyph,otok:sp.tok,oalt:alt?{...alt}:null,fb:!!sp.fb,sup:!!sp.sup,alt,circ,ocirc:circ,
+   s[kc][el]={dx,dy,half,hold,top,otop:top,struct,glyph:sp.glyph,tok:sp.tok,oglyph:sp.glyph,otok:sp.tok,oalt:alt?{...alt}:null,fb:!!sp.fb,sup:!!sp.sup,alt,circ,ocirc:circ,
               odx:dx,ody:dy,ohalf:half,ohold:hold,drop:!!sp.dropped,odrop:!!sp.dropped};}}
  return s;}
 function loadLang(code){LANG=code;
  if(!STATE[code]){const off=DATA.langs[code].offsets,ah=DATA.langs[code].altgrhalf;
-  STATE[code]={code,st:buildSt(DATA.langs[code].keys),off:JSON.parse(JSON.stringify(off)),o0:JSON.parse(JSON.stringify(off)),
+  STATE[code]={code,acc:JSON.parse(JSON.stringify(DATA.langs[code].accept||{})),acc0:DATA.langs[code].accept||{},st:buildSt(DATA.langs[code].keys),off:JSON.parse(JSON.stringify(off)),o0:JSON.parse(JSON.stringify(off)),
    ah:JSON.parse(JSON.stringify(ah)),ah0:JSON.parse(JSON.stringify(ah))};}
  const S=STATE[code];OFF=S.off;O0=S.o0;AH=S.ah;selected=null;activeEl=null;
  // OS view: the layout's column with that OS's os_legends.yaml entries applied
@@ -167,7 +169,7 @@ function setOS(v){endDrag();OS=v;
 function gen(dx,dy){const e=[];if(dy<0)for(let i=0;i<-dy/2;i++)e.push(12);if(dy>0)for(let i=0;i<dy/2;i++)e.push(5);
  if(dx<0)for(let i=0;i<-dx/2;i++)e.push(8);if(dx>0)for(let i=0;i<dx/2;i++)e.push(6);return e;}
 function glyphOf(cp){return DATA.glyphs[cp]||null;}
-const HINT_SMALL=0x10, HINT_HELD=0x19, HALF_MIN_INK_H=C.ALTGR_HALF_MIN_INK_H;
+const HINT_SMALL=0x10, HINT_HELD=0x19, HINT_TOP=0x1A, HALF_MIN_INK_H=C.ALTGR_HALF_MIN_INK_H;
 // floor-divide by 2 -- glyph_half_floor() in base/font_lookup.h. Glyph offsets are
 // NEGATIVE (above the baseline) and C truncates toward zero, which rounds those the
 // wrong way and puts a lowercase glyph 1px off its run's baseline.
@@ -184,7 +186,7 @@ function bbox(cps){let x=0,y=0,mn=127,mx=-128,ymn=127,ymx=-128,small=false;
   if(cp===8){x-=2;continue;}if(cp===12){y-=2;continue;}
   if(cp===9){x+=(Math.trunc(x/36)+1)*36;continue;}if(cp===10){y+=BY;x=0;continue;}
   if(cp===11){y+=(Math.trunc(y/15)+1)*15;continue;}if(cp===13){x=0;continue;}
-  if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_HELD)continue;
+  if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_HELD||cp===HINT_TOP)continue;
   // ⚠️ Only the FULL-SIZE writer substitutes '!'. kdisp_write_gfx_char_half draws
   // nothing and does NOT advance, so substituting in a small run invents both.
   let g=glyphOf(cp);if(!g){if(small)continue;g=glyphOf(33);}if(!g)continue;
@@ -199,8 +201,10 @@ function bounds(cps){const b=bbox(cps);return[b[0],b[1]];}
 // ONE definition of the edge for the base legend, the Shift preview and the AltGr hint.
 // ⚠️ Order matters: E before W means WEST wins an over-wide glyph, N before S means
 // SOUTH wins an over-tall one (only he-IL's 43px nikud is ever over-size).
-function clampLegend(x,y,xmn,xmx,ymn,ymx){
+// keepTop: the cell carries HINT_TOP, so NORTH wins instead (legend_plan_clamp_keep_top).
+function clampLegend(x,y,xmn,xmx,ymn,ymx,keepTop){
  if(x+xmx>BX+SW-1)x=BX+SW-1-xmx; if(x+xmn<BX)x=BX-xmn;
+ if(keepTop){if(y+ymx>OH-1)y=OH-1-ymx; if(y+ymn<0)y=-ymn; return[x,y];}
  if(y+ymn<0)y=-ymn; if(y+ymx>OH-1)y=OH-1-ymx; return[x,y];}
 // NB: plot() here takes VISIBLE coords, so the glyph path subtracts BUFFER_X --
 // unlike oled_preview, where plot() does that itself.
@@ -209,7 +213,7 @@ function draw(cps,x,y,plot){let xc=x,yc=y,small=false;
   if(cp===8){xc=xc>1?xc-2:0;continue;}if(cp===12){yc=yc>1?yc-2:0;continue;}
   if(cp===9){xc+=(Math.trunc((xc-x)/36)+1)*36;continue;}if(cp===10){yc+=BY;xc=x;continue;}
   if(cp===11){yc+=(Math.trunc((yc-y)/15)+1)*15;continue;}if(cp===13){xc=x;continue;}
-  if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_HELD)continue;
+  if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_HELD||cp===HINT_TOP)continue;
   let g=glyphOf(cp);if(!g){if(small)continue;g=glyphOf(33);}if(!g)continue;
   const gy=yc+(g.yadv-BY);
   // ⚠️ COLUMN-NATIVE (OLED page) bitmaps: one byte = 8 VERTICAL pixels, cb bytes per
@@ -233,13 +237,18 @@ function draw(cps,x,y,plot){let xc=x,yc=y,small=false;
 // The escape prefix of a cell: HINT_SMALL first (render_key checks letter[0] before it
 // adds its own for altgrhalf, so a manual ½ is never doubled), then the structural
 // codes, then the 2px nudges.
-function escOf(e){return(e.hold?[HINT_HELD]:[]).concat(e.half?[0x10]:[],e.struct,gen(e.dx,e.dy));}
-function cpsOf(e){return e&&!e.drop?escOf(e).concat(e.glyph):null;}
+function escOf(e){return(e.hold?[HINT_HELD]:[]).concat(e.top?[HINT_TOP]:[],e.half?[0x10]:[],e.struct,gen(e.dx,e.dy));}
+// A stacked AltGr legend (setLevel): the AltGr glyph, \x18 back to the legend origin,
+// the cell's nudges again (the cancel dropped them), `up` x 2px up, the Shift+AltGr
+// glyph. Built here, not stored, so a nudge moves both glyphs.
+function glyphsOf(e){if(!e.stack)return e.glyph;const k=e.stack;
+ return k.a.concat([24],gen(e.dx,e.dy),Array(k.up).fill(12),k.s);}
+function cpsOf(e){return e&&!e.drop?escOf(e).concat(glyphsOf(e)):null;}
 // The cell as the HELD view draws it: skip_preview_prefix() in render_key.c drops a
 // leading \x10 and the nudges right after it, so the ½ only shrinks the preview.
 // The cell is written as \x10, struct, nudges: with no struct the nudges follow \x10.
 function heldCpsOf(e){if(!e||e.drop)return null;e={...e,hold:false};if(!e.half)return cpsOf(e);
- return e.struct.length?e.struct.concat(gen(e.dx,e.dy),e.glyph):e.glyph.slice();}
+ return e.struct.length?e.struct.concat(gen(e.dx,e.dy),glyphsOf(e)):glyphsOf(e).slice();}
 // The three states a keycap can be in. "resting" is the legend plus its two hints;
 // the other two are what the panel ACTUALLY draws while that modifier is held. They
 // are separate branches of the firmware's render_key(), not a re-tint of the resting
@@ -296,7 +305,7 @@ function renderKey(kc,view){view=view||"normal";
    const hdH=hd.H===HIDE?0:hd.H, hdV=hd.V===HIDE?0:hd.V;
    let ax=28+ao.altgr.H+hdH,ay=BL+vh+hdV;
    const [axmn,axmx,aymn,aymx]=bbox(acps);
-   [ax,ay]=clampLegend(ax,ay,axmn,axmx,aymn,aymx);
+   [ax,ay]=clampLegend(ax,ay,axmn,axmx,aymn,aymx,!!K.altgr.top);
    const map={},sets=newSets();
    const mk=(vx,vy)=>{const k=vx+","+vy;map[k]=(map[k]||0)|1;sets.altgr.add(k);};
    draw(acps,ax,ay,mk);
@@ -322,10 +331,10 @@ function renderKey(kc,view){view=view||"normal";
  if(!held&&sEl&&!sEl.sup&&!sEl.hold&&o.shift.H!==HIDE&&o.shift.V!==HIDE){scps=cpsOf(sEl);
   [pmin,pmax,pymn,pymx]=bbox(scps);px2=28+o.shift.H;
   if(px2+pmin<bx+bmax+2)px2=bx+bmax+2-pmin;
-  py=BL+o.shift.V;[px2,py]=clampLegend(px2,py,pmin,pmax,pymn,pymx);
+  py=BL+o.shift.V;[px2,py]=clampLegend(px2,py,pmin,pmax,pymn,pymx,!!sEl.top);
   // Both stagger moves are re-clamped: the panel edge wins over a readability nicety.
   if(px2+pmin<=bx+bmax){[bx,by]=clampLegend(bx,by-6,bxmn,bmax,bymn,bymx);
-   py+=4;[px2,py]=clampLegend(px2,py,pmin,pmax,pymn,pymx);}}
+   py+=4;[px2,py]=clampLegend(px2,py,pmin,pmax,pymn,pymx,!!sEl.top);}}
  let acps=null,axx=0,ay=BL,amin=0,amax=0,aymn=0,aymx=0,ahalf=false;
  if(K.altgr&&!K.altgr.drop&&!K.altgr.hold&&o.altgr.H!==HIDE&&o.altgr.V!==HIDE){acps=cpsOf(K.altgr);
   [amin,amax,aymn,aymx]=bbox(acps);
@@ -334,7 +343,7 @@ function renderKey(kc,view){view=view||"normal";
   // mark guard -- halving a 2x3px nikud makes it a dot. Mirrors keys_com/render_key.c.
   if(AH[cat]&&(aymx-aymn+1)>HALF_MIN_INK_H&&acps[0]!==HINT_SMALL){
    ahalf=true;acps=[HINT_SMALL].concat(acps);[amin,amax,aymn,aymx]=bbox(acps);}
-  axx=28+o.altgr.H;[axx,ay]=clampLegend(axx,BL+o.altgr.V,amin,amax,aymn,aymx);
+  axx=28+o.altgr.H;[axx,ay]=clampLegend(axx,BL+o.altgr.V,amin,amax,aymn,aymx,!!K.altgr.top);
   // Keep the two hints off EACH OTHER: when their ink boxes intersect in BOTH axes,
   // pull the Shift LEFT into the gap between the base and the right-clamped AltGr,
   // never past the base's own 2px margin and never to the right.
@@ -342,7 +351,7 @@ function renderKey(kc,view){view=view||"normal";
    if(px2+pmin<=axx+amax&&axx+amin<=px2+pmax&&sy0<=ay1&&ay0<=sy1){
     let want=axx+amin-2-pmax;const floorX=bx+bmax+2-pmin;
     if(want<floorX)want=floorX;if(want<px2)px2=want;
-    [px2,py]=clampLegend(px2,py,pmin,pmax,pymn,pymx);}}}
+    [px2,py]=clampLegend(px2,py,pmin,pmax,pymn,pymx,!!sEl.top);}}}
  const map={},sets=newSets();
  const mk=(ch,nm)=>(vx,vy)=>{const k=vx+","+vy;map[k]=(map[k]||0)|ch;sets[nm].add(k);};
  // In the Shift-held view the legend is coloured by PROVENANCE -- blue when it came
@@ -353,10 +362,24 @@ function renderKey(kc,view){view=view||"normal";
  const origins={base:null,shift:null,altgr:acps?[axx-BX,ay]:null};
  origins[mainNm]=[bx-BX,by];if(scps)origins.shift=[px2-BX,py];
  return finishKey(map,sets,origins,ahalf);}
+// ── accepted clipping (lang/bounds_accept.yaml) ────────────────────────────────
+// An element whose clipped pixels are no more than the number accepted for it is not
+// flagged, here or in oled_preview --check-bounds. Clipping that grew is flagged again.
+// r.raw keeps the counts before the filter, for the key editor.
+function accOf(code,kc){const S=STATE[code];return((S?S.acc:DATA.langs[code].accept)||{})[kc]||{};}
+function applyAccept(r,code,kc){if(r.empty)return r;const a=accOf(code,kc);r.raw={...r.oob};
+ for(const el in r.oob)if(r.oob[el]&&r.oob[el]<=(a[el]||0))r.oob[el]=0;return r;}
+function setAccept(kc,el,on){const S=STATE[LANG],r=renderKey(kc,"normal");
+ const k=S.acc[kc]=S.acc[kc]||{};if(on)k[el]=r.oob[el];else delete k[el];
+ if(!Object.keys(k).length)delete S.acc[kc];buildGrid();buildKeyCtrl();refreshLangBar();}
+function acceptCtl(kc,el){if(VIEW!=="normal")return"";const r=applyAccept(renderKey(kc,"normal"),LANG,kc);if(r.empty)return"";
+ const a=accOf(LANG,kc)[el],n=r.raw[el];if(!n&&!a)return"";
+ const ed=(a||0)!==((((DATA.langs[LANG].accept||{})[kc])||{})[el]||0);
+ return `<label class="drop" title="accept the clipped pixels: this key is not flagged for them again (lang/bounds_accept.yaml) unless the clipping grows"><input type="checkbox" ${a?"checked":""} onclick="event.stopPropagation()" onchange="setAccept('${kc}','${el}',this.checked)">accept clip (${n||0} px${a&&a<n?`, ${a} accepted`:""})${ed?'<span style="color:#fb3">*</span>':''}</label>`;}
 function keyWarn(r){if(r.empty)return"";const o=r.oob,w=[];for(const nm of["base","shift","altgr"])if(o[nm])w.push(nm[0].toUpperCase()+":"+o[nm]);if(r.overlap)w.push("ov:"+r.overlap);return w.join(" ");}
 const COL={1:[255,80,80],2:[80,255,80],4:[100,170,255],3:[255,255,80],5:[255,170,80],6:[120,255,255],7:[255,255,255]};
 const GC={base:[80,255,80],shift:[100,170,255],altgr:[255,80,80]};
-function paintR(cv,kc){const r=renderKey(kc,VIEW),ctx=cv.getContext("2d");ctx.fillStyle="#000";ctx.fillRect(0,0,cv.width,cv.height);
+function paintR(cv,kc){const r=VIEW==="normal"?applyAccept(renderKey(kc,VIEW),LANG,kc):renderKey(kc,VIEW),ctx=cv.getContext("2d");ctx.fillStyle="#000";ctx.fillRect(0,0,cv.width,cv.height);
  ctx.strokeStyle="#333";ctx.strokeRect(MARG*SCALE-0.5,MARG*SCALE-0.5,OW*SCALE,OH*SCALE);if(r.empty)return r;
  for(const nm of["base","shift","altgr"]){const o=r.origins[nm];if(!o)continue;const[ox,oy]=o;const g=GC[nm];
   ctx.fillStyle=`rgba(${g[0]},${g[1]},${g[2]},0.32)`;
@@ -400,6 +423,8 @@ function buildGrid(){const g=document.getElementById("grid");g.innerHTML="";let 
    const sq=document.createElement("div");sq.className="seq";sq.innerHTML=seqLine(kc);d.appendChild(sq);
    if(kc===selected)cv.addEventListener("mousedown",e=>startDrag(e,kc,cv));   // drag the active glyph (2px snap)
    d.onclick=()=>{if(selected!==kc){selected=kc;activeEl=(st[kc].base?"base":(st[kc].shift?"shift":(st[kc].altgr?"altgr":null)));}buildGrid();buildKeyCtrl();};rd.appendChild(d);}g.appendChild(rd);}
+ const note=(DATA.langs[LANG].lvnote||{})[OS];
+ document.getElementById("lvnote").textContent=note||`No Shift+AltGr characters on ${OS} (or no layout data for it).`;
  document.getElementById("warnsum").textContent=
   (VIEW==="normal"?"":"["+VIEW+" held] ")+(OS==="windows"?"":"["+OS+"] ")+
   (warnN?(warnN+" key(s) flag out-of-bounds / overlap"):"no out-of-bounds or overlap ✓");
@@ -427,8 +452,9 @@ function buildKeyCtrl(){const p=document.getElementById("keyctrl");if(!selected)
   h+=`<span class="tok">${escHtml(E.tok)}${E.fb?' <span class=fbm>(en-US)</span>':''}</span>${dpad(selected,el)}<span class="off">dx=${E.dx} dy=${E.dy}</span>
    <label class="drop"><input type="checkbox" ${E.drop?"checked":""} onclick="event.stopPropagation()" onchange="setdrop('${selected}','${el}',this.checked)">drop</label>${E.alt?`
    <label class="drop" title="draw this combining mark on the dotted circle ◌ (unchecked: the bare mark)"><input type="checkbox" ${E.circ?"checked":""} onclick="event.stopPropagation()" onchange="setcirc('${selected}','${el}',this.checked)">◌${E.circ!==E.ocirc?'<span style="color:#fb3">*</span>':''}</label>`:''}
-   <label class="drop" title="draw this legend at half size (prefixes \\x10 HINT_SMALL to the cell)"><input type="checkbox" ${E.half?"checked":""} onclick="event.stopPropagation()" onchange="sethalf('${selected}','${el}',this.checked)">½${E.half!==E.ohalf?'<span style="color:#fb3">*</span>':''}</label>${el==="base"?"":`
-   <label class="drop" title="held only: no preview on the resting keycap, the legend only while the modifier is held (prefixes \\x19 HINT_HELD to the cell)"><input type="checkbox" ${E.hold?"checked":""} onclick="event.stopPropagation()" onchange="sethold('${selected}','${el}',this.checked)">held${E.hold!==E.ohold?'<span style="color:#fb3">*</span>':''}</label>`}</div>`;}
+   ${acceptCtl(selected,el)}<label class="drop" title="draw this legend at half size (prefixes \\x10 HINT_SMALL to the cell)"><input type="checkbox" ${E.half?"checked":""} onclick="event.stopPropagation()" onchange="sethalf('${selected}','${el}',this.checked)">½${E.half!==E.ohalf?'<span style="color:#fb3">*</span>':''}</label>${el==="base"?"":`
+   <label class="drop" title="held only: no preview on the resting keycap, the legend only while the modifier is held (prefixes \\x19 HINT_HELD to the cell)"><input type="checkbox" ${E.hold?"checked":""} onclick="event.stopPropagation()" onchange="sethold('${selected}','${el}',this.checked)">held${E.hold!==E.ohold?'<span style="color:#fb3">*</span>':''}</label>
+   <label class="drop" title="keep the top: a legend too tall for the keycap clips at the bottom instead of the top (prefixes \\x1A HINT_TOP to the cell)"><input type="checkbox" ${E.top?"checked":""} onclick="event.stopPropagation()" onchange="settop('${selected}','${el}',this.checked)">top${E.top!==E.otop?'<span style="color:#fb3">*</span>':''}</label>`}</div>`;}
  p.innerHTML=h+levelCtl(selected);}
 // ── AltGr / Shift+AltGr choice (lang/altgr_levels.yaml) ────────────────────────
 // The AltGr legend has one cell, and many OS layouts type a second character with
@@ -439,7 +465,7 @@ function buildKeyCtrl(){const p=document.getElementById("keyctrl");if(!selected)
 function lvData(kc){return(((DATA.langs[LANG].lv||{})[OS])||{})[kc]||null;}
 function lvState(){const S=STATE[LANG];S.lv=S.lv||{};
  if(!S.lv[OS]){const L=(DATA.langs[LANG].lv||{})[OS]||{},o={};
-  for(const kc in L){const i=L[kc].init;o[kc]={a:i?i[0]:false,s:i?i[1]:false,a0:i?i[0]:false,s0:i?i[1]:false,other:!i};}
+  for(const kc in L){const i=L[kc].init;o[kc]={a:i?i[0]:false,s:i?i[1]:false,a0:i?i[0]:false,s0:i?i[1]:false,other:!i,stack:false,up:0};}
   S.lv[OS]=o;}
  // In an OS view, a key not chosen there shares its AltGr cell with the Windows view,
  // so its boxes follow the cell drawn now (a Windows choice may have changed it).
@@ -459,15 +485,28 @@ function levelCtl(kc){const d=lvData(kc);if(!d)return"";const v=lvState()[kc];
  const box=(w,e,lbl)=>{if(!e)return`<label class="lv" title="this level types nothing on ${OS}"><input type="checkbox" disabled>${lbl}: none</label>`;
   const ed=v[w]!==v[w+"0"];
   return`<label class="lv" title="${escHtml(e.tok)}${e.miss?" (no font has this glyph)":""}"><input type="checkbox" ${v[w]?"checked":""} ${e.miss?"disabled":""} onchange="setLevel('${kc}','${w}',this.checked)">${lbl}: <span class="g">${escHtml(lvGlyph(e))}</span>${e.miss?' <span class=fbm>no glyph</span>':''}${ed?'<span style="color:#fb3">*</span>':''}</label>`;};
- return`<div class="el altgr"><span class="nm">AltGr legend on ${OS}</span>${box("a",d.a,"AltGr")}${box("s",d.s,"Shift+AltGr")}`
+ // both ticked: side by side ("ab") or stacked, Shift+AltGr on top
+ const stk=v.a&&v.s&&d.a&&d.s?`<label class="lv" title="draw Shift+AltGr above AltGr instead of beside it"><input type="checkbox" ${v.stack?"checked":""} onchange="setStack('${kc}',this.checked)">stacked, Shift+AltGr on top</label>`
+  +(v.stack?`<span class="lv">gap: <button onclick="setGap('${kc}',-1)">−</button> ${2*v.up} px <button onclick="setGap('${kc}',1)">+</button></span>`:""):"";
+ return`<div class="el altgr"><span class="nm">AltGr legend on ${OS}</span>${box("a",d.a,"AltGr")}${box("s",d.s,"Shift+AltGr")}${stk}`
   +(v.other&&!v.a&&!v.s?`<span class="hint">the cell holds another legend now; ticking one replaces it</span>`:"")+`</div>`;}
 // a C cell for the chosen parts: names as they are, other text in its own U"..."
 function lvTok(parts){if(parts.length===1)return parts[0].tok;
  return parts.map(p=>/^[A-Z][A-Z0-9_]+$/.test(p.tok)?p.tok:`U"${p.tok}"`).join(" ");}
-function setLevel(kc,w,on){const d=lvData(kc),v=lvState()[kc];v[w]=on;v.other=false;
+// lvState() refreshes the boxes of keys not chosen in an OS view, so a key is marked
+// chosen BEFORE its box changes, or the refresh would undo the change
+function lvChosen(kc){const v=lvState()[kc];
+ if(OS!=="windows"){const S=STATE[LANG];S.lvSet=S.lvSet||{};(S.lvSet[OS]=S.lvSet[OS]||{})[kc]=true;}return v;}
+function setLevel(kc,w,on){const v=lvChosen(kc);v[w]=on;v.other=false;if(!(v.a&&v.s))v.stack=false;applyLevel(kc);}
+function setStack(kc,on){const v=lvChosen(kc);v.stack=on;if(on&&!v.up)v.up=stackGap(kc);applyLevel(kc);}
+function setGap(kc,d){const v=lvChosen(kc);v.up=Math.max(0,v.up+d);applyLevel(kc);}
+// the default gap: the AltGr glyph's height at the size it is drawn, plus 2px, in 2px steps
+function stackGap(kc){const d=lvData(kc),E=st[kc].altgr;
+ const h=Math.max(0,...d.a.glyph.map(c=>(glyphOf(c)||{h:0}).h));
+ const half=(E&&E.half)||!!AH[catOf(kc)];return Math.ceil(((half?h/2:h)+2)/2);}
+function applyLevel(kc){const d=lvData(kc),v=STATE[LANG].lv[OS][kc];
  // in an OS view the choice is that OS's: copy the shared Windows cell first
  if(OS!=="windows"){const S=STATE[LANG],ov=S.osOv[OS],own=S.osOwn[OS];
-  S.lvSet=S.lvSet||{};(S.lvSet[OS]=S.lvSet[OS]||{})[kc]=true;
   if(!(ov[kc]||[]).includes("altgr")){(ov[kc]=ov[kc]||[]).push("altgr");own[kc]=own[kc]||{};
    own[kc].altgr=st[kc].altgr?JSON.parse(JSON.stringify(st[kc].altgr)):null;st[kc]={...st[kc],altgr:own[kc].altgr};}}
  const parts=[];if(v.a&&d.a)parts.push(d.a);if(v.s&&d.s)parts.push(d.s);
@@ -475,7 +514,10 @@ function setLevel(kc,w,on){const d=lvData(kc),v=lvState()[kc];v[w]=on;v.other=fa
  if(!parts.length){if(E)E.drop=true;}
  else{if(!E)E=st[kc].altgr={dx:0,dy:0,half:false,hold:false,struct:[],glyph:[],tok:"",oglyph:[],otok:"",oalt:null,fb:false,sup:false,
         alt:null,circ:null,ocirc:null,odx:0,ody:0,ohalf:false,ohold:false,drop:false,odrop:true};
-  E.glyph=parts.flatMap(p=>p.glyph);E.tok=lvTok(parts);E.drop=false;
+  E.glyph=parts.flatMap(p=>p.glyph);E.tok=lvTok(parts);E.drop=false;E.stack=null;
+  if(v.stack&&parts.length===2){const f=p=>/^[A-Z][A-Z0-9_]+$/.test(p.tok)?p.tok:`U"${p.tok}"`;
+   E.stack={a:d.a.glyph,s:d.s.glyph,up:v.up,ta:f(d.a),ts:f(d.s)};
+   E.tok=`${E.stack.ta} U"\\x18${"\\f".repeat(v.up)}" ${E.stack.ts}`;}
   // the ◌ switch belongs to the loaded glyph; a chosen level has its own form
   E.circ=E.ocirc;E.alt=E.tok===E.otok&&E.oalt?{...E.oalt}:null;}
  if(OS!=="windows")STATE[LANG].osOwn[OS][kc].altgr=st[kc].altgr;
@@ -546,9 +588,10 @@ function hideOff(c,t){const o=OFF[c][t];
  else if(o.H===HIDE||o.V===HIDE){o.H=0;o.V=0;}else{o.H=HIDE;o.V=HIDE;}   // toggle hide
  buildOffPanel();buildGrid();}
 function nudge(kc,el,dx,dy){const E=st[kc][el];E.dx+=dx;E.dy+=dy;activeEl=el;buildGrid();buildKeyCtrl();}
-function reset1(kc,el){const E=st[kc][el];if(el==="altgr"&&E.tok!==E.otok){E.glyph=E.oglyph;E.tok=E.otok;E.circ=E.ocirc;E.alt=E.oalt?{...E.oalt}:null;}if(el==="altgr"){const v=lvData(kc)&&lvState()[kc];if(v){v.a=v.a0;v.s=v.s0;v.other=false;}}E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.drop=E.odrop;swapKey(kc,el,E.ocirc);buildGrid();buildKeyCtrl();buildOffPanel();}
+function reset1(kc,el){const E=st[kc][el];if(el==="altgr"&&E.tok!==E.otok){E.glyph=E.oglyph;E.tok=E.otok;E.circ=E.ocirc;E.alt=E.oalt?{...E.oalt}:null;}if(el==="altgr"){const v=lvData(kc)&&lvState()[kc];if(v){v.a=v.a0;v.s=v.s0;v.other=false;}}E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.top=E.otop;E.drop=E.odrop;swapKey(kc,el,E.ocirc);buildGrid();buildKeyCtrl();buildOffPanel();}
 function sethalf(kc,el,v){st[kc][el].half=v;buildGrid();buildKeyCtrl();}
 function sethold(kc,el,v){st[kc][el].hold=v;buildGrid();buildKeyCtrl();}
+function settop(kc,el,v){st[kc][el].top=v;buildGrid();buildKeyCtrl();}
 // ◌: swap a cell between the mark on the dotted circle and the bare mark.
 function swapCirc(E,v){if(!E||!E.alt||E.circ===v)return;
  [E.glyph,E.alt.glyph]=[E.alt.glyph,E.glyph];[E.tok,E.alt.tok]=[E.alt.tok,E.tok];E.circ=v;}
@@ -581,14 +624,20 @@ function onDrag(e){if(!drag)return;const f=SCALE/2;          // CSS px per OLED 
 function endDrag(){if(!drag)return;document.removeEventListener("mousemove",onDrag);document.removeEventListener("mouseup",endDrag);drag=null;buildGrid();buildKeyCtrl();}
 // ⚠️ A plain token goes in its OWN literal: C reads every hex digit after \x, so
 // U"\x10a" is U+010A, not HINT_SMALL + 'a'. U"\x10" U"a" concatenates correctly.
-function cellFor(E){const esc=escOf(E),named=/^[A-Z][A-Z0-9_]+$/.test(E.tok)||/^(U"|[A-Z][A-Z0-9_]+ )/.test(E.tok);
+function cellFor(E){if(E.stack){const k=E.stack,esc=escOf(E),pre=esc.length?`U"${esc.map(escStr).join("")}" `:"";
+  return `${pre}${k.ta} U"\\x18${gen(E.dx,E.dy).concat(Array(k.up).fill(12)).map(escStr).join("")}" ${k.ts}`;}
+ const esc=escOf(E),named=/^[A-Z][A-Z0-9_]+$/.test(E.tok)||/^(U"|[A-Z][A-Z0-9_]+ )/.test(E.tok);
  if(esc.length===0)return E.tok;const s=esc.map(escStr).join("");return named?`U"${s}" ${E.tok}`:`U"${s}" U"${E.tok}"`;}
 // Emit one `=== code ===` block per layout that has changes (across every layout
 // visited this session). apply_tuner.py parses exactly this format.
 function exportLang(S){const out=[];
+ // accepted clipping: [accept] KC_X base = px (0 removes it)
+ const a0=S.acc0||{},a1=S.acc||{};
+ for(const kc of new Set([...Object.keys(a0),...Object.keys(a1)]))for(const el of["base","shift","altgr"]){
+  const v0=(a0[kc]||{})[el]||0,v1=(a1[kc]||{})[el]||0;if(v0!==v1)out.push(`[accept] ${kc} ${el} = ${v1}`);}
  for(const kc in S.st)for(const el of["base","shift","altgr","caps"]){const E=S.st[kc][el];if(!E)continue;
   if(E.drop&&!E.odrop){out.push(`${kc} ${el}: <drop / empty>`);continue;}
-  if(E.dx!==E.odx||E.dy!==E.ody||E.half!==E.ohalf||E.hold!==E.ohold||E.circ!==E.ocirc||(E.odrop&&!E.drop)||E.tok!==E.otok)out.push(`${kc} ${el}: ${cellFor(E)}`);}
+  if(E.dx!==E.odx||E.dy!==E.ody||E.half!==E.ohalf||E.hold!==E.ohold||E.top!==E.otop||E.circ!==E.ocirc||(E.odrop&&!E.drop)||E.tok!==E.otok)out.push(`${kc} ${el}: ${cellFor(E)}`);}
  // Linux / macOS AltGr choices: an altgr entry in os_legends.yaml (apply_tuner.py),
  // for a key chosen in that view whose cell differs from what the OS draws without
  // the line: its os_legends.yaml entry as loaded, else the Windows cell
@@ -640,10 +689,10 @@ function resetLayout(){const S=STATE[LANG];if(!S)return;
  // swapCirc then has nothing left to do
  for(const kc in S.st)for(const el of["base","shift","altgr","caps"]){const E=S.st[kc][el];if(!E)continue;
   if(E.tok!==E.otok){E.glyph=E.oglyph;E.tok=E.otok;E.circ=E.ocirc;E.alt=E.oalt?{...E.oalt}:null;}
-  if(el!=="caps"){E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.drop=E.odrop;}swapCirc(E,E.ocirc);}
+  if(el!=="caps"){E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.top=E.otop;E.drop=E.odrop;}swapCirc(E,E.ocirc);}
  // the Linux / macOS state is rebuilt from the loaded data: their AltGr choices and
  // the cells copied for them go, and loadLang below composes the view again
- delete S.osOwn;delete S.osOv;delete S.lv;delete S.lvSet;
+ delete S.osOwn;delete S.osOv;delete S.lv;delete S.lvSet;S.acc=JSON.parse(JSON.stringify(S.acc0||{}));
  for(const c in S.off)for(const t in S.off[c])for(const ax of["H","V"])S.off[c][t][ax]=S.o0[c][t][ax];
  // ⚠️ in place — `AH` is a live alias, so replacing the object would leave every
  // keycap drawing the pre-reset ½-AltGr flags (the same trap pasteLayout avoids).
@@ -695,7 +744,7 @@ function scanLayout(code){
  LANG=code;st=S.st;OFF=S.off;AH=S.ah;
  let oob=0,ov=0;const keys=[];
  try{for(const row of DATA.rows)for(const kc of row){if(!(kc in st))continue;
-  const r=renderKey(kc);if(r.empty)continue;
+  const r=applyAccept(renderKey(kc),code,kc);if(r.empty)continue;
   const o=r.oob.base+r.oob.shift+r.oob.altgr;
   if(o||r.overlap){keys.push(kc.replace("KC_","")+" "+keyWarn(r));oob+=o;ov+=r.overlap;}}}
  finally{LANG=sv.LANG;st=sv.st;OFF=sv.OFF;AH=sv.AH;}
