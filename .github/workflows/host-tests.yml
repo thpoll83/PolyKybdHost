@@ -154,3 +154,14 @@ jobs:
       - name: Run the unit suite (Windows)
         if: runner.os == 'Windows'
         run: python scripts/run_tests.py ${{ matrix.exclude }} --timeout 600
+
+      # run_tests.py keeps the id of the running test in this file and deletes it
+      # when the suite ends. If it is still there, the process crashed (a
+      # segmentation fault prints only the crashing thread's stack): this names
+      # the test.
+      - name: Name the test that was running at a crash
+        if: failure()
+        shell: bash
+        run: |
+          f="$RUNNER_TEMP/run_tests_current.txt"
+          if [ -f "$f" ]; then echo "The suite stopped during: $(cat "$f")"; else echo "No crash: the suite ran to its end."; fi

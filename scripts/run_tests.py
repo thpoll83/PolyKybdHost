@@ -26,6 +26,14 @@ what is missing (`--no-install` only reports); outside one it stops with the
 command, so it never installs into a system Python. A missing package used to
 make dozens of tests ERROR as if they were regressions, in every fresh container.
 
+A crash (SIGSEGV, SIGABRT) prints the stack of the CRASHING thread only, and the
+runner keeps the id of the running test in `--current-file`. The suite leaves
+more than 100 worker threads alive, and a dump of every thread stops at 100, the
+oldest last: the crashing main thread was cut off on 2026-12-17, and the log did
+not say which test ran (#1186, 2 of 4 Linux runs). After a crash:
+
+    cat "$RUNNER_TEMP/run_tests_current.txt"    # the test that was running
+
 ⚠️ Do not run two `xvfb-run -a` invocations at once — see CLAUDE.md; they race
 for a display number and the loser hangs. That is separate from the stall above.
 """
@@ -39,6 +47,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 import importlib.metadata as metadata
@@ -168,12 +177,16 @@ def without_package(suite: unittest.TestSuite, package: str) -> unittest.TestSui
 
 
 class _WatchdogResult(unittest.TextTestResult):
-    """Re-arms the stall watchdog as each test starts."""
+    """Re-arms the stall watchdog as each test starts, and writes the test's id
+    to `current_file` so a crash that kills the process still names it."""
     timeout = 0.0
+    current_file: Path | None = None
 
     def startTest(self, test):
         if self.timeout > 0:
             faulthandler.dump_traceback_later(self.timeout, exit=True)
+        if self.current_file is not None:
+            self.current_file.write_text(test.id() + "\n", encoding="utf-8")
         super().startTest(test)
 
 
@@ -188,6 +201,11 @@ def main() -> int:
     ap.add_argument("-v", "--verbose", action="count", default=1)
     ap.add_argument("--no-install", action="store_true",
                     help="only report missing test requirements, do not install them")
+    ap.add_argument("--current-file", type=Path,
+                    default=Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir()))
+                    / "run_tests_current.txt",
+                    help="file that holds the id of the running test, for a crash "
+                         "that kills the process (default: %(default)s)")
     ap.add_argument("--timeout", type=float, default=120.0,
                     help="seconds ONE test may run before all thread stacks are "
                          "dumped and the run exits (0 disables the watchdog)")
@@ -197,7 +215,11 @@ def main() -> int:
         return 2
     check_system()
 
-    faulthandler.enable()
+    # all_threads=False: a crash prints the crashing thread only. With every
+    # thread, the dump stops at 100 and the crashing thread, often the oldest
+    # (main) one, is not printed. The stall watchdog below still dumps them all.
+    faulthandler.enable(all_threads=False)
+    _WatchdogResult.current_file = args.current_file
     if args.timeout > 0:
         # exit=True so a wedged run fails the command instead of hanging forever.
         # The dump names the blocking call in EVERY thread, which is what a plain
@@ -216,6 +238,7 @@ def main() -> int:
     if args.timeout > 0:
         faulthandler.cancel_dump_traceback_later()
 
+    args.current_file.unlink(missing_ok=True)
     print(f"\nelapsed {time.monotonic() - started:.1f}s")
     return 0 if result.wasSuccessful() else 1
 
