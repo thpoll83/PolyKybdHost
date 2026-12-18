@@ -602,13 +602,19 @@ function switchLang(code){loadLang(code);document.getElementById("langname").tex
  buildOffPanel();buildGrid();buildKeyCtrl();}
 // revert every edit (nudges, drops, offsets) of the CURRENT layout to its loaded state
 function resetLayout(){const S=STATE[LANG];if(!S)return;
- for(const kc in S.st)for(const el of["base","shift","altgr"]){const E=S.st[kc][el];if(E){E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.drop=E.odrop;swapCirc(E,E.ocirc);}}
- for(const kc in S.st){const C=S.st[kc].caps;if(C)swapCirc(C,C.ocirc);}
+ // the loaded glyph comes back first (an AltGr choice or a ◌ swap changed it), so
+ // swapCirc then has nothing left to do
+ for(const kc in S.st)for(const el of["base","shift","altgr","caps"]){const E=S.st[kc][el];if(!E)continue;
+  if(E.tok!==E.otok){E.glyph=E.oglyph;E.tok=E.otok;E.circ=E.ocirc;E.alt=E.oalt?{...E.oalt}:null;}
+  if(el!=="caps"){E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.drop=E.odrop;}swapCirc(E,E.ocirc);}
+ // the Linux / macOS state is rebuilt from the loaded data: their AltGr choices and
+ // the cells copied for them go, and loadLang below composes the view again
+ delete S.osOwn;delete S.osOv;delete S.lv;
  for(const c in S.off)for(const t in S.off[c])for(const ax of["H","V"])S.off[c][t][ax]=S.o0[c][t][ax];
  // ⚠️ in place — `AH` is a live alias, so replacing the object would leave every
  // keycap drawing the pre-reset ½-AltGr flags (the same trap pasteLayout avoids).
  for(const c of ['letter','num','sym'])S.ah[c]=S.ah0[c];
- selected=null;activeEl=null;buildOffPanel();buildGrid();buildKeyCtrl();}
+ loadLang(LANG);buildOffPanel();buildGrid();buildKeyCtrl();refreshLangBar();}
 // One row per REGION, in the keyboard's own menu order (Americas, Europe, Middle East
 // & Caucasus, Africa, Asia, Oceania, then Other), alphabetical within each -- so the
 // bar reads like the language layer on the board rather than like the spreadsheet's
