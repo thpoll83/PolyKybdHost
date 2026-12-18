@@ -30,6 +30,7 @@ import threading
 import time
 
 from polyhost.server import protocol as p
+from polyhost.util.conn_close import close_connection
 
 #: Bound on the raw connect ``stop()`` uses to wake a blocked ``accept()``.
 #: Always a local endpoint, so this only ever caps a pathological case.
@@ -301,7 +302,6 @@ class RpcError(Exception):
 
 
 def _close_quietly(conn):
-    try:
-        conn.close()
-    except Exception:
-        pass
+    # Shut down first: close() alone does not wake the connection's thread,
+    # blocked in recv (polyhost/util/conn_close.py).
+    close_connection(conn)

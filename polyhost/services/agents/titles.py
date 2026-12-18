@@ -123,6 +123,13 @@ class TitleScanner:
         self._thread = threading.Thread(target=self._run, name="agent-titles", daemon=True)
         self._thread.start()
 
+    def start_if_enabled(self):
+        """Start the scan thread once scanning is enabled. Called each agents
+        tick, so a host with the agent keys off never runs the thread, and a
+        PolyCore built in a test leaves none behind (28 did, 2026-12-18)."""
+        if self._thread is None and not self._stop.is_set() and self._enabled():
+            self.start()
+
     def stop(self):
         self._stop.set()
 

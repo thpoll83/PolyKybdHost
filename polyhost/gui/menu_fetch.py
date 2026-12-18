@@ -34,6 +34,9 @@ from PyQt5.QtCore import QCoreApplication, QObject, pyqtSignal
 class MenuFetcher(QObject):
     """Runs ``fn()`` on a background thread, then ``apply(result)`` on the GUI thread."""
 
+    #: Seconds the click thread waits for another click before it ends.
+    CALL_IDLE_S = 10.0
+
     # (key, result or exception, apply). Emitted from the fetch thread; the
     # receiver lives on the GUI thread, so Qt queues the call there.
     _done = pyqtSignal(str, object, object)
@@ -45,6 +48,7 @@ class MenuFetcher(QObject):
         self._calls = queue.Queue()  # (fn, apply) of clicks, in click order
         self._calls_pending = 0     # GUI thread only
         self._call_thread = None
+        self._call_lock = threading.Lock()   # _call_thread start and end
         self._done.connect(self._deliver)
 
     def fetch(self, key, fn, apply):
@@ -68,15 +72,28 @@ class MenuFetcher(QObject):
         """Queue a click's core call. Calls run one at a time in this order, off
         the GUI thread; ``apply(result)`` then runs on the GUI thread."""
         self._calls_pending += 1
-        self._calls.put((fn, apply))
-        if self._call_thread is None:
-            self._call_thread = threading.Thread(target=self._run_calls, name="menu-call",
-                                                 daemon=True)
-            self._call_thread.start()
+        with self._call_lock:
+            self._calls.put((fn, apply))
+            if self._call_thread is None:
+                self._call_thread = threading.Thread(target=self._run_calls,
+                                                     name="menu-call", daemon=True)
+                self._call_thread.start()
 
     def _run_calls(self):
+        """Run queued clicks in order; end after CALL_IDLE_S with none queued.
+
+        The thread used to wait for clicks forever, so every widget that had
+        sent one kept a thread to the end of the process (18 in the unit suite,
+        2026-12-18). The next click starts a new thread."""
         while True:
-            fn, apply = self._calls.get()
+            try:
+                fn, apply = self._calls.get(timeout=self.CALL_IDLE_S)
+            except queue.Empty:
+                with self._call_lock:
+                    if self._calls.empty():   # call() checks under the same lock
+                        self._call_thread = None
+                        return
+                continue
             try:
                 result = fn()
             except Exception as exc:  # noqa: BLE001 — handed to apply, never lost

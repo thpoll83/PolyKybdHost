@@ -587,6 +587,20 @@ class TitleTest(unittest.TestCase):
             self.assertIsNone(parse_title(title), title)
         self.assertIsNone(parse_title(""))
 
+    def test_scanner_thread_starts_only_once_enabled(self):
+        on = []
+        scanner = TitleScanner(AgentRegistry(), log=None, lister=lambda: [],
+                               enabled=lambda: bool(on))
+        self.addCleanup(scanner.stop)
+        scanner.start_if_enabled()
+        self.assertIsNone(scanner._thread)
+        on.append(True)
+        scanner.start_if_enabled()
+        self.assertIsNotNone(scanner._thread)
+        first = scanner._thread
+        scanner.start_if_enabled()
+        self.assertIs(scanner._thread, first)
+
     def test_scanner_adds_and_drops(self):
         r = AgentRegistry()
         windows = [("1", "✳ topic"), ("2", "bash")]
