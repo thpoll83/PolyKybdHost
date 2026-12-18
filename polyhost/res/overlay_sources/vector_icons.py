@@ -9,11 +9,11 @@ pixels and broke them at the 1-bit cut.
 This module keeps the SVG of every design size in ``vector/`` and draws the
 icon in one pass:
 
-* a design within ``NATIVE_SLACK`` px below the target height is drawn 1:1
-  (Fluent 32 in a 32 or 36 px region, Fluent 28 in the 30 px default);
-* otherwise the smallest larger design is drawn straight at the target height
-  (Material 40 in a 32 px region, Fluent 48 in a 40 px region);
-* otherwise the largest design is drawn at the target height.
+* Fluent: the largest design not above the target height, drawn 1:1 and never
+  scaled (Fluent 32 in a 36 px region, a 24-only icon stays 24 px);
+* Material (20/24/40/48 only): a design within 4 px below the target is drawn
+  1:1, otherwise the next larger design is drawn at the target height
+  (Material 40 at 32 or 36 px).
 
 The target height is the one the region gave the icon before (the generator's
 ``contain`` fit), so icons keep their size.
@@ -72,24 +72,104 @@ def sizes(spec: str, vector_dir: Path = VECTOR_DIR) -> tuple[int, ...]:
     return tuple(s for s in allowed if svg_path(spec, s, vector_dir).exists())
 
 
-def choose(available: tuple[int, ...], target: int) -> tuple[int, int]:
-    """(design size, drawn size); the rule is icon_catalog.choose_size."""
+def choose(available: tuple[int, ...], target: int, spec: str = "") -> tuple[int, int]:
+    """(design size, drawn size): a design up to 4 px below the target 1:1,
+    else the next larger design drawn at the target (icon_catalog.choose_size
+    with one_to_one=False). A drawing that is scaled is then cleaned up by
+    `method` (see `drawing`)."""
     from polyhost.services.icon_catalog import choose_size
-    return choose_size(available, target)
+    return choose_size(available, target, one_to_one=False)
 
 
-OWN_SIZE = VECTOR_DIR / "own_size.yaml"
+DRAWING = VECTOR_DIR / "drawing.yaml"
+METHODS = ("small", "plain", "round", "thin")
 
 
 @lru_cache(maxsize=None)
-def own_size(path: Path = OWN_SIZE) -> frozenset[str]:
-    """Icons the maintainer keeps at each app's own size: the one-size rule
-    (generate_app_overlays.unified_icon_heights) leaves them out, because
-    their bigger drawing reads worse (a list of specs, as in vector_sources)."""
+def drawing(path: Path = DRAWING) -> dict[str, str]:
+    """{spec: method} -- the maintainer's pick per icon (review of 2026-12-17):
+
+    * ``small``: drawn at each app's own size; the one-size rule
+      (generate_app_overlays.unified_icon_heights) leaves it out.
+    * ``plain``: a scaled drawing is cut at 50 % coverage as it comes.
+    * ``round``: a scaled drawing gets its strokes thinned or thickened to a
+      whole number of pixels, so frames are evenly thick (`_even_strokes`).
+    * ``thin``: the same, but only ever thinned.
+
+    An icon not listed uses `default_method`."""
     import yaml
     if not Path(path).exists():
-        return frozenset()
-    return frozenset(str(s) for s in (yaml.safe_load(Path(path).read_text(encoding="utf-8")) or []))
+        return {}
+    data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    bad = {k: v for k, v in data.items() if v not in METHODS}
+    if bad:
+        raise ValueError(f"{Path(path).name}: unknown method(s) {bad}; use one of {METHODS}")
+    return {str(k): str(v) for k, v in data.items()}
+
+
+def default_method(spec: str) -> str:
+    """`round` for Fluent (its 1.5-unit strokes scale to uneven widths),
+    `plain` for Material (drawn from its 40 px design, which reads well)."""
+    return "plain" if spec.startswith(MS_PREFIX) else "round"
+
+
+def method(spec: str) -> str:
+    return drawing().get(spec) or default_method(spec)
+
+
+def own_size() -> frozenset[str]:
+    """Icons drawn at each app's own size (method ``small``)."""
+    return frozenset(s for s, m in drawing().items() if m == "small")
+
+
+SUPERSAMPLE = 16
+
+
+def _disk_morph(m: np.ndarray, radius: int, erode: bool) -> np.ndarray:
+    """Erode or dilate `m` by a disk of `radius` px (NumPy only)."""
+    if radius <= 0:
+        return m
+    h, w = m.shape
+    pad = np.pad(m, radius, constant_values=False)
+    acc = np.ones_like(m) if erode else np.zeros_like(m)
+    for dy in range(-radius, radius + 1):
+        for dx in range(-radius, radius + 1):
+            if dx * dx + dy * dy > radius * radius:
+                continue
+            sh = pad[radius + dy:radius + dy + h, radius + dx:radius + dx + w]
+            acc = (acc & sh) if erode else (acc | sh)
+    return acc
+
+
+@lru_cache(maxsize=4096)
+def _even_strokes(svg: bytes, w: int, h: int, how: str) -> bytes:
+    """A scaled drawing whose strokes are a whole number of pixels wide.
+
+    Rendered SUPERSAMPLE times larger, its typical stroke width is measured as
+    2 x area / perimeter, and the drawing is eroded (or, for ``round``,
+    dilated) by a disk until that width is a whole number of pixels. Then each
+    pixel is lit when at least half of it is covered. A stroke exactly n px
+    wide covers n pixels at 50 % whatever its position, so every frame has one
+    thickness; at 2.25 px (a 24 px Fluent design drawn at 36) it was 2 or 3.
+    Returns the packed (h, w) mask."""
+    import cairosvg
+    from PIL import Image
+    ss = SUPERSAMPLE
+    png = cairosvg.svg2png(bytestring=svg, output_width=w * ss, output_height=h * ss)
+    m = np.asarray(Image.open(io.BytesIO(png)).convert("RGBA").getchannel("A")) > ALPHA_CUT
+    edges = sum(int((m & ~np.roll(m, s, a)).sum()) for a in (0, 1) for s in (1, -1))
+    width = 2 * int(m.sum()) / max(1, edges) / ss
+    if how == "thin":
+        whole = int(width) if width - int(width) < 0.75 else int(width) + 1
+        whole = max(1, whole)
+        if whole > width:
+            whole = width          # never thicken
+    else:
+        whole = max(1, round(width))
+    radius = int(round(abs(width - whole) / 2 * ss))
+    m = _disk_morph(m, radius, erode=width > whole)
+    small = m.reshape(h, ss, w, ss).mean(axis=(1, 3)) >= 0.5
+    return np.packbits(small).tobytes()
 
 
 @lru_cache(maxsize=None)
@@ -105,7 +185,7 @@ def load_sidecar(icon_dir: Path) -> dict[str, str]:
 def render(spec: str, region: tuple[int, int, int, int], fit: str = "contain",
            slot_w: int = 72, slot_h: int = 40,
            vector_dir: Path = VECTOR_DIR, target: int | None = None,
-           anchor: str | None = None) -> np.ndarray | None:
+           anchor: str | None = None, how: str | None = None) -> np.ndarray | None:
     """A bool (slot_h, slot_w) mask with the icon centred in `region`, or None
     when no design of `spec` is stored.
 
@@ -126,10 +206,10 @@ def render(spec: str, region: tuple[int, int, int, int], fit: str = "contain",
         return None
     x0, y0, bw, bh = region
     if fit == "stretch":
-        design, _ = choose(available, max(bw, bh))
+        design, _ = choose(available, max(bw, bh), spec)
         w, h = bw, bh
     else:
-        design, drawn = choose(available, target or min(bw, bh))
+        design, drawn = choose(available, target or min(bw, bh), spec)
         w = h = min(drawn, slot_w, slot_h)
     override = override_path(spec, w, vector_dir)
     if fit != "stretch" and override.exists():
@@ -139,8 +219,13 @@ def render(spec: str, region: tuple[int, int, int, int], fit: str = "contain",
             raise ValueError(f"{override.name} is {alpha.shape[1]}x{alpha.shape[0]}, not {w}x{h}")
     else:
         svg = svg_path(spec, design, vector_dir).read_bytes()
-        png = cairosvg.svg2png(bytestring=svg, output_width=w, output_height=h)
-        alpha = np.asarray(Image.open(io.BytesIO(png)).convert("RGBA").getchannel("A"))
+        how = how or method(spec)
+        if design != w and how in ("round", "thin"):
+            packed = _even_strokes(svg, w, h, how)
+            alpha = np.unpackbits(np.frombuffer(packed, np.uint8))[:w * h].reshape(h, w) * 255
+        else:
+            png = cairosvg.svg2png(bytestring=svg, output_width=w, output_height=h)
+            alpha = np.asarray(Image.open(io.BytesIO(png)).convert("RGBA").getchannel("A"))
     icon = alpha > ALPHA_CUT
     mask = np.zeros((slot_h, slot_w), dtype=bool)
     a = (anchor or "").lower()

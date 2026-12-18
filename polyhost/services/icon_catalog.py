@@ -349,17 +349,31 @@ FLUENT_FONT_FILE = "fluent-regular.ttf"
 NATIVE_SLACK = 4
 
 
-def choose_size(available, target: int) -> tuple[int, int]:
+def choose_size(available, target: int, one_to_one: bool = True) -> tuple[int, int]:
     """(design size, drawn size) for an icon `target` px high.
 
-    A design up to NATIVE_SLACK px below the target is drawn 1:1, so its
-    strokes stay on whole pixels. Otherwise the smallest larger design is drawn
-    at the target height, else the largest one is. Shared with the overlay
-    generator (`overlay_sources/vector_icons.py`), so both draw the same size.
+    `one_to_one` (Fluent): the largest design not above the target, drawn at its
+    own size, so every stroke stays on whole pixels. Never scaled: a 24 px
+    design drawn at 36 px (or a 48 px one at 36) gets frames of uneven
+    thickness and round-looking corners -- the maintainer's review of 2026-12-17
+    found that on every scaled Fluent icon. Only when every design is larger
+    than the target is the smallest one drawn at the target.
+
+    Otherwise (Material, whose SVGs come in 20/24/40/48 only): a design up to
+    NATIVE_SLACK px below the target is drawn 1:1, else the smallest larger
+    design is drawn at the target, else the largest one is.
+
+    Shared with the overlay generator (`overlay_sources/vector_icons.py`), so
+    both draw the same size.
     """
     available = sorted(set(available))
     if not available:
         raise ValueError("no design sizes")
+    if one_to_one:
+        fits = [s for s in available if s <= target]
+        if fits:
+            return max(fits), max(fits)
+        return min(available), target
     native = [s for s in available if target - NATIVE_SLACK <= s <= target]
     if native:
         return max(native), max(native)

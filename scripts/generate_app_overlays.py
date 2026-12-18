@@ -746,7 +746,7 @@ def unified_icon_heights(sources: Path | None = None) -> dict[str, int]:
             if vspec and vspec in vector_icons.own_size():
                 continue                  # drawn at each app's own size
             if vspec and vector_icons.sizes(vspec):
-                _, drawn = vector_icons.choose(vector_icons.sizes(vspec), min(bw, bh))
+                _, drawn = vector_icons.choose(vector_icons.sizes(vspec), min(bw, bh), vspec)
                 key = vspec
             else:
                 # A PNG: the same file is one icon too, whichever app draws it.
