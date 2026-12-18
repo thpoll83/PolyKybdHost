@@ -148,7 +148,8 @@ function loadLang(code){LANG=code;
  const own=S.osOwn[OS]||(S.osOwn[OS]=buildSt((DATA.langs[code].os||{})[OS]||{}));
  st={};for(const kc in S.st)st[kc]=own[kc]||S.st[kc];}
 function osKeys(){return(DATA.langs[LANG].os||{})[OS]||{};}
-function setOS(v){OS=v;switchLang(LANG);refreshLangBar();}
+// a drag belongs to the view it started in: end it before the view changes
+function setOS(v){endDrag();OS=v;switchLang(LANG);refreshLangBar();}
 function gen(dx,dy){const e=[];if(dy<0)for(let i=0;i<-dy/2;i++)e.push(12);if(dy>0)for(let i=0;i<dy/2;i++)e.push(5);
  if(dx<0)for(let i=0;i<-dx/2;i++)e.push(8);if(dx>0)for(let i=0;i<dx/2;i++)e.push(6);return e;}
 function glyphOf(cp){return DATA.glyphs[cp]||null;}
