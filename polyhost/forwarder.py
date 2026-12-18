@@ -49,8 +49,14 @@ from polyhost.handler.win_shell import shell_app_name
 IS_PLASMA = os.getenv("XDG_CURRENT_DESKTOP") == "KDE"
 _IS_WAYLAND = os.getenv("XDG_SESSION_TYPE") == "wayland"
 
+from polyhost.handler import tiling_wm_reporter as _tiling_wm
+
 if IS_PLASMA:
     import polyhost.handler.kde_win_reporter as pwc
+elif _tiling_wm.has_backend():
+    # Sway, Hyprland, niri: each compositor's own IPC socket (same order as
+    # handler/active_window.py).
+    pwc = _tiling_wm
 elif _IS_WAYLAND:
     # pywinctl can't see native Wayland windows; use the PolyKybd Window Reporter
     # GNOME Shell extension (Integrations -> GNOME installs it). X11 is unaffected.

@@ -106,6 +106,17 @@ class EnvironmentDetailTest(unittest.TestCase):
                                                 "XDG_SESSION_TYPE": "x11"}):
                 self.assertIn("pywinctl", lb.session_detail())
 
+    def test_session_detail_names_the_tiling_window_manager(self):
+        """Sway, Hyprland and niri use their IPC socket; i3 is X11 and pywinctl."""
+        with mock.patch("platform.system", return_value="Linux"):
+            with mock.patch.dict("os.environ", {"XDG_CURRENT_DESKTOP": "sway",
+                                                "XDG_SESSION_TYPE": "wayland",
+                                                "SWAYSOCK": "/run/sway.sock"}):
+                self.assertIn("tiling_wm_reporter (sway IPC socket)", lb.session_detail())
+            with mock.patch.dict("os.environ", {"XDG_CURRENT_DESKTOP": "i3",
+                                                "XDG_SESSION_TYPE": "x11"}):
+                self.assertIn("pywinctl (X11), i3", lb.session_detail())
+
     def test_gnome_extension_state_only_on_the_slow_path(self):
         """The extension probe runs gsettings and gdbus; the problem-report
         dialog calls environment_text() on the GUI thread without include_slow,

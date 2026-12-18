@@ -45,9 +45,16 @@ _TITLE_FLAGS = (
     Flags.HAS_OS,
 )
 
+from polyhost.handler import tiling_wm_reporter as _tiling_wm
+
 if IS_PLASMA:
     _BACKEND_NAME = "kde_win_reporter"
     import polyhost.handler.kde_win_reporter as pwc
+elif _tiling_wm.has_backend():
+    # Sway, Hyprland, niri: each compositor's own IPC socket. Checked before the
+    # Wayland branch, whose GNOME Shell extension does not run on them.
+    _BACKEND_NAME = "tiling_wm_reporter"
+    pwc = _tiling_wm
 elif _IS_WAYLAND:
     _BACKEND_NAME = "gnome_wayland_reporter"
     # pywinctl can't see native Wayland windows; use the PolyKybd Window Reporter

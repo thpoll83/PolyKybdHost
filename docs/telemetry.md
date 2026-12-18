@@ -67,8 +67,8 @@ much review as one that reaches everybody.
 - `desktop` — the desktop environment: `gnome`, `kde`, `xfce`, `mate`,
   `cinnamon`, `lxqt`, `lxde`, `budgie`, `deepin`, `pantheon`, `unity`, `sway`,
   `hyprland`, `i3`, `river`, `niri`, `wlroots`, or `other`.
-- `window_backend` — which of the three the host chose: `pywinctl`,
-  `kde_win_reporter`, or `gnome_wayland_reporter`.
+- `window_backend` — which of the four the host chose: `pywinctl`,
+  `kde_win_reporter`, `gnome_wayland_reporter`, or `tiling_wm_reporter`.
 
 All three are `""` on Windows and macOS, where the question does not apply.
 
