@@ -179,6 +179,22 @@ class LiveXServerTest(unittest.TestCase):
         self.assertIn("Xlib.error.BadValue", out.stderr, "named as what it is")
 
 
+@unittest.skipUnless(HAVE_XLIB, "python-xlib is not installed here")
+class FailureTest(unittest.TestCase):
+
+    def test_a_failed_patch_is_LOGGED_once_and_never_raises(self):
+        """Without the log a failed patch is invisible until the next freeze."""
+        self.addCleanup(xlib_randr_errors._WARNED.clear)
+        xlib_randr_errors._WARNED.clear()
+        with mock.patch.object(xlib_randr_errors, "_as_xerror",
+                               side_effect=RuntimeError("boom")), \
+                self.assertLogs("PolyHost", "WARNING") as logs:
+            self.assertEqual(xlib_randr_errors.install(), 0)
+            self.assertEqual(xlib_randr_errors.install(), 0)
+        self.assertEqual(len(logs.output), 1)
+        self.assertIn("RuntimeError: boom", logs.output[0])
+
+
 class NoXlibTest(unittest.TestCase):
 
     def test_without_python_xlib_install_does_nothing(self):

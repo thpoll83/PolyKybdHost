@@ -49,6 +49,8 @@ RANDR_ERRORS = ((0, "BadRROutputError"), (1, "BadRRCrtcError"),
                 (2, "BadRRModeError"))
 RANDR_ERROR_NAMES = tuple(name for _, name in RANDR_ERRORS)
 
+#: Failures `install()` already logged, so a repeated call does not repeat it.
+_WARNED: set = set()
 #: Every class that was ever registered for a RandR error: python-xlib's
 #: plain ones and ours. Used to recognise wrong entries in a connection.
 _RANDR_CLASSES: set = set()
@@ -158,7 +160,15 @@ def install() -> int:
         _as_xerror(randr, error)
         _wrap_init(randr, error)
         return sum(_repair_display(d, randr, error) for d in _open_displays())
-    except Exception:
+    except Exception as exc:
         # Failing here must not stop the app from starting. Without the
-        # patch the app behaves as it did before this module existed.
+        # patch the app behaves as it did before this module existed, so
+        # say so once: a later freeze must be traceable to this line.
+        key = f"{type(exc).__name__}: {exc}"
+        if key not in _WARNED:
+            _WARNED.add(key)
+            import logging
+            logging.getLogger("PolyHost").warning(
+                "python-xlib RandR error fix not applied (%s); an X error can "
+                "still freeze the window tracking", key, exc_info=True)
         return 0
