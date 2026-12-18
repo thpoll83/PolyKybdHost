@@ -25,7 +25,7 @@ in keycap_tuner_template.html MUST be kept in sync with oled_preview.render_key 
 Renderer.bounds / Renderer.draw (which themselves mirror the firmware — see
 KEYCAP_TUNER.md). Verify with the headless diff documented there after any change.
 """
-import sys, json, os, re, argparse
+import sys, json, os, re, argparse, unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))          # the host package, for lang_regions
@@ -234,6 +234,73 @@ def os_keys(L: "op.Lang", li: int, code: str, legends: dict, tok_for,
     return out
 
 
+LEVEL_OS = ("windows",) + OS_VIEWS
+
+
+def load_altgr_levels(lang_dir: str) -> dict:
+    """lang/altgr_levels.yaml: {lang: {os: {keycode: {altgr, shift_altgr}}}} -- what
+    AltGr and Shift+AltGr type on each key per OS, or {} when the firmware checkout
+    has none (written by lang/scripts/gen_altgr_levels.py)."""
+    import yaml
+    path = os.path.join(lang_dir, "altgr_levels.yaml")
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        return yaml.safe_load(f) or {}
+
+
+def level_choices(L: "op.Lang", li: int, code: str, levels: dict, legends: dict,
+                  tok_for, R: "op.Renderer", dc_of: dict, comp: dict) -> dict:
+    """{os: {keycode: {a, s, init}}}: the AltGr legend choices of one layout.
+
+    a / s are the AltGr and Shift+AltGr characters ({glyph, tok, miss}, or None when
+    that level types nothing); a combining mark takes its dotted-circle form when the
+    fonts have one, like the cells. miss: a codepoint no font draws. init is which of
+    the two the AltGr cell holds now on that OS ([a, s], both for "a then s"), or None
+    when it holds something else. The cell on Linux and macOS is the column's with
+    that OS's os_legends.yaml entry applied, as the firmware draws it."""
+    def el(text):
+        if not text:
+            return None
+        # NFC leaves a composition-excluded letter (Tibetan U+0F52 and the like) as
+        # its two parts; the fonts and named glyphs have the precomposed letter.
+        cps = [comp.get(unicodedata.normalize("NFD", text))] if unicodedata.normalize(
+            "NFD", text) in comp else [ord(ch) for ch in text]
+        # A mark alone takes its dotted-circle form; a mark after a letter combines.
+        if len(cps) == 1:
+            cps = [dc_of.get(cps[0], cps[0])]
+        miss = any(not (f := R._font(c)) or not (f.first <= c <= f.last)
+                   or f.glyphs[c - f.first]["width"] == 0 for c in cps)
+        return {"glyph": cps, "tok": tok_for(cps), "miss": miss}
+
+    bare = {v: k for k, v in dc_of.items()}
+
+    def norm(cps):
+        return [bare.get(c, c) for c in cps or [] if c not in CTRL]
+
+    out = {}
+    for os_name in LEVEL_OS:
+        keys = {}
+        for kc, v in ((levels.get(code) or {}).get(os_name) or {}).items():
+            if kc not in op.ROW:
+                continue
+            row = op.ROW[kc]
+            cell = L.cell(li, row, op.VAR_ALTGR)
+            entry = ((legends.get(code) or {}).get(os_name) or {}).get(kc)
+            if os_name != "windows" and isinstance(entry, dict) and "altgr" in entry:
+                cell = entry["altgr"] or None
+            cur = [c for c in norm(L.resolve(cell)) if c not in (0x10, 0x19)]
+            a, s = el(v.get("altgr")), el(v.get("shift_altgr"))
+            na, ns = norm(a and a["glyph"]), norm(s and s["glyph"])
+            init = ([False, False] if not cur else [True, False] if na and cur == na
+                    else [False, True] if ns and cur == ns
+                    else [True, True] if na and ns and cur == na + ns else None)
+            keys[kc] = {"a": a, "s": s, "init": init}
+        if keys:
+            out[os_name] = keys
+    return out
+
+
 def glyph_pool(R: "op.Renderer", used: set) -> dict:
     """Shared codepoint -> GFX glyph metrics + bitmap for every glyph any layout uses."""
     glyphs = {}
@@ -276,11 +343,21 @@ def build_data(qmk: str, codes=None) -> dict:
             sys.exit(f"unknown lang {c}; have {len(L.langs)} langs ({', '.join(L.langs[:6])} ...)")
 
     legends = load_os_legends(os.path.join(pk, 'lang'))
+    levels = load_altgr_levels(os.path.join(pk, 'lang'))
+    dc_of = {pairs_bare: dc for dc, pairs_bare in pairs.items() if dc in dc_cps}
+    comp = {unicodedata.normalize("NFD", chr(cps[0])): cps[0] for cps in named.values()
+            if len(cps) == 1 and len(unicodedata.normalize("NFD", chr(cps[0]))) > 1}
     langs, used = {}, set()
     for c in order:
         li = L.langs.index(c)
         keys, offsets, u = extract_lang(L, li, tok_for, pairs, dc_cps)
         per_os = os_keys(L, li, c, legends, tok_for, pairs, dc_cps)
+        lv = level_choices(L, li, c, levels, legends, tok_for, R, dc_of, comp)
+        for k in lv.values():
+            for e in k.values():
+                for el in (e["a"], e["s"]):
+                    if el and not el["miss"]:
+                        u.update(x for x in el["glyph"] if x >= 0x20)
         for k in per_os.values():
             for e in k.values():
                 for el in e.values():
@@ -293,6 +370,7 @@ def build_data(qmk: str, codes=None) -> dict:
         # like an offset. `region` groups the layout bar the way the keyboard's own
         # language menu does; it comes from the host's table rather than a second copy.
         langs[c] = {"keys": keys, "offsets": offsets, "region": region_of(c), "os": per_os,
+                    "lv": lv,
                     "altgrhalf": {cat: (1 if op.get_setting(L, row, li, op.VAR_ALTGR) else 0)
                                   for cat, row in op.ALTGR_HALF.items()}}
         used |= u

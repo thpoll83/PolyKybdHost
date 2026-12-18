@@ -178,8 +178,22 @@ button); both share the same render mirror and page code.
   and macOS apply that OS's entries from `lang/os_legends.yaml` the way the
   firmware does: an entry replaces single cells, and a key whose base ends up
   empty is drawn from en-US, all of it. Keys an OS changes have a dashed frame.
-  These views are for looking only: cells are edited in the Windows view, and
-  OS overrides in `os_legends.yaml`. The layout offsets are shared.
+  Glyphs are moved in the Windows view; a key without an OS entry is the same key
+  in every view, so its nudges show everywhere. The layout offsets are shared.
+- **AltGr / Shift+AltGr.** Many layouts type a second character with Shift+AltGr
+  (Option+Shift on macOS), and a key has one AltGr legend. For each key with a
+  Shift+AltGr character on the OS shown, the key editor has two checkboxes: tick
+  the AltGr character, the Shift+AltGr character, or both, which draws them side
+  by side. The choice is per OS. Windows writes the layout's AltGr cell (a normal
+  Export line). Linux and macOS write an `altgr` entry in `os_legends.yaml`
+  (Export line `[os linux] KC_M altgr: ...`), which is what the firmware draws on
+  that OS. A character no font has is shown as "no glyph" and cannot be ticked.
+  The characters come from `lang/altgr_levels.yaml` in the firmware
+  (`lang/scripts/gen_altgr_levels.py`: CLDR for Windows, xkb for Linux, the macOS
+  layout dumps for macOS). In the layout bar, a layout with such keys on the OS
+  shown is underlined in red; the more keys, the stronger the red. A solid line
+  means some key types a character only with Shift+AltGr (AltGr alone types
+  nothing there).
 - **Export changes** → paste the box back to whoever applies it.
 
 ## Export format → how to apply
@@ -188,6 +202,7 @@ button); both share the same render mirror and page code.
 === ps-AF ===                          # one block per edited layout (Export adds these)
 KC_Q base: U"\f\f" ARABIC_DAD          # a cell value -> lang/lut/ (var base/shift/altgr)
 KC_D altgr: <drop / empty>             # clear that cell
+[os linux] KC_M altgr: A_NAME B_NAME   # the AltGr legend on Linux -> lang/os_legends.yaml
 KC_E shift: U"\x10" ARABIC_THEH        # ½: \x10 (HINT_SMALL) first draws the cell half size
 KC_W base: DEVANAGARI_0948             # ◌ off: the bare mark instead of DEVA_DC_0948
 KC_W caps: DEVANAGARI_0948             # the Caps Lock cell that copies it

@@ -253,12 +253,13 @@ class HalfSizeAltGrTest(HintPairTest):
 
     def test_the_opted_in_set_is_the_scripts_it_claims(self):
         """The spreadsheet column, read back: every layout that opted in is an
-        Arabic-script or Indic one. A stray 1 on a Latin layout is exactly the kind
+        Arabic-script, Indic or Tibetan one. A stray 1 on a Latin layout is exactly the kind
         of thing a 160-column row invites, and nothing else would catch it."""
         want = {"ar", "fa", "ur", "ku", "ps", "sd", "ug", "ks",   # Arabic script
                 "hi", "mr", "ne", "bn", "te", "ta", "gu", "pa", "as",
                 "kn", "ml", "or", "si",   # Indic, and Sinhala
-                "dv", "nq"}               # Thaana, N'Ko: settings from fa-IR
+                "dv", "nq",               # Thaana, N'Ko: settings from fa-IR
+                "bo"}                     # Tibetan: the AltGr+Shift hints (qmk#527)
         on = {lang for i, lang in enumerate(self.L.langs)
               if self._flag(self.L, "letter", i)}
         self.assertTrue(on, "nothing opted in -- the row is missing or empty")
