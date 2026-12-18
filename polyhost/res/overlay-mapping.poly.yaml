@@ -5203,12 +5203,16 @@ ffxiv_dx11,steam_app_39210:
 # WhatsApp desktop (sources: overlay_sources/social/whatsapp.yaml): the Windows
 # app's WhatsApp.Root.exe (cut at the first dot to `whatsapp`) and the macOS app
 # "WhatsApp". Neither name was checked on an install, and the keys come from no
-# official list. WhatsApp has no Linux app.
+# official list. WhatsApp has no Linux app: every binding is Windows or macOS
+# only, so the Linux set is the ESC mark alone, and it keeps the Windows keys
+# off a Linux window that matches.
 whatsapp:
   overlay: [whatsapp_template.mods.png, whatsapp_template.combo.mods.png, whatsapp_template.extra.mods.png]
   os:
     macos:
       overlay: [whatsapp_template_mac.mods.png, whatsapp_template_mac.combo.mods.png, whatsapp_template_mac.extra.mods.png]
+    linux:
+      overlay: whatsapp_template_linux.mods.png
 # NewAmp (overlay_sources/newamp/). NewAmp.exe on Windows, newamp on Linux
 # (electron-builder executableName), "NewAmp" on macOS. Not checked on a
 # running install.

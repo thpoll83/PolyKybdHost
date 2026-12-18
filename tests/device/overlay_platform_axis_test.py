@@ -362,5 +362,74 @@ class MacosSetWithoutCmdCtrlTest(unittest.TestCase):
             self.assertIn("macos:", proc.stdout)
 
 
+
+class ProgramMarkOnlySetTest(unittest.TestCase):
+    """A set that holds only the ESC program mark is not written when another set
+    of the app has shortcuts (GarageBand's default set, a Linux set with no
+    Linux binding). An app whose every set is only the mark keeps it."""
+
+    def test_macos_only_app_writes_no_default_set(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            proc = _run_generator(
+                tmp, ["  - { key: A, mods: [CMDCTRL], icon: A.png, label: A, only: [macos] }"],
+                "maconly", extra=["program_icon: D.png"])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            out = tmp / "out"
+            self.assertEqual(_stem_pngs(out, "maconly"), [])
+            self.assertTrue(_stem_pngs(out, "maconly_mac"))
+            self.assertIn("Skipped the default set", proc.stdout)
+            stanza = proc.stdout.split("paste into")[-1]
+            # No top-level overlay: the entry matches nothing off macOS.
+            self.assertIn("maconly:\n  os:\n    macos:\n      overlay: "
+                          "[maconly_mac.mods.png, maconly_mac.combo.mods.png]", stanza)
+            self.assertNotIn("\n  overlay:", stanza)
+
+    def test_macos_and_linux_sets_without_a_default_get_two_branches(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            proc = _run_generator(
+                tmp, ["  - { key: A, mods: [CTRL], icon: A.png, label: A, only: [macos] }",
+                      "  - { key: B, mods: [CTRL], icon: B.png, label: B, only: [linux] }"],
+                "twoos", extra=["program_icon: D.png"])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(_stem_pngs(tmp / "out", "twoos"), [])
+            stanza = proc.stdout.split("paste into")[-1]
+            self.assertIn("    macos:\n      overlay: twoos_mac.mods.png", stanza)
+            self.assertIn("    linux:\n      overlay: twoos_linux.mods.png", stanza)
+            self.assertNotIn("\n  overlay:", stanza)
+
+    def test_a_platform_set_with_only_the_mark_is_still_written(self):
+        """It keeps the default set's keys off that platform (claude_code_web on
+        macOS, WhatsApp on Linux), and the mapping can name it."""
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            proc = _run_generator(
+                tmp, ["  - { key: A, mods: [CTRL], icon: A.png, label: A, only: [windows] }"],
+                "winonly", extra=["program_icon: D.png"])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            out = tmp / "out"
+            self.assertTrue(_stem_pngs(out, "winonly"))
+            self.assertTrue(_stem_pngs(out, "winonly_linux"))
+
+    def test_a_binding_labelled_program_icon_is_still_a_binding(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            proc = _run_generator(
+                tmp, ['  - { key: A, mods: [CTRL], icon: A.png, label: "program icon", only: [windows] }',
+                      "  - { key: B, mods: [CTRL], icon: B.png, label: B, only: [macos] }"],
+                "labelled", extra=["program_icon: D.png"])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertTrue(_stem_pngs(tmp / "out", "labelled"))
+            self.assertNotIn("Skipped the default set", proc.stdout)
+
+    def test_mark_only_app_keeps_its_default_set(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            proc = _run_generator(tmp, ["  []"], "markonly", extra=["program_icon: D.png"])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertTrue(_stem_pngs(tmp / "out", "markonly"))
+
+
 if __name__ == "__main__":
     unittest.main()
