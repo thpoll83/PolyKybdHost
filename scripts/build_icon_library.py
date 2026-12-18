@@ -420,6 +420,16 @@ def check_near_duplicates() -> int:
         bad += not ok
         print(f"{'accepted' if ok else 'NEAR DUPLICATE'}: {px} px  #{a} {ka['name']}  #{b} {kb['name']}")
     print(f"{bad} near-duplicate pair(s) to merge or accept")
+    # Look-alike merges are keyed by the replaced drawing's pixels: one no
+    # template draws any more (a renderer change moved it) does nothing.
+    from polyhost.res.overlay_sources import cell_aliases
+    if cell_aliases.table():
+        for name, y, spec in _specs():
+            _spec_cells(y, spec)
+        stale = sorted(set(cell_aliases.table()) - cell_aliases.HITS)
+        for k in stale:
+            print(f"STALE ALIAS: {k} (no template draws it; re-pick that look-alike)")
+        bad += len(stale)
     return 1 if bad else 0
 
 

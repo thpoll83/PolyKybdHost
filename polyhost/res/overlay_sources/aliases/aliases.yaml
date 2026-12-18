@@ -1,0 +1,555 @@
+# Look-alike icons combined (maintainer's review, 2026-12-18): a drawn key cell
+# whose pixels hash to the key becomes aliases/<becomes>.png. See cell_aliases.py.
+# 'was' / 'now' name the icon files, for people; the generator reads only the keys.
+02d9a419ce1c7023:
+  becomes: 0fc21f962f09e4a7
+  was: shape.png
+  now: Shapes
+058c370da880a80d:
+  becomes: 454476f743017ccf
+  was: back.png
+  now: pandown.png, listdown.png, scrolldown.png
+07445fb4ba1af905:
+  becomes: 9666b5b38f8ddc75
+  was: publishnote.png, dio_editnote.png
+  now: Note Edit
+091951131a924a15:
+  becomes: a40c6216c5a8ca08
+  was: ms:description
+  now: ed_text.png
+0950b363e86fe15a:
+  becomes: 107af20645250b16
+  was: ms:arrow_forward
+  now: concept:fluent:arrow_right
+0abb6afae6376c3a:
+  becomes: 444604fe2ad4a77e
+  was: ms:account_tree
+  now: callhierarchy.png
+0c858c5d96ce9f4c:
+  becomes: 017886de8c82a7c1
+  was: ../../clipstudio/icons/erase.png, Delete
+  now: concept:fluent:delete
+0d05f919728a4c25:
+  becomes: 2575dbe737b6b30a
+  was: forward.png
+  now: panup.png, listup.png, scrollup.png
+10f1d7535308c769:
+  becomes: d7fc67cf678b9f20
+  was: seam.png
+  now: ms:line_end
+118730f98ac83e63:
+  becomes: 305af585e1798980
+  was: table.png
+  now: Table
+131d344acc3992b1:
+  becomes: 785cdd2e745e1d34
+  was: pause.png
+  now: pause.png, suspend.png
+14ed746ffe8cb479:
+  becomes: 31700c7bcaf520a6
+  was: structure.png
+  now: Braces
+1578f954c3d46dec:
+  becomes: 0e8d5ccb63d83527
+  was: rename.png
+  now: rename.png
+18b6376fd97f484a:
+  becomes: 186c4af72a0b1066
+  was: Line, line.png, lines.png
+  now: line.png
+1935cfb353871354:
+  becomes: e52238b64a91569f
+  was: facingcw.png, rotatecw.png, buildcw.png
+  now: repeat.png, turnright.png, redo.png
+198741a41ac187f9:
+  becomes: 735d3bc0791db316
+  was: ms:add_box
+  now: Add Square
+20f1527fc0725b6e:
+  becomes: 107af20645250b16
+  was: panelnext.png, nextchat.png
+  now: concept:fluent:arrow_right
+2124e51ac82b9103:
+  becomes: a33444df7976f205
+  was: panelprev.png, prevchat.png
+  now: concept:fluent:arrow_left
+21b8884f4ae3fd14:
+  becomes: e432b81dc6f47457
+  was: transform.png, describeterrain.png
+  now: worldbuilder.png
+22cf3fe19881bb8b:
+  becomes: 041762fb3559dcb6
+  was: straferight.png, yawright.png
+  now: panright.png, scrollright.png
+26f2070b3d5f9c28:
+  becomes: 5ea7d2ce4bd8f555
+  was: evaluate.png, showformulas.png
+  now: Calculator
+27fba6d004b55a7d:
+  becomes: 5b3a89738e5e53de
+  was: map.png, map_view.png, baremap.png
+  now: map.png
+2d389d67e5286871:
+  becomes: b463100ccf9155f0
+  was: ms:arrow_upward
+  now: concept:fluent:arrow_up
+2e5155abadac12ff:
+  becomes: 924c4fa173f73f9c
+  was: zoomselection.png
+  now: Select Object
+2f53ea12bc5e80b8:
+  becomes: ad51edf560efc457
+  was: ms:square
+  now: ms:crop_square
+31bdc18fa49b844a:
+  becomes: f91c15851193040c
+  was: ms:arrow_right_alt
+  now: workspace_next.png, nexttransient.png
+334d37f0f38b8b25:
+  becomes: 062ad285aff1731e
+  was: ms:opacity
+  now: opacity.png, ../../webapps/icons/pp_fade.png
+345a019c8855f543:
+  becomes: 18717549eb859ccb
+  was: type.png, edittext.png
+  now: Text T
+3760ae198203248c:
+  becomes: f097bbb85de55b2b
+  was: ms:vertical_align_bottom
+  now: file_end.png
+3797da2e5f0030cd:
+  becomes: eefe4cd766c3ec02
+  was: gameinfo.png, objectinfo.png, version.png
+  now: gamedetails.png, info.png, scenarioinfo.png
+37e9366209ab70e3:
+  becomes: c65ee6c246bdc6ba
+  was: submit.png, send.png
+  now: Send
+3dc720f6e312553f:
+  becomes: 3f9cbd1e00d118a9
+  was: left.png
+  now: panleft.png, scrollleft.png
+3df93916d40d4b4a:
+  becomes: 7432504007f4cb88
+  was: tab3.png, track3.png, goto3.png
+  now: tab3.png
+3e981b3e6c166be5:
+  becomes: bedb0b81d27b7bdc
+  was: Stop
+  now: Maximize
+42022b92f2279fa9:
+  becomes: 804e874ee02b2069
+  was: screenshot.png
+  now: screenshot.png
+44a9b134d4a63603:
+  becomes: 1b2914b94d9c3f6f
+  was: scroll_down.png
+  now: scroll_down.png
+44d2ca325cfddbd5:
+  becomes: eb92c9c1b9a76f80
+  was: chat.png
+  now: chat.png
+4637e84d7bcca98b:
+  becomes: 454476f743017ccf
+  was: back.png
+  now: pandown.png, listdown.png, scrolldown.png
+47dac94b9a952000:
+  becomes: ac8feb53435a9de6
+  was: tab7.png, track7.png, goto7.png
+  now: tab7.png
+496e8685a3fd8f88:
+  becomes: 5347904b0f7be839
+  was: pin.png
+  now: ms:push_pin
+499e03b833cc2f30:
+  becomes: 2360f7dfcaac8b55
+  was: clear.png, exc_eraser.png
+  now: Eraser
+4a39c97b822d4df4:
+  becomes: 75d1605c875cc96e
+  was: gdr_pasteshortcut.png, copypath.png
+  now: Clipboard Link
+4b439520cb3a2350:
+  becomes: 73652559e2b2899f
+  was: Text Header 1
+  now: heading1.png
+4b5fa939b9e44ca1:
+  becomes: 0a2a85399665c5c4
+  was: loopend.png, tab_next.png, nexttab.png
+  now: ms:keyboard_tab
+4bb8ca349bd7a7bf:
+  becomes: 4564a1bdb21c9ecf
+  was: Tab Desktop Multiple
+  now: Window Multiple
+4c44300e0f1f30fa:
+  becomes: 33668ed249ff0144
+  was: ms:calendar_view_month
+  now: ms:view_module
+4de05024565e7242:
+  becomes: ff2289d8f7df7e4e
+  was: prevtab.png
+  now: ms:keyboard_tab_rtl
+4ecd64f2f5021aa2:
+  becomes: e5dc014d43288975
+  was: marker.png
+  now: ms:flag
+501ba445dd4e9838:
+  becomes: 2767d1dd3aeba815
+  was: hier_child.png, pitchdown.png, nudgedown.png
+  now: concept:fluent:arrow_down
+5253e316584c5aa8:
+  becomes: 2c451682ffe1cd67
+  was: Text Bullet List Square
+  now: ms:list_alt
+530f705f3aa4b7e6:
+  becomes: eb92c9c1b9a76f80
+  was: chatteam.png, chat.png
+  now: chat.png
+578f8fbf180cd0b2:
+  becomes: a33444df7976f205
+  was: arrow_left.png, nudgeleft.png
+  now: concept:fluent:arrow_left
+588d90c3d92004ba:
+  becomes: c013e7d2a4a2d816
+  was: chat.png
+  now: chat.png
+5b22fcf1b9059c07:
+  becomes: 2767d1dd3aeba815
+  was: ms:arrow_downward
+  now: concept:fluent:arrow_down
+5bb9168f2be3ab41:
+  becomes: 69fa5d0a1d256e63
+  was: dio_nextpage.png, gm_archnext.png
+  now: ms:keyboard_arrow_right, ms:chevron_right, ms:navigate_next
+5bc25d2a1ef16056:
+  becomes: a33444df7976f205
+  was: ms:arrow_back
+  now: concept:fluent:arrow_left
+5c32c477938ec15e:
+  becomes: ff2289d8f7df7e4e
+  was: select_left.png, loopstart.png, tab_prev.png
+  now: ms:keyboard_tab_rtl
+5ce6fbffb89f5406:
+  becomes: b463100ccf9155f0
+  was: dolly_in.png
+  now: concept:fluent:arrow_up
+5da7e72fd27b9fde:
+  becomes: b463100ccf9155f0
+  was: forward.png, uplevel.png, moveup.png
+  now: concept:fluent:arrow_up
+5e853e1c326aa2f8:
+  becomes: 4ba441854c70c9bb
+  was: Call
+  now: acceptaudio.png, tagphone.png
+604726a97d790409:
+  becomes: 9312b8dd563de684
+  was: tab4.png, track4.png, goto4.png
+  now: tab4.png
+6446a0102a7d246f:
+  becomes: 0e0da7ac95e06170
+  was: Navigation
+  now: Text Align Justify
+644781e00d92e430:
+  becomes: f18bc7372f0e84a5
+  was: tab8.png, track8.png, goto8.png
+  now: tab8.png
+65686816c52d6d4a:
+  becomes: 767bc80f3cd1878a
+  was: country.png
+  now: abandon.png, signs.png, changeteam.png
+6aacc029605eeb71:
+  becomes: fc167fbb2025d50f
+  was: scroll_up.png
+  now: scroll_up.png
+6e187ccc461795cc:
+  becomes: 0a2a85399665c5c4
+  was: nexttab.png, fillright.png
+  now: ms:keyboard_tab
+6fe9cab2b54b5c4b:
+  becomes: 5c50631ca07d1f62
+  was: tabswitcher.png
+  now: Tabs
+71ff961b653f172a:
+  becomes: b86732cf19079ecd
+  was: mouseturn.png, mousefly.png, mouseroll.png
+  now: mouselook.png
+724e4ee3a9c9dd59:
+  becomes: 4d35753e7ebd1773
+  was: do_action.png, activate.png, interact.png
+  now: use.png
+75d122944b4a56c5:
+  becomes: cd1238eb679aa34c
+  was: dissolve.png
+  now: ms:grain
+798039679ef6ab03:
+  becomes: eadd0060e95e019d
+  was: civilopedia.png
+  now: journal.png, diary.png
+7a1a73d411ebff2b:
+  becomes: 73e9c76d7362e5f4
+  was: centerview.png
+  now: centerwindow.png
+7b2d7c36555b06fd:
+  becomes: 4dc34795aa68a67b
+  was: ms:refresh
+  now: refresh.png
+7b98433e8eb2dbab:
+  becomes: 48f178ac66c09795
+  was: faster.png, planexecuteall.png
+  now: skip.png, faster.png
+7fab833519dce3f2:
+  becomes: 107af20645250b16
+  was: ms:east
+  now: concept:fluent:arrow_right
+8642930b5d91dfa5:
+  becomes: ad51edf560efc457
+  was: ms:indeterminate_check_box
+  now: ms:crop_square
+88056b60ca2236df:
+  becomes: e260bf2e8d67ca40
+  was: Copy Arrow Right
+  now: copyto.png
+891223c18dbfe40c:
+  becomes: 4815a212688bf226
+  was: goend.png, next.png
+  now: Next
+89afe88b908f21a8:
+  becomes: a11fd78fdde0bc38
+  was: ms:grid_goldenratio
+  now: snap.png, snapgrid.png
+89ff8541a277220b:
+  becomes: 1b61e464c53143a9
+  was: tab6.png, track6.png, goto6.png
+  now: tab6.png
+8a72f916a75d5f77:
+  becomes: 2767d1dd3aeba815
+  was: gm_nextmsg.png, findnext.png
+  now: concept:fluent:arrow_down
+8dc408863f4da90a:
+  becomes: b463100ccf9155f0
+  was: hier_parent.png, pitchup.png, nudgeup.png
+  now: concept:fluent:arrow_up
+9235e4fd6dea5ac4:
+  becomes: eadd0060e95e019d
+  was: read.png, tutorial.png
+  now: journal.png, diary.png
+93e98a3320b67ddc:
+  becomes: 14960c498ac9a17a
+  was: pasteplain.png
+  now: Clipboard Letter
+985260e11447eacb:
+  becomes: fc5f37433f2ccf21
+  was: ms:step_out
+  now: stepout.png
+992b3485e9f4cb8e:
+  becomes: 188debd1cebbca92
+  was: win_git.png, branches.png, branch.png
+  now: Branch
+9993e7f03d1b614e:
+  becomes: dd9b94bf926b4257
+  was: rtz.png, previous.png
+  now: Previous
+9a40eec78503a723:
+  becomes: bea4c0595845a2dd
+  was: Arrow Hook Up Left
+  now: ms:undo
+9a8c0c7ec48f5e00:
+  becomes: a33444df7976f205
+  was: back.png, navback.png
+  now: concept:fluent:arrow_left
+9b796585d663054e:
+  becomes: 107af20645250b16
+  was: nextword.png, forward.png
+  now: concept:fluent:arrow_right
+9be18afd86f4f5b8:
+  becomes: 7435a6b3cd0c6c19
+  was: fullscreen.png
+  now: fullscreen.png, windowed.png
+9bf12b79f413ae2d:
+  becomes: efc7e9b974240fb8
+  was: quicksave.png
+  now: quicksave.png
+9bf1650aa2e26f53:
+  becomes: 2e109897e78c90d7
+  was: easing.png
+  now: ms:moving
+9dc5d9297eab47c0:
+  becomes: 2767d1dd3aeba815
+  was: backward.png, filldown.png, movedown.png
+  now: concept:fluent:arrow_down
+9f400e3908502398:
+  becomes: 2857c8ad02feee7b
+  was: Search
+  now: concept:fluent:search
+9fda8ecc1116a21f:
+  becomes: 2767d1dd3aeba815
+  was: ms:south
+  now: concept:fluent:arrow_down
+a5de7bd968dcf5e7:
+  becomes: 3f9cbd1e00d118a9
+  was: strafeleft.png, yawleft.png
+  now: panleft.png, scrollleft.png
+a86d752ba19469d3:
+  becomes: c7e94a19e0516628
+  was: upgrade.png, colup.png
+  now: upgrade.png
+a8bf3338338221a4:
+  becomes: 2767d1dd3aeba815
+  was: dolly_out.png
+  now: concept:fluent:arrow_down
+ab1d4e363590a1f8:
+  becomes: 3d4f1c2324dd234c
+  was: ms:folder
+  now: group.png, collection_include.png
+aba6fbfd386cf0b7:
+  becomes: f725f0a77312bc6e
+  was: ms:close_fullscreen
+  now: shrink.png, ../../webapps/icons/pp_trim.png
+ac0584739b3b2b13:
+  becomes: f79e3b876f929885
+  was: label.png, netlabel.png
+  now: Tag
+ae9881accfe03292:
+  becomes: 7cf328ada3ee73ae
+  was: ol_upper.png
+  now: Text Case Uppercase
+b114f3f837885e56:
+  becomes: 2767d1dd3aeba815
+  was: backward.png, nextmsg.png, nextthread.png
+  now: concept:fluent:arrow_down
+bcca685867c38531:
+  becomes: a9c9c4062d3f3e1f
+  was: shortcuts.png
+  now: Keyboard, ../../clipstudio/icons/shortcutset.png
+c0442a63a51bc915:
+  becomes: 48912c21f4fb6fa2
+  was: Crop
+  now: clip_region.png, crop.png, slice.png
+c0cb55f1099be131:
+  becomes: b463100ccf9155f0
+  was: ms:north
+  now: concept:fluent:arrow_up
+c269a574816b331b:
+  becomes: 48912c21f4fb6fa2
+  was: crop.png, mask.png, clipmask.png
+  now: clip_region.png, crop.png, slice.png
+c2a2954451c8a136:
+  becomes: b463100ccf9155f0
+  was: Arrow Sort Up
+  now: concept:fluent:arrow_up
+c3f5e07f5f7d2f14:
+  becomes: c89f04898ae0ce7d
+  was: narrator.png
+  now: sound.png, sounds.png, volup.png
+c67ac2ff732c8fa1:
+  becomes: fb9234d773eb5ed7
+  was: lowercase.png, ol_lower.png
+  now: Text Case Lowercase
+c684ad31a1b47799:
+  becomes: 107af20645250b16
+  was: arrow_right.png, nudgeright.png
+  now: concept:fluent:arrow_right
+c6a5dce913afd2fc:
+  becomes: 8919fc9dc02c83b5
+  was: restart.png, undo.png
+  now: rotateleft.png, rotleft.png, restartlevel.png
+cb05c0ef21712eac:
+  becomes: bf3cb82c2c5078b9
+  was: tab1.png, track1.png, fastgrid1.png
+  now: tab1.png
+ccd2f5525ec06a65:
+  becomes: a33444df7976f205
+  was: back.png
+  now: concept:fluent:arrow_left
+cd85de40e895fc7f:
+  becomes: e5efee3096b50066
+  was: ms:bookmark
+  now: recallview.png
+d090427b7c780674:
+  becomes: d754d6d8f4077c27
+  was: sendbackward.png, itemnext.png, gm_older.png
+  now: ms:keyboard_arrow_down
+d14ed0177063e219:
+  becomes: 2a756745752a2b69
+  was: ms:vertical_align_top
+  now: file_start.png
+d355c69fc2cc5a89:
+  becomes: b463100ccf9155f0
+  was: forward.png, prevmsg.png, prevthread.png
+  now: concept:fluent:arrow_up
+d62f082b10421970:
+  becomes: 51c5ab57e0d7a44b
+  was: Arrow Up Right
+  now: arrowtool.png
+dd1734c24ae4f763:
+  becomes: '2549850368094380'
+  was: Checkmark Square
+  now: Checkbox Checked
+dd3c859485fbc2fe:
+  becomes: e42dbef48735b3c8
+  was: goto9.png, level9.png, app9.png
+  now: tab9.png
+de9b93b2cf5653f0:
+  becomes: 041762fb3559dcb6
+  was: right.png
+  now: panright.png, scrollright.png
+e273179130f5cdfa:
+  becomes: 2575dbe737b6b30a
+  was: forward.png
+  now: panup.png, listup.png, scrollup.png
+e4ba422ef6a8196e:
+  becomes: a33444df7976f205
+  was: ms:west
+  now: concept:fluent:arrow_left
+e4c3abccffc7c57c:
+  becomes: b37b049abe40e4f5
+  was: half_up.png
+  now: half_up.png
+e6140d9685ce877b:
+  becomes: c5696dab73a60904
+  was: import.png
+  now: ms:upload_file
+e6bf8a1e003fe1bc:
+  becomes: e4118a7e880f2dbb
+  was: isometric.png, view_persp.png, reconstruct.png
+  now: ms:view_in_ar
+e721b03b577e8dfc:
+  becomes: 107af20645250b16
+  was: forward.png, navforward.png, fillright.png
+  now: concept:fluent:arrow_right
+e89b54c5fea5de3f:
+  becomes: 1513ef4155691e1b
+  was: load.png
+  now: load.png, load_game.png, open.png
+e8c2922cd5a5653e:
+  becomes: 03bf0c4ad120b8b5
+  was: Arrow Hook Up Right
+  now: ms:redo
+ea8f0fe174159171:
+  becomes: fcc1e4d204f3460c
+  was: ms:note_stack_add
+  now: saveversion.png
+f17788f2bc445225:
+  becomes: 786b9fcd22e6da0f
+  was: Arrow Export LTR
+  now: ms:start
+f2bb2b1e8f43f079:
+  becomes: 376ccf3cb99b41e0
+  was: replaceinfiles.png
+  now: ms:find_replace
+f3e85378c4a131a8:
+  becomes: fc7317a45deab9a2
+  was: ms:step_into
+  now: stepin.png, stepinto.png
+f80936485e1d9dd0:
+  becomes: 312b357e6cfe569c
+  was: help.png, query.png
+  now: help.png
+fa9a2c4d328ae956:
+  becomes: 8708fac2d240fb1e
+  was: workspace_prev.png, prevtransient.png
+  now: ms:arrow_left_alt
+fe47ef693a95e673:
+  becomes: 705c8bef505cee3b
+  was: ms:cloud_download
+  now: clone.png, ../../webapps/icons/pp_storage.png

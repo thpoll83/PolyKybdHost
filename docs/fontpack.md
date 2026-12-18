@@ -247,7 +247,9 @@ autocheck job, the retry/verify logic and `polyctl fontpack` are in
   height per icon (the largest any app needs), the drawing aligned to the region's
   anchor corner, and one mode/threshold per PNG file. `build_icon_library.py
   --near-duplicates` lists icon pairs within 6 px of each other; accepted pairs are in
-  `res/fontpack/icon_near_duplicates.yaml`.
+  `res/fontpack/icon_near_duplicates.yaml`. Look-alike icons the maintainer combined
+  (138, 2026-12-18) are replaced by pixel key (`res/overlay_sources/cell_aliases.py`);
+  drawings whose names carry different numbers are never combined.
   ⚠️ **It needs firmware 1.11.5 (`PolyKybd-fw-v1.11.5`) or later on the keyboards
   that matter.** Each half draws a cmd 42 fill from its OWN library, and the version
   GET_ID reports is the master's alone until the master has read the slave's. With

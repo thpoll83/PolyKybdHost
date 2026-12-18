@@ -56,7 +56,7 @@ from polyhost.device.keys import Modifier  # noqa: E402
 from polyhost.res.overlay_layout import (  # noqa: E402
     CH, COMBO_CH, EXTRA_CH, GUI_CH, IMG_H, IMG_W, PRIMARY_CH, SLOT_H, SLOT_W,
     cell_for, region_box, resolve_key)
-from polyhost.res.overlay_sources import vector_icons  # noqa: E402
+from polyhost.res.overlay_sources import cell_aliases, vector_icons  # noqa: E402
 
 MOD_BIT = {"CTRL": 1, "CONTROL": 1, "CTL": 1,
            "SHIFT": 2, "SFT": 2,
@@ -906,6 +906,7 @@ def generate(spec: dict, base_dir: Path, macos: bool | None = None,
             mask = render_label(label, region)
             source = f"label:{label}"
 
+        mask = cell_aliases.apply(mask)      # look-alikes combined (cell_aliases.py)
         row, col = cell_for(kc)
         y0, x0 = row * SLOT_H, col * SLOT_W
         block = arr[y0:y0 + SLOT_H, x0:x0 + SLOT_W, CH[ch_name]]

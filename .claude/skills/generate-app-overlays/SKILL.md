@@ -169,6 +169,19 @@ within 6 px of each other. Merge a pair by giving both bindings the same spec,
 or accept it in `res/fontpack/icon_near_duplicates.yaml` when the two mean
 different things.
 
+**Look-alikes are combined in `overlay_sources/aliases/`** (`cell_aliases.py`):
+a drawn cell whose pixels are listed is replaced by the kept drawing. Combine
+only icons no app uses side by side (an app that picked an alternative icon did
+it on purpose), and ⚠️ **never two drawings whose names carry different numbers**
+(`tab3` / `tab4` look alike and mean different keys). After a renderer change,
+`--near-duplicates` lists aliases no template hits any more.
+
+**How a scaled icon is drawn is the maintainer's pick per icon** in
+`overlay_sources/vector/drawing.yaml` (`small` | `plain` | `round` | `thin`;
+default `round` for Fluent, `plain` for Material). A scaled drawing is fitted to
+the pixel grid (fractional offset with the fewest half-covered pixels) and its
+repeated parts are drawn from one copy.
+
 **Icons from `icon_fetch.fluent` are drawn from their SVG**
 (`overlay_sources/vector_icons.py`): the fetch stores every design size in
 `overlay_sources/vector/` and the PNG's source in `icons/vector_sources.yaml`.
