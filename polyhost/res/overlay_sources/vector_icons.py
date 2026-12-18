@@ -93,7 +93,7 @@ def drawing(path: Path = DRAWING) -> dict[str, str]:
       (generate_app_overlays.unified_icon_heights) leaves it out.
     * ``plain``: a scaled drawing is cut at 50 % coverage as it comes.
     * ``round``: a scaled drawing gets its strokes thinned or thickened to a
-      whole number of pixels, so frames are evenly thick (`_even_strokes`).
+      whole number of pixels, so frames are evenly thick (`_scaled_drawing`).
     * ``thin``: the same, but only ever thinned.
 
     An icon not listed uses `default_method`."""
@@ -141,35 +141,146 @@ def _disk_morph(m: np.ndarray, radius: int, erode: bool) -> np.ndarray:
     return acc
 
 
-@lru_cache(maxsize=4096)
-def _even_strokes(svg: bytes, w: int, h: int, how: str) -> bytes:
-    """A scaled drawing whose strokes are a whole number of pixels wide.
+def _components(m: np.ndarray) -> list[tuple[int, int, int, int, np.ndarray]]:
+    """Connected parts of a bool mask (8-connected), as (y0, x0, y1, x1, crop).
 
-    Rendered SUPERSAMPLE times larger, its typical stroke width is measured as
-    2 x area / perimeter, and the drawing is eroded (or, for ``round``,
-    dilated) by a disk until that width is a whole number of pixels. Then each
-    pixel is lit when at least half of it is covered. A stroke exactly n px
-    wide covers n pixels at 50 % whatever its position, so every frame has one
-    thickness; at 2.25 px (a 24 px Fluent design drawn at 36) it was 2 or 3.
-    Returns the packed (h, w) mask."""
+    Run-length labelling with union-find: one pass over the rows, so it is
+    fast on the large supersampled masks without SciPy."""
+    parent: list[int] = []
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    runs = []                     # (row, x0, x1, label)
+    prev: list[tuple[int, int, int]] = []
+    for y in range(m.shape[0]):
+        row = m[y]
+        d = np.diff(np.concatenate(([0], row.view(np.int8), [0])))
+        starts, ends = np.flatnonzero(d == 1), np.flatnonzero(d == -1)
+        cur = []
+        for x0, x1 in zip(starts.tolist(), ends.tolist()):
+            label = len(parent)
+            parent.append(label)
+            for px0, px1, pl in prev:
+                if px0 <= x1 and x0 <= px1:          # touch, diagonals included
+                    ra, rb = find(label), find(pl)
+                    if ra != rb:
+                        parent[max(ra, rb)] = min(ra, rb)
+            cur.append((x0, x1, label))
+            runs.append((y, x0, x1, label))
+        prev = cur
+    roots: dict[int, list] = {}
+    for y, x0, x1, label in runs:
+        r = find(label)
+        b = roots.setdefault(r, [y, x0, y, x1, []])
+        b[0], b[1] = min(b[0], y), min(b[1], x0)
+        b[2], b[3] = max(b[2], y), max(b[3], x1)
+        b[4].append((y, x0, x1))
+    out = []
+    for y0, x0, y1, x1, rows in roots.values():
+        crop = np.zeros((y1 - y0 + 1, x1 - x0), dtype=bool)
+        for y, a, b in rows:
+            crop[y - y0, a - x0:b - x0] = True
+        out.append((y0, x0, y1 + 1, x1, crop))
+    return out
+
+
+def _same_repeats(m: np.ndarray, ss: int) -> np.ndarray:
+    """Redraw repeated parts of a drawing so every copy is identical.
+
+    Parts of the same shape (same size within 1/4 px, overlapping by 90 %) are
+    copies -- the dots of a grid, the bullets of a list, the keys of a
+    keyboard. Each copy is replaced by the first one, moved so that the copies
+    are a whole number of pixels apart; after the 1-bit cut they are the same
+    pixels (maintainer's review, 2026-12-18)."""
+    parts = [p for p in _components(m) if p[4].sum() >= ss * ss // 4]
+    if len(parts) < 2:
+        return m
+    out = m.copy()
+    used = [False] * len(parts)
+    tol = max(1, ss // 4)
+    for i, (y0, x0, y1, x1, crop) in enumerate(parts):
+        if used[i]:
+            continue
+        group = [i]
+        for j in range(i + 1, len(parts)):
+            if used[j]:
+                continue
+            c2 = parts[j][4]
+            if abs(c2.shape[0] - crop.shape[0]) > tol or abs(c2.shape[1] - crop.shape[1]) > tol:
+                continue
+            hh, ww = min(c2.shape[0], crop.shape[0]), min(c2.shape[1], crop.shape[1])
+            a, b = crop[:hh, :ww], c2[:hh, :ww]
+            if (a & b).sum() >= 0.9 * max(1, (a | b).sum()):
+                group.append(j)
+        if len(group) < 2:
+            continue
+        for j in group:
+            used[j] = True
+        ref = parts[i][4]
+        for j in group[1:]:
+            ty0, tx0 = parts[j][0], parts[j][1]
+            ny0 = y0 + round((ty0 - y0) / ss) * ss
+            nx0 = x0 + round((tx0 - x0) / ss) * ss
+            out[ty0:parts[j][2], tx0:parts[j][3]] &= ~parts[j][4]
+            hh = min(ref.shape[0], out.shape[0] - ny0)
+            ww = min(ref.shape[1], out.shape[1] - nx0)
+            if ny0 >= 0 and nx0 >= 0 and hh > 0 and ww > 0:
+                out[ny0:ny0 + hh, nx0:nx0 + ww] |= ref[:hh, :ww]
+    return out
+
+
+def _coverage(m: np.ndarray, w: int, h: int, dy: int, dx: int) -> np.ndarray:
+    """Per-pixel coverage of the hi-res mask `m` moved by (dy, dx) hi-res px."""
+    ss = SUPERSAMPLE
+    pad = np.pad(m, ((ss, ss), (ss, ss)))
+    sh = pad[ss - dy:ss - dy + h * ss, ss - dx:ss - dx + w * ss]
+    return sh.reshape(h, ss, w, ss).mean(axis=(1, 3))
+
+
+@lru_cache(maxsize=4096)
+def _scaled_drawing(svg: bytes, w: int, h: int, how: str) -> bytes:
+    """A drawing scaled to w x h, cut to 1 bit with care. Returns it packed.
+
+    1. ``round`` / ``thin``: rendered SUPERSAMPLE times larger, the typical
+       stroke width is measured as 2 x area / perimeter and the drawing is
+       eroded (or, for ``round``, dilated) by a disk until that width is a
+       whole number of pixels. A stroke exactly n px wide covers n pixels at
+       50 % wherever it lies, so frames get one thickness; a 24 px Fluent design
+       drawn at 36 px has 2.25 px strokes, which came out 2 or 3 px.
+    2. Every method: the drawing is moved by a fraction of a pixel (steps of
+       1/8 px) to where the fewest pixels are half covered -- what font hinting
+       does. Lines of equal width then land on equal numbers of pixels, and a
+       symmetric arrow head, + or x stays symmetric (maintainer's review,
+       2026-12-18: most remaining faults were such asymmetries).
+    3. A pixel is lit when at least half of it is covered."""
     import cairosvg
     from PIL import Image
     ss = SUPERSAMPLE
     png = cairosvg.svg2png(bytestring=svg, output_width=w * ss, output_height=h * ss)
     m = np.asarray(Image.open(io.BytesIO(png)).convert("RGBA").getchannel("A")) > ALPHA_CUT
-    edges = sum(int((m & ~np.roll(m, s, a)).sum()) for a in (0, 1) for s in (1, -1))
-    width = 2 * int(m.sum()) / max(1, edges) / ss
-    if how == "thin":
-        whole = int(width) if width - int(width) < 0.75 else int(width) + 1
-        whole = max(1, whole)
-        if whole > width:
-            whole = width          # never thicken
-    else:
-        whole = max(1, round(width))
-    radius = int(round(abs(width - whole) / 2 * ss))
-    m = _disk_morph(m, radius, erode=width > whole)
-    small = m.reshape(h, ss, w, ss).mean(axis=(1, 3)) >= 0.5
-    return np.packbits(small).tobytes()
+    if how in ("round", "thin"):
+        edges = sum(int((m & ~np.roll(m, s, a)).sum()) for a in (0, 1) for s in (1, -1))
+        width = 2 * int(m.sum()) / max(1, edges) / ss
+        if how == "thin":
+            whole = int(width) if width - int(width) < 0.75 else int(width) + 1
+            whole = min(max(1, whole), width)       # never thicken
+        else:
+            whole = max(1, round(width))
+        radius = int(round(abs(width - whole) / 2 * ss))
+        m = _disk_morph(m, radius, erode=width > whole)
+    m = _same_repeats(m, ss)
+    best = None
+    for dy in range(0, ss, 2):
+        for dx in range(0, ss, 2):
+            c = _coverage(m, w, h, dy, dx)
+            score = float(np.minimum(c, 1 - c).sum())
+            if best is None or score < best[0]:
+                best = (score, c)
+    return np.packbits(best[1] >= 0.5).tobytes()
 
 
 @lru_cache(maxsize=None)
@@ -220,8 +331,8 @@ def render(spec: str, region: tuple[int, int, int, int], fit: str = "contain",
     else:
         svg = svg_path(spec, design, vector_dir).read_bytes()
         how = how or method(spec)
-        if design != w and how in ("round", "thin"):
-            packed = _even_strokes(svg, w, h, how)
+        if design != w and how in ("plain", "round", "thin"):
+            packed = _scaled_drawing(svg, w, h, how)
             alpha = np.unpackbits(np.frombuffer(packed, np.uint8))[:w * h].reshape(h, w) * 255
         else:
             png = cairosvg.svg2png(bytestring=svg, output_width=w, output_height=h)

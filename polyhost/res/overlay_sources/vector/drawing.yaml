@@ -1,3 +1,79 @@
-# The maintainer's pick per icon (review of 2026-12-17): small | plain | round | thin.
+# The maintainer's pick per icon (review of 2026-12-17/18): small | plain | round | thin.
 # See vector_icons.drawing. An icon not listed: round (Fluent), plain (Material).
-ms:bar_chart: small
+Blur: small
+Book Add: plain
+Branch Request: plain
+Bug: plain
+Calculator: plain
+Calendar Add: plain
+Caret Left: thin
+Caret Right: thin
+Chat History: plain
+Circle Half Fill: thin
+Clipboard Link: plain
+Layer: plain
+Resize Image: plain
+Tab Desktop Arrow Left: plain
+Tabs: small
+Tag Multiple: plain
+Text Case Lowercase: small
+Text Case Title: small
+Text Case Uppercase: small
+Text Number Format: thin
+Text Sort Ascending: plain
+Text Superscript: plain
+Wrench: plain
+ms:add_link: round
+ms:add_reaction: round
+ms:add_row_above: round
+ms:add_row_below: round
+ms:ads_click: round
+ms:align_vertical_center: round
+ms:anchor: round
+ms:build_circle: round
+ms:center_focus_strong: round
+ms:center_focus_weak: plain
+ms:collapse_content: round
+ms:commit: round
+ms:contrast: thin
+ms:create_new_folder: thin
+ms:dashboard: round
+ms:delete_sweep: round
+ms:dns: thin
+ms:do_not_disturb_on: thin
+ms:eject: round
+ms:equalizer: round
+ms:expand: round
+ms:exposure_neg_1: round
+ms:exposure_plus_1: round
+ms:fast_forward: round
+ms:fast_rewind: round
+ms:filter_alt: round
+ms:filter_alt_off: round
+ms:filter_list: round
+ms:folder_off: round
+ms:frame_inspect: round
+ms:grid_guides: round
+ms:grid_view: round
+ms:healing: round
+ms:hearing: round
+ms:high_quality: round
+ms:invert_colors: round
+ms:keyboard: round
+ms:line_style: round
+ms:match_case: round
+ms:play_arrow: round
+ms:playlist_add: round
+ms:screenshot_region: round
+ms:skip_next: round
+ms:skip_previous: round
+ms:smart_toy: round
+ms:sync: round
+ms:terminal: round
+ms:toolbar: round
+ms:tune: round
+ms:vertical_split: round
+ms:view_column: round
+ms:volume_down: round
+ms:volume_up: round
+ms:west: round
