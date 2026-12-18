@@ -279,6 +279,15 @@ These are the ones that have produced wrong diagnoses:
   one (the first after a host start or update, or after a reconnect) is where
   the pauses show. Check `max_hid_message_before_delay` in the bundle's
   `settings.yaml` before comparing pause counts: the default is 15.
+- ⚠️ **"I opened the app again and it did not crash" is not a second shortcut read.**
+  A forwarder reads an app's accessibility tree once per process: `ShortcutRelay`
+  caches each answer by app name, and the keyboard computer asks again only while it
+  has no answer for that app (`want_shortcuts`). A forwarder restart alone is not
+  enough. To repeat a read, quit PolyHost on BOTH computers, start both, then switch
+  to the app. Count reads by the `Shortcuts for '<app>'` lines (from 1.35.1: the
+  `Shortcut harvest for '<app>': the accessibility tree -> N accessible node(s)`
+  lines). On 2026-12-17 a user retested xfce4-appfinder across three forwarder
+  restarts, and the bundle held one read.
 - **Shortcut icons wrong, missing or slow** (keycaps keep one app's icons, the
   tray is slow to open): read the `Shortcut harvest for '<app>'` and `Generic
   overlays for '<app>'` lines against the table in `docs/generic-icons-plan.md`
