@@ -174,6 +174,12 @@ button); both share the same render mirror and page code.
   but where it holds the same mark as the base or Shift cell it changes with that
   cell, and Export writes a `caps` line for it. vi-VN has no switch: the fonts hold
   no bare tone marks (U+0300…).
+- **OS: Windows / Linux / macOS.** Windows shows the layout's own column. Linux
+  and macOS apply that OS's entries from `lang/os_legends.yaml` the way the
+  firmware does: an entry replaces single cells, and a key whose base ends up
+  empty is drawn from en-US, all of it. Keys an OS changes have a dashed frame.
+  These views are for looking only: cells are edited in the Windows view, and
+  OS overrides in `os_legends.yaml`. The layout offsets are shared.
 - **Export changes** → paste the box back to whoever applies it.
 
 ## Export format → how to apply

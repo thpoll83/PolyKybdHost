@@ -70,7 +70,11 @@
  <button class="act vw on" id="vw_normal" onclick="setView('normal')">resting</button>
  <button class="act vw" id="vw_shift" onclick="setView('shift')">Shift held</button>
  <button class="act vw" id="vw_altgr" onclick="setView('altgr')">AltGr held</button>
- <span class="hint" id="viewhint"></span></div>
+ <span class="hint" id="viewhint"></span>
+ <span class="hint" style="margin-left:18px" title="Linux and macOS apply the layout's os_legends.yaml entries; keys they change have a dashed frame">OS:</span>
+ <label><input type="radio" name="os" value="windows" checked onchange="setOS(this.value)">Windows</label>
+ <label><input type="radio" name="os" value="linux" onchange="setOS(this.value)">Linux</label>
+ <label><input type="radio" name="os" value="macos" onchange="setOS(this.value)">macOS</label></div>
 <textarea id="exp" placeholder="changed cells + offsets appear here on Export"></textarea>
 <div id="warnsum"></div>
 <div id="scanmsg" style="font-size:12px;color:#888;margin:2px 0 4px">scanning every layout…</div>
@@ -104,6 +108,7 @@ function orderedRows(){const flat=[];for(const r of DATA.rows)for(const k of r)i
 // frame. ⚠️ Anything that "resets" a layout must assign INTO these objects, never
 // replace them, or the keycaps keep drawing the old values (see resetLayout).
 let LANG=DATA.order[0],st,OFF,O0,AH;
+let OS="windows";   // the OS view: windows (the column itself), linux, macos
 const STATE={};
 function buildSt(keys){const s={};
  for(const kc in keys){s[kc]={};const K=keys[kc];
@@ -127,7 +132,16 @@ function loadLang(code){LANG=code;
  if(!STATE[code]){const off=DATA.langs[code].offsets,ah=DATA.langs[code].altgrhalf;
   STATE[code]={st:buildSt(DATA.langs[code].keys),off:JSON.parse(JSON.stringify(off)),o0:JSON.parse(JSON.stringify(off)),
    ah:JSON.parse(JSON.stringify(ah)),ah0:JSON.parse(JSON.stringify(ah))};}
- const S=STATE[code];st=S.st;OFF=S.off;O0=S.o0;AH=S.ah;selected=null;activeEl=null;}
+ const S=STATE[code];OFF=S.off;O0=S.o0;AH=S.ah;selected=null;activeEl=null;
+ // OS view: the layout's column with that OS's os_legends.yaml entries applied
+ // (gen_keycap_tuner.os_keys). View only: the cells are not editable or exported;
+ // offsets are the layout's own and shared with the Windows view.
+ if(OS==="windows"){st=S.st;return;}
+ S.osSt=S.osSt||{};
+ if(!S.osSt[OS])S.osSt[OS]=buildSt({...DATA.langs[code].keys,...((DATA.langs[code].os||{})[OS]||{})});
+ st=S.osSt[OS];}
+function osKeys(){return(DATA.langs[LANG].os||{})[OS]||{};}
+function setOS(v){OS=v;switchLang(LANG);refreshLangBar();}
 function gen(dx,dy){const e=[];if(dy<0)for(let i=0;i<-dy/2;i++)e.push(12);if(dy>0)for(let i=0;i<dy/2;i++)e.push(5);
  if(dx<0)for(let i=0;i<-dx/2;i++)e.push(8);if(dx>0)for(let i=0;i<dx/2;i++)e.push(6);return e;}
 function glyphOf(cp){return DATA.glyphs[cp]||null;}
@@ -343,6 +357,8 @@ function buildGrid(){const g=document.getElementById("grid");g.innerHTML="";let 
  for(const row of orderedRows()){const rd=document.createElement("div");rd.style.display="flex";rd.style.flexWrap="wrap";rd.style.gap="4px";rd.style.flexBasis="100%";
   for(const kc of row){if(!(kc in st))continue;const d=document.createElement("div");d.className="key"+(kc===selected?" sel":"");
    if(hlCat&&catOf(kc)===hlCat){d.style.outline="2px solid "+CATCOL[hlCat];d.style.outlineOffset="1px";}
+   else if(OS!=="windows"&&kc in osKeys()){d.style.outline="2px dashed #c8f";d.style.outlineOffset="1px";
+    d.title=OS+" override (os_legends.yaml)";}
    const cv=document.createElement("canvas");cv.width=(OW+2*MARG)*SCALE;cv.height=(OH+2*MARG)*SCALE;
    cv.style.width=((OW+2*MARG)*SCALE/2)+"px";cv.style.height=((OH+2*MARG)*SCALE/2)+"px";d.appendChild(cv);
    const lab=document.createElement("div");lab.className="lab";lab.textContent=kc.replace("KC_","");d.appendChild(lab);
@@ -368,6 +384,10 @@ function buildGrid(){const g=document.getElementById("grid");g.innerHTML="";let 
 function dpad(kc,el){const b=(dx,dy,t)=>`<button onclick="event.stopPropagation();nudge('${kc}','${el}',${dx},${dy})">${t}</button>`;
  return`<div class="dpad"><span class="sp"></span>${b(0,-2,"↑")}<span class="sp"></span>${b(-2,0,"←")}<button onclick="event.stopPropagation();reset1('${kc}','${el}')">·</button>${b(2,0,"→")}<span class="sp"></span>${b(0,2,"↓")}<span class="sp"></span></div>`;}
 function buildKeyCtrl(){const p=document.getElementById("keyctrl");if(!selected){p.innerHTML="<span class='hint'>click a key to edit</span>";return;}
+ if(OS!=="windows"){const o=osKeys()[selected];
+  p.innerHTML=`<h2>${selected.replace("KC_","")}</h2><span class="hint">${OS} view: `
+   +(o?`this key is changed by <b>os_legends.yaml</b> (${OS}).`:`same as the layout's column.`)
+   +` View only; edit cells in the Windows view, and ${OS} overrides in os_legends.yaml.</span>`;return;}
  const K=st[selected];let h=`<h2>${selected.replace("KC_","")}</h2>`;
  // the whole .el block is clickable to activate that element (show its tint) without
  // editing; the inner buttons/checkbox stopPropagation so they don't double-fire.
@@ -406,7 +426,7 @@ function halfChk(c){const S=STATE[LANG],on=!!S.ah[c],ed=S.ah[c]!==S.ah0[c];
   + `<input type="checkbox" ${on?'checked':''} onchange="toggleAltgrHalf('${c}')"> ${c}${ed?' <span style="color:#fc0">*</span>':''}</label>`;}
 // The whole layout's dotted circles: how many mark cells draw one, and two buttons
 // that switch every such cell. Shown only on a layout with such cells.
-function circCtl(){const c=circCells();if(!c.length)return"";const on=c.filter(E=>E.circ).length,ed=c.some(E=>E.circ!==E.ocirc);
+function circCtl(){if(OS!=="windows")return"";const c=circCells();if(!c.length)return"";const on=c.filter(E=>E.circ).length,ed=c.some(E=>E.circ!==E.ocirc);
  return `<span style="margin-right:14px" title="combining marks drawn on the dotted circle ◌, of the cells that can be drawn either way">◌ ${on}/${c.length}${ed?' <span style="color:#fc0">*</span>':''} `
   + `<button onclick="setCircAll(true)">all ◌</button> <button onclick="setCircAll(false)">no ◌</button></span>`;}
 function buildOffPanel(){const S=STATE[LANG];
@@ -472,7 +492,7 @@ function seqLine(kc){const K=st[kc],out=[];
  return out.join(" ")||"<span style='color:#555'>·</span>";}
 // drag the selected key's active element; snap to 2px (one positioning control char)
 let drag=null;
-function startDrag(e,kc,cv){if(kc!==selected||!activeEl)return;const E=st[kc][activeEl];if(!E||E.drop)return;
+function startDrag(e,kc,cv){if(kc!==selected||!activeEl||OS!=="windows")return;const E=st[kc][activeEl];if(!E||E.drop)return;
  e.preventDefault();drag={kc,el:activeEl,sx:e.clientX,sy:e.clientY,dx0:E.dx,dy0:E.dy,cv};
  document.addEventListener("mousemove",onDrag);document.addEventListener("mouseup",endDrag);}
 function onDrag(e){if(!drag)return;const f=SCALE/2;          // CSS px per OLED px

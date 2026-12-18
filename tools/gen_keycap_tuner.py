@@ -181,6 +181,59 @@ def extract_lang(L: "op.Lang", li: int, tok_for, pairs: dict | None = None,
     return keys, offsets, used
 
 
+OS_VIEWS = ("linux", "macos")
+CELLS = {"base": op.VAR_SMALL, "shift": op.VAR_SHIFT, "caps": op.VAR_CAPS, "altgr": op.VAR_ALTGR}
+
+
+def load_os_legends(lang_dir: str) -> dict:
+    """lang/os_legends.yaml: {lang: {os: {keycode: {cell: value}}}}, or {} when
+    the firmware checkout has none."""
+    import yaml
+    path = os.path.join(lang_dir, "os_legends.yaml")
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        return yaml.safe_load(f) or {}
+
+
+def os_keys(L: "op.Lang", li: int, code: str, legends: dict, tok_for,
+            pairs: dict | None, dc_cps: set | None) -> dict:
+    """{os: {keycode: {base, shift, altgr}}} for the keys an OS block in
+    os_legends.yaml changes, drawn the way the firmware draws them on that OS:
+    the entry replaces single cells of the layout's column, and a key whose base
+    ends up empty is drawn from en-US, all of it (lang_cell, translate_keycode)."""
+    out = {}
+    for os_name in OS_VIEWS:
+        block = (legends.get(code) or {}).get(os_name) or {}
+        keys = {}
+        for kc, entry in block.items():
+            if kc not in op.ROW or not isinstance(entry, dict):
+                continue
+            row = op.ROW[kc]
+            raw = {c: L.cell(li, row, v) for c, v in CELLS.items()}
+            for c, v in entry.items():
+                if c in raw:
+                    raw[c] = v if v != "" else None
+            base = L.resolve(raw["base"])
+            if base is None:          # the whole key falls back to en-US
+                e = {"base": split_cps(L.resolve(L.cell(0, row, op.VAR_SMALL)), tok_for),
+                     "shift": split_cps(L.resolve(L.cell(0, row, op.VAR_SHIFT)), tok_for),
+                     "altgr": split_cps(L.resolve(L.cell(0, row, op.VAR_ALTGR)), tok_for)}
+                if e["base"]:
+                    e["base"]["fb"] = True
+            else:
+                e = {"base": split_cps(base, tok_for),
+                     "shift": split_cps(L.resolve(raw["shift"]), tok_for),
+                     "altgr": split_cps(L.resolve(raw["altgr"]), tok_for)}
+            for el in e.values():
+                if el and pairs:
+                    add_circle_alt(el, pairs, tok_for, dc_cps)
+            keys[kc] = e
+        if keys:
+            out[os_name] = keys
+    return out
+
+
 def glyph_pool(R: "op.Renderer", used: set) -> dict:
     """Shared codepoint -> GFX glyph metrics + bitmap for every glyph any layout uses."""
     glyphs = {}
@@ -222,15 +275,24 @@ def build_data(qmk: str, codes=None) -> dict:
         if c not in L.langs:
             sys.exit(f"unknown lang {c}; have {len(L.langs)} langs ({', '.join(L.langs[:6])} ...)")
 
+    legends = load_os_legends(os.path.join(pk, 'lang'))
     langs, used = {}, set()
     for c in order:
         li = L.langs.index(c)
         keys, offsets, u = extract_lang(L, li, tok_for, pairs, dc_cps)
+        per_os = os_keys(L, li, c, legends, tok_for, pairs, dc_cps)
+        for k in per_os.values():
+            for e in k.values():
+                for el in e.values():
+                    if el:
+                        u.update(x for x in el["glyph"] if x >= 0x20)
+                        if el.get("alt"):
+                            u.update(el["alt"]["glyph"])
         # {letter|num|sym.altgrhalf} -- the per-layout, per-CATEGORY opt-in to the
         # half-size AltGr hint. Plain settings cells, so the tuner round-trips them
         # like an offset. `region` groups the layout bar the way the keyboard's own
         # language menu does; it comes from the host's table rather than a second copy.
-        langs[c] = {"keys": keys, "offsets": offsets, "region": region_of(c),
+        langs[c] = {"keys": keys, "offsets": offsets, "region": region_of(c), "os": per_os,
                     "altgrhalf": {cat: (1 if op.get_setting(L, row, li, op.VAR_ALTGR) else 0)
                                   for cat, row in op.ALTGR_HALF.items()}}
         used |= u
