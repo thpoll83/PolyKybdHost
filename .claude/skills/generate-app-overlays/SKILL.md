@@ -494,8 +494,10 @@ the firmware, as qmk#437 did for the thumb row.
   gets a `_mac` set, because the harvest does not read a web page.
 - A set that would hold only the ESC program mark is not written when another set
   of the app has shortcuts. A macOS-only app (GarageBand, Logic Pro) gets no
-  default set; its mapping entry is the `_mac` set with no `os:` branch, and the
-  printed stanza says so.
+  default set, and the printed stanza puts each remaining set in its own `os:`
+  branch with no top-level `overlay:`, so the entry matches nothing on a platform
+  without a set. (The hand-written GarageBand and Logic Pro entries use the
+  `_mac` set as the top-level overlay; that app exists only on macOS.)
 
 ## Reproducible sourcing: a per-app `fetch_icons.py`
 

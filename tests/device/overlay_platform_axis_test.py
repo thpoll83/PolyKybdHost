@@ -382,8 +382,25 @@ class ProgramMarkOnlySetTest(unittest.TestCase):
             self.assertEqual(_stem_pngs(out, "maconly"), [])
             self.assertTrue(_stem_pngs(out, "maconly_mac"))
             self.assertIn("Skipped the default set", proc.stdout)
-            self.assertIn("maconly:\n  overlay: [maconly_mac.mods.png, maconly_mac.combo.mods.png]", proc.stdout)
-            self.assertNotIn("os:", proc.stdout.split("paste into")[-1])
+            stanza = proc.stdout.split("paste into")[-1]
+            # No top-level overlay: the entry matches nothing off macOS.
+            self.assertIn("maconly:\n  os:\n    macos:\n      overlay: "
+                          "[maconly_mac.mods.png, maconly_mac.combo.mods.png]", stanza)
+            self.assertNotIn("\n  overlay:", stanza)
+
+    def test_macos_and_linux_sets_without_a_default_get_two_branches(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            proc = _run_generator(
+                tmp, ["  - { key: A, mods: [CTRL], icon: A.png, label: A, only: [macos] }",
+                      "  - { key: B, mods: [CTRL], icon: B.png, label: B, only: [linux] }"],
+                "twoos", extra=["program_icon: D.png"])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(_stem_pngs(tmp / "out", "twoos"), [])
+            stanza = proc.stdout.split("paste into")[-1]
+            self.assertIn("    macos:\n      overlay: twoos_mac.mods.png", stanza)
+            self.assertIn("    linux:\n      overlay: twoos_linux.mods.png", stanza)
+            self.assertNotIn("\n  overlay:", stanza)
 
     def test_linux_set_with_only_the_mark_is_not_written(self):
         with tempfile.TemporaryDirectory() as td:

@@ -1094,14 +1094,13 @@ def _overlay_value(files: list[str]) -> str:
 def mapping_stanza(spec: dict, out_dir_label: str) -> str:
     names = spec.get("match") or [spec.get("app", "app")]
     title = spec.get("title")
-    files = [] if spec.get("_skip_default") else overlay_files(spec["output"], spec["_result"])
-    mac = spec.get("_result_macos")
-    lnx = spec.get("_result_linux")
-    if not files and bool(mac) != bool(lnx):
-        # A one-platform app (GarageBand, Logic Pro): its set is the whole entry,
-        # no `os:` branch -- nothing else would match the app.
-        files = overlay_files(macos_output(spec), mac) if mac else overlay_files(linux_output(spec), lnx)
-        spec = {**spec, "_result_macos": None, "_result_linux": None}
+    skipped = spec.get("_skip_default")
+    files = [] if skipped else overlay_files(spec["output"], spec["_result"])
+    if skipped and any(spec.get("_result_" + p) for p in (PLAT_MACOS, PLAT_LINUX, *LINUX_MEMBERS)):
+        # No default set (GarageBand: macOS only): every set goes in its own
+        # `os:` branch, and the entry has no top-level overlay, so it matches
+        # nothing on a platform without a set.
+        return "\n".join(_branch_lines(spec, [f"{','.join(names)}:"], title))
     if not files:
         # Every binding was skipped (see the `!` lines above), so there is no
         # artwork to point at — emitting `overlay: []` would look like a valid
@@ -1110,6 +1109,12 @@ def mapping_stanza(spec: dict, out_dir_label: str) -> str:
     lines = [f"{','.join(names)}:", f"  overlay: {_overlay_value(files)}"]
     if title:
         lines.append(f"  title: {title}")
+    return "\n".join(_branch_lines(spec, lines, title))
+
+
+def _branch_lines(spec: dict, lines: list[str], title) -> list[str]:
+    """`lines` plus the game-assets line and the `os:` branches of the
+    platform sets."""
     if spec.get("game_assets") and spec.get("_spec_path"):
         # The entry point that lets the host redraw keys from the installed game
         # (polyhost/services/game_assets): the spec, relative to overlay_sources.
@@ -1143,7 +1148,7 @@ def mapping_stanza(spec: dict, out_dir_label: str) -> str:
                 # repeated inside the branch or the per-OS artwork would match
                 # windows the outer `title:` was written to exclude.
                 lines.append(f"      title: {title}")
-    return "\n".join(lines)
+    return lines
 
 
 def main() -> int:
