@@ -283,10 +283,11 @@ These are the ones that have produced wrong diagnoses:
   A forwarder keeps a COMPLETED read for the rest of the process: `ShortcutRelay`
   caches each answer by app name, with no limit. The keyboard computer's daemon also
   keeps it (`_forwarded_shortcuts` in `remote_window.py`) and asks again only while
-  it has no answer for that app (`want_shortcuts`). The daemon keeps answers for
-  the 64 most recently used apps (`MAX_FORWARDED_APPS`), so after more than 64
-  other apps a forwarder restart alone can bring a new read; with fewer it does
-  not. Quitting the tray on the keyboard computer does not help either: the daemon
+  it has no answer for that app (`want_shortcuts`). The daemon keeps the 64
+  answers that ARRIVED most recently (`MAX_FORWARDED_APPS`, in arrival order: using
+  an app again does not keep its answer longer). So once more than 64 other apps
+  have been read since, a forwarder restart alone can bring a new read; before
+  that it does not. Quitting the tray on the keyboard computer does not help either: the daemon
   keeps running. To repeat a read for certain:
   1. Check that `shortcut_icons_enabled` is on in both computers' settings; off on
      either one means no read at all.
