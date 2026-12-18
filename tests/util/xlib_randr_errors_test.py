@@ -239,10 +239,36 @@ class NoXlibTest(unittest.TestCase):
             self.assertEqual(xlib_randr_errors.install(), 0)
 
 
+#: Modules whose import opens an X connection through python-xlib.
+X_OPENERS = ("pywinctl", "ewmhlib")
+
+
+def _opens_x(stmt) -> bool:
+    """Does this statement import a module that opens an X connection?
+
+    Covers `import pywinctl`, `from pywinctl import ...` (and submodules)
+    and `importlib.import_module("pywinctl")` (Revix on #1192)."""
+    def hit(name):
+        return bool(name) and name.split(".")[0] in X_OPENERS
+    if isinstance(stmt, ast.Import):
+        return any(hit(a.name) for a in stmt.names)
+    if isinstance(stmt, ast.ImportFrom):
+        return hit(stmt.module)
+    for node in ast.walk(stmt):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "import_module" and node.args
+                and isinstance(node.args[0], ast.Constant)
+                and hit(str(node.args[0].value))):
+            return True
+    return False
+
+
 def _pywinctl_imports():
-    """(file, line, preceded by install()) for each `import pywinctl`."""
+    """(file, line, preceded by install()) for each import that opens X."""
     found = []
     for path in sorted(ROOT.rglob("*.py")):
+        if path.name == "xlib_randr_errors.py":
+            continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
         blocks = [getattr(node, field) for node in ast.walk(tree)
                   for field in ("body", "orelse", "finalbody")
@@ -256,8 +282,12 @@ def _pywinctl_imports():
                         and call.func.attr == "install"
                         and getattr(call.func.value, "id", "") == "xlib_randr_errors"):
                     installed = True
-                if (isinstance(stmt, ast.Import)
-                        and any(a.name == "pywinctl" for a in stmt.names)):
+                # Only the statement itself: a compound statement's own
+                # blocks are visited as blocks of their own.
+                if not isinstance(stmt, (ast.If, ast.Try, ast.For, ast.While,
+                                         ast.With, ast.FunctionDef,
+                                         ast.AsyncFunctionDef, ast.ClassDef)) \
+                        and _opens_x(stmt):
                     found.append((path.relative_to(ROOT.parent), stmt.lineno,
                                   installed))
     return found
@@ -271,6 +301,15 @@ class ImportOrderTest(unittest.TestCase):
     def test_every_pywinctl_import_is_preceded_by_install(self):
         missing = [f"{p}:{n}" for p, n, ok in _pywinctl_imports() if not ok]
         self.assertEqual(missing, [])
+
+    def test_the_guard_sees_every_IMPORT_FORM(self):
+        for code in ("import pywinctl", "import pywinctl as pwc",
+                     "from pywinctl import getActiveWindow",
+                     "from ewmhlib._ewmhlib import defaultDisplay",
+                     "x = importlib.import_module('pywinctl')"):
+            self.assertTrue(_opens_x(ast.parse(code).body[0]), code)
+        for code in ("import pywinctlx", "from polyhost.util import xlib_randr_errors"):
+            self.assertFalse(_opens_x(ast.parse(code).body[0]), code)
 
     def test_the_guard_FINDS_the_import_sites(self):
         """A guard that sees no import would pass for ever: there are seven."""
