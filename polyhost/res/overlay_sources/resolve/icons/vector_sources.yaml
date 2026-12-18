@@ -1,0 +1,137 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+addedit: Split Vertical
+addkey: ms:add_diamond
+addtool: ms:add_box
+autocolor: ms:auto_fix_high
+bypass: ms:layers_clear
+bypassnode: ms:block
+cinema: ms:fullscreen
+clearin: ms:format_indent_decrease
+clearinout: ms:cancel
+clearout: ms:format_indent_increase
+cut: Cut
+delkey: ms:remove
+deselect: ms:deselect
+disable: ms:toggle_off
+disableall: ms:toggle_on
+duration: ms:timer
+editside: ms:swap_horiz
+enhanced: ms:open_in_full
+exporttl: ms:ios_share
+extend: ms:start
+fastfwd: ms:keyboard_double_arrow_right
+fastrev: ms:keyboard_double_arrow_left
+find: ms:search
+firstframe: ms:first_page
+fittimeline: ms:fit_page_width
+fittofill: ms:fit_width
+fullviewer: ms:desktop_windows
+fwd: Fast Forward
+gotoin: ms:keyboard_tab_rtl
+gotoout: ms:keyboard_tab
+grabstill: ms:photo_camera
+gradedefault: ms:restart_alt
+gradeversion: ms:library_add
+group: Group
+highlight: ms:highlight
+highlightbw: ms:contrast
+import: Arrow Import
+importtl: ms:file_open
+insert: Arrow Between Down
+lastframe: ms:last_page
+lift: ms:space_bar
+linearkey: ms:linear_scale
+link: Link
+linkedsel: ms:add_link
+locknode: ms:lock
+loop: ms:repeat
+markclip: ms:width_normal
+marker: Flag
+markerdel: ms:bookmark_remove
+markernote: ms:edit_note
+newbin: ms:create_new_folder
+newtimeline: Add Square
+nextedit: ms:skip_next
+nodeappend: ms:playlist_add
+nodebefore: ms:arrow_back
+nodelayer: ms:stacks
+nodeoutside: ms:flip_to_back
+nodeparallel: ms:call_split
+nodeserial: ms:arrow_forward
+nodesplit: ms:alt_route
+nudgeleft: ms:chevron_left
+nudgeright: ms:chevron_right
+opengroup: ms:folder_open
+pagecolor: Color
+pagecut: Filmstrip
+pagedeliver: Cloud Arrow Up
+pageedit: Timeline
+pagefairlight: Music Note 2
+pagefusion: Branch
+pagemedia: ms:perm_media
+paste: Clipboard Paste
+pasteattr: ms:format_paint
+pastebase: ms:content_paste
+pasteinsert: ms:content_paste_go
+placeontop: ms:layers
+play: Play
+playagain: ms:replay
+playaround: ms:sync
+poster: ms:image
+posterclear: ms:hide_image
+prevedit: ms:skip_previous
+quadview: ms:grid_view
+redo: Arrow Redo
+render: Arrow Export
+renderqueue: List
+replace: ms:find_replace
+resetgrade: ms:settings_backup_restore
+rev: Rewind
+ripplecut: ms:content_cut
+rippleoverwrite: ms:move_down
+save: Save
+scopes: ms:monitoring
+selback: ms:arrow_left_alt
+select: Cursor
+selectall: Select All On
+selectclip: ms:select
+selectedit: ms:vertical_split
+selectunder: ms:select_all
+selfwd: ms:arrow_right_alt
+showctl: ms:visibility
+smoothkey: ms:show_chart
+splitscreen: ms:splitscreen
+statickey: ms:square
+stop: Stop
+stopreturn: ms:stop_circle
+subclip: ms:video_library
+swapinputs: ms:swap_vert
+trackdown: ms:arrow_downward
+trackfwd: ms:my_location
+trackheight: ms:height
+trackrev: ms:location_searching
+trackstop: ms:location_disabled
+trackup: ms:arrow_upward
+transition: ms:transition_dissolve
+trimend: ms:align_horizontal_right
+trimsel: ms:crop
+trimstart: ms:align_horizontal_left
+undo: Arrow Undo
+ungroup: Group Dismiss
+viewer1: ms:looks_one
+viewer2: ms:looks_two
+viewerfocus: ms:switch_video
+wheels: ms:tune
+wincircle: ms:circle
+wincurve: ms:gesture
+winlinear: ms:rectangle
+winoutline: ms:border_outer
+winpolygon: ms:pentagon
+wipe: ms:compare
+wipeinvert: ms:flip
+zoom100: ms:aspect_ratio
+zoom200: ms:zoom_in_map
+zoomfit: ms:fit_screen
+zoomin: Zoom In
+zoomout: Zoom Out

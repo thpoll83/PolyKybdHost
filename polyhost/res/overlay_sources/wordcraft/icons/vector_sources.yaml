@@ -1,0 +1,109 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+allcaps: Text Case Uppercase
+applystyles: Text Effects
+backspace_src: ms:backspace
+backtab: ms:keyboard_tab_rtl
+bold: Text Bold
+bookmark: Bookmark
+bullets: Text Bullet List
+center: Text Align Center
+changecase: Text Change Case
+clearfmt: Text Clear Formatting
+close: Document Dismiss
+collapse: ms:unfold_less
+columnbreak: Text Column Two
+columnsel: Column Triple
+comment: Comment Add
+copyformat: Paint Brush
+cut: Cut
+datefield: Calendar
+delwordback: ms:backspace
+demote: ms:format_indent_increase
+distribute: Text Align Distributed
+docend: ms:vertical_align_bottom
+docstart: ms:vertical_align_top
+doubleunderline: Text Underline Double
+draft: Document Text
+endnote: Document Endnote
+equation: Math Formula
+expand: ms:unfold_more
+extendsel: Text Expand
+field: Braces
+fieldcodes: Code
+find: Search
+findnext: Chevron Down
+findprev: Chevron Up
+finishmerge: Mail Arrow Up
+font1dec: ms:text_decrease
+font1inc: ms:text_increase
+fontname: Text Font Info
+fontsize: Text Font Size
+footnote: Text Footnote
+goback: Arrow Hook Up Left
+goto: Arrow Down
+heading1: Text Header 1
+heading2: Text Header 2
+heading3: Text Header 3
+hidden: Eye Off
+hyperlink: Link
+indent: Text Indent Increase
+italic: Text Italic
+justify: Text Align Justify
+keytips: Keyboard
+left: Text Align Left
+linebreak: ms:keyboard_return
+lockfields: Lock Closed
+markcitation: Text Quote
+markentry: Tag
+mergefield: Braces Variable
+movedown: ms:move_down
+moveup: ms:move_up
+new: Document Add
+nextfield: ms:skip_next
+normalstyle: Text T
+open: Folder Open
+outdent: Text Indent Decrease
+outlineview: Document Bullet List
+pagebreak: Document Page Break
+pagefield: Document Page Number
+paradown: ms:keyboard_double_arrow_down
+paraup: ms:keyboard_double_arrow_up
+paste: Clipboard Paste
+pasteformat: Paint Brush Arrow Down
+pastespecial: Clipboard More
+pastetext: Clipboard Letter
+prevfield: ms:skip_previous
+previewmerge: Mail Read
+print: Print
+printlayout: Document One Page
+promote: ms:format_indent_decrease
+readaloud: Read Aloud
+recipients: Person Edit
+redo: Arrow Redo
+repeat: Arrow Repeat All
+replace: Arrow Swap
+resetchar: ms:format_clear
+right: Text Align Right
+save: Save
+selectall: Select All On
+showall: Text Bullet List Tree
+smallcaps: Text Case Title
+spacebefore: Text Add Space Before
+split: Split Horizontal
+square_src: Square
+stylespane: Style Guide
+subscript: Text Subscript
+superscript: Text Superscript
+tellme: Lightbulb
+thesaurus: Book Search
+timefield: Clock
+togglefield: Code Block
+underline: Text Underline
+undo: Arrow Undo
+unlinkfields: Link Dismiss
+unlockfields: Lock Open
+updatefield: Arrow Sync
+wordcount: Text Word Count
+wordleft: ms:keyboard_double_arrow_left
+wordright: ms:keyboard_double_arrow_right

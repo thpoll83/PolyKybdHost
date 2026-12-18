@@ -1,0 +1,64 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+bookmark: Bookmark
+bottompanel: Panel Bottom
+caret: ms:text_select_end
+clearhighlight: Eraser
+closeall: Dismiss Square Multiple
+compile: Code
+copy: Copy
+cut: Cut
+decnum: ms:exposure_neg_1
+delwordleft: ms:backspace
+deselect: ms:deselect
+docend: ms:vertical_align_bottom
+doctop: ms:vertical_align_top
+duplicateline: Row Triple
+emoji: Emoji
+finddoc: Document Search
+findfiles: Folder Search
+findusage: ms:manage_search
+focuseditor: ms:edit_document
+focusscribble: Note
+focusvte: Window Console
+function: ms:function
+incnum: ms:exposure_plus_1
+insertdate: Calendar Date
+lastused: Tab Desktop Arrow Clockwise
+lower: Text Case Lowercase
+matchbracket: Braces
+menu: Navigation
+movetableft: Chevron Double Left
+movetabright: Chevron Double Right
+movetowindow: Window Arrow Up
+navback: Arrow Left
+navfwd: Arrow Right
+newwindow: Window New
+nexttab: Arrow Next
+openselected: ms:file_open
+paragraph: Text Paragraph
+prevtab: Arrow Previous
+properties: Info
+proppanel: Panel Right
+reflow: ms:wrap_text
+restoretab: History
+run: Play
+saveall: Save Multiple
+scrolldown: ms:keyboard_double_arrow_down
+scrolltoline: ms:center_focus_strong
+scrollup: ms:keyboard_double_arrow_up
+search: Search
+searchsquare: Search Square
+selectbase: ms:select
+shortcuts: Keyboard
+sidepanel: Panel Left
+spellcheck: Text Proofing Tools
+syncbase: Arrow Sync
+tab: Tab
+tabgroup: Split Vertical
+upper: Text Case Uppercase
+viewend: Arrow Autofit Down
+viewtop: Arrow Autofit Up
+wordbase: ms:match_word
+wordpartnext: ms:text_select_move_forward_word
+wordpartprev: ms:text_select_move_back_word

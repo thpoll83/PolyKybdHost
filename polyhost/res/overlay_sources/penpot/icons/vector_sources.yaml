@@ -1,0 +1,57 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_pin: Pin
+alignbottom: Align Bottom
+alignhcenter: Align Center Horizontal
+alignleft: Align Left
+alignright: Align Right
+aligntop: Align Top
+alignvcenter: Align Center Vertical
+assets: Library
+backward: ms:flip_to_back
+clearundo: History Dismiss
+colorpalette: Color
+commentsoff: Comment Off
+copylink: Link
+distributeh: ms:horizontal_distribute
+distributev: ms:vertical_distribute
+dynalign: ms:auto_fix_normal
+exclude: Shape Exclude
+fastdown: ms:keyboard_double_arrow_down
+fastleft: ms:keyboard_double_arrow_left
+fastright: ms:keyboard_double_arrow_right
+fastup: ms:keyboard_double_arrow_up
+findreplace: ms:find_replace
+flexlayout: ms:view_week
+fliph: Flip Horizontal
+flipv: Flip Vertical
+focus: ms:center_focus_strong
+forward: ms:flip_to_front
+gridlayout: Grid
+guides: ms:grid_guides
+hide: Eye Off
+hideui: ms:left_panel_close
+history: History
+intersect: Shape Intersect
+layers: ms:layers
+lensin: ms:zoom_in_map
+lensout: ms:zoom_out_map
+lock: Lock Closed
+lockratio: ms:aspect_ratio
+nudgedown: ms:arrow_downward
+nudgeleft: ms:arrow_back
+nudgeright: ms:arrow_forward
+nudgeup: ms:arrow_upward
+opacity: ms:opacity
+pixelgrid: ms:grid_4x4
+plugins: Puzzle Piece
+selnext: Arrow Next
+selparent: Arrow Curve Up Left
+selprev: Arrow Previous
+shortcuts: Keyboard
+startedit: ms:edit_square
+subtract: Shape Subtract
+theme: Dark Theme
+thumbnail: Image
+union: Shape Union
+zoom100: Ratio One To One

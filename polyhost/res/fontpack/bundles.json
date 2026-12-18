@@ -87,11 +87,11 @@
       "index": 8,
       "file": "icons.plyi",
       "kind": "icons",
-      "content_version": 10,
-      "size": 421180,
+      "content_version": 11,
+      "size": 418760,
       "slot_offset": 1572864,
       "slot_size": 524288,
-      "sha256": "3d40278611dd2ff7"
+      "sha256": "b555dfeaa594895c"
     }
   ]
 }

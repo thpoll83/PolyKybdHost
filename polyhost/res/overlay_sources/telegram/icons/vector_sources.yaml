@@ -1,0 +1,33 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_chatbase: Chat Empty
+_folderbase: Folder
+archive: Archive
+bold: Text Bold
+chatmenu: More Vertical
+chatpreview: Eye
+clearformat: Text Clear Formatting
+closeothers: Dismiss Square Multiple
+closewindow: Dismiss
+contacts: People
+firstchat: ms:vertical_align_top
+italic: Text Italic
+lastchat: ms:vertical_align_bottom
+lastfolder: ms:last_page
+link: Link
+lock: Lock Closed
+minimize: ms:minimize
+mono: Code
+nextchat: Arrow Circle Down
+nextfolder: Folder Arrow Right
+prevchat: Arrow Circle Up
+prevfolder: Folder Arrow Left
+quit: Power
+quote: Text Quote
+reopenwindow: Window New
+saved: Bookmark
+search: Search
+spoiler: Eye Off
+strike: Text Strikethrough
+underline: Text Underline
+voice: Mic

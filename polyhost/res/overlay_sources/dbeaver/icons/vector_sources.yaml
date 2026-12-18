@@ -1,0 +1,91 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+addrow: Table Insert Row
+addrowbefore: ms:add_row_above
+advpaste: Clipboard Paste
+aicomplete: Sparkle
+allrows: Table
+autocomplete: ms:auto_awesome_motion
+back: Arrow Left
+blockcomment: ms:code_blocks
+bookmark: Bookmark
+closeall: ms:cancel_presentation
+closeresults: Dismiss Square
+comment: ms:comment
+commit: Checkmark Circle
+dashboard: Data Area
+deleterow: Table Delete Row
+distinct: ms:filter_1
+explain: ms:account_tree
+expression: ms:function
+fetchall: ms:all_inclusive
+fetchpage: ms:read_more
+filtermenu: ms:filter_list
+findactions: ms:bolt
+firstrow: ms:first_page
+focusfilter: ms:manage_search
+focuspanel: ms:right_panel_open
+followlink: ms:north_east
+fontdown: ms:text_decrease
+fontup: Text Font Size
+format: Text Indent Increase
+forward: Arrow Right
+frombelow: ms:arrow_upward_alt
+fullscreen: ms:fullscreen
+gotocolumn: Column
+gotoobject: Database Search
+gotorow: ms:table_rows
+lastrow: ms:last_page
+linkeditor: Link
+loadfile: Folder Open
+matchbracket: ms:data_array
+maximize: Maximize
+maxresults: ms:open_in_full
+newconnection: Database Plug Connected
+newconsole: Window Console
+newscript: Document Add
+nexteditor: ms:keyboard_tab
+nextquery: Arrow Down
+nextrow: ms:chevron_right
+nexttab: ms:tab
+openitem: Open
+openobject: Table Edit
+openscript: Document Arrow Right
+output: ms:output
+panels: Panel Right
+pintab: Pin
+presentation: ms:view_quilt
+preveditor: ms:keyboard_tab_rtl
+prevquery: Arrow Up
+prevrow: ms:chevron_left
+prevtab: ms:tab_unselected
+properties: Info
+references: ms:key
+refresh: Arrow Clockwise
+reject: Dismiss Circle
+rename: ms:edit
+renamescript: Rename
+results: Panel Bottom
+rollback: Arrow Undo
+runfromhere: ms:skip_next
+runnative: ms:terminal
+runnewtab: ms:play_arrow
+runscript: ms:fast_forward
+runstatement: Play
+runtabs: ms:tab_group
+saveall: Save Multiple
+search: Document Search
+selectbrackets: ms:select
+selectcolumn: Column Edit
+selectconnection: Database Link
+selectrow: ms:select_all
+selectschema: ms:schema
+setdefault: Star
+setnull: Eraser
+shortcuts: Keyboard
+sort: Arrow Sort
+switchpanel: ms:swap_vert
+syncconnection: ms:sync_alt
+tools: Wrench
+uuid: ms:fingerprint
+wordwrap: Text Wrap

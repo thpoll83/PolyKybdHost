@@ -1,0 +1,56 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+alignshapes: Align Center Horizontal
+allcaps: Text Case Uppercase
+arc: ms:line_curve
+back: ms:flip_to_back
+bold: Text Bold
+cascade: Window Multiple
+center: Text Align Center
+connector: ms:conversion_path
+connpoint: Target
+crop: Crop
+dblunderline: Text Underline Double
+edittext: Text Edit Style
+ellipse: Oval
+fitwindow: Zoom Fit
+fliph: Flip Horizontal
+flipv: Flip Vertical
+formatpainter: Paint Brush
+formatshape: Paint Bucket
+freeform: Draw Shape
+front: ms:flip_to_front
+fullscreen: Full Screen Maximize
+group: Group
+insertmaster: Shapes
+italic: Text Italic
+justify: Text Align Justify
+left: Text Align Left
+line: Line
+nextdrawing: Arrow Circle Right
+nextpage: Document Arrow Down
+pagesetup: Document Page Number
+pencil: Edit
+pointer: Cursor
+prevdrawing: Arrow Circle Left
+prevpage: Document Arrow Up
+rectangle: Rectangle Landscape
+reorderpages: Arrow Sort
+right: Text Align Right
+rotleft: Arrow Rotate Counterclockwise
+rotright: Arrow Rotate Clockwise
+smallcaps: Text Case Title
+snapglue: Grid Dots
+subscript: Text Subscript
+superscript: Text Superscript
+textblock: Text Box Settings
+texttool: Text T
+tilehoriz: Split Horizontal
+tilevert: Split Vertical
+underline: Text Underline
+ungroup: Group Dismiss
+vbottom: Align Bottom
+vmiddle: Align Center Vertical
+vtop: Align Top
+zoomin: Zoom In
+zoomout: Zoom Out

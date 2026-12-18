@@ -1,0 +1,73 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+absorigin: ms:home_pin
+alignbottom: ms:vertical_align_bottom
+aligngrid: ms:grid_guides
+alignleft: ms:align_horizontal_left
+alignright: ms:align_horizontal_right
+aligntop: ms:vertical_align_top
+bspcroute: ms:backspace
+clearfilter: ms:filter_alt_off
+comment: ms:add_comment
+crossrepos: ms:open_with
+crosssel: ms:sync_alt
+deltaorigin: ms:location_searching
+edittext: Rename
+elecgrid: ms:electrical_services
+filterpanel: Filter
+focuspanel: ms:swap_horiz
+globalgrid: ms:grid_goldenratio
+gloss: ms:auto_fix_high
+grideditor: ms:grid_on
+hotspot: ms:adjust
+huddelta: ms:change_history
+hudtrack: ms:track_changes
+listpanel: ms:list_alt
+masknext: ms:brightness_high
+maskprev: ms:brightness_low
+maximize: ms:open_in_full
+menualign: ms:format_align_center
+menucompplace: ms:dashboard_customize
+menuconn: ms:cable
+menufilter: ms:filter_alt
+menugrid: ms:grid_3x3
+menujump: ms:jump_to_element
+menuoptions: Settings
+menupanels: ms:view_sidebar
+menuplace: ms:add_box
+menuselect: ms:ads_click
+menutoolbars: ms:toolbar
+menuzoom: ms:zoom_in_map
+mode2d: ms:crop_square
+models3d: ms:view_in_ar
+msgnext: ms:keyboard_double_arrow_down
+msgprev: ms:keyboard_double_arrow_up
+netcolor: ms:palette
+nudgedown: ms:keyboard_arrow_down
+nudgeleft: ms:keyboard_arrow_left
+nudgeright: ms:keyboard_arrow_right
+nudgeup: ms:keyboard_arrow_up
+planmode: ms:dashboard
+redrawlayer: ms:restart_alt
+rubberstamp: ms:approval
+rulealignbottom: Align Bottom
+rulealignleft: Align Left
+rulealignright: Align Right
+rulealigntop: Align Top
+savews: Cloud Arrow Up
+selboard: ms:select
+selmemory: ms:bookmarks
+similar: ms:category
+simulate: ms:play_circle
+singlelayer: ms:filter_1
+snapoptions: ms:tune
+spaceh: ms:horizontal_distribute
+spacev: ms:vertical_distribute
+tiledocs: ms:view_quilt
+togglepanels: ms:dock_to_right
+underobjects: ms:info
+viewconfig: ms:layers
+viewoptions: ms:visibility
+violations: ms:report
+visiblegrid: ms:grid_off
+zoom400: ms:pageview

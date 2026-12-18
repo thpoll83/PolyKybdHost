@@ -1,0 +1,67 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+add_instance: Add Square
+arrange: ms:grid_view
+arrange_sel: ms:dashboard_customize
+camera_type: Camera Switch
+clone: Square Multiple
+collision: ms:deployed_code_alert
+delete_all: ms:delete_sweep
+eject: ms:eject
+export_config: Document Arrow Right
+export_gcode: ms:download
+gcode_window: Code
+gizmo_assembly: Puzzle Piece
+gizmo_boolean: ms:join_inner
+gizmo_cut: Split Vertical
+gizmo_face: ms:vertical_align_bottom
+gizmo_fuzzy: ms:grain
+gizmo_measure: ms:straighten
+gizmo_move: Arrow Move
+gizmo_rotate: ms:3d_rotation
+gizmo_scale: Arrow Maximize
+gizmo_text: ms:text_fields
+host_queue: Text Bullet List Square
+import_config: Document Arrow Left
+labels: Tag
+layer_down: Chevron Double Down
+layer_labels: Tag Multiple
+layer_up: Chevron Double Up
+legend: ms:legend_toggle
+merge_config: Merge
+mouse3d: ms:joystick
+move_back: Previous
+move_fwd: Next
+new_instance: Window New
+new_project: Document Add
+next_tab: Arrow Next
+one_layer: ms:filter_1
+orient: ms:explore
+overhang: ms:roofing
+prev_tab: Arrow Previous
+preview: Eye
+print: Print
+printable: ms:print_disabled
+publish: ms:publish
+reload: Arrow Clockwise
+reload_device: Arrow Sync
+remove_instance: Subtract Square
+rotate_ccw: Arrow Rotate Counterclockwise
+rotate_cw: Arrow Rotate Clockwise
+sd_card: ms:sd_card
+search: Search
+select_plates: Select All On
+send_gcode: Cloud Arrow Up
+shortcuts: Keyboard
+sidebar: Panel Right Contract
+slice: ms:stacks
+speed_dial: ms:speed
+switch_view: Arrow Swap
+tab_plater: Home
+tab_print: ms:tune
+tab_printer: Print
+view_3d: ms:view_in_ar
+window_reset: ms:view_compact
+wireframe: ms:change_history
+zoom_bed: ms:fit_screen
+zoom_fit: Zoom Fit

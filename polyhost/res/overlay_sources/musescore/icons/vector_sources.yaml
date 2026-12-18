@@ -1,0 +1,93 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+accent: ms:arrow_forward_ios
+appendmeasure: ms:add_box
+appendmeasures: ms:library_add
+bend: ms:trending_up
+bottomchord: ms:south
+braille: ms:blind
+chordsym: ms:queue_music
+close: Dismiss Square
+cresc: ms:chevron_left
+dim: ms:chevron_right
+double: ms:expand_content
+doubledot: ms:arrow_upward
+dynamic: ms:volume_up
+editelement: Edit
+enharmonic: ms:sync_alt
+enharmonic1: ms:sync
+expression: ms:format_italic
+extend: ms:start
+figbass: ms:filter_9_plus
+firstel: ms:first_page
+flip: ms:flip
+fliph: ms:flip_camera_android
+fullscreen: Full Screen Maximize
+grace: ms:music_note
+gracebend: ms:call_made
+halve: ms:collapse_content
+halvedot: ms:arrow_downward
+hammer: ms:construction
+help: Question Circle
+inputduration: ms:timer
+inputname: ms:edit_note
+insertmeasure: ms:add_column_left
+insertmeasures: ms:view_week
+insertmode: ms:edit
+instruments: ms:piano
+lastel: ms:last_page
+layout: ms:view_list
+lockall: ms:lock_person
+lockselected: ms:lock_open_right
+lyrics: ms:lyrics
+makesystem: ms:view_stream
+marcato: ms:keyboard_arrow_up
+masterpalette: ms:dashboard
+mirror: ms:flip_to_back
+mixer: ms:equalizer
+mmrest: ms:compress
+nextel: ms:arrow_forward
+nextmeasure: ms:keyboard_double_arrow_right
+octdown: ms:keyboard_double_arrow_down
+octup: ms:keyboard_double_arrow_up
+pagebreak: ms:insert_page_break
+pagenext: Document Arrow Down
+pageprev: Document Arrow Up
+palettes: ms:palette
+palettesearch: Search
+parens: ms:data_array
+pastedouble: ms:content_paste_search
+pastehalf: ms:content_paste_go
+pausesel: ms:pause_circle
+percussion: ms:graphic_eq
+pianokbd: Keyboard
+pitchdown: ms:arrow_downward_alt
+pitchup: ms:arrow_upward_alt
+playsel: ms:play_circle
+prevel: ms:arrow_back
+prevmeasure: ms:keyboard_double_arrow_left
+properties: ms:tune
+rehearsal: ms:bookmark
+repeat: ms:repeat
+repitch: ms:swap_vert
+reset: ms:restart_alt
+rest: ms:music_off
+slur: ms:gesture
+staccato: ms:fiber_manual_record
+staffdown: ms:vertical_align_bottom
+stafftext: Text T
+staffup: ms:vertical_align_top
+swap: ms:swap_horiz
+systembreak: ms:keyboard_return
+systemlock: Lock Closed
+systemtext: ms:text_fields
+tempo: ms:speed
+tenuto: ms:remove
+tie: Link
+timedelete: ms:backspace
+timeline: ms:view_timeline
+topchord: ms:north
+visible: ms:visibility
+zoom100: ms:fit_screen
+zoomin: Zoom In
+zoomout: Zoom Out

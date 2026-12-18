@@ -1,0 +1,67 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+abort: Stop
+above: ms:keyboard_double_arrow_up
+addcol: Table Insert Column
+addrow: Table Insert Row
+balance: ms:data_array
+bold: Text Bold
+canvas: ms:edit_square
+celltags: Tag
+chapter: ms:book
+clear: Eraser
+clearfmt: Text Clear Formatting
+close: Dismiss Square
+closeall: ms:unfold_less
+code: Code
+comment: Comment
+complete: ms:auto_fix_high
+copytext: ms:text_snippet
+delprev: ms:backspace
+divide: ms:call_split
+endsub: ms:arrow_right_alt
+entersel: ms:manage_search
+evalinplace: ms:resume
+evaluate: Play
+extendsel: ms:expand_content
+findfunction: Book Question Mark
+findprev: Arrow Previous
+freeform: ms:chat_bubble
+fullscreen: Full Screen Maximize
+group: ms:stack
+hyperlink: Link
+iconize: ms:compress
+input: ms:input
+inputabove: ms:file_upload
+inputform: ms:keyboard_alt
+italic: Text Italic
+merge: ms:merge
+newcanvas: ms:draw
+nextexpr: ms:keyboard_tab
+notebookend: ms:vertical_align_bottom
+notebookstart: ms:vertical_align_top
+openall: ms:unfold_more
+openclose: ms:expand
+opposite: ms:swap_vert
+optinspector: ms:tune
+outputabove: ms:output
+prevexpr: ms:keyboard_tab_rtl
+printsel: Print Add
+rawinputform: ms:raw_on
+removequeue: ms:playlist_remove
+samestyle: ms:add_row_below
+section: Text Header 1
+showexpr: ms:code_blocks
+standardform: ms:functions
+subchapter: ms:auto_stories
+subscript: Text Subscript
+subsection: Text Header 2
+subsession: ms:subdirectory_arrow_right
+subsubsection: Text Header 3
+superscript: Text Superscript
+template: ms:data_object
+text: ms:notes
+title: ms:title
+traditionalform: Math Formula
+underline: Text Underline
+ungroup: ms:stack_off

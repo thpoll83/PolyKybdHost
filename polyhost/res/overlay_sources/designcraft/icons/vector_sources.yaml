@@ -1,0 +1,68 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+actualsize: Ratio One To One
+aligncenter: Text Align Center
+alignleft: Text Align Left
+alignright: Text Align Right
+allcaps: Text Case Uppercase
+applynone: Prohibited
+baseline: ms:table_rows
+bold: Text Bold
+clear: Delete
+collector: Tray Item Add
+colortheme: Color
+controlbar: Panel Top Expand
+convertpoint: ms:conversion_path
+createtable: Table Add
+deselect: Select All Off
+docsetup: Document Settings
+dropshadow: Square Shadow
+export: Arrow Export
+fast: Flash
+findchange: ms:find_replace
+findnext: Search
+firstabove: Arrow Upload
+fitpage: Page Fit
+fitsel: Zoom Fit
+fitspread: Book Open
+frameedges: Border None
+frameopts: Text Box Settings
+freetransform: ms:crop_free
+gap: Auto Fit Width
+gotopage: Document Arrow Right
+gradfeather: ms:gradient
+hiddenchars: ms:format_paragraph
+hide: Eye Off
+hidepanels: Panel Right Contract
+hidepanelsx: ms:right_panel_close
+highq: HD
+italic: Text Italic
+justify: Text Align Justify
+lastbelow: Arrow Download
+measure: ms:straighten
+nextdoc: Arrow Next
+overprint: Shape Intersect
+package: Folder Zip
+pagetool: Document One Page
+pasteboard: Arrow Expand
+pasteinto: Clipboard Arrow Right
+pasteplain: Clipboard Letter
+placeopts: Image Edit
+prevdoc: Arrow Previous
+preview: ms:preview
+quickapply: Search Sparkle
+quit: Arrow Exit
+releasecompound: ms:call_split
+savecopy: Save Copy
+snapguides: ms:vertical_align_center
+spelling: Text Proofing Tools
+steprepeat: Square Multiple
+storyeditor: Document Text
+tablepanel: Table
+textwrap: Text Wrap
+threads: Link
+togglefs: ms:flip_to_front
+typeonpath: ms:text_rotation_angleup
+typical: Image
+underline: Text Underline
+unlockall: Lock Open

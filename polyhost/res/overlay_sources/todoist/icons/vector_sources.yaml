@@ -1,0 +1,62 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+addbottom: ms:add_row_below
+addsection: Add Square
+addtop: ms:add_row_above
+assign: Person Add
+back: Arrow Left
+changepriority: ms:low_priority
+collapseall: Arrow Collapse All
+comment: Comment
+complete: Checkmark Circle
+copylink: Link
+delete: Delete
+edit: Edit
+floattop: Pin
+focusdown: Arrow Down
+focusup: Arrow Up
+forward: Arrow Right
+goto: Directions
+gotoproject: Folder Arrow Right
+home: Home
+indent: Text Indent Increase
+insights: Data Trending
+label: Tag
+layout: Board
+moreactions: More Horizontal
+moveto: Arrow Move
+multiselect: Select All On
+newhomewindow: Window Multiple
+newproject: Folder Add
+newwindow: Window New
+nextweek: Arrow Next
+open: Open
+outdent: Text Indent Decrease
+prevweek: Arrow Previous
+print: Print
+priority: Flag
+projectactions: More Vertical
+quickadd: Add Circle
+quickfind: Search Square
+removedate: Calendar Cancel
+saveedits: Save
+scrollbottom: ms:vertical_align_bottom
+scrolltop: ms:vertical_align_top
+search: Search
+select: Checkbox Checked
+setdate: Calendar
+share: Share
+shortcuts: Keyboard
+sidebar: Panel Left
+sortassignee: People Sync
+sortdate: Calendar Arrow Down
+sortname: Text Sort Ascending
+sortpriority: Text Sort Descending
+subtasks: Text Bullet List Tree
+taskabove: Arrow Circle Up
+taskbelow: Arrow Circle Down
+today: Calendar Today
+undo: Arrow Undo
+zoomin: Zoom In
+zoomout: Zoom Out
+zoomreset: Ratio One To One

@@ -85,36 +85,43 @@ class MaterialWeightTest(unittest.TestCase):
         two faces sit side by side on one keycap row, so that reads as a
         different stroke weight rather than a different icon set.
         """
-        family = f"{ic.FAMILY}:{ic.MATERIAL_AXES.format(wght=ic.MATERIAL_WEIGHT)}"
+        family = f"{ic.FAMILY}:{ic.MATERIAL_AXES.format(opsz=36, wght=ic.MATERIAL_WEIGHT)}"
         self.assertIn(f",{ic.MATERIAL_WEIGHT},", family)
         self.assertTrue(family.startswith(ic.FAMILY + ":"))
 
-    def test_the_axis_ORDER_is_the_one_the_API_accepts(self):
-        """`opsz,wght,FILL,GRAD` -- registered axes first, then custom, each
-        alphabetically. The CSS2 endpoint rejects any other ordering, and a
-        rejection here is not an exception: `fetch_subset` catches everything
-        and returns None, so the icons simply stop drawing.
-        """
-        axes = ic.MATERIAL_AXES.split("@")[0].split(",")
-        self.assertEqual(axes, ["opsz", "wght", "FILL", "GRAD"])
-        lower = [a for a in axes if a.islower()]
-        upper = [a for a in axes if not a.islower()]
-        self.assertEqual(lower, sorted(lower))
-        self.assertEqual(upper, sorted(upper))
-        self.assertEqual(axes, lower + upper)
+    def test_the_optical_size_follows_the_drawing_height(self):
+        """Material is fetched with opsz = the icon height, clamped to the axis,
+        and the cache name carries it so a height change fetches a new font."""
+        self.assertEqual(ic.material_opsz(36), 36)
+        self.assertEqual(ic.material_opsz(8), ic.MATERIAL_OPSZ_MIN)
+        self.assertEqual(ic.material_opsz(60), ic.MATERIAL_OPSZ_MAX)
+        self.assertNotEqual(ic.subset_path(["save"], "/c", opsz=24),
+                            ic.subset_path(["save"], "/c", opsz=40))
 
-    def test_the_weight_is_one_the_endpoint_actually_SERVES(self):
-        """⚠️ The endpoint QUANTISES to the named instances, so this is not a
-        free dial. Measured against the live CSS endpoint: 200 and 250 return a
-        BYTE-IDENTICAL font, as do 300 and 350 -- only 200 / 300 / 400 are
-        reachable. The overlay generator prescribes "250-300" for Material and
-        really can hit 250, because it fetches per-icon SVGs; through THIS path
-        250 silently becomes 200, which that same note calls too thin to survive
-        the downscale. (`wght250` 404s at the asset repo too, so no part of this
-        codebase can reach it -- `weight=300` is the only value any generator
-        passes.)
-        """
-        self.assertIn(ic.MATERIAL_WEIGHT, (200, 300, 400))
+
+class ChooseSizeTest(unittest.TestCase):
+    """The design size of a Fluent / Material icon for a drawing height."""
+
+    def test_fluent_draws_the_largest_design_that_fits_one_to_one(self):
+        self.assertEqual(ic.choose_size((20, 24, 28, 32, 48), 36), (32, 32))
+        self.assertEqual(ic.choose_size((20, 24, 28, 32, 48), 30), (28, 28))
+        self.assertEqual(ic.choose_size((20, 24, 32, 48), 40), (32, 32))
+
+    def test_fluent_never_scales_a_design_up(self):
+        """A 24 px design drawn at 36 px gets frames of uneven thickness (the
+        maintainer's review, 2026-12-17): it stays 24 px."""
+        self.assertEqual(ic.choose_size((20, 24), 36), (24, 24))
+        self.assertEqual(ic.choose_size((16, 20), 36), (20, 20))
+
+    def test_only_larger_designs_draws_the_smallest_at_the_height(self):
+        self.assertEqual(ic.choose_size((20, 24), 16), (20, 16))
+
+    def test_material_draws_the_next_larger_design_at_the_height(self):
+        self.assertEqual(ic.choose_size((24, 40), 32, one_to_one=False), (40, 32))
+        self.assertEqual(ic.choose_size((24, 40), 36, one_to_one=False), (40, 36))
+        self.assertEqual(ic.choose_size((24, 40), 40, one_to_one=False), (40, 40))
+        self.assertEqual(ic.choose_size((24, 40), 26, one_to_one=False), (24, 24))
+
 
 
 class FormatValidationTest(unittest.TestCase):

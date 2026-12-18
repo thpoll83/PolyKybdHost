@@ -1,0 +1,32 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+blend: Drop
+correctline: Pen Sparkle
+csptransform: ms:transform
+erase: Delete
+hidebars: Desktop
+layerabove: Arrow Circle Up
+layerbelow: Arrow Circle Down
+layercolor: ms:filter_b_and_w
+lighttable: ms:view_timeline
+mergesel: ms:merge
+mergevis: Eye
+modkeyset: Keyboard Shift
+newfolder: Folder Add
+nexttool: Arrow Next
+palettes: Panel Left
+pasteinplace: ms:content_paste_go
+prevtool: Arrow Previous
+quit: Arrow Exit
+refermultiple: ms:layers
+rotateleft: Arrow Rotate Counterclockwise
+rotateview: Arrow Rotate Clockwise
+selectlayer: Cursor Click
+shortcutset: Keyboard
+snapgrid: ms:grid_on
+snapruler: ms:square_foot
+snapspecial: ms:architecture
+togglespecial: Toggle Right
+tutorials: Hat Graduation
+ungroup: Folder Arrow Up
+zoomtool: Search

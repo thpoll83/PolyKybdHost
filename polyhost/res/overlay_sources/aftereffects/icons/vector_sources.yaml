@@ -1,0 +1,37 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+anchorpoint: Target
+compsettings: Settings
+cut: Cut
+duplicate: Square Multiple
+effects: Wand
+feather: Blur
+gotoin: Arrow Import
+gotolayerin: Arrow Previous
+gotoout: Arrow Export
+hand: Hand Right
+import: Arrow Import
+keyframes: Diamond
+newcomp: Add Square
+opacity: Circle Half Fill
+open: Folder Open
+panbehind: Drag
+paste: Clipboard Paste
+pen: Pen
+position: Arrow Move
+precompose: Layer
+preview: Play
+redo: Arrow Redo
+renderqueue: List
+rotation: Arrow Rotate Clockwise
+rotationtool: ms:rotate_right
+save: Save
+scale: Resize
+select: Cursor
+selectall: Select All On
+shape: Shapes
+solid: Square
+splitlayer: Split Vertical
+type: Text T
+undo: Arrow Undo
+zoom: Zoom In

@@ -1,0 +1,69 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_add: Add
+addmix: ms:join_full
+autoplace: ms:dashboard
+blur: ms:blur_on
+bookmark: ms:bookmark_add
+buffer: ms:memory
+clearcache: ms:clear_all
+close: Dismiss
+colorcorrect: ms:tune
+command: ms:terminal
+copy: Copy
+copyclone: ms:copy_all
+copynode: ms:input
+cut: Cut
+declone: ms:sync_disabled
+delete: Delete
+disconnect: ms:link_off
+dot: ms:fiber_manual_record
+downstream: ms:move_down
+extract: ms:eject
+forceclone: ms:sync_lock
+fullscreen: Full Screen Maximize
+gizmogroup: ms:extension
+grade: ms:exposure
+hideinputs: ms:visibility_off
+info: ms:info
+jumpbookmark: ms:bookmark
+livegroup: ms:folder_special
+new: Document Add
+newsession: ms:open_in_new
+nodecolor: ms:palette
+nodesearch: ms:manage_search
+open: Folder Open
+paste: Clipboard Paste
+pastebranch: ms:alt_route
+pasteknobs: ms:content_paste_go
+precomp: ms:library_books
+projectsettings: ms:settings
+projsettings: Document Settings
+properties: ms:list_alt
+proxy: ms:photo_size_select_small
+quit: Power
+read: ms:file_open
+redo: Arrow Redo
+rendersel: ms:movie_edit
+roto: ms:shape_line
+rotopaint: ms:brush
+runscript: ms:code
+save: Save
+saveas: ms:save_as
+scriptinfo: ms:analytics
+scriptinfo_named: ms:label
+searchreplace: ms:find_replace
+selectall: Select All On
+snapall: ms:grid_on
+snapsel: ms:grid_guides
+stickynote: ms:sticky_note_2
+tab_cycle: ms:tab
+tab_next: ms:keyboard_tab
+tab_prev: ms:keyboard_tab_rtl
+undo: Arrow Undo
+upstream: ms:move_up
+versiondown: ms:arrow_circle_down
+versionlatest: ms:keyboard_double_arrow_up
+versionup: ms:arrow_circle_up
+write: ms:file_export
+zoomout: Zoom Out

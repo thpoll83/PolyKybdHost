@@ -1,0 +1,67 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_code: Code
+_cube: Cube
+_edit: Edit
+_search: Search
+_tab: Tab
+_targetarrow: Target Arrow
+_warning: Warning
+_window: Window
+agent: Bot
+agentadd: Bot Add
+alldocks: Board
+appmenu: Navigation
+bottomdock: Panel Bottom
+closedock: Panel Bottom Contract
+closeinactive: Dismiss Square Multiple
+collab: People Team
+contextmenu: More Vertical
+cursornames: Person Tag
+debugrerun: Bug Arrow Counterclockwise
+dockgrow: Panel Right Expand
+dockreset: Arrow Reset
+docksgrow: Arrow Maximize
+dockshrink: Panel Right Contract
+docksreset: Arrow Sync
+emoji: Emoji
+enclosingsymbol: Code Block
+filters: Filter
+findinselection: Select Object
+focusnext: Arrow Next
+focusprev: Arrow Previous
+follow: Person Arrow Right
+hideothers: Window Multiple
+hunk: ms:difference
+hunkexpand: ms:unfold_more
+logbreakpoint: Note Edit
+lsp: Server
+matchcase: Text Case Title
+multibuffer: Stack
+openremote: Cloud
+openremotehere: Cloud Link
+outlinepanel: Text Bullet List
+predictmenu: Sparkle
+predicttoggle: Sparkle Circle
+redosel: Arrow Hook Up Right
+regex: ms:regular_expression
+rerunsame: Arrow Repeat All
+rightdock: Panel Right
+saveall: Save Multiple
+settingsprofile: Person Settings
+tabmoveleft: Tab Desktop Arrow Left
+tabswitcher: Tabs
+taskspawn: Play
+taskspawncenter: Play Circle
+terminal: Window Console
+textfinder: Search Square
+toastaction: Alert
+togglereplace: ms:swap_horiz
+trust: Shield
+undosel: Arrow Hook Up Left
+usesel: ms:manage_search
+whichkey: Keyboard
+wholeword: Text Whole Word
+worktree: Branch Fork
+wssidebar: Panel Left Text
+wssidebarfocus: Panel Left Header

@@ -1,0 +1,31 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+allanalysis: ms:monitoring
+bestarrow: Arrow Up Right
+bestmove: Bot
+chat: Chat
+comment: Comment Add
+comments: Comment Multiple
+editstudy: Edit
+engine: ms:memory
+explorer: ms:menu_book
+explorermove: ms:play_lesson
+firstmove: Previous
+flip: ms:swap_vert
+help: Question Circle
+inline: ms:wrap_text
+lastmove: Next
+menu: Navigation
+newchapter: Document Add
+nextbranch: ms:fast_forward
+nextchapter: Document Arrow Right
+nextline: ms:keyboard_double_arrow_down
+nextmove: Caret Right
+prevbranch: ms:fast_rewind
+prevchapter: Document Arrow Left
+prevline: ms:keyboard_double_arrow_up
+prevmove: Caret Left
+search: Search
+threat: Warning
+undoarrows: Arrow Undo
+variationarrows: ms:call_split

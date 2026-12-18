@@ -50,4 +50,11 @@ for y in specs:
         failed += 1
         print("FAIL", y, rc, out.getvalue()[-300:].replace("\n", " | "))
 print(len(specs), "specs,", failed, "failed")
+# Material icons drawn at a height with no stored opsz drawing used the scaled
+# SVG. Fetch those drawings; the next run draws them from the font.
+from polyhost.res.overlay_sources import icon_fetch, vector_icons  # noqa: E402
+if vector_icons.MISSING_OPSZ:
+    n = icon_fetch.material_opsz(vector_icons.MISSING_OPSZ)
+    print(n, "Material opsz drawings fetched: run this script again")
+    failed += 1
 sys.exit(1 if failed else 0)

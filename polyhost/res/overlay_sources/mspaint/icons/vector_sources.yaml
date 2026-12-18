@@ -1,0 +1,21 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+bold: Text Bold
+cut: Cut
+fullscreen: Full Screen Maximize
+grid: Grid
+imageprops: Image
+italic: Text Italic
+new: Document Add
+open: Folder Open
+paste: Clipboard Paste
+print: Print
+redo: Arrow Redo
+resize: Resize Image
+ruler: Ruler
+save: Save
+selectall: Select All On
+underline: Text Underline
+undo: Arrow Undo
+zoomin: Zoom In
+zoomout: Zoom Out

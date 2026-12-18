@@ -1,0 +1,11 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+delrec: Delete
+goback: Arrow Hook Up Left
+marker: Bookmark
+newrec: Record
+playpause: Play
+seekback: Triangle Left
+seekfwd: Triangle Right
+toend: Next
+tostart: Previous

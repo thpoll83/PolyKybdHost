@@ -1,0 +1,129 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+autoall: Data Area
+autocurrent: Data Line
+automation: ms:show_chart
+bigcounter: Number Symbol Square
+bringfront: ms:flip_to_front
+capture: Collections Add
+clear: Eraser
+clearclipind: Dismiss Circle
+clearclips: Delete Dismiss
+cleargain: ms:volume_mute
+clipeffects: Wand
+closesession: Dismiss Square
+commit: Checkmark Square
+consolidate: ms:merge
+copytosend: ms:call_split
+cutgain: Speaker Edit
+cyclemode: Arrow Clockwise
+designatepl: Target Edit
+duplicate: ms:control_point_duplicate
+duration: Timer
+editleft: Arrow Left
+editlock: Lock Closed
+editright: Arrow Right
+edittotl: Arrow Between Up
+elastic: Top Speed
+eventlist: Text Bullet List
+exportclips: Document Arrow Left
+extenddown: ms:vertical_align_bottom
+extendup: ms:vertical_align_top
+follow: ms:start
+gaindown: ms:volume_down
+gainup: ms:volume_up
+goend: Next
+griddown: Chevron Down
+gridup: Chevron Up
+halfspeed: ms:slow_motion_video
+heal: ms:healing
+heightdown: ms:unfold_less
+heightup: ms:unfold_more
+hidefloating: Window Multiple
+identifybeat: ms:av_timer
+importmidi: Music Note 2
+importsession: Document Arrow Down
+importvideo: Video Clip
+inputmon: ms:hearing
+insertsilence: ms:space_bar
+loopplay: Arrow Repeat All
+looprecord: ms:fiber_smart_record
+memlocs: Bookmark Multiple
+midikeyboard: ms:piano
+mixedit: Arrow Swap
+modegrid: Grid
+modeslip: Arrow Move
+modespot: Target
+movenewpl: Folder Arrow Right
+movetargetpl: Arrow Move Inward
+mute: Speaker Mute
+muteclips: Speaker Off
+narrowmix: ms:view_column
+newfolder: Folder Add
+newmarker: Bookmark Add
+newtrack: Add Square Multiple
+nextclip: Arrow Next
+notesoff: Music Note Off 2
+nudgeback: Caret Left
+nudgefwd: Caret Right
+nudgenextback: Chevron Double Left
+nudgenextfwd: Chevron Double Right
+nudgevaldown: Chevron Double Down
+nudgevalup: Chevron Double Up
+pencil: Edit
+playedit: Play Circle
+playtimeline: Play Multiple
+prepostroll: Align Stretch Horizontal
+prevclip: Arrow Previous
+quantize: ms:music_note
+quantizegrid: Grid Dots
+quickpunch: ms:adjust
+quit: Door Arrow Right
+recarm: Mic Record
+recentpl: History
+recinputonly: ms:input
+record: Record
+regroup: Group Return
+rename: Rename
+repeatfill: Clipboard Arrow Right
+restoresel: Arrow Reset
+rtz: Previous
+score: ms:queue_music
+scrolltrack: Table Search
+scrubber: ms:graphic_eq
+search: Search
+selector: ms:text_select_start
+sendback: ms:flip_to_back
+setup: Settings
+shiftsel: Arrow Bidirectional Left Right
+showtarget: Target Arrow
+solo: Headphones
+stripsilence: ms:compress
+syncpoint: Pin
+tabback: ms:keyboard_tab_rtl
+tabextback: ms:keyboard_double_arrow_left
+tabextfwd: ms:keyboard_double_arrow_right
+tabfwd: ms:keyboard_tab
+tabtransient: ms:timeline
+taskmanager: Text Bullet List Square
+thin: ms:auto_mode
+timelock: Clock
+tltoedit: Arrow Between Down
+trackabove: Arrow Circle Up
+trackbelow: Arrow Circle Down
+trackbounce: Arrow Download
+trackdup: Table Copy
+trackpunch: ms:radio_button_checked
+transport: Video Play Pause
+transpose: Arrow Bidirectional Up Down
+trimend: Arrow Step In Right
+trimstart: Arrow Step In Left
+universe: Map
+video: Video
+wavezoomin: Arrow Maximize Vertical
+wavezoomout: Arrow Minimize Vertical
+winconfigs: Layout Cell Four
+workspace: Library
+workspacefront: Window Arrow Up
+zoomsel: Arrow Fit In
+zoomtoggle: Zoom Fit

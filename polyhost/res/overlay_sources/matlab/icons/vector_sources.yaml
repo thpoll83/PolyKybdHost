@@ -1,0 +1,64 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+analyzer: ms:report
+back: Arrow Left
+bookmark: Bookmark
+breakpoint: ms:radio_button_checked
+bullets: ms:format_list_bulleted
+changecase: ms:match_case
+codeoutput: ms:output
+collapse: ms:unfold_less
+collapseall: ms:unfold_less_double
+comment: ms:code_off
+dock: ms:dock_to_bottom
+duplicate: ms:content_copy
+editor: ms:edit_document
+equation: ms:function
+expand: ms:unfold_more
+expandall: ms:unfold_more_double
+fileend: ms:vertical_align_bottom
+filestart: ms:vertical_align_top
+findnext: Chevron Down
+findprev: Chevron Up
+findsel: ms:text_select_start
+forward: Arrow Right
+fullscreen: ms:fullscreen
+h1: ms:format_h1
+h2: ms:format_h2
+h3: ms:format_h3
+indent: ms:format_indent_increase
+latex: ms:functions
+link: Link
+maximize: ms:open_in_full
+mdpreview: ms:preview
+monospace: ms:code_blocks
+newscript: Document Add
+nextbookmark: ms:bookmark_added
+nextsection: ms:keyboard_double_arrow_down
+nextspell: ms:spellcheck
+nextvar: ms:arrow_downward
+normaltext: ms:text_fields
+numbered: ms:format_list_numbered_rtl
+outdent: ms:format_indent_decrease
+pause: Pause
+prevbookmark: ms:bookmarks
+prevsection: ms:keyboard_double_arrow_up
+prevspell: Text Grammar Arrow Left
+prevvar: ms:arrow_upward
+reopen: ms:history
+replace: ms:find_replace
+resetzoom: ms:fit_screen
+run: Play
+runadvance: ms:skip_next
+runsection: ms:play_lesson
+sectionbreak: ms:splitscreen_bottom
+smartindent: ms:format_align_left
+stepin: ms:step_into
+stepout: ms:step_out
+stepover: ms:step_over
+stop: ms:stop_circle
+textline: ms:notes
+titletext: ms:title
+uncomment: Code
+undock: ms:open_in_new
+wrap: ms:wrap_text

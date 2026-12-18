@@ -1,0 +1,45 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+command: ms:terminal
+decrement: ms:exposure_neg_1
+dlcancel: ms:file_download_off
+follow: Arrow Enter
+followtab: Open
+halfdown: ms:keyboard_arrow_down
+halfup: ms:keyboard_arrow_up
+hint: ms:ads_click
+hintmenu: Link
+hinttab: ms:open_in_new
+increment: ms:exposure_plus_1
+insert: ms:edit
+jumpmark: ms:my_location
+lasttabswap: Arrow Swap
+linesel: ms:subject
+macrorecord: Record
+macrorun: Play Circle
+nextpage: ms:navigate_next
+nextpagetab: ms:keyboard_double_arrow_right
+openbg: ms:tab_unselected
+opentab: Tab Add
+pagedown: ms:keyboard_double_arrow_down
+pageup: ms:keyboard_double_arrow_up
+passthrough: ms:keyboard
+pasteopen: ms:content_paste_go
+pasteopentab: Clipboard Link
+pin: Pin
+prevpage: ms:navigate_before
+prevpagetab: ms:keyboard_double_arrow_left
+print: Print
+qmload: ms:bookmarks
+qmloadtab: ms:collections_bookmark
+qmsave: ms:bookmark_add
+repeat: ms:repeat
+scrollbottom: ms:vertical_align_bottom
+scrolldown: Arrow Down
+scrollleft: Arrow Left
+scrollright: Arrow Right
+scrollup: Arrow Up
+searchback: ms:manage_search
+setmark: Location Add
+tabselect: ms:tab
+yank: ms:content_copy

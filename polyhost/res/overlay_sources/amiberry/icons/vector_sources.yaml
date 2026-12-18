@@ -1,0 +1,4 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+freeze: ms:ac_unit
+gui: ms:menu

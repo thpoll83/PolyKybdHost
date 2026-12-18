@@ -1,0 +1,41 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+annottoolbar: ms:draw
+areaselect: ms:select
+arrow: ms:north_east
+back: Arrow Left
+bookmark: Bookmark Add
+browse: Hand Right
+close: Document Dismiss
+findnext: ms:manage_search
+findprev: ms:search_off
+firstpage: ms:first_page
+fitwindow: ms:fit_page_width
+forward: Arrow Right
+freehand: ms:gesture
+fullscreen: Full Screen Maximize
+gotopage: ms:move_down
+help: ms:help
+inlinenote: Note
+lastpage: ms:last_page
+magnifier: ms:loupe
+menubar: ms:menu
+nexttab: ms:tab
+popupnote: Comment
+preferences: Settings
+presentation: ms:co_present
+prevtab: ms:tab_move
+properties: Info
+quit: Power
+rectangle: Rectangle Landscape
+reload: Arrow Clockwise
+reopentab: ms:tab_recent
+sidebar: Panel Left
+squiggle: ms:format_underlined_squiggle
+strikeout: Text Strikethrough
+tableselect: Table
+textselect: ms:text_select_start
+typewriter: Text T
+underline: Text Underline
+zoom100: ms:1x_mobiledata
+zoomtool: ms:zoom_in_map

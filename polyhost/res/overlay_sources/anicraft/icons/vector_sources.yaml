@@ -1,0 +1,40 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+actions: Code
+alignbottom: ms:align_vertical_bottom
+alignhcenter: ms:align_horizontal_center
+alignleft: ms:align_horizontal_left
+alignright: ms:align_horizontal_right
+aligntop: ms:align_vertical_top
+aligntostage: ms:filter_center_focus
+alignvcenter: ms:align_vertical_center
+bone: ms:polyline
+breakapart: Group Dismiss
+camera: Video
+commandpalette: Apps List Detail
+convertsymbol: ms:library_add
+copyframes: ms:content_copy
+cutframes: ms:content_cut
+duplicate: Copy Add
+editsymbol: ms:interests
+findnext: Chevron Down
+findprev: Chevron Up
+inkbottle: ms:border_color
+movieexplorer: Text Bullet List Tree
+nextpanel: ms:keyboard_tab
+nextscene: Arrow Next
+objectdrawing: ms:format_shapes
+onion: ms:auto_awesome_motion
+pasteframes: ms:content_paste
+prevpanel: ms:keyboard_tab_rtl
+prevscene: Arrow Previous
+publish: Arrow Export
+publishsettings: ms:settings_applications
+removetransform: Arrow Reset
+rotateccw: Arrow Rotate Counterclockwise
+rotatecw: Arrow Rotate Clockwise
+search: Search
+selectallframes: ms:view_week
+shapehint: ms:add_location
+shortcuts: Keyboard
+testmovie: Play Circle

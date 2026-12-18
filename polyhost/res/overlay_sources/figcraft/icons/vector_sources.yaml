@@ -1,0 +1,85 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+actions: Flash
+alignbottom: Align Bottom
+alignhcenter: Align Center Horizontal
+alignleft: Align Left
+alignright: Align Right
+aligntop: Align Top
+alignvcenter: Align Center Vertical
+assets: Square Multiple
+autolayout: Auto Fit Width
+bulletlist: Text Bullet List
+close: Dismiss
+collapselayers: Arrow Collapse All
+comments: Comment Multiple
+cursorchat: Chat
+cursors: Cursor
+deleteheal: Pen Prohibited
+designpanel: Design Ideas
+designproto: Arrow Bidirectional Left Right
+devmode: Code
+distributeh: Align Space Evenly Horizontal
+distributev: Align Space Evenly Vertical
+exclude: Shape Exclude
+fliph: Flip Horizontal
+flipv: Flip Vertical
+gotomain: Arrow Square Up Right
+import: Arrow Import
+intersect: Shape Intersect
+join: Arrow Join
+layerspanel: Stack
+leftsidebar: Panel Left Contract
+libraries: Library
+lineheightdown: ms:unfold_less
+lineheightup: ms:unfold_more
+lock: Lock Closed
+nextframe: Arrow Next
+nextpage: Document Arrow Down
+nextregion: Arrow Circle Right
+nexttab: Tab Desktop Multiple
+open: Folder Open
+pasteover: Clipboard Arrow Right
+pastereplace: ms:find_replace
+pixelgrid: Grid Dots
+pixelpreview: ms:background_grid_small
+preferences: Settings
+present: Play
+prevframe: Arrow Previous
+preview: Play Circle
+prevpage: Document Arrow Up
+prevregion: Arrow Circle Left
+prevtab: Tab Desktop Arrow Left
+protopanel: Flowchart
+removefill: ms:format_color_reset
+removestroke: Border None
+resizefit: Arrow Fit
+rotorigin: Arrow Rotate Clockwise
+runplugin: Puzzle Piece
+saveas: Save Copy
+saveversion: History
+section: Board
+selarea: ms:select
+selchildren: Arrow Down Right
+selmatching: Target Arrow
+selnext: Arrow Right
+selparent: Arrow Up Left
+selprev: Arrow Left
+shapebuilder: Shapes
+shortcuts: Keyboard
+smoothjoin: ms:line_curve
+snappixel: ms:grid_guides
+subtract: Shape Subtract
+suggestlayout: Wand
+swapfill: Arrow Sort
+textcenter: Text Align Center
+textjustify: Text Align Justify
+textleft: Text Align Left
+textright: Text Align Right
+tidy: Layout Cell Four
+toggleui: ms:fullscreen
+union: Shape Union
+visible: Eye
+zoom100: Ratio One To One
+zoomtool: Zoom In
+zoomtoolout: Zoom Out

@@ -1,0 +1,24 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+breakpoint: Record
+calculator: Calculator
+center: Center Vertical
+cli: ms:terminal
+debugger: Bug
+fitwindow: Arrow Fit
+flags: Flag
+g_align: Align Left
+g_bookmark: Bookmark
+g_cloud: ms:cloud_download
+g_cloud_up: ms:cloud_upload
+g_quote: Text Quote
+g_window: Window
+jump_newwin: Window New
+plugins: Puzzle Piece
+refresh: Arrow Clockwise
+run: Play
+snapshot: Camera
+stepinto: ms:step_into
+stepout: ms:step_out
+stepover: ms:step_over
+terminate: Stop

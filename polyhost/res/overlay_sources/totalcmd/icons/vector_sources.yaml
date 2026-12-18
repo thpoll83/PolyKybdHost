@@ -1,0 +1,82 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+allfiles: Document Multiple
+altviewer: Eye Tracking
+back: Arrow Left
+branch: Branch Fork
+breadcrumb: Location
+brief: Text Bullet List Square
+buttonbar: Toolbox
+calcspace: Calculator
+closetab: Dismiss
+closetabs: Dismiss Square Multiple
+cmdhistory: Window Console
+columns: Table Simple
+comment: Comment Note
+comments: Comment Multiple
+compare: Arrow Bidirectional Left Right
+contextmenu: More Vertical
+copyhere: Copy Add
+copyto: Copy Arrow Right
+deleteperm: Delete Dismiss
+edit: Text Edit Style
+exchange: Folder Swap
+exit: Power
+find: Search
+findproc: Search Square
+forward: Arrow Right
+ftpconnect: Globe
+ftpdisconnect: Plug Disconnected
+ftpmode: Arrow Repeat All
+ftpnew: Globe Add
+full: Document Table
+gotarget: Arrow Turn Right
+history: History
+hotlist: Bookmark Multiple
+lastfilter: Filter Sync
+lister: Document Search
+menubar: Window Header Horizontal
+mkdirtarget: Folder Arrow Right
+moveto: Arrow Forward
+movetoarc: Archive Multiple
+multirename: ms:edit_note
+newfile: Document Add
+newfolder: Folder Add
+newtab: Tab Add
+nexttab: Arrow Next
+openarchive: Folder Zip
+opentab: Folder Open
+opentabother: Arrow Export Up
+pack: Archive
+panelmenu: Navigation
+parent: Folder Arrow Up
+pathtocmd: Text Field
+prevtab: Arrow Previous
+print: Print
+programs: Apps
+props: Info
+quickfilter: Filter
+quickview: Panel Right Expand
+quickviewwin: Window New
+rename: Rename
+reread: Arrow Sync
+root: Home
+selectfile: Select Object
+shortcuts: Link
+showleft: Panel Left
+showright: Panel Right
+sortdate: Calendar
+sortext: Document
+sortname: Text Sort Ascending
+sortsize: Data Bar Vertical
+switchpanel: Arrow Swap
+tablist: Tab Desktop Multiple
+testarc: Shield Checkmark
+thumbs: Image Multiple
+tree: Text Bullet List Tree
+treedialog: Folder Search
+unpack: Archive Arrow Back
+unsorted: Arrow Sort
+userfiles: Document Settings
+view: Eye
+viewone: Document One Page

@@ -1,0 +1,52 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_bug: Bug
+_chevron: Chevron Down
+_clipboard: Clipboard Paste
+_find: Search
+_history: History
+_library: Library
+_merge: ms:merge
+_plugin: Puzzle Piece
+_refresh: Arrow Clockwise
+_sort: Text Sort Ascending
+_vl: Filter
+addbooks: Book Add
+addformats: Document Add
+advsearch: ms:manage_search
+ai: Bot
+allactions: Apps
+autoscroll: ms:keyboard_double_arrow_down
+bookdetails: Book Information
+bookshelf: ms:shelves
+convert: Arrow Swap
+coverbrowser: ms:view_carousel
+covergrid: Grid
+detailspanel: Panel Right
+download: Cloud Arrow Down
+editfield: Rename
+editmeta: ms:edit_note
+edittoc: ms:toc
+fetchnews: News
+fts: Document Search
+getbooks: Cart
+jobs: ms:pending_actions
+layout: ms:dashboard
+mark: Pin
+notes: Note
+openfolder: Folder Open
+polish: ms:auto_fix_high
+preferences: Settings
+quickview: ms:preview
+remove: Delete
+restart: ms:restart_alt
+reversesort: ms:swap_vert
+sameauthor: Person
+samepub: Building
+sameseries: ms:collections_bookmark
+sametags: Tag
+savedisk: Save
+senddevice: ms:send_to_mobile
+tagbrowser: ms:account_tree
+unpack: ms:unarchive
+view: Book Open

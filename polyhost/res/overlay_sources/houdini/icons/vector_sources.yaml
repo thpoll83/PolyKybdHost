@@ -1,0 +1,46 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+align_nodes: ms:align_horizontal_left
+box_fit: ms:close_fullscreen
+camera: ms:videocam
+color_palette: ms:palette
+cut_wires: ms:content_cut
+details_view: ms:table_view
+display_options: ms:display_settings
+distribute_nodes: ms:horizontal_distribute
+ed_table: ms:table
+file_node: ms:draft
+frame_next: ms:keyboard_arrow_right
+frame_prev: ms:keyboard_arrow_left
+graph_view: ms:ssid_chart
+isolate: ms:filter_alt
+isolate_revert: ms:filter_alt_off
+layout_nodes: ms:lan
+mark_set: ms:bookmark_add
+match_next: ms:keyboard_double_arrow_down
+match_prev: ms:keyboard_double_arrow_up
+net_overview: ms:picture_in_picture
+network_box: ms:select
+notes_min: ms:unfold_less
+notes_restore: ms:unfold_more
+prev_view: ms:u_turn_left
+radial_current: ms:hub
+secure_select: ms:shield_lock
+sel_boundary: ms:border_outer
+sel_channel: ms:highlight_mouse_cursor
+sel_dynamics: ms:cyclone
+sel_object: ms:deployed_code
+sel_particles: ms:grain
+sel_pattern: ms:pattern
+select_tool: ms:arrow_selector_tool
+selectall: Select All On
+shape_palette: ms:shapes
+sibling_next: ms:east
+sibling_prev: ms:west
+sidebar: ms:side_navigation
+slope_auto: ms:auto_graph
+slope_flat: ms:trending_flat
+tab_close: ms:tab_close
+tab_new: ms:tab_new_right
+tab_tearoff: ms:open_in_new
+tool_parms: ms:settings_applications

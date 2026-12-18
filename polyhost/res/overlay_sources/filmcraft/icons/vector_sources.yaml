@@ -1,0 +1,144 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+addeditall: ms:vertical_split
+addrange: ms:bookmarks
+addrangeinout: ms:bookmark_add
+aligncenter: Text Align Center
+alignleft: Text Align Left
+alignright: Text Align Right
+audiochannels: ms:graphic_eq
+audiogain: ms:equalizer
+audioheightdown: ms:unfold_less
+audioheightup: ms:unfold_more
+audiotargets: ms:mic
+audiotransition: ms:transition_fade
+begintext: ms:text_select_start
+binfromsel: Folder Add
+bringforward: ms:move_up
+bringtofront: ms:flip_to_front
+captionadd: Closed Caption
+captionmerge: Table Cells Merge
+captionnext: Chevron Down
+captionprev: Chevron Up
+captionsplit: Table Cells Split
+captiontrack: ms:closed_caption_add
+clear: Delete
+clearmarker: ms:bookmark_remove
+clearmarkers: ms:delete_sweep
+clearposter: Image Off
+closeproject: ms:folder_off
+cursor: Cursor
+defaulttransitions: ms:transition_push
+deselectall: Select All Off
+editoriginal: Open
+ellipse: Circle
+enable: Eye
+expandtracks: ms:height
+exportqueue: ms:add_to_queue
+extendedit: Arrow Fit In
+extendnext: Arrow Step Over
+extendprev: Arrow Step Back
+extract: Arrow Sort Up
+find: Search
+findbox: Search Square
+fullscreen: ms:fullscreen
+gotoin: ms:text_select_jump_to_beginning
+gotoout: ms:text_select_jump_to_end
+help: Question Circle
+hoverscrub: Cursor Hover
+importmb: Folder Arrow Right
+keyboard: Keyboard
+leadingdown5: Arrow Autofit Down
+leadingup5: Arrow Autofit Up
+lift: Arrow Upload
+lockguides: Lock Closed
+markclip: ms:data_array
+markselection: Select Object
+matchframe: Image Arrow Forward
+maxframe: Maximize
+maxframecursor: Full Screen Maximize
+mcrecord: Record
+mcview: ms:grid_view
+mediaprops: Info
+minimizetracks: ms:compress
+newbin: ms:create_new_folder
+newtext: Text Add T
+nextedit: ms:skip_next
+nextgap: ms:vertical_align_bottom
+nextlayer: ms:keyboard_arrow_down
+nextpanel: Panel Right
+nextscreen: Arrow Right
+nudgedown: ms:south
+nudgeleft: ms:west
+nudgeright: ms:east
+nudgeup: ms:north
+opensearch: ms:manage_search
+panelclipmixer: ms:tune
+panelmedia: Image Search
+panelproject: Folder
+pasteattrs: ms:format_paint
+pasteinsert: Clipboard Arrow Right
+playaround: ms:replay
+playinout: ms:play_circle
+playtoout: ms:start
+preroll: ms:slow_motion_video
+prevedit: ms:skip_previous
+prevgap: ms:vertical_align_top
+prevlayer: ms:keyboard_arrow_up
+prevpanel: Panel Left
+prevscreen: Arrow Left
+program100: Ratio One To One
+programfit: ms:fit_screen
+quit: Power
+rectangle: Rectangle Landscape
+render: Video Clip Optimize
+revealnested: ms:stacks
+reversematch: Image Arrow Back
+savecopy: Save Copy
+scrubaudio: Speaker 2
+selectclip: Cursor Click
+selectnextclip: ms:arrow_downward
+selectprevclip: ms:arrow_upward
+sendtoback: ms:flip_to_back
+seqend: ms:last_page
+seqstart: ms:first_page
+setposter: Image
+settings: Settings
+showguides: ms:grid_guides
+slideleft: ms:arrow_left_alt
+slideleft5: ms:keyboard_tab_rtl
+slideright: ms:arrow_right_alt
+slideright5: ms:keyboard_tab
+slowfwd: Next
+slowrev: Previous
+sourceaudio: ms:audio_file
+sourcevideo: ms:video_file
+stepback: Chevron Left
+stepback5: ms:keyboard_double_arrow_left
+stepfwd: Chevron Right
+stepfwd5: ms:keyboard_double_arrow_right
+subclip: Video Clip Multiple
+subsequence: ms:library_add
+textdelete: ms:backspace
+toggleview: ms:view_module
+transcript: Text Description
+trimback: ms:keyboard_arrow_left
+trimbackmany: Arrow Previous
+trimfwd: ms:keyboard_arrow_right
+trimfwdmany: Arrow Next
+trimnext: ms:align_horizontal_right
+trimprev: ms:align_horizontal_left
+trimripplenext: Arrow Step In Right
+trimrippleprev: Arrow Step In Left
+trimtype: ms:swap_horiz
+typetool: Text T
+videoheightdown: ms:collapse_content
+videoheightup: ms:expand_content
+videotargets: ms:videocam
+videotransition: ms:transition_dissolve
+viewicon: Grid
+viewlist: Text Bullet List
+volumedown: ms:volume_down
+volumedownmany: ms:keyboard_double_arrow_down
+volumeup: ms:volume_up
+volumeupmany: ms:keyboard_double_arrow_up

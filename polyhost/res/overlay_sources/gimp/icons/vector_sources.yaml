@@ -1,0 +1,37 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+anchorlayer: ms:anchor
+blursharpen: Blur
+bottomlayer: ms:vertical_align_bottom
+brushes: ms:brush
+cage: ms:polyline
+centerimage: ms:filter_center_focus
+closeall: Dismiss Square Multiple
+contexthelp: Question Circle
+duplicateimage: Image Multiple
+duplicatelayer: Layer
+eraser: Eraser
+export: ms:file_export
+exportas: Document Arrow Right
+fitinwindow: ms:fit_screen
+gradients: ms:gradient
+handletransform: ms:control_camera
+imageproperties: Info
+invertselection: Arrow Swap
+measure: ms:straighten
+mergevisible: Layer Diagonal
+newlayer: Add Square
+openaslayers: Layer Diagonal Add
+pasteasnewimage: Image Add
+pasteinplace: ms:content_paste_go
+patterns: ms:texture
+quickmask: Square Hint
+repeatfilter: Arrow Repeat All
+reshowfilter: Options
+rulers: Ruler
+selectionfrompath: ms:conversion_path
+selectnone: Select All Off
+shrinkwrap: Arrow Minimize
+toolbox: Toolbox
+toplayer: ms:vertical_align_top
+unifiedtransform: ms:transform

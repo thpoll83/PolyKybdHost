@@ -1,0 +1,24 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+arrange: ms:auto_awesome_mosaic
+changetab: ms:tab
+commentthrough: ms:linear_scale
+config: ms:settings
+explorer: ms:travel_explore
+flip: ms:flip
+inspector: ms:tune
+interface: ms:settings_input_component
+library: ms:local_library
+librarybrowser: ms:widgets
+mainparam: ms:edit_note
+mask: ms:masks
+quickinsert: ms:add_box
+refresh: ms:sync
+rotateccw: ms:rotate_left
+rotatecw: ms:rotate_right
+saveref: ms:save_as
+shortcuts: ms:keyboard
+subsystem: ms:account_tree
+typeeditor: ms:data_object
+undermask: ms:visibility
+updatemodel: ms:update

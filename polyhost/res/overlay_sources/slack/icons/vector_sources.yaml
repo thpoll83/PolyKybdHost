@@ -1,0 +1,21 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+back: Arrow Left
+bold: Text Bold
+channel: Number Symbol
+code: Code
+forward: Arrow Right
+huddle: Headphones
+italic: Text Italic
+newmessage: Compose
+preferences: Settings
+quickswitcher: Arrow Swap
+rightpane: Panel Right
+shortcuts: Keyboard
+sidebar: Panel Left
+snippet: Code Block
+status: Emoji
+strike: Text Strikethrough
+threads: Comment Multiple
+unreads: ms:mark_chat_unread
+upload: Arrow Upload

@@ -1,0 +1,223 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_bm: Bookmark
+_clock: Clock
+_doc: Document
+_folder: Folder
+_git: ms:commit
+_pin: Pin
+_tui: Layout Row Two
+affinity: ms:account_tree
+aliases: ms:label
+align: ms:align_horizontal_left
+append: ms:post_add
+arrowdown: ms:south
+arrowleft: ms:west
+arrowright: ms:east
+arrowup: ms:north
+attachpod: Plug Connected
+autoscale: Arrow Maximize
+bm_clear: Bookmark Off
+bm_set: Bookmark Add
+bm_toggle: Bookmark
+box_cpu: ms:memory
+box_mem: ms:memory_alt
+box_net: ms:lan
+box_proc: ms:list_alt
+browser: Globe
+cdchild: ms:subdirectory_arrow_right
+cdparent: Folder Arrow Up
+change: Edit
+change_noyank: Edit Off
+children: Flowchart
+clearhighlight: Eraser
+clearmark: Bookmark Off
+closeview: Dismiss
+codepage: Translate
+collapse: Arrow Minimize
+command: Code
+containers: Cube Multiple
+copy: Copy
+crumbs: ms:chevron_right
+cursorabove: ms:arrow_upward
+cursorbelow: ms:arrow_downward
+cursorremove: ms:do_not_disturb_on
+cursorsclear: ms:cancel
+cursorskip: ms:skip_next
+cut: Cut
+cutline: ms:content_cut
+decrement: Subtract Circle
+delete: Delete
+delete_noyank: ms:delete_forever
+describe: Info
+details: Info
+dirsize: Data Pie
+disks: Hard Drive
+docker_networks: ms:lan
+docker_project: ms:stacks
+docker_services: ms:dns
+docker_volumes: ms:storage
+duplicate: ms:control_point_duplicate
+env: Globe
+expand_all: Arrow Expand
+fileinfo: Document Text
+filter: Filter
+findchar: ms:find_in_page
+findchar_back: ms:manage_search
+findfile: Document Search
+flip: ms:flip
+follow: ms:vertical_align_bottom
+format: Text Align Left
+forward: Arrow Forward
+gdb_break: ms:radio_button_checked
+gdb_continue: ms:play_circle
+gdb_frame: ms:view_day
+gdb_run: ms:play_arrow
+gdb_thread: ms:alt_route
+git_committer: ms:person_edit
+git_date: Calendar
+git_diff: ms:difference
+git_graph: ms:account_tree
+git_linegraphics: ms:line_style
+git_overflow: ms:more_horiz
+gotomark: Bookmark
+graph: ms:bar_chart
+halfdown: ms:keyboard_double_arrow_down
+halfup: ms:keyboard_double_arrow_up
+header: ms:web_asset
+hidden: Eye
+hide_containers: Box
+hide_kernel: Shield
+hide_meters: Data Bar Horizontal
+hide_threads: Eye Off
+hotlist: Star
+image: Image
+increment: Add Circle
+insert: Text Edit Style
+insert_end: ms:format_align_right
+insert_start: ms:format_align_left
+invert: ms:flip
+io_mode: ms:swap_vert
+join: ms:join
+jump: Flash
+keepprimary: ms:my_location
+keepsel: ms:filter_alt
+kill: ms:dangerous
+linebounds: ms:expand
+listing: Text Bullet List
+locks: Lock Closed
+logs: ms:receipt_long
+lowercase: ms:lowercase
+lsof: Document Multiple
+mail_block: Mail
+mem_mode: ms:data_usage
+menu: Navigation
+merge: Merge
+mergeconsec: ms:merge_type
+mergesel: ms:merge
+move: Folder Arrow Right
+movedown: Arrow Down
+moveup: Arrow Up
+multicursor: Cursor Click
+multicursorsel: ms:select
+namespace: Folder
+narrow: Full Screen Minimize
+net_next: Arrow Next
+net_prev: Arrow Previous
+newfile: Document Add
+newline_plain: ms:keyboard_return
+newtab: Tab Add
+nextchange: ms:keyboard_arrow_down
+nextsibling: ms:last_page
+nice_down: Arrow Circle Down
+nice_up: Arrow Circle Up
+node: Server
+openabove: ms:vertical_align_top
+openbelow: ms:vertical_align_bottom
+openfile: Folder Open
+option: Options
+otherpanel: Panel Right
+overwrite: ms:keyboard
+owner: ms:arrow_upward
+panelsync: ms:sync_alt
+parentend: ms:vertical_align_bottom
+parentstart: ms:vertical_align_top
+paste: Clipboard Paste
+path: Folder Link
+pathcurrent: ms:content_paste_go
+pathfile: ms:content_paste
+pathother: ms:content_paste_search
+pause: ms:pause_circle
+percore: Grid Dots
+pipe: Arrow Export
+pipe_to: Arrow Export Up
+portforward: ms:settings_ethernet
+preset: Layout Column Two
+prevchange: ms:keyboard_arrow_up
+prevsibling: ms:first_page
+register: Database
+removeprimary: ms:location_disabled
+removesel: ms:filter_alt_off
+repeatmotion: Arrow Repeat All
+replace: ms:find_replace
+replace_yank: ms:swap_calls
+reset: Arrow Counterclockwise
+restart: ms:restart_alt
+rotate_back: Arrow Rotate Counterclockwise
+rotate_fwd: Arrow Rotate Clockwise
+ruler: Ruler
+sanitize: ms:cleaning_services
+save: Save
+screen_tab: Tab
+screen_tab_prev: ms:tab_unselected
+screens: Window Multiple
+search_selection: ms:saved_search
+selectall: Select All On
+selectdown: ms:keyboard_double_arrow_down
+selectgroup: ms:select_check_box
+selectline: ms:select_all
+selectregex: ms:regular_expression
+selectup: ms:keyboard_double_arrow_up
+shell_append: ms:output
+shell_insert: ms:input
+shell_keep: ms:filter_list
+showhidden: Eye Off
+shrinkline: ms:compress
+siblings: ms:account_tree
+signal: Alert
+sort: Arrow Sort
+sort_cpu: ms:memory
+sort_invert: Arrow Sort Up
+sort_mem: ms:memory_alt
+sort_next: Arrow Right
+sort_pid: Number Symbol
+sort_prev: Arrow Left
+sort_time: Timer
+splitequal: ms:view_column
+splitnewline: ms:wrap_text
+splitsel: ms:call_split
+strace: Bug
+submodules: Box Multiple
+swap: Arrow Swap
+switchcase: Text Change Case
+sync: Arrow Sync
+tag: Tag
+terminal: Window Console
+terminate: Stop
+tillchar: ms:keyboard_tab
+tillchar_back: ms:keyboard_tab_rtl
+timer_down: Timer Off
+timer_up: ms:more_time
+transfer: ms:sync_alt
+tree: Text Bullet List Tree
+trim: ms:content_cut
+unselectgroup: ms:check_box_outline_blank
+untag: Tag Dismiss
+uppercase: ms:uppercase
+user: Person
+version: Number Symbol Square
+wordend: ms:text_select_end
+wordnext: ms:text_select_move_forward_word
+wordprev: ms:text_select_move_back_word
+wrap: Text Wrap
+yaml: ms:data_object

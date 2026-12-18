@@ -1,0 +1,19 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+cmdline: Window Console
+commandref: Book Question Mark
+dynmode: Cursor Hover
+grid: Grid Dots
+history: History
+isoplane: ms:deployed_code
+ortho: Arrow Move
+osnap: Target
+otrack: Target Arrow
+pasteblock: ms:content_paste_go
+pickstyle: Group
+polar: ms:radar
+properties: Panel Right
+quickcalc: Calculator
+repeatcmd: Arrow Enter Left
+snapcycle: Arrow Sync
+toolsets: Toolbox

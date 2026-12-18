@@ -1,0 +1,18 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+chart: Data Bar Vertical Add
+date: Calendar Today
+deleteslide: Delete
+distributed: Text Align Distributed
+gotocell: Location
+insertcells: Table Add
+macro: Script
+pagebreak: Document Page Break
+repeat: Arrow Repeat All
+superscript: Text Superscript
+taskpane: Panel Right
+time: Clock
+translate: Translate
+updatefield: Arrow Sync
+vbaeditor: Code
+wordcount: Text Word Count

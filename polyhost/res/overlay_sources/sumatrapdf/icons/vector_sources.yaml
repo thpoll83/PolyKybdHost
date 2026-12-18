@@ -1,0 +1,53 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+actualsize: ms:1x_mobiledata
+back: Arrow Left
+bookmarks: Bookmark Multiple
+bookview: Book Open
+caret: ms:text_select_start
+close: Document Dismiss
+continuous: ms:view_day
+cursorpos: ms:my_location
+customzoom: ms:zoom_in_map
+cyclezoom: ms:zoom_in
+facing: ms:auto_stories
+favorite: Star Add
+findnext: ms:manage_search
+findprev: ms:search_off
+fitcontent: ms:center_focus_strong
+fitpage: ms:fit_screen
+fitwidth: ms:fit_page_width
+flippage: ms:menu_book
+forward: Arrow Right
+fullscreen: Full Screen Maximize
+gotopage: ms:move_down
+help: ms:help
+invert: ms:invert_colors
+menubar: ms:menu
+newwindow: Window New
+nextfile: ms:skip_next
+nextpage: Arrow Circle Down
+nexttab: ms:tab
+openinwindow: ms:open_in_new
+pageinfo: ms:description
+palette: ms:terminal
+presentation: ms:co_present
+prevfile: ms:skip_previous
+prevpage: Arrow Circle Up
+prevtab: ms:tab_move
+properties: Info
+quit: Power
+recenttab: ms:history
+reload: ms:refresh
+rename: Rename
+rotateleft: Arrow Rotate Counterclockwise
+rotateright: Arrow Rotate Clockwise
+saveannots: Save Copy
+scrolldown: ms:keyboard_arrow_down
+scrollleft: ms:keyboard_arrow_left
+scrollright: ms:keyboard_arrow_right
+scrollup: ms:keyboard_arrow_up
+singlepage: Document
+toc: ms:toc
+toolbar: ms:toolbar
+underline: ms:format_underlined

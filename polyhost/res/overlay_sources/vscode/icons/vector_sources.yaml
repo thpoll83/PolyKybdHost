@@ -1,0 +1,26 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+closeeditor: Dismiss
+comment: Comment
+continue: ms:resume
+debugview: Bug
+definition: Target
+explorer: Folder
+extensions: Puzzle Piece
+findinfiles: Folder Search
+fullscreen: Full Screen Maximize
+gotosymbol: Text Bullet List Tree
+mdpreview: Eye
+nextchange: Arrow Down
+nextdiff: Arrow Sort Down Lines
+output: Document Text
+prevchange: Arrow Up
+prevdiff: Arrow Sort Up Lines
+problems: Warning
+quickopen: Document Search
+replaceinfiles: ms:find_replace
+restart: Arrow Clockwise
+selectall: Select All On
+sidebar: Panel Left
+split: Split Horizontal
+terminal: Window Console

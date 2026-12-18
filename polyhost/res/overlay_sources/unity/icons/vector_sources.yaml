@@ -1,0 +1,107 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+aligngrid: ms:grid_guides
+alignview: ms:switch_video
+buildprofiles: Box Multiple
+buildrun: Rocket
+copy: Copy
+curves: ms:show_chart
+cut: Cut
+delete: Delete
+deselectall: Select All Off
+duplicate: Copy Add
+emptychild: ms:add_link
+emptyparent: ms:account_tree
+find: Search
+firstsibling: ms:vertical_align_top
+fly_down: Arrow Down
+fly_left: Arrow Left
+fly_right: Arrow Right
+fly_up: Arrow Up
+frame_next: ms:keyboard_arrow_right
+frame_prev: ms:keyboard_arrow_left
+gridreset: ms:restart_alt
+gridtohandle: ms:pan_tool_alt
+gridtohandlerot: ms:rotate_right
+gridtoobject: ms:move_down
+gridtoobjectrot: ms:rotate_90_degrees_cw
+isolate: ms:filter_center_focus
+keymodified: Key Multiple
+keyselected: Key
+lastsibling: ms:vertical_align_bottom
+lockview: Lock Closed
+maximize: Full Screen Maximize
+movetoview: ms:control_camera
+newscene: Document Add
+nextselection: Arrow Circle Right
+openscene: Folder Open
+overlaymenu: Layer
+overlaystoggle: Layer Diagonal
+part_add: Add
+part_select: Select Object
+part_subtract: Subtract
+part_tab: ms:tab
+paste: Clipboard Paste
+pastechild: Clipboard Arrow Right
+pause: Pause
+picking: Cursor Click
+pivotpos: ms:adjust
+pivotrot: Globe
+play: Play
+prefabmode: ms:deployed_code
+prefabroot: ms:deployed_code_update
+prevselection: Arrow Circle Left
+pushgrid: ms:straighten
+redo: Arrow Redo
+refresh: Arrow Sync
+ripple: ms:waves
+rippletoggle: ms:water
+save: Save
+searchall: Search Square
+selectall: Select All On
+selectchildren: ms:subdirectory_arrow_right
+snapping: ms:grid_4x4
+srch_builder: ms:extension
+srch_inspector: Panel Right
+srch_newline: ms:keyboard_return
+srch_rename: Rename
+srch_saved: Bookmark Multiple
+step: Next
+tl_area: ms:keyboard_tab
+tl_jog: ms:swipe
+tl_match: ms:fit_width
+tl_mix: ms:join
+tl_multidown: ms:keyboard_double_arrow_down
+tl_multileft: ms:keyboard_double_arrow_left
+tl_multiright: ms:keyboard_double_arrow_right
+tl_multiup: ms:keyboard_double_arrow_up
+tl_replace: ms:swap_horiz
+tl_split: Split Vertical
+tl_trimend: ms:align_horizontal_right
+tl_trimstart: ms:align_horizontal_left
+toggleactive: Checkbox Checked
+tool_move: Arrow Move
+tool_rect: ms:crop_square
+tool_rotate: Arrow Rotate Clockwise
+tool_scale: ms:open_in_full
+tool_transform: ms:transform
+tool_view: Hand Left
+toolsettings: Settings
+undo: Arrow Undo
+undohistory: History
+vertexsnap: ms:polyline
+vertexsnaptoggle: ms:timeline
+visibility: Eye
+win_animation: Filmstrip
+win_audiomixer: ms:tune
+win_console: Window Console
+win_game: Games
+win_hierarchy: Text Bullet List Tree
+win_inspector: Info
+win_lighting: Lightbulb
+win_profiler: Gauge
+win_project: Folder
+win_scene: Cube
+win_services: Cloud
+zoom_in: Zoom In
+zoom_out: Zoom Out

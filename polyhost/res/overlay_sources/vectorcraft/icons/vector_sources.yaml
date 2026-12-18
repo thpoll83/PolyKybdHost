@@ -1,0 +1,66 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_eye: Eye
+_eyeoff: Eye Off
+_redo_ccw: Arrow Counterclockwise
+_settings: Settings
+actualsize: Ratio One To One
+aligncenter: Text Align Center
+alignleft: Text Align Left
+alignright: Text Align Right
+attributes: ms:list_alt
+boundingbox: ms:crop_free
+brushes: ms:brush
+clear: Delete
+close: Dismiss
+closeall: Dismiss Square Multiple
+cursor: Cursor
+deselect: ms:deselect
+docsetup: Document Settings
+editpattern: ms:pattern
+envmesh: ms:grid_4x4
+envtop: ms:stack
+envwarp: ms:airwave
+exportscreens: ms:devices
+fileinfo: ms:description
+fillstrokefocus: ms:flip_to_front
+fitall: ms:zoom_out_map
+fitartboard: ms:fit_screen
+hide: ms:hide_source
+justifyall: Text Align Distributed
+justifyleft: Text Align Justify
+lastcolor: ms:format_color_fill
+lastgradient: ms:gradient
+move: Arrow Move
+newtemplate: Document Copy
+nudge10down: ms:keyboard_double_arrow_down
+nudge10left: ms:keyboard_double_arrow_left
+nudge10right: ms:keyboard_double_arrow_right
+nudge10up: ms:keyboard_double_arrow_up
+nudgedown: Arrow Down
+nudgeleft: Arrow Left
+nudgeright: Arrow Right
+nudgeup: Arrow Up
+opentype: ms:font_download
+package: ms:package_2
+panels: ms:right_panel_close
+pasteinplace: ms:content_paste_go
+pasteplain: ms:format_clear
+presentation: ms:slideshow
+quit: Power
+redo: Arrow Redo
+resetrotate: Arrow Reset
+revert: ms:restore_page
+savecopy: Save Multiple
+saveforweb: Globe
+search: Search
+shortcuts: Keyboard
+showgrid: Grid Dots
+snaptogrid: ms:background_grid_small
+snaptopoint: ms:point_scan
+symbols: ms:emoji_symbols
+tabs: ms:keyboard_tab
+textthreads: Link Dismiss
+tooldialog: Options
+transformeach: ms:transform
+unlockall: Lock Open

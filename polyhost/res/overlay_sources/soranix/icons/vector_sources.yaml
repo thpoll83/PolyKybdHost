@@ -1,0 +1,27 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+back: Arrow Left
+doublesize: ms:open_in_full
+equalizer: ms:tune
+findinlist: ms:manage_search
+forward: Fast Forward
+forwardnav: Arrow Right
+library: ms:library_music
+minimode: ms:close_fullscreen
+mute: ms:volume_off
+newplaylist: ms:playlist_add
+next: Next
+pastelink: Link
+pause: Pause
+play: Play
+playselected: ms:playlist_play
+previous: Previous
+remove: ms:playlist_remove
+repeat: Arrow Repeat All
+rewind: Rewind
+search: Search
+shuffle: ms:shuffle
+stop: Stop
+timemode: ms:timer
+volumedown: ms:volume_down
+volumeup: ms:volume_up

@@ -1,0 +1,4 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+frame_next: ms:keyboard_arrow_right
+frame_prev: ms:keyboard_arrow_left

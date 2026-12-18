@@ -1,0 +1,66 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_columnbase: ms:crop_portrait
+addtolist: ms:playlist_add
+archive: Archive
+attach: Attach
+back: Arrow Left
+block: Person Prohibited
+bookmark: Bookmark
+camera: Video
+chatinfo: Info
+comment: Comment
+contactsearch: Person Search
+contentwarning: Eye Off
+deletechat: Delete
+editlast: Edit
+emoji: Emoji
+endcall: Call End
+extsearch: ms:travel_explore
+favourite: Star
+forward: Arrow Forward
+help: Question Circle
+like: Heart
+loadmore: ms:expand_circle_down
+loadnew: ms:dynamic_feed
+lock: Lock Closed
+media: Image
+mention: ms:alternate_email
+micmute: Mic Off
+muteaccount: Speaker Mute
+mutechat: Alert Off
+newchat: Chat Add
+newdm: Mail Add
+newgroup: People Add
+newpost: Compose
+nextchat: Arrow Circle Down
+nextpost: Arrow Down
+openpost: Open
+pagedown: ms:keyboard_double_arrow_down
+pausevoice: ms:pause_circle
+pin: Pin
+prevchat: Arrow Circle Up
+prevpost: Arrow Up
+quote: ms:format_quote
+raisehand: ms:back_hand
+reactions: Emoji Add
+recordvoice: Mic
+reply: Arrow Reply
+replyprivate: ms:quickreply
+report: ms:report
+repost: Arrow Repeat All
+search: Search
+searchchat: ms:manage_search
+seemore: ms:unfold_more
+send: Send
+sensitive: ms:hide_image
+share: Share
+speeddown: ms:slow_motion_video
+speedup: ms:speed
+star: Star Add
+startpost: ms:post_add
+sticker: Sticker
+thumblike: ms:thumb_up
+top: ms:vertical_align_top
+translate: Translate
+unread: ms:mark_chat_unread

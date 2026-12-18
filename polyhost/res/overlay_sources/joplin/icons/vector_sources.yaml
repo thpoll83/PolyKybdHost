@@ -1,0 +1,57 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_profilebase: Person
+aichat: Sparkle
+bold: Text Bold
+bulletlist: Text Bullet List
+closewindow: Dismiss Square
+code: Code
+commandpalette: Apps List Detail
+copy: Copy
+cut: Cut
+datetime: Calendar Clock
+deletenote: Delete Dismiss
+duplicateline: Row Triple
+editorplugin: Puzzle Piece
+externaledit: Open
+focusbody: Document Text
+focusnotelist: Text Bullet List Square
+focussidebar: Panel Left
+focustitle: Text Header 1
+focustoolbar: ms:toolbar
+fullscreen: Full Screen Maximize
+gotoanything: Directions
+help: Question Circle
+indentless: Text Indent Decrease
+indentmore: Text Indent Increase
+italic: Text Italic
+layout: Split Vertical
+linedown: Arrow Down
+lineup: Arrow Up
+link: Link
+linktonote: Document Link
+menubar: Navigation
+newnote: Document Add
+newtodo: Task List Add
+newwindow: Window New
+paste: Clipboard Paste
+pasteasmd: Markdown
+pasteastext: Clipboard Letter
+quit: Power
+redo: Arrow Redo
+searchall: Search
+searchnote: Document Search
+selectall: Select All On
+settags: Tag
+settings: Settings
+sortlines: Text Sort Ascending
+sync: Arrow Sync
+tabfocus: Keyboard Tab
+togglecomment: Comment
+toggleeditors: Arrow Swap
+togglenotelist: ms:view_sidebar
+togglesidebar: Panel Left Contract
+undo: Arrow Undo
+zoomin: Zoom In
+zoomout: Zoom Out
+zoomreset: Ratio One To One

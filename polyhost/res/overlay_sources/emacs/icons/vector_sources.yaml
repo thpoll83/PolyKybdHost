@@ -1,0 +1,93 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_code: Code
+_copy: Copy
+_cut: Cut
+_flag: ms:flag
+_link: Link
+abort: Dismiss Circle
+agenda_cycle: Calendar Arrow Right
+apropos: ms:quick_reference_all
+browse: Globe
+bytecompile: ms:build
+chgrp: People
+chmod: Lock Closed
+chown: Person
+clean: ms:cleaning_services
+command: Apps List Detail
+comment: Comment
+compress: ms:compress
+contextmenu: ms:more_vert
+copyfiles: Document Copy
+cycle: ms:unfold_more
+cycle_all: ms:unfold_more_double
+cyclespace: ms:space_bar
+dabbrev: ms:auto_fix_high
+definition: Target
+delete: Delete
+deletenow: ms:delete_forever
+demote: ms:format_indent_increase
+details: ms:view_headline
+diff: ms:difference
+display: ms:preview
+filetype: Info
+fill: ms:wrap_text
+findalternate: ms:input
+flagdel: ms:flag
+fullscreen: Full Screen Maximize
+gotofile: Document Search
+grep: ms:manage_search
+hide: ms:visibility_off
+hideall: ms:unfold_less_double
+hidesubdir: ms:unfold_less
+indentregion: Text Indent Increase
+info: ms:menu_book
+inputmethod: Local Language
+join: ms:merge
+load: ms:upload_file
+macro_end: Play
+macro_start: Record
+man: ms:description
+mark: Checkbox Checked
+maximize: Maximize
+menu: ms:menu
+mkdir: Folder Add
+newline_indent: ms:keyboard_return
+open: ms:file_open
+openline: ms:playlist_add
+openother: ms:open_in_new
+promote: ms:format_indent_decrease
+queryreplace: ms:find_replace
+quitwin: Dismiss
+quoted: ms:format_quote
+recenter: ms:vertical_align_center
+recursive_abort: ms:exit_to_app
+recursive_exit: ms:logout
+redisplay: Arrow Sync
+references: ms:manage_search
+refresh: Arrow Clockwise
+rename: Rename
+reposition: ms:center_focus_strong
+scrollother: ms:splitscreen_bottom
+shell: Window Console
+sort: Arrow Sort
+spell: Text Proofing Tools
+splitline: ms:call_split
+subdir: ms:account_tree
+summary: ms:info
+suspend: Arrow Minimize
+tabstop: ms:keyboard_tab
+togglemarks: ms:flip
+touch: ms:schedule
+unmark: Checkbox Unchecked
+unmarkall: ms:deselect
+unmarkback: ms:backspace
+unmodified: ms:edit_off
+updir: Folder Arrow Up
+view: Eye
+windowline: ms:vertical_align_top
+wordcount: Text Word Count
+xref_back: Arrow Left
+xref_forward: Arrow Right
+yankpop: ms:content_paste_go
+zip: ms:folder_zip

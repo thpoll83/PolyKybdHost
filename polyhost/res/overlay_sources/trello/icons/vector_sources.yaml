@@ -1,0 +1,30 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+archive: Archive
+assignself: ms:how_to_reg
+boardmenu: Panel Right
+boards: Board
+checklist: ms:checklist
+clearfilter: Filter Dismiss
+due: Calendar Clock
+filter: Filter
+labelnames: Tag Multiple
+labels: Tag
+members: People Add
+movebottomleft: Arrow Left
+movebottomright: Arrow Right
+movetopleft: Arrow Previous
+movetopright: Arrow Next
+mycards: ms:person_search
+newcard: ms:note_add
+next: ms:keyboard_arrow_down
+open: ms:open_in_full
+prev: ms:keyboard_arrow_up
+quickedit: Edit
+repeat: ms:repeat
+save: ms:send
+search: Search
+shortcuts: Keyboard
+title: Rename
+vote: Thumb Like
+watch: Eye

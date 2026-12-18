@@ -1,0 +1,8 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+chat: Chat Empty
+closechat: Chat Dismiss
+find: Search
+menubutton: Navigation
+quickaccess: More Horizontal
+viewbutton: Square Multiple

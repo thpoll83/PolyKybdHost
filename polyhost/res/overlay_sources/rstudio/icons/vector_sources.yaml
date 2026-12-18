@@ -1,0 +1,95 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_pane1: Code
+_pane2: Window Console
+_pane3: Question Circle
+_pane4: History
+_pane5: Folder
+_pane6: Data Line
+_pane7: Box
+_pane8: ms:data_table
+_pane9: ms:preview
+_zoombase: ms:fullscreen
+breakpoint: ms:radio_button_checked
+checkpkg: ms:checklist
+clearconsole: ms:clear_all
+closeall: ms:tab_close
+comment: ms:code_off
+continue: ms:resume
+copydown: ms:arrow_downward
+copyup: ms:arrow_upward
+cursordown: ms:text_select_jump_to_end
+cursorup: ms:text_select_jump_to_beginning
+docpkg: ms:menu_book
+expandsel: ms:expand_content
+extractfn: ms:call_split
+extractvar: Braces Variable
+findinfiles: Document Search
+findnext: Chevron Down
+findprev: Chevron Up
+firsttab: ms:first_page
+fold: ms:unfold_less
+foldall: ms:unfold_less_double
+gitcommit: ms:commit
+gitdiff: ms:difference
+gotofile: ms:manage_search
+help: Question Circle
+insertchunk: ms:add_box
+insertsection: ms:splitscreen_bottom
+installrestart: ms:install_desktop
+jumpto: ms:jump_to_element
+knit: ms:article
+lasttab: ms:last_page
+linedown: ms:move_down
+lineup: ms:move_up
+matchbrace: ms:data_object
+navback: Arrow Left
+navfwd: Arrow Right
+newscript: Document Add
+newterminal: ms:add_to_queue
+nextchunk: ms:skip_next
+nextplot: ms:arrow_forward_ios
+nextsection: ms:keyboard_double_arrow_down
+nexttab: ms:keyboard_tab
+outline: ms:toc
+palette: Apps List Detail
+pasteindent: ms:content_paste_go
+prevplot: ms:arrow_back_ios
+prevsection: ms:keyboard_double_arrow_up
+prevtab: ms:keyboard_tab_rtl
+reflow: ms:wrap_text
+reformat: ms:format_align_left
+reindent: ms:format_indent_increase
+rename: Rename
+replacefind: ms:find_replace
+rerun: ms:replay
+restart: Arrow Clockwise
+roxygen: ms:description
+runall: ms:fast_forward
+runchunk: ms:play_arrow
+runfromline: ms:vertical_align_bottom
+runfunction: ms:function
+runline: Play
+runretain: Play Circle
+runsection: ms:play_lesson
+runtoline: ms:vertical_align_top
+saveall: Save Multiple
+setwd: Folder Arrow Right
+shortcuts: Keyboard
+showsource: Code
+shrinksel: ms:collapse_content
+sourcedoc: ms:input
+sourceecho: ms:subtitles
+sourcefile: Document Arrow Right
+spell: ms:spellcheck
+stepinto: ms:step_into
+stepout: ms:step_out
+stepover: ms:step_over
+stopdebug: ms:stop_circle
+switchtab: ms:tab
+terminal: Window Console
+testpkg: ms:science
+toterminal: ms:terminal
+unfold: ms:unfold_more
+unfoldall: ms:unfold_more_double
+usesel: ms:text_select_start

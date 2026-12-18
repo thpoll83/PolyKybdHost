@@ -1,0 +1,63 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+about: Info
+addbookmark: Bookmark Add
+albumart: ms:image
+arrangeleft: ms:north_west
+arrangeright: ms:north_east
+clearlist: ms:clear_all
+closewindow: Dismiss
+crop: ms:crop
+cyclefocus: ms:select_window
+doublesize: ms:open_in_full
+easymove: ms:open_with
+endlist: Arrow Next
+equalizer: ms:tune
+explorefolder: ms:folder_open
+fadeout: ms:music_off
+fileinfo: Tag
+forward: Fast Forward
+history: History
+invert: ms:flip
+jumpfile: Search
+jumptime: Clock
+library: ms:library_music
+mainmenu: Navigation
+mainwindow: ms:web_asset
+manualadv: ms:touch_app
+movedown: ms:move_down
+moveup: ms:move_up
+next: Next
+ontop: ms:push_pin
+openfile: Document
+openfolder: Folder Open
+openplaylist: ms:file_open
+openurl: Globe
+pause: Pause
+play: Play
+playlisted: ms:queue_music
+playselected: ms:playlist_play
+preferences: Settings
+previous: Previous
+randomize: ms:casino
+remove: ms:playlist_remove
+removebookmark: Bookmark Off
+removemissing: ms:link_off
+repeat: Arrow Repeat All
+reverse: ms:swap_vert
+rewind: Rewind
+saveplaylist: Save
+shuffle: ms:shuffle
+skins: ms:palette
+sortfile: ms:sort
+sortpath: ms:account_tree
+sorttitle: ms:sort_by_alpha
+startlist: Arrow Previous
+stop: Stop
+stopafter: ms:stop_circle
+timemode: ms:timer
+visselect: ms:graphic_eq
+vistoggle: ms:bar_chart
+volumedown: ms:volume_down
+volumeup: ms:volume_up
+windowshade: ms:unfold_less

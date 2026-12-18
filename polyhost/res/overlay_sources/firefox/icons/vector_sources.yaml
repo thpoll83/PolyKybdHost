@@ -1,0 +1,44 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+accessibility: Accessibility
+addons: Puzzle Piece
+aichat: Sparkle
+bmalltabs: Star Add
+bmsidebar: Bookmark Multiple
+bmtoolbar: Star Line Horizontal 3
+browserconsole: Window Console
+browsertoolbox: Wrench Screwdriver
+caret: ms:text_select_start
+clearhistory: History Dismiss
+closewindow: Dismiss Square
+debugger: Bug
+findselection: ms:find_in_page
+hardreload: Arrow Clockwise Dashes
+hide: ms:visibility_off
+hideothers: ms:hide_source
+home: Home
+inspector: Cursor Hover
+libhistory: ms:manage_history
+library: Library
+minimize: Subtract Square
+movetabright: ms:tab_move
+mute: Speaker Mute
+network: ms:lan
+pageinfo: Info
+pagesource: Code
+performance: Top Speed
+pip: Picture In Picture
+quit: Power
+reader: Reading Mode Mobile
+reopenwindow: ms:reopen_window
+responsive: Phone Laptop
+screenshot: Screenshot
+settings: Settings
+sidebar: Panel Left
+stop: Dismiss Circle
+storage: Database
+styleeditor: Paint Brush
+tabssidebar: Tab Desktop Multiple
+textdirection: Text Direction Horizontal Right
+webconsole: ms:terminal
+websearch: Globe Search

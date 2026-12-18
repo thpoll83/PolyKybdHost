@@ -1,0 +1,24 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+clearthumbs: ms:hide_image
+copy: Copy
+cut: Cut
+delete: Delete
+deleterelink: ms:call_merge
+disable: Prohibited
+duplicate: Copy Add
+dupnolinks: ms:control_point_duplicate
+editgraph: ms:account_tree
+export: Arrow Export
+newgraph: Flowchart
+nextpin: ms:switch_right
+open: Folder Open
+parentgraph: ms:arrow_back
+paste: Clipboard Paste
+pastenolinks: ms:content_paste_off
+prevpin: ms:switch_left
+quit: Sign Out
+redo: Arrow Redo
+save: Save
+selectall: Select All On
+undo: Arrow Undo

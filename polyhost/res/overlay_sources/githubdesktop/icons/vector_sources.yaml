@@ -1,0 +1,44 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+addlocal: Folder Add
+branches: Branch
+branchongithub: ms:open_in_browser
+changes: ms:difference
+clone: ms:cloud_download
+commit: ms:commit
+compare: ms:compare_arrows
+compareongithub: ms:compare
+deletebranch: Delete
+devtools: Window Dev Tools
+discard: Arrow Undo
+editor: Code
+fetch: Arrow Sync
+filter: Filter
+fullscreen: Full Screen Maximize
+history: History
+issue: ms:adjust
+merge: ms:merge
+narrower: Panel Left Contract
+newbranch: Branch Fork
+newrepo: ms:create_new_folder
+newworktree: ms:account_tree
+openwith: ms:open_in_new
+previewpr: Eye
+pull: Arrow Download
+pullrequest: Branch Request
+push: Arrow Upload
+rebase: ms:move_up
+removerepo: Folder Prohibited
+rename: Rename
+repolist: ms:library_books
+resetzoom: ms:restart_alt
+shell: Window Console
+showfolder: Folder Open
+squash: ms:compress
+stash: Archive
+stashall: Archive Arrow Back
+summary: Text Edit Style
+update: Arrow Sync Circle
+viewongithub: Globe
+wider: Panel Left Expand
+worktrees: ms:lan
