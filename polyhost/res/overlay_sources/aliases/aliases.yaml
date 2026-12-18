@@ -13,10 +13,6 @@
   becomes: 9666b5b38f8ddc75
   was: publishnote.png, dio_editnote.png
   now: Note Edit
-091951131a924a15:
-  becomes: a40c6216c5a8ca08
-  was: ms:description
-  now: ed_text.png
 0950b363e86fe15a:
   becomes: 107af20645250b16
   was: ms:arrow_forward
@@ -37,10 +33,6 @@
   becomes: d7fc67cf678b9f20
   was: seam.png
   now: ms:line_end
-118730f98ac83e63:
-  becomes: 305af585e1798980
-  was: table.png
-  now: Table
 131d344acc3992b1:
   becomes: 785cdd2e745e1d34
   was: pause.png
@@ -57,10 +49,6 @@
   becomes: 186c4af72a0b1066
   was: Line, line.png, lines.png
   now: line.png
-1935cfb353871354:
-  becomes: e52238b64a91569f
-  was: facingcw.png, rotatecw.png, buildcw.png
-  now: repeat.png, turnright.png, redo.png
 198741a41ac187f9:
   becomes: 735d3bc0791db316
   was: ms:add_box
@@ -81,10 +69,6 @@
   becomes: 041762fb3559dcb6
   was: straferight.png, yawright.png
   now: panright.png, scrollright.png
-26f2070b3d5f9c28:
-  becomes: 5ea7d2ce4bd8f555
-  was: evaluate.png, showformulas.png
-  now: Calculator
 27fba6d004b55a7d:
   becomes: 5b3a89738e5e53de
   was: map.png, map_view.png, baremap.png
@@ -137,10 +121,10 @@
   becomes: bedb0b81d27b7bdc
   was: Stop
   now: Maximize
-42022b92f2279fa9:
-  becomes: 804e874ee02b2069
-  was: screenshot.png
-  now: screenshot.png
+431d99f1caf102b9:
+  becomes: e6140d9685ce877b
+  was: ms:note_add
+  now: import.png
 44a9b134d4a63603:
   becomes: 1b2914b94d9c3f6f
   was: scroll_down.png
@@ -181,18 +165,10 @@
   becomes: 4564a1bdb21c9ecf
   was: Tab Desktop Multiple
   now: Window Multiple
-4c44300e0f1f30fa:
-  becomes: 33668ed249ff0144
-  was: ms:calendar_view_month
-  now: ms:view_module
 4de05024565e7242:
   becomes: ff2289d8f7df7e4e
   was: prevtab.png
   now: ms:keyboard_tab_rtl
-4ecd64f2f5021aa2:
-  becomes: e5dc014d43288975
-  was: marker.png
-  now: ms:flag
 501ba445dd4e9838:
   becomes: 2767d1dd3aeba815
   was: hier_child.png, pitchdown.png, nudgedown.png
@@ -301,10 +277,6 @@
   becomes: 107af20645250b16
   was: ms:east
   now: concept:fluent:arrow_right
-8642930b5d91dfa5:
-  becomes: ad51edf560efc457
-  was: ms:indeterminate_check_box
-  now: ms:crop_square
 88056b60ca2236df:
   becomes: e260bf2e8d67ca40
   was: Copy Arrow Right
@@ -409,10 +381,6 @@ ac0584739b3b2b13:
   becomes: f79e3b876f929885
   was: label.png, netlabel.png
   now: Tag
-ae9881accfe03292:
-  becomes: 7cf328ada3ee73ae
-  was: ol_upper.png
-  now: Text Case Uppercase
 b114f3f837885e56:
   becomes: 2767d1dd3aeba815
   was: backward.png, nextmsg.png, nextthread.png
@@ -441,18 +409,10 @@ c3f5e07f5f7d2f14:
   becomes: c89f04898ae0ce7d
   was: narrator.png
   now: sound.png, sounds.png, volup.png
-c67ac2ff732c8fa1:
-  becomes: fb9234d773eb5ed7
-  was: lowercase.png, ol_lower.png
-  now: Text Case Lowercase
 c684ad31a1b47799:
   becomes: 107af20645250b16
   was: arrow_right.png, nudgeright.png
   now: concept:fluent:arrow_right
-c6a5dce913afd2fc:
-  becomes: 8919fc9dc02c83b5
-  was: restart.png, undo.png
-  now: rotateleft.png, rotleft.png, restartlevel.png
 cb05c0ef21712eac:
   becomes: bf3cb82c2c5078b9
   was: tab1.png, track1.png, fastgrid1.png
@@ -465,10 +425,6 @@ cd85de40e895fc7f:
   becomes: e5efee3096b50066
   was: ms:bookmark
   now: recallview.png
-d090427b7c780674:
-  becomes: d754d6d8f4077c27
-  was: sendbackward.png, itemnext.png, gm_older.png
-  now: ms:keyboard_arrow_down
 d14ed0177063e219:
   becomes: 2a756745752a2b69
   was: ms:vertical_align_top
@@ -505,10 +461,6 @@ e4c3abccffc7c57c:
   becomes: b37b049abe40e4f5
   was: half_up.png
   now: half_up.png
-e6140d9685ce877b:
-  becomes: c5696dab73a60904
-  was: import.png
-  now: ms:upload_file
 e6bf8a1e003fe1bc:
   becomes: e4118a7e880f2dbb
   was: isometric.png, view_persp.png, reconstruct.png

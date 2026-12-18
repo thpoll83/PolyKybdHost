@@ -1,0 +1,16 @@
+# Icon pairs within 6 px that stay separate on purpose (build_icon_library.py
+# --near-duplicates). The maintainer's look-alike review, 2026-12-18.
+- keys:
+  - d754d6d8f4077c2742ce
+  - d090427b7c780674477f
+  names:
+  - nudgedown.png
+  - itemnext.png
+  why: kept apart on the ms:keyboard_arrow_down look-alike card
+- keys:
+  - e5dc014d43288975e90c
+  - 4ecd64f2f5021aa27675
+  names:
+  - flagdel.png
+  - marker.png
+  why: kept apart on the marker.png look-alike card
