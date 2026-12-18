@@ -17,6 +17,7 @@ Export format (exactly what the tuner's Export box emits):
     === ps-AF ===
     KC_Q base: U"\\f\\f" ARABIC_DAD       # set key_lut cell (var base/shift/altgr)
     KC_D altgr: <drop / empty>            # clear that cell
+    KC_W caps: DEVANAGARI_0948            # the Caps Lock cell (the tuner's ◌ switch)
     [offset] letter shift H = 44          # set a category-offset cell
     [offset] sym held V = -4              # {sym.heldvoffset}: nudge the AltGr-HELD glyph
     [altgrhalf] letter = 1                # {letter.altgrhalf}: half-size AltGr hint
@@ -98,7 +99,7 @@ def parse_export(text):
             col = VAR["altgr"] if var == "held" else VAR[var]
             edits[lang].append((row, col, "HIDE" if val == HIDE else val))
             continue
-        mk = re.match(r'^(KC_\w+)\s+(base|shift|altgr):\s*(.*)$', line)
+        mk = re.match(r'^(KC_\w+)\s+(base|shift|caps|altgr):\s*(.*)$', line)
         if mk:
             if lang is None: sys.exit("key line before any === code === header")
             kc, el, val = mk.group(1), mk.group(2), mk.group(3).strip()

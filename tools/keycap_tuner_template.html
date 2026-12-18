@@ -107,7 +107,8 @@ let LANG=DATA.order[0],st,OFF,O0,AH;
 const STATE={};
 function buildSt(keys){const s={};
  for(const kc in keys){s[kc]={};const K=keys[kc];
-  for(const el of["base","shift","altgr"]){const sp=K[el];if(!sp){s[kc][el]=null;continue;}
+  // caps is kept only for the ◌ switch: it follows the base or Shift cell it copies.
+  for(const el of["base","shift","altgr","caps"]){const sp=K[el];if(!sp){s[kc][el]=null;continue;}
    // the esc prefix may carry the four 2px nudge codes (editable -> dx/dy) AND other
    // structural control chars (\t \n \v=0x0b \r \x18) that must be replayed verbatim,
    // or glyphs like the Arabic 0x0b-prefixed shift legends render at the wrong place.
@@ -116,7 +117,10 @@ function buildSt(keys){const s={};
    // legend only while the modifier is held. Kept as a flag, emitted before \x10.
    let dx=0,dy=0,half=false,hold=false;const struct=[];
    for(const cp of sp.esc){if(cp===6)dx+=2;else if(cp===8)dx-=2;else if(cp===5)dy+=2;else if(cp===12)dy-=2;else if(cp===0x10)half=true;else if(cp===HINT_HELD)hold=true;else struct.push(cp);}
-   s[kc][el]={dx,dy,half,hold,struct,glyph:sp.glyph,tok:sp.tok,fb:!!sp.fb,sup:!!sp.sup,
+   // alt: the same combining mark in its other form, on the dotted circle ◌ or bare
+   // (gen_keycap_tuner.add_circle_alt). circ says which form the cell holds now.
+   const alt=sp.alt?{glyph:sp.alt.glyph,tok:sp.alt.tok}:null,circ=alt?!!sp.circ:null;
+   s[kc][el]={dx,dy,half,hold,struct,glyph:sp.glyph,tok:sp.tok,fb:!!sp.fb,sup:!!sp.sup,alt,circ,ocirc:circ,
               odx:dx,ody:dy,ohalf:half,ohold:hold,drop:!!sp.dropped,odrop:!!sp.dropped};}}
  return s;}
 function loadLang(code){LANG=code;
@@ -373,7 +377,8 @@ function buildKeyCtrl(){const p=document.getElementById("keyctrl");if(!selected)
   if(el==="shift"&&E&&E.sup)h+=`<span class="nm" style="color:#6af" title="the firmware hides this preview as a case pair; the cell is still what Shift draws">no preview</span>`;
   if(!E){h+=` <span class='hint'>none</span></div>`;continue;}
   h+=`<span class="tok">${escHtml(E.tok)}${E.fb?' <span class=fbm>(en-US)</span>':''}</span>${dpad(selected,el)}<span class="off">dx=${E.dx} dy=${E.dy}</span>
-   <label class="drop"><input type="checkbox" ${E.drop?"checked":""} onclick="event.stopPropagation()" onchange="setdrop('${selected}','${el}',this.checked)">drop</label>
+   <label class="drop"><input type="checkbox" ${E.drop?"checked":""} onclick="event.stopPropagation()" onchange="setdrop('${selected}','${el}',this.checked)">drop</label>${E.alt?`
+   <label class="drop" title="draw this combining mark on the dotted circle ◌ (unchecked: the bare mark)"><input type="checkbox" ${E.circ?"checked":""} onclick="event.stopPropagation()" onchange="setcirc('${selected}','${el}',this.checked)">◌${E.circ!==E.ocirc?'<span style="color:#fb3">*</span>':''}</label>`:''}
    <label class="drop" title="draw this legend at half size (prefixes \\x10 HINT_SMALL to the cell)"><input type="checkbox" ${E.half?"checked":""} onclick="event.stopPropagation()" onchange="sethalf('${selected}','${el}',this.checked)">½${E.half!==E.ohalf?'<span style="color:#fb3">*</span>':''}</label>${el==="base"?"":`
    <label class="drop" title="held only: no preview on the resting keycap, the legend only while the modifier is held (prefixes \\x19 HINT_HELD to the cell)"><input type="checkbox" ${E.hold?"checked":""} onclick="event.stopPropagation()" onchange="sethold('${selected}','${el}',this.checked)">held${E.hold!==E.ohold?'<span style="color:#fb3">*</span>':''}</label>`}</div>`;}
  p.innerHTML=h;}
@@ -399,9 +404,14 @@ function toggleAltgrHalf(c){const S=STATE[LANG];S.ah[c]=S.ah[c]?0:1;buildOffPane
 function halfChk(c){const S=STATE[LANG],on=!!S.ah[c],ed=S.ah[c]!==S.ah0[c];
  return `<label style="cursor:pointer;margin-left:9px;color:${on?'#f66':'#888'}" title="{${c}.altgrhalf}: draw the AltGr hint at half size on the ${c} keys. A glyph inking ${HALF_MIN_INK_H}px tall or less stays full size — halving a nikud makes it a dot.">`
   + `<input type="checkbox" ${on?'checked':''} onchange="toggleAltgrHalf('${c}')"> ${c}${ed?' <span style="color:#fc0">*</span>':''}</label>`;}
+// The whole layout's dotted circles: how many mark cells draw one, and two buttons
+// that switch every such cell. Shown only on a layout with such cells.
+function circCtl(){const c=circCells();if(!c.length)return"";const on=c.filter(E=>E.circ).length,ed=c.some(E=>E.circ!==E.ocirc);
+ return `<span style="margin-right:14px" title="combining marks drawn on the dotted circle ◌, of the cells that can be drawn either way">◌ ${on}/${c.length}${ed?' <span style="color:#fc0">*</span>':''} `
+  + `<button onclick="setCircAll(true)">all ◌</button> <button onclick="setCircAll(false)">no ◌</button></span>`;}
 function buildOffPanel(){const S=STATE[LANG];
  let h=`<div class="offhdr">layout offsets (whole ${LANG}) — click a category to frame its keys`
-  + `<span style="float:right">½ AltGr hint: ${['letter','num','sym'].map(halfChk).join('')}</span>`
+  + `<span style="float:right">${circCtl()}½ AltGr hint: ${['letter','num','sym'].map(halfChk).join('')}</span>`
   + `</div><div class="offgroups">`;
  for(const c of['letter','num','sym']){const hl=hlCat===c?`box-shadow:0 0 0 2px ${CATCOL[c]} inset;`:'';
   h+=`<div class="offgroup" style="border-color:${CATCOL[c]};${hl}"><span class="gname" style="color:${CATCOL[c]}" onclick="toggleCat('${c}')">${c}: <span class="ex">${CATEX[c]}</span></span><div class="offrow">`;
@@ -437,9 +447,19 @@ function hideOff(c,t){const o=OFF[c][t];
  else if(o.H===HIDE||o.V===HIDE){o.H=0;o.V=0;}else{o.H=HIDE;o.V=HIDE;}   // toggle hide
  buildOffPanel();buildGrid();}
 function nudge(kc,el,dx,dy){const E=st[kc][el];E.dx+=dx;E.dy+=dy;activeEl=el;buildGrid();buildKeyCtrl();}
-function reset1(kc,el){const E=st[kc][el];E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.drop=E.odrop;buildGrid();buildKeyCtrl();}
+function reset1(kc,el){const E=st[kc][el];E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.drop=E.odrop;swapKey(kc,el,E.ocirc);buildGrid();buildKeyCtrl();buildOffPanel();}
 function sethalf(kc,el,v){st[kc][el].half=v;buildGrid();buildKeyCtrl();}
 function sethold(kc,el,v){st[kc][el].hold=v;buildGrid();buildKeyCtrl();}
+// ◌: swap a cell between the mark on the dotted circle and the bare mark.
+function swapCirc(E,v){if(!E||!E.alt||E.circ===v)return;
+ [E.glyph,E.alt.glyph]=[E.alt.glyph,E.glyph];[E.tok,E.alt.tok]=[E.alt.tok,E.tok];E.circ=v;}
+// Caps Lock draws the caps cell. Where it holds the same mark as the base or Shift
+// cell, it changes with that cell, so Caps Lock never shows the other form.
+function swapKey(kc,el,v){const E=st[kc][el],C=st[kc].caps;if(!E||!E.alt)return;const old=E.glyph[0];swapCirc(E,v);
+ if(C&&C.alt&&el!=="altgr"&&C.glyph[0]===old&&E.circ===v)swapCirc(C,v);}
+function setcirc(kc,el,v){swapKey(kc,el,v);buildGrid();buildKeyCtrl();buildOffPanel();refreshLangBar();}
+function circCells(){const out=[];for(const kc in st)for(const el of["base","shift","altgr"]){const E=st[kc][el];if(E&&E.alt)out.push(E);}return out;}
+function setCircAll(v){for(const kc in st)for(const el of["base","shift","altgr"])swapKey(kc,el,v);buildGrid();buildKeyCtrl();buildOffPanel();refreshLangBar();}
 function setdrop(kc,el,v){st[kc][el].drop=v;buildGrid();buildKeyCtrl();}
 function setActive(el){activeEl=el;buildGrid();buildKeyCtrl();}
 function escStr(cp){return cp===12?"\\f":cp===8?"\\b":cp===5?"\\x05":cp===6?"\\x06":"\\x"+cp.toString(16);}
@@ -467,9 +487,9 @@ function cellFor(E){const esc=escOf(E),named=/^[A-Z][A-Z0-9_]+$/.test(E.tok);
 // Emit one `=== code ===` block per layout that has changes (across every layout
 // visited this session). apply_tuner.py parses exactly this format.
 function exportLang(S){const out=[];
- for(const kc in S.st)for(const el of["base","shift","altgr"]){const E=S.st[kc][el];if(!E)continue;
+ for(const kc in S.st)for(const el of["base","shift","altgr","caps"]){const E=S.st[kc][el];if(!E)continue;
   if(E.drop&&!E.odrop){out.push(`${kc} ${el}: <drop / empty>`);continue;}
-  if(E.dx!==E.odx||E.dy!==E.ody||E.half!==E.ohalf||E.hold!==E.ohold||(E.odrop&&!E.drop))out.push(`${kc} ${el}: ${cellFor(E)}`);}
+  if(E.dx!==E.odx||E.dy!==E.ody||E.half!==E.ohalf||E.hold!==E.ohold||E.circ!==E.ocirc||(E.odrop&&!E.drop))out.push(`${kc} ${el}: ${cellFor(E)}`);}
  for(const c in S.off)for(const t in S.off[c])for(const ax of["H","V"])
   if(S.off[c][t][ax]!==S.o0[c][t][ax])out.push(`[offset] ${c} ${t} ${ax} = ${S.off[c][t][ax]}`);
  for(const c of ['letter','num','sym'])if(S.ah[c]!==S.ah0[c])out.push(`[altgrhalf] ${c} = ${S.ah[c]}`);
@@ -507,7 +527,8 @@ function switchLang(code){loadLang(code);document.getElementById("langname").tex
  buildOffPanel();buildGrid();buildKeyCtrl();}
 // revert every edit (nudges, drops, offsets) of the CURRENT layout to its loaded state
 function resetLayout(){const S=STATE[LANG];if(!S)return;
- for(const kc in S.st)for(const el of["base","shift","altgr"]){const E=S.st[kc][el];if(E){E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.drop=E.odrop;}}
+ for(const kc in S.st)for(const el of["base","shift","altgr"]){const E=S.st[kc][el];if(E){E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.drop=E.odrop;swapCirc(E,E.ocirc);}}
+ for(const kc in S.st){const C=S.st[kc].caps;if(C)swapCirc(C,C.ocirc);}
  for(const c in S.off)for(const t in S.off[c])for(const ax of["H","V"])S.off[c][t][ax]=S.o0[c][t][ax];
  // ⚠️ in place — `AH` is a live alias, so replacing the object would leave every
  // keycap drawing the pre-reset ½-AltGr flags (the same trap pasteLayout avoids).
