@@ -211,14 +211,15 @@ button); both share the same render mirror and page code.
   Shift+AltGr glyph: `LATIN_0105 U"\x18\f\f…" LATIN_0104`. The gap starts at the
   AltGr glyph's height plus 2 px, at the size it is drawn; **−** / **+** change it
   in 2 px steps. Two full-size glyphs rarely fit the 40 px keycap: use it with the
-  ½ AltGr hint.
+  ½ AltGr hint. A stacked cell loads as a stack again, with its gap, after it is
+  applied.
 - **top** (Shift and AltGr cells): a legend taller than the keycap normally keeps
   its bottom and clips at the top. Ticked, it keeps its top and clips at the bottom.
   The box puts `\x1A` (HINT_TOP) first in the cell, after `\x19` when the cell is
   held-only (`legend_plan_clamp_keep_top()` in the firmware). It applies to the
   resting Shift preview, the resting AltGr hint and the AltGr-held legend; a legend
   that fits is placed the same way either way.
-- **accept clip** (resting view, on a legend that clips): the clipped pixels are
+- **accept clip** (resting Windows view, on a legend that clips; the Linux and macOS views can draw other legends, so they show every clip): the clipped pixels are
   accepted. The key is not flagged for them again, in the tuner or in
   `oled_preview.py --check-bounds`, unless the clipping grows. Export writes
   `[accept] KC_J shift = 5` (0 removes it); `apply_tuner.py` keeps these in the

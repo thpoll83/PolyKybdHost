@@ -141,9 +141,16 @@ function buildSt(keys){const s={};
    // alt: the same combining mark in its other form, on the dotted circle ◌ or bare
    // (gen_keycap_tuner.add_circle_alt). circ says which form the cell holds now.
    const alt=sp.alt?{glyph:sp.alt.glyph,tok:sp.alt.tok}:null,circ=alt?!!sp.circ:null;
-   s[kc][el]={dx,dy,half,hold,top,otop:top,struct,glyph:sp.glyph,tok:sp.tok,oglyph:sp.glyph,otok:sp.tok,oalt:alt?{...alt}:null,fb:!!sp.fb,sup:!!sp.sup,alt,circ,ocirc:circ,
+   const stack=stackOf(sp,dx,dy);
+   s[kc][el]={dx,dy,half,hold,top,otop:top,struct,glyph:stack?stack.a.concat(stack.s):sp.glyph,tok:sp.tok,oglyph:stack?stack.a.concat(stack.s):sp.glyph,otok:sp.tok,oalt:alt?{...alt}:null,stack,ostack:stack,fb:!!sp.fb,sup:!!sp.sup,alt,circ,ocirc:circ,
               odx:dx,ody:dy,ohalf:half,ohold:hold,drop:!!sp.dropped,odrop:!!sp.dropped};}}
  return s;}
+// A loaded stacked cell (gen_keycap_tuner split_cps "stk"): a stack when the controls
+// after \x18 are exactly the cell's nudges plus `up` x \f, as glyphsOf() writes them.
+function stackOf(sp,dx,dy){const k=sp.stk;if(!k)return null;
+ const up=k.post.filter(c=>c===12).length-(dy<0?-dy/2:0);if(up<0)return null;
+ const want=gen(dx,dy).concat(Array(up).fill(12));if(want.join()!==k.post.join())return null;
+ const f=t=>/^[A-Z][A-Z0-9_]+$/.test(t)?t:`U"${t}"`;return{a:k.a,s:k.s,up,ta:f(k.ta),ts:f(k.ts)};}
 function loadLang(code){LANG=code;
  if(!STATE[code]){const off=DATA.langs[code].offsets,ah=DATA.langs[code].altgrhalf;
   STATE[code]={code,acc:JSON.parse(JSON.stringify(DATA.langs[code].accept||{})),acc0:DATA.langs[code].accept||{},st:buildSt(DATA.langs[code].keys),off:JSON.parse(JSON.stringify(off)),o0:JSON.parse(JSON.stringify(off)),
@@ -372,14 +379,15 @@ function applyAccept(r,code,kc){if(r.empty)return r;const a=accOf(code,kc);r.raw
 function setAccept(kc,el,on){const S=STATE[LANG],r=renderKey(kc,"normal");
  const k=S.acc[kc]=S.acc[kc]||{};if(on)k[el]=r.oob[el];else delete k[el];
  if(!Object.keys(k).length)delete S.acc[kc];buildGrid();buildKeyCtrl();refreshLangBar();}
-function acceptCtl(kc,el){if(VIEW!=="normal")return"";const r=applyAccept(renderKey(kc,"normal"),LANG,kc);if(r.empty)return"";
+// Windows view only: an OS view can draw another legend on the key, which nobody accepted.
+function acceptCtl(kc,el){if(VIEW!=="normal"||OS!=="windows")return"";const r=applyAccept(renderKey(kc,"normal"),LANG,kc);if(r.empty)return"";
  const a=accOf(LANG,kc)[el],n=r.raw[el];if(!n&&!a)return"";
  const ed=(a||0)!==((((DATA.langs[LANG].accept||{})[kc])||{})[el]||0);
  return `<label class="drop" title="accept the clipped pixels: this key is not flagged for them again (lang/bounds_accept.yaml) unless the clipping grows"><input type="checkbox" ${a?"checked":""} onclick="event.stopPropagation()" onchange="setAccept('${kc}','${el}',this.checked)">accept clip (${n||0} px${a&&a<n?`, ${a} accepted`:""})${ed?'<span style="color:#fb3">*</span>':''}</label>`;}
 function keyWarn(r){if(r.empty)return"";const o=r.oob,w=[];for(const nm of["base","shift","altgr"])if(o[nm])w.push(nm[0].toUpperCase()+":"+o[nm]);if(r.overlap)w.push("ov:"+r.overlap);return w.join(" ");}
 const COL={1:[255,80,80],2:[80,255,80],4:[100,170,255],3:[255,255,80],5:[255,170,80],6:[120,255,255],7:[255,255,255]};
 const GC={base:[80,255,80],shift:[100,170,255],altgr:[255,80,80]};
-function paintR(cv,kc){const r=VIEW==="normal"?applyAccept(renderKey(kc,VIEW),LANG,kc):renderKey(kc,VIEW),ctx=cv.getContext("2d");ctx.fillStyle="#000";ctx.fillRect(0,0,cv.width,cv.height);
+function paintR(cv,kc){const r=VIEW==="normal"&&OS==="windows"?applyAccept(renderKey(kc,VIEW),LANG,kc):renderKey(kc,VIEW),ctx=cv.getContext("2d");ctx.fillStyle="#000";ctx.fillRect(0,0,cv.width,cv.height);
  ctx.strokeStyle="#333";ctx.strokeRect(MARG*SCALE-0.5,MARG*SCALE-0.5,OW*SCALE,OH*SCALE);if(r.empty)return r;
  for(const nm of["base","shift","altgr"]){const o=r.origins[nm];if(!o)continue;const[ox,oy]=o;const g=GC[nm];
   ctx.fillStyle=`rgba(${g[0]},${g[1]},${g[2]},0.32)`;
@@ -465,7 +473,9 @@ function buildKeyCtrl(){const p=document.getElementById("keyctrl");if(!selected)
 function lvData(kc){return(((DATA.langs[LANG].lv||{})[OS])||{})[kc]||null;}
 function lvState(){const S=STATE[LANG];S.lv=S.lv||{};
  if(!S.lv[OS]){const L=(DATA.langs[LANG].lv||{})[OS]||{},o={};
-  for(const kc in L){const i=L[kc].init;o[kc]={a:i?i[0]:false,s:i?i[1]:false,a0:i?i[0]:false,s0:i?i[1]:false,other:!i,stack:false,up:0};}
+  for(const kc in L){const i=L[kc].init,E=(st[kc]||{}).altgr,k=E&&E.ostack;
+   o[kc]={a:i?i[0]:false,s:i?i[1]:false,a0:i?i[0]:false,s0:i?i[1]:false,other:!i,
+          stack:!!k,up:k?k.up:0,stack0:!!k,up0:k?k.up:0};}
   S.lv[OS]=o;}
  // In an OS view, a key not chosen there shares its AltGr cell with the Windows view,
  // so its boxes follow the cell drawn now (a Windows choice may have changed it).
@@ -588,7 +598,7 @@ function hideOff(c,t){const o=OFF[c][t];
  else if(o.H===HIDE||o.V===HIDE){o.H=0;o.V=0;}else{o.H=HIDE;o.V=HIDE;}   // toggle hide
  buildOffPanel();buildGrid();}
 function nudge(kc,el,dx,dy){const E=st[kc][el];E.dx+=dx;E.dy+=dy;activeEl=el;buildGrid();buildKeyCtrl();}
-function reset1(kc,el){const E=st[kc][el];if(el==="altgr"&&E.tok!==E.otok){E.glyph=E.oglyph;E.tok=E.otok;E.circ=E.ocirc;E.alt=E.oalt?{...E.oalt}:null;}if(el==="altgr"){const v=lvData(kc)&&lvState()[kc];if(v){v.a=v.a0;v.s=v.s0;v.other=false;}}E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.top=E.otop;E.drop=E.odrop;swapKey(kc,el,E.ocirc);buildGrid();buildKeyCtrl();buildOffPanel();}
+function reset1(kc,el){const E=st[kc][el];if(el==="altgr"&&E.tok!==E.otok){E.glyph=E.oglyph;E.tok=E.otok;E.circ=E.ocirc;E.alt=E.oalt?{...E.oalt}:null;}if(el==="altgr"){E.stack=E.ostack;const v=lvData(kc)&&lvState()[kc];if(v){v.a=v.a0;v.s=v.s0;v.stack=v.stack0;v.up=v.up0;v.other=false;}}E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.top=E.otop;E.drop=E.odrop;swapKey(kc,el,E.ocirc);buildGrid();buildKeyCtrl();buildOffPanel();}
 function sethalf(kc,el,v){st[kc][el].half=v;buildGrid();buildKeyCtrl();}
 function sethold(kc,el,v){st[kc][el].hold=v;buildGrid();buildKeyCtrl();}
 function settop(kc,el,v){st[kc][el].top=v;buildGrid();buildKeyCtrl();}
@@ -689,6 +699,7 @@ function resetLayout(){const S=STATE[LANG];if(!S)return;
  // swapCirc then has nothing left to do
  for(const kc in S.st)for(const el of["base","shift","altgr","caps"]){const E=S.st[kc][el];if(!E)continue;
   if(E.tok!==E.otok){E.glyph=E.oglyph;E.tok=E.otok;E.circ=E.ocirc;E.alt=E.oalt?{...E.oalt}:null;}
+  E.stack=E.ostack||null;
   if(el!=="caps"){E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.top=E.otop;E.drop=E.odrop;}swapCirc(E,E.ocirc);}
  // the Linux / macOS state is rebuilt from the loaded data: their AltGr choices and
  // the cells copied for them go, and loadLang below composes the view again

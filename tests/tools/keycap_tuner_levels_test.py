@@ -129,6 +129,18 @@ class SetOsAltgrTest(unittest.TestCase):
         self.assertEqual(A.parse_export(text)["aa-AA"], [("KC_Q", 3, "q")])
 
 
+class StackSplitTest(unittest.TestCase):
+
+    def test_a_stacked_cell_is_split_into_its_parts(self):
+        el = G.split_cps([0x0c, ord("a"), 0x18, 0x0c, 0x0c, 0x0c, ord("A")], TOK)
+        self.assertEqual(el["esc"], [0x0c])
+        self.assertEqual(el["stk"], {"a": [ord("a")], "post": [0x0c, 0x0c, 0x0c],
+                                     "s": [ord("A")], "ta": "a", "ts": "A"})
+
+    def test_a_cell_without_a_cancel_has_no_stack(self):
+        self.assertNotIn("stk", G.split_cps([ord("a"), ord("b")], TOK))
+
+
 class AcceptTest(unittest.TestCase):
 
     def test_accept_lines_are_parsed_and_skipped_by_the_cell_parser(self):

@@ -251,6 +251,15 @@ def set_os_altgr(text, lang, os_name, kc, value):
     return "\n".join(lines)
 
 
+def write_replace(path, text):
+    """Write `text` to a temporary file beside `path`, then rename it over `path`, so
+    an interrupted write leaves the old file and not a half-written one."""
+    tmp = path + ".tmp"
+    with open(tmp, 'w', encoding='utf-8') as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
 def _load_lut_edit(qmk):
     """The firmware checkout's lang/scripts/lut_edit.py, as a module."""
     path = os.path.join(qmk, 'keyboards', 'polykybd', 'lang', 'scripts', 'lut_edit.py')
@@ -345,12 +354,10 @@ def main():
         le._save_key_lut(names, layouts)
         print(f"wrote {le.LUT}/key_lut/")
     if legends is not None:
-        with open(legends_path, 'w', encoding='utf-8') as f:
-            f.write(legends)
+        write_replace(legends_path, legends)
         print(f"wrote {legends_path}")
     if accept is not None:
-        with open(accept_path, 'w', encoding='utf-8') as f:
-            f.write(dump_accept(accept))
+        write_replace(accept_path, dump_accept(accept))
         print(f"wrote {accept_path}")
     print("next:  cd %s/keyboards/polykybd && bash dev/scripts/run_cog.sh" % a.qmk)
 

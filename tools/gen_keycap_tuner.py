@@ -76,7 +76,20 @@ def split_cps(cps, tok_for):
     esc, i = [], 0
     while i < len(cps) and cps[i] in CTRL:
         esc.append(cps[i]); i += 1
-    return {"esc": esc, "glyph": cps[i:], "tok": tok_for(cps[i:]), "fb": False, "sup": False}
+    el = {"esc": esc, "glyph": cps[i:], "tok": tok_for(cps[i:]), "fb": False, "sup": False}
+    # A stacked AltGr legend as the tuner writes it: glyph(s), \x18, controls, glyph(s).
+    # The parts go to the template, which checks the controls against the cell's
+    # nudges and the stack gap (glyphsOf) before it treats the cell as a stack.
+    g = el["glyph"]
+    if 0x18 in g:
+        k = g.index(0x18)
+        j = k + 1
+        while j < len(g) and g[j] in CTRL:
+            j += 1
+        a, post, b = g[:k], g[k + 1:j], g[j:]
+        if a and b and not any(c in CTRL for c in a + b):
+            el["stk"] = {"a": a, "post": post, "s": b, "ta": tok_for(a), "ts": tok_for(b)}
+    return el
 
 
 DC_NAME = re.compile(r"_DC_([0-9A-F]{4,5})$")
