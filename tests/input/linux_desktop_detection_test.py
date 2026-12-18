@@ -61,6 +61,14 @@ class SetOsGateTest(unittest.TestCase):
             sent = kb.hid.send_and_read_validate.call_args[0][0]
             self.assertEqual(sent[2], want, protocol)
 
+    def test_the_mock_keyboard_falls_back_the_same_way(self):
+        from polyhost.device.device_settings import DeviceSettings
+        from polyhost.device.poly_kybd_mock import PolyKybdMock
+        for protocol, want in ((44, OsType.LINUX.value), (45, OsType.LINUX_XFCE.value)):
+            kb = PolyKybdMock(DeviceSettings(), protocol=protocol)
+            self.assertEqual(kb.set_os(OsType.LINUX_XFCE), (True, ""))
+            self.assertEqual(kb.get_os(), (True, want), protocol)
+
     def test_gnome_and_kde_are_unchanged_on_older_firmware(self):
         from polyhost.device.poly_kybd import PolyKybd
         kb = PolyKybd.__new__(PolyKybd)

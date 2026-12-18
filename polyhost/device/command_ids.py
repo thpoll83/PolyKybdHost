@@ -397,7 +397,7 @@ class OsType(Enum):
     # over cmd 29 to firmware protocol >= 8. Anything else stays plain LINUX.
     LINUX_GNOME = 6
     LINUX_KDE = 7
-    # Protocol 44: four more desktops, each with its own shortcut hints on the
+    # Protocol 45: four more desktops, each with its own shortcut hints on the
     # keyboard. PolyKybd.set_os() sends plain LINUX for them to older firmware.
     LINUX_XFCE = 8
     LINUX_CINNAMON = 9
