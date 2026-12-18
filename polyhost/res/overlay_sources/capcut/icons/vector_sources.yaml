@@ -1,0 +1,57 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+beats: ms:graphic_eq
+clipvisible: Eye Off
+closewindow: Dismiss
+compound: ms:stacks
+copy: Copy
+copyattr: ms:format_paint
+cut: Cut
+delete: Delete
+export: Arrow Export
+firstframe: ms:first_page
+fullscreen: Full Screen Maximize
+fwd: Fast Forward
+group: Group
+guides: ms:grid_guides
+home: Home
+import: Arrow Download
+keyframes: Diamond
+lastframe: ms:last_page
+linkage: Link
+marker: Flag
+newproject: Document Add
+nextcut: Next
+nextframe: ms:chevron_right
+nextframes: ms:keyboard_double_arrow_right
+paste: Clipboard Paste
+pasteattr: ms:content_paste_go
+pause: Pause
+play: Play
+playerfit: ms:fit_screen
+prevcut: Previous
+prevframe: ms:chevron_left
+prevframes: ms:keyboard_double_arrow_left
+previewaxis: ms:preview
+quit: Power
+rangeclear: ms:deselect
+rangeclip: ms:select
+record: Record
+redo: Arrow Redo
+rev: Rewind
+rulers: Ruler
+select: Cursor
+selectall: Select All On
+selectleft: ms:keyboard_tab_rtl
+selectright: ms:keyboard_tab
+separateaudio: Arrow Split
+speed: Top Speed
+splitmode: ms:carpenter
+uncompound: ms:layers_clear
+undo: Arrow Undo
+ungroup: Group Dismiss
+voice: Mic
+volumedown: ms:volume_down
+volumeup: ms:volume_up
+zoomin: Zoom In
+zoomout: Zoom Out

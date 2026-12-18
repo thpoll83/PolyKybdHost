@@ -1,0 +1,31 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+clear: Broom
+closepane: Dismiss Square
+defaultsfile: Document
+duptab: Square Multiple
+find: Search
+focusdown: Arrow Down
+focusleft: Arrow Left
+focusright: Arrow Right
+focusup: Arrow Up
+fontreset: Text Font Size
+fullscreen: Full Screen Maximize
+newtab: Tab Add
+newwindow: Window New
+pagedown: Arrow Circle Down
+pageup: Arrow Circle Up
+palette: Apps List
+paste: Clipboard Paste
+resizepane: Resize
+scrollup: Arrow Sort Up
+selectall: Select All On
+settings: Settings
+splitdown: Split Horizontal
+splitright: Split Vertical
+suggestions: Lightbulb
+sysmenu: Navigation
+tab: Tab
+tabdropdown: Chevron Down
+tobottom: Arrow Download
+totop: Arrow Upload

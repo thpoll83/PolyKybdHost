@@ -1,0 +1,89 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_cursor: Cursor
+addpage: Document One Page Add
+adjcurves: ms:show_chart
+aligncenter: Text Align Center
+alignleft: Text Align Left
+alignright: Text Align Right
+back: ms:flip_to_back
+backward: ms:arrow_downward
+bigger: Text Font Size
+blackwhite: ms:filter_b_and_w
+closeall: Dismiss Square Multiple
+colorreplace: ms:colorize
+contour: ms:trip_origin
+corner: ms:rounded_corner
+curves: ms:conversion_path
+deselect: Select All Off
+detached: ms:open_in_new
+docsetup: Document Settings
+export: Arrow Export LTR
+fade: ms:gradient
+feather: ms:blur_linear
+fill: ms:format_color_fill
+find: Search
+forward: ms:arrow_upward
+front: ms:flip_to_front
+grid: Grid
+group: Group
+growshrink: ms:open_in_full
+guides: ms:grid_guides
+hsl: Color
+indenthere: ms:format_indent_increase
+invert: ms:invert_colors
+invertsel: Arrow Swap
+levels: Data Histogram
+lock: Lock Closed
+mergedown: ms:vertical_align_bottom
+mergesel: ms:merge
+mergevis: ms:layers
+moveinside: ms:login
+moveoutside: ms:logout
+new: Document Add
+newclip: Clipboard Paste
+newlayer: ms:add_box
+nextpage: Arrow Next
+open: Folder Open
+pastefx: ms:auto_fix_normal
+pasteinside: ms:input
+pasteplain: ms:content_paste_go
+pastestyle: ms:format_paint
+pixelsize: ms:image_aspect_ratio
+pixelview: ms:grid_4x4
+place: Image Add
+previewmode: ms:preview
+prevpage: Arrow Previous
+refine: ms:blur_on
+rename: Rename
+repeatfilter: ms:repeat
+resetrotation: Arrow Reset
+resizecanvas: ms:aspect_ratio
+resizedoc: ms:photo_size_select_large
+rulers: Ruler
+selbrush: ms:ink_selection
+selectlayers: ms:select_all
+selectnext: Arrow Next
+selectparent: Arrow Up
+selectprev: Arrow Previous
+settings: Settings
+shapebuilder: ms:join_full
+showall: Eye
+smaller: ms:text_decrease
+smudgetool: ms:gesture
+snapping: ms:grid_goldenratio
+spelling: Text Proofing Tools
+studio: Panel Right
+subscript: Text Subscript
+superscript: Text Superscript
+symbol: ms:interests
+toolbar: Panel Left
+transparency: ms:opacity
+typography: ms:text_format
+ungroup: Group Dismiss
+unlock: Lock Open
+unlockall: ms:lock_open_right
+wireframe: ms:deployed_code
+zoom100: Ratio One To One
+zoom200: ms:looks_two
+zoomfit: Full Screen Maximize

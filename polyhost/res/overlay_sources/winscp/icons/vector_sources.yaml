@@ -1,0 +1,58 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+autorefresh: Arrow Repeat All
+back: Arrow Circle Left
+bookmark: Star
+bookmarks: Bookmark Multiple
+closetab: Dismiss Square
+commandline: Text Grammar Settings
+compare: Document Split Hint
+copynames: Clipboard Letter
+copypaths: Clipboard Link
+delete: Delete
+deselectall: Select All Off
+download: Arrow Download
+duplicate: Document Multiple
+edit: Text Edit Style
+editnew: Document Add
+explorer: Folder Open
+filter: Filter
+find: Document Search
+forward: Arrow Circle Right
+hidden: Eye Off
+homedir: Home
+incsearch: Search
+keepuptodate: Arrow Sync Checkmark
+link: Link
+movefiles: Arrow Forward
+newfolder: Folder Add
+newlocaltab: Window New
+newsession: Server
+newtab: Tab Add
+nexttab: Arrow Right
+parent: Folder Arrow Up
+paste: Clipboard Paste
+pathleft: Panel Left
+pathright: Panel Right
+prefs: Settings
+prevtab: Arrow Left
+processqueue: Play
+props: Info
+putty: Open
+queue: Timer
+quit: Power
+reconnect: Plug Connected
+reread: Arrow Sync
+restoresel: Arrow Counterclockwise
+selectall: Select All On
+sortattrs: Options
+sortgroup: People
+sortname: Text Sort Ascending
+sortowner: Person
+sortsize: Data Bar Vertical
+sorttime: Calendar
+switchpanel: Arrow Swap
+sync: Cloud Sync
+tab: Tab
+tree: Organization
+upload: Arrow Upload

@@ -1,0 +1,114 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+activechangelist: Star
+addtovcs: Add Square
+affectedfiles: Document Multiple
+amend: Edit Arrow Back
+blockcomment: Comment Multiple
+branches: Branch Compare
+build: Toolbox
+callhierarchy: ms:account_tree
+changelistmove: ms:move_group
+clearbuffer: Eraser
+closesession: Plug Disconnected
+closetab: Dismiss
+collapseall: Arrow Collapse All
+comment: Comment
+commitoptions: Options
+commitpush: Cloud Arrow Up
+compare: ms:compare
+completion: Sparkle
+copyfile: Document Copy
+copypath: Clipboard Link
+deletebookmark: Bookmark Off
+deletefile: ms:delete_forever
+deleteword: Backspace
+duplicateline: Row Triple
+editconfig: Edit Settings
+evaluate: Calculator
+exclude: Subtract Circle
+executionpoint: Target Arrow
+expandall: Arrow Expand All
+export: Document Arrow Down
+extendselection: Arrow Expand
+extractmethod: ms:function
+filestructure: Document Bullet List
+filter: Filter
+findaction: Flash
+forceruntocursor: Fast Forward
+generate: Add Circle
+gotoclass: Cube
+gotoline: Number Symbol
+gototest: Beaker
+groupbydirectory: Folder List
+groupbytype: Group List
+hidewindow: Eye Off
+historysearch: ms:manage_search
+imports: Arrow Import
+include: Checkmark Circle
+inline: ms:compress
+intentions: Lightbulb
+interrupt: Prohibited
+introducevariable: ms:variable_add
+livetemplate: ms:code_blocks
+messagehistory: Chat History
+mnemonic: Tag
+movedown: ms:move_down
+movefile: Folder Arrow Right
+moveup: ms:move_up
+newbranch: Branch Fork
+newelement: Add
+newtab: Tab Add
+nextoccurrence: Arrow Circle Down
+nexttab: Arrow Next
+opensplit: Split Vertical
+optimizeimports: Broom
+pagedown: Chevron Double Down
+pageup: Chevron Double Up
+paraminfo: Braces Variable
+part_check: Checkmark
+part_checkbox: Checkbox Checked
+part_desktop: Desktop
+part_lines: Text Align Left
+part_list: List
+part_settings: Settings
+pastehistory: Clipboard Multiple
+prevoccurrence: Arrow Circle Up
+prevtab: Arrow Previous
+projectstructure: Folder Open
+push: Arrow Upload
+quickdoc: Info
+quickevaluate: Eye
+readaccess: Book Open
+recentfiles: History
+recentlocations: Location
+refactorthis: Wrench
+refresh: Arrow Sync
+replaceinpath: Folder Swap
+rerun: Arrow Clockwise
+revealin: Open
+rollback: Arrow Reset
+runtocursor: Arrow Step In Right
+safedelete: Delete
+shelve: Archive
+showbookmarks: Bookmark Multiple
+shrinkselection: Arrow Minimize
+surroundwith: Braces
+tempbreakpoint: Timer
+terminal: Window Console
+togglebookmark: Bookmark Add
+typehierarchy: Organization
+unshelve: Archive Arrow Back
+update: Arrow Download
+vcspopup: Apps List
+win_bookmarks: Bookmark
+win_commit: ms:commit
+win_debug: Bug
+win_find: Text Bullet List Square Search
+win_git: Branch
+win_problems: Warning
+win_project: Folder
+win_run: Window Play
+win_services: Server
+win_structure: Text Bullet List Tree
+writeaccess: Pen

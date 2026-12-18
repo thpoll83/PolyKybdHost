@@ -1,0 +1,23 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+bold: Text Bold
+bullets: Text Bullet List
+closenote: Document Dismiss
+cut: Cut
+cyclefwd: Arrow Repeat All
+delnote: Delete
+delwordback: Backspace
+find: Search
+italic: Text Italic
+newnote: Note Add
+notebottom: Chevron Double Down
+noteslist: Apps List
+notetop: Chevron Double Up
+paste: Clipboard Paste
+redo: Arrow Redo
+selectall: Select All On
+strike: Text Strikethrough
+underline: Text Underline
+undo: Arrow Undo
+wordleft: Chevron Double Left
+wordright: Chevron Double Right

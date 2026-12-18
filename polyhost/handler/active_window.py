@@ -55,6 +55,9 @@ elif _IS_WAYLAND:
     import polyhost.handler.gnome_wayland_reporter as pwc
 else:
     _BACKEND_NAME = "pywinctl"
+    # Before pywinctl opens its X connection: see xlib_randr_errors.
+    from polyhost.util import xlib_randr_errors
+    xlib_randr_errors.install()
     import pywinctl as pwc
 
 
@@ -825,7 +828,20 @@ class OverlayHandler:
             # title, the template and the harvest -- was never seen again
             # (Greptile P1, #397). Reaching here means there is still something
             # to find, so the query keeps being paid.
-            self._macos_resolved = False
+            #
+            # ⚠️ PolyHost's OWN window is the exception. A window our process
+            # gains is ours too and takes this same windowless path, so there is
+            # nothing left to find while our pid keeps the focus, and the skip
+            # may be armed. Without it every 250 ms tick paid `own_front_app()`
+            # on the Qt main thread (the window list, a 1 MiB argument read and
+            # two `lsappinfo` processes) for as long as Settings or any other
+            # PolyHost dialog was in front, and that dialog scrolled and typed
+            # with a stutter (macOS report, 2026-12-17). The skip still needs
+            # `focused_app_pid()` to stay on our pid: activating another app,
+            # with or without a window, moves it and the next tick queries again.
+            # The pid must be the one the AX read cached: focus can move between
+            # that read and `own_front_app()` (CodeRabbit on #1181).
+            self._macos_resolved = own is not None and own[1] == self._macos_front
             if self.win is not None or app != self.windowless_app:
                 self.set_win()
                 self.windowless_app, self.windowless_pid = app, pid

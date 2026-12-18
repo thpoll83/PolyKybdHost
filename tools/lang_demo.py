@@ -6,7 +6,7 @@ the board on the base ``[_L0]`` layer and swaps the *language* every frame, so y
 can watch the keycaps re-letter themselves — en-US, then a tour of scripts.
 
 Each keycap is drawn by ``oled_preview.render_key()`` — the pixel-exact firmware
-draw (base glyph + the small Shift / AltGr previews) from ``lang/lang_lut.xlsx``
+draw (base glyph + the small Shift / AltGr previews) from ``lang/lut/*.yaml``
 and the generated GFX fonts — and laid onto the real board geometry with
 ``kle_render.KleRenderer``. So a frame matches what the hardware actually shows on
 that layout.
@@ -15,7 +15,7 @@ Data sources (all read live, so the demo always matches the firmware):
   * KLE geometry        polyhost/res/polykybd-split72.json
   * arg-index -> matrix  split72/keyboard.json (LAYOUT_left_right_stacked)
   * matrix  -> keycode   split72/keymaps/default/keymap.c  ([_L0] layer)
-  * per-key glyphs       lang/lang_lut.xlsx + lang/named_glyphs.h
+  * per-key glyphs       lang/lut/*.yaml + lang/named_glyphs.h
 
 Usage:
     python tools/lang_demo.py                         # default ~20-language tour
@@ -810,7 +810,7 @@ def main():
 
     static_map = parse_static_text_map(fw_file(pk, 'keys_com/keycode_helper.c'))
     named = load_named_glyphs(os.path.join(pk, 'lang', 'named_glyphs.h'))
-    L = Lang(os.path.join(pk, 'lang', 'lang_lut.xlsx'), named)
+    L = Lang(os.path.join(pk, 'lang'), named)
     unknown = [x for x in langs if x not in L.langs]
     if unknown:
         raise SystemExit(f"unknown language(s): {unknown}\nhave {len(L.langs)} langs")

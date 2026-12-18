@@ -1,0 +1,36 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+back: ms:flip_to_back
+backward: ms:move_down
+border: Border Outside
+chart: Chart Multiple
+comment: Comment Add
+forward: ms:move_up
+front: ms:flip_to_front
+fullcalc: Arrow Sync Circle
+function: Math Symbols
+hidecols: ms:hide
+hiderows: ms:unfold_less
+newoutline: Text Box Settings
+newsheet: Tab Add
+nextsheet: Arrow Circle Right
+note: Note Edit
+numberfmt: ms:123
+percent: ms:percent
+prevsheet: Arrow Circle Left
+reapplyfilter: Filter Sync
+refresh: Arrow Clockwise
+refreshall: Arrow Sync
+ribbon: Panel Top Contract
+rotleft: Arrow Rotate Counterclockwise
+rotright: Arrow Rotate Clockwise
+scientific: ms:exposure_plus_1
+slidedown: Arrow Down
+slidefirst: ms:vertical_align_top
+slidelast: ms:vertical_align_bottom
+slideup: Arrow Up
+tellme: Lightbulb
+threadreply: Comment Multiple
+unhide: Eye
+unhiderows: ms:unfold_more
+valueabove: ms:vertical_align_top

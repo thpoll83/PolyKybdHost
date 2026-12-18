@@ -1,0 +1,7 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_blob: ms:water_drop
+_cursor: Cursor
+_target: Target
+freetransform: ms:transform
+zoomtool: Search

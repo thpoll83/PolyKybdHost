@@ -133,11 +133,21 @@ def _icon_frames():
 
 @functools.lru_cache(maxsize=1)
 def icon_names() -> dict[str, int]:
-    """{name: id} of every icon in the shipped library."""
+    """{name: id} of every icon in the shipped library.
+
+    Several apps ship different drawings under one file name (``pause.png``,
+    ``settings.png``). A name gives the FIRST entry: the library is numbered by
+    usage, so that is the most-used drawing, and it stays the same when a
+    rebuild renumbers the rest (a last-entry rule changed which drawing a name
+    gave, J-Bot on #1198)."""
     import yaml
     with open(ICON_IDS, encoding="utf-8") as f:
         entries = yaml.safe_load(f) or []
-    return {e["name"]: int(e["id"]) for e in entries if "name" in e and "id" in e}
+    out: dict[str, int] = {}
+    for e in entries:
+        if "name" in e and "id" in e:
+            out.setdefault(e["name"], int(e["id"]))
+    return out
 
 
 def icon_mask(name) -> np.ndarray:

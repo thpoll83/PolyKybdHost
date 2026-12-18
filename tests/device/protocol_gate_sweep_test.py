@@ -21,7 +21,7 @@ import numpy as np
 
 from polyhost._version import __protocol__
 from polyhost.device import synthetic_overlay as syn
-from polyhost.device.command_ids import Cmd, GlyphPlacement, GlyphScript, GlyphSize, IdleStyle, IdleTimeout, OsType
+from polyhost.device.command_ids import Cmd, GlyphPlacement, GlyphScript, GlyphSize, IdleStyle, IdleTimeout, OsType, TurnOffTime
 from polyhost.device.device_settings import DeviceSettings
 from polyhost.device.keys import KeyCode, Modifier
 from polyhost.device.mock_firmware import (CMD_MIN_PROTOCOL, RETIRED_CMDS, MockFirmware,
@@ -99,6 +99,8 @@ CALLS = {
     "set_idle": [(True,), (False,)],
     "set_idle_style": [(list(IdleStyle)[0],)], "get_idle_style": [()],
     "set_idle_timeout": [(IdleTimeout.MIN_2,)], "get_idle_timeout": [()],
+    "set_turn_off": [(TurnOffTime.MIN_5,), (TurnOffTime.MIN_60,)], "get_turn_off": [()],
+    "turn_off_now": [()],
     "get_tap_terms": [()],
     "get_combo_info": [()],
     "get_combo_record": [(0, 0), (1, 15)],

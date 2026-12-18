@@ -1626,6 +1626,45 @@ class AWindowlessAppNeverArmsTheSkipTest(unittest.TestCase):
 
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
+class PolyHostsOwnWindowArmsTheSkipTest(unittest.TestCase):
+    """With a PolyHost window in front, every tick paid `own_front_app()` on the
+    Qt main thread (a 1 MiB argument read and two `lsappinfo` processes), and the
+    Settings dialog stuttered while it was open (macOS report, 2026-12-17). A
+    window our process gains is still ours, so the skip may arm there."""
+
+    MOD = "polyhost.handler.active_window"
+
+    def _tick(self, handler, focused, own):
+        with patch(self.MOD + "._IS_MACOS", True), \
+             patch(self.MOD + ".focused_app_pid", return_value=focused), \
+             patch(self.MOD + ".own_front_app", return_value=own) as own_query, \
+             patch(self.MOD + ".frontmost_app", return_value=("Finder", 77)), \
+             patch(self.MOD + ".pwc.getActiveWindow", return_value=None):
+            handler._decide_active_window(250, 1000)
+        return own_query.called
+
+    def test_the_own_window_is_queried_once_then_skipped(self):
+        handler = OverlayHandler({})
+        self.assertTrue(self._tick(handler, 4242, ("polyhost", 4242)))
+        self.assertEqual(handler.focused_app()[0], "polyhost")
+        for _ in range(5):
+            self.assertFalse(self._tick(handler, 4242, ("polyhost", 4242)),
+                             "the own window was queried again on an unchanged focus")
+
+    def test_a_pid_that_moved_between_the_two_reads_does_not_arm_the_skip(self):
+        # The AX read saw 77, own_front_app() then answered for PolyHost's 4242.
+        handler = OverlayHandler({})
+        self._tick(handler, 77, ("polyhost", 4242))
+        self.assertTrue(self._tick(handler, 77, ("polyhost", 4242)))
+
+    def test_another_app_taking_the_focus_is_queried_again(self):
+        handler = OverlayHandler({})
+        self._tick(handler, 4242, ("polyhost", 4242))
+        self._tick(handler, 4242, ("polyhost", 4242))
+        self.assertTrue(self._tick(handler, 77, None))
+
+
+@unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
 class AWindowTitleCannotSPLITALogRecordTest(unittest.TestCase):
     """⚠️ A window title is attacker-influenceable: a web page picks it.
 

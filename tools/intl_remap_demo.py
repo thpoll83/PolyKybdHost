@@ -142,7 +142,7 @@ def main():
     named.update(load_named_glyphs(fw_file(pk, 'keys_com/keycode_helper.h')))
     for alias in ("kc_os_gui_icon()", "kc_os_gui_icon())"):
         named[alias] = named[args.gui_icon]
-    L = Lang(os.path.join(pk, 'lang', 'lang_lut.xlsx'), named)
+    L = Lang(os.path.join(pk, 'lang'), named)
     R = Renderer(load_all_fonts(font_dir(pk)))
     variations = parse_latin_ex_map(os.path.join(pk, 'lang', 'lang_lut.c'))
 

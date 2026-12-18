@@ -1,0 +1,56 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+clear: Broom
+clearlast: Arrow Undo
+clearscreen: Eraser Segment
+cleartostart: Eraser
+closeoswin: Window Multiple
+closetab: Dismiss Circle
+closewin: Dismiss Square
+config: Settings
+copy: Copy
+debug: Bug
+find: Search
+focuswin: Target
+fontreset: Text Font Size
+fullscreen: Full Screen Maximize
+hideapp: Eye Off
+hideothers: Eye Tracking Off
+hints: Cursor Click
+lastoutput: Document Text
+layout: Grid
+lineup: Arrow Sort Up
+maximize: Maximize
+minimize: Arrow Minimize
+movetabback: Arrow Previous
+movetabfwd: Arrow Next
+movewinback: Arrow Reply
+movewinfwd: Arrow Forward
+movewintop: Arrow Up
+newoswin: Window New
+newtab: Tab Add
+newwin: Add Square
+nexttab: Chevron Right
+nextwin: Arrow Circle Right
+opacity: Transparency Square
+openurl: Link
+pagedown: Arrow Circle Down
+pager: Book Open
+pageup: Arrow Circle Up
+passsel: Open
+paste: Clipboard Paste
+pastesel: Clipboard Arrow Right
+prevprompt: Arrow Circle Up Left
+prevtab: Chevron Left
+prevwin: Arrow Circle Left
+quit: Power
+reload: Arrow Sync
+reset: Arrow Reset
+resizewin: Resize
+secure: Shield Keyhole
+square: Square
+swapwin: Arrow Swap
+tabtitle: Rename
+tobottom: Arrow Download
+totop: Arrow Upload
+unicode: Emoji

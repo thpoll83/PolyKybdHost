@@ -1,0 +1,31 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_arrowup: Arrow Up
+actualsize: Ratio One To One
+advsearch: Document Search
+apply: Checkmark Circle
+bookmarkadd: Bookmark Add
+closeall: Dismiss Square Multiple
+delete: Delete
+finish: Checkmark
+firstpage: Previous
+fitpage: Page Fit
+fitvisible: Arrow Fit
+fullscreen: Full Screen Maximize
+gotopage: Document Page Number
+hand: Hand Right
+jsconsole: Window Console
+lastpage: Next
+nextpage: Chevron Right
+nextview: Arrow Hook Up Right
+palette: Apps List Detail
+prevpage: Chevron Left
+prevview: Arrow Hook Up Left
+properties: Info
+readmode: Book Open
+rotateccw: Arrow Rotate Counterclockwise
+rotatecw: Arrow Rotate Clockwise
+select: Cursor
+settings: Settings
+zoomin: Zoom In
+zoomout: Zoom Out

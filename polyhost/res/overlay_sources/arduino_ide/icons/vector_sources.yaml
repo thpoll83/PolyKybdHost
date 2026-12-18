@@ -1,0 +1,71 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+autoformat: ms:auto_fix_high
+blockcomment: Comment Multiple
+bottompanel: Panel Bottom
+breakpoint: Record
+closeothers: Dismiss Square Multiple
+closesketch: Dismiss
+closetab: Tab Prohibited
+commandpalette: Apps List Detail
+comment: Comment
+contextmenu: More Vertical
+debugview: Bug
+definition: Target
+devtools: Window Dev Tools
+expandsel: Arrow Expand
+exportbin: Arrow Export LTR
+findinselection: Select Object
+fold: Text Collapse
+forum: ms:forum
+fullscreen: Full Screen Maximize
+gotoline: Number Symbol
+gotosymbol: Text Bullet List Tree
+indent: Text Indent Increase
+keyboardshortcuts: Keyboard
+lastedit: Edit Arrow Back
+library: Library
+lineabove: ms:add_row_above
+linebelow: ms:add_row_below
+lineends: Text Align Right
+matchbracket: Braces
+matchcase: ms:match_case
+movelinedown: ms:move_down
+movelineup: ms:move_up
+navback: Arrow Left
+navforward: Arrow Right
+newcloud: Cloud Add
+newsketch: Document Add
+newtab: Tab Add
+nexttab: Arrow Next
+outdent: Text Indent Decrease
+paraminfo: Braces Variable
+pause: Pause
+peekdefinition: Eye
+peekimpl: Glasses
+prevtab: Arrow Previous
+problems: Warning
+quickfix: Lightbulb
+reference: Book Search
+references: ms:manage_search
+regex: ms:regular_expression
+rename: Rename
+reopentab: Tab Desktop Arrow Clockwise
+restart: Arrow Clockwise
+selectall: Select All On
+serialmonitor: Serial Port
+shrinksel: Arrow Minimize
+sketchbook: Notebook
+sketchfolder: Folder
+stepout: Arrow Step Out
+stepover: Arrow Step Over
+stopdebug: Stop
+suggest: Text Grammar Wand
+unfold: Text Expand
+upload: Arrow Upload
+uploadprog: Developer Board Lightning
+usesel: ms:feature_search
+verify: Checkmark
+verifyclean: Broom
+wholeword: Text Whole Word
+wordwrap: Text Wrap

@@ -1010,8 +1010,9 @@ slow to open. No tab switch reached the keyboard in that time. The walk already
 ran on its own thread; three unrelated threads stalling together is the Python
 interpreter lock, which all threads of one process share. Two changes:
 
-* **The UIA walk runs in a helper process**
-  (`shortcut_source/out_of_process.py`, `worker.py`): JSON lines over its
+* **The UIA walk runs in a helper process**, and the Linux AT-SPI walk
+  too since 2026-12-17, after a segfault in libatspi on the harvest thread
+  ended a forwarder (`shortcut_source/out_of_process.py`, `worker.py`): JSON lines over its
   stdin/stdout, started once and kept. Focus leaving the app kills it
   mid-walk, and the next harvest starts a fresh one. COM leaves the daemon with
   it. Each walk logs `Shortcut harvest for '<app>': N UI element(s) read in
@@ -1040,10 +1041,11 @@ focus when the read RUNS. Three layers now:
 |---|---|
 | `Shortcut harvest helper started (pid N, <python>)` | the helper process started |
 | `Shortcut harvest for 'chrome': window 0x306C6 (pid 4242, class Chrome_WidgetWin_1) -> N UI element(s) read in T s, K shortcut(s)` | one read: which window, how big, how long |
+| `Shortcut harvest for 'mousepad': the accessibility tree -> N accessible node(s) read in T s, K shortcut(s)` | one Linux read |
 | `… (the window read belongs to pid X, not to pid Y …)` | layer 2 refused the read |
 | `Shortcut harvest for 'zoom' skipped: focus moved on before it started` | layer 3 |
 | `Shortcut harvest for 'chrome' abandoned: focus moved on (helper stopped)` | killed mid-read |
-| `Shortcut harvest helper exited (code N) while reading 'app'` | the helper died |
+| `Shortcut harvest helper exited (code N) while reading 'app'` | the helper died; code -11 is a segfault (Linux), and the dump follows as `Shortcut harvest helper (pid N):` lines |
 | `Shortcut harvest for 'app' abandoned: no answer in 180 s (helper stopped)` (WARNING) | the read hit `HARVEST_TIMEOUT_SECONDS` (3 min, the maintainer's number); retried under the backoff |
 | `Shortcut harvest helper (pid N): <text>` (WARNING) | anything the helper wrote to stderr: a traceback, a `faulthandler` dump |
 | `Shortcut icons for 'chrome': reading it again (new title #a1b2c3 (30 chars), not cached)` | why a read was queued |

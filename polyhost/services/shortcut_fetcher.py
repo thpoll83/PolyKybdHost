@@ -465,7 +465,7 @@ class ShortcutIconFetcher:
         self._wake.set()
         if thread is not None:
             thread.join(timeout=2)
-        # The UIA helper process, if this process ever started one. Looked up
+        # The harvest helper process, if this process ever started one. Looked up
         # rather than imported: a platform that never harvested out of process
         # has nothing to stop.
         helper = sys.modules.get("polyhost.services.shortcut_source.out_of_process")

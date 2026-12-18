@@ -1,0 +1,34 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+back: Arrow Left
+bold: Text Bold
+closetab: Dismiss
+commandpalette: Apps List Detail
+editpreview: Eye
+fastdown: ms:keyboard_double_arrow_down
+fastleft: ms:keyboard_double_arrow_left
+fastright: ms:keyboard_double_arrow_right
+fastup: ms:keyboard_double_arrow_up
+find: Search
+findreplace: Arrow Swap
+forward: Arrow Right
+graph: Branch Fork
+italic: Text Italic
+leftsidebar: Panel Left
+link: Link
+newnote: Document Add
+pandown: ms:keyboard_arrow_down
+panleft: ms:keyboard_arrow_left
+panright: ms:keyboard_arrow_right
+panup: ms:keyboard_arrow_up
+pasteplain: Clipboard Paste
+quickswitcher: Directions
+removecard: Delete
+rightsidebar: Panel Right
+searchall: Document Search
+settings: Settings
+strikethrough: Text Strikethrough
+zoomfit: Zoom Fit
+zoomin: Zoom In
+zoomout: Zoom Out
+zoomselection: Select Object

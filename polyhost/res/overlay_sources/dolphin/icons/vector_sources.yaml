@@ -1,0 +1,11 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+achievements: ms:emoji_events
+balance: ms:scale
+ffhold: ms:keyboard_double_arrow_right
+fullscreen: ms:fullscreen
+open: Folder Open
+pause: ms:pause
+screenshot: Camera
+undoload: ms:undo
+undosave: ms:settings_backup_restore

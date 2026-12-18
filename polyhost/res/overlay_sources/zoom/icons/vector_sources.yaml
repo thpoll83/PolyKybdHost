@@ -1,0 +1,56 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_tabbase: Tab
+acceptcall: ms:phone_in_talk
+addmember: ms:person_add
+aichat: ms:smart_toy
+back: ms:arrow_back
+calendarpanel: ms:calendar_month
+callnumber: ms:call
+chatinput: ms:edit
+chatlist: ms:view_list
+chatpanel: Chat Multiple
+clip: ms:movie
+collapse: ms:unfold_less
+copyinvite: ms:content_copy
+declinecall: ms:phone_disabled
+directshare: ms:screen_share
+dualmonitor: ms:dual_screen
+endcall: ms:call_end
+endmeeting: Call End
+floating: ms:dock
+forward: ms:arrow_forward
+fullscreen: Full Screen Maximize
+galleryview: Grid
+globalsearch: ms:search
+holdcall: ms:pause_circle
+join: ms:login
+lasttab: ms:last_page
+latest: ms:mark_chat_read
+minimal: ms:close_fullscreen
+mute: Mic Off
+mutecall: ms:mic_off
+newmessage: ms:edit_square
+newmessages: ms:vertical_align_bottom
+nextpage: ms:navigate_next
+nexttab: ms:keyboard_tab
+orientation: ms:screen_rotation
+prevpage: ms:navigate_before
+prevtab: ms:keyboard_tab_rtl
+react_clap: ms:sign_language
+react_heart: ms:favorite
+react_joy: ms:sentiment_very_satisfied
+react_tada: ms:celebration
+react_thumb: ms:thumb_up
+react_wow: ms:sentiment_excited
+reactions: ms:add_reaction
+remotecontrol: ms:settings_remote
+resetsize: ms:restart_alt
+revokeremote: ms:cancel_presentation
+schedule: ms:event
+screenshot: Screenshot
+searchchat: ms:manage_search
+speakerview: ms:record_voice_over
+startmeeting: ms:video_call
+transfer: ms:phone_forwarded
+unmuteall: Mic

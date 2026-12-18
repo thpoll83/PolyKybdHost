@@ -79,7 +79,7 @@ SECTIONS = (
     # The kbd_ rows are stored on the keyboard (gui/keyboard_settings.py); the
     # dialog reads them when it opens and sends a change on OK.
     ("keyboard", N_("Keyboard"), (
-        (N_("Idle display"), (kbd.IDLE_STYLE, kbd.IDLE_TIMEOUT)),
+        (N_("Idle display"), (kbd.IDLE_STYLE, kbd.IDLE_TIMEOUT, kbd.TURN_OFF)),
         (N_("Keycaps"), (kbd.GLYPH_SCRIPT, kbd.GLYPH_PLACEMENT, kbd.GLYPH_SIZE)),
         (N_("Tap-Hold Timing"), kbd.TAP_KEYS),
         (N_("Key lighting"), kbd.RGB_KEYS),
@@ -145,6 +145,7 @@ SETTING_LABELS = {
     kbd.BRIGHTNESS: N_("Keycap brightness"),
     kbd.IDLE_STYLE: N_("Idle animation"),
     kbd.IDLE_TIMEOUT: N_("Idle After"),
+    kbd.TURN_OFF: N_("Displays off after"),
     kbd.GLYPH_SCRIPT: N_("Keycap Script"),
     kbd.GLYPH_PLACEMENT: N_("Script placement"),
     kbd.GLYPH_SIZE: N_("Keycap Size"),
@@ -231,6 +232,9 @@ SETTING_DESCRIPTIONS = {
         "What the keycaps show when you have not typed for a while. A moving picture "
         "protects the displays from burn-in."),
     kbd.IDLE_TIMEOUT: N_("How long the keyboard waits before the idle display starts."),
+    kbd.TURN_OFF: N_(
+        "How long after the last key press the keycap displays turn off. A key press "
+        "turns them on again."),
     kbd.GLYPH_SCRIPT: N_(
         "Draws the letters and digits on the keycaps in another script, for example "
         "runes or a retro computer font. The keys still type the same characters. "
@@ -978,6 +982,7 @@ class _Section(ColorSection):
         label.setBuddy(self.advanced_switch)
         self.head_layout.addWidget(label)
         self.head_layout.addWidget(self.advanced_switch)
+        self.fit_head()
         self.advanced_switch.toggled.connect(on_toggled)
 
     @property
@@ -1218,10 +1223,11 @@ class SettingsDialog(QDialog):
             return kbd.make_glyph_script_editor()
         if key == kbd.GLYPH_SIZE:
             return kbd.make_glyph_size_editor()
-        if key in (kbd.IDLE_TIMEOUT, kbd.GLYPH_PLACEMENT):
+        if key in (kbd.IDLE_TIMEOUT, kbd.TURN_OFF, kbd.GLYPH_PLACEMENT):
             combo = SettingComboBox()
-            choices = (kbd.idle_timeout_choices() if key == kbd.IDLE_TIMEOUT
-                       else kbd.glyph_placement_choices())
+            choices = {kbd.IDLE_TIMEOUT: kbd.idle_timeout_choices,
+                       kbd.TURN_OFF: kbd.turn_off_choices,
+                       kbd.GLYPH_PLACEMENT: kbd.glyph_placement_choices}[key]()
             for value, label in choices:
                 combo.addItem(label, value)
             return combo

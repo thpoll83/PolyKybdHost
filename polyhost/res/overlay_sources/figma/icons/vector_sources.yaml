@@ -1,0 +1,6 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_tune: ms:tune
+menusearch: ms:manage_search
+pasteoversel: Clipboard Arrow Right
+pixelgrid: ms:grid_4x4

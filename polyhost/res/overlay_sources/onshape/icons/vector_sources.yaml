@@ -1,0 +1,28 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_down: ms:arrow_downward
+_left: ms:arrow_back
+_pan: ms:pan_tool
+_right: ms:arrow_forward
+_up: ms:arrow_upward
+commit: Checkmark
+commitrepeat: ms:done_all
+concentric: Target
+curveanalysis: ms:ssid_chart
+deselect: ms:deselect
+dihedral: ms:architecture
+extend: ms:keyboard_tab
+feedback: Bug
+fix: ms:lock
+highquality: ms:high_quality
+linearc: ms:sync_alt
+mateconn: ms:deployed_code
+measure: ms:square_foot
+normalto: ms:flip
+pierce: Pin
+recenttab: ms:tab_recent
+searchtools: ms:manage_search
+selectother: Cursor Click
+shortcuts: Keyboard
+tabmanager: Tabs
+toolbar: Toolbox

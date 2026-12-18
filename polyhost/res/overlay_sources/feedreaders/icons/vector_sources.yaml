@@ -1,0 +1,42 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_filter: ms:filter_list
+addfeed: ms:add_circle
+askai: Sparkle
+bgtab: ms:tab_move
+board: ms:dashboard_customize
+buffer: ms:layers
+clip: ms:note_add
+folder: Folder Open
+fullcontent: ms:article
+help: Question Circle
+inline: ms:unfold_more
+jumpto: ms:jump_to_element
+markallread: ms:done_all
+markread: Checkmark Circle
+nextfeed: Arrow Circle Down
+nextpost: Arrow Down
+openfeed: ms:rss_feed
+original: Open
+prefs: Settings
+prevfeed: Arrow Circle Up
+prevpost: Arrow Up
+readhide: ms:visibility_off
+readlater: Bookmark
+refresh: Arrow Clockwise
+search: Search
+selnext: ms:keyboard_arrow_down
+selnextfeed: ms:expand_circle_down
+selprev: ms:keyboard_arrow_up
+selprevfeed: ms:expand_circle_up
+sidebar: Panel Left
+tags: Tag
+textlarger: ms:text_increase
+textreset: ms:format_size
+textsmaller: ms:text_decrease
+translate: Translate
+viewcard: ms:view_module
+viewcolumn: ms:view_column
+viewexpanded: ms:view_agenda
+viewlist: ms:view_list
+viewmagazine: ms:newspaper

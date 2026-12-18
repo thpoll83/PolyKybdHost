@@ -1,0 +1,8 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+chat: ms:chat
+console: ms:terminal
+disconnect: ms:link_off
+nextpage: ms:navigate_next
+playerlist: ms:group
+prevpage: ms:navigate_before

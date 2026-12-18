@@ -10,8 +10,8 @@ h/v offsets, and the unshifted view also lays out the shift-preview (with the
 same clear/clamp/stagger rules) and the AltGr-preview. Glyphs, sizes and
 positions therefore match what the hardware draws.
 
-Data comes straight from lang/lang_lut.xlsx + lang/named_glyphs.h, so it always
-reflects the current spreadsheet (run it right after editing, before flashing).
+Data comes straight from lang/lut/*.yaml + lang/named_glyphs.h, so it always
+reflects the current tables (run it right after editing, before flashing).
 
 Usage:
     python tools/oled_preview.py --lang ka-GE                 # contact sheet of all keys
@@ -47,6 +47,8 @@ OVERSHOOT = 2
 # old fall-through, which measured and drew the op byte AND each of its arguments as
 # a substituted '!'.
 HINT_SMALL = 0x10      # rest of the run at half scale (kdisp_write_gfx_char_half)
+HINT_HELD = 0x19       # first in a Shift/AltGr cell: no preview at rest, only the held
+                       # legend (render_key.c cell_is_held_only); draws nothing itself
 ALTGR_HALF_MIN_INK_H = 7   # halve the AltGr hint only when its ink is taller than this
 HINT_MID = 0x16        # rest of the run from the standalone 19px UI face
 HINT_BASE = 0x17       # ...and back to the caller pool at full size — the one op that
@@ -59,7 +61,8 @@ SUPPORTED_OPS = CURSOR_OPS | {HINT_SMALL, HINT_MID, HINT_BASE,
                               0x0F,   # HALF  - one glyph halved, plotted at the cursor
                               0x13,   # BADGE - the lock-indicator box
                               0x14,   # ERASE - plot as a hole
-                              0x15}   # ROT   - rotated, halved glyph
+                              0x15,   # ROT   - rotated, halved glyph
+                              HINT_HELD}
 # op -> how many following codepoints are its arguments.
 OP_ARGS = {0x0E: 2,    # MOVE (x, y)  - an ABSOLUTE buffer position
            0x0F: 1,    # HALF    (glyph) - composite at the cursor, no advance
@@ -67,7 +70,8 @@ OP_ARGS = {0x0E: 2,    # MOVE (x, y)  - an ABSOLUTE buffer position
            0x12: 2,    # FRAME   (w, h)
            0x13: 3,    # BADGE   (w, h, style)
            0x14: 0,    # ERASE   - a plotter mode, no extent
-           0x15: 2}    # ROT     (angle, glyph)
+           0x15: 2,    # ROT     (angle, glyph)
+           HINT_HELD: 0}  # a cell marker: no extent, draws nothing
 
 
 def _half_floor(v: int) -> int:
@@ -572,23 +576,52 @@ def _resolve_macro_bodies(out: dict, bodies: dict, calls: dict) -> None:
             break
 
 
-class Lang:
-    def __init__(self, xlsx: str, named: dict):
+def _open_lang_workbook(lang_dir: str):
+    """The firmware's language tables, opened like the old lang_lut.xlsx.
+
+    A current firmware checkout keeps the tables as YAML under lang/lut/ and ships
+    lang/lang_table.py to read them. An older checkout has lang/lang_lut.xlsx
+    (needs openpyxl). Both give the same cell values."""
+    if os.path.exists(os.path.join(lang_dir, 'lang_table.py')) and \
+            os.path.isdir(os.path.join(lang_dir, 'lut')):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            'lang_table', os.path.join(lang_dir, 'lang_table.py'))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod.load_workbook(os.path.join(lang_dir, 'lut'))
+    xlsx = os.path.join(lang_dir, 'lang_lut.xlsx')
+    if os.path.exists(xlsx):
         from openpyxl import load_workbook
-        self.xlsx = xlsx          # so shift_preview.py can be found beside it
-        wb = load_workbook(xlsx, data_only=True, read_only=True)
+        return load_workbook(xlsx, data_only=True, read_only=True)
+    raise FileNotFoundError(f"no language tables in {lang_dir} (lut/ or lang_lut.xlsx)")
+
+
+def lang_data_present(lang_dir: str) -> bool:
+    """True if `lang_dir` holds the language tables in either format."""
+    return os.path.isdir(os.path.join(lang_dir, 'lut')) or \
+        os.path.exists(os.path.join(lang_dir, 'lang_lut.xlsx'))
+
+
+class Lang:
+    def __init__(self, lang_dir: str, named: dict):
+        # `lang_dir` is keyboards/polykybd/lang. A path to a file in it (the old
+        # lang_lut.xlsx argument) is accepted too.
+        if not os.path.isdir(lang_dir):
+            lang_dir = os.path.dirname(os.path.abspath(lang_dir))
+        self.lang_dir = lang_dir  # shift_preview.py is in this directory
+        wb = _open_lang_workbook(lang_dir)
         ws = wb['key_lut']
         self.named = named
-        # Materialise the sheet once. A read_only worksheet streams forward, so random
-        # `.cell(row, col)` access re-scans and is O(n) per call - fine for one layout,
-        # but it made --all (every layout x ~49 keys) crawl. A single iter_rows pass
-        # into a {(row,col): value} grid makes every later lookup O(1).
+        # Materialise the sheet once: a {(row,col): value} grid makes every later
+        # lookup O(1) (an openpyxl read_only sheet re-scans on each .cell()).
         self.grid = {}
         for r, rowvals in enumerate(ws.iter_rows(values_only=True), start=1):
             for c, v in enumerate(rowvals, start=1):
                 if v is not None and v != '':
                     self.grid[(r, c)] = v
-        wb.close()
+        if hasattr(wb, 'close'):
+            wb.close()
         self.langs = []
         i = 0
         while self.grid.get((1, 2 + i * 4)):
@@ -1090,8 +1123,8 @@ def shift_preview_rule(L: Lang):
     baked = getattr(L, "shift_suppressed", None)
     if baked is not None:
         rule = _BakedShiftRule(baked)
-    elif getattr(L, "xlsx", None):
-        path = os.path.join(os.path.dirname(os.path.abspath(L.xlsx)), 'shift_preview.py')
+    elif getattr(L, "lang_dir", None):
+        path = os.path.join(L.lang_dir, 'shift_preview.py')
         if os.path.exists(path):
             import importlib.util
             spec = importlib.util.spec_from_file_location('shift_preview', path)
@@ -1185,7 +1218,10 @@ def shift_preview_cells(L: Lang, li: int, row: int):
 def skip_preview_prefix(cps):
     """A cell that starts with \\x10 (HINT_SMALL) is a half-size preview: when the
     modifier is held the same cell is the legend, so drop the \\x10 and the 2px nudges
-    right after it. Mirrors skip_preview_prefix() in keys_com/render_key.c."""
+    right after it. A leading \\x19 (HINT_HELD) goes first. Mirrors
+    skip_preview_prefix() in keys_com/render_key.c."""
+    if cps and cps[0] == HINT_HELD:
+        cps = cps[1:]
     if not cps or cps[0] != HINT_SMALL:
         return cps
     i = 1
@@ -1282,6 +1318,8 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
             rule = shift_preview_rule(L)
             if rule and shift_letter is not None and rule(*shift_preview_cells(L, li, row)):
                 shift_letter = None
+            if shift_letter and shift_letter[0] == HINT_HELD:
+                shift_letter = None     # held-only: no preview (cell_is_held_only)
             if shift_letter is not None:
                 pmin, pmax, pymn, pymx = R.bbox(shift_letter)
                 preview_x = 28 + h_pv
@@ -1306,6 +1344,8 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
         v_off = get_setting(L, vrow, li, VAR_ALTGR); h_off = get_setting(L, hrow, li, VAR_ALTGR)
         if v_off != HIDE and h_off != HIDE:
             alt = L.var(li, row, VAR_ALTGR)
+            if alt and alt[0] == HINT_HELD:
+                alt = None              # held-only: no hint at rest
             if alt is not None:
                 amin, amax, aymn, aymx = R.bbox(alt)
                 # The AltGr glyph is a HINT -- what this key would type with a
@@ -1320,7 +1360,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
                 # letters against 21 px on Latin. What differs is that on those
                 # layouts the base and Shift are wide too, so the row reads crowded --
                 # a per-LAYOUT judgement no glyph measurement can make. It lives in
-                # `{letter|num|sym.altgrhalf}` in lang_lut.xlsx, one cell per language
+                # `{letter|num|sym.altgrhalf}` in the firmware's lang/lut/ tables, one cell per language
                 # PER CATEGORY; only the letter row is set today.
                 #
                 # ⚠️ The size test that REMAINS is only the mark guard: a glyph that is
@@ -1484,7 +1524,7 @@ def main():
 
     pk = os.path.join(a.qmk, 'keyboards', 'polykybd')
     named = load_named_glyphs(os.path.join(pk, 'lang', 'named_glyphs.h'))
-    L = Lang(os.path.join(pk, 'lang', 'lang_lut.xlsx'), named)
+    L = Lang(os.path.join(pk, 'lang'), named)
     if a.lang != 'ALL' and a.lang not in L.langs: sys.exit(f"unknown lang {a.lang}; have {L.langs}")
     R = load_renderer(font_dir(pk))
     s = a.cell_scale

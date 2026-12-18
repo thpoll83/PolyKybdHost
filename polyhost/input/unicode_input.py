@@ -85,7 +85,7 @@ def get_host_os():
 def _linux_de_os():
     """Refine a Linux host into a desktop-environment-specific OsType so the
     keyboard can show the desktop's own shortcut hints: GNOME, KDE, and (firmware
-    protocol 44) Xfce, Cinnamon, COSMIC and MATE. Everything else stays plain LINUX.
+    protocol 45) Xfce, Cinnamon, COSMIC and MATE. Everything else stays plain LINUX.
     Reads $XDG_CURRENT_DESKTOP (colon-separated, e.g. "ubuntu:GNOME", "X-Cinnamon")."""
     from polyhost.device.command_ids import OsType
     import os as _os

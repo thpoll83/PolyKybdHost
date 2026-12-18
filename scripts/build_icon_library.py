@@ -194,11 +194,13 @@ def select_with_usage() -> tuple[dict[bytes, str], dict[bytes, int]]:
 # a test fixture that writes one must use this text too.
 IDS_HEADER = (
     "# Overlay icon ids (HID cmd 42). Written by scripts/build_icon_library.py.\n"
-    "# APPEND-ONLY: an id never changes and a retired icon keeps its entry. Two\n"
+    "# APPEND-ONLY: an id never changes and a retired icon keeps its entry. Three\n"
     "# exceptions: content v8 (2026-11-10) renumbered every id by usage\n"
-    "# (--renumber-by-usage), and content v9 (2026-11-30) did it again and dropped\n"
-    "# the retired icons (--drop-retired). See docs/fontpack.md. Never pass either\n"
-    "# flag again without the maintainer's decision.\n")
+    "# (--renumber-by-usage), content v9 (2026-11-30) did it again and dropped\n"
+    "# the retired icons (--drop-retired), and content v11 (2026-12-17) did both\n"
+    "# after every Fluent/Material icon was redrawn at its design size. See\n"
+    "# docs/fontpack.md. Never pass either flag again without the maintainer's\n"
+    "# decision.\n")
 
 
 def _key(frame: bytes) -> str:
@@ -277,6 +279,42 @@ def renumber_by_usage(selected: dict[bytes, str], usage: dict[bytes, int],
     return table, frames
 
 
+NEAR_PX = 6                      # the maintainer's limit (2026-12-17): up to 6 px is one icon
+NEAR_SHIFT = 2                   # px the second icon may be moved to line up
+NEAR_ALLOWED = FONTPACK / "icon_near_duplicates.yaml"
+
+
+def near_duplicates(frames: list[bytes], limit: int = NEAR_PX,
+                    shift: int = NEAR_SHIFT) -> list[tuple[int, int, int]]:
+    """[(pixels different, id a, id b)] of icon pairs that differ by at most
+    `limit` pixels once the second is moved by up to `shift` px.
+
+    Such a pair is one icon drawn twice (a different source of the same
+    picture, or the same source at another position), and costs a library slot
+    and a fill miss. The generator makes one icon one cell (vector_icons, the
+    shared concept renderer); this finds what still slips through."""
+    imgs = np.array([np.unpackbits(np.frombuffer(f, np.uint8))[:icon_library.FRAME_W
+                     * icon_library.FRAME_H].reshape(icon_library.FRAME_H, icon_library.FRAME_W)
+                     for f in frames], dtype=bool)
+    ink = imgs.reshape(len(frames), -1).sum(1)
+    order = np.argsort(ink, kind="stable")
+    out = []
+    for a in range(len(order)):
+        i = order[a]
+        for b in range(a + 1, len(order)):
+            j = order[b]
+            if ink[j] - ink[i] > limit:
+                break
+            best = limit + 1
+            for dy in range(-shift, shift + 1):
+                rolled = np.roll(imgs[j], dy, 0)
+                for dx in range(-shift, shift + 1):
+                    best = min(best, int((imgs[i] ^ np.roll(rolled, dx, 1)).sum()))
+            if best <= limit:
+                out.append((best, int(min(i, j)), int(max(i, j))))
+    return sorted(out)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--check", action="store_true",
@@ -287,7 +325,12 @@ def main(argv=None) -> int:
                          "(renumber_by_usage); only with a planned library rebuild")
     ap.add_argument("--drop-retired", action="store_true",
                     help="ONE-TIME, only with --renumber-by-usage: leave out the retired icons")
+    ap.add_argument("--near-duplicates", action="store_true",
+                    help=f"list icon pairs within {NEAR_PX} px of each other and fail on one "
+                         f"that icon_near_duplicates.yaml does not accept")
     args = ap.parse_args(argv)
+    if args.near_duplicates:
+        return check_near_duplicates()
     if args.check and args.renumber_by_usage:
         ap.error("--renumber-by-usage rebuilds the library; it cannot run with --check")
     if args.drop_retired and not args.renumber_by_usage:
@@ -356,6 +399,38 @@ def main(argv=None) -> int:
     print(f"icons.plyi: {len(frames)} icons ({dict(kinds)}), {len(data):,} B of {SLOT_SIZE:,}, "
           f"content v{version}")
     return 0
+
+
+def check_near_duplicates() -> int:
+    """`--near-duplicates`: report, and fail on a pair nobody has accepted.
+
+    An accepted pair is two icons that look alike but mean different things;
+    it is listed by the two icon KEYS (icon_ids.yaml), which survive a
+    renumbering."""
+    ids_doc = yaml.safe_load(IDS_FILE.read_text(encoding="utf-8")) or []
+    frames = icon_library.parse(PLYI_FILE.read_bytes())[1]
+    allowed = set()
+    if NEAR_ALLOWED.exists():
+        for pair in yaml.safe_load(NEAR_ALLOWED.read_text(encoding="utf-8")) or []:
+            allowed.add(frozenset(pair["keys"]))
+    bad = 0
+    for px, a, b in near_duplicates(frames):
+        ka, kb = ids_doc[a], ids_doc[b]
+        ok = frozenset((ka["key"], kb["key"])) in allowed
+        bad += not ok
+        print(f"{'accepted' if ok else 'NEAR DUPLICATE'}: {px} px  #{a} {ka['name']}  #{b} {kb['name']}")
+    print(f"{bad} near-duplicate pair(s) to merge or accept")
+    # Look-alike merges are keyed by the replaced drawing's pixels: one no
+    # template draws any more (a renderer change moved it) does nothing.
+    from polyhost.res.overlay_sources import cell_aliases
+    if cell_aliases.table():
+        for name, y, spec in _specs():
+            _spec_cells(y, spec)
+        stale = sorted(set(cell_aliases.table()) - cell_aliases.HITS)
+        for k in stale:
+            print(f"STALE ALIAS: {k} (no template draws it; re-pick that look-alike)")
+        bad += len(stale)
+    return 1 if bad else 0
 
 
 if __name__ == "__main__":

@@ -1,0 +1,49 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+about: Info
+autosize: Arrow Autofit Content
+back: Arrow Left
+bookmark: Bookmark Add
+bookmarks: Bookmark Multiple
+contextmenu: Navigation
+copypath: Clipboard Letter
+debug: Bug
+deleteperm: Delete Dismiss
+details: Document Table
+exit: Power
+export: Document Arrow Right
+filelist: Document Bullet List
+filters: Filter
+forward: Arrow Right
+fullscreen: Full Screen Maximize
+history: History
+home: Home
+matchcase: ms:match_case
+matchpath: Folder Search
+matchword: ms:match_word
+newwindow: Window New
+nextwindow: Arrow Next
+ontop: Pin
+openpath: Folder Open
+options: Settings
+preview: Panel Right
+prevwindow: Arrow Previous
+props: Document Settings
+readinfo: Document Search
+regex: ms:regular_expression
+reload: Arrow Sync
+rename: Rename
+search: Search
+sortattr: Tag
+sortchanged: Calendar Clock
+sortcreated: Calendar Add
+sortext: Document
+sortmod: Calendar Edit
+sortname: Text Sort Ascending
+sortpath: Folder
+sortsize: Data Bar Vertical
+sorttype: Shapes
+switchfocus: Arrow Swap
+textreset: Text Font Size
+thumbbigger: Arrow Maximize
+thumbsmaller: Arrow Minimize

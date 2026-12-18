@@ -1,0 +1,24 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+centerscreen: ms:filter_center_focus
+copysource: Copy
+copytransform: Copy Arrow Right
+edittransform: ms:transform
+fitscreen: ms:fit_screen
+fullscreen: Full Screen Maximize
+movebottom: Position To Back
+movetop: Position To Front
+nudgedown: ms:keyboard_double_arrow_down
+nudgeleft: ms:keyboard_double_arrow_left
+nudgeright: ms:keyboard_double_arrow_right
+nudgeup: ms:keyboard_double_arrow_up
+pasteref: Clipboard Link
+pastetransform: Clipboard Arrow Right
+quit: Power
+redo: Arrow Redo
+remove: Delete
+rename: Rename
+resettransform: Arrow Reset
+settings: Settings
+stretchscreen: Scale Fill
+undo: Arrow Undo

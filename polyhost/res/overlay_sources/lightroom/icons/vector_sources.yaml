@@ -1,0 +1,86 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_modules: ms:grid_view
+_star: Star
+_tag: Tag
+autotone: ms:auto_fix_high
+autowb: ms:wb_auto
+back: Arrow Left
+beforeafter: Split Vertical
+beforeaftertb: Split Horizontal
+book: Book
+brush: Paint Brush
+catalog: ms:library_books
+catalogsettings: ms:settings_applications
+clipping: Warning
+compare: ms:compare
+copysettings: ms:content_copy
+crop: Crop
+deselect: Select All Off
+develop: ms:tune
+editkeywords: Tag Edit
+enhance: ms:auto_awesome
+export: Arrow Upload
+filmstrip: ms:view_carousel
+filters: Filter
+find: Search
+forward: Arrow Right
+grayscale: ms:filter_b_and_w
+grid: Grid
+hdrmerge: ms:hdr_plus
+hdrview: ms:hdr_on
+healing: ms:healing
+import: Arrow Download
+impromptu: Slide Play
+info: Info
+keywords: Tag Add
+leftpanels: Panel Left
+library: Library
+lightsdim: ms:brightness_medium
+lightsout: Lightbulb
+lineargradient: ms:gradient
+loupe: Image
+map: Map
+masking: ms:ink_selection
+nextphoto: Arrow Next
+norating: Star Off
+normalscreen: ms:fullscreen_exit
+othereditor: Window New
+panorama: ms:panorama
+pasteprev: ms:content_paste_go
+pastesettings: ms:content_paste
+photoshop: ms:open_in_new
+pick: Flag
+prevmodule: Arrow Up
+prevphoto: Arrow Previous
+print: Print
+quickcollection: ms:bookmark_add
+radialgradient: ms:blur_circular
+reference: ms:compare_arrows
+reject: Flag Off
+rename: Rename
+resetall: Arrow Reset
+rightpanels: Panel Right
+rotateleft: Arrow Rotate Counterclockwise
+rotateright: Arrow Rotate Clockwise
+savemeta: Save
+savequick: ms:bookmark_added
+screenmode: Full Screen Maximize
+settings: Settings
+shortcuts: Keyboard
+showfolder: Folder Open
+showquick: ms:bookmarks
+sidepanels: ms:side_navigation
+slideshow: ms:slideshow
+splitview: ms:vertical_split
+stack: Stack
+survey: ms:view_module
+sync: Arrow Sync
+toolbar: ms:toolbar
+unflag: ms:flag_circle
+unstack: ms:layers_clear
+viewoptions: ms:view_list
+web: Globe
+whitebalance: Eyedropper
+zoom100: Ratio One To One
+zoomview: ms:zoom_in_map

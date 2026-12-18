@@ -35,7 +35,7 @@ from polyhost.core.decisions import decide_probe_publish, decide_reconnect_apply
 from polyhost.device import bulk_pipe
 from polyhost.device.poly_kybd import (MIN_SUPPORTED_PROTOCOL, SPLIT_VBUS_FLAG_MIN_PROTOCOL,
                                        LEGACY_ICON_SLOT_SIZE, LEGACY_ASIA_SLOT_SIZE,
-                                     protocol_supports)
+                                     TURN_OFF_REFUSED, protocol_supports)
 from polyhost.device.device_manager import DeviceManager
 from polyhost.device.device_settings import DeviceSettings
 from polyhost.device import hid_fw_up
@@ -50,6 +50,7 @@ from polyhost.services.sunlight_helper import Sunlight
 from polyhost.settings import PolySettings
 from polyhost.services.crash_report import CrashRecord, CrashScanner
 from polyhost.services import problem_scan
+from polyhost.services import dark_wake
 from polyhost.services.agents.controller import AgentKeysController
 from polyhost.services.agents.registry import AgentRegistry
 from polyhost.util.observable import Observable
@@ -173,6 +174,13 @@ def _load_tutorials(assistant=True):
     return loader.load_all(user_directory=loader.user_dir(),
                            assistant_directory=loader.assistant_dir() if assistant else None)
 
+
+
+def _acked(result) -> bool:
+    """True for a raw ``send_and_read_validate`` result whose reply carries the ACK
+    marker. ``expect()`` matches a NACK too, so the prefix alone proves nothing."""
+    return (isinstance(result, tuple) and len(result) == 2 and result[0] is True
+            and isinstance(result[1], (bytes, bytearray)) and result[1][2:3] == b".")
 
 
 def _accepted(result) -> bool:
@@ -363,6 +371,9 @@ class PolyCore(Observable):
         # _fontpack_flash_bundles_job). In-memory only — a daemon restart re-reads the
         # device versions anyway, and a persisted failure could outlive its cause.
         self._fontpack_failed = {}
+        # One "update the firmware" notice per run when the keyboard is on another
+        # font-pack ABI (_fontpack_flash_bundles_job).
+        self._fontpack_abi_notified = False
 
         self.poly_settings = PolySettings()
         self.device_settings = DeviceSettings()
@@ -467,6 +478,11 @@ class PolyCore(Observable):
         self.worker.add_periodic("brightness", PERIODIC_10MIN_CYCLE_MSEC / 1000.0,
                                  self._brightness_periodic)
         self.worker.add_periodic("tutorial", 0.5, self._tutorial_periodic)
+        # macOS DarkWake: the USB resume lights the keycaps while the display stays
+        # asleep (services/dark_wake.py). Only macOS can tell, so only macOS runs it.
+        self._dark_wake = dark_wake.DarkWakeGuard()
+        if sys.platform == "darwin":
+            self.worker.add_periodic("dark_wake", 1.0, self._dark_wake_periodic)
         self._init_agents()
 
         # Persist the keyboard MRU just before the system sleeps (Linux/logind).
@@ -2252,7 +2268,7 @@ class PolyCore(Observable):
             msg = f"Failed to clear the generic overlays: {e}"
             self.log.warning(msg)
             self.emit("overlay_warning", msg)
-        self.keeb.set_idle(False)
+        self._wake_after_overlay()
 
     def _say_no_remote_shortcuts(self, name):
         """Say it once per app, at INFO, because it is not a failure to debug.
@@ -2472,7 +2488,7 @@ class PolyCore(Observable):
             msg = f"Failed to send the generic overlays: {e}"
             self.log.warning(msg)
             self.emit("overlay_warning", msg)
-        self.keeb.set_idle(False)
+        self._wake_after_overlay()
         # Same as `_overlay_send_job`: this send now also carries the
         # templates on a window switch, so it must mark the deaf window too.
         self._last_overlay_activity = time.monotonic()
@@ -2820,7 +2836,7 @@ class PolyCore(Observable):
             # loop (the Qt client shows a tray warning).
             self.emit("overlay_warning", msg)
 
-        self.keeb.set_idle(False)
+        self._wake_after_overlay()
         # The send + enable just bridged data to the slave; mark the deaf window
         # so the next reconnect probe skips it (avoids the EMPTY REPLY).
         self._last_overlay_activity = time.monotonic()
@@ -3464,6 +3480,39 @@ class PolyCore(Observable):
             if _accepted(self.keeb.set_brightness(val, flags)):
                 self._note_brightness(val, daylight=True)
 
+    def _dark_wake_periodic(self, _cancel=None, *, now=None, mono=None, display_asleep=None):
+        """Worker periodic (1 s, macOS): turn the keyboard displays off when the
+        system wakes with the display asleep, and back on when the display wakes.
+        ``now``, ``mono`` and ``display_asleep`` are for tests."""
+        if now is None:
+            now, mono = time.time(), time.monotonic()
+        if display_asleep is None:
+            display_asleep = dark_wake.main_display_asleep()
+        action = self._dark_wake.tick(now, display_asleep, mono)
+        if (action is None or not self.connected or self.safe_mode
+                or not self.keeb.supports("turn_off")):
+            return
+        if action == dark_wake.OFF:
+            self.log.info("The system woke with the display asleep (a macOS DarkWake): "
+                          "turning the keyboard displays off.")
+            result = self.keeb.turn_off_now()
+            refused = isinstance(result, tuple) and result[1:] == (TURN_OFF_REFUSED,)
+            if refused:
+                self.log.info("The keyboard kept its displays on: %s.", TURN_OFF_REFUSED)
+            self._dark_wake.sent(action, _accepted(result), refused=refused)
+            return
+        self.log.info("The display woke: waking the keyboard displays.")
+        self._dark_wake.sent(action, _acked(self.keeb.set_idle(False)))
+
+    def _wake_after_overlay(self):
+        """The `set_idle(False)` every overlay send ends in, except while the
+        DarkWake guard keeps the keyboard off: a resend after the wake's reconnect
+        would otherwise light the keycaps again with the display still asleep."""
+        guard = getattr(self, "_dark_wake", None)   # absent on a core built without __init__
+        if guard is not None and guard.holds_off:
+            return
+        self.keeb.set_idle(False)
+
     def _engage_brightness(self, cancel):
         """Deliberate (re-)assert of the host's brightness mode — runs on a
         settings change or on connect. Daylight on -> engage auto mode and push
@@ -4095,6 +4144,38 @@ class PolyCore(Observable):
         preset this host does not know still renders as a duration."""
         return self._device_call(
             "idle_timeout_get", lambda c: self.keeb.get_idle_timeout())
+
+    def set_turn_off(self, value):
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        try:
+            v = int(value)
+        except (TypeError, ValueError):
+            return False, f"Invalid turn-off preset: {value!r}"
+        return self._device_call(
+            "turn_off_set", lambda c, v=v: self.keeb.set_turn_off(v))
+
+    def get_turn_off(self):
+        """(ok, (preset index, seconds)), the seconds as the KEYBOARD reports them.
+
+        ``(True, None)`` when the firmware has no such setting (before v44). The
+        device layer answers ``(False, None)`` there; it is turned into a success
+        here because the control socket sends a failure as an error text, and a
+        client could then not tell "no such setting" from a failed read."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        ok, value = self._device_call(
+            "turn_off_get", lambda c: self.keeb.get_turn_off())
+        if not ok and value is None:
+            return True, None
+        return ok, value
+
+    def turn_off_now(self):
+        """Turn the keycap displays off now (cmd 15 value 2, v44+)."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        return self._device_call(
+            "turn_off_now", lambda c: self.keeb.turn_off_now())
 
     def set_tap_terms(self, tapping_term=None, flow_tap_term=None,
                       auto_shift=None, auto_shift_ms=None):
@@ -5675,9 +5756,8 @@ class PolyCore(Observable):
             noun="font-pack file",
             validate=hid_fontpack.validate_fontpack,
             # The bundle flasher re-opens the path itself (it streams the file).
-            run=lambda data, progress, flag: hid_fontpack.flash_fontpack(
-                self.keeb.hid, path, progress_cb=progress, cancel_flag=flag,
-                bundle_id=bundle_id, pipe_port=self.pipe_port_for_update()),
+            run=lambda data, progress, flag: self._flash_fontpack_checked(
+                path, bundle_id, progress, flag),
             kind=events.FLASH_KIND_FONTPACK,
             # Counts the ATTEMPT, not the outcome — see flash_firmware.
             telemetry_counter="fontpack_flashes")
@@ -6106,6 +6186,24 @@ class PolyCore(Observable):
             return   # no bundles shipped with this host — feature inert
         if self._fontpack_flash_in_progress:
             return   # a flash is already running (connection flapped) — don't double-flash
+        # The keyboard refuses every bundle whose header ABI is not its own (icon
+        # library and emoji dictionary included), after BEGIN has erased the slot.
+        # So flash nothing to a keyboard on another font-pack ABI: it keeps what it
+        # has until its firmware matches this host (field 2026-12-17: host 1.35.0's
+        # ABI 3 icon library sent to firmware 1.19.2, refused, slot left empty).
+        device_abi = self._device_fontpack_abi()
+        msg = self._fontpack_abi_mismatch(device_abi)
+        if msg:
+            self.log.warning("Font pack flash skipped: device ABI %d, host ABI %d.",
+                             device_abi, hid_fontpack.FONTPACK_ABI_VERSION)
+            if not auto or not self._fontpack_abi_notified:
+                self._fontpack_abi_notified = True
+                # ok False: the tray shows its "font update failed" text with msg,
+                # not "fonts updated".
+                self.emit("fontpack_flash_done",
+                          {"ok": False, "msg": msg, "auto": auto, "abi_mismatch": True,
+                           "kind": events.FLASH_KIND_FONTPACK, "split_link_down": False})
+            return
         device_versions = dict(getattr(self.keeb, "fontpack_bundle_versions", {}) or {})
         if force_all:
             targets = [b for b in manifest["bundles"]
@@ -6195,6 +6293,36 @@ class PolyCore(Observable):
                                         skipped=skipped, split_link=split_link)
         finally:
             self._fontpack_flash_in_progress = False
+
+    @staticmethod
+    def _fontpack_abi_mismatch(device_abi):
+        """'' when the keyboard's font-pack ABI matches this host's (or is unknown),
+        else the message saying which side to update: an older keyboard needs a
+        firmware update, a newer one a newer host."""
+        if device_abi is None or device_abi == hid_fontpack.FONTPACK_ABI_VERSION:
+            return ""
+        fix = ("Update the keyboard firmware" if device_abi < hid_fontpack.FONTPACK_ABI_VERSION
+               else "Update PolyKybd Host")
+        return (f"Keyboard fonts not updated: the keyboard firmware uses font-pack format "
+                f"{device_abi}, this host ships format {hid_fontpack.FONTPACK_ABI_VERSION}. "
+                f"{fix} to get matching fonts and icons.")
+
+    def _flash_fontpack_checked(self, path, bundle_id, progress, flag):
+        """hid_fontpack.flash_fontpack behind the ABI check: every single flash
+        (polyctl fontpack flash, the inspector, a file) goes through here, and a
+        keyboard on another ABI would erase the slot at BEGIN and refuse at COMMIT."""
+        msg = self._fontpack_abi_mismatch(self._device_fontpack_abi())
+        if msg:
+            return False, msg, "validate"
+        return hid_fontpack.flash_fontpack(
+            self.keeb.hid, path, progress_cb=progress, cancel_flag=flag,
+            bundle_id=bundle_id, pipe_port=self.pipe_port_for_update())
+
+    def _device_fontpack_abi(self):
+        """The keyboard's FONTPACK_ABI_VERSION (FONTPACK_STATUS, cmd 0x53), or None
+        when it does not answer: then the flash goes ahead as before."""
+        ok, info = hid_fontpack.get_fontpack_status(self.keeb.hid)
+        return info.get("abi") if ok else None
 
     def _verify_flashed_bundle(self, bundle, status, msg):
         """After a failed COMMIT, ask the keyboard whether the bundle landed anyway.

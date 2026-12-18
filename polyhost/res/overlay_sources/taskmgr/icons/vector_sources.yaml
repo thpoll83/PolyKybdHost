@@ -1,0 +1,7 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+efficiency: Leaf One
+endtask: Dismiss Square
+newtask: Add Square
+nextpage: Arrow Right
+prevpage: Arrow Left

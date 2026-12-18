@@ -1,0 +1,63 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+annotate: Pen
+archive: Archive
+assistant: Person Swap
+attach: Attach
+back: Arrow Left
+browser: Globe
+close: Dismiss
+closepane: Dismiss Square
+closesplit: Dismiss Circle
+commandpalette: Apps List Detail
+composer: Compose
+copycode: Code Block
+createmenu: Add Circle
+debuginfo: Bug
+deletechat: Delete
+devtools: Window Dev Tools
+dictation: Mic
+diff: ms:difference
+discover: ms:explore
+effort: Gauge
+expand: Full Screen Maximize
+fastmode: Flash
+filelist: Text Bullet List Square
+files: Document Multiple
+find: Search
+findfile: Document Search
+focusnext: Arrow Circle Right
+focusprev: Arrow Circle Left
+fork: Branch Fork
+instructions: Person Edit
+link: Link
+markunread: Mail Unread
+model: Brain Circuit
+mymodels: Library
+newchat: Chat Add
+newfolder: Folder Add
+newsettings: Chat Settings
+next: Arrow Next
+openfolder: Folder Open
+permission: Shield
+pick: Cursor Click
+pin: Pin
+prev: Arrow Previous
+pullrequest: Branch Request
+quote: Text Quote
+recents: History
+reload: Arrow Clockwise
+rename: Text Edit Style
+reopen: Arrow Undo
+resetzoom: ms:restart_alt
+runtimes: Developer Board
+search: Search
+send: Send
+settings: Settings
+shortcuts: Keyboard
+sidebar: Panel Left
+sidechat: Chat Multiple
+splitdown: Split Horizontal
+splitright: Split Vertical
+terminal: Window Console
+viewmode: Eye

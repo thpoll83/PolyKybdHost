@@ -1,0 +1,22 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+acceptall: Checkmark Circle
+accepthunk: Checkmark Square
+acceptsuggestion: ms:keyboard_tab
+acceptword: ms:text_select_move_forward_word
+addfile: Attach
+agentmode: Bot
+agentpanel: Chat Sparkle
+checkchanges: Shield Checkmark
+codemaps: Flowchart
+inlineedit: Sparkle
+newchat: Chat Add
+nextchange: Arrow Down
+nextmodel: Brain Circuit
+nextsuggestion: Chevron Right
+prevchange: Arrow Up
+prevsuggestion: Chevron Left
+rejectall: Dismiss Circle
+rejecthunk: Dismiss Square
+terminal: Window Console
+triggersuggest: Lightbulb

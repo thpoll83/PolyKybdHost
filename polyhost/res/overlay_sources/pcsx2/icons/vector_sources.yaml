@@ -1,0 +1,19 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+aspect: ms:aspect_ratio
+ffhold: ms:keyboard_double_arrow_right
+framelimit: ms:speed
+fullscreen: ms:fullscreen
+gsdump: ms:download
+gsdumpmulti: ms:burst_mode
+interlace: ms:blur_linear
+loadstate: Folder Open
+pause: ms:pause
+savestate: Save
+screenshot: Camera
+slotminus: ms:exposure_neg_1
+slotplus: ms:exposure_plus_1
+slowmo: ms:slow_motion_video
+software: ms:memory
+turbo: ms:fast_forward
+zoomout: ms:zoom_out

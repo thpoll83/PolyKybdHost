@@ -1,0 +1,15 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+balloon: ms:counter_1
+createcomp: ms:add_box
+dimhud: ms:input
+hideconstraints: ms:link_off
+imate: ms:extension
+nextws: ms:keyboard_arrow_right
+placecomp: ms:place_item
+prevws: ms:keyboard_arrow_left
+revolve: ms:360
+showconstraints: ms:link
+sketch2d: ms:draw
+sketchplane: ms:flip_to_back
+text: ms:text_fields

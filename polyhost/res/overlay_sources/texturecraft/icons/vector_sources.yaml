@@ -1,0 +1,6 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+instantiate: ms:dynamic_feed
+reimport: Arrow Sync
+tool_geomask: Cube
+tool_path: Bezier Curve Square

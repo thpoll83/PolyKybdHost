@@ -1,0 +1,8 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+addreading: Reading List Add
+pagebottom: Arrow Download
+pagetop: Arrow Upload
+readinglist: Reading List
+switchwindow: Window Multiple
+taboverview: ms:grid_view

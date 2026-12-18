@@ -86,6 +86,8 @@ def _pywinctl_fallback():
         return _pywinctl
     _pywinctl_tried = True
     try:
+        from polyhost.util import xlib_randr_errors
+        xlib_randr_errors.install()
         import pywinctl
         _pywinctl = pywinctl
         _log.info("GNOME/Wayland: using pywinctl (X11/XWayland) as the active-window "

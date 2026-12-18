@@ -1,0 +1,7 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+backedges: ms:line_style
+photomatch: ms:photo_camera
+search: ms:search
+select: ms:arrow_selector_tool
+zoomextents: ms:zoom_out_map

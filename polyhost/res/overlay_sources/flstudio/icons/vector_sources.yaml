@@ -1,0 +1,55 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_export: ms:file_export
+arrange: ms:dashboard
+browser: Folder
+centerplay: ms:center_focus_strong
+channelrack: ms:view_list
+closeall: Dismiss Square
+cyclewin: ms:tab
+delspace: ms:keyboard_tab_rtl
+deltool: ms:ink_eraser
+deselect: ms:deselect
+draw: Pen
+duplicate: ms:library_add
+emptypattern: ms:add_box
+exportmp3: ms:music_note
+exportwav: ms:audio_file
+group: Group
+help: Question Circle
+insspace: ms:keyboard_tab
+invert: ms:flip
+maxplaylist: Full Screen Maximize
+metronome: ms:timer
+midisettings: ms:settings_input_hdmi
+mixer: ms:tune
+mutesel: ms:music_off
+mutetool: ms:volume_off
+paint: ms:brush
+panic: ms:emergency_home
+pause: Pause
+pianoroll: ms:piano
+playlist: ms:view_timeline
+playtool: Play
+pluginpicker: ms:extension
+projectpicker: ms:folder_special
+record: Record
+rename: Rename
+savenew: ms:note_stack_add
+select: ms:select
+showall: ms:fit_screen
+slice: ms:content_cut
+snap: ms:grid_on
+songinfo: Info
+songmode: ms:repeat
+stepedit: ms:steppers
+tohome: ms:first_page
+touch: ms:touch_app
+typingpiano: ms:keyboard
+undosteps: ms:history
+ungroup: ms:stack_off
+unmutesel: ms:music_note_add
+waitinput: ms:hourglass_top
+zoomin: Zoom In
+zoomout: Zoom Out
+zoomsel: ms:zoom_in_map

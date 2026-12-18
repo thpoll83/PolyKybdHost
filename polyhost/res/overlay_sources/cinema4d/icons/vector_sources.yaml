@@ -1,0 +1,61 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+attributes: ms:tune
+axes: ms:control_camera
+cam_move: ms:pan_tool
+cam_rotate: ms:3d_rotation
+cam_scale: ms:zoom_in
+closeall: ms:cancel_presentation
+closewindow: Dismiss
+commander: ms:search
+commands: ms:keyboard_command_key
+coordinates: ms:my_location
+copy: Copy
+cut: Cut
+delete: Delete
+freehand: ms:gesture_select
+fullscreen: Full Screen Maximize
+help: ms:help
+isoline: ms:conversion_path
+lasttool: ms:published_with_changes
+lasttwotools: ms:sync_alt
+layermanager: ms:layers
+makeeditable: ms:edit_square
+materialmanager: ms:texture
+melt: ms:water_drop
+merge: ms:merge
+modeling: ms:handyman
+modelingmode: ms:switch_access_shortcut
+modelingsettings: ms:settings
+new: Document Add
+nodeeditor: ms:schema
+obj_move: ms:drag_pan
+obj_rotate: ms:rotate_left
+obj_scale: ms:aspect_ratio
+objectmanager: ms:account_tree
+open: Folder Open
+parentgen: ms:toggle_on
+paste: Clipboard Paste
+pictureviewer: ms:image
+presets: ms:bookmarks
+presets_all: ms:collections_bookmark
+presets_similar: ms:bookmark_manager
+quantize: ms:stairs
+quit: Power
+redo: Arrow Redo
+renderregion: ms:crop
+rendersettings: ms:video_settings
+save: Save
+saveas: ms:save_as
+scripts: ms:code
+selectall: Select All On
+structure: ms:dataset
+teamrender: ms:lan
+timeline: ms:view_timeline
+undo: Arrow Undo
+view_persp: ms:view_in_ar
+viewredo: ms:update
+viewundo: ms:history
+workplane: ms:lock
+zoomobject: ms:filter_center_focus
+zoomselected: ms:zoom_in_map

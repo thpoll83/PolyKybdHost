@@ -220,7 +220,7 @@ def main():
                          f"ICON_OS_LINUX / ICON_OS_WINDOWS")
     for alias in ("kc_os_gui_icon()", "kc_os_gui_icon())"):
         named[alias] = named[gui_icon]
-    L = Lang(os.path.join(pk, 'lang', 'lang_lut.xlsx'), named)
+    L = Lang(os.path.join(pk, 'lang'), named)
     R = Renderer(load_all_fonts(font_dir(pk)))
     variations = parse_latin_ex_map(os.path.join(pk, 'lang', 'lang_lut.c'))
     total = sum(len(r) for r in variations)

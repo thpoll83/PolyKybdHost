@@ -1,0 +1,10 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+ffhold: ms:keyboard_double_arrow_right
+fullscreen: ms:fullscreen
+loadstate: Folder Open
+pause: ms:pause
+savestate: Save
+screenshot: Camera
+slotminus: ms:exposure_neg_1
+slotplus: ms:exposure_plus_1

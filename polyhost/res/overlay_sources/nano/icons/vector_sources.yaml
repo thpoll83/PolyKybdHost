@@ -1,0 +1,28 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_complete: ms:auto_fix_high
+_cut: Cut
+_home: ms:home
+_indent: ms:format_indent_increase
+_tab: ms:keyboard_tab
+_wrap: ms:wrap_text
+anchor: ms:anchor
+comment: Comment
+execute: Window Console
+exit: Arrow Exit
+helplines: ms:call_to_action
+hide_ui: ms:visibility_off
+indent: Text Indent Increase
+insertfile: Document Add
+justify: ms:format_align_justify
+location: Location
+macro_record: Record
+macro_run: Play
+mouse: ms:mouse
+recenter: ms:vertical_align_center
+spell: Text Proofing Tools
+syntax: ms:palette
+unindent: Text Indent Decrease
+verbatim: ms:format_quote
+whitespace: ms:format_paragraph
+wordcount: Text Word Count

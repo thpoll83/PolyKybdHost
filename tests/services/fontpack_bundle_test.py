@@ -8,10 +8,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from polyhost.device.hid_fontpack import FONTPACK_ABI_VERSION
 from polyhost.services import fontpack_bundle as fb
 
 
-def _make_pack(content_version=7, abi=2, body=b'\xAB' * 64) -> bytes:
+def _make_pack(content_version=7, abi=FONTPACK_ABI_VERSION, body=b'\xAB' * 64) -> bytes:
     total = 32 + len(body)
     crc = binascii.crc32(body) & 0xFFFFFFFF
     hdr = struct.pack("<4sHHIIIIII", b"PlyF", abi, 0, content_version, 3, 32, total, crc, 0)

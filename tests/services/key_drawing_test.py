@@ -114,5 +114,27 @@ class RenderTest(unittest.TestCase):
         self.assertLessEqual(len(kd.find_icons("concept")), 20)
 
 
+
+
+class IconNamesFirstEntryTest(unittest.TestCase):
+    """A file name shared by several drawings gives the first (most-used) one."""
+
+    def test_duplicate_name_gives_the_first_entry(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        from polyhost.services import key_drawing as kd
+        with tempfile.TemporaryDirectory() as tmp:
+            ids = Path(tmp) / "icon_ids.yaml"
+            ids.write_text("- id: 3\n  name: pause.png\n- id: 9\n  name: pause.png\n"
+                           "- id: 4\n  name: stop.png\n", encoding="utf-8")
+            kd.icon_names.cache_clear()
+            try:
+                with mock.patch.object(kd, "ICON_IDS", ids):
+                    self.assertEqual(kd.icon_names(), {"pause.png": 3, "stop.png": 4})
+            finally:
+                kd.icon_names.cache_clear()
+
+
 if __name__ == "__main__":
     unittest.main()

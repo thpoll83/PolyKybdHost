@@ -1,0 +1,73 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_palette: ms:palette
+_window: Window
+actualsize: Ratio One To One
+autolevel: Wand
+blackwhite: Circle Half Fill
+bottomlayer: Arrow Download
+brightness: Brightness High
+brush: Paint Brush
+bucket: Paint Bucket
+canvas: Slide Size
+close: Document Dismiss
+colorswin: Color
+copymerged: Layer Diagonal
+crop: Crop
+curves: Data Line
+cut: Cut
+deselect: Select All Off
+duplayer: Document Multiple
+eraser: Eraser
+flatten: Layer
+historywin: History
+huesat: Color
+invertalpha: Scan Type
+invertcolors: Color Background
+invertsel: Border All
+layerabove: Arrow Up
+layerbelow: Arrow Down
+layerprops: Options
+layerswin: Layer Diagonal
+layerswindow: ms:stacks
+layervis: Eye
+levels: Data Histogram
+linecurve: Line
+mergedown: Arrow Between Down
+movesel: Drag
+new: Document Add
+newlayer: Layer Diagonal Add
+nextimage: Arrow Right
+open: Folder Open
+pan: Hand Right
+paste: Clipboard Paste
+pasteimage: Image Copy
+pastelayer: Layer Diagonal Add
+pencil: Pen
+picker: Eyedropper
+posterize: Filter
+previmage: Arrow Left
+print: Print
+recolor: Color Line
+rectselect: Select Object
+redo: Arrow Redo
+repeateffect: Arrow Repeat All
+resize: Resize Image
+rotateccw: Rotate Left
+rotatecw: Rotate Right
+rotatezoom: Arrow Rotate Clockwise
+save: Save
+saveall: Save Multiple
+selectall: Select All On
+sepia: Weather Sunny
+sepiatone: ms:filter_vintage
+text: Text T
+toolswin: Options
+toolswindow: Toolbox
+toplayer: Arrow Upload
+undo: Arrow Undo
+zoomin: Zoom In
+zoomout: Zoom Out
+zoomsel: Crop Interim
+zoomtool: Search
+zoomwindow: Zoom Fit

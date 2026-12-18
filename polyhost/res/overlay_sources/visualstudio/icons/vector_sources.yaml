@@ -1,0 +1,35 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+addnewitem: ms:library_add
+attach: Plug Connected
+breakpoints: Record
+clipboardring: Clipboard Multiple
+deleteallbreakpoints: Dismiss Circle
+duplicate: Row Triple
+featuresearch: Search Sparkle
+findallreferences: ms:manage_search
+findinfiles: Folder Search
+gotoall: ms:frame_inspect
+gotodeclaration: ms:data_object
+gotodefinition: ms:jump_to_element
+hotreload: Fire
+lineopenabove: ms:add_row_above
+lineopenbelow: ms:add_row_below
+movelinedown: ms:move_down
+movelineup: ms:move_up
+navback: Arrow Left
+navforward: Arrow Right
+newproject: Folder Add
+nextdocument: Tabs
+output: Window Text
+peekdefinition: Eye
+properties: Wrench
+quickactions: Lightbulb
+quickwatch: Glasses
+replaceinfiles: Folder Swap
+restart: Arrow Clockwise
+runtocursor: Arrow Step In Right
+saveall: Save Multiple
+setnextstatement: Target Arrow
+solutionexplorer: ms:account_tree
+stopdebug: Stop

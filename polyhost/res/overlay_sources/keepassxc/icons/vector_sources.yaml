@@ -1,0 +1,27 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+kp2_compare: ms:compare
+kp2_copyentries: Copy Arrow Right
+kp2_findgroup: Folder Search
+kp2_help: Question Circle
+kp2_markcompare: ms:bookmark_add
+kp2_movebottom: ms:vertical_align_bottom
+kp2_movetop: ms:vertical_align_top
+kp2_openurl: Folder Globe
+kp2_pasteentries: Clipboard Paste
+kp2_print: Print
+kp2_selectall: Select All On
+kp2_sync: Arrow Sync
+kp2_syncurl: Cloud Sync
+kp_database: Database
+kp_focusentries: Text Bullet List
+kp_focusgroups: Folder
+kp_hideuser: ms:person_off
+kp_hidewindow: ms:select_window_off
+kp_jumpgroup: Folder Arrow Up
+kp_minimize: Subtract Square
+kp_nextgroup: Folder Arrow Right
+kp_nexttab: Arrow Next
+kp_ontop: Pin
+kp_prevgroup: Folder Arrow Left
+kp_prevtab: Arrow Previous

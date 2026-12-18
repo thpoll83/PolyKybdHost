@@ -1,0 +1,32 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+addcomment: Comment Add
+applystyle: Paint Brush Arrow Down
+cellnewline: Text Wrap
+columnbreak: Text Column Two
+comments: Comment Multiple
+dropdown: Chevron Circle Down
+endnote: Document Endnote
+equation: Math Formula
+filepanel: Navigation
+fillrange: Paint Bucket
+footnote: Text Footnote
+function: ms:function
+help: Question Circle
+nexttab: Arrow Next
+nonprinting: ms:format_paragraph
+outdent: Text Indent Decrease
+pagenumber: Document Page Number
+pasteplain: Clipboard Letter
+pivot: Table Lightning
+pivotall: Arrow Sync Circle
+prevtab: Arrow Previous
+recalcsheet: Arrow Sync
+slidedown: Arrow Down
+slidefirst: Chevron Double Up
+slidelast: Chevron Double Down
+slideup: Arrow Up
+summaryrow: Table Bottom Row
+zoomin: Zoom In
+zoomout: Zoom Out
+zoomreset: Ratio One To One

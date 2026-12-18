@@ -1,0 +1,31 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+aligncenter: Text Align Center
+alignleft: Text Align Left
+alignright: Text Align Right
+allcaps: Text Case Uppercase
+bold: Text Bold
+bullets: Text Bullet List
+cut: Cut
+docend: Arrow Download
+doctop: Arrow Upload
+drawing: Paint Brush
+find: Search
+findnext: Chevron Right
+italic: Text Italic
+justify: Text Align Justify
+linespacing: Text Line Spacing
+new: Document Add
+open: Folder Open
+paste: Clipboard Paste
+print: Print
+redo: Arrow Redo
+replace: Arrow Swap
+save: Save
+selectall: Select All On
+subscript: Text Subscript
+superscript: Text Superscript
+underline: Text Underline
+undo: Arrow Undo
+wordleft: Arrow Previous
+wordright: Arrow Next

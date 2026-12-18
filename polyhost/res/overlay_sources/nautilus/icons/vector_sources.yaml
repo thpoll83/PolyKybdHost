@@ -1,0 +1,45 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+back: Arrow Left
+bookmark: Bookmark Add
+close: Dismiss
+deleteperm: Delete Dismiss
+down: Arrow Down
+forward: Arrow Right
+gridview: ms:grid_view
+help: Question Circle
+hidden: Eye
+home: Home
+invertsel: Select All Off
+link: Link
+linkhere: Link Square
+listview: ms:view_list
+location: Location
+menu: Navigation
+movetableft: Chevron Double Left
+movetabright: Chevron Double Right
+newfolder: Folder Add
+newtab: Tab Add
+newwindow: Window New
+nexttab: Arrow Next
+open: Open
+openlocation: Folder Arrow Right
+opentab: Tab Desktop Arrow Clockwise
+openwindow: Window Arrow Up
+preferences: Settings
+prevtab: Arrow Previous
+properties: Info
+quit: Sign Out
+rename: Rename
+restoretab: History
+root: Hard Drive
+search: Search
+searchall: Globe Search
+selectmatch: Filter
+shortcuts: Keyboard
+sidebar: Panel Left
+trash: Delete
+up: Arrow Up
+zoomin: Zoom In
+zoomout: Zoom Out
+zoomreset: Ratio One To One

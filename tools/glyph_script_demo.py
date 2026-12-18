@@ -168,7 +168,7 @@ def main():
     for alias in ("kc_os_gui_icon()", "kc_os_gui_icon())"):
         if "ICON_OS_LINUX" in named:
             named[alias] = named["ICON_OS_LINUX"]
-    L = Lang(os.path.join(pk, 'lang', 'lang_lut.xlsx'), named)
+    L = Lang(os.path.join(pk, 'lang'), named)
     R = Renderer(load_all_fonts(font_dir(pk)))
     pack = decode_pack_file(args.pack, "fantasy")
     print(f"  base={args.lang}, {len(pack.fonts)} script fonts")

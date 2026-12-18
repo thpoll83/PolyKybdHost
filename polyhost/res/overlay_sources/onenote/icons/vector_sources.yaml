@@ -1,0 +1,108 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_levelbase: Square
+back: Arrow Left
+bold: Text Bold
+bullets: Text Bullet List
+clearfmt: Text Clear Formatting
+closenb: Dismiss
+collapse: Chevron Up
+colleft: ms:add_column_left
+colright: ms:add_column_right
+copyformat: Paint Brush
+copypage: Document Copy
+cut: Cut
+date: Calendar
+datetime: Calendar Clock
+dock: Panel Right
+email: Mail
+equation: Math Formula
+expand: Chevron Down
+expandall: Text Expand
+fastforward: Fast Forward
+find: Search
+firstpage: Arrow Previous
+forward: Arrow Right
+fullpage: Full Screen Maximize
+fullscreen: Arrow Maximize
+h1: Text Header 1
+h2: Text Header 2
+h3: Text Header 3
+h4: Text Header 4
+h5: Text Header 5
+h6: Text Header 6
+hyperlink: Link
+indent: Text Indent Increase
+italic: Text Italic
+lastpage: Arrow Next
+left: Text Align Left
+lock: Lock Closed
+lookup: Lightbulb
+markunread: Mail Unread
+movedown: Arrow Down
+movepage: Arrow Move
+moveup: Arrow Up
+navnarrower: Panel Left Contract
+navwider: Panel Left Expand
+newpage: Document Add
+newsection: Tab Add
+newwindow: Window New
+nextpage: Document Arrow Down
+nextsection: Arrow Circle Right
+notebook: Notebook
+open: Folder Open
+opensection: Notebook Section Arrow Right
+outdent: Text Indent Decrease
+pagegroup: Text Collapse
+pagetitle: Document Header
+paste: Clipboard Paste
+pasteformat: Paint Brush Arrow Down
+pastetext: ms:content_paste_go
+play: Play
+prevpage: Document Arrow Up
+prevsection: Arrow Circle Left
+print: Print
+quicknote: Note Add
+record: Record
+redo: Arrow Redo
+rewind: Rewind
+right: Text Align Right
+rowbelow: Table Insert Row
+rulelines: Ruler
+searchall: Book Search
+selectall: Select All On
+selectpage: Document Checkmark
+selectpara: Text Paragraph
+settings: Settings
+stop: Stop
+strike: Text Strikethrough
+subpage: ms:subdirectory_arrow_right
+subscript: Text Subscript
+superscript: Text Superscript
+sync: Arrow Sync
+syncall: Arrow Sync Circle
+tagaddress: Location
+tagclear: Tag Dismiss
+tagcontact: Person
+tagdefinition: Book
+taghighlight: ms:ink_highlighter
+tagimportant: Star
+tagphone: Call
+tagquestion: Question Circle
+tagremember: Bookmark
+tagtodo: Checkbox Checked
+taskdelete: Delete
+taskdone: Checkmark Circle
+tasknextweek: ms:next_week
+tasknodate: Task List Add
+taskopen: ms:task
+tasktoday: Calendar Today
+tasktomorrow: Calendar Arrow Right
+taskweek: ms:date_range
+thesaurus: Book Open
+time: Clock
+underline: Text Underline
+undo: Arrow Undo
+zoomin: Zoom In
+zoomout: Zoom Out
+zoomreset: Zoom Fit

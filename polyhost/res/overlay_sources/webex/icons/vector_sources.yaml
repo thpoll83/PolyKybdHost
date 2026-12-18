@@ -1,0 +1,127 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+addguest: Person Arrow Right
+addpage: Document Add
+addpeople: Person Add
+admit: ms:how_to_reg
+allowshare: ms:screen_share
+allspaces: Apps List
+annotate: Pen
+answer: Call Checkmark
+answermsg: ms:sms
+assistant: Sparkle
+attach: Attach
+back: Arrow Left
+callingdock: ms:dock_to_bottom
+callperson: Call Add
+camera: Video
+captionmenu: ms:subtitles
+captions: Closed Caption
+capture: Screenshot
+capturehide: ms:screenshot_region
+celebrate: ms:celebration
+chat: Chat
+chatnotify: ms:speaker_notes
+clap: Hand Wave
+cleanmode: ms:hide_source
+clearannot: Eraser
+closefile: Document Dismiss
+collapse: ms:unfold_less
+compose: ms:edit
+controls: ms:toolbar
+decline: Call Dismiss
+diagnostics: Stethoscope
+dialpad: Dialpad
+dmlist: Person Chat
+drafts: Drafts
+emoji: Emoji
+endcall: Call End
+expand: ms:unfold_more
+favorite: Star Add
+favorites: Star
+findinspace: ms:manage_search
+fit: ms:fit_screen
+fitwidth: ms:fit_page_width
+flagged: Flag
+floating: ms:select_window_2
+focusconv: ms:forum
+forward: Arrow Right
+fullscreen: Full Screen Maximize
+gototeam: ms:groups_2
+h1: ms:format_h1
+h2: ms:format_h2
+h3: ms:format_h3
+haha: Emoji Laugh
+health: Heart Pulse
+highlightcall: ms:highlight_text_cursor
+hold: Call Pause
+interpret: Translate
+jumpnew: ms:vertical_align_bottom
+leavespace: ms:logout
+link: Link
+linkstab: Link Multiple
+lock: Lock Closed
+love: Heart
+lowerhands: ms:do_not_touch
+markdown: ms:markdown
+mentionsall: ms:groups
+mentionsme: ms:alternate_email
+menubar: ms:menu
+mute: Mic Off
+muteall: ms:volume_off
+names: ms:badge
+navmenu: Navigation
+newdm: Chat Add
+newmessage: Compose
+newreply: Arrow Reply
+newspace: Add Square
+newwhiteboard: ms:note_stack_add
+nextspace: Arrow Down
+notification: ms:notification_important
+notifications: Alert
+notifyall: ms:notifications_active
+novideo: ms:no_photography
+outlang: ms:g_translate
+pauseshare: ms:pause_presentation
+peopletab: People
+prevspace: Arrow Up
+privileges: Shield Person
+quickmsg: ms:quickreply
+raisehand: Hand Right
+reactions: Emoji Add
+reload: Arrow Clockwise
+remote: ms:mouse
+remove: Person Delete
+roomlink: ms:meeting_room
+rotateleft: Arrow Rotate Counterclockwise
+rotateright: Arrow Rotate Clockwise
+search: Search
+settings: Settings
+share: Share Screen Start
+sharebrowser: Globe
+sharefile: Document Arrow Up
+shortcuts: Keyboard
+signout: Sign Out
+smartaudio: ms:graphic_eq
+spacecontent: Folder
+spacesettings: ms:tune
+spacewhiteboards: ms:dashboard
+stickers: Sticker
+stopannotate: Pen Off
+stopshare: Share Screen Stop
+sync: Arrow Sync
+tabcalling: Call
+tabcontacts: Contact Card
+tabinsights: Data Pie
+tabmeetings: Calendar Video
+tabmessaging: Chat Multiple
+tabteams: People Team
+tabvoicemail: ms:voicemail
+tabwhiteboards: Whiteboard
+thumbnails: ms:view_sidebar
+transfer: Call Forward
+transferfile: ms:upload_file
+unread: ms:mark_chat_unread
+videos: Video Person
+videoview: ms:picture_in_picture_alt
+whiteboard: Whiteboard

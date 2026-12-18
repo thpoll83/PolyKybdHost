@@ -1,0 +1,38 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+actualsize: Ratio One To One
+allwindows: Window Multiple
+backward: ms:flip_to_back
+brokenwires: ms:link_off
+classbrowser: ms:category
+cleanup: ms:cleaning_services
+contexthelp: ms:help_center
+debugwin: ms:bug_report
+errorlist: ms:error
+findnext: Chevron Down
+findprev: Chevron Up
+fontdown: ms:text_decrease
+fontstyle: ms:text_format
+fontup: ms:text_increase
+forward: ms:flip_to_front
+grid: ms:grid_4x4
+help: ms:help
+history: ms:history
+lockhelp: ms:lock
+nextwindow: ms:switch_right
+nigel: Sparkle
+panelswap: ms:swap_horiz
+prevwindow: ms:switch_left
+quickdrop: ms:bolt
+quickopen: ms:file_open
+quit: ms:logout
+realign: ms:align_horizontal_left
+redistribute: ms:horizontal_distribute
+runmode: ms:toggle_on
+saveall: Save Multiple
+searchresults: ms:manage_search
+showinproject: ms:account_tree
+tile: ms:vertical_split
+toback: ms:vertical_align_bottom
+tofront: ms:vertical_align_top
+viprops: ms:info

@@ -14,14 +14,18 @@ With --all every layout is baked into the same file behind a dropdown. The glyph
 bitmaps are stored once in a *shared pool* keyed by codepoint (Latin layouts reuse
 the same a/b/c bitmaps), so the file stays a few MB even with every script. Edits
 are kept per-layout while you switch; Export emits one `=== code ===` block per
-edited layout, which apply_tuner.py writes straight back into lang_lut.xlsx.
+edited layout, which apply_tuner.py writes straight back into lang/lut/.
+
+A combining mark can be drawn on the dotted circle ◌ (a `*_DC_*` named glyph) or
+bare (its own codepoint). A cell holding either form gets a ◌ switch, and the
+offsets panel switches every such cell of the layout at once.
 
 It reuses oled_preview.py for the layout/glyph/offset data, so the JS render mirror
 in keycap_tuner_template.html MUST be kept in sync with oled_preview.render_key /
 Renderer.bounds / Renderer.draw (which themselves mirror the firmware — see
 KEYCAP_TUNER.md). Verify with the headless diff documented there after any change.
 """
-import sys, json, math, os, argparse
+import sys, json, os, re, argparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))          # the host package, for lang_regions
@@ -42,7 +46,8 @@ def region_of(code: str) -> str:
     return LANG_REGION_OVERRIDE.get(flat, LANG_REGION.get(code[-2:].upper(), "Other"))
 
 # cursor / positioning control codes, plus 0x10 HINT_SMALL (the tuner's per-cell ½ toggle)
-CTRL = {0x05, 0x06, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x10, 0x18}
+# and 0x19 HINT_HELD (its "held only" toggle)
+CTRL = {0x05, 0x06, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x10, 0x18, 0x19}
 
 
 def reverse_named(named: dict) -> dict:
@@ -74,7 +79,41 @@ def split_cps(cps, tok_for):
     return {"esc": esc, "glyph": cps[i:], "tok": tok_for(cps[i:]), "fb": False, "sup": False}
 
 
-def extract_lang(L: "op.Lang", li: int, tok_for) -> tuple:
+DC_NAME = re.compile(r"_DC_([0-9A-F]{4,5})$")
+
+
+def dotted_circle_pairs(named: dict, R: "op.Renderer") -> dict:
+    """{codepoint: other codepoint} for every combining mark the fonts can draw both
+    ways: on the dotted circle (a ``*_DC_<hex>`` named glyph, fontconvert -C) and bare
+    (the mark's own codepoint in the script's block font). Both directions are keys,
+    so a cell holding either form can be switched to the other in the tuner."""
+    pairs = {}
+    for name, cps in named.items():
+        m = DC_NAME.search(name)
+        if not m or len(cps) != 1:
+            continue
+        dc, bare = cps[0], int(m.group(1), 16)
+        f = R._font(bare)
+        if f is None or R._font(dc) is None:
+            continue
+        g = f.glyphs[bare - f.first]
+        if g['width'] == 0 or g['height'] == 0:
+            continue
+        pairs[dc], pairs[bare] = bare, dc
+    return pairs
+
+
+def add_circle_alt(el, pairs: dict, tok_for, dc_cps: set) -> None:
+    """Give a one-glyph cell its other form (with or without the dotted circle)."""
+    if not el or len(el["glyph"]) != 1 or el["glyph"][0] not in pairs:
+        return
+    other = pairs[el["glyph"][0]]
+    el["alt"] = {"glyph": [other], "tok": tok_for([other])}
+    el["circ"] = el["glyph"][0] in dc_cps
+
+
+def extract_lang(L: "op.Lang", li: int, tok_for, pairs: dict | None = None,
+                 dc_cps: set | None = None) -> tuple:
     """Per-key base/Shift/AltGr tokens + category offsets for one language index.
 
     Returns (keys, offsets, used) where `used` is the set of glyph codepoints the
@@ -110,10 +149,21 @@ def extract_lang(L: "op.Lang", li: int, tok_for) -> tuple:
             if e["shift"] and rule and rule(*op.shift_preview_cells(L, li, row)):
                 e["shift"]["sup"] = True
             e["altgr"] = split_cps(L.var(li, row, op.VAR_ALTGR), tok_for)   # altgr: no fallback
+            # caps: not drawn by the tuner. Sent so the ◌ switch can change it together
+            # with the base or Shift cell it copies (Caps Lock shows that cell).
+            if pairs:
+                caps = split_cps(L.var(li, row, op.VAR_CAPS), tok_for)
+                add_circle_alt(caps, pairs, tok_for, dc_cps)
+                if caps and caps.get("alt"):
+                    e["caps"] = caps
             keys[kc] = e
             for el in e.values():
                 if el:
+                    if pairs:
+                        add_circle_alt(el, pairs, tok_for, dc_cps)
                     used.update(c for c in el["glyph"] if c >= 0x20)
+                    if el.get("alt"):
+                        used.update(el["alt"]["glyph"])
 
     def off(cat, var):
         vrow, hrow = op.SET[cat]
@@ -154,16 +204,18 @@ def glyph_pool(R: "op.Renderer", used: set) -> dict:
 
 
 def build_data(qmk: str, codes=None) -> dict:
-    """codes=None -> every layout in lang_lut.xlsx; else the given list (in order)."""
+    """codes=None -> every layout in the language tables; else the given list (in order)."""
     pk = os.path.join(qmk, 'keyboards', 'polykybd')
     named = op.load_named_glyphs(os.path.join(pk, 'lang', 'named_glyphs.h'))
-    L = op.Lang(os.path.join(pk, 'lang', 'lang_lut.xlsx'), named)
+    L = op.Lang(os.path.join(pk, 'lang'), named)
     # Fail loudly if a settings row moved -- every offset the tuner shows is read from a
     # hardcoded row number, so an insert above one of them would silently mis-tune a
     # whole category rather than error.
     op.verify_setting_rows(L)
     R = op.Renderer(op.load_all_fonts(font_dir(pk)))
     tok_for = make_tok_for(reverse_named(named))
+    pairs = dotted_circle_pairs(named, R)
+    dc_cps = {cps[0] for n, cps in named.items() if DC_NAME.search(n) and len(cps) == 1}
 
     order = list(L.langs) if codes is None else list(codes)
     for c in order:
@@ -173,7 +225,7 @@ def build_data(qmk: str, codes=None) -> dict:
     langs, used = {}, set()
     for c in order:
         li = L.langs.index(c)
-        keys, offsets, u = extract_lang(L, li, tok_for)
+        keys, offsets, u = extract_lang(L, li, tok_for, pairs, dc_cps)
         # {letter|num|sym.altgrhalf} -- the per-layout, per-CATEGORY opt-in to the
         # half-size AltGr hint. Plain settings cells, so the tuner round-trips them
         # like an offset. `region` groups the layout bar the way the keyboard's own

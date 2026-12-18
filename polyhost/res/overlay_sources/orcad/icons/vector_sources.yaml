@@ -1,0 +1,20 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+database: Database
+descend: ms:login
+fisheyedyn: ms:lens_blur
+fisheyereset: ms:blur_off
+fisheyeset: ms:loupe
+groupadd: ms:add_box
+groupremove: ms:indeterminate_check_box
+pandown: ms:keyboard_double_arrow_down
+panleft: ms:keyboard_double_arrow_left
+panright: ms:keyboard_double_arrow_right
+panup: ms:keyboard_double_arrow_up
+rectangle: ms:rectangle
+selfilter: Filter
+simresults: ms:monitoring
+simulate: ms:play_circle
+snaptoggle: ms:grid_on
+testbench: ms:science
+ungroup: ms:join_left

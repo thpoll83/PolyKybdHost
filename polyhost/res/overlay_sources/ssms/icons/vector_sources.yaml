@@ -1,0 +1,50 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+activitymonitor: Pulse
+actualplan: Flowchart Circle
+addnewitem: ms:library_add
+browser: Globe
+clearall: Eraser
+clipboardring: Clipboard Multiple
+copilot: Sparkle
+copywithheaders: Table Copy
+documentation: Book Open
+estimatedplan: Flowchart
+execute: Play
+lineopenabove: ms:add_row_above
+lineopenbelow: ms:add_row_below
+lowercase: ms:lowercase
+movelinedown: ms:move_down
+navback: Arrow Left
+navforward: Arrow Right
+newproject: Folder Add
+newquery: Window New
+nextdocument: Tabs
+nexterror: Error Circle
+objectdetails: Apps List Detail
+objectexplorer: Server
+openproject: Folder Arrow Right
+output: Window Text
+parse: Checkmark Square
+profiler: ms:monitoring
+properties: Wrench
+querydesigner: Table Edit
+refreshcache: Arrow Sync
+registeredservers: Server Multiple
+rename: Rename
+replaceinfiles: Folder Swap
+resultsfile: Document Arrow Down
+resultsgrid: Table
+resultspane: Panel Bottom
+resultstext: Text Align Left
+saveall: Save Multiple
+selectword: ms:match_word
+solutionexplorer: ms:account_tree
+sphelp: Info
+splock: Lock Closed
+spwho: People
+templateexplorer: ms:library_books
+templateparams: Braces Variable
+togglepane: ms:swap_vert
+toolbox: Toolbox
+uppercase: ms:uppercase

@@ -4,7 +4,7 @@ The macro renderer beside this one composes the one keycap the host itself owns.
 Everything else on a keycap is composed by the FIRMWARE, from two sources this
 module drives rather than reimplements:
 
-- `tools/oled_preview.py` -- the language LUT (`lang_lut.xlsx`): letters, digits and
+- `tools/oled_preview.py` -- the language LUT (`lang/lut/*.yaml`): letters, digits and
   the punctuation row, per language, including the shift and AltGr previews. It
   already mirrors `render_key()` in `keys_com/render_key.c` coordinate for coordinate.
 - `tools/lang_demo.py` -- `keycode_helper.c`'s static-text switch, i.e. every key
@@ -23,8 +23,8 @@ brightness icons, all one clone that was months behind.
 ⚠️ A firmware checkout still wins, but only by being strictly NEWER
 (`preview_data.choose_source`): a developer's tree is ahead of the last release
 and previewing it is the whole point, while a clone that is merely old is exactly
-the case above. The checkout half additionally needs `openpyxl` for the .xlsx; the
-shipped half needs nothing beyond this repo.
+the case above. The checkout half reads `lang/lut/*.yaml` with PyYAML (an older checkout has
+`lang_lut.xlsx` and needs `openpyxl`); the shipped half needs nothing beyond this repo.
 
 ⚠️ These are a PYTHON MODEL of the C and can drift from it. That is the standing
 caveat on `oled_preview.py` and `glyph_size_preview.py`, and it applies with more
@@ -427,7 +427,7 @@ class KeycapPreview:
             _ui_face(fonts_dir, "nano_font.h", ml.NANO_FONT_SYMBOL))
         # Resolve-only view: same class, so the codepoint tokenising stays the ONE
         # implementation that mirrors the firmware's make_key -- but built without
-        # the workbook, which is the part that needs openpyxl.
+        # the language tables, which are the part a firmware checkout supplies.
         self._resolver = object.__new__(op.Lang)
         self._resolver.named = named
         # TWO legend seams, merged in the firmware's own precedence order.
@@ -514,7 +514,7 @@ class KeycapPreview:
                     f"wrong or missing. Update the firmware checkout.")
                 self.log.warning("key previews: %s", self._tag_drift)
         try:
-            self._L = op.Lang(os.path.join(pk, "lang", "lang_lut.xlsx"), named)
+            self._L = op.Lang(os.path.join(pk, "lang"), named)
             self._lang_ok = True
         except Exception as e:
             self._L = self._resolver

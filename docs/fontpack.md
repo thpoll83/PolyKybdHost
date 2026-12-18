@@ -239,6 +239,18 @@ autocheck job, the retry/verify logic and `polyctl fontpack` are in
   icons; with the retired icons dropped as well it is 5,084 (-1.6 %). 51
   template images that matched a retired icon travel as bitmap uploads again. Every
   later rebuild runs without both flags. The firmware requirement below applies again.
+  **Content v11 (2026-12-17) renumbered and dropped retired icons again** (maintainer's
+  decision), because every Fluent / Material icon was redrawn and no old frame
+  matched a template any more. The generator now draws such an icon from its SVG at
+  the design size that fits the region, 1:1 (`res/overlay_sources/vector_icons.py`,
+  `icon_catalog.choose_size`); a Material icon at a height Material has no SVG for
+  is drawn from the variable font's design for that height (`opsz`). Three rules make one icon one cell across apps: one
+  height per icon (the largest any app needs), the drawing aligned to the region's
+  anchor corner, and one mode/threshold per PNG file. `build_icon_library.py
+  --near-duplicates` lists icon pairs within 6 px of each other; accepted pairs are in
+  `res/fontpack/icon_near_duplicates.yaml`. Look-alike icons the maintainer combined
+  (131, 2026-12-18) are replaced by pixel key (`res/overlay_sources/cell_aliases.py`);
+  drawings whose names carry different numbers are never combined.
   ⚠️ **It needs firmware 1.11.5 (`PolyKybd-fw-v1.11.5`) or later on the keyboards
   that matter.** Each half draws a cmd 42 fill from its OWN library, and the version
   GET_ID reports is the master's alone until the master has read the slave's. With

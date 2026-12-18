@@ -1,0 +1,59 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_arrownext: Arrow Next
+_arrowprev: Arrow Previous
+_docsearch: Document Search
+_document: Document
+_function: ms:function
+_highlight: Highlight
+_record: Record
+_sync: Arrow Sync
+_tabs: Tabs
+addimport: Arrow Import
+addinclude: ms:add_link
+alignconst: ms:format_align_left
+allinstances: ms:category
+blockselect: Select Object
+breadcrumb: ms:keyboard_double_arrow_right
+closeall: ms:cancel_presentation
+copyqualified: ms:label
+execute: Play Circle
+extractconst: ms:keep
+findreplace: ms:find_replace
+forcereturn: ms:keyboard_return
+fullscreen: Full Screen Maximize
+includebrowser: ms:attach_file
+indent: Text Indent Increase
+insertmode: Text Edit Style
+inspect: Eye
+javadoc: Book Add
+javadocext: Book Globe
+keyassist: Keyboard
+lowercase: Text Case Lowercase
+macroexplorer: ms:expand_content
+maximize: ms:open_in_full
+move: Arrow Move
+newmenu: Add Square
+nextpage: Document Arrow Right
+openclipboard: ms:content_paste_go
+outlinestructure: ms:list_alt
+plugin: Puzzle Piece
+prevpage: Document Arrow Left
+properties: ms:page_info
+quickhierarchy: ms:lan
+resumeothers: ms:fast_forward
+scrolldown: ms:keyboard_double_arrow_down
+scrollup: ms:keyboard_double_arrow_up
+showin: ms:jump_to_element
+sortlines: ms:sort_by_alpha
+splith: Split Horizontal
+splitv: Split Vertical
+stepfilters: Filter
+surround: ms:code_blocks
+switcheditor: Document Multiple
+systemmenu: Navigation
+textblock: ms:format_quote
+togglefunc: ms:swap_vert
+togglehdr: ms:swap_horiz
+uppercase: Text Case Uppercase
+wordwrap: Text Wrap

@@ -1,0 +1,26 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+addfolder: Folder Add
+addqueue: ms:queue_music
+clearrating: Star Off
+deckmode: ms:close_fullscreen
+forward: Fast Forward
+fullscreenvis: ms:fit_screen
+love: Heart
+next: Next
+nextskin: ms:palette
+openfile: Document
+pause: Pause
+play: Play
+playnext: ms:low_priority
+playrow: ms:playlist_play
+previous: Previous
+quickplay: ms:bolt
+rewind: Rewind
+search: Search
+snapshot: Camera
+star: Star
+stop: Stop
+volumeboost: ms:campaign
+volumedown: ms:volume_down
+volumeup: ms:volume_up

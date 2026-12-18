@@ -1,0 +1,29 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+closetab: Document Dismiss
+cut: Cut
+datetime: Calendar Clock
+docend: Arrow Download
+doctop: Arrow Upload
+find: Search
+findnext: Chevron Right
+findprev: Chevron Left
+goto: Text Position Line
+new: Document Add
+newwindow: Window New
+nexttab: Arrow Right
+open: Folder Open
+paste: Clipboard Paste
+prevtab: Arrow Left
+print: Print
+redo: Arrow Redo
+reopentab: Arrow Hook Up Left
+replace: Arrow Swap
+save: Save
+selectall: Select All On
+undo: Arrow Undo
+wordleft: Arrow Previous
+wordright: Arrow Next
+zoomin: Zoom In
+zoomout: Zoom Out
+zoomreset: Zoom Fit

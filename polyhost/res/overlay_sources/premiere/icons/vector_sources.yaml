@@ -1,0 +1,40 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+addedit: Split Vertical
+cut: Cut
+export: Arrow Export
+fwd: Fast Forward
+group: Group
+hand: Hand Right
+import: Arrow Import
+link: Link
+newproject: Document Add
+newsequence: Add Square
+open: Folder Open
+panelaudio: Music Note 2
+paneleffectctl: Options
+paneleffects: Wand
+panelprogram: Play Circle
+panelproj: Folder List
+panelproject: Folder Open
+panelsource: Video Clip
+paneltimeline: Timeline
+paste: Clipboard Paste
+pasteinsert: Arrow Between Down
+pen: Pen
+play: Play
+ratestretch: Top Speed
+redo: Arrow Redo
+rev: Rewind
+save: Save
+saveas: Save Multiple
+select: Cursor
+selectall: Select All On
+stop: Stop
+undo: Arrow Undo
+ungroup: Group Dismiss
+zoom: Zoom In
+zoomfit: Arrow Expand
+zoomin: Zoom In
+zoomout: Zoom Out
+zoomtool: Search

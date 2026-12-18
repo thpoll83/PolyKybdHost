@@ -1,5 +1,5 @@
 """input/unicode_input._linux_de_os: which OsType each $XDG_CURRENT_DESKTOP gives, and
-device/PolyKybd.set_os: the protocol-44 desktops fall back to plain Linux on older
+device/PolyKybd.set_os: the protocol-45 desktops fall back to plain Linux on older
 firmware, which NACKs an OS value of 8 or more."""
 import unittest
 import unittest.mock as mock
@@ -50,11 +50,11 @@ class OverlayKeysTest(unittest.TestCase):
 class SetOsGateTest(unittest.TestCase):
     def test_older_firmware_gets_plain_linux(self):
         from polyhost.device.poly_kybd import PolyKybd
-        for protocol, want in ((43, OsType.LINUX.value), (44, OsType.LINUX_XFCE.value)):
+        for protocol, want in ((44, OsType.LINUX.value), (45, OsType.LINUX_XFCE.value)):
             kb = PolyKybd.__new__(PolyKybd)
             kb.log = mock.Mock()
             kb.supports = lambda feature, p=protocol: {"os": True,
-                                                        "linux_desktops_44": p >= 44}[feature]
+                                                        "linux_desktops_45": p >= 45}[feature]
             kb.hid = mock.Mock()
             kb.hid.send_and_read_validate.return_value = (True, b"P\x1d.")
             kb.set_os(OsType.LINUX_XFCE)
@@ -65,7 +65,7 @@ class SetOsGateTest(unittest.TestCase):
         from polyhost.device.poly_kybd import PolyKybd
         kb = PolyKybd.__new__(PolyKybd)
         kb.log = mock.Mock()
-        kb.supports = lambda feature: {"os": True, "linux_desktops_44": False}[feature]
+        kb.supports = lambda feature: {"os": True, "linux_desktops_45": False}[feature]
         kb.hid = mock.Mock()
         kb.hid.send_and_read_validate.return_value = (True, b"P\x1d.")
         kb.set_os(OsType.LINUX_KDE)

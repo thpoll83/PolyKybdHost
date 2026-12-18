@@ -1,0 +1,8 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+commandline: Apps List Detail
+finish: ms:sports_score
+focus: Keyboard
+reset: Arrow Counterclockwise
+restart: Arrow Clockwise
+skip: Next

@@ -1,0 +1,14 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+backspace: Backspace
+clearhist: Delete
+fullview: Pin Off
+graph: Data Line
+history: History
+keeptop: Pin
+mode_date: Calendar
+mode_gph: Data Trending
+mode_sci: Math Formula
+mode_std: Math Symbols
+paste: Clipboard Paste
+progmark: Calculator

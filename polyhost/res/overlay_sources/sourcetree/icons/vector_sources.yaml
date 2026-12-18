@@ -1,0 +1,33 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+add: Add Square
+addremove: Add Square Multiple
+blame: Person Search
+bulletlist: Text Bullet List
+checkout: ms:alt_route
+closetab: Dismiss
+codeblock: Code Block
+commandhistory: ms:receipt_long
+commitall: ms:done_all
+commitselected: ms:playlist_add_check
+discardselected: Arrow Reset
+externaldiff: ms:compare
+flownext: ms:account_tree
+header: Text Header 1
+hrule: Line Horizontal 1
+link: Link
+logselected: Document Bullet List Clock
+newtab: Tab Add
+openfile: Open
+openrepo: ms:folder_open
+refresh: Arrow Clockwise
+refreshremote: Cloud Sync
+remotehosted: Cloud
+remove: Document Dismiss
+repodetails: Info
+reposettings: ms:folder_managed
+searchview: ms:manage_search
+sidebar: Panel Left
+sidebar_mac: Panel Left Text
+tag: Tag
+unstage: Subtract Square

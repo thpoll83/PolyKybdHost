@@ -1,0 +1,50 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+about: Info
+addbookmark: Bookmark Add
+bookmarks: Bookmark Multiple
+closewindow: Dismiss
+doublesize: ms:open_in_full
+endlist: Arrow Next
+equalizer: ms:tune
+fadeout: ms:music_off
+fileinfo: Tag
+forward: Fast Forward
+fullscreen: Full Screen Maximize
+help: Question Circle
+jumpfile: Search
+jumptime: Clock
+mainmenu: Navigation
+mainwindow: ms:web_asset
+manualadv: ms:touch_app
+minimize: ms:minimize
+newinstance: Window New
+next: Next
+nextwindow: ms:select_window
+openfile: Document
+openfolder: Folder Open
+openplaylist: ms:file_open
+openurl: Globe
+pause: Pause
+play: Play
+playlisted: ms:queue_music
+preferences: Settings
+previous: Previous
+quit: Power
+refreshskin: Arrow Clockwise
+repeat: Arrow Repeat All
+rewind: Rewind
+saveplaylist: Save
+shuffle: ms:shuffle
+skins: ms:palette
+startlist: Arrow Previous
+stop: Stop
+stopafter: ms:stop_circle
+timemode: ms:timer
+video: Video
+visconfig: ms:display_settings
+visselect: ms:graphic_eq
+vistoggle: ms:bar_chart
+volumedown: ms:volume_down
+volumeup: ms:volume_up
+windowshade: ms:unfold_less

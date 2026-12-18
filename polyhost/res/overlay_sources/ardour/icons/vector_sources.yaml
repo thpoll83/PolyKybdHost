@@ -1,0 +1,27 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+alignend: ms:align_justify_flex_end
+alignstart: ms:align_justify_flex_start
+alignsync: ms:align_justify_center
+autoreturn: ms:keyboard_return
+contentmode: ms:ink_selection
+cuemarker: ms:add_location
+cuepage: ms:apps
+exportregion: ms:file_export
+meterbridge: ms:view_column
+movedown: ms:move_down
+moveup: ms:move_up
+multidup: ms:copy_all
+naturalize: ms:restart_alt
+nexttrack: ms:keyboard_arrow_down
+nudgeleft: ms:keyboard_arrow_left
+nudgeright: ms:keyboard_arrow_right
+opacity: ms:opacity
+prevtrack: ms:keyboard_arrow_up
+punchrange: ms:data_array
+punchtoggle: ms:compare_arrows
+quickexport: ms:bolt
+rangeend: ms:line_end
+rangestart: ms:line_start
+recorder: ms:mic_external_on
+smartmode: ms:auto_awesome

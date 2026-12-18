@@ -1,0 +1,16 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+cropmove: Arrow Move
+cropsize: Resize
+info: Info
+lock: Lock Closed
+original: Eye
+print: Print
+redo: Arrow Redo
+rotate: Arrow Rotate Clockwise
+save: Save
+slides: Slide Play
+undo: Arrow Undo
+zoomin: Zoom In
+zoomout: Zoom Out
+zoomrst: Search

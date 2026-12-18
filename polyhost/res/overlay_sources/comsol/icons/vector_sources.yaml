@@ -1,0 +1,37 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+appbuilder: ms:apps
+bpenable: ms:toggle_on
+buildall: ms:build_circle
+buildprev: ms:skip_previous
+buildsel: ms:build
+checksyntax: ms:rule
+collapseothers: ms:compress
+collapsetree: ms:unfold_less
+deselect: ms:deselect
+disable: ms:block
+documentation: ms:menu_book
+duplicate: ms:control_point_duplicate
+enable: ms:check_circle
+expandtree: ms:unfold_more
+findinmethod: ms:manage_search
+fold: ms:unfold_less_double
+group: ms:folder_special
+localvar: ms:data_object
+modelbuilder: ms:left_panel_open
+modelmanager: ms:inventory_2
+modeltree: ms:account_tree
+movedown: ms:arrow_downward
+moveup: ms:arrow_upward
+openwindow: ms:file_open
+quantities: ms:functions
+record: ms:code_blocks
+rename: ms:drive_file_rename_outline
+revert: ms:restore_page
+settings: ms:right_panel_open
+shortcut: ms:arrow_outward
+snapshot: ms:photo_camera
+testapp: ms:science
+ungroup: ms:folder_off
+update: ms:update
+zoomfit: ms:fit_screen

@@ -1,0 +1,86 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_shortcutbase: Star
+addtag: Tag Add
+ai: Sparkle
+aichat: Chat Add
+aiexpand: Arrow Maximize
+aligncenter: Text Align Center
+alignleft: Text Align Left
+alignright: Text Align Right
+back: Arrow Left
+bold: Text Bold
+bullets: Text Bullet List
+calendar: Calendar
+cardview: Grid
+checklist: ms:checklist
+closewindow: Dismiss Square
+codeblock: Code Block
+comment: Comment Add
+copy: Copy
+copylink: Link
+cut: Cut
+divider: Line Horizontal 1
+edittags: Tag Edit
+encrypt: Lock Closed
+files: Attach
+find: Document Search
+focuslist: Apps List Detail
+forward: Arrow Right
+fullscreen: Full Screen Maximize
+home: Home
+indent: Text Indent Increase
+insertdate: Calendar Today
+inserttime: Clock
+internallink: Document Link
+italic: Text Italic
+justify: Text Align Justify
+listnext: Panel Left Expand
+listprev: Panel Left Contract
+listview: Arrow Sync
+move: Folder Arrow Right
+newevent: Calendar Add
+newnote: Note Add
+newnotebook: Notebook Add
+newspace: People Team Add
+newtag: Tag
+newtask: Task List Add
+newwindow: Window New
+notebooks: Notebook
+noteinfo: Info
+notelink: Link Add
+notes: Note
+outdent: Text Indent Decrease
+paste: Clipboard Paste
+pastematch: Clipboard Letter
+print: Print
+redo: Arrow Redo
+removeformat: ms:format_clear
+rename: Rename
+replace: ms:find_replace
+scratchpad: Note Edit
+search: Search
+selectall: Select All On
+settings: Settings
+share: Share
+shared: People
+shortcuts: Keyboard
+sidebar: Panel Left
+sidelist: Split Vertical
+simplify: Text Clear Formatting
+snippetview: Text Bullet List Square
+strike: Text Strikethrough
+subscript: Text Subscript
+superscript: Text Superscript
+switchto: Directions
+tagfilter: Filter
+tags: Tag Multiple
+tasks: Checkbox Checked
+templates: ms:dashboard_customize
+toplist: Split Horizontal
+trash: Delete
+underline: Text Underline
+undo: Arrow Undo
+zoomin: Zoom In
+zoomout: Zoom Out
+zoomreset: Ratio One To One

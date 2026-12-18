@@ -1,0 +1,46 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+appcenter: ms:storefront
+apps: ms:apps
+ascii: ms:text_snippet
+browser: ms:folder_open
+buttonedit: ms:smart_button
+changeparams: ms:tune
+closewin: ms:close_fullscreen
+cmdwindow: ms:terminal
+codebuilder: ms:code
+colors: ms:format_color_fill
+custom: ms:person
+customize: ms:build
+explorer: ms:account_tree
+findfiles: ms:find_in_page
+fitbuilder: ms:function
+fitorganizer: ms:functions
+float: ms:open_in_new
+hints: ms:lightbulb
+image: ms:image
+images: ms:photo_library
+importwizard: ms:upload_file
+lastwindow: ms:undo
+learning: ms:school
+messages: ms:chat
+newproject: ms:create_new_folder
+nlfit: ms:show_chart
+objects: ms:layers
+options: ms:settings
+pauserecalc: ms:pause_circle
+projprops: ms:info
+python: ms:data_object
+quickhelp: ms:help
+recent: ms:history
+reopendlg: ms:replay
+repeat: ms:repeat
+resultslog: ms:receipt_long
+retract: ms:move_to_inbox
+script: ms:description
+startup: ms:rocket_launch
+switcher: ms:switch_right
+switcherback: ms:switch_left
+themes: ms:palette
+toolbars: ms:toolbar
+winswitcher: Window Multiple

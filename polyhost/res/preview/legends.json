@@ -1000,7 +1000,7 @@
   "32722": "KCL_SESE",
   "32723": "KCL_SEFI"
  },
- "fw_version": "1.17.2",
+ "fw_version": "1.19.0",
  "ime": {
   "families": {
    "en-AU": "RALT",

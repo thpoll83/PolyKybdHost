@@ -1,0 +1,11 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+addlocation: Globe
+newplaylist: ms:playlist_add
+ontop: Pin
+openfile: Document
+preferences: Settings
+properties: Info
+removeplaylist: ms:playlist_remove
+saveplaylist: Save
+search: Search

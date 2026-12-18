@@ -1,0 +1,50 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+actionchooser: ms:bolt
+addbookmark: Bookmark Add
+array: ms:data_array
+autoanalyze: Wand
+back: Arrow Left
+bookmarks: Bookmark Multiple
+clear: Eraser
+cloneview: Window Multiple
+comment: Comment
+datagraph: ms:hub
+decompiler: Document Code
+defaultref: ms:add_link
+disassemble: Code
+editfield: Rename
+equate: ms:equal
+expand: ms:unfold_more
+export: Arrow Export
+filesystem: Folder Zip
+forward: Arrow Right
+function: ms:function
+functiongraph: Flowchart
+g_cycle: Arrow Sync
+g_edit: Edit
+g_list: Text Bullet List
+g_pointer: ms:arrow_right_alt
+g_repeat: Arrow Repeat All
+g_replay: ms:replay
+g_search: Search
+g_wrench: Wrench
+goto: ms:jump_to_element
+gotoprogram: Document Bullet List
+import: Arrow Import
+keybinding: Keyboard
+label: Tag
+labelhistory: History
+lastactive: Arrow Swap
+markselect: Select Object
+nextcomponent: Arrow Next
+prevcomponent: Arrow Previous
+programdiff: ms:difference
+references: Link
+refresh: Arrow Clockwise
+registers: ms:memory
+scripts: Script
+searchtext: ms:manage_search
+structure: Braces
+symboltable: Table
+togglesearchdir: Arrow Sort

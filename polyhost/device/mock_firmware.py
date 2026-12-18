@@ -699,10 +699,10 @@ class MockFirmware:
     def _get_or_set(self, p):
         """The 0xFF-queries-else-sets shape of cmds 28/29/30/34/40."""
         cmd = p[1]
-        if cmd == Cmd.SET_OS.value and p[2] < 0xFE and p[2] >= (12 if self.protocol >= 44 else 8):
+        if cmd == Cmd.SET_OS.value and p[2] < 0xFE and p[2] >= (12 if self.protocol >= 45 else 8):
             # cmd 29: the firmware takes an OS value below POLY_OS_COUNT only (8 before
-            # protocol 44, which added Xfce, Cinnamon, COSMIC and MATE as 8..11).
-            self._refuse(cmd, f"OS value {p[2]} needs protocol 44")
+            # protocol 45, which added Xfce, Cinnamon, COSMIC and MATE as 8..11).
+            self._refuse(cmd, f"OS value {p[2]} needs protocol 45")
             return _reply(cmd, False)
         if p[2] != 0xFF:
             self.settings_bytes[cmd] = p[2]
@@ -716,6 +716,48 @@ class MockFirmware:
                 seconds = 0
             return _reply(cmd, body=bytes([value]) + struct.pack("<H", seconds))
         return _reply(cmd, body=bytes([value]))
+
+    def _idle_timeout(self, p):
+        """cmd 40: 0..5 sets the idle timeout and 0xFF reads it (v18). v44 adds the
+        display turn-off: 0x80 + preset sets it and 0xFE reads it. Firmware from v18
+        to v43 NACKs those values, as it NACKs every value outside 0..5 and 0xFF."""
+        from polyhost.device.command_ids import (TurnOffTime, TURN_OFF_WIRE_QUERY,
+                                                 TURN_OFF_WIRE_SET_BASE)
+        cmd, arg = p[1], p[2]
+        is_turn_off = (arg == TURN_OFF_WIRE_QUERY
+                       or TURN_OFF_WIRE_SET_BASE <= arg < TURN_OFF_WIRE_SET_BASE + 0x40)
+        if not is_turn_off:
+            reply = self._get_or_set(p)
+            if self.protocol >= 44:   # v44 echoes the request byte in data[6]
+                reply = reply[:6] + bytes([arg]) + reply[7:]
+            return reply
+        if self.protocol < 44:
+            self._refuse(cmd, "the display turn-off needs protocol 44")
+            return _reply(cmd, ok=False)
+        if arg != TURN_OFF_WIRE_QUERY:
+            value = arg - TURN_OFF_WIRE_SET_BASE
+            if value >= len(TurnOffTime):
+                return _reply(cmd, ok=False)   # a closed set
+            self.turn_off = value
+            self.state_generation += 1
+        value = getattr(self, "turn_off", TurnOffTime.MIN_20.value)
+        # data[6] echoes the request byte (v44), as every v44 cmd 40 reply does.
+        return _reply(cmd, body=bytes([value]) + struct.pack("<H", TurnOffTime(value).seconds)
+                      + bytes([arg]))
+
+    def _idle_state(self, p):
+        """cmd 15: 0 stops idle, any other value starts it. v44 gives 2 the meaning
+        "turn the displays off now". Older firmware starts idle on 2 and does not
+        NACK it, so the refusal is recorded for the protocol sweep only."""
+        from polyhost.device.command_ids import IDLE_STATE_TURN_OFF_NOW
+        if p[2] == IDLE_STATE_TURN_OFF_NOW:
+            if self.protocol < 44:
+                self._refuse(p[1], "turn off now needs protocol 44 (older firmware starts idle)")
+            else:
+                self.displays_off = True
+        elif p[2] == 0:
+            self.displays_off = False
+        return _reply(p[1])
 
     def _tap_terms(self, p):
         """cmd 44: op p[2] (0 query, 1 set), terms in p[3..6], 0xFFFF keeps one.
@@ -1500,7 +1542,8 @@ class MockFirmware:
         if data:
             ok, info = fp.parse_fontpack_header(data)
             count = info.get("font_count", 0) if ok else 0
-        return _reply(p[1], body=bytes([1 if version else 0, fp.FONTPACK_ABI_VERSION])
+        abi = getattr(self, "fontpack_abi", fp.FONTPACK_ABI_VERSION)   # a test sets an older one
+        return _reply(p[1], body=bytes([1 if version else 0, abi])
                       + struct.pack("<H", version) + bytes([count]))
 
     def _fw_get_version(self, p):
@@ -1560,7 +1603,8 @@ class MockFirmware:
         Cmd.SET_OS.value: _get_or_set,
         Cmd.GLYPH_SCRIPT.value: _glyph_script,
         Cmd.GLYPH_SIZE.value: _get_or_set,
-        Cmd.IDLE_TIMEOUT.value: _get_or_set,
+        Cmd.IDLE_TIMEOUT.value: _idle_timeout,
+        Cmd.IDLE_STATE.value: _idle_state,
         Cmd.TAP_TERMS.value: _tap_terms,
         Cmd.AI.value: _ai,
         Cmd.AI_CARD.value: _ai_card,

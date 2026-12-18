@@ -1,0 +1,88 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+auto: ms:auto_fix_high
+beforeafter: Layout Column Two
+beforeaftersplit: Split Vertical
+beforeaftersplittb: Split Horizontal
+beforeaftertb: Layout Row Two
+bw: ms:filter_b_and_w
+clearrating: Star Off
+clipping: ms:exposure
+compare: ms:compare
+createpreset: Bookmark Add
+createversion: Branch Fork
+cropoverlay: ms:grid_3x3
+delete: Delete
+deselect: ms:deselect
+detail: Image
+done: Checkmark
+down: Arrow Down
+editexternal: Open
+editinphotocraft: Image Edit
+editpanel: Options
+enterfullscreen: Full Screen Maximize
+export: Share
+exportprevious: Arrow Repeat All
+filmstrip: Filmstrip
+filterbar: Filter
+find: Search
+fullscreenpreview: ms:fit_screen
+grid: Grid
+guidedupright: ms:straighten
+hdr: ms:hdr_on
+hdrlast: ms:hdr_auto
+help: Question Circle
+import: Arrow Import
+info: Info
+infooverlay: Image Alt Text
+keywords: Tag
+labelbase: Circle
+leftpanel: Panel Left
+lightsout: Dark Theme
+masking: ms:masks
+maskoverlay: Eye
+maskoverlayall: ms:layers
+newalbum: Album Add
+newfolder: Folder Add
+next: Arrow Next
+panorama: ms:panorama
+panoramalast: ms:panorama_horizontal
+pastesettings: Clipboard Paste
+pick: Flag
+presets: Bookmark Multiple
+prev: Arrow Previous
+quit: Arrow Exit
+radial: Target
+redo: Arrow Redo
+reference: Pin
+reject: Dismiss Square
+rename: Rename
+resetcrop: Crop Interim Off
+resetedits: Arrow Reset
+rotateleft: Arrow Rotate Counterclockwise
+rotateright: Arrow Rotate Clockwise
+seccolor: Color
+secdetail: ms:deblur
+seceffects: Sparkle
+seclight: Brightness High
+secondwindow: Window New
+secoptics: Camera
+selectall: Select All On
+settings: Settings
+settop: Stack Star
+shortcuts: Keyboard
+showinfinder: Folder Open
+showoriginal: History
+slideshow: ms:slideshow
+smartalbum: Filter Add
+softproof: Print
+star: Star
+survey: Image Multiple
+undo: Arrow Undo
+unflag: Flag Off
+ungroup: Group Dismiss
+up: Arrow Up
+versions: Branch
+visualizespots: ms:grain
+zoomfit: Zoom Fit
+zoomtoggle: ms:zoom_in_map

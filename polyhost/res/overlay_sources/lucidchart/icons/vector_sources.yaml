@@ -1,0 +1,23 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+_find: Search
+addcomment: Comment Add
+ai: Sparkle
+canvasnav: ms:accessibility_new
+copystyle: Paint Brush Arrow Up
+cursorchat: Chat
+download: Arrow Download
+edittext: ms:edit_note
+embed: Code
+freehand: ms:lasso_select
+laser: ms:stylus_laser_pointer
+link: Link
+movepanel: ms:open_with
+nextpage: Document Arrow Down
+panels: ms:view_sidebar
+pastestyle: Paint Brush Arrow Down
+prevpage: Document Arrow Up
+savecopy: Save Copy
+select: ms:arrow_selector_tool
+shapes: Shapes
+share: Share

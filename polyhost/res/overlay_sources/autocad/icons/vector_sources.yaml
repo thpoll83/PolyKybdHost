@@ -1,0 +1,56 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+blocks: ms:widgets
+cancel: Dismiss Circle
+cleanscreen: Full Screen Maximize
+closeall: Dismiss Square Multiple
+closedwg: Dismiss
+coords: Location
+cycleviewport: ms:view_quilt
+dbconnect: Database
+designcenter: Library
+docslayouts: ms:grid_view
+dynucs: ms:3d_rotation
+export: Arrow Export Up
+firsttab: ms:first_page
+fullscreen: ms:open_in_full
+group: ms:join
+hidepalettes: Eye Off
+hyperlink: Link
+implied: ms:vertical_align_top
+infer: ms:lock
+lasttab: ms:last_page
+layers: Layer
+macros: ms:play_circle
+markup: ms:rate_review
+materials: ms:texture
+newproject: Folder Add
+nextlayout: Document Arrow Right
+nexttab: Arrow Next
+openproject: Folder Open
+osnap3d: ms:view_in_ar
+pagesetup: Document Settings
+prevlayout: Document Arrow Left
+prevtab: Arrow Previous
+projectmgr: ms:account_tree
+qnew: Tab Add
+qprops: ms:picture_in_picture
+quickselect: Filter
+regen: Arrow Clockwise
+regenall: ms:sync
+selcycle: ms:flip_to_front
+selprev: ms:settings_backup_restore
+sheetset: ms:library_books
+spell: ms:spellcheck
+starttab: Home
+statusbar: Panel Bottom
+subedge: ms:diagonal_line
+subface: ms:square
+subhistory: ms:manage_history
+subnone: ms:filter_alt_off
+subvertex: ms:scatter_plot
+textwindow: ms:article
+toolpalettes: ms:dashboard
+ungroup: ms:join_left
+vba: Code
+xref: Attach

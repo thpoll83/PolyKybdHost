@@ -1,0 +1,38 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+add: ms:add
+copy: Copy
+driveattach: ms:hard_drive
+eject: ms:eject
+flipadd: ms:playlist_add
+flipnext: ms:arrow_forward
+flipprev: ms:arrow_back
+flipremove: ms:playlist_remove
+formfeed: ms:print
+frameadv: ms:skip_next
+freeze: ms:ac_unit
+fullscreen: ms:fullscreen
+keysetjoy: ms:sports_esports
+milestone: ms:flag
+milestoneback: ms:history
+monitor: ms:troubleshoot
+mousegrab: ms:mouse
+paste: Clipboard Paste
+pause: ms:pause
+powercycle: ms:power_settings_new
+quickload: ms:file_open
+quicksave: ms:save_as
+quit: ms:close
+record: ms:fiber_manual_record
+resetcpu: ms:restart_alt
+restoredisp: ms:fit_screen
+screenshot: Camera
+settings: Settings
+settingsreset: ms:settings_backup_restore
+smartattach: ms:attach_file
+snapload: Folder Open
+snapsave: Save
+stop: ms:stop
+swapports: ms:swap_horiz
+tape: ms:voicemail
+warp: ms:fast_forward

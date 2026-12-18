@@ -1,0 +1,12 @@
+# Icon PNG -> the Fluent / Material icon it was drawn from.
+# Written by icon_fetch.fluent; read by vector_icons.render.
+delay: Timer
+mode: Crop Interim
+newsnip: Cut
+pen: Pen
+print: Print
+redo: Arrow Redo
+samemode: Arrow Sync Circle
+save: Save
+selectall: Select All On
+undo: Arrow Undo
