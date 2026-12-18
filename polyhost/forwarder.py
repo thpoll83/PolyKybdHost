@@ -56,6 +56,9 @@ elif _IS_WAYLAND:
     # GNOME Shell extension (Integrations -> GNOME installs it). X11 is unaffected.
     import polyhost.handler.gnome_wayland_reporter as pwc
 else:
+    # Before pywinctl opens its X connection: see xlib_randr_errors.
+    from polyhost.util import xlib_randr_errors
+    xlib_randr_errors.install()
     import pywinctl as pwc
 
 UPDATE_CYCLE_MSEC = 250
@@ -159,6 +162,9 @@ class PolyForwarder(QApplication):
         self.log = logging.getLogger("PolyForwarder")
         install_qt_message_handler(self.log)
         log_env_info(self.log)
+        # A failure of the python-xlib fix at import time had no log file yet.
+        from polyhost.util import xlib_randr_errors as _xlib_fix
+        _xlib_fix.report_failures(self.log)
 
         if self._report_rpc:
             from polyhost.server import protocol as _proto

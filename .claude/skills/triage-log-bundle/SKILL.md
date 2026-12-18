@@ -250,6 +250,19 @@ These are the ones that have produced wrong diagnoses:
   hosts run the walk in the helper process: the same fault reads
   `Shortcut harvest helper exited (code -11) while reading '<app>'`, and the
   host keeps running.
+- ⚠️ **`'BadRRModeError' object has no attribute 'sequence_number'` followed by
+  silence is a frozen X connection, not a display problem.** python-xlib 0.33
+  registers its RandR errors at the raw codes 0-2, so a core `BadValue`
+  (code 2) is parsed as `BadRRModeError` (and a `BadRequest` as
+  `BadRRCrtcError`), a plain `Exception` without `sequence_number`. The
+  `AttributeError` leaves Xlib's receive flag set, and every later X request in
+  that process spins in `ReplyRequest.reply()`. When the window poll runs on
+  the Qt main thread (the forwarder's `active_window_reporter`), the tray menu
+  still opens on XFCE (the panel draws it) and no click does anything, and the
+  log has no `Active App` line after the warning (2026-12-17, v1.30.3, 16 hours
+  frozen). `py-spy dump --pid <pid>` shows the main thread in
+  `ReplyRequest.reply` under `getActiveWindow`. Only a restart helps on a host
+  without `polyhost/util/xlib_randr_errors.py`.
 - **An app switch is slow** (the keycaps change seconds after the window):
   read the `Overlay switch stats:` line for that switch. It ends with
   `wall … ms = N rate-limit pause(s) … ms + device … ms (calls, median, max;
@@ -266,6 +279,31 @@ These are the ones that have produced wrong diagnoses:
   one (the first after a host start or update, or after a reconnect) is where
   the pauses show. Check `max_hid_message_before_delay` in the bundle's
   `settings.yaml` before comparing pause counts: the default is 15.
+- ⚠️ **"I opened the app again and it did not crash" is not a second shortcut read.**
+  A forwarder keeps a COMPLETED read for the rest of the process: `ShortcutRelay`
+  caches each answer by app name, with no limit. The keyboard computer's daemon also
+  keeps it (`_forwarded_shortcuts` in `remote_window.py`) and asks again only while
+  it has no answer for that app (`want_shortcuts`). The daemon keeps the 64
+  answers that ARRIVED most recently (`MAX_FORWARDED_APPS`, in arrival order: using
+  an app again does not keep its answer longer). So once more than 64 other apps
+  have been read since, a forwarder restart alone can bring a new read; before
+  that it does not. Quitting the tray on the keyboard computer does not help either: the daemon
+  keeps running. To repeat a read for certain:
+  1. Check that `shortcut_icons_enabled` is on in both computers' settings; off on
+     either one means no read at all.
+  2. Quit the forwarder, and on the keyboard computer run `polyctl shutdown` to stop
+     the daemon.
+  3. Start PolyHost on both computers, then switch to the app.
+
+  Count COMPLETED reads by the forwarder's `Shortcuts for '<app>': N to relay`
+  lines. The helper also logs one line per read: on Windows `Shortcut harvest for
+  '<app>': window 0x… (pid N, class C) -> N UI element(s) read in T s`, and on Linux
+  from 1.35.1 `Shortcut harvest for '<app>': the accessibility tree -> N accessible
+  node(s) read in T s`. A read that did not complete (the helper
+  crashed, timed out or was cancelled) is not cached and is not a completed read:
+  the forwarder logs `Shortcuts for '<app>' not read (...); trying again in N s` and
+  retries after 5 s, doubling to 2 min. On 2026-12-17 a user retested
+  xfce4-appfinder across three forwarder restarts, and the bundle held one read.
 - **Shortcut icons wrong, missing or slow** (keycaps keep one app's icons, the
   tray is slow to open): read the `Shortcut harvest for '<app>'` and `Generic
   overlays for '<app>'` lines against the table in `docs/generic-icons-plan.md`

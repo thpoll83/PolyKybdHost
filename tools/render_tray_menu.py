@@ -21,6 +21,10 @@ The X display is for **pynput**, which host.py imports at module load and which
 refuses to import without an X connection; Qt itself renders offscreen, so the
 xcb platform plugin (and its system libs) are not needed.
 
+`--theme` sets the app theme of every render: `light` (the default, as on the
+docs site), `dark`, or `auto`, which follows this machine's desktop and the
+`ui_theme` in its settings.yaml.
+
 Writes `tray-menu.png` (normal), `tray-menu-developer.png` (developer mode),
 `tray-menu-forwarder.png` (the forwarder's own tray, which is a second
 QApplication on a different machine and drifts from this one unnoticed) and one
@@ -118,6 +122,12 @@ class _FakeCore:
     def get_turn_off(self):
         return (True, (2, 1200))  # 20 min, the default
 
+    def get_rgb_matrix(self):
+        # Without this read the Keyboard section shows "Some settings could not
+        # be read" and greys out its Key lighting rows.
+        return (True, {"enabled": True, "effect": 1, "brightness": 128,
+                       "speed": 128, "hue": 0, "sat": 255})
+
     def get_tap_terms(self):
         return (True, {"tapping_term": 200, "flow_tap_term": 150,
                        "flow_tap_available": True, "auto_shift_available": True,
@@ -178,7 +188,24 @@ def _grab(menu, path, log):
     return pixmap
 
 
-def _render_forwarder(out_dir, log, host="192.168.1.100"):
+def _pin_theme(module, theme):
+    """Make `module` read `theme` as its `ui_theme` setting, so the render does
+    not depend on this machine's desktop or settings.yaml. Returns the started
+    patch (stop it when done), or None for 'auto'."""
+    if theme == "auto":
+        return None
+    from unittest import mock
+    original = module.read_setting
+
+    def read_setting(name, default=None):
+        return theme if name == "ui_theme" else original(name, default)
+
+    patch = mock.patch.object(module, "read_setting", read_setting)
+    patch.start()
+    return patch
+
+
+def _render_forwarder(out_dir, log, host="192.168.1.100", theme="light"):
     """Render the FORWARDER's tray menu.
 
     It is a separate QApplication with its own menu, so nothing about the host
@@ -190,8 +217,11 @@ def _render_forwarder(out_dir, log, host="192.168.1.100"):
     written = []
     helper = mock.patch("polyhost.input.linux_gnome_helper.LinuxGnomeInputHelper")
     helper.start()
+    theme_patch = None
     try:
+        from polyhost import forwarder
         from polyhost.forwarder import PolyForwarder
+        theme_patch = _pin_theme(forwarder, theme)
         _prepare_language()
         app = PolyForwarder(logging.CRITICAL, host=host)
         # The steady state a user sees, not the first 250 ms of startup.
@@ -211,6 +241,8 @@ def _render_forwarder(out_dir, log, host="192.168.1.100"):
             written.append(path)
         app.quit_app()
     finally:
+        if theme_patch is not None:
+            theme_patch.stop()
         helper.stop()
     return written
 
@@ -238,7 +270,7 @@ def _render_keyboard_settings(app, out_dir, log):
     return path
 
 
-def _render(developer, out_dir, log):
+def _render(developer, out_dir, log, theme="light"):
     from polyhost.server import protocol
     from polyhost.server.control_server import ControlServer
     from polyhost._version import __version__
@@ -252,6 +284,7 @@ def _render(developer, out_dir, log):
     srv.start()
     time.sleep(0.2)
     written = []
+    theme_patch = None
     try:
         from unittest import mock
         # Stub the OS input helper: rendering a menu must not try to switch the
@@ -263,7 +296,9 @@ def _render(developer, out_dir, log):
         stub.return_value.get_current_language.return_value = (False, "n/a")
         stub.return_value.set_language.return_value = (True, "")
 
+        from polyhost import host
         from polyhost.host import PolyHost
+        theme_patch = _pin_theme(host, theme)
         _prepare_language()
         app = PolyHost(logging.CRITICAL, 0, developer, client_mode=True, endpoint=addr)
         # Drive the status render so the language menu is built and everything
@@ -296,6 +331,8 @@ def _render(developer, out_dir, log):
 
         app.quit_app()
     finally:
+        if theme_patch is not None:
+            theme_patch.stop()
         try:
             helper.stop()
         except (NameError, RuntimeError):
@@ -318,6 +355,9 @@ def main():
                     default="both",
                     help="'both' = normal + developer (the host menu); "
                          "'all' adds the forwarder's")
+    ap.add_argument("--theme", choices=["light", "dark", "auto"], default="light",
+                    help="app theme of the renders; 'auto' follows this machine's "
+                         "desktop and its settings.yaml (default: light)")
     args = ap.parse_args()
 
     os.makedirs(args.out_dir, exist_ok=True)
@@ -361,13 +401,14 @@ def main():
             # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args
             rc |= subprocess.run([sys.executable, os.path.abspath(__file__),
                                   "--out-dir", args.out_dir, "--mode", mode,
-                                  "--forwarder-host", args.forwarder_host]).returncode
+                                  "--forwarder-host", args.forwarder_host,
+                                  "--theme", args.theme]).returncode
         return rc
 
     if args.mode == "forwarder":
-        _render_forwarder(args.out_dir, log.info, args.forwarder_host)
+        _render_forwarder(args.out_dir, log.info, args.forwarder_host, args.theme)
     else:
-        _render(args.mode == "developer", args.out_dir, log.info)
+        _render(args.mode == "developer", args.out_dir, log.info, args.theme)
     return 0
 
 

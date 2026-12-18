@@ -192,7 +192,7 @@ and relative links were adjusted to suit a standalone file.
     previews, where a black ground is the content rather than chrome. Left alone
     deliberately; every surface a normal user sees draws from the palette.
   - **Verified by rendering the real menu in both themes**
-    (`ui_theme` in `settings.yaml` + `tools/render_tray_menu.py`), which is also
+    (`tools/render_tray_menu.py --theme light` and `--theme dark`), which is also
     what showed the Material menu icons read on white — they are mid-tone.
   - ⚠️ **A Linux tray menu can look light while the app palette is dark, and that
     is NOT evidence the palette applied** — reported from a Linux desktop while the

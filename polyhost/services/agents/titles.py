@@ -86,6 +86,8 @@ def parse_title(title: str):
 
 def list_windows():
     """[(window id, title)] for every top-level window, via pywinctl."""
+    from polyhost.util import xlib_randr_errors
+    xlib_randr_errors.install()
     import pywinctl
     out = []
     for win in pywinctl.getAllWindows():
