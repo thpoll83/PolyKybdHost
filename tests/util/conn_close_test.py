@@ -26,7 +26,7 @@ class CloseConnectionTest(unittest.TestCase):
             try:
                 client.recv_bytes()
             except (EOFError, OSError):
-                pass
+                pass   # what the woken recv raises; the test only needs it to return
             ended.set()
 
         r = threading.Thread(target=reader, daemon=True)
