@@ -49,8 +49,10 @@ RANDR_ERRORS = ((0, "BadRROutputError"), (1, "BadRRCrtcError"),
                 (2, "BadRRModeError"))
 RANDR_ERROR_NAMES = tuple(name for _, name in RANDR_ERRORS)
 
-#: Failures `install()` already logged, so a repeated call does not repeat it.
+#: Failures `install()` has seen, so a repeated call does not repeat them.
 _WARNED: set = set()
+#: Failures not yet written to a log: (text, exception).
+_PENDING: list = []
 #: Every class that was ever registered for a RandR error: python-xlib's
 #: plain ones and ours. Used to recognise wrong entries in a connection.
 _RANDR_CLASSES: set = set()
@@ -136,6 +138,12 @@ def _repair_display(display, randr, error) -> int:
         return 0
     if not any(table.get(raw) in _RANDR_CLASSES for raw, _ in RANDR_ERRORS):
         return 0
+    # ⚠️ Core codes first, BEFORE the round trip below: `query_extension()`
+    # waits for a reply and parses any error already queued on this
+    # connection. A queued core BadValue would hit the broken class and
+    # freeze the connection this function exists to repair (CodeRabbit on
+    # #1192).
+    changed = _fix_table(table, 0, randr, error)
     first_error = 0
     try:
         info = display.query_extension("RANDR")
@@ -144,7 +152,7 @@ def _repair_display(display, randr, error) -> int:
         # Without the base the core codes are still given back; the RandR
         # errors then parse as plain XErrors, which is harmless.
         first_error = 0
-    return _fix_table(table, first_error, randr, error)
+    return changed + _fix_table(table, first_error, randr, error)
 
 
 def install() -> int:
@@ -167,8 +175,29 @@ def install() -> int:
         key = f"{type(exc).__name__}: {exc}"
         if key not in _WARNED:
             _WARNED.add(key)
+            _PENDING.append((key, exc))
             import logging
-            logging.getLogger("PolyHost").warning(
-                "python-xlib RandR error fix not applied (%s); an X error can "
-                "still freeze the window tracking", key, exc_info=True)
+            if logging.getLogger("PolyHost").hasHandlers():
+                report_failures()
         return 0
+
+
+def report_failures(log=None) -> None:
+    """Log the failures `install()` kept because no log handler existed yet.
+
+    ⚠️ The forwarder imports pywinctl, and so calls `install()`, at module
+    import, before `PolyForwarder.__init__` attaches `forwarder_log.txt`. A
+    warning logged then reaches stderr only (CodeRabbit on #1192). The
+    forwarder calls this once its handlers are in place. Never raises.
+    """
+    import logging
+    log = log or logging.getLogger("PolyHost")
+    while _PENDING:
+        key, exc = _PENDING.pop(0)
+        try:
+            log.warning("python-xlib RandR error fix not applied (%s); an X "
+                        "error can still freeze the window tracking", key,
+                        exc_info=(type(exc), exc, exc.__traceback__))
+        except Exception:
+            # Logging must not become the thing that fails here.
+            pass

@@ -162,6 +162,9 @@ class PolyForwarder(QApplication):
         self.log = logging.getLogger("PolyForwarder")
         install_qt_message_handler(self.log)
         log_env_info(self.log)
+        # A failure of the python-xlib fix at import time had no log file yet.
+        from polyhost.util import xlib_randr_errors as _xlib_fix
+        _xlib_fix.report_failures(self.log)
 
         if self._report_rpc:
             from polyhost.server import protocol as _proto

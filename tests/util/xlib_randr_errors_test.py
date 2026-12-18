@@ -17,6 +17,7 @@ the import-order guard runs everywhere.
 import ast
 import importlib
 import importlib.util
+import logging
 import os
 import pathlib
 import struct
@@ -134,6 +135,23 @@ class RandrErrorTest(unittest.TestCase):
         self.assertEqual(type(self.parse(table, FIRST_ERROR + 2)).__name__,
                          "BadRRModeError")
 
+    def test_the_core_codes_are_fixed_BEFORE_the_round_trip(self):
+        """⚠️ query_extension() parses any error already queued on the
+        connection; a queued core BadValue must meet the core class."""
+        table = self.open_display()
+        seen = {}
+        opened = mock.Mock()
+        opened.display.error_classes = table
+
+        def query(name):
+            seen["at_query"] = table.get(2)
+            return mock.Mock(first_error=FIRST_ERROR)
+        opened.query_extension.side_effect = query
+        with mock.patch.object(xlib_randr_errors, "_open_displays",
+                               return_value=[opened]):
+            xlib_randr_errors.install()
+        self.assertIs(seen["at_query"], self.error.BadValue)
+
     def test_a_connection_without_RandR_entries_is_left_alone(self):
         table = self.error.xerror_class.copy()
         opened = mock.Mock()
@@ -182,10 +200,28 @@ class LiveXServerTest(unittest.TestCase):
 @unittest.skipUnless(HAVE_XLIB, "python-xlib is not installed here")
 class FailureTest(unittest.TestCase):
 
+    def setUp(self):
+        for store in (xlib_randr_errors._WARNED, xlib_randr_errors._PENDING):
+            store.clear()
+            self.addCleanup(store.clear)
+
+    def test_a_failure_BEFORE_logging_is_set_up_is_kept_for_later(self):
+        """⚠️ The forwarder calls install() at import, before its log file
+        exists; the failure is written once report_failures() is called."""
+        with mock.patch.object(xlib_randr_errors, "_as_xerror",
+                               side_effect=RuntimeError("early")), \
+                mock.patch("logging.Logger.hasHandlers", return_value=False):
+            self.assertEqual(xlib_randr_errors.install(), 0)
+        self.assertEqual(len(xlib_randr_errors._PENDING), 1)
+        log = logging.getLogger("test.xlibfix")
+        with self.assertLogs(log, "WARNING") as logs:
+            xlib_randr_errors.report_failures(log)
+            xlib_randr_errors.report_failures(log)
+        self.assertEqual(len(logs.output), 1)
+        self.assertIn("RuntimeError: early", logs.output[0])
+
     def test_a_failed_patch_is_LOGGED_once_and_never_raises(self):
         """Without the log a failed patch is invisible until the next freeze."""
-        self.addCleanup(xlib_randr_errors._WARNED.clear)
-        xlib_randr_errors._WARNED.clear()
         with mock.patch.object(xlib_randr_errors, "_as_xerror",
                                side_effect=RuntimeError("boom")), \
                 self.assertLogs("PolyHost", "WARNING") as logs:
