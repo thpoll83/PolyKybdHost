@@ -1,6 +1,7 @@
 # Look-alike icons combined (maintainer's review, 2026-12-18): a drawn key cell
 # whose pixels hash to the key becomes aliases/<becomes>.png. See cell_aliases.py.
 # 'was' / 'now' name the icon files, for people; the generator reads only the keys.
+# 'except' lists app folders that keep the drawing (they use both icons for two actions).
 02d9a419ce1c7023:
   becomes: 0fc21f962f09e4a7
   was: shape.png
@@ -481,6 +482,12 @@ ea8f0fe174159171:
   becomes: fcc1e4d204f3460c
   was: ms:note_stack_add
   now: saveversion.png
+ecdda100f8f95baa:
+  becomes: 2bd288dfcf48c181
+  was: meterbridge.png
+  now: chopnotes.png
+  except:
+  - protools
 f17788f2bc445225:
   becomes: 786b9fcd22e6da0f
   was: Arrow Export LTR

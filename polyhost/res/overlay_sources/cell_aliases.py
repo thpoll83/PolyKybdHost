@@ -32,13 +32,16 @@ def key(mask: np.ndarray) -> str:
 
 
 @lru_cache(maxsize=None)
-def table(path: Path = TABLE) -> dict[str, str]:
-    """{source key: target key}."""
+def _entries(path: Path = TABLE) -> dict[str, dict]:
     import yaml
     if not Path(path).exists():
         return {}
-    data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
-    return {str(k): str(v["becomes"]) for k, v in data.items()}
+    return {str(k): dict(v) for k, v in (yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}).items()}
+
+
+def table(path: Path = TABLE) -> dict[str, str]:
+    """{source key: target key}."""
+    return {k: str(v["becomes"]) for k, v in _entries(path).items()}
 
 
 @lru_cache(maxsize=None)
@@ -48,13 +51,18 @@ def _target(name: str) -> np.ndarray:
     return alpha > 127
 
 
-def apply(mask: np.ndarray) -> np.ndarray:
-    """`mask`, or the drawing that replaces it."""
-    t = table()
-    if not t:
+def apply(mask: np.ndarray, app: str = "") -> np.ndarray:
+    """`mask`, or the drawing that replaces it.
+
+    An entry's ``except`` lists apps (spec paths, e.g. ``protools``) that keep
+    the drawing: an app that draws both icons for two different actions."""
+    e = _entries()
+    if not e:
         return mask
     k = key(mask)
-    if k not in t:
+    if k not in e:
         return mask
     HITS.add(k)
-    return _target(t[k]).copy()
+    if app and any(app == x or app.startswith(x + "/") for x in e[k].get("except", [])):
+        return mask
+    return _target(str(e[k]["becomes"])).copy()

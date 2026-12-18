@@ -808,6 +808,11 @@ def generate(spec: dict, base_dir: Path, macos: bool | None = None,
     if platform is None:
         platform = PLAT_MACOS if macos else PLAT_WINDOWS
     icon_dir = base_dir / spec.get("icon_dir", "icons")
+    try:                       # the app's folder under overlay_sources, e.g. "protools"
+        app_dir = Path(base_dir).resolve().relative_to(
+            (REPO_ROOT / "polyhost" / "res" / "overlay_sources").resolve()).as_posix()
+    except ValueError:
+        app_dir = ""
     fit = spec.get("fit", "contain")
     threshold = int(spec.get("threshold", 128))
     anchor = spec.get("anchor", DEFAULT_ANCHOR)
@@ -906,7 +911,7 @@ def generate(spec: dict, base_dir: Path, macos: bool | None = None,
             mask = render_label(label, region)
             source = f"label:{label}"
 
-        mask = cell_aliases.apply(mask)      # look-alikes combined (cell_aliases.py)
+        mask = cell_aliases.apply(mask, app_dir)   # look-alikes combined (cell_aliases.py)
         row, col = cell_for(kc)
         y0, x0 = row * SLOT_H, col * SLOT_W
         block = arr[y0:y0 + SLOT_H, x0:x0 + SLOT_W, CH[ch_name]]
