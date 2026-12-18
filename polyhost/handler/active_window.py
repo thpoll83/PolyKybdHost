@@ -55,6 +55,9 @@ elif _IS_WAYLAND:
     import polyhost.handler.gnome_wayland_reporter as pwc
 else:
     _BACKEND_NAME = "pywinctl"
+    # Before pywinctl opens its X connection: see xlib_randr_errors.
+    from polyhost.util import xlib_randr_errors
+    xlib_randr_errors.install()
     import pywinctl as pwc
 
 

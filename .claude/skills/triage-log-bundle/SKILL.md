@@ -250,6 +250,19 @@ These are the ones that have produced wrong diagnoses:
   hosts run the walk in the helper process: the same fault reads
   `Shortcut harvest helper exited (code -11) while reading '<app>'`, and the
   host keeps running.
+- ⚠️ **`'BadRRModeError' object has no attribute 'sequence_number'` followed by
+  silence is a frozen X connection, not a display problem.** python-xlib 0.33
+  registers its RandR errors at the raw codes 0-2, so a core `BadValue`
+  (code 2) is parsed as `BadRRModeError` (and a `BadRequest` as
+  `BadRRCrtcError`), a plain `Exception` without `sequence_number`. The
+  `AttributeError` leaves Xlib's receive flag set, and every later X request in
+  that process spins in `ReplyRequest.reply()`. When the window poll runs on
+  the Qt main thread (the forwarder's `active_window_reporter`), the tray menu
+  still opens on XFCE (the panel draws it) and no click does anything, and the
+  log has no `Active App` line after the warning (2026-12-17, v1.30.3, 16 hours
+  frozen). `py-spy dump --pid <pid>` shows the main thread in
+  `ReplyRequest.reply` under `getActiveWindow`. Only a restart helps on a host
+  without `polyhost/util/xlib_randr_errors.py`.
 - **An app switch is slow** (the keycaps change seconds after the window):
   read the `Overlay switch stats:` line for that switch. It ends with
   `wall … ms = N rate-limit pause(s) … ms + device … ms (calls, median, max;
