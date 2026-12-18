@@ -1,0 +1,60 @@
+"""gen_keycap_tuner.os_keys: a layout's keys as one OS draws them (os_legends.yaml)."""
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "tools"))
+import gen_keycap_tuner as G  # noqa: E402
+import oled_preview as op  # noqa: E402
+
+
+class _Lang:
+    """Column 0 is en-US, column 1 the layout; cells are plain text."""
+    def __init__(self, cols):
+        self.cols = cols
+
+    def cell(self, li, row, var):
+        return self.cols[li].get((row, var))
+
+    def resolve(self, v):
+        return [ord(c) for c in v] if v else None
+
+
+M = op.ROW["KC_M"]
+Q = op.ROW["KC_Q"]
+L = _Lang([{(M, op.VAR_SMALL): "m", (M, op.VAR_SHIFT): "M",
+            (Q, op.VAR_SMALL): "q", (Q, op.VAR_SHIFT): "Q"},
+           {(M, op.VAR_SMALL): "m", (M, op.VAR_SHIFT): "M", (M, op.VAR_ALTGR): "d",
+            (Q, op.VAR_SMALL): "a", (Q, op.VAR_SHIFT): "b"}])
+TOK = G.make_tok_for({})
+
+
+class OsKeysTest(unittest.TestCase):
+
+    def test_an_override_replaces_single_cells(self):
+        keys = G.os_keys(L, 1, "xx-XX", {"xx-XX": {"linux": {"KC_Q": {"altgr": "z"}}}},
+                         TOK, None, None)
+        q = keys["linux"]["KC_Q"]
+        self.assertEqual((q["base"]["tok"], q["shift"]["tok"], q["altgr"]["tok"]), ("a", "b", "z"))
+        self.assertEqual(q["ov"], ["altgr"])   # the tuner shares the other cells with Windows
+
+    def test_an_empty_base_draws_the_whole_key_from_en_us(self):
+        keys = G.os_keys(L, 1, "xx-XX",
+                         {"xx-XX": {"linux": {"KC_M": {"base": "", "altgr": "y"}}}}, TOK, None, None)
+        m = keys["linux"]["KC_M"]
+        self.assertTrue(m["base"]["fb"])
+        self.assertEqual(m["base"]["tok"], "m")
+        self.assertEqual(m["altgr"]["tok"], "y")   # the key's own AltGr cell is still drawn
+        self.assertEqual(m["ov"], list(G.CELLS))   # the whole key is the OS's
+
+    def test_an_empty_base_with_no_altgr_takes_en_us_altgr(self):
+        keys = G.os_keys(L, 1, "xx-XX", {"xx-XX": {"linux": {"KC_Q": {"base": ""}}}},
+                         TOK, None, None)
+        self.assertIsNone(keys["linux"]["KC_Q"]["altgr"])   # en-US has none either
+
+    def test_an_os_without_entries_is_left_out(self):
+        self.assertEqual(G.os_keys(L, 1, "xx-XX", {}, TOK, None, None), {})
+
+
+if __name__ == "__main__":
+    unittest.main()

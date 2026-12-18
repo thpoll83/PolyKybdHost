@@ -21,6 +21,12 @@ Export format (exactly what the tuner's Export box emits):
     [offset] letter shift H = 44          # set a category-offset cell
     [offset] sym held V = -4              # {sym.heldvoffset}: nudge the AltGr-HELD glyph
     [altgrhalf] letter = 1                # {letter.altgrhalf}: half-size AltGr hint
+    [os linux] KC_M altgr: TIBETAN_0F85   # the AltGr legend on Linux (os_legends.yaml)
+    [os macos] KC_T altgr: <drop / empty> # no AltGr legend on macOS
+
+The `[os ...]` lines come from the tuner's AltGr / Shift+AltGr choice in the Linux
+and macOS views. They set the key's `altgr` in lang/os_legends.yaml, which is the
+legend the firmware draws on that OS; an empty value there clears the cell.
 
 After applying, regenerate and rebuild:
     cd <qmk>/keyboards/polykybd && bash dev/scripts/run_cog.sh
@@ -99,6 +105,9 @@ def parse_export(text):
             col = VAR["altgr"] if var == "held" else VAR[var]
             edits[lang].append((row, col, "HIDE" if val == HIDE else val))
             continue
+        if OS_LINE.match(line):
+            if lang is None: sys.exit("os line before any === code === header")
+            continue                      # parse_os_export reads these
         mk = re.match(r'^(KC_\w+)\s+(base|shift|caps|altgr):\s*(.*)$', line)
         if mk:
             if lang is None: sys.exit("key line before any === code === header")
@@ -111,6 +120,80 @@ def parse_export(text):
             continue
         sys.exit(f"unparseable export line: {raw!r}")
     return edits
+
+
+OS_LINE = re.compile(r'^\[os\s+(linux|macos)\]\s+(KC_\w+)\s+altgr:\s*(.*)$')
+
+
+def parse_os_export(text):
+    """text -> [(lang, os, keycode, value)] for the `[os ...]` lines. value is the
+    cell text, or "" to clear the cell on that OS."""
+    out, lang = [], None
+    for raw in text.splitlines():
+        line = raw.strip()
+        m = re.match(r'^===\s*(\S+)\s*===$', line)
+        if m:
+            lang = m.group(1); continue
+        m = OS_LINE.match(line)
+        if m:
+            kc, val = m.group(2), m.group(3).strip()
+            if kc not in ROW: sys.exit(f"unknown keycode {kc}")
+            val = "" if val.startswith("<drop") or val == "<empty>" else held_first(val)
+            out.append((lang, m.group(1), kc, val))
+    return out
+
+
+def yq(v):
+    """A value for os_legends.yaml's one-line entries. Cells with " or \\ (a U"..."
+    literal) go in single quotes, where YAML reads both as written."""
+    v = str(v)
+    if '"' in v or "\\" in v:
+        return "'" + v.replace("'", "''") + "'"
+    return '"' + v + '"'
+
+
+def set_os_altgr(text, lang, os_name, kc, value):
+    """os_legends.yaml text with `lang > os_name > kc > altgr` set to value. Edits the
+    lines in place, so the comments stay. A missing layout, OS block or key line is
+    added at the end of its parent block."""
+    import yaml
+    lines = text.split("\n")
+
+    def block_end(start, indent):
+        """index after the last line of the block that starts at `start`."""
+        end = start + 1
+        for i in range(start + 1, len(lines)):
+            ln = lines[i]
+            if not ln.strip() or ln.lstrip().startswith("#"):
+                continue
+            if len(ln) - len(ln.lstrip()) <= indent:
+                break
+            end = i + 1
+        return end
+
+    entry = lambda fields: "    %s: {%s}" % (kc, ", ".join(f"{k}: {yq(v)}" for k, v in fields.items()))
+    li = next((i for i, ln in enumerate(lines) if ln.rstrip() == f"{lang}:"), None)
+    if li is None:
+        while lines and not lines[-1].strip():
+            lines.pop()
+        lines += ["", f"{lang}:", f"  {os_name}:", entry({"altgr": value}), ""]
+        return "\n".join(lines)
+    lend = block_end(li, 0)
+    oi = next((i for i in range(li + 1, lend) if lines[i].rstrip() == f"  {os_name}:"), None)
+    if oi is None:
+        lines[lend:lend] = [f"  {os_name}:", entry({"altgr": value})]
+        return "\n".join(lines)
+    oend = block_end(oi, 2)
+    rx = re.compile(r"^    %s:\s*(\{.*\})\s*(#.*)?$" % re.escape(kc))
+    ki = next((i for i in range(oi + 1, oend) if rx.match(lines[i])), None)
+    if ki is None:
+        lines.insert(oend, entry({"altgr": value}))
+        return "\n".join(lines)
+    m = rx.match(lines[ki])
+    fields = yaml.safe_load(m.group(1)) or {}
+    fields["altgr"] = value
+    lines[ki] = entry(fields) + (f"  {m.group(2)}" if m.group(2) else "")
+    return "\n".join(lines)
 
 
 def _load_lut_edit(qmk):
@@ -134,11 +217,19 @@ def main():
     ap.add_argument('--dry-run', action='store_true', help='print the resolved edits, write nothing')
     a = ap.parse_args()
 
-    text = sys.stdin.read() if a.export == '-' else open(a.export, encoding='utf-8').read()
+    if a.export == '-':
+        text = sys.stdin.read()
+    else:
+        with open(a.export, encoding='utf-8') as f:
+            text = f.read()
     edits = parse_export(text)
-    if not edits or not any(edits.values()):
+    os_edits = parse_os_export(text)
+    has_lut = bool(edits) and any(edits.values())
+    if not has_lut and not os_edits:
         print("no edits in export — nothing to do"); return
 
+    # Everything is checked and built in memory first; the files are written only at
+    # the end, so an export with one bad line changes nothing.
     le = _load_lut_edit(a.qmk)
     names, layouts = le._key_lut()
     codes = [(cells.get('header') or [None])[0] for _p, cells in layouts]
@@ -163,13 +254,30 @@ def main():
             total += 1
             shown = "<clear>" if val is None else str(val)
             print(f"  {lang:8s} {row}[{var}]  {shown}")
-    print(f"{total} cell edit(s) across {sum(1 for v in edits.values() if v)} layout(s)")
+    if has_lut:
+        print(f"{total} cell edit(s) across {sum(1 for v in edits.values() if v)} layout(s)")
+
+    legends_path = os.path.join(a.qmk, 'keyboards', 'polykybd', 'lang', 'os_legends.yaml')
+    legends = None
+    if os_edits:
+        with open(legends_path, encoding='utf-8') as f:
+            legends = f.read()
+        for lang, os_name, kc, val in os_edits:
+            if lang not in codes:
+                sys.exit(f"layout {lang!r} is not in lang/lut/ (have {len(codes)} layouts)")
+            legends = set_os_altgr(legends, lang, os_name, kc, val)
+            print(f"  {lang:8s} {os_name} {kc}.altgr  {val or '<clear>'}")
 
     if a.dry_run:
         print("(dry run — nothing written)"); return
 
-    le._save_key_lut(names, layouts)
-    print(f"wrote {le.LUT}/key_lut/")
+    if has_lut:
+        le._save_key_lut(names, layouts)
+        print(f"wrote {le.LUT}/key_lut/")
+    if legends is not None:
+        with open(legends_path, 'w', encoding='utf-8') as f:
+            f.write(legends)
+        print(f"wrote {legends_path}")
     print("next:  cd %s/keyboards/polykybd && bash dev/scripts/run_cog.sh" % a.qmk)
 
 
