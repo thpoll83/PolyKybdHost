@@ -364,3 +364,41 @@ class MacosSetWithoutCmdCtrlTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ProgramMarkOnlySetTest(unittest.TestCase):
+    """A set that holds only the ESC program mark is not written when another set
+    of the app has shortcuts (GarageBand's default set, a Linux set with no
+    Linux binding). An app whose every set is only the mark keeps it."""
+
+    def test_macos_only_app_writes_no_default_set(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            proc = _run_generator(
+                tmp, ["  - { key: A, mods: [CMDCTRL], icon: A.png, label: A, only: [macos] }"],
+                "maconly", extra=["program_icon: D.png"])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            out = tmp / "out"
+            self.assertEqual(_stem_pngs(out, "maconly"), [])
+            self.assertTrue(_stem_pngs(out, "maconly_mac"))
+            self.assertIn("Skipped the default set", proc.stdout)
+            self.assertIn("maconly:\n  overlay: [maconly_mac.mods.png, maconly_mac.combo.mods.png]", proc.stdout)
+            self.assertNotIn("os:", proc.stdout.split("paste into")[-1])
+
+    def test_linux_set_with_only_the_mark_is_not_written(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            proc = _run_generator(
+                tmp, ["  - { key: A, mods: [CTRL], icon: A.png, label: A, only: [windows] }"],
+                "winonly", extra=["program_icon: D.png"])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            out = tmp / "out"
+            self.assertTrue(_stem_pngs(out, "winonly"))
+            self.assertEqual(_stem_pngs(out, "winonly_linux"), [])
+
+    def test_mark_only_app_keeps_its_default_set(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            proc = _run_generator(tmp, ["  []"], "markonly", extra=["program_icon: D.png"])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertTrue(_stem_pngs(tmp / "out", "markonly"))

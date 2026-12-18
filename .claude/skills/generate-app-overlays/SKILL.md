@@ -492,6 +492,10 @@ the firmware, as qmk#437 did for the thumb row.
   own*). The eight desktop sets of #1159 (Anki, Zotero, calibre, Shotcut, gedit,
   Geany, GNOME Text Editor, Sublime Merge) and Telegram use this. A web app still
   gets a `_mac` set, because the harvest does not read a web page.
+- A set that would hold only the ESC program mark is not written when another set
+  of the app has shortcuts. A macOS-only app (GarageBand, Logic Pro) gets no
+  default set; its mapping entry is the `_mac` set with no `os:` branch, and the
+  printed stanza says so.
 
 ## Reproducible sourcing: a per-app `fetch_icons.py`
 
