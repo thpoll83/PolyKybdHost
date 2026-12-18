@@ -512,3 +512,19 @@ e143a5228e6d33e7:
   becomes: 705c8bef505cee3b
   was: ms:cloud_download
   now: clone.png, ../../webapps/icons/pp_storage.png
+2bd288dfcf48c181:
+  becomes: eda7500a1280076d
+  was: column_markers.png
+  now: chopnotes.png
+4e1d7bfa4abe9c0a:
+  becomes: 3875af6ab580f6de
+  was: punchin.png
+  now: moveinside.png
+ac87d6bf396d5fb4:
+  becomes: 33668ed249ff0144
+  was: monthview.png
+  now: viewcard.png
+44747687373ede52:
+  becomes: 74bb85f27d5c6581
+  was: uv_unwrap.png
+  now: map.png
