@@ -56,6 +56,9 @@ elif _IS_WAYLAND:
     # GNOME Shell extension (Integrations -> GNOME installs it). X11 is unaffected.
     import polyhost.handler.gnome_wayland_reporter as pwc
 else:
+    # Before pywinctl opens its X connection: see xlib_randr_errors.
+    from polyhost.util import xlib_randr_errors
+    xlib_randr_errors.install()
     import pywinctl as pwc
 
 UPDATE_CYCLE_MSEC = 250

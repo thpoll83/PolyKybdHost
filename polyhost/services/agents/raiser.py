@@ -122,6 +122,8 @@ def raise_agent(agent, windows=None):
         return "windows cannot be listed on Wayland"
     windows_from_system = windows is None
     if windows is None:
+        from polyhost.util import xlib_randr_errors
+        xlib_randr_errors.install()
         import pywinctl
         windows = pywinctl.getAllWindows()
     windows = list(windows)
@@ -197,6 +199,8 @@ def raise_cloud(agent, windows=None, tab_title=""):
         return "windows cannot be listed on Wayland"
     from_system = windows is None
     if windows is None:
+        from polyhost.util import xlib_randr_errors
+        xlib_randr_errors.install()
         import pywinctl
         windows = pywinctl.getAllWindows()
     windows = list(windows)
@@ -229,6 +233,8 @@ def raise_viewer(machine: str, extra_apps=(), windows=None):
         return False
     from_system = windows is None
     if windows is None:
+        from polyhost.util import xlib_randr_errors
+        xlib_randr_errors.install()
         import pywinctl
         windows = pywinctl.getAllWindows()
     from polyhost.services.agents.viewer import find_viewer, viewer_windows
