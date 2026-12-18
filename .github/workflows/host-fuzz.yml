@@ -107,6 +107,7 @@ on:
       - 'polyhost/services/tutorials/loader.py'
       - 'polyhost/settings.py'
       - 'polyhost/util/__init__.py'
+      - 'polyhost/util/conn_close.py'
       - 'polyhost/util/crash_log.py'
       - 'polyhost/util/filelock.py'
       - 'polyhost/util/fw_checkout.py'

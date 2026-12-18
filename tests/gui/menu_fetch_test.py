@@ -100,6 +100,30 @@ class MenuFetcherTest(unittest.TestCase):
         self.assertEqual(ok_value(None), (False, None))
 
 
+class MenuCallThreadEndsTest(unittest.TestCase):
+    """The click thread ends when no click came for CALL_IDLE_S."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_the_click_thread_ends_when_idle_and_a_new_click_restarts_it(self):
+        from polyhost.gui.menu_fetch import MenuFetcher
+        f = MenuFetcher()
+        f.CALL_IDLE_S = 0.05
+        got = []
+        f.call(lambda: 1, got.append)
+        first = f._call_thread          # before it can end: the idle time is 50 ms
+        self.assertIsNotNone(first)
+        self.assertTrue(f.wait_idle(5))
+        first.join(5)
+        self.assertFalse(first.is_alive())
+        self.assertIsNone(f._call_thread)
+        f.call(lambda: 2, got.append)
+        self.assertTrue(f.wait_idle(5))
+        self.assertEqual(got, [1, 2])
+
+
 class TrayRefreshDoesNotWaitTest(unittest.TestCase):
     """Settings > Keyboard reads and sends off the GUI thread: a stalled core does
     not block the dialog, and the answer fills it when it comes."""
