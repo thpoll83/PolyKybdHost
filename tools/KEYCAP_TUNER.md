@@ -165,6 +165,15 @@ button); both share the same render mirror and page code.
   previewed. That distinction is the whole point of the two views: emptying such a
   cell in the spreadsheet to hide a redundant preview also destroys the uppercase,
   which is exactly what shipped once and was reported from hardware.
+- **◌ dotted circle.** A combining mark can be drawn on the dotted circle (a
+  `*_DC_*` named glyph from a `fontconvert -C` font) or bare (the mark's own
+  codepoint in the script's block font). A cell that holds either form, and whose
+  other form the fonts can draw, has a **◌** checkbox in its editor block. The
+  offsets panel shows `◌ on/total` for the layout, with **all ◌** and **no ◌** to
+  switch every such cell at once. The Caps Lock cell is not drawn in the tuner,
+  but where it holds the same mark as the base or Shift cell it changes with that
+  cell, and Export writes a `caps` line for it. vi-VN has no switch: the fonts hold
+  no bare tone marks (U+0300…).
 - **Export changes** → paste the box back to whoever applies it.
 
 ## Export format → how to apply
@@ -174,6 +183,8 @@ button); both share the same render mirror and page code.
 KC_Q base: U"\f\f" ARABIC_DAD          # a cell value -> lang/lut/ (var base/shift/altgr)
 KC_D altgr: <drop / empty>             # clear that cell
 KC_E shift: U"\x10" ARABIC_THEH        # ½: \x10 (HINT_SMALL) first draws the cell half size
+KC_W base: DEVANAGARI_0948             # ◌ off: the bare mark instead of DEVA_DC_0948
+KC_W caps: DEVANAGARI_0948             # the Caps Lock cell that copies it
 [offset] letter shift H = 44           # a settings value -> the SET[cat] offset rows
 [altgrhalf] letter = 1                 # the {<cat>.altgrhalf} row; 0 CLEARS it
 ```
@@ -188,7 +199,7 @@ python apply_tuner.py changes.txt --dry-run    # just print the resolved cell ed
 ```
 
 It edits through the firmware's `lang/scripts/lut_edit.py`. A per-key line sets one
-sub-column (base 0, shift 1, altgr 3) of the key's row (`KC_Q`). An `[offset]` line
+sub-column (base 0, shift 1, caps 2, altgr 3) of the key's row (`KC_Q`). An `[offset]` line
 sets the `{<cat>.voffset}` / `{<cat>.hoffset}` row (var small 0, shift 1, altgr 3), or
 the `{<cat>.heldvoffset}` / `{<cat>.heldhoffset}` row for `held`. `<drop / empty>`
 clears the cell. After applying: `bash dev/scripts/run_cog.sh` in
