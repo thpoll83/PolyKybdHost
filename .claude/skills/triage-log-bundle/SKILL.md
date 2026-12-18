@@ -280,14 +280,27 @@ These are the ones that have produced wrong diagnoses:
   the pauses show. Check `max_hid_message_before_delay` in the bundle's
   `settings.yaml` before comparing pause counts: the default is 15.
 - ⚠️ **"I opened the app again and it did not crash" is not a second shortcut read.**
-  A forwarder reads an app's accessibility tree once per process: `ShortcutRelay`
-  caches each answer by app name, and the keyboard computer asks again only while it
-  has no answer for that app (`want_shortcuts`). A forwarder restart alone is not
-  enough. To repeat a read, quit PolyHost on BOTH computers, start both, then switch
-  to the app. Count reads by the `Shortcuts for '<app>'` lines (from 1.35.1: the
-  `Shortcut harvest for '<app>': the accessibility tree -> N accessible node(s)`
-  lines). On 2026-12-17 a user retested xfce4-appfinder across three forwarder
-  restarts, and the bundle held one read.
+  A forwarder keeps a COMPLETED read for the rest of the process: `ShortcutRelay`
+  caches each answer by app name. The keyboard computer's daemon also keeps it
+  (`_forwarded_shortcuts` in `remote_window.py`) and asks again only while it has no
+  answer for that app (`want_shortcuts`). So a forwarder restart alone is not
+  enough, and neither is quitting the tray on the keyboard computer: the daemon
+  keeps running. To repeat a read:
+  1. Check that `shortcut_icons_enabled` is on in both computers' settings; off on
+     either one means no read at all.
+  2. Quit the forwarder, and on the keyboard computer run `polyctl shutdown` to stop
+     the daemon.
+  3. Start PolyHost on both computers, then switch to the app.
+
+  Count COMPLETED reads by the forwarder's `Shortcuts for '<app>': N to relay`
+  lines. The helper also logs one line per read: on Windows `Shortcut harvest for
+  '<app>': window 0x… (pid N, class C) -> N UI element(s) read in T s`, and on Linux
+  from 1.35.1 `Shortcut harvest for '<app>': the accessibility tree -> N accessible
+  node(s) read in T s`. A read that did not complete (the helper
+  crashed, timed out or was cancelled) is not cached and is not a completed read:
+  the forwarder logs `Shortcuts for '<app>' not read (...); trying again in N s` and
+  retries after 5 s, doubling to 2 min. On 2026-12-17 a user retested
+  xfce4-appfinder across three forwarder restarts, and the bundle held one read.
 - **Shortcut icons wrong, missing or slow** (keycaps keep one app's icons, the
   tray is slow to open): read the `Shortcut harvest for '<app>'` and `Generic
   overlays for '<app>'` lines against the table in `docs/generic-icons-plan.md`
