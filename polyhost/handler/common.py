@@ -50,6 +50,11 @@ _OS_ALIASES = {
     "linux_gnome": "linux_gnome", "linux-gnome": "linux_gnome", "gnome": "linux_gnome",
     "linux_kde": "linux_kde", "linux-kde": "linux_kde", "kde": "linux_kde",
     "plasma": "linux_kde",
+    "linux_xfce": "linux_xfce", "linux-xfce": "linux_xfce", "xfce": "linux_xfce",
+    "linux_cinnamon": "linux_cinnamon", "linux-cinnamon": "linux_cinnamon",
+    "cinnamon": "linux_cinnamon",
+    "linux_cosmic": "linux_cosmic", "linux-cosmic": "linux_cosmic", "cosmic": "linux_cosmic",
+    "linux_mate": "linux_mate", "linux-mate": "linux_mate", "mate": "linux_mate",
     # Deliberately no android/ios. OsType has them, but they can never reach this
     # matcher: get_host_os() never returns them (the host app doesn't run there)
     # and a forwarder is another instance of this same app. They only exist for
@@ -62,12 +67,15 @@ _OS_ALIASES = {
 _OSTYPE_NAMES = {
     "WINDOWS": "windows", "MACOS": "macos", "LINUX": "linux",
     "LINUX_GNOME": "linux_gnome", "LINUX_KDE": "linux_kde",
+    "LINUX_XFCE": "linux_xfce", "LINUX_CINNAMON": "linux_cinnamon",
+    "LINUX_COSMIC": "linux_cosmic", "LINUX_MATE": "linux_mate",
 }
 # Canonical name -> broader family to fall back on. Only the Linux desktop
 # environments have one: GNOME and KDE bind Super differently (which is why the
 # firmware distinguishes them at all), but for most app artwork they are just
 # Linux, and an author should not have to spell out all three.
-_OS_FAMILY = {"linux_gnome": "linux", "linux_kde": "linux"}
+_OS_FAMILY = {"linux_gnome": "linux", "linux_kde": "linux", "linux_xfce": "linux",
+              "linux_cinnamon": "linux", "linux_cosmic": "linux", "linux_mate": "linux"}
 
 
 def normalize_os(value):

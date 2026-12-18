@@ -87,6 +87,8 @@ Valid platforms are `windows`, `macos`, `linux`, `linux_gnome` and `linux_kde`. 
 
 `only:` and `except:` may be combined only when every `except:` entry is a member of a family that `only:` lists. That is how a scope says "Linux except GNOME", or `only: [linux], except: [linux_gnome, linux_kde]` for the fallback alone. Any other combination is refused, because it either contradicts itself or makes `except:` a no-op.
 
+The overlay mapping's `os:` branches also take `linux_xfce`, `linux_cinnamon`, `linux_cosmic` and `linux_mate` (or `xfce:`, `cinnamon:`, `cosmic:`, `mate:`). Each falls back to a `linux:` branch the same way. The generator's `only:` / `except:` sets know only GNOME and KDE.
+
 The generator writes a desktop set (`<output>_gnome.*` / `<output>_kde.*`, override with `output_gnome:` / `output_kde:`) and its `os: linux_gnome:` / `os: linux_kde:` branch only when a binding makes that desktop differ from Linux. On those desktops the matcher tries the desktop key before `linux`, so without a branch the desktop uses the Linux set. The host detects the desktop from `$XDG_CURRENT_DESKTOP`.
 
 Scoping is deliberately the **only** primitive: omission is `except:`, and re-chording is the same icon under disjoint `only:` lists. A dedicated "override the chord on platform X" key would have to answer what happens when the override collides with another binding's cell, which the ordinary duplicate-cell path already handles.

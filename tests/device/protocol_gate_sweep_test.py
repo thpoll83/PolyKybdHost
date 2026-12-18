@@ -144,7 +144,7 @@ CALLS = {
     "write_macro_buffer": [(b"hi\x00",)], "get_macro_look": [(0,)],
     "set_macro_look": [(0, "Hi")],
     "replay_startup_anim": [()],
-    "set_os": [(list(OsType)[0],)], "get_os": [()],
+    "set_os": [(list(OsType)[0],), (OsType.LINUX_XFCE,), (OsType.LINUX_MATE,)], "get_os": [()],
     "save_mru": [()],
     "set_handedness": [(True,), (True, True), (False, False)],
     "query_current_lang": [()],

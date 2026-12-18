@@ -735,7 +735,12 @@ class PolyKybdMock:
         if (refusal := self._too_old("os")):
             return False, refusal
         self._forward("set_os", os, pin)
-        self._os = getattr(os, "value", os)
+        value = getattr(os, "value", os)
+        from polyhost.device.poly_kybd import LINUX_DESKTOPS_45
+        from polyhost.device.command_ids import OsType
+        if value in {d.value for d in LINUX_DESKTOPS_45} and not self.supports("linux_desktops_45"):
+            value = OsType.LINUX.value   # as PolyKybd.set_os(): older firmware NACKs 8..11
+        self._os = value
         self._os_pin = pin
         return True, ""
 

@@ -84,10 +84,9 @@ def get_host_os():
 
 def _linux_de_os():
     """Refine a Linux host into a desktop-environment-specific OsType so the
-    keyboard can show DE-correct Super-key hints. Only GNOME and KDE differ enough
-    to model (GNOME: Super+Tab switches apps, no Super+D; KDE: Alt+Tab + Super+D);
-    everything else (XFCE, Cinnamon, MATE, …) is Windows-like and stays plain LINUX.
-    Reads $XDG_CURRENT_DESKTOP (colon-separated, e.g. "ubuntu:GNOME")."""
+    keyboard can show the desktop's own shortcut hints: GNOME, KDE, and (firmware
+    protocol 45) Xfce, Cinnamon, COSMIC and MATE. Everything else stays plain LINUX.
+    Reads $XDG_CURRENT_DESKTOP (colon-separated, e.g. "ubuntu:GNOME", "X-Cinnamon")."""
     from polyhost.device.command_ids import OsType
     import os as _os
     desktop = (_os.environ.get("XDG_CURRENT_DESKTOP")
@@ -95,6 +94,16 @@ def _linux_de_os():
                or _os.environ.get("DESKTOP_SESSION") or "").lower()
     if "kde" in desktop or "plasma" in desktop:
         return OsType.LINUX_KDE
+    # Whole entries, not substrings: "mate" is part of other words.
+    entries = {e.strip() for e in desktop.split(":")}
+    if "xfce" in entries:
+        return OsType.LINUX_XFCE
+    if "x-cinnamon" in entries or "cinnamon" in entries:
+        return OsType.LINUX_CINNAMON
+    if "cosmic" in entries:
+        return OsType.LINUX_COSMIC
+    if "mate" in entries:
+        return OsType.LINUX_MATE
     if "gnome" in desktop:
         return OsType.LINUX_GNOME
     return OsType.LINUX
