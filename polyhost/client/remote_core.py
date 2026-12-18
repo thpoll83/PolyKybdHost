@@ -22,6 +22,7 @@ import threading
 
 from polyhost.cli.polyctl import RpcError
 from polyhost.server import protocol as p
+from polyhost.util.conn_close import close_connection
 from polyhost.util.observable import Observable
 
 
@@ -48,10 +49,7 @@ def _close_quietly(*conns):
     """Best-effort close of any non-None connections (partial-connect cleanup)."""
     for c in conns:
         if c is not None:
-            try:
-                c.close()
-            except Exception:
-                pass
+            close_connection(c)
 
 
 class RemoteCore(Observable):
@@ -767,11 +765,11 @@ class RemoteCore(Observable):
         """Close the client sockets; leave the daemon running (it owns the
         device). Quitting the GUI must NOT shut the core down."""
         self._stop.set()
+        # Shut down, not only close: the event thread is blocked reading _evt,
+        # and close() alone does not wake it (polyhost/util/conn_close.py).
         for c in (self._evt, self._rpc):
-            try:
-                c.close()
-            except Exception:
-                pass
+            if c is not None:
+                close_connection(c)
 
     def request_host_shutdown(self):
         """Explicitly ask the daemon to exit (distinct from closing the client)."""

@@ -3660,7 +3660,7 @@ class PolyCore(Observable):
             self.agents, self.log,
             enabled=lambda: bool(self.poly_settings.get("agents_enabled")
                                  and self.poly_settings.get("agents_title_scan")))
-        self._agent_titles.start()
+        # Started by _agents_periodic once scanning is enabled, not here.
 
     def _download_card_font(self, entry) -> bool:
         """card.MISSING_FONT_HOOK: download a fallback font that an agent title
@@ -3695,7 +3695,12 @@ class PolyCore(Observable):
     def _agents_periodic(self, cancel):
         """Worker periodic (1 s): read key presses, push the shown page.
         Nothing once shutdown() has started to clear the keys."""
-        if getattr(self, "_agents_stopped", False) or not self._agents_active():
+        if getattr(self, "_agents_stopped", False):
+            return
+        titles = getattr(self, "_agent_titles", None)
+        if titles is not None:
+            titles.start_if_enabled()
+        if not self._agents_active():
             return
         self._agent_keys.note_state_generation(getattr(self.keeb, "state_generation", None))
         self._agent_keys.sync(self.keeb, cancel)
