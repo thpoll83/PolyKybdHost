@@ -194,3 +194,4 @@ telemetry-collector/dashboard.html
 
 # Hypothesis example database (tests/fuzz, fuzz profile)
 .hypothesis/
+.run_tests_current.txt

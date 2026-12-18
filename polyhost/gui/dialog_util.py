@@ -80,10 +80,24 @@ def bring_to_front(widget):
     BEFORE the Qt raise so the window ordering settles once the app is already
     frontmost.
     """
+    if _no_window_system():
+        return
     from polyhost.util.macos_ui import activate_app
     activate_app()                      # no-op off macOS
     widget.raise_()
     widget.activateWindow()
+
+
+def _no_window_system() -> bool:
+    """True on Qt's `offscreen` and `minimal` platforms, which the test suite
+    uses: there is no window to bring forward.
+
+    ⚠️ The call crashed the unit suite with a segmentation fault there: Linux
+    CI in `split_link_dialog_test` (#1201, 2026-12-18; the crashing frame was
+    `show_split_link_help` -> `bring_to_front`), and a macOS run in the same
+    test inside `activate_app` (#1151). The platform prints "This plugin does
+    not support raise()" right before. Users never run these platforms."""
+    return QApplication.platformName() in ("offscreen", "minimal")
 
 
 def any_real_window_visible(widgets) -> bool:
