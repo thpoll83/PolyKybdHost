@@ -222,14 +222,16 @@ def main():
     os_edits = parse_os_export(text)
     if os_edits:
         path = os.path.join(a.qmk, 'keyboards', 'polykybd', 'lang', 'os_legends.yaml')
-        legends = open(path, encoding='utf-8').read()
+        with open(path, encoding='utf-8') as f:
+            legends = f.read()
         for lang, os_name, kc, val in os_edits:
             legends = set_os_altgr(legends, lang, os_name, kc, val)
             print(f"  {lang:8s} {os_name} {kc}.altgr  {val or '<clear>'}")
         if a.dry_run:
             print("(dry run: os_legends.yaml not written)")
         else:
-            open(path, 'w', encoding='utf-8').write(legends)
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(legends)
             print(f"wrote {path}")
     if not edits or not any(edits.values()):
         if not os_edits:
