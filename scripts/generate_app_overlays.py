@@ -957,7 +957,8 @@ def generate(spec: dict, base_dir: Path, macos: bool | None = None,
                 # the mark and the app's no-mod/Ctrl/Shift bindings.
                 used_primary = True
                 placed.append({"key": pkc.name, "mod": "ALL", "ch": "RGBA(x3)",
-                               "cell": (row, col), "src": prog, "label": "program icon"})
+                               "cell": (row, col), "src": prog, "label": "program icon",
+                               "program_mark": True})
             except ValueError as e:
                 warnings.append(f"program_icon: {e}")
 
@@ -1073,6 +1074,13 @@ TIER_SUFFIX = {"primary": ".mods.png", "combo": ".combo.mods.png",
                "extra": ".extra.mods.png", "gui": ".gui.mods.png"}
 
 
+def only_program_mark(result: dict | None) -> bool:
+    """True when a set holds nothing but the ESC program mark: no binding of the
+    spec applies on its platform. Identified by the flag the mark's placement
+    carries, not by its label, which a binding can also use."""
+    return result is not None and all(p.get("program_mark") for p in result["placed"])
+
+
 def overlay_files(output: str, result: dict) -> list[str]:
     """Names of the PNGs this result actually produced, in tier order."""
     return [f"{output}{sfx}" for tier, sfx in TIER_SUFFIX.items()
@@ -1086,7 +1094,13 @@ def _overlay_value(files: list[str]) -> str:
 def mapping_stanza(spec: dict, out_dir_label: str) -> str:
     names = spec.get("match") or [spec.get("app", "app")]
     title = spec.get("title")
-    files = overlay_files(spec["output"], spec["_result"])
+    skipped = spec.get("_skip_default")
+    files = [] if skipped else overlay_files(spec["output"], spec["_result"])
+    if skipped and any(spec.get("_result_" + p) for p in (PLAT_MACOS, PLAT_LINUX, *LINUX_MEMBERS)):
+        # No default set (GarageBand: macOS only): every set goes in its own
+        # `os:` branch, and the entry has no top-level overlay, so it matches
+        # nothing on a platform without a set.
+        return "\n".join(_branch_lines(spec, [f"{','.join(names)}:"], title))
     if not files:
         # Every binding was skipped (see the `!` lines above), so there is no
         # artwork to point at — emitting `overlay: []` would look like a valid
@@ -1095,6 +1109,12 @@ def mapping_stanza(spec: dict, out_dir_label: str) -> str:
     lines = [f"{','.join(names)}:", f"  overlay: {_overlay_value(files)}"]
     if title:
         lines.append(f"  title: {title}")
+    return "\n".join(_branch_lines(spec, lines, title))
+
+
+def _branch_lines(spec: dict, lines: list[str], title) -> list[str]:
+    """`lines` plus the game-assets line and the `os:` branches of the
+    platform sets."""
     if spec.get("game_assets") and spec.get("_spec_path"):
         # The entry point that lets the host redraw keys from the installed game
         # (polyhost/services/game_assets): the spec, relative to overlay_sources.
@@ -1128,7 +1148,7 @@ def mapping_stanza(spec: dict, out_dir_label: str) -> str:
                 # repeated inside the branch or the per-OS artwork would match
                 # windows the outer `title:` was written to exclude.
                 lines.append(f"      title: {title}")
-    return "\n".join(lines)
+    return lines
 
 
 def main() -> int:
@@ -1154,21 +1174,18 @@ def main() -> int:
     # the second one only then: an app that does neither keeps emitting exactly
     # the files it did before, with no `os:` branch to keep in sync.
     mac_result = generate(spec, base_dir, platform=PLAT_MACOS) if spec_needs_macos_set(spec) else None
-    spec["_result_macos"] = mac_result
 
     # The Linux set is rendered only when a binding actually distinguishes Linux
     # from the default set. CMDCTRL alone does not (it is Ctrl on both), so an app
     # that never scopes a binding keeps emitting exactly the files it did before,
     # with no `os: linux:` branch to keep in sync.
     lnx_result = generate(spec, base_dir, platform=PLAT_LINUX) if spec_needs_linux_set(spec) else None
-    spec["_result_linux"] = lnx_result
 
     # Same rule one level down: a desktop gets its own set only when a binding
     # names it; otherwise the matcher's desktop -> Linux fallback already fits.
     member_results = {}
     for m in LINUX_MEMBERS:
         res = generate(spec, base_dir, platform=m) if spec_needs_member_set(spec, m) else None
-        spec["_result_" + m] = res
         if res:
             member_results[m] = res
 
@@ -1187,6 +1204,24 @@ def main() -> int:
         print(f"error: {e}", file=sys.stderr)
         return 2
 
+    # The stems above are checked for every set first, so a colliding name
+    # aborts even for a set that is then dropped.
+    # The DEFAULT set is not written when it holds only the ESC program mark and a
+    # platform set has shortcuts: no binding applies outside those platforms, and
+    # nothing maps it (GarageBand and Logic Pro are macOS-only). A platform set
+    # that holds only the mark is still written: it keeps the default set's
+    # shortcuts off that platform, and the mapping can name it on purpose
+    # (claude_code_web on macOS, WhatsApp on Linux). An app whose every set is
+    # only the mark keeps its default set, as before.
+    if only_program_mark(result) and any(
+            r is not None and not only_program_mark(r)
+            for r in (mac_result, lnx_result, *member_results.values())):
+        spec["_skip_default"] = True
+    spec["_result_macos"] = mac_result
+    spec["_result_linux"] = lnx_result
+    for m in LINUX_MEMBERS:
+        spec["_result_" + m] = member_results.get(m)
+
     def report(res: dict, what: str) -> None:
         print(f"Placed {len(res['placed'])} overlays for {spec.get('app', '?')}{what}:")
         for p in res["placed"]:
@@ -1194,7 +1229,13 @@ def main() -> int:
         for w in res["warnings"]:
             print(f"  ! {w}")
 
-    report(result, "")
+    if spec.get("_skip_default"):
+        print(f"Skipped the default set of {spec.get('app', '?')}: only the program mark, "
+              "no binding applies there")
+        for w in result["warnings"]:
+            print(f"  ! {w}")
+    else:
+        report(result, "")
     if mac_result:
         report(mac_result, " (macOS, CMDCTRL -> Cmd)")
     if lnx_result:
@@ -1204,7 +1245,7 @@ def main() -> int:
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     if not args.dry_run:
-        for res, output in ((result, spec["output"]),
+        for res, output in (*([(result, spec["output"])] if not spec.get("_skip_default") else ()),
                             *([(mac_result, mac_output)] if mac_result else ()),
                             *([(lnx_result, lnx_output)] if lnx_result else ()),
                             *((res, member_outputs[m]) for m, res in member_results.items())):
@@ -1215,7 +1256,7 @@ def main() -> int:
                     print(f"Wrote {path}")
 
     if args.preview:
-        for p in write_preview(result, args.preview):
+        for p in (write_preview(result, args.preview) if not spec.get("_skip_default") else ()):
             print(f"Preview {p}")
         if mac_result:
             for p in write_preview(mac_result, args.preview, name="overlay_preview_macos.png"):
