@@ -53,7 +53,7 @@ const DESKTOPS = new Set([
   'wlroots', 'other',
 ]);
 const WINDOW_BACKENDS = new Set([
-  'pywinctl', 'kde_win_reporter', 'gnome_wayland_reporter',
+  'pywinctl', 'kde_win_reporter', 'gnome_wayland_reporter', 'tiling_wm_reporter',
 ]);
 /** Schema 3+: the keyboard's hardware ID hashes, at most two (one per half),
  *  each 32 lowercase hex digits. The host sends them ordered by the raw ID, so
