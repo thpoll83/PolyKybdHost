@@ -243,7 +243,8 @@ autocheck job, the retry/verify logic and `polyctl fontpack` are in
   decision), because every Fluent / Material icon was redrawn and no old frame
   matched a template any more. The generator now draws such an icon from its SVG at
   the design size that fits the region, 1:1 (`res/overlay_sources/vector_icons.py`,
-  `icon_catalog.choose_size`). Three rules make one icon one cell across apps: one
+  `icon_catalog.choose_size`); a Material icon at a height Material has no SVG for
+  is drawn from the variable font's design for that height (`opsz`). Three rules make one icon one cell across apps: one
   height per icon (the largest any app needs), the drawing aligned to the region's
   anchor corner, and one mode/threshold per PNG file. `build_icon_library.py
   --near-duplicates` lists icon pairs within 6 px of each other; accepted pairs are in

@@ -12,8 +12,9 @@ icon in one pass:
 * Fluent: the largest design not above the target height, drawn 1:1 and never
   scaled (Fluent 32 in a 36 px region, a 24-only icon stays 24 px);
 * Material (20/24/40/48 only): a design within 4 px below the target is drawn
-  1:1, otherwise the next larger design is drawn at the target height
-  (Material 40 at 32 or 36 px).
+  1:1, otherwise the variable font's design for the target height (``opsz``,
+  see ``opsz_path``) is drawn; without that file, the next larger SVG design
+  is scaled to the target height (Material 40 at 32 or 36 px).
 
 The target height is the one the region gave the icon before (the generator's
 ``contain`` fit), so icons keep their size.
@@ -56,6 +57,22 @@ def file_key(spec: str) -> str:
 
 def svg_path(spec: str, size: int, vector_dir: Path = VECTOR_DIR) -> Path:
     return vector_dir / f"{file_key(spec)}__{size}.svg"
+
+
+def opsz_path(spec: str, height: int, vector_dir: Path = VECTOR_DIR) -> Path:
+    """A Material icon drawn by the variable font at optical size `height`.
+
+    Material ships SVGs for 20/24/40/48 px only. For any other height the font
+    has a design made for that size (the ``opsz`` axis): thinner strokes and
+    more open shapes than the 40 px design scaled down. ``icon_fetch.
+    material_opsz`` stores the glyph outline as ``ms__<name>__o<height>.svg``
+    (maintainer's review, 2026-12-18: most icons looked better this way)."""
+    return vector_dir / f"{file_key(spec)}__o{height}.svg"
+
+
+#: (spec, height) pairs a render wanted from opsz_path but found no file for.
+#: ``icon_fetch.material_opsz`` fetches them after a regeneration.
+MISSING_OPSZ: set[tuple[str, int]] = set()
 
 
 def override_path(spec: str, drawn: int, vector_dir: Path = VECTOR_DIR) -> Path:
@@ -330,6 +347,12 @@ def render(spec: str, region: tuple[int, int, int, int], fit: str = "contain",
             raise ValueError(f"{override.name} is {alpha.shape[1]}x{alpha.shape[0]}, not {w}x{h}")
     else:
         svg = svg_path(spec, design, vector_dir).read_bytes()
+        if spec.startswith(MS_PREFIX) and fit != "stretch" and design != w:
+            opsz = opsz_path(spec, w, vector_dir)
+            if opsz.exists():
+                svg = opsz.read_bytes()
+            else:
+                MISSING_OPSZ.add((spec, w))
         how = how or method(spec)
         if design != w and how in ("plain", "round", "thin"):
             packed = _scaled_drawing(svg, w, h, how)

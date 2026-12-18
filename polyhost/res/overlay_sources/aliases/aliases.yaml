@@ -18,7 +18,7 @@
   becomes: 107af20645250b16
   was: ms:arrow_forward
   now: concept:fluent:arrow_right
-0abb6afae6376c3a:
+6193919395658230:
   becomes: 444604fe2ad4a77e
   was: ms:account_tree
   now: callhierarchy.png
@@ -83,14 +83,14 @@
   was: zoomselection.png
   now: Select Object
 2f53ea12bc5e80b8:
-  becomes: ad51edf560efc457
+  becomes: d560384190060ea1
   was: ms:square
   now: ms:crop_square
 31bdc18fa49b844a:
   becomes: f91c15851193040c
   was: ms:arrow_right_alt
   now: workspace_next.png, nexttransient.png
-334d37f0f38b8b25:
+9f943c6dd06d3e07:
   becomes: 062ad285aff1731e
   was: ms:opacity
   now: opacity.png, ../../webapps/icons/pp_fade.png
@@ -98,7 +98,7 @@
   becomes: 18717549eb859ccb
   was: type.png, edittext.png
   now: Text T
-3760ae198203248c:
+967466e418ddfad0:
   becomes: f097bbb85de55b2b
   was: ms:vertical_align_bottom
   now: file_end.png
@@ -122,7 +122,7 @@
   becomes: bedb0b81d27b7bdc
   was: Stop
   now: Maximize
-431d99f1caf102b9:
+56f7a471f6de9433:
   becomes: e6140d9685ce877b
   was: ms:note_add
   now: import.png
@@ -175,7 +175,7 @@
   was: hier_child.png, pitchdown.png, nudgedown.png
   now: concept:fluent:arrow_down
 5253e316584c5aa8:
-  becomes: 2c451682ffe1cd67
+  becomes: 95e80860dc46ef60
   was: Text Bullet List Square
   now: ms:list_alt
 530f705f3aa4b7e6:
@@ -195,7 +195,7 @@
   was: ms:arrow_downward
   now: concept:fluent:arrow_down
 5bb9168f2be3ab41:
-  becomes: 69fa5d0a1d256e63
+  becomes: 02214cce313286df
   was: dio_nextpage.png, gm_archnext.png
   now: ms:keyboard_arrow_right, ms:chevron_right, ms:navigate_next
 5bc25d2a1ef16056:
@@ -255,7 +255,7 @@
   was: do_action.png, activate.png, interact.png
   now: use.png
 75d122944b4a56c5:
-  becomes: cd1238eb679aa34c
+  becomes: 676ae59504fb5f33
   was: dissolve.png
   now: ms:grain
 798039679ef6ab03:
@@ -266,7 +266,7 @@
   becomes: 73e9c76d7362e5f4
   was: centerview.png
   now: centerwindow.png
-7b2d7c36555b06fd:
+da5c09e294d9f317:
   becomes: 4dc34795aa68a67b
   was: ms:refresh
   now: refresh.png
@@ -286,7 +286,7 @@
   becomes: 4815a212688bf226
   was: goend.png, next.png
   now: Next
-89afe88b908f21a8:
+0875f4fb81f03e21:
   becomes: a11fd78fdde0bc38
   was: ms:grid_goldenratio
   now: snap.png, snapgrid.png
@@ -310,7 +310,7 @@
   becomes: 14960c498ac9a17a
   was: pasteplain.png
   now: Clipboard Letter
-985260e11447eacb:
+d853263813792672:
   becomes: fc5f37433f2ccf21
   was: ms:step_out
   now: stepout.png
@@ -323,7 +323,7 @@
   was: rtz.png, previous.png
   now: Previous
 9a40eec78503a723:
-  becomes: bea4c0595845a2dd
+  becomes: cefbfc7b176d68ff
   was: Arrow Hook Up Left
   now: ms:undo
 9a8c0c7ec48f5e00:
@@ -343,7 +343,7 @@
   was: quicksave.png
   now: quicksave.png
 9bf1650aa2e26f53:
-  becomes: 2e109897e78c90d7
+  becomes: bfffe2f03b7633bc
   was: easing.png
   now: ms:moving
 9dc5d9297eab47c0:
@@ -370,7 +370,7 @@ a8bf3338338221a4:
   becomes: 2767d1dd3aeba815
   was: dolly_out.png
   now: concept:fluent:arrow_down
-ab1d4e363590a1f8:
+ea3d4d0625179e96:
   becomes: 3d4f1c2324dd234c
   was: ms:folder
   now: group.png, collection_include.png
@@ -422,11 +422,11 @@ ccd2f5525ec06a65:
   becomes: a33444df7976f205
   was: back.png
   now: concept:fluent:arrow_left
-cd85de40e895fc7f:
+b2ef0b7977bd104c:
   becomes: e5efee3096b50066
   was: ms:bookmark
   now: recallview.png
-d14ed0177063e219:
+da84e5c4824c7d0d:
   becomes: 2a756745752a2b69
   was: ms:vertical_align_top
   now: file_start.png
@@ -463,7 +463,7 @@ e4c3abccffc7c57c:
   was: half_up.png
   now: half_up.png
 e6bf8a1e003fe1bc:
-  becomes: e4118a7e880f2dbb
+  becomes: 844e6c14c43af73b
   was: isometric.png, view_persp.png, reconstruct.png
   now: ms:view_in_ar
 e721b03b577e8dfc:
@@ -475,15 +475,15 @@ e89b54c5fea5de3f:
   was: load.png
   now: load.png, load_game.png, open.png
 e8c2922cd5a5653e:
-  becomes: 03bf0c4ad120b8b5
+  becomes: e61ca5e23c06f309
   was: Arrow Hook Up Right
   now: ms:redo
-ea8f0fe174159171:
+e52f978a4b378349:
   becomes: fcc1e4d204f3460c
   was: ms:note_stack_add
   now: saveversion.png
-ecdda100f8f95baa:
-  becomes: 2bd288dfcf48c181
+8013d27c1efd8d00:
+  becomes: eda7500a1280076d
   was: meterbridge.png
   now: chopnotes.png
   except:
@@ -493,10 +493,10 @@ f17788f2bc445225:
   was: Arrow Export LTR
   now: ms:start
 f2bb2b1e8f43f079:
-  becomes: 376ccf3cb99b41e0
+  becomes: b86fc3773c823f7c
   was: replaceinfiles.png
   now: ms:find_replace
-f3e85378c4a131a8:
+d334867b0a6597d5:
   becomes: fc7317a45deab9a2
   was: ms:step_into
   now: stepin.png, stepinto.png
@@ -508,7 +508,7 @@ fa9a2c4d328ae956:
   becomes: 8708fac2d240fb1e
   was: workspace_prev.png, prevtransient.png
   now: ms:arrow_left_alt
-fe47ef693a95e673:
+e143a5228e6d33e7:
   becomes: 705c8bef505cee3b
   was: ms:cloud_download
   now: clone.png, ../../webapps/icons/pp_storage.png

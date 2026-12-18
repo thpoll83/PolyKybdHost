@@ -177,6 +177,54 @@ def _design_svgs(vspec: str) -> dict[int, bytes]:
     return out
 
 
+def _glyph_svg(font, codepoint: int, height: int) -> bytes | None:
+    """The outline of one font glyph as an SVG in the Material SVG frame.
+
+    The font has 960 units per em with the baseline at the bottom of the icon,
+    so flipping y gives the ``viewBox="0 -960 960 960"`` of the stored SVGs."""
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.transformPen import TransformPen
+    glyph = font.getBestCmap().get(codepoint)
+    if glyph is None:
+        return None
+    glyphs = font.getGlyphSet()
+    upem = font["head"].unitsPerEm
+    pen = SVGPathPen(glyphs)
+    glyphs[glyph].draw(TransformPen(pen, (1, 0, 0, -1, 0, 0)))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" height="{height}" '
+            f'viewBox="0 -{upem} {upem} {upem}" width="{height}">'
+            f'<path d="{pen.getCommands()}"/></svg>').encode()
+
+
+def material_opsz(pairs, vector_dir: Path = vector_icons.VECTOR_DIR, chunk: int = 80) -> int:
+    """Store the variable-font drawing of each `(ms:<name>, height)` pair.
+
+    The font is fetched at weight MS_WEIGHT and optical size = height, in
+    batches of `chunk` names (one request each). Returns the number of files
+    written. See ``vector_icons.opsz_path``."""
+    from fontTools.ttLib import TTFont
+    from polyhost.services import icon_catalog
+    codepoints = icon_catalog.load_codepoints(face=icon_catalog.MATERIAL)
+    by_height: dict[int, list[str]] = {}
+    for spec, height in sorted(pairs):
+        by_height.setdefault(height, []).append(spec[len(MS_PREFIX):])
+    written = 0
+    for height, names in by_height.items():
+        names = [n for n in names if n in codepoints]
+        for i in range(0, len(names), chunk):
+            part = names[i:i + chunk]
+            path = icon_catalog.fetch_subset(part, face=icon_catalog.MATERIAL, opsz=height)
+            if not path:
+                raise RuntimeError(f"no Material font for opsz {height}")
+            font = TTFont(path)
+            for name in part:
+                svg = _glyph_svg(font, codepoints[name], height)
+                if svg:
+                    vector_icons.opsz_path(MS_PREFIX + name, height, vector_dir).write_bytes(svg)
+                    written += 1
+    return written
+
+
 def fluent(mapping: dict[str, str], out_dir: Path, render_px: int = RENDER_PX) -> int:
     """Render `{filename_stem: spec}` into `out_dir` as RGBA PNGs.
 

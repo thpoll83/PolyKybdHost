@@ -182,6 +182,11 @@ default `round` for Fluent, `plain` for Material). A scaled drawing is fitted to
 the pixel grid (fractional offset with the fewest half-covered pixels) and its
 repeated parts are drawn from one copy.
 
+**A Material icon at a height with no Material SVG (Material ships 20/24/40/48
+only) is drawn from the variable font's design for that height** (`opsz` axis,
+stored as `vector/ms__<name>__o<height>.svg`). `regen_all.py` fetches any that
+are missing and then asks for a second run.
+
 **Icons from `icon_fetch.fluent` are drawn from their SVG**
 (`overlay_sources/vector_icons.py`): the fetch stores every design size in
 `overlay_sources/vector/` and the PNG's source in `icons/vector_sources.yaml`.
