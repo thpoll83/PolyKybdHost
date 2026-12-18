@@ -362,9 +362,6 @@ class MacosSetWithoutCmdCtrlTest(unittest.TestCase):
             self.assertIn("macos:", proc.stdout)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class ProgramMarkOnlySetTest(unittest.TestCase):
     """A set that holds only the ESC program mark is not written when another set
@@ -402,7 +399,9 @@ class ProgramMarkOnlySetTest(unittest.TestCase):
             self.assertIn("    linux:\n      overlay: twoos_linux.mods.png", stanza)
             self.assertNotIn("\n  overlay:", stanza)
 
-    def test_linux_set_with_only_the_mark_is_not_written(self):
+    def test_a_platform_set_with_only_the_mark_is_still_written(self):
+        """It keeps the default set's keys off that platform (claude_code_web on
+        macOS, WhatsApp on Linux), and the mapping can name it."""
         with tempfile.TemporaryDirectory() as td:
             tmp = pathlib.Path(td)
             proc = _run_generator(
@@ -411,7 +410,18 @@ class ProgramMarkOnlySetTest(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stderr)
             out = tmp / "out"
             self.assertTrue(_stem_pngs(out, "winonly"))
-            self.assertEqual(_stem_pngs(out, "winonly_linux"), [])
+            self.assertTrue(_stem_pngs(out, "winonly_linux"))
+
+    def test_a_binding_labelled_program_icon_is_still_a_binding(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = pathlib.Path(td)
+            proc = _run_generator(
+                tmp, ['  - { key: A, mods: [CTRL], icon: A.png, label: "program icon", only: [windows] }',
+                      "  - { key: B, mods: [CTRL], icon: B.png, label: B, only: [macos] }"],
+                "labelled", extra=["program_icon: D.png"])
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertTrue(_stem_pngs(tmp / "out", "labelled"))
+            self.assertNotIn("Skipped the default set", proc.stdout)
 
     def test_mark_only_app_keeps_its_default_set(self):
         with tempfile.TemporaryDirectory() as td:
@@ -419,3 +429,7 @@ class ProgramMarkOnlySetTest(unittest.TestCase):
             proc = _run_generator(tmp, ["  []"], "markonly", extra=["program_icon: D.png"])
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertTrue(_stem_pngs(tmp / "out", "markonly"))
+
+
+if __name__ == "__main__":
+    unittest.main()

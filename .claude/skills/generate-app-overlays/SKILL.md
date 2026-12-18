@@ -492,12 +492,11 @@ the firmware, as qmk#437 did for the thumb row.
   own*). The eight desktop sets of #1159 (Anki, Zotero, calibre, Shotcut, gedit,
   Geany, GNOME Text Editor, Sublime Merge) and Telegram use this. A web app still
   gets a `_mac` set, because the harvest does not read a web page.
-- A set that would hold only the ESC program mark is not written when another set
-  of the app has shortcuts. A macOS-only app (GarageBand, Logic Pro) gets no
-  default set, and the printed stanza puts each remaining set in its own `os:`
-  branch with no top-level `overlay:`, so the entry matches nothing on a platform
-  without a set. (The hand-written GarageBand and Logic Pro entries use the
-  `_mac` set as the top-level overlay; that app exists only on macOS.)
+- The DEFAULT set is not written when it holds only the ESC program mark and a
+  platform set has shortcuts (GarageBand, Logic Pro: macOS only). The printed
+  stanza then puts each set in its own `os:` branch with no top-level
+  `overlay:`. A platform set that holds only the mark is still written: it keeps
+  the default keys off that platform (claude_code_web on macOS, WhatsApp on Linux).
 
 ## Reproducible sourcing: a per-app `fetch_icons.py`
 
@@ -641,11 +640,9 @@ generator and check two things on every regenerated overlay PNG: only the ESC ce
 differs from `origin/main`, and the ESC cell equals the mark, placed at the spec's
 `program_icon_anchor`, in all four channels.
 
-⚠️ **A macOS-only spec with `program_icon:` also writes a default-platform
-`<output>.mods.png`** that holds only the mark, because the generator always writes
-the primary set. Logic Pro and GarageBand do this. No mapping entry names that file,
-so don't commit it. `claude_code_web` is different: its macOS set, which holds only
-the mark, is in the mapping on purpose.
+A macOS-only spec with `program_icon:` (Logic Pro, GarageBand) writes no
+default-platform set: it would hold only the mark. `claude_code_web` is different:
+its macOS set, which holds only the mark, is written and in the mapping on purpose.
 
 To show the maintainer the ESC keys of several apps side by side, as the OLED shows
 them, run `esc_marks_sheet.py` (next to this file). It reads the ESC cell from each

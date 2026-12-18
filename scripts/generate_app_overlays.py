@@ -957,7 +957,8 @@ def generate(spec: dict, base_dir: Path, macos: bool | None = None,
                 # the mark and the app's no-mod/Ctrl/Shift bindings.
                 used_primary = True
                 placed.append({"key": pkc.name, "mod": "ALL", "ch": "RGBA(x3)",
-                               "cell": (row, col), "src": prog, "label": "program icon"})
+                               "cell": (row, col), "src": prog, "label": "program icon",
+                               "program_mark": True})
             except ValueError as e:
                 warnings.append(f"program_icon: {e}")
 
@@ -1075,10 +1076,9 @@ TIER_SUFFIX = {"primary": ".mods.png", "combo": ".combo.mods.png",
 
 def only_program_mark(result: dict | None) -> bool:
     """True when a set holds nothing but the ESC program mark: no binding of the
-    spec applies on its platform (GarageBand's default set, the WhatsApp desktop
-    app's Linux set)."""
-    return result is not None and all(p.get("label") == "program icon"
-                                      for p in result["placed"])
+    spec applies on its platform. Identified by the flag the mark's placement
+    carries, not by its label, which a binding can also use."""
+    return result is not None and all(p.get("program_mark") for p in result["placed"])
 
 
 def overlay_files(output: str, result: dict) -> list[str]:
@@ -1206,18 +1206,17 @@ def main() -> int:
 
     # The stems above are checked for every set first, so a colliding name
     # aborts even for a set that is then dropped.
-    # A set that holds only the ESC program mark is not written when another set
-    # of the app has shortcuts: no binding applies on that platform, and nothing
-    # maps it (GarageBand and Logic Pro are macOS-only, so their default set is
-    # the mark alone; the WhatsApp desktop app has no Linux shortcuts). An app
-    # whose every set is only the mark keeps its default set, as before.
-    if any(r is not None and not only_program_mark(r)
-           for r in (result, mac_result, lnx_result, *member_results.values())):
-        spec["_skip_default"] = only_program_mark(result)
-        mac_result = None if only_program_mark(mac_result) else mac_result
-        lnx_result = None if only_program_mark(lnx_result) else lnx_result
-        member_results = {m: r for m, r in member_results.items() if not only_program_mark(r)}
-        member_outputs = {m: member_outputs[m] for m in member_results}
+    # The DEFAULT set is not written when it holds only the ESC program mark and a
+    # platform set has shortcuts: no binding applies outside those platforms, and
+    # nothing maps it (GarageBand and Logic Pro are macOS-only). A platform set
+    # that holds only the mark is still written: it keeps the default set's
+    # shortcuts off that platform, and the mapping can name it on purpose
+    # (claude_code_web on macOS, WhatsApp on Linux). An app whose every set is
+    # only the mark keeps its default set, as before.
+    if only_program_mark(result) and any(
+            r is not None and not only_program_mark(r)
+            for r in (mac_result, lnx_result, *member_results.values())):
+        spec["_skip_default"] = True
     spec["_result_macos"] = mac_result
     spec["_result_linux"] = lnx_result
     for m in LINUX_MEMBERS:
@@ -1233,6 +1232,8 @@ def main() -> int:
     if spec.get("_skip_default"):
         print(f"Skipped the default set of {spec.get('app', '?')}: only the program mark, "
               "no binding applies there")
+        for w in result["warnings"]:
+            print(f"  ! {w}")
     else:
         report(result, "")
     if mac_result:
