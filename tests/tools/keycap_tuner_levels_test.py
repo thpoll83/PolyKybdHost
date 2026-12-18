@@ -44,7 +44,8 @@ class _Renderer:
 
 
 T, Q, M = op.ROW["KC_T"], op.ROW["KC_Q"], op.ROW["KC_M"]
-L = _Lang([{}, {(T, op.VAR_ALTGR): "ŧ", (Q, op.VAR_ALTGR): "@", (M, op.VAR_ALTGR): "x"}])
+L = _Lang([{}, {(T, op.VAR_SMALL): "t", (Q, op.VAR_SMALL): "q", (M, op.VAR_SMALL): "m",
+                (T, op.VAR_ALTGR): "ŧ", (Q, op.VAR_ALTGR): "@", (M, op.VAR_ALTGR): "x"}])
 LEVELS = {"xx-XX": {"windows": {"KC_T": {"altgr": "ŧ", "shift_altgr": "Ŧ"},
                                 "KC_Q": {"altgr": "", "shift_altgr": "Ω"},
                                 "KC_M": {"altgr": "µ", "shift_altgr": "º"}},
@@ -70,6 +71,12 @@ class LevelChoicesTest(unittest.TestCase):
         self.assertEqual(lin["KC_T"]["init"], [True, True])
         lin = choices({"xx-XX": {"linux": {"KC_T": {"altgr": ""}}}})["linux"]
         self.assertEqual(lin["KC_T"]["init"], [False, False])
+
+    def test_a_key_drawn_from_en_us_has_no_choice(self):
+        # an empty base draws the whole key from en-US: its AltGr cell is never drawn
+        lin = choices({"xx-XX": {"linux": {"KC_T": {"base": "", "altgr": "ŧ"}}}})
+        self.assertNotIn("linux", lin)
+        self.assertIn("KC_T", lin and choices()["linux"])
 
     def test_a_glyph_no_font_draws_is_flagged(self):
         w = choices(missing={ord("Ω")})["windows"]

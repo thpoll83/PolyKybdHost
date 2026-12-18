@@ -287,10 +287,17 @@ def level_choices(L: "op.Lang", li: int, code: str, levels: dict, legends: dict,
             if kc not in op.ROW:
                 continue
             row = op.ROW[kc]
-            cell = L.cell(li, row, op.VAR_ALTGR)
+            cell, base = L.cell(li, row, op.VAR_ALTGR), L.cell(li, row, op.VAR_SMALL)
             entry = ((legends.get(code) or {}).get(os_name) or {}).get(kc)
-            if os_name != "windows" and isinstance(entry, dict) and "altgr" in entry:
-                cell = entry["altgr"] or None
+            if os_name != "windows" and isinstance(entry, dict):
+                if "altgr" in entry:
+                    cell = entry["altgr"] or None
+                if "base" in entry:
+                    base = entry["base"] or None
+            # A key whose base ends up empty is drawn from en-US, all of it (os_keys):
+            # its AltGr cell is never drawn, so there is nothing to choose.
+            if L.resolve(base) is None:
+                continue
             cur = [c for c in norm(L.resolve(cell)) if c not in (0x10, 0x19)]
             a, s = el(v.get("altgr")), el(v.get("shift_altgr"))
             na, ns = norm(a and a["glyph"]), norm(s and s["glyph"])

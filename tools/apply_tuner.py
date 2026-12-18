@@ -217,27 +217,19 @@ def main():
     ap.add_argument('--dry-run', action='store_true', help='print the resolved edits, write nothing')
     a = ap.parse_args()
 
-    text = sys.stdin.read() if a.export == '-' else open(a.export, encoding='utf-8').read()
+    if a.export == '-':
+        text = sys.stdin.read()
+    else:
+        with open(a.export, encoding='utf-8') as f:
+            text = f.read()
     edits = parse_export(text)
     os_edits = parse_os_export(text)
-    if os_edits:
-        path = os.path.join(a.qmk, 'keyboards', 'polykybd', 'lang', 'os_legends.yaml')
-        with open(path, encoding='utf-8') as f:
-            legends = f.read()
-        for lang, os_name, kc, val in os_edits:
-            legends = set_os_altgr(legends, lang, os_name, kc, val)
-            print(f"  {lang:8s} {os_name} {kc}.altgr  {val or '<clear>'}")
-        if a.dry_run:
-            print("(dry run: os_legends.yaml not written)")
-        else:
-            with open(path, 'w', encoding='utf-8') as f:
-                f.write(legends)
-            print(f"wrote {path}")
-    if not edits or not any(edits.values()):
-        if not os_edits:
-            print("no edits in export — nothing to do")
-        return
+    has_lut = bool(edits) and any(edits.values())
+    if not has_lut and not os_edits:
+        print("no edits in export — nothing to do"); return
 
+    # Everything is checked and built in memory first; the files are written only at
+    # the end, so an export with one bad line changes nothing.
     le = _load_lut_edit(a.qmk)
     names, layouts = le._key_lut()
     codes = [(cells.get('header') or [None])[0] for _p, cells in layouts]
@@ -262,13 +254,30 @@ def main():
             total += 1
             shown = "<clear>" if val is None else str(val)
             print(f"  {lang:8s} {row}[{var}]  {shown}")
-    print(f"{total} cell edit(s) across {sum(1 for v in edits.values() if v)} layout(s)")
+    if has_lut:
+        print(f"{total} cell edit(s) across {sum(1 for v in edits.values() if v)} layout(s)")
+
+    legends_path = os.path.join(a.qmk, 'keyboards', 'polykybd', 'lang', 'os_legends.yaml')
+    legends = None
+    if os_edits:
+        with open(legends_path, encoding='utf-8') as f:
+            legends = f.read()
+        for lang, os_name, kc, val in os_edits:
+            if lang not in codes:
+                sys.exit(f"layout {lang!r} is not in lang/lut/ (have {len(codes)} layouts)")
+            legends = set_os_altgr(legends, lang, os_name, kc, val)
+            print(f"  {lang:8s} {os_name} {kc}.altgr  {val or '<clear>'}")
 
     if a.dry_run:
         print("(dry run — nothing written)"); return
 
-    le._save_key_lut(names, layouts)
-    print(f"wrote {le.LUT}/key_lut/")
+    if has_lut:
+        le._save_key_lut(names, layouts)
+        print(f"wrote {le.LUT}/key_lut/")
+    if legends is not None:
+        with open(legends_path, 'w', encoding='utf-8') as f:
+            f.write(legends)
+        print(f"wrote {legends_path}")
     print("next:  cd %s/keyboards/polykybd && bash dev/scripts/run_cog.sh" % a.qmk)
 
 
