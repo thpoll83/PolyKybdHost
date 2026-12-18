@@ -32,7 +32,8 @@ more than 100 worker threads alive, and a dump of every thread stops at 100, the
 oldest last: the crashing main thread was cut off on 2026-12-17, and the log did
 not say which test ran (#1186, 2 of 4 Linux runs). After a crash:
 
-    cat "$RUNNER_TEMP/run_tests_current.txt"    # the test that was running
+    cat "$RUNNER_TEMP/run_tests_current.txt"    # in CI: the test that was running
+    cat .run_tests_current.txt                  # locally, in the checkout
 
 ⚠️ Do not run two `xvfb-run -a` invocations at once — see CLAUDE.md; they race
 for a display number and the loser hangs. That is separate from the stall above.
@@ -47,7 +48,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import time
 import unittest
 import importlib.metadata as metadata
@@ -202,10 +202,13 @@ def main() -> int:
     ap.add_argument("--no-install", action="store_true",
                     help="only report missing test requirements, do not install them")
     ap.add_argument("--current-file", type=Path,
-                    default=Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir()))
-                    / "run_tests_current.txt",
+                    default=(Path(os.environ["RUNNER_TEMP"]) / "run_tests_current.txt"
+                             if os.environ.get("RUNNER_TEMP")
+                             else REPO_ROOT / ".run_tests_current.txt"),
                     help="file that holds the id of the running test, for a crash "
-                         "that kills the process (default: %(default)s)")
+                         "that kills the process (default: $RUNNER_TEMP in CI, else "
+                         "the checkout: not a shared temp folder another account "
+                         "could place a link in)")
     ap.add_argument("--timeout", type=float, default=120.0,
                     help="seconds ONE test may run before all thread stacks are "
                          "dumped and the run exits (0 disables the watchdog)")

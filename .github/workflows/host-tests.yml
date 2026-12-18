@@ -169,4 +169,4 @@ jobs:
         shell: bash
         run: |
           f="$RUNNER_TEMP/run_tests_current.txt"
-          if [ -f "$f" ]; then echo "The suite stopped during: $(cat "$f")"; else echo "No crash: the suite ran to its end and reported failed tests."; fi
+          if [ -f "$f" ]; then echo "The suite stopped during: $(cat "$f")"; else echo "No current-test marker: the suite ran to its end, or stopped before its first test (see the log above)."; fi
