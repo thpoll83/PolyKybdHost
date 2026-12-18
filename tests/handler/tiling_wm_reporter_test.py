@@ -140,6 +140,18 @@ class SwayTest(_Base):
             win, _, _ = self.read({"SWAYSOCK": "/s"}, lambda sent: _i3_reply(tree))
             self.assertEqual(win.getAppName(), "foot")
 
+    def test_a_window_without_a_pid_reports_its_app_id(self):
+        tree = {"id": 3, "type": "con", "focused": True, "name": "t", "pid": 0,
+                "app_id": "foot", "nodes": []}
+        win, _, _ = self.read({"SWAYSOCK": "/s"}, lambda sent: _i3_reply(tree))
+        self.assertIsNone(win.getPID())
+        self.assertEqual(win.getAppName(), "foot")
+
+    def test_a_container_with_neither_pid_nor_app_is_no_window(self):
+        tree = {"id": 3, "type": "con", "focused": True, "name": "", "nodes": []}
+        win, _, _ = self.read({"SWAYSOCK": "/s"}, lambda sent: _i3_reply(tree))
+        self.assertIsNone(win)
+
     def test_a_focused_empty_workspace_is_no_window(self):
         tree = {"id": 1, "type": "workspace", "focused": True, "nodes": []}
         win, _, _ = self.read({"SWAYSOCK": "/s"}, lambda sent: _i3_reply(tree))
@@ -179,6 +191,12 @@ class HyprlandTest(_Base):
         self.assertEqual(win.title, "vim")
         self.assertEqual(win.getHandle(), ("hyprland", "0x55d1"))
         self.assertEqual(win.getAppName(), "proc77")
+
+    def test_a_window_without_a_pid_reports_its_class(self):
+        reply = {"address": "0x55d2", "class": "steam_app_1", "title": "game", "pid": -1}
+        win, _, _ = self.read(self.ENV, lambda sent: json.dumps(reply).encode())
+        self.assertIsNone(win.getPID())
+        self.assertEqual(win.getAppName(), "steam_app_1")
 
     def test_no_focus_is_an_empty_object(self):
         win, _, _ = self.read(self.ENV, lambda sent: b"{}")

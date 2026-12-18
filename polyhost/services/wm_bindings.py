@@ -71,8 +71,8 @@ _MODS = {
 
 # Hyprland's modmask bits (wlr_keyboard_modifier).
 _HYPR_BITS = ((1, "SHIFT"), (4, "CTRL"), (8, "ALT"), (64, "GUI"))
-_HYPR_IGNORED = 2 | 16           # Caps Lock and Num Lock
-_HYPR_UNPLACED = 32 | 128        # Mod3 and Mod5
+# Caps Lock (2) and Num Lock (16) are left out of the mask; Mod3 and Mod5 have no place.
+_HYPR_UNPLACED = 32 | 128
 
 
 def key_name(keysym: str):
@@ -390,7 +390,27 @@ def parse_hyprland_binds(binds):
     return found
 
 
-_KDL_BIND = re.compile(r'^([A-Za-z0-9_+]+)(?:\s+[a-z-]+=(?:"[^"]*"|\S+))*\s*\{\s*([a-z-]+)(.*?)\s*;?\s*\}\s*$')
+# One bind per line: `Mod+T repeat=false { spawn "foot"; }`. Split by hand, not with one
+# regex: a pattern for the optional properties backtracks exponentially (CodeQL).
+_KDL_COMBO = re.compile(r"[A-Za-z0-9_+]+")
+_KDL_ACTION = re.compile(r"[a-z-]+")
+
+
+def _kdl_bind(line):
+    """(combo, action, argument) of a one-line bind node, or None."""
+    m = _KDL_COMBO.match(line)
+    if not m or not line.endswith("}"):
+        return None
+    open_at = line.find("{", m.end())
+    if open_at < 0 or line.find("{", open_at + 1) >= 0:
+        return None                 # no body, or a body over several nodes
+    body = line[open_at + 1:-1].strip()
+    if body.endswith(";"):
+        body = body[:-1].rstrip()
+    a = _KDL_ACTION.match(body)
+    if not a:
+        return None
+    return m.group(0), a.group(0), body[a.end():].strip()
 
 
 def _strip_kdl_comments(text):
@@ -419,11 +439,11 @@ def parse_niri_config(text):
         if depth > 1:
             depth += line.count("{") - line.count("}")
             continue
-        m = _KDL_BIND.match(line)
-        if not m:
+        bind = _kdl_bind(line)
+        if bind is None:
             depth += line.count("{") - line.count("}")
             continue
-        combo, action, arg = m.group(1), m.group(2), m.group(3).strip()
+        combo, action, arg = bind
         names = combo.split("+")
         # "Mod" is Super on a TTY session (Alt when niri runs as a window, not read here).
         mods = _mods(["super" if n.lower() == "mod" else n for n in names[:-1]])
@@ -491,7 +511,7 @@ def read_bindings(env=None):
         try:
             loaded = t._i3_request(path, 7).get("loaded_config_file_name") or ""
         except (OSError, ValueError):
-            pass
+            loaded = ""     # i3 has no GET_VERSION config name: relative includes stay unread
         for mods, sym, command in parse_i3_config(config, _sway_include_reader(loaded)):
             raw.append((mods, sym, i3_action(command)))
     elif wm == "hyprland":

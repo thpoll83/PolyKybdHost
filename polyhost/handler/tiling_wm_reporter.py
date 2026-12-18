@@ -175,11 +175,13 @@ def _focused_node(tree):
 def _sway_window(env):
     tree = _i3_request(env["SWAYSOCK"], _I3_GET_TREE)
     node = _focused_node(tree)
-    # A focused workspace or output (no window on it) has no pid and no app.
-    if node is None or node.get("type") not in ("con", "floating_con") or not node.get("pid"):
-        return None
+    if node is None or node.get("type") not in ("con", "floating_con"):
+        return None     # a focused workspace or output: no window on it
     props = node.get("window_properties") or {}
     app = node.get("app_id") or props.get("class") or ""
+    if not node.get("pid") and not app:
+        return None     # an empty container: neither a process nor an app
+    # Without a pid TilingWin falls back to the app id or class.
     return TilingWin(("sway", node.get("id")), node.get("name"), app, node.get("pid"))
 
 
@@ -202,10 +204,14 @@ def _hyprland_window(env):
     with _connect(_hyprland_socket(env)) as sock:
         sock.sendall(b"j/activewindow")
         win = json.loads(_recv_all(sock) or b"{}")
-    if not isinstance(win, dict) or not win.get("pid") or win.get("pid") < 0:
+    if not isinstance(win, dict) or not win.get("address"):
         return None  # `{}` when no window has focus
-    return TilingWin(("hyprland", win.get("address")), win.get("title"),
-                     win.get("class") or win.get("initialClass"), win.get("pid"))
+    app = win.get("class") or win.get("initialClass") or ""
+    pid = win.get("pid")
+    if not app and not (isinstance(pid, int) and pid > 0):
+        return None
+    # A pid of 0 or -1 becomes None in TilingWin, which then reports the class.
+    return TilingWin(("hyprland", win.get("address")), win.get("title"), app, pid)
 
 
 # ---- niri --------------------------------------------------------------------------
