@@ -102,13 +102,32 @@ class BringToFrontTest(unittest.TestCase):
         order = []
         w = QWidget()
         self.addCleanup(w.deleteLater)
-        with mock.patch.object(macos_ui, "activate_app",
+        with mock.patch.object(dialog_util, "_no_window_system", return_value=False), \
+             mock.patch.object(macos_ui, "activate_app",
                                side_effect=lambda: order.append("activate")), \
              mock.patch.object(w, "raise_", side_effect=lambda: order.append("raise")), \
              mock.patch.object(w, "activateWindow",
                                side_effect=lambda: order.append("activate_window")):
             dialog_util.bring_to_front(w)
         self.assertEqual(order, ["activate", "raise", "activate_window"])
+
+    def test_nothing_is_raised_without_a_window_system(self):
+        """The offscreen platform (the test suite's) has no window to raise, and
+        raising there crashed the suite (#1201)."""
+        from polyhost.util import macos_ui
+        w = QWidget()
+        self.addCleanup(w.deleteLater)
+        with mock.patch.object(dialog_util, "_no_window_system", return_value=True), \
+             mock.patch.object(macos_ui, "activate_app") as app, \
+             mock.patch.object(w, "raise_") as raise_, \
+             mock.patch.object(w, "activateWindow") as activate:
+            dialog_util.bring_to_front(w)
+        app.assert_not_called()
+        raise_.assert_not_called()
+        activate.assert_not_called()
+
+    def test_the_suite_runs_without_a_window_system(self):
+        self.assertTrue(dialog_util._no_window_system())
 
     def test_activate_app_is_a_NO_OP_off_macOS(self):
         """⚠️ Asserted on the LOG, not just the return value.
