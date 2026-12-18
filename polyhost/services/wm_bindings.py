@@ -279,8 +279,14 @@ _NIRI_WAY = re.compile(r"^(focus|move)-(column|window)-(left|right|up|down)$")
 
 def niri_action(action: str, arg: str):
     a = action.strip().lower()
-    if a in ("spawn", "spawn-sh"):
+    if a == "spawn":            # each argument a KDL string: shlex keeps their boundaries
         return _program_action(arg)
+    if a == "spawn-sh":         # one KDL string holding a shell command line
+        try:
+            words = shlex.split(arg)
+        except ValueError:
+            return None
+        return _program_action(words[0]) if words else None
     if a in ("focus-workspace-down", "focus-workspace-up"):
         return "workspace_next" if a.endswith("down") else "workspace_prev"
     if a == "focus-workspace":
@@ -329,7 +335,8 @@ def _substitute(line, variables):
 def parse_i3_config(text, read_include=None, variables=None, _depth=0):
     """[(mods, keysym, command)] of the `bindsym` lines in the default mode.
 
-    `read_include(pattern)` returns the texts of the files an `include` line
+    `read_include(pattern)` returns the files an `include` line names, each as
+    its text or as (text, reader for that file's own includes)
     names (Sway); None ignores those lines."""
     variables = {} if variables is None else variables
     found = []
@@ -352,7 +359,9 @@ def parse_i3_config(text, read_include=None, variables=None, _depth=0):
             continue
         if head == "include" and read_include is not None and len(words) > 1 and _depth < 4:
             for sub in read_include(_substitute(line.split(None, 1)[1], variables)):
-                found += parse_i3_config(sub, read_include, variables, _depth + 1)
+                # (text, reader): the included file's own includes resolve from its folder.
+                text_, reader = sub if isinstance(sub, tuple) else (sub, read_include)
+                found += parse_i3_config(text_, reader, variables, _depth + 1)
             continue
         if head == "bindsym":
             rest = line.split(None, 1)[1] if len(words) > 1 else ""
@@ -448,7 +457,7 @@ def parse_niri_config(text):
         # "Mod" is Super on a TTY session (Alt when niri runs as a window, not read here).
         mods = _mods(["super" if n.lower() == "mod" else n for n in names[:-1]])
         if mods is not None:
-            found.append((mods, names[-1], action, arg.strip('"')))
+            found.append((mods, names[-1], action, arg))   # quoted, as in the file
     return found
 
 
@@ -465,7 +474,7 @@ def _sway_include_reader(config_path):
         for path in sorted(glob.glob(pattern))[:64]:
             try:
                 with open(path, encoding="utf-8", errors="replace") as f:
-                    texts.append(f.read(1024 * 1024))
+                    texts.append((f.read(1024 * 1024), _sway_include_reader(path)))
             except OSError:
                 continue
         return texts
@@ -530,13 +539,16 @@ def read_bindings(env=None):
             return wm, []
         for mods, sym, action, arg in parse_niri_config(text):
             raw.append((mods, sym, niri_action(action, arg)))
-    out = []
+    # A later binding of a chord replaces an earlier one (as in the window manager),
+    # also when the later one has no icon: resolve first, filter after.
+    last = {}
     for mods, sym, action in raw:
         kc = key_name(sym)
-        if action is None or kc is None or not mods:
+        if kc is None or not mods:
             continue
-        out.append((mods, kc, action))
-    return wm, out
+        last.pop((mods, kc), None)          # keep the order of the last definition
+        last[(mods, kc)] = action
+    return wm, [(mods, kc, action) for (mods, kc), action in last.items() if action is not None]
 
 
 #: Where a hint icon sits on the 72x40 keycap: the firmware's hint glyph metrics
@@ -597,10 +609,10 @@ class WmOverlays:
         signature = hashlib.sha256(json.dumps([wm, drawn], sort_keys=True).encode()).hexdigest()
         if signature == self._signature:
             return False
-        self._signature = signature
         old = self.files
-        self.wm, self.count = wm, len(drawn)
-        self.files = self._write(wm, drawn)
+        files = self._write(wm, drawn)     # raises: nothing recorded, the next poll tries again
+        self._signature = signature
+        self.wm, self.count, self.files = wm, len(drawn), files
         if wm is not None:
             log.info("%s: %d key bindings drawn as keycap images", wm, len(drawn))
         return self.files != old or bool(self.files)

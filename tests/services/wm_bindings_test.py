@@ -112,6 +112,20 @@ class ParserTest(unittest.TestCase):
         self.assertEqual(seen, ["~/binds.d/*"])
         self.assertEqual([wm.i3_action(c) for _m, _k, c in found], ["split_v", "split_h"])
 
+    def test_a_nested_include_resolves_from_the_including_file(self):
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, True)
+        os.makedirs(os.path.join(root, "conf.d"))
+        with open(os.path.join(root, "conf.d", "bindings.conf"), "w", encoding="utf-8") as f:
+            f.write("include keys.conf\n")
+        with open(os.path.join(root, "conf.d", "keys.conf"), "w", encoding="utf-8") as f:
+            f.write("bindsym Mod4+v splitv\n")
+        with open(os.path.join(root, "keys.conf"), "w", encoding="utf-8") as f:
+            f.write("bindsym Mod4+v kill\n")          # the wrong file: beside the main config
+        main = "include conf.d/bindings.conf\n"
+        found = wm.parse_i3_config(main, wm._sway_include_reader(os.path.join(root, "config")))
+        self.assertEqual([wm.i3_action(c) for _m, _k, c in found], ["split_v"])
+
     def test_the_include_reader_resolves_relative_paths(self):
         root = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, root, True)
@@ -119,7 +133,7 @@ class ParserTest(unittest.TestCase):
         with open(os.path.join(root, "conf.d", "a.conf"), "w", encoding="utf-8") as f:
             f.write("bindsym Mod4+b splith\n")
         read = wm._sway_include_reader(os.path.join(root, "config"))
-        self.assertEqual(read("conf.d/*"), ["bindsym Mod4+b splith\n"])
+        self.assertEqual([t for t, _reader in read("conf.d/*")], ["bindsym Mod4+b splith\n"])
         self.assertEqual(read("missing/*"), [])
 
     def test_hyprland_binds(self):
@@ -150,6 +164,14 @@ class ParserTest(unittest.TestCase):
         self.assertNotIn((("GUI",), "F"), found)        # slashdash comment
         self.assertNotIn((("GUI",), "R"), found)        # multi-line node: not read
         self.assertEqual(len(found), 11)
+
+    def test_niri_spawn_keeps_its_argument_boundaries(self):
+        self.assertEqual(wm.niri_action("spawn", '"foot" "--app-id=myterm"'), "terminal")
+        self.assertEqual(wm.niri_action("spawn-sh", '"grim -g \\"$(slurp)\\" - | wl-copy"'), "snip")
+        self.assertEqual(wm.niri_action("spawn-sh", '"alacritty -e htop"'), "terminal")
+        self.assertIsNone(wm.niri_action("spawn-sh", '"unterminated'))
+        found = wm.parse_niri_config('binds {\n    Mod+T { spawn "foot" "--app-id=t"; }\n}\n')
+        self.assertEqual(found, [(("GUI",), "T", "spawn", '"foot" "--app-id=t"')])
 
     def test_programs(self):
         cases = {"foot": "terminal", "env TERM=xterm kitty -1": "terminal",
@@ -264,6 +286,16 @@ class ReadBindingsTest(unittest.TestCase):
             self.assertEqual(wm.read_bindings(env), ("i3", []))
         self.assertEqual(wm._i3_socket({"I3SOCK": "/s", "XDG_CURRENT_DESKTOP": "i3"}), "/s")
 
+    def test_a_later_binding_without_an_icon_replaces_the_earlier_one(self):
+        config = "bindsym Mod4+Return exec foot\nbindsym Mod4+Return exec firefox\n"
+        replies = {9: {"config": config}, 7: {}}
+        with mock.patch("polyhost.handler.tiling_wm_reporter._i3_request",
+                        side_effect=lambda path, t: replies[t]):
+            self.assertEqual(wm.read_bindings({"SWAYSOCK": "/s"}), ("sway", []))
+            replies[9]["config"] = "bindsym Mod4+Return exec firefox\nbindsym Mod4+Return exec foot\n"
+            self.assertEqual(wm.read_bindings({"SWAYSOCK": "/s"}),
+                             ("sway", [(("GUI",), "KC_ENTER", "terminal")]))
+
     def test_niri_without_a_config_file(self):
         root = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, root, True)
@@ -310,6 +342,15 @@ class WmOverlaysTest(unittest.TestCase):
         drawn = wm.overlay_bindings([(("GUI",), "KC_A", "focus_l"), (("GUI",), "KC_A", "close")])
         self.assertEqual(drawn, [{"key": "KC_A", "mods": ["GUI"],
                                   "drawing": [wm.icon_drawing("close")], "legend": True}])
+
+    def test_a_failed_write_is_tried_again(self):
+        source = wm.WmOverlays(env={}, root=self.root)
+        with mock.patch.object(wm.WmOverlays, "_write", side_effect=OSError("disk full")):
+            with self.assertRaises(OSError):
+                source.refresh()
+        self.assertEqual((source.files, source.count), ([], 0))
+        self.assertTrue(source.refresh())             # same bindings: written now
+        self.assertTrue(source.files)
 
     def test_a_failed_read_keeps_the_files(self):
         source = wm.WmOverlays(env={}, root=self.root)
