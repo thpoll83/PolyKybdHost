@@ -140,13 +140,17 @@ function loadLang(code){LANG=code;
  const S=STATE[code];OFF=S.off;O0=S.o0;AH=S.ah;selected=null;activeEl=null;
  // OS view: the layout's column with that OS's os_legends.yaml entries applied
  // (gen_keycap_tuner.os_keys). Offsets are the layout's own and shared with the
- // Windows view. A key the OS changes (or whose AltGr choice was made in this view,
- // setLevel) is the OS's own copy, S.osOwn; every other key IS the Windows key, so a
- // Windows edit shows in the OS views too.
+ // Windows view. A cell the OS entry sets (S.osOv: gen_keycap_tuner.os_keys "ov"; the
+ // whole key when it falls back to en-US), or whose AltGr choice was made in this view
+ // (setLevel), is the OS's own copy in S.osOwn. Every other cell IS the Windows cell,
+ // so a Windows edit shows in the OS views too.
  if(OS==="windows"){st=S.st;return;}
- S.osOwn=S.osOwn||{};
- const own=S.osOwn[OS]||(S.osOwn[OS]=buildSt((DATA.langs[code].os||{})[OS]||{}));
- st={};for(const kc in S.st)st[kc]=own[kc]||S.st[kc];}
+ S.osOwn=S.osOwn||{};S.osOv=S.osOv||{};
+ const K=(DATA.langs[code].os||{})[OS]||{};
+ const own=S.osOwn[OS]||(S.osOwn[OS]=buildSt(K));
+ const ov=S.osOv[OS]||(S.osOv[OS]=Object.fromEntries(Object.keys(K).map(kc=>[kc,(K[kc].ov||[]).slice()])));
+ st={};for(const kc in S.st){const o=ov[kc];if(!o){st[kc]=S.st[kc];continue;}
+  st[kc]={};for(const el of["base","shift","altgr","caps"])st[kc][el]=o.includes(el)?((own[kc]||{})[el]||null):S.st[kc][el];}}
 function osKeys(){return(DATA.langs[LANG].os||{})[OS]||{};}
 // a drag belongs to the view it started in: end it before the view changes
 function setOS(v){endDrag();OS=v;switchLang(LANG);refreshLangBar();}
@@ -435,8 +439,10 @@ function levelCtl(kc){const d=lvData(kc);if(!d)return"";const v=lvState()[kc];
 function lvTok(parts){if(parts.length===1)return parts[0].tok;
  return parts.map(p=>/^[A-Z][A-Z0-9_]+$/.test(p.tok)?p.tok:`U"${p.tok}"`).join(" ");}
 function setLevel(kc,w,on){const d=lvData(kc),v=lvState()[kc];v[w]=on;v.other=false;
- // in an OS view the choice is that OS's: copy the shared Windows key first
- if(OS!=="windows"){const own=STATE[LANG].osOwn[OS];if(!own[kc])st[kc]=own[kc]=JSON.parse(JSON.stringify(st[kc]));}
+ // in an OS view the choice is that OS's: copy the shared Windows cell first
+ if(OS!=="windows"){const S=STATE[LANG],ov=S.osOv[OS],own=S.osOwn[OS];
+  if(!(ov[kc]||[]).includes("altgr")){(ov[kc]=ov[kc]||[]).push("altgr");own[kc]=own[kc]||{};
+   own[kc].altgr=st[kc].altgr?JSON.parse(JSON.stringify(st[kc].altgr)):null;st[kc]={...st[kc],altgr:own[kc].altgr};}}
  const parts=[];if(v.a&&d.a)parts.push(d.a);if(v.s&&d.s)parts.push(d.s);
  let E=st[kc].altgr;
  if(!parts.length){if(E)E.drop=true;}
@@ -445,6 +451,7 @@ function setLevel(kc,w,on){const d=lvData(kc),v=lvState()[kc];v[w]=on;v.other=fa
   E.glyph=parts.flatMap(p=>p.glyph);E.tok=lvTok(parts);E.drop=false;
   // the ◌ switch belongs to the loaded glyph; a chosen level has its own form
   E.circ=E.ocirc;E.alt=E.tok===E.otok&&E.oalt?{...E.oalt}:null;}
+ if(OS!=="windows")STATE[LANG].osOwn[OS][kc].altgr=st[kc].altgr;
  buildGrid();buildKeyCtrl();refreshLangBar();}
 // a category offset as a d-pad (▲▼ = V up/down, ◀▶ = H left/right) over two number
 // inputs, mirroring the per-key d-pad so both feel the same to operate.

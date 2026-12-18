@@ -221,12 +221,14 @@ def os_keys(L: "op.Lang", li: int, code: str, legends: dict, tok_for,
                      "altgr": split_cps(L.resolve(L.cell(0, row, op.VAR_ALTGR)), tok_for)}
                 if e["base"]:
                     e["base"]["fb"] = True
+                e["ov"] = list(CELLS)     # the whole key is the OS's
             else:
                 e = {"base": split_cps(base, tok_for),
                      "shift": split_cps(L.resolve(raw["shift"]), tok_for),
                      "altgr": split_cps(L.resolve(raw["altgr"]), tok_for)}
-            for el in e.values():
-                if el and pairs:
+                e["ov"] = [c for c in entry if c in CELLS]   # the cells the entry sets
+            for k, el in e.items():
+                if k != "ov" and el and pairs:
                     add_circle_alt(el, pairs, tok_for, dc_cps)
             keys[kc] = e
         if keys:
@@ -360,8 +362,8 @@ def build_data(qmk: str, codes=None) -> dict:
                         u.update(x for x in el["glyph"] if x >= 0x20)
         for k in per_os.values():
             for e in k.values():
-                for el in e.values():
-                    if el:
+                for n, el in e.items():
+                    if n != "ov" and el:
                         u.update(x for x in el["glyph"] if x >= 0x20)
                         if el.get("alt"):
                             u.update(el["alt"]["glyph"])

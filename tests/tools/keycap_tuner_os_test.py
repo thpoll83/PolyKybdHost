@@ -36,6 +36,7 @@ class OsKeysTest(unittest.TestCase):
                          TOK, None, None)
         q = keys["linux"]["KC_Q"]
         self.assertEqual((q["base"]["tok"], q["shift"]["tok"], q["altgr"]["tok"]), ("a", "b", "z"))
+        self.assertEqual(q["ov"], ["altgr"])   # the tuner shares the other cells with Windows
 
     def test_an_empty_base_draws_the_whole_key_from_en_us(self):
         keys = G.os_keys(L, 1, "xx-XX",
@@ -44,6 +45,7 @@ class OsKeysTest(unittest.TestCase):
         self.assertTrue(m["base"]["fb"])
         self.assertEqual(m["base"]["tok"], "m")
         self.assertIsNone(m["altgr"])   # en-US has none: the override's altgr is not drawn
+        self.assertEqual(m["ov"], list(G.CELLS))   # the whole key is the OS's
 
     def test_an_os_without_entries_is_left_out(self):
         self.assertEqual(G.os_keys(L, 1, "xx-XX", {}, TOK, None, None), {})
