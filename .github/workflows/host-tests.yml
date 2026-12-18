@@ -137,6 +137,7 @@ jobs:
       # --timeout is per test. tests/services/icon_library_test builds the icon
       # library, and one of its tests runs longer than the default of 120 s.
       - name: Run the unit suite (Linux)
+        id: suite_linux
         if: runner.os == 'Linux'
         env:
           QT_QPA_PLATFORM: offscreen
@@ -146,11 +147,26 @@ jobs:
       # the Homebrew folder. The variable is set inside the script because macOS
       # removes DYLD_* variables from the environment of /bin/bash.
       - name: Run the unit suite (macOS)
+        id: suite_macos
         if: runner.os == 'macOS'
         run: |
           export DYLD_FALLBACK_LIBRARY_PATH="$(brew --prefix)/lib:/usr/local/lib:/usr/lib"
           python scripts/run_tests.py ${{ matrix.exclude }} --timeout 600
 
       - name: Run the unit suite (Windows)
+        id: suite_windows
         if: runner.os == 'Windows'
         run: python scripts/run_tests.py ${{ matrix.exclude }} --timeout 600
+
+      # run_tests.py keeps the id of the running test in this file and deletes it
+      # when the suite ends. If it is still there, the process crashed (a
+      # segmentation fault prints only the crashing thread's stack): this names
+      # the test. Only after the suite step itself failed, not an install step.
+      - name: Name the test that was running at a crash
+        if: >-
+          failure() && (steps.suite_linux.outcome == 'failure' ||
+          steps.suite_macos.outcome == 'failure' || steps.suite_windows.outcome == 'failure')
+        shell: bash
+        run: |
+          f="$RUNNER_TEMP/run_tests_current.txt"
+          if [ -f "$f" ]; then echo "The suite stopped during: $(cat "$f")"; else echo "No current-test marker: the suite ran to its end, or stopped before its first test (see the log above)."; fi
