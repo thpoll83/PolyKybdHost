@@ -23,10 +23,15 @@ Export format (exactly what the tuner's Export box emits):
     [altgrhalf] letter = 1                # {letter.altgrhalf}: half-size AltGr hint
     [os linux] KC_M altgr: TIBETAN_0F85   # the AltGr legend on Linux (os_legends.yaml)
     [os macos] KC_T altgr: <drop / empty> # no AltGr legend on macOS
+    [accept] KC_J shift = 5               # 5 clipped px accepted (0 removes it)
 
 The `[os ...]` lines come from the tuner's AltGr / Shift+AltGr choice in the Linux
 and macOS views. They set the key's `altgr` in lang/os_legends.yaml, which is the
 legend the firmware draws on that OS; an empty value there clears the cell.
+
+The `[accept]` lines come from the tuner's "accept clip" box. They are written to
+lang/bounds_accept.yaml, which the tuner and `oled_preview.py --check-bounds` read:
+an element is not flagged again for clipping up to the accepted number of pixels.
 
 After applying, regenerate and rebuild:
     cd <qmk>/keyboards/polykybd && bash dev/scripts/run_cog.sh
@@ -105,9 +110,9 @@ def parse_export(text):
             col = VAR["altgr"] if var == "held" else VAR[var]
             edits[lang].append((row, col, "HIDE" if val == HIDE else val))
             continue
-        if OS_LINE.match(line):
-            if lang is None: sys.exit("os line before any === code === header")
-            continue                      # parse_os_export reads these
+        if OS_LINE.match(line) or ACCEPT_LINE.match(line):
+            if lang is None: sys.exit("os/accept line before any === code === header")
+            continue                      # parse_os_export / parse_accept_export read these
         mk = re.match(r'^(KC_\w+)\s+(base|shift|caps|altgr):\s*(.*)$', line)
         if mk:
             if lang is None: sys.exit("key line before any === code === header")
@@ -120,6 +125,56 @@ def parse_export(text):
             continue
         sys.exit(f"unparseable export line: {raw!r}")
     return edits
+
+
+ACCEPT_LINE = re.compile(r'^\[accept\]\s+(KC_\w+)\s+(base|shift|altgr)\s*=\s*(\d+)$')
+ACCEPT_HEADER = """\
+# Clipping the maintainer accepted in the keycap tuner ("accept clip"): language >
+# keycode > base | shift | altgr > the clipped pixels accepted. The tuner and
+# PolyKybdHost/tools/oled_preview.py --check-bounds do not flag an element whose
+# clipping is no more than this; clipping that grew is flagged again. The firmware
+# does not read this file. Written by PolyKybdHost/tools/apply_tuner.py.
+"""
+
+
+def parse_accept_export(text):
+    """text -> [(lang, keycode, element, px)] for the `[accept]` lines; px 0 removes."""
+    out, lang = [], None
+    for raw in text.splitlines():
+        line = raw.strip()
+        m = re.match(r'^===\s*(\S+)\s*===$', line)
+        if m:
+            lang = m.group(1); continue
+        m = ACCEPT_LINE.match(line)
+        if m:
+            if m.group(1) not in ROW: sys.exit(f"unknown keycode {m.group(1)}")
+            out.append((lang, m.group(1), m.group(2), int(m.group(3))))
+    return out
+
+
+def apply_accept(data, edits):
+    """bounds_accept dict with the edits applied; empty keys and layouts go away."""
+    for lang, kc, el, px in edits:
+        keys = data.setdefault(lang, {})
+        cells = keys.setdefault(kc, {})
+        if px:
+            cells[el] = px
+        else:
+            cells.pop(el, None)
+        if not cells:
+            keys.pop(kc, None)
+        if not keys:
+            data.pop(lang, None)
+    return data
+
+
+def dump_accept(data):
+    lines = [ACCEPT_HEADER.rstrip("\n")]
+    for lang in sorted(data):
+        lines += ["", f"{lang}:"]
+        for kc, cells in data[lang].items():
+            lines.append(f"  {kc}: {{" + ", ".join(f"{el}: {px}" for el, px in cells.items()) + "}")
+    return "\n".join(lines) + "\n"
 
 
 OS_LINE = re.compile(r'^\[os\s+(linux|macos)\]\s+(KC_\w+)\s+altgr:\s*(.*)$')
@@ -196,6 +251,15 @@ def set_os_altgr(text, lang, os_name, kc, value):
     return "\n".join(lines)
 
 
+def write_replace(path, text):
+    """Write `text` to a temporary file beside `path`, then rename it over `path`, so
+    an interrupted write leaves the old file and not a half-written one."""
+    tmp = path + ".tmp"
+    with open(tmp, 'w', encoding='utf-8') as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
 def _load_lut_edit(qmk):
     """The firmware checkout's lang/scripts/lut_edit.py, as a module."""
     path = os.path.join(qmk, 'keyboards', 'polykybd', 'lang', 'scripts', 'lut_edit.py')
@@ -224,8 +288,9 @@ def main():
             text = f.read()
     edits = parse_export(text)
     os_edits = parse_os_export(text)
+    acc_edits = parse_accept_export(text)
     has_lut = bool(edits) and any(edits.values())
-    if not has_lut and not os_edits:
+    if not has_lut and not os_edits and not acc_edits:
         print("no edits in export — nothing to do"); return
 
     # Everything is checked and built in memory first; the files are written only at
@@ -268,6 +333,20 @@ def main():
             legends = set_os_altgr(legends, lang, os_name, kc, val)
             print(f"  {lang:8s} {os_name} {kc}.altgr  {val or '<clear>'}")
 
+    accept_path = os.path.join(a.qmk, 'keyboards', 'polykybd', 'lang', 'bounds_accept.yaml')
+    accept = None
+    if acc_edits:
+        import yaml
+        accept = {}
+        if os.path.exists(accept_path):
+            with open(accept_path, encoding='utf-8') as f:
+                accept = yaml.safe_load(f) or {}
+        for lang, kc, el, px in acc_edits:
+            if lang not in codes:
+                sys.exit(f"layout {lang!r} is not in lang/lut/ (have {len(codes)} layouts)")
+            print(f"  {lang:8s} accept {kc}.{el}  {px or '<remove>'}")
+        accept = apply_accept(accept, acc_edits)
+
     if a.dry_run:
         print("(dry run — nothing written)"); return
 
@@ -275,9 +354,11 @@ def main():
         le._save_key_lut(names, layouts)
         print(f"wrote {le.LUT}/key_lut/")
     if legends is not None:
-        with open(legends_path, 'w', encoding='utf-8') as f:
-            f.write(legends)
+        write_replace(legends_path, legends)
         print(f"wrote {legends_path}")
+    if accept is not None:
+        write_replace(accept_path, dump_accept(accept))
+        print(f"wrote {accept_path}")
     print("next:  cd %s/keyboards/polykybd && bash dev/scripts/run_cog.sh" % a.qmk)
 
 

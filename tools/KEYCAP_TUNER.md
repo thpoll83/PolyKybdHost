@@ -199,6 +199,32 @@ button); both share the same render mirror and page code.
   shown is underlined in red; the more keys, the stronger the red. A solid line
   means some key types a character only with Shift+AltGr (AltGr alone types
   nothing there).
+- **Is Shift+AltGr really used?** Under the OS switch, one line per layout and OS
+  says what its Shift+AltGr characters are: letters of the language's CLDR alphabet
+  that no other layer types (needed to type the language), capitals of base
+  letters, letters of other languages, and symbols. It ends with a verdict:
+  "needed", "only capitals of base letters", "extras", or "not rated" when CLDR has
+  no alphabet for the language. The line is written by `gen_altgr_levels.py`.
+- **Stacked.** With both AltGr and Shift+AltGr ticked, **stacked** draws Shift+AltGr
+  above AltGr instead of beside it. The cell is the AltGr glyph, `\x18` (back to
+  the legend origin), the cell's nudges again, `\f` steps up, then the
+  Shift+AltGr glyph: `LATIN_0105 U"\x18\f\f…" LATIN_0104`. The gap starts at the
+  AltGr glyph's height plus 2 px, at the size it is drawn; **−** / **+** change it
+  in 2 px steps. Two full-size glyphs rarely fit the 40 px keycap: use it with the
+  ½ AltGr hint. A stacked cell loads as a stack again, with its gap, after it is
+  applied.
+- **top** (Shift and AltGr cells): a legend taller than the keycap normally keeps
+  its bottom and clips at the top. Ticked, it keeps its top and clips at the bottom.
+  The box puts `\x1A` (HINT_TOP) first in the cell, after `\x19` when the cell is
+  held-only (`legend_plan_clamp_keep_top()` in the firmware). It applies to the
+  resting Shift preview, the resting AltGr hint and the AltGr-held legend; a legend
+  that fits is placed the same way either way.
+- **accept clip** (resting Windows view, on a legend that clips; the Linux and macOS views can draw other legends, so they show every clip): the clipped pixels are
+  accepted. The key is not flagged for them again, in the tuner or in
+  `oled_preview.py --check-bounds`, unless the clipping grows. Export writes
+  `[accept] KC_J shift = 5` (0 removes it); `apply_tuner.py` keeps these in the
+  firmware's `lang/bounds_accept.yaml`. `--check-bounds --no-accept` lists them
+  all again.
 - **Export changes** → paste the box back to whoever applies it.
 
 ## Export format → how to apply
@@ -208,6 +234,7 @@ button); both share the same render mirror and page code.
 KC_Q base: U"\f\f" ARABIC_DAD          # a cell value -> lang/lut/ (var base/shift/altgr)
 KC_D altgr: <drop / empty>             # clear that cell
 [os linux] KC_M altgr: A_NAME B_NAME   # the AltGr legend on Linux -> lang/os_legends.yaml
+[accept] KC_J shift = 5                # accepted clipping -> lang/bounds_accept.yaml
 KC_E shift: U"\x10" ARABIC_THEH        # ½: \x10 (HINT_SMALL) first draws the cell half size
 KC_W base: DEVANAGARI_0948             # ◌ off: the bare mark instead of DEVA_DC_0948
 KC_W caps: DEVANAGARI_0948             # the Caps Lock cell that copies it

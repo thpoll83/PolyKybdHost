@@ -46,8 +46,8 @@ def region_of(code: str) -> str:
     return LANG_REGION_OVERRIDE.get(flat, LANG_REGION.get(code[-2:].upper(), "Other"))
 
 # cursor / positioning control codes, plus 0x10 HINT_SMALL (the tuner's per-cell ½ toggle)
-# and 0x19 HINT_HELD (its "held only" toggle)
-CTRL = {0x05, 0x06, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x10, 0x18, 0x19}
+# and 0x19 HINT_HELD (its "held only" toggle), 0x1A HINT_TOP (its "top" toggle)
+CTRL = {0x05, 0x06, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x10, 0x18, 0x19, 0x1a}
 
 
 def reverse_named(named: dict) -> dict:
@@ -76,7 +76,20 @@ def split_cps(cps, tok_for):
     esc, i = [], 0
     while i < len(cps) and cps[i] in CTRL:
         esc.append(cps[i]); i += 1
-    return {"esc": esc, "glyph": cps[i:], "tok": tok_for(cps[i:]), "fb": False, "sup": False}
+    el = {"esc": esc, "glyph": cps[i:], "tok": tok_for(cps[i:]), "fb": False, "sup": False}
+    # A stacked AltGr legend as the tuner writes it: glyph(s), \x18, controls, glyph(s).
+    # The parts go to the template, which checks the controls against the cell's
+    # nudges and the stack gap (glyphsOf) before it treats the cell as a stack.
+    g = el["glyph"]
+    if 0x18 in g:
+        k = g.index(0x18)
+        j = k + 1
+        while j < len(g) and g[j] in CTRL:
+            j += 1
+        a, post, b = g[:k], g[k + 1:j], g[j:]
+        if a and b and not any(c in CTRL for c in a + b):
+            el["stk"] = {"a": a, "post": post, "s": b, "ta": tok_for(a), "ts": tok_for(b)}
+    return el
 
 
 DC_NAME = re.compile(r"_DC_([0-9A-F]{4,5})$")
@@ -298,7 +311,7 @@ def level_choices(L: "op.Lang", li: int, code: str, levels: dict, legends: dict,
             entry = ((legends.get(code) or {}).get(os_name) or {}).get(kc)
             if os_name != "windows" and isinstance(entry, dict) and "altgr" in entry:
                 cell = entry["altgr"] or None
-            cur = [c for c in norm(L.resolve(cell)) if c not in (0x10, 0x19)]
+            cur = [c for c in norm(L.resolve(cell)) if c not in (0x10, 0x19, 0x1a)]
             a, s = el(v.get("altgr")), el(v.get("shift_altgr"))
             na, ns = norm(a and a["glyph"]), norm(s and s["glyph"])
             init = ([False, False] if not cur else [True, False] if na and cur == na
@@ -353,6 +366,7 @@ def build_data(qmk: str, codes=None) -> dict:
 
     legends = load_os_legends(os.path.join(pk, 'lang'))
     levels = load_altgr_levels(os.path.join(pk, 'lang'))
+    accept = op.load_bounds_accept(os.path.join(pk, 'lang'))
     dc_of = {pairs_bare: dc for dc, pairs_bare in pairs.items() if dc in dc_cps}
     comp = {unicodedata.normalize("NFD", chr(cps[0])): cps[0] for cps in named.values()
             if len(cps) == 1 and len(unicodedata.normalize("NFD", chr(cps[0]))) > 1}
@@ -380,6 +394,13 @@ def build_data(qmk: str, codes=None) -> dict:
         # language menu does; it comes from the host's table rather than a second copy.
         langs[c] = {"keys": keys, "offsets": offsets, "region": region_of(c), "os": per_os,
                     "lv": lv,
+                    # clipping accepted in an earlier session (lang/bounds_accept.yaml):
+                    # {keycode: {base|shift|altgr: px}}
+                    "accept": accept.get(c) or {},
+                    # one line per OS: are the Shift+AltGr characters needed for the
+                    # language (gen_altgr_levels.py, from its CLDR alphabet)
+                    "lvnote": {o: v.get("note") for o, v in (levels.get(c) or {}).items()
+                               if isinstance(v, dict) and v.get("note")},
                     "altgrhalf": {cat: (1 if op.get_setting(L, row, li, op.VAR_ALTGR) else 0)
                                   for cat, row in op.ALTGR_HALF.items()}}
         used |= u
