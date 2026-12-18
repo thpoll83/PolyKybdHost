@@ -49,8 +49,6 @@ RANDR_ERRORS = ((0, "BadRROutputError"), (1, "BadRRCrtcError"),
                 (2, "BadRRModeError"))
 RANDR_ERROR_NAMES = tuple(name for _, name in RANDR_ERRORS)
 
-#: Set once `install()` has patched the module.
-_INSTALLED = False
 #: Every class that was ever registered for a RandR error: python-xlib's
 #: plain ones and ours. Used to recognise wrong entries in a connection.
 _RANDR_CLASSES: set = set()
@@ -149,17 +147,16 @@ def _repair_display(display, randr, error) -> int:
 
 def install() -> int:
     """Patch python-xlib; return how many entries of open connections it fixed."""
-    global _INSTALLED
     try:
         from Xlib import error
         from Xlib.ext import randr
     except Exception:
         return 0
     try:
-        if not _INSTALLED:
-            _as_xerror(randr, error)
-            _wrap_init(randr, error)
-            _INSTALLED = True
+        # Both steps are idempotent: `_as_xerror` skips a class that is
+        # already an XError, and `_wrap_init` does not wrap twice.
+        _as_xerror(randr, error)
+        _wrap_init(randr, error)
         return sum(_repair_display(d, randr, error) for d in _open_displays())
     except Exception:
         # Failing here must not stop the app from starting. Without the

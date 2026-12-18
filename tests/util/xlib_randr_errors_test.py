@@ -49,19 +49,16 @@ class RandrErrorTest(unittest.TestCase):
         from Xlib.ext import randr
         self.error = error
         saved = dict(vars(randr))
-        saved_state = (xlib_randr_errors._INSTALLED,
-                       set(xlib_randr_errors._RANDR_CLASSES))
+        saved_classes = set(xlib_randr_errors._RANDR_CLASSES)
 
         def restore():
             for key, value in saved.items():
                 setattr(randr, key, value)
-            xlib_randr_errors._INSTALLED = saved_state[0]
             xlib_randr_errors._RANDR_CLASSES.clear()
-            xlib_randr_errors._RANDR_CLASSES.update(saved_state[1])
+            xlib_randr_errors._RANDR_CLASSES.update(saved_classes)
         self.addCleanup(restore)
 
         self.randr = importlib.reload(randr)
-        xlib_randr_errors._INSTALLED = False
         xlib_randr_errors._RANDR_CLASSES.clear()
 
         def buggy_init(disp, info):
