@@ -2348,7 +2348,7 @@ class PolyKybd:
                 "Firmware protocol too old for the packed language list "
                 f"(need v{PACKED_LANG_LIST_MIN_PROTOCOL}+). Please update the "
                 "PolyKybd firmware.")
-        if self.protocol_version >= LANG_SET_MIN_PROTOCOL:
+        if protocol_supports(self.protocol_version, "lang_set"):
             ok, msg = self._enumerate_lang_set()
             if ok:
                 return ok, msg

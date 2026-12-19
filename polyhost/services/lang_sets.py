@@ -20,7 +20,12 @@ def load(path=None):
     """[(version, [code, ...]), ...] as stored, each list holding that set's additions."""
     with open(path or PATH, encoding="utf-8") as fh:
         data = json.load(fh)
-    return [(int(s["version"]), [str(c) for c in s["add"]]) for s in data["sets"]]
+    sets = [(int(s["version"]), [str(c) for c in s["add"]]) for s in data["sets"]]
+    for v, add in sets:
+        for code in add:
+            if len(code) != 4 or not code.isascii() or not code.isalpha():
+                raise ValueError(f"set {v}: {code!r} is not a 4-letter ASCII code")
+    return sets
 
 
 def _sets():

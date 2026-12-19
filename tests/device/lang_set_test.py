@@ -162,6 +162,18 @@ class SetsFileTest(unittest.TestCase):
                 mock.patch.object(lang_sets, "_cache", None):
             self.assertIsNone(lang_sets.known_codes(1, lang_sets.crc32(SET1), len(SET1)))
 
+    def test_a_non_ascii_code_makes_the_file_unknown(self):
+        import os
+        import tempfile
+        fd, path = tempfile.mkstemp(suffix=".json")
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump({"sets": [{"version": 1, "add": ["enUS", "dééX"]}]}, fh)
+        try:
+            with mock.patch.object(lang_sets, "PATH", path), mock.patch.object(lang_sets, "_cache", None):
+                self.assertIsNone(lang_sets.known_codes(1, 0, 2))
+        finally:
+            os.unlink(path)
+
     def test_file_is_plain_json(self):
         with open(lang_sets.PATH, encoding="utf-8") as fh:
             self.assertIn("sets", json.load(fh))
