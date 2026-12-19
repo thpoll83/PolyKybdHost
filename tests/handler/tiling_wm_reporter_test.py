@@ -16,6 +16,12 @@ import unittest.mock as mock
 from polyhost.handler import tiling_wm_reporter as twr
 
 
+def setUpModule():
+    # A PolyCore.shutdown() in an earlier test module calls stop_hubs(), which
+    # closes the hub registry for the rest of the process.
+    twr._closed = False
+
+
 class _FakeSock:
     """Records what is sent; answers ``reply(sent)`` in small chunks, then EOF."""
 
@@ -444,8 +450,12 @@ class EventHubTest(unittest.TestCase):
         twr._hubs.clear()
         self.addCleanup(twr._hubs.clear)
         twr._hubs[("hyprland", "/events")] = hub
+        self.addCleanup(setattr, twr, "_closed", False)
         twr.stop_hubs(timeout=10)
         self.assertFalse(hub._thread.is_alive())
+        self.assertEqual(twr._hubs, {})
+        # A window tick still running after shutdown starts no new thread.
+        self.assertIsNone(twr.hub_for({"SWAYSOCK": "/run/sway.sock"}, start=False))
         self.assertEqual(twr._hubs, {})
         twr.stop_hubs()                         # nothing left: no error
 

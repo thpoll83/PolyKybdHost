@@ -11,6 +11,13 @@ import unittest.mock as mock
 from polyhost.core.poly_core import PolyCore
 from polyhost.services import user_overlays, wm_bindings as wm
 
+
+def setUpModule():
+    # A PolyCore.shutdown() in an earlier test module calls stop_hubs(), which
+    # closes the hub registry for the rest of the process.
+    from polyhost.handler import tiling_wm_reporter
+    tiling_wm_reporter._closed = False
+
 SWAY = """
 # a comment
 set $mod Mod4
@@ -578,7 +585,9 @@ class ChangeWatcherTest(unittest.TestCase):
         hub.path = None                         # the event thread has not found it yet
         with mock.patch.object(wm, "_i3_socket") as lookup, \
                 mock.patch("polyhost.handler.tiling_wm_reporter.hub_for", return_value=hub):
-            self.assertEqual(wm.read_bindings(env), ("i3", []))
+            # Not "no bindings": the drawn files stay and the read is retried.
+            with self.assertRaises(ConnectionError):
+                wm.read_bindings(env)
             lookup.assert_not_called()
             hub.path = "/run/i3/ipc"
             replies = {9: {"config": "bindsym Mod4+Return exec foot\n"}, 7: {}}

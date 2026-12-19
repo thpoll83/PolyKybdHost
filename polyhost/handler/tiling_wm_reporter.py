@@ -300,18 +300,20 @@ class EventHub:
                     raise ConnectionError("no socket path")
                 for kind in self._events():
                     if kind == "connected":
-                        self.connected = True
+                        # Flags first: a tick that sees `connected` must also see
+                        # them, or it returns the window read before the gap.
                         wait = 1.0
                         self.focus.set()
                         self.reload.set()
+                        self.connected = True
                     elif kind == "reload":
                         self.reload.set()
                     else:
                         self.focus.set()
             except Exception as e:  # noqa: BLE001 -- reconnect, never kill the thread
                 _log.debug("%s event connection: %s", self.wm, e)
-            self.connected = False
             self.focus.set()        # query again until the connection is back
+            self.connected = False
             if self._stop.wait(wait):
                 return
             wait = min(wait * 2, _RECONNECT_MAX_S)
@@ -411,6 +413,7 @@ def _event_path(wm, env, i3_path=None):
 
 _hubs = {}
 _hubs_lock = threading.Lock()
+_closed = False     # set by stop_hubs(): no new hub after host shutdown
 
 
 def hub_for(env=None, i3_resolve=None, start=True):
@@ -429,6 +432,8 @@ def hub_for(env=None, i3_resolve=None, start=True):
         return None
     key = (wm, path or "resolved on the event thread")
     with _hubs_lock:
+        if _closed:
+            return None     # a tick still running after shutdown starts no thread
         hub = _hubs.get(key)
         if hub is None:
             hub = _hubs[key] = EventHub(wm, env, path, start=start, resolve=resolve)
@@ -437,8 +442,12 @@ def hub_for(env=None, i3_resolve=None, start=True):
 
 def stop_hubs(timeout=1.5):
     """Stop every event hub (on host shutdown). Each thread checks its stop flag at
-    least once a second; this waits up to `timeout` seconds for all of them."""
+    least once a second; this waits up to `timeout` seconds for all of them.
+    After this, hub_for() returns None: a window tick that did not finish before
+    the shutdown reads the compositor directly and starts no new thread."""
+    global _closed
     with _hubs_lock:
+        _closed = True
         hubs = list(_hubs.values())
         _hubs.clear()
     for hub in hubs:

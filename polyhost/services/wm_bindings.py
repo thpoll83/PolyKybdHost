@@ -565,8 +565,12 @@ def read_bindings(env=None):
             path = hub.path if hub is not None else None
         else:
             path = _i3_socket(env)
+            if not path:
+                return wm, []
         if not path:
-            return wm, []
+            # The event thread has not found i3's socket yet. Raise, so the drawn
+            # files stay and the read is retried, instead of drawing "no bindings".
+            raise ConnectionError("i3 socket path not found yet")
         config = t._i3_request(path, 9).get("config") or ""
         loaded = ""
         try:
