@@ -132,6 +132,29 @@ class KeycapTunerDialogTest(unittest.TestCase):
         dlg.reload_from_settings()
         self.assertEqual(dlg.url_edit.text(), "https://mine.example/t")
 
+    def test_reopen_after_the_qmk_setting_is_cleared_takes_the_guess(self):
+        guessed = os.path.join(self.tmp.name, "guessed")
+        os.makedirs(os.path.join(guessed, "keyboards", "polykybd", "lang"))
+        dlg = self._dialog(dev_tuner_qmk_path=self.qmk)
+        dlg._settings["dev_tuner_qmk_path"] = ""
+        with mock.patch.object(ktd.keycap_tuner, "guess_qmk_checkout", lambda: guessed):
+            dlg.reload_from_settings()
+        self.assertEqual(dlg.qmk_edit.text(), guessed)
+
+    def test_return_in_the_address_opens_the_link_only(self):
+        from PyQt5.QtCore import Qt
+        from PyQt5.QtTest import QTest
+        dlg = self._dialog()
+        dlg.show()
+        dlg.url_edit.setText("https://example.org/t")
+        with mock.patch.object(ktd.QDesktopServices, "openUrl", return_value=True) as open_url, \
+                mock.patch.object(ktd.QFileDialog, "getExistingDirectory", return_value="") as browse:
+            QTest.keyClick(dlg.url_edit, Qt.Key_Return)
+            self.app.processEvents()
+        self.assertEqual(open_url.call_count, 1)
+        self.assertEqual(browse.call_count, 0)
+        self.assertTrue(dlg.isVisible())
+
 
 if __name__ == "__main__":
     unittest.main()

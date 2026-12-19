@@ -125,9 +125,7 @@ class KeycapTunerDialog(QDialog):
         """Before the tray shows the kept dialog again: take a value changed in
         Settings, unless the field holds an edit of its own."""
         for key, edit in ((QMK_KEY, self.qmk_edit), (REMOTE_KEY, self.url_edit)):
-            value = self._setting(key)
-            if key == QMK_KEY and not value:
-                continue  # an empty setting means "guess"; keep the field
+            value = self._initial_qmk() if key == QMK_KEY else self._setting(key)
             if edit.text() == self._loaded[key] and value != self._loaded[key]:
                 self._loaded[key] = value
                 edit.setText(value)
