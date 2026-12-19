@@ -1193,7 +1193,7 @@ class PolyKybd:
     def _relist_after(self, ok: bool, msg: str) -> tuple[bool, str]:
         """Read the language list again after a slot changed (or may have: BEGIN
         empties the slot). A failed read keeps the write's result and says so."""
-        listed, err = self._enumerate_lang_packed()
+        listed, err = self._enumerate_lang_list()
         if listed:
             return ok, msg
         return ok, f"{msg}. The language list was not read again ({err}); reconnect the keyboard to refresh it"
@@ -2348,6 +2348,12 @@ class PolyKybd:
                 "Firmware protocol too old for the packed language list "
                 f"(need v{PACKED_LANG_LIST_MIN_PROTOCOL}+). Please update the "
                 "PolyKybd firmware.")
+        return self._enumerate_lang_list()
+
+    def _enumerate_lang_list(self) -> tuple[bool, str]:
+        """The language list: cmd 53 from protocol 46, else (or when it fails) cmd 27.
+        Startup and the relist after a user-slot change both read it here, so the two
+        never disagree about which languages the keyboard has."""
         if protocol_supports(self.protocol_version, "lang_set"):
             ok, msg = self._enumerate_lang_set()
             if ok:
@@ -2365,13 +2371,16 @@ class PolyKybd:
 
     @staticmethod
     def _codes(raw: bytes, n: int) -> list[str] | None:
-        """n 4-character codes from raw, None when one is not printable ASCII."""
+        """n "llCC" codes from raw: two lower-case letters, then an ISO 3166 country
+        this host knows (the same countries cmd 27 can name). None when one is not."""
         out = []
         for i in range(n):
             chunk = bytes(raw[i * 4:i * 4 + 4])
-            if len(chunk) != 4 or not all(0x21 <= b < 0x7F for b in chunk):
+            code = chunk.decode("ascii", "replace")
+            if (len(chunk) != 4 or not re.fullmatch(r"[a-z]{2}[A-Z]{2}", code)
+                    or code[2:] not in iso_lang_country.COUNTRY_CODES):
                 return None
-            out.append(chunk.decode("ascii"))
+            out.append(code)
         return out
 
     def _enumerate_lang_set(self) -> tuple[bool, str]:
@@ -2399,7 +2408,10 @@ class PolyKybd:
                 if page is None or int.from_bytes(bytes(page[3:5]), "little") != first:
                     return False, f"language set page at {first} failed"
                 n = page[5]
-                codes = self._codes(page[6:], n) if 0 < n <= LangSet.CODES_PER_REPORT else None
+                # Every page is full except the last, as the firmware sends them, so a
+                # list of `count` codes takes ceil(count / 14) reports and no more.
+                want = min(LangSet.CODES_PER_REPORT, count - first)
+                codes = self._codes(page[6:], n) if n == want else None
                 if codes is None:
                     return False, f"bad language set page at {first}"
                 builtins += codes

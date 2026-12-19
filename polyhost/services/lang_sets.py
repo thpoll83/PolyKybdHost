@@ -41,7 +41,7 @@ def _sets():
     if _cache is None:
         try:
             _cache = load()
-        except (OSError, ValueError, KeyError, TypeError) as e:
+        except (OSError, ValueError, KeyError, TypeError, OverflowError) as e:
             logging.getLogger("PolyHost").warning("Could not read %s: %s", PATH, e)
             _cache = []
     return _cache

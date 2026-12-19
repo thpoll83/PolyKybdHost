@@ -109,6 +109,51 @@ class EnumerateTest(unittest.TestCase):
         self.assertEqual(kb.get_lang_list(), SET1 + ["kwGB"])
 
 
+class ReviewFixTest(unittest.TestCase):
+    def test_a_short_page_falls_back_to_cmd_27(self):
+        langs = SET1[:23]          # no set has these 23 alone, so the host pages them
+        kb, fw = _keyboard(46, langs)
+        real = MockFirmware._HANDLERS[Cmd.LANG_SET.value]
+
+        def one_per_page(self, p):
+            reply = bytearray(real(self, p))
+            if p[2] == LangSet.OP_CODES:
+                reply[5] = 1                    # structurally valid, but not a full page
+            return bytes(reply)
+        with mock.patch.dict(MockFirmware._HANDLERS, {Cmd.LANG_SET.value: one_per_page}):
+            ok, _msg = kb.enumerate_lang()
+        self.assertTrue(ok)
+        pages = [w for w in fw.writes if w[1] == Cmd.LANG_SET.value and w[2] == LangSet.OP_CODES]
+        self.assertEqual(len(pages), 1)         # refused at the first short page
+        self.assertIn(Cmd.GET_LANG_LIST_PACKED.value, [c[0] for c in _cmds(fw)])
+
+    def test_codes_need_an_iso_country(self):
+        raw = b"enUSdeXX"
+        self.assertEqual(PolyKybd._codes(raw, 1), ["enUS"])
+        self.assertIsNone(PolyKybd._codes(raw, 2))         # XX is no ISO 3166 country
+        self.assertIsNone(PolyKybd._codes(b"en/S", 1))
+        self.assertIsNone(PolyKybd._codes(b"ENUS", 1))
+
+    def test_relist_after_a_slot_change_uses_the_language_set(self):
+        kb, fw = _keyboard(46, SET1)
+        kb._relist_after(True, "ok")
+        sent = [c for c in _cmds(fw)]
+        self.assertIn((Cmd.LANG_SET.value, LangSet.OP_INFO), sent)
+        self.assertNotIn(Cmd.GET_LANG_LIST_PACKED.value, [c[0] for c in sent])
+
+    def test_an_overflowing_version_reads_every_set_as_unknown(self):
+        import os
+        import tempfile
+        fd, path = tempfile.mkstemp(suffix=".json")
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write('{"sets": [{"version": 1e999, "count": 1, "crc32": "0x0", "add": ["enUS"]}]}')
+        try:
+            with mock.patch.object(lang_sets, "PATH", path), mock.patch.object(lang_sets, "_cache", None):
+                self.assertIsNone(lang_sets.known_codes(1, 0, 1))
+        finally:
+            os.unlink(path)
+
+
 class WireTest(unittest.TestCase):
     def test_request_bytes(self):
         kb, fw = _keyboard(46, ["enUS", "deAT"])
