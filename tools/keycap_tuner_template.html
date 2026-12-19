@@ -235,7 +235,8 @@ function bbox(cps){let x=0,y=0,mn=127,mx=-128,ymn=127,ymx=-128,small=false,tq=fa
   if(cp===8){x-=2;continue;}if(cp===12){y-=2;continue;}
   if(cp===9){x+=(Math.trunc(x/36)+1)*36;continue;}if(cp===10){y+=BY;x=0;continue;}
   if(cp===11){y+=(Math.trunc(y/15)+1)*15;continue;}if(cp===13){x=0;continue;}
-  if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_3Q){tq=true;continue;}if(cp===HINT_HELD||cp===HINT_TOP)continue;
+  if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_3Q){tq=true;continue;}if(cp===0x17){small=tq=false;continue;}   // BASE: back to full size, as in disp_array.c
+  if(cp===HINT_HELD||cp===HINT_TOP)continue;
   // ⚠️ Only the FULL-SIZE writer substitutes '!'. kdisp_write_gfx_char_half (and the
   // 3/4 writer) draw nothing and do NOT advance, so substituting there invents both.
   let g=glyphOf(cp);if(!g){if(small||tq)continue;g=glyphOf(33);}if(!g)continue;
@@ -264,7 +265,8 @@ function draw(cps,x,y,plot){let xc=x,yc=y,small=false,tq=false;
   if(cp===8){xc=xc>1?xc-2:0;continue;}if(cp===12){yc=yc>1?yc-2:0;continue;}
   if(cp===9){xc+=(Math.trunc((xc-x)/36)+1)*36;continue;}if(cp===10){yc+=BY;xc=x;continue;}
   if(cp===11){yc+=(Math.trunc((yc-y)/15)+1)*15;continue;}if(cp===13){xc=x;continue;}
-  if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_3Q){tq=true;continue;}if(cp===HINT_HELD||cp===HINT_TOP)continue;
+  if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_3Q){tq=true;continue;}if(cp===0x17){small=tq=false;continue;}   // BASE: back to full size, as in disp_array.c
+  if(cp===HINT_HELD||cp===HINT_TOP)continue;
   let g=glyphOf(cp);if(!g){if(small||tq)continue;g=glyphOf(33);}if(!g)continue;
   const gy=yc+(g.yadv-BY);
   // ⚠️ COLUMN-NATIVE (OLED page) bitmaps: one byte = 8 VERTICAL pixels, cb bytes per
