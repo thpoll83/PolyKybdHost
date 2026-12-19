@@ -166,6 +166,7 @@ function loadLang(code){LANG=code;
  S.osOwn=S.osOwn||{};S.osOv=S.osOv||{};
  const K=(DATA.langs[code].os||{})[OS]||{};
  const own=S.osOwn[OS]||(S.osOwn[OS]=buildSt(K));
+ for(const kc in own)for(const el in own[kc]){const E=own[kc][el];if(E&&E.ocell===undefined)E.ocell=tkCell(E);}
  const ov=S.osOv[OS]||(S.osOv[OS]=Object.fromEntries(Object.keys(K).map(kc=>[kc,(K[kc].ov||[]).slice()])));
  st={};for(const kc in S.st){const o=ov[kc];if(!o){st[kc]=S.st[kc];continue;}
   st[kc]={};for(const el of["base","shift","altgr","caps"])st[kc][el]=o.includes(el)?((own[kc]||{})[el]||null):S.st[kc][el];}}
@@ -254,8 +255,13 @@ function cpsOf(e){return e&&!e.drop?escOf(e).concat(glyphsOf(e)):null;}
 // The cell as the HELD view draws it: skip_preview_prefix() in render_key.c drops a
 // leading \x10 and the nudges right after it, so the ½ only shrinks the preview.
 // The cell is written as \x10, struct, nudges: with no struct the nudges follow \x10.
-function heldCpsOf(e){if(!e||e.drop)return null;e={...e,hold:false};if(!e.half)return cpsOf(e);
- return e.struct.length?e.struct.concat(gen(e.dx,e.dy),glyphsOf(e)):glyphsOf(e).slice();}
+function heldCpsOf(e){if(!e||e.drop)return null;e={...e,hold:false};if(!e.half)return unstackHeld(cpsOf(e));
+ return unstackHeld(e.struct.length?e.struct.concat(gen(e.dx,e.dy),glyphsOf(e)):glyphsOf(e).slice());}
+// unstack_held() in render_key.c: held, a stacked cell drops \x18 and the nudges right
+// after it, so AltGr and Shift+AltGr stand side by side on the full-size legend.
+// Firmware: only a cell shorter than its 32-code-point buffer is unstacked.
+function unstackHeld(c){if(!c.includes(24)||c.length>=32)return c;const o=[];
+ for(let i=0;i<c.length;i++){if(c[i]===24){while([12,8,5,6].includes(c[i+1]))i++;continue;}o.push(c[i]);}return o;}
 // The three states a keycap can be in. "resting" is the legend plus its two hints;
 // the other two are what the panel ACTUALLY draws while that modifier is held. They
 // are separate branches of the firmware's render_key(), not a re-tint of the resting
@@ -411,7 +417,7 @@ function buildGrid(){const g=document.getElementById("grid");g.innerHTML="";let 
   for(const kc of row){if(!(kc in st))continue;const d=document.createElement("div");d.className="key"+(kc===selected?" sel":"");
    // category frame inside, OS-override frame outside: a key can have both
    if(hlCat&&catOf(kc)===hlCat)d.style.boxShadow="inset 0 0 0 2px "+CATCOL[hlCat];
-   if(OS!=="windows"&&kc in osKeys()){d.style.outline="2px dashed #c8f";d.style.outlineOffset="1px";
+   if(OS!=="windows"&&(kc in osKeys()||((STATE[LANG].osOv[OS]||{})[kc]||[]).length)){d.style.outline="2px dashed #c8f";d.style.outlineOffset="1px";
     d.title=OS+" override (os_legends.yaml)";}
    const cv=document.createElement("canvas");cv.width=(OW+2*MARG)*SCALE;cv.height=(OH+2*MARG)*SCALE;
    cv.style.width=((OW+2*MARG)*SCALE/2)+"px";cv.style.height=((OH+2*MARG)*SCALE/2)+"px";d.appendChild(cv);
@@ -432,7 +438,10 @@ function buildGrid(){const g=document.getElementById("grid");g.innerHTML="";let 
    if(kc===selected)cv.addEventListener("mousedown",e=>startDrag(e,kc,cv));   // drag the active glyph (2px snap)
    d.onclick=()=>{if(selected!==kc){selected=kc;activeEl=(st[kc].base?"base":(st[kc].shift?"shift":(st[kc].altgr?"altgr":null)));}buildGrid();buildKeyCtrl();};rd.appendChild(d);}g.appendChild(rd);}
  const note=(DATA.langs[LANG].lvnote||{})[OS];
- document.getElementById("lvnote").textContent=note||`No Shift+AltGr characters on ${OS} (or no layout data for it).`;
+ const ln=document.getElementById("lvnote");
+ if(!note){ln.textContent=`No Shift+AltGr characters on ${OS} (or no layout data for it).`;}
+ else{const m=/^Everyday use: (\w+)\. (.*?) (Shift\+AltGr on .*)$/.exec(note);
+  ln.innerHTML=m?`<b style="color:${USECOL[m[1]]||"#ddd"}">Everyday use: ${m[1]}.</b> ${escHtml(m[2])}<br><span style="color:#777">${escHtml(m[3])}</span>`:escHtml(note);}
  document.getElementById("warnsum").textContent=
   (VIEW==="normal"?"":"["+VIEW+" held] ")+(OS==="windows"?"":"["+OS+"] ")+
   (warnN?(warnN+" key(s) flag out-of-bounds / overlap"):"no out-of-bounds or overlap ✓");
@@ -445,14 +454,16 @@ function buildGrid(){const g=document.getElementById("grid");g.innerHTML="";let 
 function dpad(kc,el){const b=(dx,dy,t)=>`<button onclick="event.stopPropagation();nudge('${kc}','${el}',${dx},${dy})">${t}</button>`;
  return`<div class="dpad"><span class="sp"></span>${b(0,-2,"↑")}<span class="sp"></span>${b(-2,0,"←")}<button onclick="event.stopPropagation();reset1('${kc}','${el}')">·</button>${b(2,0,"→")}<span class="sp"></span>${b(0,2,"↓")}<span class="sp"></span></div>`;}
 function buildKeyCtrl(){const p=document.getElementById("keyctrl");if(!selected){p.innerHTML="<span class='hint'>click a key to edit</span>";return;}
+ let osHint="";
  if(OS!=="windows"){const o=osKeys()[selected];
-  p.innerHTML=`<h2>${selected.replace("KC_","")}</h2><span class="hint">${OS} view: `
-   +(o?`this key is changed by <b>os_legends.yaml</b> (${OS}).`:`same as the layout's column.`)
-   +` Nudges are view only: move glyphs in the Windows view. The AltGr choice below writes an entry for this OS in os_legends.yaml.</span>`+levelCtl(selected);return;}
- const K=st[selected];let h=`<h2>${selected.replace("KC_","")}</h2>`;
+  osHint=`<span class="hint">${OS} view: `
+   +(o?`this key is changed by <b>os_legends.yaml</b> (${OS}). `:``)
+   +`A change here is for ${OS} only: it copies the cell and Export writes an os_legends.yaml entry ("[os ${OS}] ..."). Cells marked ${OS} are already ${OS}'s own.</span>`;}
+ const K=st[selected],own=OS==="windows"?[]:((STATE[LANG].osOv[OS]||{})[selected]||[]);
+ let h=`<h2>${selected.replace("KC_","")}</h2>`+osHint;
  // the whole .el block is clickable to activate that element (show its tint) without
  // editing; the inner buttons/checkbox stopPropagation so they don't double-fire.
- for(const el of["base","shift","altgr"]){const E=K[el];h+=`<div class="el ${el}${el===activeEl?' active':''}" style="cursor:pointer" onclick="setActive('${el}')"><span class="nm">${el}</span>`;
+ for(const el of["base","shift","altgr"]){const E=K[el];h+=`<div class="el ${el}${el===activeEl?' active':''}" style="cursor:pointer" onclick="setActive('${el}')"><span class="nm">${el}</span>${own.includes(el)?`<span class="nm" style="color:#c8f"> ${OS}</span>`:""}`;
   // A suppressed Shift cell is still LIVE -- it is the uppercase, it is just not
   // previewed. Say so, or the tuner reads as "this cell does nothing".
   if(el==="shift"&&E&&E.sup)h+=`<span class="nm" style="color:#6af" title="the firmware hides this preview as a case pair; the cell is still what Shift draws">no preview</span>`;
@@ -470,6 +481,8 @@ function buildKeyCtrl(){const p=document.getElementById("keyctrl");if(!selected)
 // side by side ("ab"). Windows writes the layout's cell; Linux and macOS write an
 // altgr entry in os_legends.yaml (Export lines "[os linux] ..."), which is what the
 // firmware draws on that OS.
+// the everyday-use levels of lang/altgr_usage.yaml, most used first
+const USECOL={daily:"#f55",often:"#f93",sometimes:"#fd5",rarely:"#9a9",no:"#888"};
 function lvData(kc){return(((DATA.langs[LANG].lv||{})[OS])||{})[kc]||null;}
 function lvState(){const S=STATE[LANG];S.lv=S.lv||{};
  if(!S.lv[OS]){const L=(DATA.langs[LANG].lv||{})[OS]||{},o={};
@@ -597,11 +610,22 @@ function hideOff(c,t){const o=OFF[c][t];
  if(isDelta(t)){o.H=0;o.V=0;}                                       // no hide for a delta: reset
  else if(o.H===HIDE||o.V===HIDE){o.H=0;o.V=0;}else{o.H=HIDE;o.V=HIDE;}   // toggle hide
  buildOffPanel();buildGrid();}
-function nudge(kc,el,dx,dy){const E=st[kc][el];E.dx+=dx;E.dy+=dy;activeEl=el;buildGrid();buildKeyCtrl();}
-function reset1(kc,el){const E=st[kc][el];if(el==="altgr"&&E.tok!==E.otok){E.glyph=E.oglyph;E.tok=E.otok;E.circ=E.ocirc;E.alt=E.oalt?{...E.oalt}:null;}if(el==="altgr"){E.stack=E.ostack;const v=lvData(kc)&&lvState()[kc];if(v){v.a=v.a0;v.s=v.s0;v.stack=v.stack0;v.up=v.up0;v.other=false;}}E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.top=E.otop;E.drop=E.odrop;swapKey(kc,el,E.ocirc);buildGrid();buildKeyCtrl();buildOffPanel();}
-function sethalf(kc,el,v){st[kc][el].half=v;buildGrid();buildKeyCtrl();}
-function sethold(kc,el,v){st[kc][el].hold=v;buildGrid();buildKeyCtrl();}
-function settop(kc,el,v){st[kc][el].top=v;buildGrid();buildKeyCtrl();}
+// The cell an edit changes. In the Linux or macOS view a cell shared with the Windows
+// view is first copied to the OS's own cell (S.osOwn), so moving a glyph there changes
+// only that OS; Export writes it as an "[os linux] KC_X shift: ..." line, an
+// os_legends.yaml entry. `ocell` is what the OS drew before, to compare on Export.
+function cellEd(kc,el){if(OS==="windows")return st[kc][el];
+ const S=STATE[LANG],ov=S.osOv[OS],own=S.osOwn[OS],o=ov[kc]||(ov[kc]=[]);
+ if(!o.includes(el)){const W=S.st[kc][el];if(!W)return null;
+  const C=JSON.parse(JSON.stringify(W));C.ocell=tkCell(W);o.push(el);(own[kc]=own[kc]||{})[el]=C;
+  if(st[kc]===S.st[kc])st[kc]={...S.st[kc]};st[kc][el]=C;}
+ const ed=(S.osEd=S.osEd||{})[OS]||(S.osEd[OS]={});(ed[kc]=ed[kc]||{})[el]=true;
+ return st[kc][el];}
+function nudge(kc,el,dx,dy){const E=cellEd(kc,el);E.dx+=dx;E.dy+=dy;activeEl=el;buildGrid();buildKeyCtrl();}
+function reset1(kc,el){const E=cellEd(kc,el);if(el==="altgr"&&E.tok!==E.otok){E.glyph=E.oglyph;E.tok=E.otok;E.circ=E.ocirc;E.alt=E.oalt?{...E.oalt}:null;}if(el==="altgr"){E.stack=E.ostack;const v=lvData(kc)&&lvState()[kc];if(v){v.a=v.a0;v.s=v.s0;v.stack=v.stack0;v.up=v.up0;v.other=false;}}E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.top=E.otop;E.drop=E.odrop;swapKey(kc,el,E.ocirc);buildGrid();buildKeyCtrl();buildOffPanel();}
+function sethalf(kc,el,v){cellEd(kc,el).half=v;buildGrid();buildKeyCtrl();}
+function sethold(kc,el,v){cellEd(kc,el).hold=v;buildGrid();buildKeyCtrl();}
+function settop(kc,el,v){cellEd(kc,el).top=v;buildGrid();buildKeyCtrl();}
 // ◌: swap a cell between the mark on the dotted circle and the bare mark.
 function swapCirc(E,v){if(!E||!E.alt||E.circ===v)return;
  [E.glyph,E.alt.glyph]=[E.alt.glyph,E.glyph];[E.tok,E.alt.tok]=[E.alt.tok,E.tok];E.circ=v;}
@@ -609,10 +633,10 @@ function swapCirc(E,v){if(!E||!E.alt||E.circ===v)return;
 // cell, it changes with that cell, so Caps Lock never shows the other form.
 function swapKey(kc,el,v){const E=st[kc][el],C=st[kc].caps;if(!E||!E.alt)return;const old=E.glyph[0];swapCirc(E,v);
  if(C&&C.alt&&el!=="altgr"&&C.glyph[0]===old&&E.circ===v)swapCirc(C,v);}
-function setcirc(kc,el,v){swapKey(kc,el,v);buildGrid();buildKeyCtrl();buildOffPanel();refreshLangBar();}
+function setcirc(kc,el,v){cellEd(kc,el);if(st[kc].caps)cellEd(kc,"caps");swapKey(kc,el,v);buildGrid();buildKeyCtrl();buildOffPanel();refreshLangBar();}
 function circCells(){const out=[];for(const kc in st)for(const el of["base","shift","altgr"]){const E=st[kc][el];if(E&&E.alt)out.push(E);}return out;}
 function setCircAll(v){for(const kc in st)for(const el of["base","shift","altgr"])swapKey(kc,el,v);buildGrid();buildKeyCtrl();buildOffPanel();refreshLangBar();}
-function setdrop(kc,el,v){st[kc][el].drop=v;buildGrid();buildKeyCtrl();}
+function setdrop(kc,el,v){cellEd(kc,el).drop=v;buildGrid();buildKeyCtrl();}
 function setActive(el){activeEl=el;buildGrid();buildKeyCtrl();}
 function escStr(cp){return cp===12?"\\f":cp===8?"\\b":cp===5?"\\x05":cp===6?"\\x06":"\\x"+cp.toString(16);}
 // per-key control-char sequence line under the preview: the leading positioning
@@ -624,7 +648,7 @@ function seqLine(kc){const K=st[kc],out=[];
  return out.join(" ")||"<span style='color:#555'>·</span>";}
 // drag the selected key's active element; snap to 2px (one positioning control char)
 let drag=null;
-function startDrag(e,kc,cv){if(kc!==selected||!activeEl||OS!=="windows")return;const E=st[kc][activeEl];if(!E||E.drop)return;
+function startDrag(e,kc,cv){if(kc!==selected||!activeEl||!st[kc][activeEl])return;const E=cellEd(kc,activeEl);if(!E||E.drop)return;
  e.preventDefault();drag={kc,el:activeEl,sx:e.clientX,sy:e.clientY,dx0:E.dx,dy0:E.dy,cv};
  document.addEventListener("mousemove",onDrag);document.addEventListener("mouseup",endDrag);}
 function onDrag(e){if(!drag)return;const f=SCALE/2;          // CSS px per OLED px
@@ -638,6 +662,7 @@ function cellFor(E){if(E.stack){const k=E.stack,esc=escOf(E),pre=esc.length?`U"$
   return `${pre}${k.ta} U"\\x18${gen(E.dx,E.dy).concat(Array(k.up).fill(12)).map(escStr).join("")}" ${k.ts}`;}
  const esc=escOf(E),named=/^[A-Z][A-Z0-9_]+$/.test(E.tok)||/^(U"|[A-Z][A-Z0-9_]+ )/.test(E.tok);
  if(esc.length===0)return E.tok;const s=esc.map(escStr).join("");return named?`U"${s}" ${E.tok}`:`U"${s}" U"${E.tok}"`;}
+function tkCell(E){return E&&!E.drop?cellFor(E):"";}
 // Emit one `=== code ===` block per layout that has changes (across every layout
 // visited this session). apply_tuner.py parses exactly this format.
 function exportLang(S){const out=[];
@@ -658,6 +683,11 @@ function exportLang(S){const out=[];
     ref=fromData?(E&&!E.odrop?E.otok:""):tk(S.st[kc].altgr);
    const cur=tk(E);if(cur===ref||(fromData&&E&&!E.drop&&E.tok===E.otok&&E.dx===E.odx&&E.dy===E.ody))continue;
    out.push(`[os ${os}] ${kc} altgr: `+(cur||"<drop / empty>"));}}
+ // cells moved or changed in a Linux / macOS view (cellEd): an os_legends.yaml entry
+ for(const os in S.osEd||{})for(const kc in S.osEd[os])for(const el in S.osEd[os][kc]){
+  if(el==="altgr"&&((S.lvSet||{})[os]||{})[kc])continue;   // written by the loop above
+  const E=(((S.osOwn||{})[os]||{})[kc]||{})[el];if(!E)continue;
+  const cur=tkCell(E);if(cur!==E.ocell)out.push(`[os ${os}] ${kc} ${el}: `+(cur||"<drop / empty>"));}
  for(const c in S.off)for(const t in S.off[c])for(const ax of["H","V"])
   if(S.off[c][t][ax]!==S.o0[c][t][ax])out.push(`[offset] ${c} ${t} ${ax} = ${S.off[c][t][ax]}`);
  for(const c of ['letter','num','sym'])if(S.ah[c]!==S.ah0[c])out.push(`[altgrhalf] ${c} = ${S.ah[c]}`);
