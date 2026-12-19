@@ -51,6 +51,8 @@ HINT_HELD = 0x19       # first in a Shift/AltGr cell: no preview at rest, only t
                        # legend (render_key.c cell_is_held_only); draws nothing itself
 HINT_TOP = 0x1A        # first in a cell (or right after \x19): a legend too tall for the
                        # keycap keeps its top (render_key.c cell_keeps_top); draws nothing
+HINT_3Q = 0x1B         # rest of the run at 3/4 scale (kdisp_write_gfx_char_3q); SMALL
+                       # takes priority, so it acts where the \x10 is dropped (held view)
 ALTGR_HALF_MIN_INK_H = 7   # halve the AltGr hint only when its ink is taller than this
 HINT_MID = 0x16        # rest of the run from the standalone 19px UI face
 HINT_BASE = 0x17       # ...and back to the caller pool at full size — the one op that
@@ -64,7 +66,7 @@ SUPPORTED_OPS = CURSOR_OPS | {HINT_SMALL, HINT_MID, HINT_BASE,
                               0x13,   # BADGE - the lock-indicator box
                               0x14,   # ERASE - plot as a hole
                               0x15,   # ROT   - rotated, halved glyph
-                              HINT_HELD, HINT_TOP}
+                              HINT_HELD, HINT_TOP, HINT_3Q}
 # op -> how many following codepoints are its arguments.
 OP_ARGS = {0x0E: 2,    # MOVE (x, y)  - an ABSOLUTE buffer position
            0x0F: 1,    # HALF    (glyph) - composite at the cursor, no advance
@@ -75,6 +77,16 @@ OP_ARGS = {0x0E: 2,    # MOVE (x, y)  - an ABSOLUTE buffer position
            0x15: 2,    # ROT     (angle, glyph)
            HINT_HELD: 0,  # a cell marker: no extent, draws nothing
            HINT_TOP: 0}   # likewise
+
+
+def _3q_floor(v: int) -> int:
+    """glyph_3q_floor() in base/font_lookup.h: floor(3v/4) (Python // floors)."""
+    return (v * 3) // 4
+
+
+def _3q_extent(w: int) -> int:
+    """glyph_3q_extent(): source pixel s lands on floor(3s/4)."""
+    return (w - 1) * 3 // 4 + 1 if w > 0 else 0
 
 
 def _half_floor(v: int) -> int:
@@ -859,7 +871,7 @@ class Renderer:
         x = y = 0
         xmn = ymn = 127
         xmx = ymx = -128
-        small = mid = False
+        small = mid = tq = False
         for is_op, cp, args in _walk_ops(cps):
             if cp == 0x05: y += 2; continue
             if cp == 0x06: x += 2; continue
@@ -878,8 +890,9 @@ class Renderer:
             if cp == 0x0b: y += (_trunc_div(y, 15) + 1) * 15; continue
             if cp == 0x0d: x = 0; continue
             if cp == HINT_SMALL: small = True; continue
+            if cp == HINT_3Q: tq = True; continue
             if cp == HINT_MID: mid = True; continue
-            if cp == HINT_BASE: small = mid = False; continue
+            if cp == HINT_BASE: small = mid = tq = False; continue
             # ⚠️ The composite ops are NOT measured, matching the firmware's own
             # RELATIVE bbox form (`bbox_walk` with resolve=false): MOVE names an
             # ABSOLUTE buffer position, and BADGE/ROT plot AT the cursor through
@@ -896,7 +909,7 @@ class Renderer:
                 # (kdisp_write_gfx_char_half) returns 0: no ink and NO advance.
                 # Substituting in a SMALL run would invent both, shifting every
                 # following glyph. Skip it, as font_lookup.c does since qmk#252.
-                if small: continue
+                if small or tq: continue
                 f = pool[0]; ch = ord('!')
             if not (f.first <= ch <= f.last): continue
             g = f.glyphs[ch - f.first]
@@ -905,15 +918,18 @@ class Renderer:
             if w > 0 and h > 0:
                 # In a SMALL run mirror kdisp_write_gfx_char_half — halved extents and
                 # offsets, floored — so the measured box still matches the pixels.
-                gx = _half_floor(g['xOffset']) if small else g['xOffset']
-                gw = (w + 1) // 2 if small else w
-                gh = (h + 1) // 2 if small else h
-                gy = _half_floor(gyadj + g['yOffset']) if small else gyadj + g['yOffset']
+                q = tq and not small   # 3Q mirrors kdisp_write_gfx_char_3q the same way
+                gx = _half_floor(g['xOffset']) if small else _3q_floor(g['xOffset']) if q else g['xOffset']
+                gw = (w + 1) // 2 if small else _3q_extent(w) if q else w
+                gh = (h + 1) // 2 if small else _3q_extent(h) if q else h
+                gy = (_half_floor(gyadj + g['yOffset']) if small
+                      else _3q_floor(gyadj + g['yOffset']) if q else gyadj + g['yOffset'])
                 xmn = min(xmn, x + gx)
                 xmx = max(xmx, x + gx + gw - 1)
                 ymn = min(ymn, y + gy)
                 ymx = max(ymx, y + gy + gh - 1)
-            x += (g['xAdvance'] + 1) // 2 if small else g['xAdvance']
+            x += ((g['xAdvance'] + 1) // 2 if small
+                  else (g['xAdvance'] * 3 + 3) // 4 if tq else g['xAdvance'])
         if xmx < xmn: return 0, 0, 0, 0
         return xmn, xmx, ymn, ymx
 
@@ -973,7 +989,7 @@ class Renderer:
         # HINT_SMALL / HINT_MID latch for the REST of the run — there is no "back to
         # full size" op, and \x18 (reset) does not clear them either; it resets the
         # cursor only. The two compose: \x10 after \x16 half-scales the 19px face.
-        small = mid = False
+        small = mid = tq = False
         for is_op, cp, args in _walk_ops(cps):
             if cp == 0x05: yc += 2; continue
             if cp == 0x06: xc += 2; continue
@@ -985,8 +1001,9 @@ class Renderer:
             if cp == 0x0b: yc += (_trunc_div(yc - y, 15) + 1) * 15; continue
             if cp == 0x0d: xc = x; continue
             if cp == HINT_SMALL: small = True; continue
+            if cp == HINT_3Q: tq = True; continue
             if cp == HINT_MID: mid = True; continue
-            if cp == HINT_BASE: small = mid = False; continue
+            if cp == HINT_BASE: small = mid = tq = False; continue
             # ⚠️ MOVE is an ABSOLUTE buffer position, so it is an assignment, not an
             # offset -- and the firmware re-applies its jitter offset here, which is
             # 0 in a preview because nothing jitters a static render.
@@ -1023,8 +1040,8 @@ class Renderer:
                 # ⚠️ Only the FULL-SIZE writer substitutes '!'. kdisp_write_gfx_char_half
                 # returns 0 for a glyph it cannot find: it draws nothing and does not
                 # advance, which is why a small legend on a keyboard with no font pack
-                # comes up blank rather than as a row of '!'.
-                if small: continue
+                # comes up blank rather than as a row of '!'. The 3/4 writer likewise.
+                if small or tq: continue
                 f = pool[0]; ch = ord('!')
             if not (f.first <= ch <= f.last): continue
             g = f.glyphs[ch - f.first]
@@ -1050,6 +1067,16 @@ class Renderer:
                         if not lit: continue
                         plot(gx0 + dx, gy0 + dy)
                 xc += (g['xAdvance'] + 1) // 2
+                continue
+            if tq:
+                # kdisp_write_gfx_char_3q: each lit source pixel at floor(3s/4), OR-ed
+                gx0 = xc + _3q_floor(g['xOffset'])
+                gy0 = yc + _3q_floor(gyadj + g['yOffset'])
+                for sx in range(w):
+                    for sy in range(h):
+                        if f.bitmap[bo + sx * cb + (sy >> 3)] & (1 << (sy & 7)):
+                            plot(gx0 + sx * 3 // 4, gy0 + sy * 3 // 4)
+                xc += (g['xAdvance'] * 3 + 3) // 4
                 continue
             gy = yc + gyadj
             for xx in range(w):

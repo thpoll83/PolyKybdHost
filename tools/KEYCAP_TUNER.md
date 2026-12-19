@@ -230,6 +230,12 @@ button); both share the same render mirror and page code.
   held-only (`legend_plan_clamp_keep_top()` in the firmware). It applies to the
   resting Shift preview, the resting AltGr hint and the AltGr-held legend; a legend
   that fits is placed the same way either way.
+- **¾** (every cell): the legend is drawn at 3/4 size wherever it is not half size.
+  The box puts `\x1B` (HINT_3Q) right before the glyph, after the cell's nudges, so a
+  ½ preview stays half and the AltGr-held legend (which drops the `\x10`) is 3/4. A
+  source pixel lands at 3/4 of its position and neighbours merge, so thin strokes
+  stay (`kdisp_write_gfx_char_3q()` in the firmware). Use it for a legend taller
+  than the 40 px keycap: the held AltGr legends of bo-CN, dz-BT, he-IL and yi-IL.
 - **accept clip** (resting Windows view, on a legend that clips; the Linux and macOS views can draw other legends, so they show every clip): the clipped pixels are
   accepted. The key is not flagged for them again, in the tuner or in
   `oled_preview.py --check-bounds`, unless the clipping grows. Export writes
