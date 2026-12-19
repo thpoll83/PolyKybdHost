@@ -145,13 +145,15 @@ function buildSt(keys){const s={};
    // 0x19 HINT_HELD is the per-cell "held only" toggle: no preview at rest, the
    // legend only while the modifier is held. Kept as a flag, emitted before \x10.
    // 0x1A HINT_TOP: a legend too tall for the keycap keeps its top (the "top" box).
-   let dx=0,dy=0,half=false,hold=false,top=false;const struct=[];
-   for(const cp of sp.esc){if(cp===6)dx+=2;else if(cp===8)dx-=2;else if(cp===5)dy+=2;else if(cp===12)dy-=2;else if(cp===0x10)half=true;else if(cp===HINT_HELD)hold=true;else if(cp===0x1A)top=true;else struct.push(cp);}
+   // 0x1B HINT_3Q: the legend at 3/4 size where it is not half (the "¾" box); it is
+   // written last, after the nudges, so the held view keeps it when it drops the \x10.
+   let dx=0,dy=0,half=false,hold=false,top=false,tq=false;const struct=[];
+   for(const cp of sp.esc){if(cp===6)dx+=2;else if(cp===8)dx-=2;else if(cp===5)dy+=2;else if(cp===12)dy-=2;else if(cp===0x10)half=true;else if(cp===HINT_HELD)hold=true;else if(cp===0x1A)top=true;else if(cp===HINT_3Q)tq=true;else struct.push(cp);}
    // alt: the same combining mark in its other form, on the dotted circle ◌ or bare
    // (gen_keycap_tuner.add_circle_alt). circ says which form the cell holds now.
    const alt=sp.alt?{glyph:sp.alt.glyph,tok:sp.alt.tok}:null,circ=alt?!!sp.circ:null;
    const stack=stackOf(sp,dx,dy);
-   s[kc][el]={dx,dy,half,hold,top,otop:top,struct,glyph:stack?stack.a.concat(stack.s):sp.glyph,tok:sp.tok,oglyph:stack?stack.a.concat(stack.s):sp.glyph,otok:sp.tok,oalt:alt?{...alt}:null,stack,ostack:stack,fb:!!sp.fb,sup:!!sp.sup,alt,circ,ocirc:circ,
+   s[kc][el]={dx,dy,half,hold,top,otop:top,tq,otq:tq,struct,glyph:stack?stack.a.concat(stack.s):sp.glyph,tok:sp.tok,oglyph:stack?stack.a.concat(stack.s):sp.glyph,otok:sp.tok,oalt:alt?{...alt}:null,stack,ostack:stack,fb:!!sp.fb,sup:!!sp.sup,alt,circ,ocirc:circ,
               odx:dx,ody:dy,ohalf:half,ohold:hold,drop:!!sp.dropped,odrop:!!sp.dropped};}}
  return s;}
 // A loaded stacked cell (gen_keycap_tuner split_cps "stk"): a stack when the controls
@@ -193,14 +195,14 @@ function osLinked(S,os,kc,el){const{own,ov,link}=osState(S,os);
  const l=(link[kc]||{})[el];if(l!==undefined)return l;
  return JSON.stringify(E.glyph)===JSON.stringify(W.glyph);}
 function markOsEd(S,os,kc,el){const ed=(S.osEd=S.osEd||{})[os]||(S.osEd[os]={});(ed[kc]=ed[kc]||{})[el]=true;}
-const POS=["dx","dy","half","hold","top"];
+const POS=["dx","dy","half","hold","top","tq"];
 function posOf(E){return Object.fromEntries(POS.map(k=>[k,E[k]]));}
 // a change to a Windows cell (before: posOf() of it first) moves the linked OS cells
 // by the same amount and sets the same boxes
 function carry(kc,el,before){if(OS!=="windows")return;const S=STATE[LANG],E=S.st[kc][el];if(!E)return;
  for(const os of["linux","macos"]){if(!osLinked(S,os,kc,el))continue;const X=S.osOwn[os][kc][el];
   X.dx+=E.dx-before.dx;X.dy+=E.dy-before.dy;
-  for(const k of["half","hold","top"])if(E[k]!==before[k])X[k]=E[k];
+  for(const k of["half","hold","top","tq"])if(E[k]!==before[k])X[k]=E[k];
   markOsEd(S,os,kc,el);}}
 function setLink(kc,el,on){const S=STATE[LANG],{own,link}=osState(S,OS);(link[kc]=link[kc]||{})[el]=on;
  if(on){const W=S.st[kc][el],X=own[kc][el];for(const k of POS)X[k]=W[k];markOsEd(S,OS,kc,el);}
@@ -212,14 +214,18 @@ function setOS(v){endDrag();OS=v;
 function gen(dx,dy){const e=[];if(dy<0)for(let i=0;i<-dy/2;i++)e.push(12);if(dy>0)for(let i=0;i<dy/2;i++)e.push(5);
  if(dx<0)for(let i=0;i<-dx/2;i++)e.push(8);if(dx>0)for(let i=0;i<dx/2;i++)e.push(6);return e;}
 function glyphOf(cp){return DATA.glyphs[cp]||null;}
-const HINT_SMALL=0x10, HINT_HELD=0x19, HINT_TOP=0x1A, HALF_MIN_INK_H=C.ALTGR_HALF_MIN_INK_H;
+const HINT_SMALL=0x10, HINT_HELD=0x19, HINT_TOP=0x1A, HINT_3Q=0x1B, HALF_MIN_INK_H=C.ALTGR_HALF_MIN_INK_H;
+// glyph_3q_floor() / glyph_3q_extent() in base/font_lookup.h: a source pixel s lands
+// on floor(3s/4), offsets likewise (floored), the advance rounds up.
+function tqFloor(v){return Math.floor(v*3/4);}
+function tqExt(w){return w>0?Math.floor((w-1)*3/4)+1:0;}
 // floor-divide by 2 -- glyph_half_floor() in base/font_lookup.h. Glyph offsets are
 // NEGATIVE (above the baseline) and C truncates toward zero, which rounds those the
 // wrong way and puts a lowercase glyph 1px off its run's baseline.
 function halfFloor(v){return Math.floor(v/2);}
 // Full ink box relative to the draw origin -- mirrors Renderer.bbox and the
 // firmware's kdisp_gfx_text_bbox, INCLUDING the HINT_SMALL latch.
-function bbox(cps){let x=0,y=0,mn=127,mx=-128,ymn=127,ymx=-128,small=false;
+function bbox(cps){let x=0,y=0,mn=127,mx=-128,ymn=127,ymx=-128,small=false,tq=false;
  for(const cp of cps){
   if(cp===5){y+=2;continue;}if(cp===6){x+=2;continue;}if(cp===24){x=0;y=0;continue;}
   // ⚠️ NO saturation here: the draw clamps its cursor at buffer 0, but this walk
@@ -229,15 +235,17 @@ function bbox(cps){let x=0,y=0,mn=127,mx=-128,ymn=127,ymx=-128,small=false;
   if(cp===8){x-=2;continue;}if(cp===12){y-=2;continue;}
   if(cp===9){x+=(Math.trunc(x/36)+1)*36;continue;}if(cp===10){y+=BY;x=0;continue;}
   if(cp===11){y+=(Math.trunc(y/15)+1)*15;continue;}if(cp===13){x=0;continue;}
-  if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_HELD||cp===HINT_TOP)continue;
-  // ⚠️ Only the FULL-SIZE writer substitutes '!'. kdisp_write_gfx_char_half draws
-  // nothing and does NOT advance, so substituting in a small run invents both.
-  let g=glyphOf(cp);if(!g){if(small)continue;g=glyphOf(33);}if(!g)continue;
-  if(g.w>0&&g.h>0){const gx=small?halfFloor(g.xo):g.xo,gw=small?((g.w+1)>>1):g.w,
-    gh=small?((g.h+1)>>1):g.h,gy=small?halfFloor((g.yadv-BY)+g.yo):(g.yadv-BY)+g.yo;
+  if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_3Q){tq=true;continue;}if(cp===HINT_HELD||cp===HINT_TOP)continue;
+  // ⚠️ Only the FULL-SIZE writer substitutes '!'. kdisp_write_gfx_char_half (and the
+  // 3/4 writer) draw nothing and do NOT advance, so substituting there invents both.
+  let g=glyphOf(cp);if(!g){if(small||tq)continue;g=glyphOf(33);}if(!g)continue;
+  const q=tq&&!small;   // SMALL takes priority over 3Q, as in disp_array.c
+  if(g.w>0&&g.h>0){const yo=(g.yadv-BY)+g.yo,gx=small?halfFloor(g.xo):q?tqFloor(g.xo):g.xo,
+    gw=small?((g.w+1)>>1):q?tqExt(g.w):g.w,gh=small?((g.h+1)>>1):q?tqExt(g.h):g.h,
+    gy=small?halfFloor(yo):q?tqFloor(yo):yo;
    if(x+gx<mn)mn=x+gx;if(x+gx+gw-1>mx)mx=x+gx+gw-1;
    if(y+gy<ymn)ymn=y+gy;if(y+gy+gh-1>ymx)ymx=y+gy+gh-1;}
-  x+=small?((g.xadv+1)>>1):g.xadv;}
+  x+=small?((g.xadv+1)>>1):tq?((g.xadv*3+3)>>2):g.xadv;}
  if(mx<mn)return[0,0,0,0];return[mn,mx,ymn,ymx];}
 function bounds(cps){const b=bbox(cps);return[b[0],b[1]];}
 // legend_plan_clamp() -- slide a draw origin so a measured ink box lands on the panel.
@@ -251,13 +259,13 @@ function clampLegend(x,y,xmn,xmx,ymn,ymx,keepTop){
  if(y+ymn<0)y=-ymn; if(y+ymx>OH-1)y=OH-1-ymx; return[x,y];}
 // NB: plot() here takes VISIBLE coords, so the glyph path subtracts BUFFER_X --
 // unlike oled_preview, where plot() does that itself.
-function draw(cps,x,y,plot){let xc=x,yc=y,small=false;
+function draw(cps,x,y,plot){let xc=x,yc=y,small=false,tq=false;
  for(const cp of cps){if(cp===5){yc+=2;continue;}if(cp===6){xc+=2;continue;}if(cp===24){xc=x;yc=y;continue;}
   if(cp===8){xc=xc>1?xc-2:0;continue;}if(cp===12){yc=yc>1?yc-2:0;continue;}
   if(cp===9){xc+=(Math.trunc((xc-x)/36)+1)*36;continue;}if(cp===10){yc+=BY;xc=x;continue;}
   if(cp===11){yc+=(Math.trunc((yc-y)/15)+1)*15;continue;}if(cp===13){xc=x;continue;}
-  if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_HELD||cp===HINT_TOP)continue;
-  let g=glyphOf(cp);if(!g){if(small)continue;g=glyphOf(33);}if(!g)continue;
+  if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_3Q){tq=true;continue;}if(cp===HINT_HELD||cp===HINT_TOP)continue;
+  let g=glyphOf(cp);if(!g){if(small||tq)continue;g=glyphOf(33);}if(!g)continue;
   const gy=yc+(g.yadv-BY);
   // ⚠️ COLUMN-NATIVE (OLED page) bitmaps: one byte = 8 VERTICAL pixels, cb bytes per
   // column, LSB = top of the page. This used to read row-major MSB-first out of a
@@ -274,13 +282,19 @@ function draw(cps,x,y,plot){let xc=x,yc=y,small=false;
      if(sx>=g.w||sy>=g.h)continue;if(g.bits[sx*cb+(sy>>3)]&(1<<(sy&7)))lit=true;}
     if(lit)plot(gx0+dx-BX,gy0+dy);}
    xc+=(g.xadv+1)>>1;continue;}
+  if(tq){
+   // kdisp_write_gfx_char_3q: each lit source pixel at floor(3s/4), OR-ed
+   const gx0=xc+tqFloor(g.xo),gy0=yc+tqFloor((g.yadv-BY)+g.yo);
+   for(let sx=0;sx<g.w;sx++)for(let sy=0;sy<g.h;sy++)
+    if(g.bits[sx*cb+(sy>>3)]&(1<<(sy&7)))plot(gx0+Math.floor(sx*3/4)-BX,gy0+Math.floor(sy*3/4));
+   xc+=(g.xadv*3+3)>>2;continue;}
   for(let xx=0;xx<g.w;xx++)for(let yy=0;yy<g.h;yy++)
    if(g.bits[xx*cb+(yy>>3)]&(1<<(yy&7)))plot(xc+g.xo+xx-BX,gy+g.yo+yy);
   xc+=g.xadv;}}
 // The escape prefix of a cell: HINT_SMALL first (render_key checks letter[0] before it
 // adds its own for altgrhalf, so a manual ½ is never doubled), then the structural
 // codes, then the 2px nudges.
-function escOf(e){return(e.hold?[HINT_HELD]:[]).concat(e.top?[HINT_TOP]:[],e.half?[0x10]:[],e.struct,gen(e.dx,e.dy));}
+function escOf(e){return(e.hold?[HINT_HELD]:[]).concat(e.top?[HINT_TOP]:[],e.half?[0x10]:[],e.struct,gen(e.dx,e.dy),e.tq?[HINT_3Q]:[]);}
 // A stacked AltGr legend (setLevel): the AltGr glyph, \x18 back to the legend origin,
 // the cell's nudges again (the cancel dropped them), `up` x 2px up, the Shift+AltGr
 // glyph. Built here, not stored, so a nudge moves both glyphs.
@@ -291,7 +305,8 @@ function cpsOf(e){return e&&!e.drop?escOf(e).concat(glyphsOf(e)):null;}
 // leading \x10 and the nudges right after it, so the ½ only shrinks the preview.
 // The cell is written as \x10, struct, nudges: with no struct the nudges follow \x10.
 function heldCpsOf(e){if(!e||e.drop)return null;e={...e,hold:false};if(!e.half)return unstackHeld(cpsOf(e));
- return unstackHeld(e.struct.length?e.struct.concat(gen(e.dx,e.dy),glyphsOf(e)):glyphsOf(e).slice());}
+ const q=e.tq?[HINT_3Q]:[];   // the 3Q mark follows the nudges and stays when \x10 goes
+ return unstackHeld(e.struct.length?e.struct.concat(gen(e.dx,e.dy),q,glyphsOf(e)):q.concat(glyphsOf(e)));}
 // unstack_held() in render_key.c: held, a stacked cell drops \x18 and the nudges right
 // after it, so AltGr and Shift+AltGr stand side by side on the full-size legend.
 // Firmware: only a cell shorter than its 24-code-point buffer is unstacked.
@@ -514,7 +529,8 @@ function buildKeyCtrl(){const p=document.getElementById("keyctrl");if(!selected)
    <label class="drop" title="draw this combining mark on the dotted circle ◌ (unchecked: the bare mark)"><input type="checkbox" ${E.circ?"checked":""} onclick="event.stopPropagation()" onchange="setcirc('${selected}','${el}',this.checked)">◌${mk(E.circ!==E.ocirc)}</label>`:''}
    <label class="drop" title="draw this legend at half size (prefixes \\x10 HINT_SMALL to the cell)"><input type="checkbox" ${E.half?"checked":""} onclick="event.stopPropagation()" onchange="sethalf('${selected}','${el}',this.checked)">½${mk(E.half!==E.ohalf)}</label>${el==="base"?"":`
    <label class="drop" title="held only: no preview on the resting keycap, the legend only while the modifier is held (prefixes \\x19 HINT_HELD to the cell)"><input type="checkbox" ${E.hold?"checked":""} onclick="event.stopPropagation()" onchange="sethold('${selected}','${el}',this.checked)">held${mk(E.hold!==E.ohold)}</label>
-   <label class="drop" title="keep the top: a legend too tall for the keycap clips at the bottom instead of the top (prefixes \\x1A HINT_TOP to the cell)"><input type="checkbox" ${E.top?"checked":""} onclick="event.stopPropagation()" onchange="settop('${selected}','${el}',this.checked)">top${mk(E.top!==E.otop)}</label>`}${acceptCtl(selected,el)}</div>`;}
+   <label class="drop" title="keep the top: a legend too tall for the keycap clips at the bottom instead of the top (prefixes \\x1A HINT_TOP to the cell)"><input type="checkbox" ${E.top?"checked":""} onclick="event.stopPropagation()" onchange="settop('${selected}','${el}',this.checked)">top${mk(E.top!==E.otop)}</label>`}
+   <label class="drop" title="draw this legend at 3/4 size where it is not half size, e.g. the AltGr legend while AltGr is held (puts \\x1B HINT_3Q after the nudges)"><input type="checkbox" ${E.tq?"checked":""} onclick="event.stopPropagation()" onchange="settq('${selected}','${el}',this.checked)">¾${mk(E.tq!==E.otq)}</label>${acceptCtl(selected,el)}</div>`;}
  p.innerHTML=h+levelCtl(selected);}
 // ── AltGr / Shift+AltGr choice (lang/altgr_levels.yaml) ────────────────────────
 // The AltGr legend has one cell, and many OS layouts type a second character with
@@ -577,7 +593,7 @@ function applyLevel(kc){const d=lvData(kc),v=STATE[LANG].lv[OS][kc];
  let E=st[kc].altgr;
  if(!parts.length){if(E)E.drop=true;}
  else{if(!E)E=st[kc].altgr={dx:0,dy:0,half:false,hold:false,struct:[],glyph:[],tok:"",oglyph:[],otok:"",oalt:null,fb:false,sup:false,
-        alt:null,circ:null,ocirc:null,odx:0,ody:0,ohalf:false,ohold:false,drop:false,odrop:true};
+        alt:null,circ:null,ocirc:null,odx:0,ody:0,ohalf:false,ohold:false,tq:false,otq:false,drop:false,odrop:true};
   E.glyph=parts.flatMap(p=>p.glyph);E.tok=lvTok(parts);E.drop=false;E.stack=null;
   if(v.stack&&parts.length===2){const f=p=>/^[A-Z][A-Z0-9_]+$/.test(p.tok)?p.tok:`U"${p.tok}"`;
    E.stack={a:d.a.glyph,s:d.s.glyph,up:v.up,ta:f(d.a),ts:f(d.s)};
@@ -663,9 +679,10 @@ function cellEd(kc,el){if(OS==="windows")return st[kc][el];
  markOsEd(S,OS,kc,el);(link[kc]=link[kc]||{})[el]=false;   // changed here: its own position now
  return st[kc][el];}
 function nudge(kc,el,dx,dy){const E=cellEd(kc,el),b=posOf(E);E.dx+=dx;E.dy+=dy;carry(kc,el,b);activeEl=el;buildGrid();buildKeyCtrl();}
-function reset1(kc,el){const E=cellEd(kc,el),b=posOf(E);if(el==="altgr"&&E.tok!==E.otok){E.glyph=E.oglyph;E.tok=E.otok;E.circ=E.ocirc;E.alt=E.oalt?{...E.oalt}:null;}if(el==="altgr"){E.stack=E.ostack;const v=lvData(kc)&&lvState()[kc];if(v){v.a=v.a0;v.s=v.s0;v.stack=v.stack0;v.up=v.up0;v.other=false;}}E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.top=E.otop;E.drop=E.odrop;swapKey(kc,el,E.ocirc);carry(kc,el,b);buildGrid();buildKeyCtrl();buildOffPanel();}
+function reset1(kc,el){const E=cellEd(kc,el),b=posOf(E);if(el==="altgr"&&E.tok!==E.otok){E.glyph=E.oglyph;E.tok=E.otok;E.circ=E.ocirc;E.alt=E.oalt?{...E.oalt}:null;}if(el==="altgr"){E.stack=E.ostack;const v=lvData(kc)&&lvState()[kc];if(v){v.a=v.a0;v.s=v.s0;v.stack=v.stack0;v.up=v.up0;v.other=false;}}E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.top=E.otop;E.tq=E.otq;E.drop=E.odrop;swapKey(kc,el,E.ocirc);carry(kc,el,b);buildGrid();buildKeyCtrl();buildOffPanel();}
 function sethalf(kc,el,v){const E=cellEd(kc,el),b=posOf(E);E.half=v;carry(kc,el,b);buildGrid();buildKeyCtrl();}
 function sethold(kc,el,v){const E=cellEd(kc,el),b=posOf(E);E.hold=v;carry(kc,el,b);buildGrid();buildKeyCtrl();}
+function settq(kc,el,v){const E=cellEd(kc,el),b=posOf(E);E.tq=v;carry(kc,el,b);buildGrid();buildKeyCtrl();}
 function settop(kc,el,v){const E=cellEd(kc,el),b=posOf(E);E.top=v;carry(kc,el,b);buildGrid();buildKeyCtrl();}
 // ◌: swap a cell between the mark on the dotted circle and the bare mark.
 function swapCirc(E,v){if(!E||!E.alt||E.circ===v)return;
@@ -719,7 +736,7 @@ function exportLang(S){const out=[];
   const v0=(a0[kc]||{})[el]||0,v1=(a1[kc]||{})[el]||0;if(v0!==v1)out.push(`[accept] ${kc} ${el} = ${v1}`);}
  for(const kc in S.st)for(const el of["base","shift","altgr","caps"]){const E=S.st[kc][el];if(!E)continue;
   if(E.drop&&!E.odrop){out.push(`${kc} ${el}: <drop / empty>`);continue;}
-  if(E.dx!==E.odx||E.dy!==E.ody||E.half!==E.ohalf||E.hold!==E.ohold||E.top!==E.otop||E.circ!==E.ocirc||(E.odrop&&!E.drop)||E.tok!==E.otok)out.push(`${kc} ${el}: ${cellFor(E)}`);}
+  if(E.dx!==E.odx||E.dy!==E.ody||E.half!==E.ohalf||E.hold!==E.ohold||E.top!==E.otop||E.tq!==E.otq||E.circ!==E.ocirc||(E.odrop&&!E.drop)||E.tok!==E.otok)out.push(`${kc} ${el}: ${cellFor(E)}`);}
  // Linux / macOS AltGr choices: an altgr entry in os_legends.yaml (apply_tuner.py),
  // for a key chosen in that view whose cell differs from what the OS draws without
  // the line: its os_legends.yaml entry as loaded, else the Windows cell
@@ -777,7 +794,7 @@ function resetLayout(){const S=STATE[LANG];if(!S)return;
  for(const kc in S.st)for(const el of["base","shift","altgr","caps"]){const E=S.st[kc][el];if(!E)continue;
   if(E.tok!==E.otok){E.glyph=E.oglyph;E.tok=E.otok;E.circ=E.ocirc;E.alt=E.oalt?{...E.oalt}:null;}
   E.stack=E.ostack||null;
-  if(el!=="caps"){E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.top=E.otop;E.drop=E.odrop;}swapCirc(E,E.ocirc);}
+  if(el!=="caps"){E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.top=E.otop;E.tq=E.otq;E.drop=E.odrop;}swapCirc(E,E.ocirc);}
  // the Linux / macOS state is rebuilt from the loaded data: their AltGr choices and
  // the cells copied for them go, and loadLang below composes the view again
  delete S.osOwn;delete S.osOv;delete S.osLink;delete S.osEd;delete S.lv;delete S.lvSet;S.acc=JSON.parse(JSON.stringify(S.acc0||{}));

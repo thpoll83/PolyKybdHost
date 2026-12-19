@@ -174,6 +174,19 @@ class FontBboxTest(unittest.TestCase):
     def test_small_latches_for_the_rest_of_the_run(self):
         self.assertEqual(self.measure([0x10, A, 0x18, A]), (0, 2, -5, -1))
 
+    # HINT_3Q (\x1B): font_bbox_tests.cpp ThreeQuarter* / SmallTakesPriority*
+    def test_three_quarter_scales_extents_offsets_and_advance(self):
+        self.assertEqual(self.measure([0x1B, A]), (0, 3, -8, -2))
+        self.assertEqual(self.measure([0x1B, A, A]), (0, 9, -8, -2))
+
+    def test_small_takes_priority_over_three_quarter(self):
+        self.assertEqual(self.measure([0x10, 0x1B, A]), self.measure([0x10, A]))
+        self.assertEqual(self.measure([0x1B, 0x10, A]), self.measure([0x10, A]))
+
+    def test_three_quarter_skips_a_missing_glyph_and_base_ends_it(self):
+        self.assertEqual(self.measure([0x1B, 0x4000]), (0, 0, 0, 0))
+        self.assertEqual(self.measure([0x1B, 0x17, A]), self.measure([A]))
+
     def test_small_skips_a_missing_glyph_instead_of_substituting_bang(self):
         """Ported from the C's SmallSkipsAMissingGlyphInsteadOfSubstitutingBang.
 
