@@ -514,7 +514,7 @@ function levelCtl(kc){const d=lvData(kc);if(!d)return"";const v=lvState()[kc];
  return`<div class="el altgr"><span class="nm">AltGr legend on ${OS}</span>${box("a",d.a,"AltGr")}${box("s",d.s,"Shift+AltGr")}${stk}`
   +(v.other&&!v.a&&!v.s?`<span class="hint">the cell holds another legend now; ticking one replaces it</span>`:"")+`</div>`;}
 // a C cell for the chosen parts: names as they are, other text in its own U"..."
-function lvTok(parts){if(parts.length===1)return parts[0].tok;
+function lvTok(parts){if(parts.length===1)return/^[A-Z][A-Z0-9_]+$/.test(parts[0].tok)?parts[0].tok:`U"${parts[0].tok}"`;
  return parts.map(p=>/^[A-Z][A-Z0-9_]+$/.test(p.tok)?p.tok:`U"${p.tok}"`).join(" ");}
 // lvState() refreshes the boxes of keys not chosen in an OS view, so a key is marked
 // chosen BEFORE its box changes, or the refresh would undo the change
