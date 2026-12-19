@@ -374,6 +374,12 @@ class ReadBindingsTest(unittest.TestCase):
         name, found = wm.read_bindings(env)
         self.assertIn((("GUI",), "KC_T", "terminal"), found)
 
+    def test_niri_config_that_cannot_be_read_raises(self):
+        env = {"NIRI_SOCKET": "/run/niri.sock", "XDG_CONFIG_HOME": "/cfg"}
+        with mock.patch("builtins.open", side_effect=PermissionError("denied")), \
+                self.assertRaises(PermissionError):
+            wm.read_bindings(env)
+
 
 class WmOverlaysTest(unittest.TestCase):
 
@@ -542,6 +548,9 @@ class ChangeWatcherTest(unittest.TestCase):
         for n in range(10):
             w.retry_later(0.0)
         self.assertLessEqual(w._retry_at, wm.FALLBACK_POLL_S)    # capped
+        w._failures = 2000                      # past 2.0 ** 1024, a float overflow
+        w.retry_later(0.0)
+        self.assertEqual(w._retry_at, wm.FALLBACK_POLL_S)
         w.succeeded()
         self.assertFalse(w.due(1000.0))         # no retry left
 
@@ -557,6 +566,17 @@ class ChangeWatcherTest(unittest.TestCase):
         with mock.patch.object(wm, "read_bindings", return_value=("sway", [])):
             source.refresh()
         source.watcher.succeeded.assert_called_once()
+
+    def test_a_drawing_failure_schedules_a_retry_and_raises(self):
+        source = wm.WmOverlays(env={}, root=tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, source.root, True)
+        source.watcher = mock.MagicMock()
+        with mock.patch.object(wm, "read_bindings", return_value=("sway", [])), \
+                mock.patch.object(wm, "overlay_bindings", side_effect=OSError("icons")), \
+                self.assertRaises(OSError):
+            source.refresh()
+        source.watcher.retry_later.assert_called_once()
+        source.watcher.succeeded.assert_not_called()
 
     def test_without_an_event_connection_it_polls_every_minute(self):
         hub = _FakeHub(connected=False)

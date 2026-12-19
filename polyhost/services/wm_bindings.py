@@ -592,8 +592,10 @@ def read_bindings(env=None):
         try:
             with open(path, encoding="utf-8", errors="replace") as f:
                 text = f.read(MAX_CONFIG_BYTES)
-        except OSError:
-            return wm, []
+        except FileNotFoundError:
+            return wm, []       # no user config: niri runs its built-in one
+        # Any other OSError (no permission, a read error) is raised: the caller
+        # keeps the drawn files and retries, instead of removing every hint.
         for mods, sym, action, arg in parse_niri_config(text):
             raw.append((mods, sym, niri_action(action, arg)))
     # A later binding of a chord replaces an earlier one (as in the window manager),
@@ -686,7 +688,9 @@ class ChangeWatcher:
         """After a failed read or write: read again after 1 s, doubling up to
         FALLBACK_POLL_S, also while the event connection is up (the change flag
         is already taken). `succeeded()` ends the backoff."""
-        self._retry_at = now + min(2.0 ** self._failures, FALLBACK_POLL_S)
+        # 2 ** 6 = 64 s is past the cap; a larger exponent would overflow a float
+        # after 1,024 failures in a row (about 17 hours at the cap).
+        self._retry_at = now + min(2.0 ** min(self._failures, 6), FALLBACK_POLL_S)
         self._failures += 1
 
     def succeeded(self):
@@ -759,8 +763,13 @@ class WmOverlays:
             self._retry_later()
             return False
         self._warned = False
-        drawn = overlay_bindings(bindings)
-        signature = hashlib.sha256(json.dumps([wm, drawn], sort_keys=True).encode()).hexdigest()
+        try:
+            drawn = overlay_bindings(bindings)
+            signature = hashlib.sha256(
+                json.dumps([wm, drawn], sort_keys=True).encode()).hexdigest()
+        except Exception:
+            self._retry_later()     # e.g. the icon file could not be read
+            raise
         if signature == self._signature:
             if self.watcher is not None:
                 self.watcher.succeeded()
