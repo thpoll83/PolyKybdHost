@@ -25,6 +25,12 @@ def load(path=None):
         for code in add:
             if len(code) != 4 or not code.isascii() or not code.isalpha():
                 raise ValueError(f"set {v}: {code!r} is not a 4-letter ASCII code")
+    # Each set pins the count and CRC32 of its codes (sets 1..N), written when it was
+    # added; a set that no longer matches them was edited after publishing.
+    for s in data["sets"]:
+        codes = codes_of(sets, int(s["version"]))
+        if s.get("count") != len(codes) or int(str(s.get("crc32")), 16) != crc32(codes):
+            raise ValueError(f"set {s['version']} does not match its pinned count and crc32")
     return sets
 
 

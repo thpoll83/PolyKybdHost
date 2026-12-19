@@ -174,6 +174,22 @@ class SetsFileTest(unittest.TestCase):
         finally:
             os.unlink(path)
 
+    def test_an_edited_published_set_makes_the_file_unknown(self):
+        import os
+        import tempfile
+        with open(lang_sets.PATH, encoding="utf-8") as fh:
+            data = json.load(fh)
+        data["sets"][0]["add"].append("akGH")      # pins left as published
+        fd, path = tempfile.mkstemp(suffix=".json")
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(data, fh)
+        try:
+            with mock.patch.object(lang_sets, "PATH", path), mock.patch.object(lang_sets, "_cache", None):
+                codes = SET1 + ["akGH"]
+                self.assertIsNone(lang_sets.known_codes(1, lang_sets.crc32(codes), len(codes)))
+        finally:
+            os.unlink(path)
+
     def test_file_is_plain_json(self):
         with open(lang_sets.PATH, encoding="utf-8") as fh:
             self.assertIn("sets", json.load(fh))
