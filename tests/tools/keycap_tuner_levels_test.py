@@ -125,8 +125,17 @@ class SetOsAltgrTest(unittest.TestCase):
     def test_export_lines(self):
         text = "=== aa-AA ===\nKC_Q altgr: q\n[os linux] KC_M altgr: A B\n[os macos] KC_T altgr: <drop / empty>\n"
         self.assertEqual(A.parse_os_export(text),
-                         [("aa-AA", "linux", "KC_M", "A B"), ("aa-AA", "macos", "KC_T", "")])
+                         [("aa-AA", "linux", "KC_M", "altgr", "A B"),
+                          ("aa-AA", "macos", "KC_T", "altgr", "")])
         self.assertEqual(A.parse_export(text)["aa-AA"], [("KC_Q", 3, "q")])
+
+    def test_a_moved_cell_of_any_kind_is_an_os_line(self):
+        text = '=== aa-AA ===\n[os linux] KC_A shift: U"\\f" NAME_A\n'
+        self.assertEqual(A.parse_os_export(text),
+                         [("aa-AA", "linux", "KC_A", "shift", 'U"\\f" NAME_A')])
+        out = A.set_os_cell(LEGENDS, "aa-AA", "linux", "KC_M", "shift", 'U"\\f" M')
+        self.assertEqual(yaml.safe_load(out)["aa-AA"]["linux"]["KC_M"],
+                         {"base": "m", "shift": 'U"\\f" M', "caps": "m", "altgr": "x"})
 
 
 class StackSplitTest(unittest.TestCase):

@@ -181,8 +181,16 @@ button); both share the same render mirror and page code.
   and macOS apply that OS's entries from `lang/os_legends.yaml` the way the
   firmware does: an entry replaces single cells, and a key whose base ends up
   empty is drawn from en-US, all of it. Keys an OS changes have a dashed frame.
-  Glyphs are moved in the Windows view; a key without an OS entry is the same key
-  in every view, so its nudges show everywhere. The layout offsets are shared.
+  A key without an OS entry is the same key in every view, so a change in the
+  Windows view shows everywhere. A change in the Linux or macOS view (a nudge, a
+  drag, ½, held, top, drop, ◌) is for that OS only: the tuner copies the cell, the
+  editor marks it with the OS name, and Export writes it as an `os_legends.yaml`
+  entry (`[os linux] KC_A shift: U"\f" NAME`). The layout offsets are shared.
+  An OS cell that draws the same glyph as the Windows cell follows it: a nudge, a
+  drag, ½, held or top in the Windows view moves it too, and Export writes its
+  `[os ...]` line. Its **follow Windows** box in the OS view shows this. A change in
+  the OS view unticks it, and that cell keeps its own position; ticking it again
+  copies the Windows position.
 - **AltGr / Shift+AltGr.** Many layouts type a second character with Shift+AltGr
   (Option+Shift on macOS), and a key has one AltGr legend. For each key with a
   Shift+AltGr character on the OS shown, the key editor has two checkboxes: tick
@@ -199,12 +207,13 @@ button); both share the same render mirror and page code.
   shown is underlined in red; the more keys, the stronger the red. A solid line
   means some key types a character only with Shift+AltGr (AltGr alone types
   nothing there).
-- **Is Shift+AltGr really used?** Under the OS switch, one line per layout and OS
-  says what its Shift+AltGr characters are: letters of the language's CLDR alphabet
-  that no other layer types (needed to type the language), capitals of base
-  letters, letters of other languages, and symbols. It ends with a verdict:
-  "needed", "only capitals of base letters", "extras", or "not rated" when CLDR has
-  no alphabet for the language. The line is written by `gen_altgr_levels.py`.
+- **Is Shift+AltGr really used?** Under the OS switch, the first line says how often
+  everyday writing in the language needs the Shift+AltGr characters on that OS:
+  **daily**, **often**, **sometimes**, **rarely** or **no**, with one sentence that
+  names the characters (from the firmware's hand-written `lang/altgr_usage.yaml`).
+  The grey line below sorts the characters: letters of the language's CLDR alphabet
+  that no other layer or dead key types, capitals of base letters, letters of other
+  languages, and symbols (`gen_altgr_levels.py`).
 - **Stacked.** With both AltGr and Shift+AltGr ticked, **stacked** draws Shift+AltGr
   above AltGr instead of beside it. The cell is the AltGr glyph, `\x18` (back to
   the legend origin), the cell's nudges again, `\f` steps up, then the
@@ -212,7 +221,9 @@ button); both share the same render mirror and page code.
   AltGr glyph's height plus 2 px, at the size it is drawn; **−** / **+** change it
   in 2 px steps. Two full-size glyphs rarely fit the 40 px keycap: use it with the
   ½ AltGr hint. A stacked cell loads as a stack again, with its gap, after it is
-  applied.
+  applied. While AltGr is held the legend is full size, so the firmware draws the
+  two characters side by side there (`unstack_held()` in `render_key.c`); the
+  **AltGr held** view shows that.
 - **top** (Shift and AltGr cells): a legend taller than the keycap normally keeps
   its bottom and clips at the top. Ticked, it keeps its top and clips at the bottom.
   The box puts `\x1A` (HINT_TOP) first in the cell, after `\x19` when the cell is
@@ -234,6 +245,7 @@ button); both share the same render mirror and page code.
 KC_Q base: U"\f\f" ARABIC_DAD          # a cell value -> lang/lut/ (var base/shift/altgr)
 KC_D altgr: <drop / empty>             # clear that cell
 [os linux] KC_M altgr: A_NAME B_NAME   # the AltGr legend on Linux -> lang/os_legends.yaml
+[os macos] KC_A shift: U"\f" A_NAME    # a cell changed in the macOS view -> lang/os_legends.yaml
 [accept] KC_J shift = 5                # accepted clipping -> lang/bounds_accept.yaml
 KC_E shift: U"\x10" ARABIC_THEH        # ½: \x10 (HINT_SMALL) first draws the cell half size
 KC_W base: DEVANAGARI_0948             # ◌ off: the bare mark instead of DEVA_DC_0948

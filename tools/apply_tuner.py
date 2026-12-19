@@ -23,11 +23,13 @@ Export format (exactly what the tuner's Export box emits):
     [altgrhalf] letter = 1                # {letter.altgrhalf}: half-size AltGr hint
     [os linux] KC_M altgr: TIBETAN_0F85   # the AltGr legend on Linux (os_legends.yaml)
     [os macos] KC_T altgr: <drop / empty> # no AltGr legend on macOS
+    [os linux] KC_A shift: U"\\f" NAME     # a cell moved in the tuner's Linux view
     [accept] KC_J shift = 5               # 5 clipped px accepted (0 removes it)
 
-The `[os ...]` lines come from the tuner's AltGr / Shift+AltGr choice in the Linux
-and macOS views. They set the key's `altgr` in lang/os_legends.yaml, which is the
-legend the firmware draws on that OS; an empty value there clears the cell.
+The `[os ...]` lines come from the Linux and macOS views of the tuner: the AltGr /
+Shift+AltGr choice, and any cell moved or changed there. They set that cell (base,
+shift, caps or altgr) of the key in lang/os_legends.yaml, which is the legend the
+firmware draws on that OS; an empty value there clears the cell.
 
 The `[accept]` lines come from the tuner's "accept clip" box. They are written to
 lang/bounds_accept.yaml, which the tuner and `oled_preview.py --check-bounds` read:
@@ -177,12 +179,13 @@ def dump_accept(data):
     return "\n".join(lines) + "\n"
 
 
-OS_LINE = re.compile(r'^\[os\s+(linux|macos)\]\s+(KC_\w+)\s+altgr:\s*(.*)$')
+OS_LINE = re.compile(r'^\[os\s+(linux|macos)\]\s+(KC_\w+)\s+(base|shift|caps|altgr):\s*(.*)$')
 
 
 def parse_os_export(text):
-    """text -> [(lang, os, keycode, value)] for the `[os ...]` lines. value is the
-    cell text, or "" to clear the cell on that OS."""
+    """text -> [(lang, os, keycode, cell, value)] for the `[os ...]` lines. cell is
+    base, shift, caps or altgr; value is the cell text, or "" to clear the cell on
+    that OS."""
     out, lang = [], None
     for raw in text.splitlines():
         line = raw.strip()
@@ -191,10 +194,10 @@ def parse_os_export(text):
             lang = m.group(1); continue
         m = OS_LINE.match(line)
         if m:
-            kc, val = m.group(2), m.group(3).strip()
+            kc, field, val = m.group(2), m.group(3), m.group(4).strip()
             if kc not in ROW: sys.exit(f"unknown keycode {kc}")
             val = "" if val.startswith("<drop") or val == "<empty>" else held_first(val)
-            out.append((lang, m.group(1), kc, val))
+            out.append((lang, m.group(1), kc, field, val))
     return out
 
 
@@ -208,7 +211,11 @@ def yq(v):
 
 
 def set_os_altgr(text, lang, os_name, kc, value):
-    """os_legends.yaml text with `lang > os_name > kc > altgr` set to value. Edits the
+    return set_os_cell(text, lang, os_name, kc, "altgr", value)
+
+
+def set_os_cell(text, lang, os_name, kc, field, value):
+    """os_legends.yaml text with `lang > os_name > kc > field` set to value. Edits the
     lines in place, so the comments stay. A missing layout, OS block or key line is
     added at the end of its parent block."""
     import yaml
@@ -231,22 +238,22 @@ def set_os_altgr(text, lang, os_name, kc, value):
     if li is None:
         while lines and not lines[-1].strip():
             lines.pop()
-        lines += ["", f"{lang}:", f"  {os_name}:", entry({"altgr": value}), ""]
+        lines += ["", f"{lang}:", f"  {os_name}:", entry({field: value}), ""]
         return "\n".join(lines)
     lend = block_end(li, 0)
     oi = next((i for i in range(li + 1, lend) if lines[i].rstrip() == f"  {os_name}:"), None)
     if oi is None:
-        lines[lend:lend] = [f"  {os_name}:", entry({"altgr": value})]
+        lines[lend:lend] = [f"  {os_name}:", entry({field: value})]
         return "\n".join(lines)
     oend = block_end(oi, 2)
     rx = re.compile(r"^    %s:\s*(\{.*\})\s*(#.*)?$" % re.escape(kc))
     ki = next((i for i in range(oi + 1, oend) if rx.match(lines[i])), None)
     if ki is None:
-        lines.insert(oend, entry({"altgr": value}))
+        lines.insert(oend, entry({field: value}))
         return "\n".join(lines)
     m = rx.match(lines[ki])
     fields = yaml.safe_load(m.group(1)) or {}
-    fields["altgr"] = value
+    fields[field] = value
     lines[ki] = entry(fields) + (f"  {m.group(2)}" if m.group(2) else "")
     return "\n".join(lines)
 
@@ -327,11 +334,11 @@ def main():
     if os_edits:
         with open(legends_path, encoding='utf-8') as f:
             legends = f.read()
-        for lang, os_name, kc, val in os_edits:
+        for lang, os_name, kc, field, val in os_edits:
             if lang not in codes:
                 sys.exit(f"layout {lang!r} is not in lang/lut/ (have {len(codes)} layouts)")
-            legends = set_os_altgr(legends, lang, os_name, kc, val)
-            print(f"  {lang:8s} {os_name} {kc}.altgr  {val or '<clear>'}")
+            legends = set_os_cell(legends, lang, os_name, kc, field, val)
+            print(f"  {lang:8s} {os_name} {kc}.{field}  {val or '<clear>'}")
 
     accept_path = os.path.join(a.qmk, 'keyboards', 'polykybd', 'lang', 'bounds_accept.yaml')
     accept = None
