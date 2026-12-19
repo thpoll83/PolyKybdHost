@@ -51,5 +51,9 @@ def generate_command(qmk, out):
 
 
 def is_remote_url(url):
-    """Only an https link opens as the remote tuner."""
-    return isinstance(url, str) and url.strip().lower().startswith("https://")
+    """Only an https link with a host opens as the remote tuner."""
+    if not isinstance(url, str):
+        return False
+    from urllib.parse import urlsplit
+    parts = urlsplit(url.strip())
+    return parts.scheme.lower() == "https" and bool(parts.hostname)

@@ -32,7 +32,8 @@ class KeycapTunerTest(unittest.TestCase):
     def test_only_an_https_link_is_a_remote_tuner(self):
         self.assertTrue(kt.is_remote_url("https://claude.ai/artifact/x"))
         self.assertTrue(kt.is_remote_url("  HTTPS://example.org/t "))
-        for bad in ("", None, "http://x", "file:///t.html", "javascript:alert(1)"):
+        for bad in ("", None, "http://x", "file:///t.html", "javascript:alert(1)",
+                    "https://", "https:///path", "  https://  "):
             self.assertFalse(kt.is_remote_url(bad), bad)
 
 
