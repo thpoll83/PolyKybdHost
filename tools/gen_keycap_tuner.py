@@ -46,7 +46,8 @@ def region_of(code: str) -> str:
     return LANG_REGION_OVERRIDE.get(flat, LANG_REGION.get(code[-2:].upper(), "Other"))
 
 # cursor / positioning control codes, plus 0x10 HINT_SMALL (the tuner's per-cell ½ toggle)
-# and 0x19 HINT_HELD (its "held only" toggle), 0x1A HINT_TOP (its "top" toggle)
+# and 0x19 HINT_HELD (its "held only" toggle), 0x1A HINT_TOP (its "top" toggle),
+# 0x1B HINT_3Q (its "¾" toggle)
 CTRL = {0x05, 0x06, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x10, 0x18, 0x19, 0x1a, 0x1b}
 
 
