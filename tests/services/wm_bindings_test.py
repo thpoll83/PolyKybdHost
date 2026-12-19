@@ -262,6 +262,9 @@ class ParserTest(unittest.TestCase):
         self.assertIsNone(i3("workspace back_and_forth"))
         self.assertEqual(i3("move container to workspace number 3"), "to_workspace")
         self.assertIsNone(i3("move container to workspace next"))
+        self.assertIsNone(i3("move workspace to output left"))   # to another monitor
+        self.assertIsNone(i3("move workspace output right"))
+        self.assertEqual(i3("move to workspace 3"), "to_workspace")
         self.assertEqual(i3("layout tabbed"), "layout_tabbed")
         self.assertEqual(i3("layout stacking"), "layout_stacked")
         self.assertEqual(i3("layout toggle split"), "layout_toggle")

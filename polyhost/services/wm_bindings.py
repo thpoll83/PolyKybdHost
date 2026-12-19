@@ -200,8 +200,11 @@ def i3_action(command: str):
         return "focus_" + _DIRS[m.group(1)]
     m = re.match(r"move (?:container |window )?(?:to )?workspace\s+(?:number\s+)?(\S+)", low)
     if m:
+        # `move workspace to output <dir>` moves the workspace to another monitor:
+        # its word after "workspace" is "to", not a workspace name.
         return None if m.group(1) in ("next", "prev", "next_on_output", "prev_on_output",
-                                      "back_and_forth", "current") else "to_workspace"
+                                      "back_and_forth", "current", "to",
+                                      "output") else "to_workspace"
     if low.startswith("move scratchpad"):
         return "to_scratchpad"
     if low.startswith("scratchpad"):
