@@ -674,7 +674,10 @@ function swapCirc(E,v){if(!E||!E.alt||E.circ===v)return;
 // cell, it changes with that cell, so Caps Lock never shows the other form.
 function swapKey(kc,el,v){const E=st[kc][el],C=st[kc].caps;if(!E||!E.alt)return;const old=E.glyph[0];swapCirc(E,v);
  if(C&&C.alt&&el!=="altgr"&&C.glyph[0]===old&&E.circ===v)swapCirc(C,v);}
-function setcirc(kc,el,v){cellEd(kc,el);if(st[kc].caps)cellEd(kc,"caps");swapKey(kc,el,v);buildGrid();buildKeyCtrl();buildOffPanel();refreshLangBar();}
+function setcirc(kc,el,v){const E0=st[kc][el],C0=st[kc].caps;
+ // copy the caps cell for this OS only when swapKey() will change it (the same test)
+ const caps=E0&&E0.alt&&E0.circ!==v&&C0&&C0.alt&&el!=="altgr"&&C0.glyph[0]===E0.glyph[0];
+ cellEd(kc,el);if(caps)cellEd(kc,"caps");swapKey(kc,el,v);buildGrid();buildKeyCtrl();buildOffPanel();refreshLangBar();}
 function circCells(){const out=[];for(const kc in st)for(const el of["base","shift","altgr"]){const E=st[kc][el];if(E&&E.alt)out.push(E);}return out;}
 function setCircAll(v){for(const kc in st)for(const el of["base","shift","altgr"])swapKey(kc,el,v);buildGrid();buildKeyCtrl();buildOffPanel();refreshLangBar();}
 function setdrop(kc,el,v){cellEd(kc,el).drop=v;buildGrid();buildKeyCtrl();}
@@ -689,14 +692,17 @@ function seqLine(kc){const K=st[kc],out=[];
  return out.join(" ")||"<span style='color:#555'>·</span>";}
 // drag the selected key's active element; snap to 2px (one positioning control char)
 let drag=null;
-function startDrag(e,kc,cv){if(kc!==selected||!activeEl||!st[kc][activeEl])return;const E=cellEd(kc,activeEl);if(!E||E.drop)return;
+// The cell is copied for an OS view on the first real move (onDrag), not on the click.
+function startDrag(e,kc,cv){if(kc!==selected||!activeEl||!st[kc][activeEl])return;const E=st[kc][activeEl];if(!E||E.drop)return;
  e.preventDefault();drag={kc,el:activeEl,sx:e.clientX,sy:e.clientY,dx0:E.dx,dy0:E.dy,cv};
  document.addEventListener("mousemove",onDrag);document.addEventListener("mouseup",endDrag);}
 function onDrag(e){if(!drag)return;const f=SCALE/2;          // CSS px per OLED px
- const E=st[drag.kc][drag.el];
- E.dx=drag.dx0+2*Math.round((e.clientX-drag.sx)/f/2);E.dy=drag.dy0+2*Math.round((e.clientY-drag.sy)/f/2);
+ const dx=drag.dx0+2*Math.round((e.clientX-drag.sx)/f/2),dy=drag.dy0+2*Math.round((e.clientY-drag.sy)/f/2);
+ const E0=st[drag.kc][drag.el];if(!drag.moved&&dx===E0.dx&&dy===E0.dy)return;
+ const E=drag.moved?E0:cellEd(drag.kc,drag.el);drag.moved=true;
+ E.dx=dx;E.dy=dy;
  paintR(drag.cv,drag.kc);}                                  // live repaint just this key while dragging
-function endDrag(){if(!drag)return;carry(drag.kc,drag.el,{...posOf(st[drag.kc][drag.el]),dx:drag.dx0,dy:drag.dy0});document.removeEventListener("mousemove",onDrag);document.removeEventListener("mouseup",endDrag);drag=null;buildGrid();buildKeyCtrl();}
+function endDrag(){if(!drag)return;if(drag.moved)carry(drag.kc,drag.el,{...posOf(st[drag.kc][drag.el]),dx:drag.dx0,dy:drag.dy0});document.removeEventListener("mousemove",onDrag);document.removeEventListener("mouseup",endDrag);drag=null;buildGrid();buildKeyCtrl();}
 // ⚠️ A plain token goes in its OWN literal: C reads every hex digit after \x, so
 // U"\x10a" is U+010A, not HINT_SMALL + 'a'. U"\x10" U"a" concatenates correctly.
 function cellFor(E){if(E.stack){const k=E.stack,esc=escOf(E),pre=esc.length?`U"${esc.map(escStr).join("")}" `:"";
