@@ -181,6 +181,8 @@ SETTING_LABELS = {
     "developer_mode": N_("Developer mode"),
     "log_detail": N_("Log detail"),
     "dev_mock_enabled": N_("Add a simulated keyboard"),
+    "dev_tuner_qmk_path": N_("Keycap tuner: qmk_firmware folder"),
+    "dev_tuner_remote_url": N_("Keycap tuner: remote link"),
     "dev_mock_primary": N_("Simulated keyboard only"),
     "dev_mock_protocol": N_("Simulated protocol version"),
     "dev_run_window_detection_if_not_connected_to_poly_kybd": N_("Track windows without a keyboard"),
@@ -396,6 +398,12 @@ SETTING_DESCRIPTIONS = {
         "How much the app writes to its log. Debug and Detailed help when you report "
         "a problem, and make the log grow faster. Applies after a restart."),
     "dev_mock_enabled": N_("Adds a simulated keyboard next to the real one."),
+    "dev_tuner_qmk_path": N_(
+        "The qmk_firmware checkout that Developer > Keycap tuner builds the local tuner "
+        "from. Empty: a qmk_firmware folder next to this app's folder, else you are asked."),
+    "dev_tuner_remote_url": N_(
+        "The https link that Developer > Keycap tuner > Open remote tuner opens. Empty: "
+        "you are asked the first time."),
     "dev_mock_primary": N_(
         "Uses a simulated keyboard instead of a real one, so the app runs without "
         "hardware."),

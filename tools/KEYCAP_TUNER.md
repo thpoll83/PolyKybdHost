@@ -19,6 +19,20 @@ python gen_keycap_tuner.py --all --highlight as-IN,yi-IL   # a "New" row for the
 Open the file in any browser (no install, no network). It already shows the layout's
 **current** state from `lang/lut/`.
 
+### From the host's tray menu
+
+With developer mode on, **Developer > Keycap tuner** has three entries:
+
+- **Open local tuner** opens the copy in the host's cache folder. The first time,
+  and after **Rebuild local tuner**, the host runs `gen_keycap_tuner.py --all` in the
+  background and opens the file when it is written. It reads the qmk_firmware
+  checkout from the `dev_tuner_qmk_path` setting, else a `qmk_firmware` folder next
+  to the host's folder, else it asks once and saves the answer. The copy works
+  offline; rebuild it after a pull.
+- **Open remote tuner** opens the link in the `dev_tuner_remote_url` setting (only
+  https), for a tuner that someone else keeps up to date. It asks for the link the
+  first time.
+
 It works for **every** layout in `lang/lut/` — the generator pulls that lang's
 cells, the exact glyph bitmaps it uses (any script), the category offsets, and the
 en-US fallback glyphs, and embeds them in the page.

@@ -702,6 +702,17 @@ class PolyHost(QApplication):
             # noinspection PyUnresolvedReferences
             mock_action.triggered.connect(self.open_mock_board)
             debug_menu.addAction(mock_action)
+            # The keycap tuner (tools/gen_keycap_tuner.py): a local copy that works
+            # offline, built once from a qmk_firmware checkout, or a remote link
+            # from the settings (services/keycap_tuner.py).
+            tuner_menu = debug_menu.addMenu(get_icon("keyboard.svg"), _("Keycap tuner"))
+            for text, handler in ((_("Open local tuner"), self._open_local_tuner),
+                                  (_("Rebuild local tuner"), self._rebuild_local_tuner),
+                                  (_("Open remote tuner"), self._open_remote_tuner)):
+                act = QAction(get_icon("open_in_new.svg"), text, parent=self)
+                # noinspection PyUnresolvedReferences
+                act.triggered.connect(handler)
+                tuner_menu.addAction(act)
             # Re-run the two things the app normally does by itself, for when the
             # environment changed under it (a fresh WinCompose install; an MRU
             # cache you want on disk before pulling the plug).
@@ -1990,6 +2001,100 @@ class PolyHost(QApplication):
             return
         dlg = MRUInspectorDialog(caches, self.device_settings)
         dlg.exec_()
+
+    # --- Keycap tuner (Developer menu) -----------------------------------------
+    def _open_local_tuner(self):
+        from polyhost.services import keycap_tuner
+        path = keycap_tuner.cache_path()
+        if os.path.isfile(path):
+            self._open_tuner_file(path)
+        else:
+            self._rebuild_local_tuner()
+
+    def _tuner_qmk_checkout(self):
+        """The qmk_firmware checkout the generator reads: the setting, else a
+        qmk_firmware folder beside this checkout, else one the user picks (saved)."""
+        from polyhost.services import keycap_tuner
+        qmk = self.poly_settings.get("dev_tuner_qmk_path")
+        if keycap_tuner.is_qmk_checkout(qmk):
+            return qmk
+        qmk = keycap_tuner.guess_qmk_checkout()
+        if qmk is None:
+            from PyQt5.QtWidgets import QFileDialog
+            qmk = QFileDialog.getExistingDirectory(None, _("Choose the qmk_firmware checkout"))
+            if not qmk:
+                return None
+            if not keycap_tuner.is_qmk_checkout(qmk):
+                message_box.warning(None, _("Keycap tuner"), _f(
+                    "{path} has no keyboards/polykybd/lang folder.", path=qmk))
+                return None
+        self._save_dev_setting("dev_tuner_qmk_path", qmk)
+        return qmk
+
+    def _save_dev_setting(self, key, value):
+        current = self.poly_settings.get_all()
+        current[key] = value
+        if not self.poly_settings.set_all(current, source="Keycap tuner"):
+            self.log.warning("Keycap tuner: could not save %s", key)
+
+    def _rebuild_local_tuner(self):
+        """Run the generator in the background; open the file when it is written.
+        It reads every layout and font, so it takes a while."""
+        from PyQt5.QtCore import QProcess
+        from polyhost.services import keycap_tuner
+        if getattr(self, "_tuner_proc", None) is not None:
+            message_box.information(None, _("Keycap tuner"), _("The tuner is being built."))
+            return
+        if keycap_tuner.generator_script() is None:
+            message_box.warning(None, _("Keycap tuner"),
+                                _("This installation has no tools/gen_keycap_tuner.py."))
+            return
+        qmk = self._tuner_qmk_checkout()
+        if qmk is None:
+            return
+        out = keycap_tuner.cache_path()
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        argv = keycap_tuner.generate_command(qmk, out)
+        proc = QProcess(self)
+        proc.setProcessChannelMode(QProcess.MergedChannels)
+        self._tuner_proc = proc
+
+        def finished(code, _status):
+            output = bytes(proc.readAll()).decode("utf-8", "replace")
+            self._tuner_proc = None
+            if code == 0 and os.path.isfile(out):
+                self.log.info("Keycap tuner written to %s", out)
+                self._open_tuner_file(out)
+            else:
+                self.log.warning("Keycap tuner build failed (%s): %s", code, output[-2000:])
+                message_box.warning(None, _("Keycap tuner"), _f(
+                    "Building the tuner failed:\n{output}", output=output[-800:]))
+        # noinspection PyUnresolvedReferences
+        proc.finished.connect(finished)
+        self.log.info("Keycap tuner: %s", " ".join(argv))
+        proc.start(argv[0], argv[1:])
+
+    def _open_tuner_file(self, path):
+        from PyQt5.QtCore import QUrl
+        from PyQt5.QtGui import QDesktopServices
+        if not QDesktopServices.openUrl(QUrl.fromLocalFile(path)):
+            message_box.warning(None, _("Keycap tuner"), _f("Could not open {path}.", path=path))
+
+    def _open_remote_tuner(self):
+        """Open the stored link; ask for one the first time (saved)."""
+        from PyQt5.QtCore import QUrl
+        from PyQt5.QtGui import QDesktopServices
+        from PyQt5.QtWidgets import QInputDialog
+        from polyhost.services import keycap_tuner
+        url = self.poly_settings.get("dev_tuner_remote_url")
+        if not keycap_tuner.is_remote_url(url):
+            url, ok = QInputDialog.getText(None, _("Keycap tuner"),
+                                           _("Link of the remote tuner (https://…):"))
+            url = url.strip() if ok else ""
+            if not keycap_tuner.is_remote_url(url):
+                return
+            self._save_dev_setting("dev_tuner_remote_url", url)
+        QDesktopServices.openUrl(QUrl(url))
 
     def open_mock_board(self):
         from polyhost.gui.mock_board_dialog import MockBoardDialog
