@@ -59,7 +59,10 @@ class KeycapTunerDialog(QDialog):
         row = QHBoxLayout()
         row.addWidget(QLabel(_("qmk_firmware folder:")))
         self.qmk_edit = QLineEdit(self)
-        self.qmk_edit.setText(self._initial_qmk())
+        # The value each field last took from or gave to the settings, so a
+        # reopened dialog picks up a change made in Settings (reload_from_settings).
+        self._loaded = {QMK_KEY: self._initial_qmk(), REMOTE_KEY: self._setting(REMOTE_KEY)}
+        self.qmk_edit.setText(self._loaded[QMK_KEY])
         self.qmk_edit.setCursorPosition(0)
         self.qmk_edit.setMinimumWidth(px(300))
         self.qmk_edit.textChanged.connect(self._update)
@@ -87,8 +90,7 @@ class KeycapTunerDialog(QDialog):
         row = QHBoxLayout()
         self.url_edit = QLineEdit(self)
         self.url_edit.setPlaceholderText("https://…")  # i18n: skip (a URL format, not prose)
-        url = settings.get(REMOTE_KEY) if settings is not None else ""
-        self.url_edit.setText(url if isinstance(url, str) else "")
+        self.url_edit.setText(self._loaded[REMOTE_KEY])
         self.url_edit.textChanged.connect(self._update)
         self.url_edit.returnPressed.connect(self.open_remote)
         row.addWidget(self.url_edit, 1)
@@ -101,14 +103,34 @@ class KeycapTunerDialog(QDialog):
         close = style_button_box(QDialogButtonBox(QDialogButtonBox.Close, self))
         close.rejected.connect(self.reject)
         layout.addWidget(close)
+        # No default button: Return in the address field opens the link and must
+        # not also press Browse (Qt's automatic default) or Close.
+        for button in self.findChildren(QPushButton):
+            button.setAutoDefault(False)
+            button.setDefault(False)
         self._update()
 
     # -- state -----------------------------------------------------------
+    def _setting(self, key):
+        value = self._settings.get(key) if self._settings is not None else ""
+        return value if isinstance(value, str) else ""
+
     def _initial_qmk(self):
-        qmk = self._settings.get(QMK_KEY) if self._settings is not None else ""
+        qmk = self._setting(QMK_KEY)
         if keycap_tuner.is_qmk_checkout(qmk):
             return qmk
-        return keycap_tuner.guess_qmk_checkout() or (qmk if isinstance(qmk, str) else "")
+        return keycap_tuner.guess_qmk_checkout() or qmk
+
+    def reload_from_settings(self):
+        """Before the tray shows the kept dialog again: take a value changed in
+        Settings, unless the field holds an edit of its own."""
+        for key, edit in ((QMK_KEY, self.qmk_edit), (REMOTE_KEY, self.url_edit)):
+            value = self._setting(key)
+            if key == QMK_KEY and not value:
+                continue  # an empty setting means "guess"; keep the field
+            if edit.text() == self._loaded[key] and value != self._loaded[key]:
+                self._loaded[key] = value
+                edit.setText(value)
 
     def _qmk(self):
         return self.qmk_edit.text().strip()
@@ -129,9 +151,9 @@ class KeycapTunerDialog(QDialog):
         self.open_remote_btn.setEnabled(keycap_tuner.is_remote_url(self.url_edit.text()))
         if not building:
             if keycap_tuner.generator_script() is None:
-                self.build_status.setText(_("This installation has no tools/gen_keycap_tuner.py."))
+                self._set_status(_("This installation has no tools/gen_keycap_tuner.py."), False)
             elif self._qmk() and not keycap_tuner.is_qmk_checkout(self._qmk()):
-                self.build_status.setText(_("This folder has no keyboards/polykybd/lang folder."))
+                self._set_status(_("This folder has no keyboards/polykybd/lang folder."), False)
             elif self.build_status.property("transient") is not True:
                 self.build_status.setText("")
 
@@ -144,6 +166,7 @@ class KeycapTunerDialog(QDialog):
             return
         current = self._settings.get_all()
         current[key] = value
+        self._loaded[key] = value
         if not self._settings.set_all(current, source="Keycap tuner"):
             self.log.warning("Keycap tuner: could not save %s", key)
 

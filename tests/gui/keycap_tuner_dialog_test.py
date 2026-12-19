@@ -106,6 +106,32 @@ class KeycapTunerDialogTest(unittest.TestCase):
         self.assertTrue(dlg.rebuild_btn.isEnabled())
         self.assertTrue(dlg.build_status.text())
 
+    def test_return_in_the_address_presses_no_other_button(self):
+        dlg = self._dialog()
+        for button in dlg.findChildren(ktd.QPushButton):
+            self.assertFalse(button.autoDefault() or button.isDefault(), button.text())
+
+    def test_a_folder_warning_clears_after_a_build_status(self):
+        dlg = self._dialog(dev_tuner_qmk_path=self.qmk)
+        dlg._set_status("Done.")
+        dlg.qmk_edit.setText(self.tmp.name)  # no keyboards/polykybd/lang
+        self.assertNotEqual(dlg.build_status.text(), "Done.")
+        dlg.qmk_edit.setText(self.qmk)
+        self.assertEqual(dlg.build_status.text(), "")
+
+    def test_reopen_takes_a_value_changed_in_settings(self):
+        dlg = self._dialog(dev_tuner_remote_url="https://a.example/t")
+        dlg._settings["dev_tuner_remote_url"] = "https://b.example/t"
+        dlg.reload_from_settings()
+        self.assertEqual(dlg.url_edit.text(), "https://b.example/t")
+
+    def test_reopen_keeps_an_unsaved_edit(self):
+        dlg = self._dialog(dev_tuner_remote_url="https://a.example/t")
+        dlg.url_edit.setText("https://mine.example/t")
+        dlg._settings["dev_tuner_remote_url"] = "https://b.example/t"
+        dlg.reload_from_settings()
+        self.assertEqual(dlg.url_edit.text(), "https://mine.example/t")
+
 
 if __name__ == "__main__":
     unittest.main()

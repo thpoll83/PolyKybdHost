@@ -2004,6 +2004,8 @@ class PolyHost(QApplication):
         from polyhost.gui.keycap_tuner_dialog import KeycapTunerDialog
         if getattr(self, "_tuner_dialog", None) is None:
             self._tuner_dialog = KeycapTunerDialog(self.poly_settings)
+        else:
+            self._tuner_dialog.reload_from_settings()
         self._tuner_dialog.show()
         bring_to_front(self._tuner_dialog)
 
