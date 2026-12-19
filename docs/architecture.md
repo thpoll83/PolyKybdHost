@@ -179,7 +179,12 @@ Per-platform implementations:
 - `tiling_wm_reporter.py` — the focused window on Sway, Hyprland and niri, read over
   each compositor's IPC socket: the i3 IPC `GET_TREE` on `$SWAYSOCK`,
   `j/activewindow` on Hyprland's `.socket.sock`, `"FocusedWindow"` on `$NIRI_SOCKET`.
-  One request per window tick, 0.5 s timeout, no subprocess. The app name is
+  0.5 s timeout, no subprocess. `EventHub` keeps one event connection per compositor
+  (Sway/i3 `window` and `workspace` events, Hyprland `.socket2.sock`, niri
+  `EventStream`); its thread only sets a `focus` and a `reload` flag. While it is
+  connected, `getActiveWindow()` returns the window read last until a focus event
+  sets the flag; while it is not, it asks on every window tick as before. The
+  bindings watcher below reads the same hub's `reload` flag. The app name is
   `/proc/<pid>/comm`, the value pywinctl reports on X11, so mapping entries match on
   every backend. `detect()` also names i3, which runs on X11 and stays on pywinctl.
   `active_window.py` and `forwarder.py` pick it after KDE and before the GNOME
@@ -192,10 +197,9 @@ Per-platform implementations:
   `dev/tools/hint_icons_stage.py` by `scripts/gen_wm_hint_icons.py`, which has
   `--check`); and draws them with the user overlay writer into `wm_overlays/` in the
   config directory. It reads at most `MAX_CONFIG_BYTES` (1 MiB) of config text, includes
-  together. `ChangeWatcher` says when to read again: a thread on a second IPC
-  connection waits for Sway/i3's `workspace` event "reload" or Hyprland's
-  `configreloaded>>` line and only sets a flag; for niri the tick checks the
-  `config.kdl` change time at most once a second. The core's tick reads when the flag
+  together. `ChangeWatcher` says when to read again: the `reload` flag of the shared
+  `EventHub` (Sway/i3 `workspace` event "reload", Hyprland `configreloaded>>`); for
+  niri the tick checks the `config.kdl` change time at most once a second. The core's tick reads when the flag
   is set, at start, after each reconnect, and every `FALLBACK_POLL_S` (60 s) while
   no event connection is up, and resends only when the images changed.
   `PolyCore._with_star_set()` puts these files LAST in every overlay send, so on the

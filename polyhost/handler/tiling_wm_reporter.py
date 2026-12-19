@@ -20,8 +20,11 @@ window without a readable pid falls back to its ``app_id`` or class.
 import json
 import logging
 import os
+import select
 import socket
 import struct
+import threading
+import time
 
 _log = logging.getLogger(__name__)
 
@@ -35,6 +38,11 @@ _MAX_REPLY = 1024 * 1024
 
 _I3_MAGIC = b"i3-ipc"
 _I3_GET_TREE = 4
+_I3_SUBSCRIBE = 2
+_I3_EVENT_WORKSPACE = 0x80000000
+_I3_EVENT_WINDOW = 0x80000003
+#: Reconnect waits after a dropped event connection: 1 s, doubling up to this.
+_RECONNECT_MAX_S = 60.0
 
 _warned = set()
 
@@ -240,17 +248,248 @@ def _niri_window(env):
 _READERS = {"sway": _sway_window, "hyprland": _hyprland_window, "niri": _niri_window}
 
 
+# ---- events --------------------------------------------------------------------------
+
+class EventHub:
+    """One event connection to the window manager, shared by the focus reader and
+    the key-binding watcher (services/wm_bindings.py).
+
+    A thread waits on the connection and only sets flags:
+
+    * ``focus`` -- the focused window, its title or the workspace may have changed:
+      Sway/i3 ``window`` and ``workspace`` events, Hyprland ``activewindow>>``,
+      ``windowtitle>>``, ``closewindow>>``, ``workspace>>`` (and their v2 forms) and
+      ``focusedmon>>``, niri ``WindowFocusChanged``, ``WindowOpenedOrChanged``,
+      ``WindowClosed``, ``WorkspaceActivated``.
+    * ``reload`` -- the config was loaded again: Sway/i3 ``workspace`` change
+      "reload", Hyprland ``configreloaded>>``, niri ``ConfigLoaded``.
+
+    Both are set when a connection comes up, so a change made while it was down is
+    read once. While ``connected`` is False the callers query as before."""
+
+    def __init__(self, wm, env, path, start=True, resolve=None):
+        # `resolve` (i3 without I3SOCK): finds the socket path on the event thread,
+        # never on the core tick (it runs `i3 --get-socketpath`).
+        self.wm, self.env, self.path, self._resolve = wm, env, path, resolve
+        self.connected = False
+        self.focus = threading.Event()
+        self.reload = threading.Event()
+        self.focus.set()
+        self.reload.set()
+        self._stop = threading.Event()
+        self._thread = None
+        if start:
+            self._thread = threading.Thread(target=self._run, name="tiling-wm-events",
+                                            daemon=True)
+            self._thread.start()
+
+    def stop(self):
+        self._stop.set()
+
+    def join(self, timeout):
+        if self._thread is not None:
+            self._thread.join(timeout)
+
+    def _run(self):
+        wait = 1.0
+        while not self._stop.is_set():
+            try:
+                if self._resolve is not None:
+                    self.path = self._resolve() or self.path
+                if not self.path:
+                    raise ConnectionError("no socket path")
+                for kind in self._events():
+                    if kind == "connected":
+                        # Flags first: a tick that sees `connected` must also see
+                        # them, or it returns the window read before the gap.
+                        wait = 1.0
+                        self.focus.set()
+                        self.reload.set()
+                        self.connected = True
+                    elif kind == "reload":
+                        self.reload.set()
+                    else:
+                        self.focus.set()
+            except Exception as e:  # noqa: BLE001 -- reconnect, never kill the thread
+                _log.debug("%s event connection: %s", self.wm, e)
+            self.focus.set()        # query again until the connection is back
+            self.connected = False
+            if self._stop.wait(wait):
+                return
+            wait = min(wait * 2, _RECONNECT_MAX_S)
+
+    def _ready(self, sock):
+        """Waits up to 1 s for data, so the thread sees a stop."""
+        return bool(select.select([sock], [], [], 1.0)[0])
+
+    def _lines(self, sock):
+        buf = b""
+        while not self._stop.is_set():
+            if not self._ready(sock):
+                continue
+            chunk = sock.recv(65536)
+            if not chunk:
+                raise ConnectionError("event socket closed")
+            buf += chunk
+            *lines, buf = buf.split(b"\n")
+            if len(buf) > _MAX_REPLY:
+                raise ValueError("event line longer than %d bytes" % _MAX_REPLY)
+            yield from lines
+
+    def _events(self):
+        if self.wm == "hyprland":
+            with _connect(self.path) as sock:
+                yield "connected"
+                for line in self._lines(sock):
+                    name = line.split(b">>", 1)[0]
+                    if name == b"configreloaded":
+                        yield "reload"
+                    elif name in _HYPRLAND_FOCUS:
+                        yield "focus"
+        elif self.wm == "niri":
+            with _connect(self.path) as sock:
+                sock.sendall(b'"EventStream"\n')
+                first = True
+                for line in self._lines(sock):
+                    if not line.strip():
+                        continue
+                    msg = json.loads(line)
+                    if first:
+                        if not isinstance(msg, dict) or "Ok" not in msg:
+                            raise ConnectionError("niri refused the event stream")
+                        first = False
+                        yield "connected"
+                        continue
+                    name = next(iter(msg), None) if isinstance(msg, dict) else None
+                    if name == "ConfigLoaded":
+                        yield "reload"
+                    elif name in _NIRI_FOCUS:
+                        yield "focus"
+        else:   # sway, i3
+            with _connect(self.path) as sock:
+                payload = b'["window","workspace"]'
+                sock.sendall(_I3_MAGIC + struct.pack("<II", len(payload), _I3_SUBSCRIBE)
+                             + payload)
+                kind, body = _i3_message(sock)
+                if kind != _I3_SUBSCRIBE or not body.get("success"):
+                    raise ConnectionError("subscribe refused")
+                yield "connected"
+                while not self._stop.is_set():
+                    if not self._ready(sock):
+                        continue
+                    kind, body = _i3_message(sock)
+                    if kind == _I3_EVENT_WORKSPACE and body.get("change") == "reload":
+                        yield "reload"
+                    elif kind in (_I3_EVENT_WORKSPACE, _I3_EVENT_WINDOW):
+                        yield "focus"
+
+
+_HYPRLAND_FOCUS = {b"activewindow", b"activewindowv2", b"windowtitle", b"windowtitlev2",
+                   b"closewindow", b"workspace", b"workspacev2", b"focusedmon",
+                   b"focusedmonv2"}
+_NIRI_FOCUS = {"WindowFocusChanged", "WindowOpenedOrChanged", "WindowClosed",
+               "WindowsChanged", "WorkspaceActivated", "WorkspacesChanged"}
+
+
+def _i3_message(sock):
+    header = _recv_exact(sock, len(_I3_MAGIC) + 8)
+    if header[:len(_I3_MAGIC)] != _I3_MAGIC:
+        raise ValueError("not an i3 IPC message")
+    length, kind = struct.unpack("<II", header[len(_I3_MAGIC):])
+    if length > _MAX_REPLY:
+        raise ValueError("message length %d" % length)
+    return kind, json.loads(_recv_exact(sock, length) or b"{}")
+
+
+def _event_path(wm, env, i3_path=None):
+    if wm == "sway":
+        return env.get("SWAYSOCK")
+    if wm == "hyprland":
+        return _hyprland_socket(env).replace(".socket.sock", ".socket2.sock")
+    if wm == "niri":
+        return env.get("NIRI_SOCKET")
+    return i3_path
+
+
+_hubs = {}
+_hubs_lock = threading.Lock()
+_closed = False     # set by stop_hubs(): no new hub after host shutdown
+
+
+def hub_for(env=None, i3_resolve=None, start=True):
+    """The event hub of this session's window manager (one per socket), or None.
+    i3 without I3SOCK: `i3_resolve` finds the socket path on the hub's thread, and
+    `hub.path` is None until it has."""
+    env = os.environ if env is None else env
+    wm = detect(env)
+    path = _event_path(wm, env, env.get("I3SOCK")) if wm else None
+    resolve = None
+    if wm == "i3" and not path:
+        if i3_resolve is None:
+            return None
+        resolve = i3_resolve
+    elif not path:
+        return None
+    key = (wm, path or "resolved on the event thread")
+    with _hubs_lock:
+        if _closed:
+            return None     # a tick still running after shutdown starts no thread
+        hub = _hubs.get(key)
+        if hub is None:
+            hub = _hubs[key] = EventHub(wm, env, path, start=start, resolve=resolve)
+        return hub
+
+
+def stop_hubs(timeout=1.5):
+    """Stop every event hub (on host shutdown). Each thread checks its stop flag at
+    least once a second; this waits up to `timeout` seconds for all of them.
+    After this, hub_for() returns None: a window tick that did not finish before
+    the shutdown reads the compositor directly and starts no new thread."""
+    global _closed
+    with _hubs_lock:
+        _closed = True
+        hubs = list(_hubs.values())
+        _hubs.clear()
+    for hub in hubs:
+        hub.stop()
+    end = time.monotonic() + timeout
+    for hub in hubs:
+        hub.join(max(0.0, end - time.monotonic()))
+
+
+# ---- the window poll ---------------------------------------------------------------------
+
+_MISSING = object()
+_cache = {}
+
+
 def getActiveWindow(env=None):
     """The focused window as a :class:`TilingWin`, or None when nothing is focused or
-    the compositor cannot be read. Never raises into the window poll."""
+    the compositor cannot be read. Never raises into the window poll.
+
+    While the event connection is up, the window read last is returned until a
+    focus event arrives; otherwise the compositor is asked on every window tick."""
     env = os.environ if env is None else env
     wm = detect(env)
     reader = _READERS.get(wm)
     if reader is None:
         return None
+    hub = hub_for(env)
+    key = (wm, hub.path if hub is not None else None)
+    if hub is not None and hub.connected and not hub.focus.is_set():
+        cached = _cache.get(key, _MISSING)
+        if cached is not _MISSING:
+            return cached
+    if hub is not None:
+        hub.focus.clear()       # before the query: an event during it asks again
     try:
-        return reader(env)
+        win = reader(env)
     except (OSError, ValueError, KeyError, TypeError, struct.error) as e:
+        if hub is not None:
+            hub.focus.set()
+        _cache.pop(key, None)
         # The error text names a socket path or a protocol detail, never a title.
         _warn_once(wm, "%s: cannot read the focused window (%s); retrying every tick", wm, e)
         return None
+    _cache[key] = win
+    return win

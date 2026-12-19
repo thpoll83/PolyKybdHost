@@ -6,11 +6,20 @@ tests need no Unix socket and run on every platform the host CI uses.
 """
 import json
 import os
+import socket
 import struct
+import threading
+import time
 import unittest
 import unittest.mock as mock
 
 from polyhost.handler import tiling_wm_reporter as twr
+
+
+def setUpModule():
+    # A PolyCore.shutdown() in an earlier test module calls stop_hubs(), which
+    # closes the hub registry for the rest of the process.
+    twr._closed = False
 
 
 class _FakeSock:
@@ -106,6 +115,10 @@ class DetectTest(unittest.TestCase):
 class _Base(unittest.TestCase):
     def setUp(self):
         twr._warned.clear()
+        twr._cache.clear()
+        hub = mock.patch.object(twr, "hub_for", return_value=None)   # no event thread here
+        hub.start()
+        self.addCleanup(hub.stop)
         name = mock.patch.object(twr, "_process_name", lambda pid: "proc%d" % pid if pid else "")
         name.start()
         self.addCleanup(name.stop)
@@ -250,6 +263,201 @@ class TilingWinTest(unittest.TestCase):
         self.assertIsNone(twr.TilingWin(1, "", "", -1).getPID())
         self.assertIsNone(twr.TilingWin(1, "", "", "12").getPID())
 
+
+
+class _Hub:
+    """What getActiveWindow reads of an EventHub."""
+
+    def __init__(self, connected=True):
+        self.connected = connected
+        self.path = "/events"
+        self.focus = threading.Event()
+        self.focus.set()
+
+
+class FocusCacheTest(unittest.TestCase):
+    ENV = {"SWAYSOCK": "/s"}
+
+    def setUp(self):
+        twr._warned.clear()
+        twr._cache.clear()
+        self.hub = _Hub()
+        self.calls = []
+        win = twr.TilingWin(("sway", 1), "t", "foot", None)
+
+        def reader(env):
+            self.calls.append(1)
+            return win
+        for patch in (mock.patch.object(twr, "hub_for", return_value=self.hub),
+                      mock.patch.dict(twr._READERS, {"sway": reader})):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def test_the_compositor_is_asked_only_after_a_focus_event(self):
+        first = twr.getActiveWindow(self.ENV)
+        self.assertEqual(first.title, "t")
+        for _ in range(10):                     # ten idle ticks: no query
+            self.assertIs(twr.getActiveWindow(self.ENV), first)
+        self.assertEqual(len(self.calls), 1)
+        self.hub.focus.set()                    # the event thread saw a focus change
+        twr.getActiveWindow(self.ENV)
+        self.assertEqual(len(self.calls), 2)
+
+    def test_without_the_event_connection_every_tick_asks(self):
+        self.hub.connected = False
+        for _ in range(3):
+            twr.getActiveWindow(self.ENV)
+        self.assertEqual(len(self.calls), 3)
+
+    def test_a_failed_query_asks_again_on_the_next_tick(self):
+        def broken(env):
+            self.calls.append(1)
+            raise OSError("refused")
+        with mock.patch.dict(twr._READERS, {"sway": broken}), self.assertLogs(twr._log, "WARNING"):
+            self.assertIsNone(twr.getActiveWindow(self.ENV))
+        self.assertTrue(self.hub.focus.is_set())
+        twr.getActiveWindow(self.ENV)
+        self.assertEqual(len(self.calls), 2)
+
+
+def _i3_event(kind, body):
+    payload = json.dumps(body).encode()
+    return b"i3-ipc" + struct.pack("<II", len(payload), kind) + payload
+
+
+class EventHubTest(unittest.TestCase):
+
+    def _hub(self, wm, chunks):
+        ours, theirs = socket.socketpair()
+        self.addCleanup(ours.close)
+        self.addCleanup(theirs.close)
+        for chunk in chunks:
+            theirs.sendall(chunk)
+        patch = mock.patch.object(twr, "_connect", lambda path: ours)
+        patch.start()
+        self.addCleanup(patch.stop)
+        hub = twr.EventHub(wm, {}, "/events", start=False)
+        self.addCleanup(hub.stop)
+        return hub, theirs
+
+    def _kinds(self, hub, n):
+        events = hub._events()
+        return [next(events) for _ in range(n)]
+
+    def test_sway_subscribes_and_sorts_its_events(self):
+        hub, theirs = self._hub("sway", [
+            _i3_event(2, {"success": True}),
+            _i3_event(0x80000003, {"change": "focus"}),
+            _i3_event(0x80000003, {"change": "title"}),
+            _i3_event(0x80000000, {"change": "reload"}),
+            _i3_event(0x80000000, {"change": "focus"}),
+        ])
+        self.assertEqual(self._kinds(hub, 5), ["connected", "focus", "focus", "reload", "focus"])
+        payload = b'["window","workspace"]'
+        self.assertEqual(theirs.recv(100), b"i3-ipc" + struct.pack("<II", len(payload), 2) + payload)
+
+    def test_a_refused_subscribe_raises(self):
+        hub, _ = self._hub("sway", [_i3_event(2, {"success": False})])
+        with self.assertRaises(ConnectionError):
+            next(hub._events())
+
+    def test_hyprland_lines(self):
+        hub, _ = self._hub("hyprland", [
+            b"openlayer>>x\nactivewindow>>kitty,vim\nwindowti", b"tle>>0x1\nconfigreloaded>>\n",
+        ])
+        self.assertEqual(self._kinds(hub, 4), ["connected", "focus", "focus", "reload"])
+
+    def test_niri_event_stream(self):
+        lines = [{"Ok": "Handled"}, {"WorkspacesChanged": {}},
+                 {"KeyboardLayoutsChanged": {}}, {"WindowFocusChanged": {"id": 3}},
+                 {"ConfigLoaded": {"failed": False}}]
+        hub, theirs = self._hub("niri", [b"".join(json.dumps(m).encode() + b"\n" for m in lines)])
+        self.assertEqual(self._kinds(hub, 4), ["connected", "focus", "focus", "reload"])
+        self.assertEqual(theirs.recv(100), b'"EventStream"\n')
+
+    def test_niri_refusing_the_stream_raises(self):
+        hub, _ = self._hub("niri", [b'{"Err":"no"}\n'])
+        with self.assertRaises(ConnectionError):
+            next(hub._events())
+
+    def test_the_thread_sets_both_flags_on_connect_and_drops_on_close(self):
+        hub, theirs = self._hub("hyprland", [])
+        hub.focus.clear()
+        hub.reload.clear()
+        thread = threading.Thread(target=hub._run, daemon=True)
+        thread.start()
+        for _ in range(1000):                   # up to 10 s on a slow runner
+            if hub.connected:
+                break
+            time.sleep(0.01)
+        self.assertTrue(hub.connected)
+        self.assertTrue(hub.focus.is_set() and hub.reload.is_set())
+        hub.focus.clear()
+        theirs.close()                          # the compositor went away
+        for _ in range(1000):
+            if not hub.connected:
+                break
+            time.sleep(0.01)
+        self.assertFalse(hub.connected)
+        self.assertTrue(hub.focus.is_set())     # the tick asks again
+        hub.stop()
+        thread.join(10)
+        self.assertFalse(thread.is_alive())
+
+    def test_the_thread_resolves_the_i3_path_before_connecting(self):
+        hub, _theirs = self._hub("i3", [_i3_event(2, {"success": True})])
+        hub.path = None
+        hub._resolve = lambda: "/run/i3/ipc"
+        thread = threading.Thread(target=hub._run, daemon=True)
+        thread.start()
+        for _ in range(1000):                   # up to 10 s on a slow runner
+            if hub.connected:
+                break
+            time.sleep(0.01)
+        self.assertTrue(hub.connected)
+        self.assertEqual(hub.path, "/run/i3/ipc")
+        hub.stop()
+        thread.join(10)
+
+    def test_hub_for_shares_one_hub_per_socket(self):
+        twr._hubs.clear()
+        self.addCleanup(twr._hubs.clear)
+        env = {"SWAYSOCK": "/run/sway.sock"}
+        a = twr.hub_for(env, start=False)
+        self.assertIs(twr.hub_for(env, start=False), a)
+        self.assertEqual(a.path, "/run/sway.sock")
+        self.assertIsNone(twr.hub_for({}, start=False))
+        self.assertIsNone(twr.hub_for({"XDG_CURRENT_DESKTOP": "i3"}, start=False))   # no path
+        i3 = twr.hub_for({"XDG_CURRENT_DESKTOP": "i3"}, i3_resolve=lambda: "/i3", start=False)
+        self.assertIsNone(i3.path)              # found on the event thread, not here
+        self.assertEqual(twr.hub_for({"I3SOCK": "/s", "XDG_CURRENT_DESKTOP": "i3"},
+                                     start=False).path, "/s")
+        env = {"HYPRLAND_INSTANCE_SIGNATURE": "sig", "XDG_RUNTIME_DIR": "/run/user/1"}
+        with mock.patch("os.path.exists", lambda p: True):
+            path = twr.hub_for(env, start=False).path
+        self.assertTrue(path.endswith(os.path.join("sig", ".socket2.sock")))
+
+
+    def test_stop_hubs_ends_every_event_thread_and_forgets_the_hubs(self):
+        hub, _theirs = self._hub("hyprland", [])
+        hub._thread = threading.Thread(target=hub._run, daemon=True)
+        hub._thread.start()
+        for _ in range(1000):                   # up to 10 s on a slow runner
+            if hub.connected:
+                break
+            time.sleep(0.01)
+        self.assertTrue(hub.connected)
+        twr._hubs.clear()
+        self.addCleanup(twr._hubs.clear)
+        twr._hubs[("hyprland", "/events")] = hub
+        self.addCleanup(setattr, twr, "_closed", False)
+        twr.stop_hubs(timeout=10)
+        self.assertFalse(hub._thread.is_alive())
+        self.assertEqual(twr._hubs, {})
+        # A window tick still running after shutdown starts no new thread.
+        self.assertIsNone(twr.hub_for({"SWAYSOCK": "/run/sway.sock"}, start=False))
+        self.assertEqual(twr._hubs, {})
+        twr.stop_hubs()                         # nothing left: no error
 
 if __name__ == "__main__":
     unittest.main()
