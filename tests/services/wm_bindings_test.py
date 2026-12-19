@@ -305,7 +305,6 @@ class ParserTest(unittest.TestCase):
         self.assertIsNone(wm.niri_action("consume-or-expel-window-left", ""))
 
     def test_every_icon_is_a_style_D_hint(self):
-        import json
         path = os.path.join(os.path.dirname(wm.__file__), "..", "res", "wm_hint_icons.json")
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
@@ -522,6 +521,36 @@ class ChangeWatcherTest(unittest.TestCase):
         hub.reload.set()                        # what the event thread does on a reload
         self.assertTrue(w.due(2.0))
         self.assertFalse(w.due(3.0))
+
+    def test_a_failure_is_retried_while_the_connection_is_up(self):
+        hub = _FakeHub()
+        w = self._watcher({"SWAYSOCK": "/s"}, hub)
+        self.assertTrue(w.due(0.0))             # the read that failed
+        hub.reload.clear()
+        w.retry_later(0.0)
+        self.assertFalse(w.due(0.5))
+        self.assertTrue(w.due(1.0))             # 1 s later
+        w.retry_later(1.0)
+        self.assertFalse(w.due(2.5))
+        self.assertTrue(w.due(3.0))             # then 2 s
+        for n in range(10):
+            w.retry_later(0.0)
+        self.assertLessEqual(w._retry_at, wm.FALLBACK_POLL_S)    # capped
+        w.succeeded()
+        self.assertFalse(w.due(1000.0))         # no retry left
+
+    def test_refresh_schedules_a_retry_on_failure(self):
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, True)
+        source = wm.WmOverlays(env={}, root=root)
+        source.watcher = mock.MagicMock()
+        with mock.patch.object(wm, "read_bindings", side_effect=OSError("gone")), \
+                self.assertLogs(wm.log, "WARNING"):
+            self.assertFalse(source.refresh())
+        source.watcher.retry_later.assert_called_once()
+        with mock.patch.object(wm, "read_bindings", return_value=("sway", [])):
+            source.refresh()
+        source.watcher.succeeded.assert_called_once()
 
     def test_without_an_event_connection_it_polls_every_minute(self):
         hub = _FakeHub(connected=False)
