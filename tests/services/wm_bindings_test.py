@@ -3,11 +3,8 @@
 import os
 import json
 import shutil
-import socket
-import struct
 import tempfile
 import threading
-import time
 import unittest
 import unittest.mock as mock
 
@@ -504,30 +501,46 @@ class CoreTest(unittest.TestCase):
         detect.assert_not_called()
 
 
-def _i3_message(kind, body):
-    payload = json.dumps(body).encode()
-    return b"i3-ipc" + struct.pack("<II", len(payload), kind) + payload
+class _FakeHub:
+    def __init__(self, connected=True):
+        self.connected = connected
+        self.reload = threading.Event()
+        self.reload.set()                       # set on (re)connect, as EventHub does
 
 
 class ChangeWatcherTest(unittest.TestCase):
 
-    def test_the_first_read_is_due_and_then_only_after_a_signal(self):
-        w = wm.ChangeWatcher({"SWAYSOCK": "/s"}, start=False)
-        w.listening = True
+    def _watcher(self, env, hub):
+        with mock.patch("polyhost.handler.tiling_wm_reporter.hub_for", return_value=hub):
+            return wm.ChangeWatcher(env)
+
+    def test_the_first_read_is_due_and_then_only_after_a_reload(self):
+        hub = _FakeHub()
+        w = self._watcher({"SWAYSOCK": "/s"}, hub)
         self.assertTrue(w.due(0.0))
         self.assertFalse(w.due(1.0))
-        w._flag.set()                           # what the listener does on a reload
+        hub.reload.set()                        # what the event thread does on a reload
         self.assertTrue(w.due(2.0))
         self.assertFalse(w.due(3.0))
 
     def test_without_an_event_connection_it_polls_every_minute(self):
-        w = wm.ChangeWatcher({"SWAYSOCK": "/s"}, start=False)
+        hub = _FakeHub(connected=False)
+        w = self._watcher({"SWAYSOCK": "/s"}, hub)
         self.assertTrue(w.due(1000.0))
         self.assertFalse(w.due(1000.0 + wm.FALLBACK_POLL_S - 1))
         self.assertTrue(w.due(1000.0 + wm.FALLBACK_POLL_S))
         self.assertTrue(w.due(10.0))            # the clock went back: read
-        w.listening = True
+        hub.connected = True
+        hub.reload.clear()
         self.assertFalse(w.due(5000.0))
+        self.assertTrue(w.listening)
+
+    def test_i3_passes_its_socket_path_to_the_hub(self):
+        with mock.patch.object(wm, "_i3_socket", return_value="/run/i3/ipc"), \
+                mock.patch("polyhost.handler.tiling_wm_reporter.hub_for",
+                           return_value=_FakeHub()) as hub_for:
+            wm.ChangeWatcher({"XDG_CURRENT_DESKTOP": "i3"})
+        self.assertEqual(hub_for.call_args.kwargs["i3_path"], "/run/i3/ipc")
 
     def test_niri_follows_its_config_file_time(self):
         root = tempfile.mkdtemp()
@@ -536,69 +549,14 @@ class ChangeWatcherTest(unittest.TestCase):
         path = os.path.join(root, "niri", "config.kdl")
         with open(path, "w", encoding="utf-8") as f:
             f.write("binds {}\n")
-        w = wm.ChangeWatcher({"NIRI_SOCKET": "/n", "XDG_CONFIG_HOME": root}, start=False)
-        self.assertIsNone(w._thread)
+        with mock.patch("polyhost.handler.tiling_wm_reporter.hub_for") as hub_for:
+            w = wm.ChangeWatcher({"NIRI_SOCKET": "/n", "XDG_CONFIG_HOME": root})
+        hub_for.assert_not_called()             # the focus reader owns niri's stream
         self.assertTrue(w.due(0.0))
         self.assertFalse(w.due(5.0))            # unchanged
         os.utime(path, ns=(1, 10 ** 9))
         self.assertFalse(w.due(5.5))            # checked at most once a second
         self.assertTrue(w.due(6.0))
-
-    def _serve(self, chunks):
-        ours, theirs = socket.socketpair()
-        self.addCleanup(ours.close)
-        self.addCleanup(theirs.close)
-        for chunk in chunks:
-            theirs.sendall(chunk)
-        return mock.patch("polyhost.handler.tiling_wm_reporter._connect",
-                          lambda path: ours), theirs
-
-    def test_sway_yields_on_connect_and_on_a_reload_only(self):
-        patch, theirs = self._serve([
-            _i3_message(2, {"success": True}),
-            _i3_message(0x80000000, {"change": "focus"}),
-            _i3_message(0x80000000, {"change": "reload"}),
-        ])
-        w = wm.ChangeWatcher({"SWAYSOCK": "/s"}, start=False)
-        with patch:
-            events = w._events()
-            next(events)                        # connected
-            self.assertTrue(w.listening)
-            next(events)                        # the reload, not the focus change
-            sent = theirs.recv(100)
-        self.assertEqual(sent, b"i3-ipc" + struct.pack("<II", 13, 2) + b'["workspace"]')
-        w.stop()
-
-    def test_a_refused_subscribe_raises(self):
-        patch, _theirs = self._serve([_i3_message(2, {"success": False})])
-        w = wm.ChangeWatcher({"SWAYSOCK": "/s"}, start=False)
-        with patch, self.assertRaises(ConnectionError):
-            next(w._events())
-        self.assertFalse(w.listening)
-
-    def test_hyprland_yields_on_configreloaded(self):
-        patch, _theirs = self._serve([b"activewindow>>kitty,vim\nconfigrel", b"oaded>>\n"])
-        env = {"HYPRLAND_INSTANCE_SIGNATURE": "sig", "XDG_RUNTIME_DIR": "/run/user/1"}
-        w = wm.ChangeWatcher(env, start=False)
-        with patch:
-            events = w._events()
-            next(events)
-            next(events)                        # the line split across two reads
-        w.stop()
-
-    def test_the_listener_thread_sets_the_flag_and_stops(self):
-        patch, _theirs = self._serve([_i3_message(2, {"success": True})])
-        with patch:
-            w = wm.ChangeWatcher({"SWAYSOCK": "/s"})
-            for _ in range(1000):               # up to 10 s on a slow runner
-                if w.listening:
-                    break
-                time.sleep(0.01)
-            self.assertTrue(w.listening)
-            self.assertTrue(w.due(0.0))
-            w.stop()
-            w._thread.join(5)
-        self.assertFalse(w._thread.is_alive())
 
 
 if __name__ == "__main__":
