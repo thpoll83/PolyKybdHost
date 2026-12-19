@@ -1,9 +1,13 @@
 """The key bindings of a tiling window manager drawn as keycap images
 (polyhost/services/wm_bindings.py), and how PolyCore sends them."""
 import os
+import json
 import shutil
+import socket
+import struct
 import tempfile
 import threading
+import time
 import unittest
 import unittest.mock as mock
 
@@ -456,6 +460,7 @@ class CoreTest(unittest.TestCase):
     def test_changed_bindings_resend_the_overlays(self):
         core = self._core()
         source = mock.MagicMock()
+        source.due.return_value = True
         source.refresh.return_value = True
         source.files = ["wm.mods.png"]
         core._wm_overlays = source
@@ -463,11 +468,12 @@ class CoreTest(unittest.TestCase):
         self.assertEqual(core._wm_files, ["wm.mods.png"])
         self.assertIs(core._pending_mapping, core.mapping)
         core._pending_mapping = None
-        core._refresh_wm_overlays()              # within the poll time: not read
+        source.due.return_value = False
+        core._refresh_wm_overlays()              # no change signal: not read
         self.assertEqual(source.refresh.call_count, 1)
-        core._wm_next_read = 0
-        source.refresh.return_value = False
-        core._refresh_wm_overlays()
+        source.due.return_value, source.refresh.return_value = True, False
+        core._refresh_wm_overlays()              # read, same images: nothing sent
+        self.assertEqual(source.refresh.call_count, 2)
         self.assertIsNone(core._pending_mapping)
 
     def test_a_failed_refresh_drops_files_that_are_gone(self):
@@ -478,11 +484,12 @@ class CoreTest(unittest.TestCase):
         core = self._core()
         core._wm_files = [kept, gone]
         source = core._wm_overlays = mock.MagicMock()
+        source.due.return_value = True
         source.refresh.side_effect = OSError("half written")
         core._refresh_wm_overlays()
         self.assertEqual(core._wm_files, [kept])
         self.assertIs(core._pending_mapping, core.mapping)      # resent without it
-        core._pending_mapping, core._wm_next_read = None, 0
+        core._pending_mapping = None
         core._refresh_wm_overlays()                             # nothing more gone
         self.assertIsNone(core._pending_mapping)
 
@@ -493,17 +500,105 @@ class CoreTest(unittest.TestCase):
         self.assertTrue(core._wm_absent)
         self.assertIsNone(getattr(core, "_wm_overlays", None))
         with mock.patch("polyhost.handler.tiling_wm_reporter.detect") as detect:
-            core._wm_next_read = 0
             core._refresh_wm_overlays()
         detect.assert_not_called()
 
-    def test_a_clock_set_back_reads_again(self):
-        core = self._core()
-        source = core._wm_overlays = mock.MagicMock()
-        source.refresh.return_value = False
-        core._wm_next_read = 10 ** 12      # far in the future: the clock went back
-        core._refresh_wm_overlays()
-        source.refresh.assert_called_once()
+
+def _i3_message(kind, body):
+    payload = json.dumps(body).encode()
+    return b"i3-ipc" + struct.pack("<II", len(payload), kind) + payload
+
+
+class ChangeWatcherTest(unittest.TestCase):
+
+    def test_the_first_read_is_due_and_then_only_after_a_signal(self):
+        w = wm.ChangeWatcher({"SWAYSOCK": "/s"}, start=False)
+        w.listening = True
+        self.assertTrue(w.due(0.0))
+        self.assertFalse(w.due(1.0))
+        w._flag.set()                           # what the listener does on a reload
+        self.assertTrue(w.due(2.0))
+        self.assertFalse(w.due(3.0))
+
+    def test_without_an_event_connection_it_polls_every_minute(self):
+        w = wm.ChangeWatcher({"SWAYSOCK": "/s"}, start=False)
+        self.assertTrue(w.due(1000.0))
+        self.assertFalse(w.due(1000.0 + wm.FALLBACK_POLL_S - 1))
+        self.assertTrue(w.due(1000.0 + wm.FALLBACK_POLL_S))
+        self.assertTrue(w.due(10.0))            # the clock went back: read
+        w.listening = True
+        self.assertFalse(w.due(5000.0))
+
+    def test_niri_follows_its_config_file_time(self):
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, True)
+        os.makedirs(os.path.join(root, "niri"))
+        path = os.path.join(root, "niri", "config.kdl")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("binds {}\n")
+        w = wm.ChangeWatcher({"NIRI_SOCKET": "/n", "XDG_CONFIG_HOME": root}, start=False)
+        self.assertIsNone(w._thread)
+        self.assertTrue(w.due(0.0))
+        self.assertFalse(w.due(5.0))            # unchanged
+        os.utime(path, ns=(1, 10 ** 9))
+        self.assertFalse(w.due(5.5))            # checked at most once a second
+        self.assertTrue(w.due(6.0))
+
+    def _serve(self, chunks):
+        ours, theirs = socket.socketpair()
+        self.addCleanup(ours.close)
+        self.addCleanup(theirs.close)
+        for chunk in chunks:
+            theirs.sendall(chunk)
+        return mock.patch("polyhost.handler.tiling_wm_reporter._connect",
+                          lambda path: ours), theirs
+
+    def test_sway_yields_on_connect_and_on_a_reload_only(self):
+        patch, theirs = self._serve([
+            _i3_message(2, {"success": True}),
+            _i3_message(0x80000000, {"change": "focus"}),
+            _i3_message(0x80000000, {"change": "reload"}),
+        ])
+        w = wm.ChangeWatcher({"SWAYSOCK": "/s"}, start=False)
+        with patch:
+            events = w._events()
+            next(events)                        # connected
+            self.assertTrue(w.listening)
+            next(events)                        # the reload, not the focus change
+            sent = theirs.recv(100)
+        self.assertEqual(sent, b"i3-ipc" + struct.pack("<II", 13, 2) + b'["workspace"]')
+        w.stop()
+
+    def test_a_refused_subscribe_raises(self):
+        patch, _theirs = self._serve([_i3_message(2, {"success": False})])
+        w = wm.ChangeWatcher({"SWAYSOCK": "/s"}, start=False)
+        with patch, self.assertRaises(ConnectionError):
+            next(w._events())
+        self.assertFalse(w.listening)
+
+    def test_hyprland_yields_on_configreloaded(self):
+        patch, _theirs = self._serve([b"activewindow>>kitty,vim\nconfigrel", b"oaded>>\n"])
+        env = {"HYPRLAND_INSTANCE_SIGNATURE": "sig", "XDG_RUNTIME_DIR": "/run/user/1"}
+        w = wm.ChangeWatcher(env, start=False)
+        with patch:
+            events = w._events()
+            next(events)
+            next(events)                        # the line split across two reads
+        w.stop()
+
+    def test_the_listener_thread_sets_the_flag_and_stops(self):
+        patch, _theirs = self._serve([_i3_message(2, {"success": True})])
+        with patch:
+            w = wm.ChangeWatcher({"SWAYSOCK": "/s"})
+            for _ in range(1000):               # up to 10 s on a slow runner
+                if w.listening:
+                    break
+                time.sleep(0.01)
+            self.assertTrue(w.listening)
+            self.assertTrue(w.due(0.0))
+            w.stop()
+            w._thread.join(5)
+        self.assertFalse(w._thread.is_alive())
 
 
 if __name__ == "__main__":

@@ -28,9 +28,10 @@ _log = logging.getLogger(__name__)
 # One query per window tick (250 ms). A compositor that does not answer in this time
 # leaves the tick with no window instead of stalling the poll.
 _TIMEOUT_S = 0.5
-# Sway's GET_TREE reply grows with the number of windows; a few hundred windows stay
-# under 1 MB. A larger length in the header is a broken reply, not a tree.
-_MAX_REPLY = 8 * 1024 * 1024
+# Sway's GET_TREE reply grows with the number of windows: about 2 KB a window, so
+# 1 MiB holds about 500. A larger reply is refused; decoding one takes about 60 ms
+# on the window tick (maintainer's choice, 2026-12-19).
+_MAX_REPLY = 1024 * 1024
 
 _I3_MAGIC = b"i3-ipc"
 _I3_GET_TREE = 4

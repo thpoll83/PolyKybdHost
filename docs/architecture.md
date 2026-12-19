@@ -191,8 +191,13 @@ Per-platform implementations:
   in `res/wm_hint_icons.json`, copied from the firmware's
   `dev/tools/hint_icons_stage.py` by `scripts/gen_wm_hint_icons.py`, which has
   `--check`); and draws them with the user overlay writer into `wm_overlays/` in the
-  config directory. The core's tick
-  reads them again every `WM_BINDINGS_POLL_S` (5 s) and resends on a change.
+  config directory. It reads at most `MAX_CONFIG_BYTES` (1 MiB) of config text, includes
+  together. `ChangeWatcher` says when to read again: a thread on a second IPC
+  connection waits for Sway/i3's `workspace` event "reload" or Hyprland's
+  `configreloaded>>` line and only sets a flag; for niri the tick checks the
+  `config.kdl` change time at most once a second. The core's tick reads when the flag
+  is set, at start, after each reconnect, and every `FALLBACK_POLL_S` (60 s) while
+  no event connection is up, and resends only when the images changed.
   `PolyCore._with_star_set()` puts these files LAST in every overlay send, so on the
   key and modifier combinations the window manager takes, its image replaces the
   focused app's. A keysym goes on the keycode of the same name on a US layout.

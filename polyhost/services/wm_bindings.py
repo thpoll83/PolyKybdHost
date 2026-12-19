@@ -37,6 +37,10 @@ import os
 import pathlib
 import re
 import shlex
+import select
+import struct
+import threading
+import time
 
 log = logging.getLogger(__name__)
 
@@ -488,14 +492,17 @@ def parse_niri_config(text):
 #: Files the include lines of one config read may open in total, across every
 #: glob and level (each file once). The per-glob cap it replaces had the same value.
 MAX_INCLUDE_FILES = 64
+#: Config text one read parses in total: the main config and all its includes, or
+#: niri's config.kdl. Parsing 1 MiB takes about 65 ms (maintainer's choice, 2026-12-19).
+MAX_CONFIG_BYTES = 1024 * 1024
 
 
-def _sway_include_reader(config_path, _seen=None):
+def _sway_include_reader(config_path, _state=None):
     """A reader for the `include` lines of `config_path`. All readers made for one
-    config share `_seen`: a file is read once, and at most MAX_INCLUDE_FILES files
-    in total, so a glob that includes itself does not multiply the work per level."""
+    config share `_state`: a file is read once, at most MAX_INCLUDE_FILES files are
+    read, and all of them together hold at most `_state["left"]` bytes of text."""
     base = os.path.dirname(config_path) if config_path else ""
-    seen = set() if _seen is None else _seen
+    state = {"seen": set(), "left": MAX_CONFIG_BYTES} if _state is None else _state
 
     def read(pattern):
         pattern = os.path.expanduser(os.path.expandvars(pattern.strip().strip('"')))
@@ -503,20 +510,22 @@ def _sway_include_reader(config_path, _seen=None):
             pattern = os.path.join(base, pattern)
         texts = []
         for path in sorted(glob.glob(pattern)):
-            if len(seen) >= MAX_INCLUDE_FILES:
+            if len(state["seen"]) >= MAX_INCLUDE_FILES or state["left"] <= 0:
                 break
             # Regular files only: a FIFO or device would block the core tick on open/read.
             if not os.path.isfile(path):
                 continue
             real = os.path.realpath(path)
-            if real in seen:
+            if real in state["seen"]:
                 continue
-            seen.add(real)
+            state["seen"].add(real)
             try:
                 with open(path, encoding="utf-8", errors="replace") as f:
-                    texts.append((f.read(1024 * 1024), _sway_include_reader(path, seen)))
+                    text = f.read(state["left"])
             except OSError:
                 continue
+            state["left"] -= len(text)
+            texts.append((text, _sway_include_reader(path, state)))
         return texts
     return read
 
@@ -561,7 +570,9 @@ def read_bindings(env=None):
             loaded = t._i3_request(path, 7).get("loaded_config_file_name") or ""
         except (OSError, ValueError):
             loaded = ""     # i3 has no GET_VERSION config name: relative includes stay unread
-        for mods, sym, command in parse_i3_config(config, _sway_include_reader(loaded)):
+        config = config[:MAX_CONFIG_BYTES]
+        budget = {"seen": set(), "left": MAX_CONFIG_BYTES - len(config)}
+        for mods, sym, command in parse_i3_config(config, _sway_include_reader(loaded, budget)):
             raw.append((mods, sym, i3_action(command)))
     elif wm == "hyprland":
         with t._connect(t._hyprland_socket(env)) as sock:
@@ -570,11 +581,10 @@ def read_bindings(env=None):
         for mods, sym, disp, arg in parse_hyprland_binds(binds):
             raw.append((mods, sym, hyprland_action(disp, arg)))
     elif wm == "niri":
-        home = env.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
-        path = os.path.join(home, "niri", "config.kdl")
+        path = _niri_config_path(env)
         try:
             with open(path, encoding="utf-8", errors="replace") as f:
-                text = f.read(1024 * 1024)
+                text = f.read(MAX_CONFIG_BYTES)
         except OSError:
             return wm, []
         for mods, sym, action, arg in parse_niri_config(text):
@@ -623,10 +633,156 @@ def root_dir() -> str:
     return os.path.join(_config_dir(), "wm_overlays")
 
 
+# ---- change signals --------------------------------------------------------------
+
+#: While no event connection is up (the window manager restarted, an old version),
+#: the bindings are read again this often.
+FALLBACK_POLL_S = 60.0
+#: niri has no reload event here: its config file's change time is checked at most
+#: this often (one stat call).
+NIRI_STAT_S = 1.0
+_I3_SUBSCRIBE = 2
+_I3_EVENT_WORKSPACE = 0x80000000
+
+
+def _niri_config_path(env):
+    home = env.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+    return os.path.join(home, "niri", "config.kdl")
+
+
+class ChangeWatcher:
+    """Tells when the window manager's bindings may have changed.
+
+    Sway and i3: a second IPC connection subscribed to `workspace` events, whose
+    change "reload" follows a config reload. Hyprland: the event socket
+    (`.socket2.sock`), line `configreloaded>>`. niri: the config file's change
+    time. The listener thread only sets a flag; `due()` on the core tick takes it.
+    A first read is always due, and so is a read after each (re)connect, which
+    covers a change made while no connection was up."""
+
+    def __init__(self, env, start=True):
+        from polyhost.handler import tiling_wm_reporter as t
+        self.env = env
+        self.wm = t.detect(env)
+        self.listening = False
+        self._flag = threading.Event()
+        self._flag.set()
+        self._stop = threading.Event()
+        self._next_poll = 0.0
+        self._next_stat = 0.0
+        self._mtime = None
+        self._thread = None
+        if start and self.wm in ("sway", "i3", "hyprland"):
+            self._thread = threading.Thread(target=self._run, name="wm-bindings-events",
+                                            daemon=True)
+            self._thread.start()
+
+    def stop(self):
+        self._stop.set()
+
+    def due(self, now) -> bool:
+        """True when the bindings should be read now (on the core tick, no I/O but
+        one stat call for niri, at most once a second)."""
+        if self.wm == "niri" and (now >= self._next_stat or self._next_stat - now > NIRI_STAT_S):
+            self._next_stat = now + NIRI_STAT_S
+            try:
+                mtime = os.stat(_niri_config_path(self.env)).st_mtime_ns
+            except OSError:
+                mtime = None
+            if mtime != self._mtime:
+                self._mtime = mtime
+                self._flag.set()
+        elif self.wm is not None and self.wm != "niri" and not self.listening:
+            if now >= self._next_poll or self._next_poll - now > FALLBACK_POLL_S:
+                self._next_poll = now + FALLBACK_POLL_S
+                self._flag.set()
+        if self._flag.is_set():
+            self._flag.clear()
+            return True
+        return False
+
+    # -- the listener thread --
+
+    def _run(self):
+        wait = 1.0
+        while not self._stop.is_set():
+            try:
+                for _ in self._events():
+                    self._flag.set()
+                    wait = 1.0
+            except Exception as e:  # noqa: BLE001 -- reconnect, never kill the thread
+                log.debug("Window manager event connection: %s", e)
+            self.listening = False
+            if self._stop.wait(wait):
+                return
+            wait = min(wait * 2, FALLBACK_POLL_S)
+
+    def _events(self):
+        """Yields once when connected, then once per config reload."""
+        from polyhost.handler import tiling_wm_reporter as t
+        if self.wm == "hyprland":
+            path = t._hyprland_socket(self.env).replace(".socket.sock", ".socket2.sock")
+            with t._connect(path) as sock:
+                self.listening = True
+                yield
+                buf = b""
+                while not self._stop.is_set():
+                    chunk = self._read(sock)
+                    if chunk is None:
+                        continue
+                    buf += chunk
+                    *lines, buf = buf.split(b"\n")
+                    if len(buf) > t._MAX_REPLY:
+                        raise ValueError("event line too long")
+                    if any(line.startswith(b"configreloaded>>") for line in lines):
+                        yield
+        else:
+            path = _i3_socket(self.env)
+            if not path:
+                raise ConnectionError("no i3 IPC socket")
+            with t._connect(path) as sock:
+                payload = b'["workspace"]'
+                sock.sendall(t._I3_MAGIC + struct.pack("<II", len(payload), _I3_SUBSCRIBE)
+                             + payload)
+                kind, body = self._i3_message(sock, t)
+                if kind != _I3_SUBSCRIBE or not body.get("success"):
+                    raise ConnectionError("subscribe refused")
+                self.listening = True
+                yield
+                while not self._stop.is_set():
+                    if self._read(sock, peek=True) is None:
+                        continue
+                    kind, body = self._i3_message(sock, t)
+                    if kind == _I3_EVENT_WORKSPACE and body.get("change") == "reload":
+                        yield
+
+    def _read(self, sock, peek=False):
+        """Waits up to 1 s for data, so the thread sees a stop. None when none came."""
+        ready, _, _ = select.select([sock], [], [], 1.0)
+        if not ready:
+            return None
+        if peek:
+            return b""
+        chunk = sock.recv(65536)
+        if not chunk:
+            raise ConnectionError("event socket closed")
+        return chunk
+
+    @staticmethod
+    def _i3_message(sock, t):
+        header = t._recv_exact(sock, len(t._I3_MAGIC) + 8)
+        if header[:len(t._I3_MAGIC)] != t._I3_MAGIC:
+            raise ValueError("not an i3 IPC message")
+        length, kind = struct.unpack("<II", header[len(t._I3_MAGIC):])
+        if length > t._MAX_REPLY:
+            raise ValueError("message length %d" % length)
+        return kind, json.loads(t._recv_exact(sock, length) or b"{}")
+
+
 class WmOverlays:
     """The drawn files of the window manager's bindings, read again by `refresh()`."""
 
-    def __init__(self, env=None, root=None):
+    def __init__(self, env=None, root=None, watch=False):
         self.env = os.environ if env is None else env
         self.root = root
         self.files: list[str] = []
@@ -634,6 +790,12 @@ class WmOverlays:
         self.count = 0
         self._signature = None
         self._warned = False
+        self.watcher = ChangeWatcher(self.env) if watch else None
+
+    def due(self, now) -> bool:
+        """True when the bindings should be read: after a change signal (see
+        ChangeWatcher), and always when there is no watcher."""
+        return True if self.watcher is None else self.watcher.due(now)
 
     def refresh(self) -> bool:
         """Read the bindings; draw the files when they changed. True when `files` changed."""

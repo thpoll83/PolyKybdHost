@@ -74,10 +74,6 @@ UPDATE_CYCLE_MSEC = 250
 #: (maintainer's choice, 2026-12-03).
 EXPIRY_RETRY_FIRST_S = 1
 EXPIRY_RETRY_MAX_S = 60
-#: How often the tick reads the key bindings of a tiling window manager again, so
-#: a changed config reaches the keycaps (services/wm_bindings.py). One read is a
-#: local socket request or a small file read.
-WM_BINDINGS_POLL_S = 5.0
 
 
 def _retry_wait(retries):
@@ -928,26 +924,24 @@ class PolyCore(Observable):
                 + [f for f in wm if f not in star])
 
     def _refresh_wm_overlays(self):
-        """On the tick: read the tiling window manager's key bindings again every
-        WM_BINDINGS_POLL_S, and resend the overlays when their images changed."""
+        """On the tick: read the tiling window manager's key bindings when they may
+        have changed (a reload event, niri's config file time, see
+        wm_bindings.ChangeWatcher), and resend the overlays when their images did."""
         if getattr(self, "_wm_absent", False):
             return
         source = getattr(self, "_wm_overlays", None)
         if source is None:
-            # Once, before any clock is read: no tiling window manager, nothing to poll.
+            # Once, before any clock is read: no tiling window manager, nothing to watch.
             from polyhost.handler import tiling_wm_reporter
             if sys.platform != "linux" or tiling_wm_reporter.detect() is None:
                 self._wm_absent = True      # never looked for again
                 return
             from polyhost.services import wm_bindings
-            source = self._wm_overlays = wm_bindings.WmOverlays()
+            source = self._wm_overlays = wm_bindings.WmOverlays(watch=True)
         # time.time(), not monotonic(): the tick's own timing reads monotonic() and
-        # its tests pin those readings. A clock set back reads again at once.
-        now = time.time()
-        next_read = getattr(self, "_wm_next_read", 0.0)
-        if now < next_read and next_read - now <= WM_BINDINGS_POLL_S:
+        # its tests pin those readings.
+        if not source.due(time.time()):
             return
-        self._wm_next_read = now + WM_BINDINGS_POLL_S
         try:
             changed = source.refresh()
         except Exception as e:  # noqa: BLE001 -- the tick must go on
