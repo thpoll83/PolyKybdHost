@@ -126,6 +126,16 @@ class WireTest(unittest.TestCase):
         self.assertEqual(reply[11], 0)
 
 
+class BoundaryTest(unittest.TestCase):
+    def test_op1_at_the_count_is_refused(self):
+        fw = MockFirmware(46, languages=["enUS", "deAT"])
+        handler = MockFirmware._HANDLERS[Cmd.LANG_SET.value]
+        ok = handler(fw, bytes([HidId.ID_POLYKYBD.value, 53, 1, 1, 0]))
+        past = handler(fw, bytes([HidId.ID_POLYKYBD.value, 53, 1, 2, 0]))
+        self.assertEqual(ok[2], ord("."))
+        self.assertEqual(past[2], ord("!"))
+
+
 class SetsFileTest(unittest.TestCase):
     def test_sets_count_up_and_codes_are_unique(self):
         sets = lang_sets.load()

@@ -686,7 +686,7 @@ class MockFirmware:
                     + "".join(slots).encode())
             return _reply(Cmd.LANG_SET.value, body=body)
         first = p[3] | (p[4] << 8)
-        if op != LangSet.OP_CODES or first > len(builtin):
+        if op != LangSet.OP_CODES or first >= len(builtin):
             return _reply(Cmd.LANG_SET.value, False)
         page = builtin[first:first + LangSet.CODES_PER_REPORT]
         body = first.to_bytes(2, "little") + bytes([len(page)]) + "".join(page).encode()
