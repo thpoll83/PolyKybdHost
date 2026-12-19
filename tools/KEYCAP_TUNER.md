@@ -186,6 +186,11 @@ button); both share the same render mirror and page code.
   drag, ½, held, top, drop, ◌) is for that OS only: the tuner copies the cell, the
   editor marks it with the OS name, and Export writes it as an `os_legends.yaml`
   entry (`[os linux] KC_A shift: U"\f" NAME`). The layout offsets are shared.
+  An OS cell that draws the same glyph as the Windows cell follows it: a nudge, a
+  drag, ½, held or top in the Windows view moves it too, and Export writes its
+  `[os ...]` line. Its **follow Windows** box in the OS view shows this. A change in
+  the OS view unticks it, and that cell keeps its own position; ticking it again
+  copies the Windows position.
 - **AltGr / Shift+AltGr.** Many layouts type a second character with Shift+AltGr
   (Option+Shift on macOS), and a key has one AltGr legend. For each key with a
   Shift+AltGr character on the OS shown, the key editor has two checkboxes: tick
