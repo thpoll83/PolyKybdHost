@@ -398,6 +398,21 @@ class EventHubTest(unittest.TestCase):
         thread.join(10)
         self.assertFalse(thread.is_alive())
 
+    def test_the_thread_resolves_the_i3_path_before_connecting(self):
+        hub, _theirs = self._hub("i3", [_i3_event(2, {"success": True})])
+        hub.path = None
+        hub._resolve = lambda: "/run/i3/ipc"
+        thread = threading.Thread(target=hub._run, daemon=True)
+        thread.start()
+        for _ in range(1000):                   # up to 10 s on a slow runner
+            if hub.connected:
+                break
+            time.sleep(0.01)
+        self.assertTrue(hub.connected)
+        self.assertEqual(hub.path, "/run/i3/ipc")
+        hub.stop()
+        thread.join(10)
+
     def test_hub_for_shares_one_hub_per_socket(self):
         twr._hubs.clear()
         self.addCleanup(twr._hubs.clear)
@@ -407,6 +422,10 @@ class EventHubTest(unittest.TestCase):
         self.assertEqual(a.path, "/run/sway.sock")
         self.assertIsNone(twr.hub_for({}, start=False))
         self.assertIsNone(twr.hub_for({"XDG_CURRENT_DESKTOP": "i3"}, start=False))   # no path
+        i3 = twr.hub_for({"XDG_CURRENT_DESKTOP": "i3"}, i3_resolve=lambda: "/i3", start=False)
+        self.assertIsNone(i3.path)              # found on the event thread, not here
+        self.assertEqual(twr.hub_for({"I3SOCK": "/s", "XDG_CURRENT_DESKTOP": "i3"},
+                                     start=False).path, "/s")
         env = {"HYPRLAND_INSTANCE_SIGNATURE": "sig", "XDG_RUNTIME_DIR": "/run/user/1"}
         with mock.patch("os.path.exists", lambda p: True):
             path = twr.hub_for(env, start=False).path

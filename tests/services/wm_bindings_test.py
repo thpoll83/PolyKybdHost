@@ -344,7 +344,6 @@ class ReadBindingsTest(unittest.TestCase):
         self.assertEqual(run.call_args.args[0], ["i3", "--get-socketpath"])
         with mock.patch("subprocess.run", side_effect=FileNotFoundError("i3")):
             self.assertIsNone(wm._i3_socket(env))
-            self.assertEqual(wm.read_bindings(env), ("i3", []))
         self.assertEqual(wm._i3_socket({"I3SOCK": "/s", "XDG_CURRENT_DESKTOP": "i3"}), "/s")
 
     def test_a_later_binding_without_an_icon_replaces_the_earlier_one(self):
@@ -564,12 +563,38 @@ class ChangeWatcherTest(unittest.TestCase):
         self.assertFalse(w.due(5000.0))
         self.assertTrue(w.listening)
 
-    def test_i3_passes_its_socket_path_to_the_hub(self):
-        with mock.patch.object(wm, "_i3_socket", return_value="/run/i3/ipc"), \
+    def test_i3_finds_its_socket_on_the_event_thread_not_on_the_tick(self):
+        env = {"XDG_CURRENT_DESKTOP": "i3"}
+        with mock.patch.object(wm, "_i3_socket", return_value="/run/i3/ipc") as lookup, \
                 mock.patch("polyhost.handler.tiling_wm_reporter.hub_for",
                            return_value=_FakeHub()) as hub_for:
-            wm.ChangeWatcher({"XDG_CURRENT_DESKTOP": "i3"})
-        self.assertEqual(hub_for.call_args.kwargs["i3_path"], "/run/i3/ipc")
+            wm.ChangeWatcher(env)
+            lookup.assert_not_called()          # no subprocess while constructing
+            self.assertEqual(hub_for.call_args.kwargs["i3_resolve"](), "/run/i3/ipc")
+
+    def test_i3_bindings_wait_for_the_socket_path(self):
+        env = {"XDG_CURRENT_DESKTOP": "i3"}
+        hub = _FakeHub()
+        hub.path = None                         # the event thread has not found it yet
+        with mock.patch.object(wm, "_i3_socket") as lookup, \
+                mock.patch("polyhost.handler.tiling_wm_reporter.hub_for", return_value=hub):
+            self.assertEqual(wm.read_bindings(env), ("i3", []))
+            lookup.assert_not_called()
+            hub.path = "/run/i3/ipc"
+            replies = {9: {"config": "bindsym Mod4+Return exec foot\n"}, 7: {}}
+            with mock.patch("polyhost.handler.tiling_wm_reporter._i3_request",
+                            side_effect=lambda path, t: replies[t]) as req:
+                self.assertEqual(wm.read_bindings(env),
+                                 ("i3", [(("GUI",), "KC_ENTER", "terminal")]))
+            self.assertEqual(req.call_args_list[0].args[0], "/run/i3/ipc")
+
+    def test_a_reload_counts_also_while_disconnected(self):
+        hub = _FakeHub(connected=False)
+        w = self._watcher({"SWAYSOCK": "/s"}, hub)
+        self.assertTrue(w.due(0.0))             # first read (also takes the connect flag)
+        self.assertFalse(w.due(1.0))
+        hub.reload.set()                        # came just before the drop
+        self.assertTrue(w.due(2.0))             # not left for the 60 s poll
 
     def test_niri_follows_its_config_file_time(self):
         root = tempfile.mkdtemp()

@@ -266,8 +266,10 @@ class EventHub:
     Both are set when a connection comes up, so a change made while it was down is
     read once. While ``connected`` is False the callers query as before."""
 
-    def __init__(self, wm, env, path, start=True):
-        self.wm, self.env, self.path = wm, env, path
+    def __init__(self, wm, env, path, start=True, resolve=None):
+        # `resolve` (i3 without I3SOCK): finds the socket path on the event thread,
+        # never on the core tick (it runs `i3 --get-socketpath`).
+        self.wm, self.env, self.path, self._resolve = wm, env, path, resolve
         self.connected = False
         self.focus = threading.Event()
         self.reload = threading.Event()
@@ -287,6 +289,10 @@ class EventHub:
         wait = 1.0
         while not self._stop.is_set():
             try:
+                if self._resolve is not None:
+                    self.path = self._resolve() or self.path
+                if not self.path:
+                    raise ConnectionError("no socket path")
                 for kind in self._events():
                     if kind == "connected":
                         self.connected = True
@@ -402,18 +408,25 @@ _hubs = {}
 _hubs_lock = threading.Lock()
 
 
-def hub_for(env=None, i3_path=None, start=True):
+def hub_for(env=None, i3_resolve=None, start=True):
     """The event hub of this session's window manager (one per socket), or None.
-    i3 has no socket variable here: pass the path `i3 --get-socketpath` gave."""
+    i3 without I3SOCK: `i3_resolve` finds the socket path on the hub's thread, and
+    `hub.path` is None until it has."""
     env = os.environ if env is None else env
     wm = detect(env)
-    path = _event_path(wm, env, i3_path) if wm else None
-    if not path:
+    path = _event_path(wm, env, env.get("I3SOCK")) if wm else None
+    resolve = None
+    if wm == "i3" and not path:
+        if i3_resolve is None:
+            return None
+        resolve = i3_resolve
+    elif not path:
         return None
+    key = (wm, path or "resolved on the event thread")
     with _hubs_lock:
-        hub = _hubs.get((wm, path))
+        hub = _hubs.get(key)
         if hub is None:
-            hub = _hubs[(wm, path)] = EventHub(wm, env, path, start=start)
+            hub = _hubs[key] = EventHub(wm, env, path, start=start, resolve=resolve)
         return hub
 
 

@@ -558,7 +558,13 @@ def read_bindings(env=None):
         return None, []
     raw = []
     if wm in ("sway", "i3"):
-        path = _i3_socket(env)
+        if wm == "i3" and not env.get("I3SOCK"):
+            # Found by the event thread (`i3 --get-socketpath`), not on the tick. Its
+            # connect sets the reload flag, which reads again once it has the path.
+            hub = t.hub_for(env, i3_resolve=lambda: _i3_socket(env))
+            path = hub.path if hub is not None else None
+        else:
+            path = _i3_socket(env)
         if not path:
             return wm, []
         config = t._i3_request(path, 9).get("config") or ""
@@ -666,8 +672,7 @@ class ChangeWatcher:
         self._mtime = None
         self.hub = None
         if self.wm in ("sway", "i3", "hyprland"):
-            path = _i3_socket(env) if self.wm == "i3" else None
-            self.hub = t.hub_for(env, i3_path=path, start=start)
+            self.hub = t.hub_for(env, i3_resolve=lambda: _i3_socket(env), start=start)
 
     @property
     def listening(self):
@@ -705,11 +710,13 @@ class ChangeWatcher:
             return due
         if self.wm is None:
             return due
-        if self.listening:
-            if self.hub.reload.is_set():
-                self.hub.reload.clear()
-                due = True
-        elif now >= self._next_poll or self._next_poll - now > FALLBACK_POLL_S:
+        # The flag counts also while disconnected: a reload that came just before
+        # a drop is not left waiting for the next reconnect.
+        if self.hub is not None and self.hub.reload.is_set():
+            self.hub.reload.clear()
+            due = True
+        if not self.listening and (now >= self._next_poll
+                                   or self._next_poll - now > FALLBACK_POLL_S):
             self._next_poll = now + FALLBACK_POLL_S
             due = True
         return due
