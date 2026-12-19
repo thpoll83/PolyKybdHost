@@ -632,6 +632,11 @@ class PolyCore(Observable):
         if self._tick_thread is not None:
             self._tick_thread.join(timeout=1)
             self._tick_thread = None
+        # After the tick: a window poll would start a new hub. Only a tiling
+        # window manager ever started one, and only when the module was loaded.
+        tiling = sys.modules.get("polyhost.handler.tiling_wm_reporter")
+        if tiling is not None:
+            tiling.stop_hubs()
         # Never started unless a window was tracked; stop() is idempotent and
         # never raises, and a daemon thread must still be told to stand down
         # so it cannot resolve an app into a stopped worker.

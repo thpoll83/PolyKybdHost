@@ -24,6 +24,7 @@ import select
 import socket
 import struct
 import threading
+import time
 
 _log = logging.getLogger(__name__)
 
@@ -285,6 +286,10 @@ class EventHub:
     def stop(self):
         self._stop.set()
 
+    def join(self, timeout):
+        if self._thread is not None:
+            self._thread.join(timeout)
+
     def _run(self):
         wait = 1.0
         while not self._stop.is_set():
@@ -428,6 +433,19 @@ def hub_for(env=None, i3_resolve=None, start=True):
         if hub is None:
             hub = _hubs[key] = EventHub(wm, env, path, start=start, resolve=resolve)
         return hub
+
+
+def stop_hubs(timeout=1.5):
+    """Stop every event hub (on host shutdown). Each thread checks its stop flag at
+    least once a second; this waits up to `timeout` seconds for all of them."""
+    with _hubs_lock:
+        hubs = list(_hubs.values())
+        _hubs.clear()
+    for hub in hubs:
+        hub.stop()
+    end = time.monotonic() + timeout
+    for hub in hubs:
+        hub.join(max(0.0, end - time.monotonic()))
 
 
 # ---- the window poll ---------------------------------------------------------------------

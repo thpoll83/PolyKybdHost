@@ -432,5 +432,22 @@ class EventHubTest(unittest.TestCase):
         self.assertTrue(path.endswith(os.path.join("sig", ".socket2.sock")))
 
 
+    def test_stop_hubs_ends_every_event_thread_and_forgets_the_hubs(self):
+        hub, _theirs = self._hub("hyprland", [])
+        hub._thread = threading.Thread(target=hub._run, daemon=True)
+        hub._thread.start()
+        for _ in range(1000):                   # up to 10 s on a slow runner
+            if hub.connected:
+                break
+            time.sleep(0.01)
+        self.assertTrue(hub.connected)
+        twr._hubs.clear()
+        self.addCleanup(twr._hubs.clear)
+        twr._hubs[("hyprland", "/events")] = hub
+        twr.stop_hubs(timeout=10)
+        self.assertFalse(hub._thread.is_alive())
+        self.assertEqual(twr._hubs, {})
+        twr.stop_hubs()                         # nothing left: no error
+
 if __name__ == "__main__":
     unittest.main()
