@@ -147,6 +147,11 @@ class SetsFileTest(unittest.TestCase):
         self.assertIsNone(lang_sets.known_codes(2, crc ^ 1, 3, sets))
         self.assertIsNone(lang_sets.known_codes(2, crc, 2, sets))
 
+    def test_missing_file_reads_every_set_as_unknown(self):
+        with mock.patch.object(lang_sets, "PATH", "/nonexistent/lang_sets.json"), \
+                mock.patch.object(lang_sets, "_cache", None):
+            self.assertIsNone(lang_sets.known_codes(1, lang_sets.crc32(SET1), len(SET1)))
+
     def test_file_is_plain_json(self):
         with open(lang_sets.PATH, encoding="utf-8") as fh:
             self.assertIn("sets", json.load(fh))

@@ -7,6 +7,7 @@ and a CRC32 of its code list (cmd 53, protocol v46). When both match a set here,
 host uses this list and does not read it from the keyboard.
 """
 import json
+import logging
 import os
 import zlib
 
@@ -15,17 +16,23 @@ PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 _cache = None
 
 
-def load(path=PATH):
+def load(path=None):
     """[(version, [code, ...]), ...] as stored, each list holding that set's additions."""
-    with open(path, encoding="utf-8") as fh:
+    with open(path or PATH, encoding="utf-8") as fh:
         data = json.load(fh)
     return [(int(s["version"]), [str(c) for c in s["add"]]) for s in data["sets"]]
 
 
 def _sets():
+    """The sets of res/lang_sets.json; none when the file is missing or broken, so
+    every set reads as unknown and the host reads the list from the keyboard."""
     global _cache
     if _cache is None:
-        _cache = load()
+        try:
+            _cache = load()
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            logging.getLogger("PolyHost").warning("Could not read %s: %s", PATH, e)
+            _cache = []
     return _cache
 
 
