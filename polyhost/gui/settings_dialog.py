@@ -399,11 +399,10 @@ SETTING_DESCRIPTIONS = {
         "a problem, and make the log grow faster. Applies after a restart."),
     "dev_mock_enabled": N_("Adds a simulated keyboard next to the real one."),
     "dev_tuner_qmk_path": N_(
-        "The qmk_firmware checkout that Developer > Keycap tuner builds the local tuner "
-        "from. Empty: a qmk_firmware folder next to this app's folder, else you are asked."),
+        "The qmk_firmware checkout that Developer > Keycap tuner builds the local copy "
+        "from. Empty: a qmk_firmware folder next to this app's folder."),
     "dev_tuner_remote_url": N_(
-        "The https link that Developer > Keycap tuner > Open remote tuner opens. Empty: "
-        "you are asked the first time."),
+        "The https link in the Remote field of Developer > Keycap tuner."),
     "dev_mock_primary": N_(
         "Uses a simulated keyboard instead of a real one, so the app runs without "
         "hardware."),
