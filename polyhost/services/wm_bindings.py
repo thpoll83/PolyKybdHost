@@ -472,6 +472,9 @@ def _sway_include_reader(config_path):
             pattern = os.path.join(base, pattern)
         texts = []
         for path in sorted(glob.glob(pattern))[:64]:
+            # Regular files only: a FIFO or device would block the core tick on open/read.
+            if not os.path.isfile(path):
+                continue
             try:
                 with open(path, encoding="utf-8", errors="replace") as f:
                     texts.append((f.read(1024 * 1024), _sway_include_reader(path)))

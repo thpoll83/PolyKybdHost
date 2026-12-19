@@ -126,6 +126,26 @@ class ParserTest(unittest.TestCase):
         found = wm.parse_i3_config(main, wm._sway_include_reader(os.path.join(root, "config")))
         self.assertEqual([wm.i3_action(c) for _m, _k, c in found], ["split_v"])
 
+    def test_an_include_that_is_not_a_regular_file_is_skipped(self):
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, True)
+        pipe = os.path.join(root, "pipe.conf")
+        for name in ("pipe.conf", "keys.conf"):
+            with open(os.path.join(root, name), "w", encoding="utf-8") as f:
+                f.write("bindsym Mod4+b splith\n")
+        real_isfile, real_open = os.path.isfile, open
+        opened = []
+
+        def guarded_open(path, *a, **kw):
+            opened.append(path)
+            return real_open(path, *a, **kw)
+        # The pipe stands for a FIFO: not a regular file, and open() would block on it.
+        with mock.patch("os.path.isfile", lambda p: p != pipe and real_isfile(p)), \
+                mock.patch("builtins.open", guarded_open):
+            texts = [t for t, _r in wm._sway_include_reader(os.path.join(root, "config"))("*.conf")]
+        self.assertEqual(texts, ["bindsym Mod4+b splith\n"])
+        self.assertNotIn(pipe, opened)
+
     def test_the_include_reader_resolves_relative_paths(self):
         root = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, root, True)
