@@ -670,6 +670,8 @@ class ChangeWatcher:
         self._stop = threading.Event()
         self._next_poll = 0.0
         self._next_stat = 0.0
+        self._retry_at = None
+        self._failures = 0
         self._mtime = None
         self._thread = None
         if start and self.wm in ("sway", "i3", "hyprland"):
@@ -680,9 +682,24 @@ class ChangeWatcher:
     def stop(self):
         self._stop.set()
 
+    def retry_later(self, now):
+        """After a failed read or write: read again after 1 s, doubling up to
+        FALLBACK_POLL_S, also while the event connection is up (the change flag
+        is already taken). `succeeded()` ends the backoff."""
+        self._retry_at = now + min(2.0 ** self._failures, FALLBACK_POLL_S)
+        self._failures += 1
+
+    def succeeded(self):
+        self._retry_at = None
+        self._failures = 0
+
     def due(self, now) -> bool:
         """True when the bindings should be read now (on the core tick, no I/O but
         one stat call for niri, at most once a second)."""
+        retry_at = self._retry_at
+        if retry_at is not None and (now >= retry_at or retry_at - now > FALLBACK_POLL_S):
+            self._retry_at = None
+            self._flag.set()
         if self.wm == "niri" and (now >= self._next_stat or self._next_stat - now > NIRI_STAT_S):
             self._next_stat = now + NIRI_STAT_S
             try:
@@ -792,6 +809,10 @@ class WmOverlays:
         self._warned = False
         self.watcher = ChangeWatcher(self.env) if watch else None
 
+    def _retry_later(self):
+        if self.watcher is not None:
+            self.watcher.retry_later(time.time())
+
     def due(self, now) -> bool:
         """True when the bindings should be read: after a change signal (see
         ChangeWatcher), and always when there is no watcher."""
@@ -805,11 +826,14 @@ class WmOverlays:
             if not self._warned:
                 log.warning("Key bindings of the window manager not read: %s", e)
                 self._warned = True
+            self._retry_later()
             return False
         self._warned = False
         drawn = overlay_bindings(bindings)
         signature = hashlib.sha256(json.dumps([wm, drawn], sort_keys=True).encode()).hexdigest()
         if signature == self._signature:
+            if self.watcher is not None:
+                self.watcher.succeeded()
             return False
         old = self.files
         try:
@@ -818,7 +842,10 @@ class WmOverlays:
             # The files may be half replaced: forget the signature, so the next poll
             # writes again, also when the config goes back to its earlier state.
             self._signature = None
+            self._retry_later()
             raise
+        if self.watcher is not None:
+            self.watcher.succeeded()
         self._signature = signature
         self.wm, self.count, self.files = wm, len(drawn), files
         if wm is not None:
