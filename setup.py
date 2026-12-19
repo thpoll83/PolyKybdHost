@@ -45,7 +45,9 @@ setup(name='PolyHost',
       # them every language falls back to English.
       # The shell title scripts are sourced by the user's shell startup files
       # from this install's path (services/shell_title.py).
-      package_data={"polyhost": ["res/prc_table_v*.bin", "res/locale/*.po", "device/*.rules",
+      # The language sets (cmd 53) name the built-in languages without reading them;
+      # without the file the host reads the list from the keyboard.
+      package_data={"polyhost": ["res/prc_table_v*.bin", "res/locale/*.po", "device/*.rules", "res/lang_sets.json",
                                  "res/shell/polykybd-title.*", "res/tutorials/*.yaml"]},
       install_requires=requirements(),
       # The font-pack *extend* path (build glyphs from TTF/OTF, fontconvert-parity)

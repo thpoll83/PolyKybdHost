@@ -135,6 +135,11 @@ class Cmd(Enum):
     # (ScreenFx), then for a start the request from services/screen_fx.encode(). Firmware
     # base/screen_fx_plan.h.
     SCREEN_FX = 52
+    # Language set (protocol v46+): data[2] op (LangSet). Op 0 replies [3..4] set version,
+    # [5..8] CRC32 of the built-in codes, [9..10] built-in count, [11] slot code count,
+    # then 4 bytes per slot code. Op 1 takes [3..4] a first index and replies [3..4] that
+    # index, [5] n, then n codes. Little-endian. Firmware lib/hid/hid_com.c hid_cmd_53.
+    LANG_SET = 53
 
 
 
@@ -549,3 +554,10 @@ class ScreenFx:
     OP_STOP = 0
     OP_START = 1
     PAYLOAD_LEN = 48
+
+
+class LangSet:
+    """cmd 53 (protocol v46+): the language set. See Cmd.LANG_SET."""
+    OP_INFO = 0
+    OP_CODES = 1
+    CODES_PER_REPORT = 14

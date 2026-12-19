@@ -298,6 +298,14 @@ full wiring, the preview rendering and the label-measurement rules are in
   versions the MCP server uses; `polyctl lang slots|define|clear`. The tray language
   menu shows a new slot at the next connect. Firmware: `keys_com/user_lang.c`,
   `docs/features/user-languages.md`.
+- **The language list comes from the language set (cmd 53, v46+), gated on `"lang_set"`.**
+  `enumerate_lang` asks for the set version, a CRC32 of the built-in codes, their count and
+  the user slots' codes in one report. When `res/lang_sets.json` has that set with that
+  count and CRC, the host uses its own list (`services/lang_sets.py`). Otherwise it pages
+  the codes, 14 per report, and checks them against the CRC. A NACK or a mismatch falls
+  back to the cmd 27 list, which firmware below v46 uses. `res/lang_sets.json` is a copy
+  of the firmware's `lang/lang_sets.json`; add a new set there and copy it here when a
+  firmware release adds languages, and release the host first.
 - ⚠️ **`expect(Cmd.X)` matches only the two `P<cmd>` bytes, which a NACK carries
   too** — so `send_and_read_validate` returning True says the reply arrived, never
   that the firmware accepted it. On a CLOSED range that is the difference between a

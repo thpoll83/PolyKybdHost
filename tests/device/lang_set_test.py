@@ -1,0 +1,244 @@
+"""The language set, cmd 53 (protocol v46+).
+
+The keyboard reports its set version and a CRC32 of its built-in codes. A host whose
+res/lang_sets.json has the set uses its own list and reads one report; a set it does
+not have is paged with op 1 and checked against the CRC; anything that fails falls back
+to the cmd 27 list, which older firmware uses as before.
+"""
+import json
+import unittest
+import unittest.mock as mock
+
+from polyhost.device.command_ids import Cmd, LangSet, HidId
+from polyhost.device.device_settings import DeviceSettings
+from polyhost.device.mock_firmware import MockFirmware, MockHidHelper, _reply
+from polyhost.device.poly_kybd import (PolyKybd, FEATURE_MIN_PROTOCOL, LANG_SET_MIN_PROTOCOL,
+                                       protocol_supports)
+from polyhost.services import lang_sets
+from tests.device.poly_kybd_mock_test import _ALL_FIRMWARE_LANGS
+
+
+class _Settings:
+    def get(self, key):
+        return None
+
+
+SET1 = lang_sets.codes_of(lang_sets.load(), 1)
+
+
+def _keyboard(protocol, languages):
+    fw = MockFirmware(protocol, languages=list(languages))
+    kb = PolyKybd(DeviceSettings(), _Settings())
+    kb.hid = MockHidHelper(fw)
+    kb.protocol_version = protocol
+    return kb, fw
+
+
+def _cmds(fw):
+    """(cmd, op) of every report the host wrote."""
+    return [(w[1], w[2]) for w in fw.writes if w and w[0] == HidId.ID_POLYKYBD.value]
+
+
+class GateTest(unittest.TestCase):
+    def test_threshold(self):
+        self.assertEqual(LANG_SET_MIN_PROTOCOL, 46)
+        self.assertEqual(FEATURE_MIN_PROTOCOL["lang_set"], 46)
+        self.assertFalse(protocol_supports(45, "lang_set"))
+        self.assertTrue(protocol_supports(46, "lang_set"))
+
+
+class EnumerateTest(unittest.TestCase):
+    def test_known_set_reads_one_report(self):
+        kb, fw = _keyboard(46, SET1)
+        ok, _msg = kb.enumerate_lang()
+        self.assertTrue(ok)
+        self.assertEqual(kb.get_lang_list(), SET1)
+        sent = [c for c in _cmds(fw) if c[0] != Cmd.GET_LANG.value]
+        self.assertEqual(sent, [(Cmd.LANG_SET.value, LangSet.OP_INFO)])
+
+    def test_unknown_set_pages_the_codes(self):
+        langs = ["enUS", "deAT", "akGH"] + [f"x{chr(97 + i)}GH" for i in range(20)]
+        kb, fw = _keyboard(46, langs)
+        ok, _msg = kb.enumerate_lang()
+        self.assertTrue(ok)
+        self.assertEqual(kb.get_lang_list(), langs)
+        pages = [w for w in fw.writes if w[1] == Cmd.LANG_SET.value and w[2] == LangSet.OP_CODES]
+        # 23 codes: pages at 0 and 14, first index little-endian in [3..4]
+        self.assertEqual([bytes(w[3:5]) for w in pages], [b"\x00\x00", b"\x0e\x00"])
+        self.assertNotIn(Cmd.GET_LANG_LIST_PACKED.value, [c[0] for c in _cmds(fw)])
+
+    def test_old_firmware_reads_cmd_27(self):
+        kb, fw = _keyboard(45, ["enUS", "deAT"])
+        ok, _msg = kb.enumerate_lang()
+        self.assertTrue(ok)
+        self.assertEqual(kb.get_lang_list(), ["enUS", "deAT"])
+        sent = [c[0] for c in _cmds(fw)]
+        self.assertIn(Cmd.GET_LANG_LIST_PACKED.value, sent)
+        self.assertNotIn(Cmd.LANG_SET.value, sent)
+
+    def test_nack_falls_back_to_cmd_27(self):
+        kb, fw = _keyboard(46, ["enUS", "deAT"])
+        nack = {Cmd.LANG_SET.value: lambda self, p: _reply(Cmd.LANG_SET.value, False)}
+        with mock.patch.dict(MockFirmware._HANDLERS, nack):
+            ok, _msg = kb.enumerate_lang()
+        self.assertTrue(ok)
+        self.assertEqual(kb.get_lang_list(), ["enUS", "deAT"])
+        self.assertIn(Cmd.GET_LANG_LIST_PACKED.value, [c[0] for c in _cmds(fw)])
+
+    def test_pages_that_miss_the_crc_fall_back_to_cmd_27(self):
+        kb, fw = _keyboard(46, ["enUS", "deAT"])
+        real = MockFirmware._HANDLERS[Cmd.LANG_SET.value]
+
+        def wrong_crc(self, p):
+            reply = bytearray(real(self, p))
+            if p[2] == LangSet.OP_INFO:
+                reply[5] ^= 0xFF
+            return bytes(reply)
+        with mock.patch.dict(MockFirmware._HANDLERS, {Cmd.LANG_SET.value: wrong_crc}):
+            ok, _msg = kb.enumerate_lang()
+        self.assertTrue(ok)
+        self.assertEqual(kb.get_lang_list(), ["enUS", "deAT"])
+        self.assertIn(Cmd.GET_LANG_LIST_PACKED.value, [c[0] for c in _cmds(fw)])
+
+    def test_user_slot_codes_follow_the_builtins(self):
+        kb, fw = _keyboard(46, SET1)
+        fw.builtin_languages = list(SET1)
+        fw.languages = list(SET1) + ["kwGB"]
+        ok, _msg = kb.enumerate_lang()
+        self.assertTrue(ok)
+        self.assertEqual(kb.get_lang_list(), SET1 + ["kwGB"])
+
+
+class ReviewFixTest(unittest.TestCase):
+    def test_a_short_page_falls_back_to_cmd_27(self):
+        langs = SET1[:23]          # no set has these 23 alone, so the host pages them
+        kb, fw = _keyboard(46, langs)
+        real = MockFirmware._HANDLERS[Cmd.LANG_SET.value]
+
+        def one_per_page(self, p):
+            reply = bytearray(real(self, p))
+            if p[2] == LangSet.OP_CODES:
+                reply[5] = 1                    # structurally valid, but not a full page
+            return bytes(reply)
+        with mock.patch.dict(MockFirmware._HANDLERS, {Cmd.LANG_SET.value: one_per_page}):
+            ok, _msg = kb.enumerate_lang()
+        self.assertTrue(ok)
+        pages = [w for w in fw.writes if w[1] == Cmd.LANG_SET.value and w[2] == LangSet.OP_CODES]
+        self.assertEqual(len(pages), 1)         # refused at the first short page
+        self.assertIn(Cmd.GET_LANG_LIST_PACKED.value, [c[0] for c in _cmds(fw)])
+
+    def test_codes_need_an_iso_country(self):
+        raw = b"enUSdeXX"
+        self.assertEqual(PolyKybd._codes(raw, 1), ["enUS"])
+        self.assertIsNone(PolyKybd._codes(raw, 2))         # XX is no ISO 3166 country
+        self.assertIsNone(PolyKybd._codes(b"en/S", 1))
+        self.assertIsNone(PolyKybd._codes(b"ENUS", 1))
+
+    def test_relist_after_a_slot_change_uses_the_language_set(self):
+        kb, fw = _keyboard(46, SET1)
+        kb._relist_after(True, "ok")
+        sent = [c for c in _cmds(fw)]
+        self.assertIn((Cmd.LANG_SET.value, LangSet.OP_INFO), sent)
+        self.assertNotIn(Cmd.GET_LANG_LIST_PACKED.value, [c[0] for c in sent])
+
+    def test_an_overflowing_version_reads_every_set_as_unknown(self):
+        import os
+        import tempfile
+        fd, path = tempfile.mkstemp(suffix=".json")
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write('{"sets": [{"version": 1e999, "count": 1, "crc32": "0x0", "add": ["enUS"]}]}')
+        try:
+            with mock.patch.object(lang_sets, "PATH", path), mock.patch.object(lang_sets, "_cache", None):
+                self.assertIsNone(lang_sets.known_codes(1, 0, 1))
+        finally:
+            os.unlink(path)
+
+
+class WireTest(unittest.TestCase):
+    def test_request_bytes(self):
+        kb, fw = _keyboard(46, ["enUS", "deAT"])
+        kb.enumerate_lang()
+        info = next(w for w in fw.writes if w[1] == Cmd.LANG_SET.value)
+        self.assertEqual(bytes(info[:3]), bytes([HidId.ID_POLYKYBD.value, 53, 0]))
+
+    def test_info_reply_layout(self):
+        fw = MockFirmware(46, languages=list(SET1))
+        reply = MockFirmware._HANDLERS[Cmd.LANG_SET.value](fw, bytes([HidId.ID_POLYKYBD.value, 53, 0, 0, 0]))
+        self.assertEqual(bytes(reply[:3]), b"P5.")
+        self.assertEqual(int.from_bytes(reply[3:5], "little"), 1)
+        self.assertEqual(int.from_bytes(reply[5:9], "little"), lang_sets.crc32(SET1))
+        self.assertEqual(int.from_bytes(reply[9:11], "little"), len(SET1))
+        self.assertEqual(reply[11], 0)
+
+
+class BoundaryTest(unittest.TestCase):
+    def test_op1_at_the_count_is_refused(self):
+        fw = MockFirmware(46, languages=["enUS", "deAT"])
+        handler = MockFirmware._HANDLERS[Cmd.LANG_SET.value]
+        ok = handler(fw, bytes([HidId.ID_POLYKYBD.value, 53, 1, 1, 0]))
+        past = handler(fw, bytes([HidId.ID_POLYKYBD.value, 53, 1, 2, 0]))
+        self.assertEqual(ok[2], ord("."))
+        self.assertEqual(past[2], ord("!"))
+
+
+class SetsFileTest(unittest.TestCase):
+    def test_sets_count_up_and_codes_are_unique(self):
+        sets = lang_sets.load()
+        self.assertEqual([v for v, _a in sets], list(range(1, len(sets) + 1)))
+        codes = lang_sets.codes_of(sets, lang_sets.newest_version(sets))
+        self.assertEqual(len(codes), len(set(codes)))
+        self.assertTrue(all(len(c) == 4 and c.isascii() for c in codes))
+
+    def test_set_1_is_the_203_languages_of_firmware_1_21_4(self):
+        firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
+        self.assertEqual(SET1, firmware[:len(SET1)])
+        self.assertEqual(len(SET1), 203)
+
+    def test_known_codes_needs_version_count_and_crc(self):
+        sets = [(1, ["enUS", "deDE"]), (2, ["akGH"])]
+        crc = lang_sets.crc32(["enUS", "deDE", "akGH"])
+        self.assertEqual(lang_sets.known_codes(2, crc, 3, sets), ["enUS", "deDE", "akGH"])
+        self.assertIsNone(lang_sets.known_codes(3, crc, 3, sets))
+        self.assertIsNone(lang_sets.known_codes(2, crc ^ 1, 3, sets))
+        self.assertIsNone(lang_sets.known_codes(2, crc, 2, sets))
+
+    def test_missing_file_reads_every_set_as_unknown(self):
+        with mock.patch.object(lang_sets, "PATH", "/nonexistent/lang_sets.json"), \
+                mock.patch.object(lang_sets, "_cache", None):
+            self.assertIsNone(lang_sets.known_codes(1, lang_sets.crc32(SET1), len(SET1)))
+
+    def test_a_non_ascii_code_makes_the_file_unknown(self):
+        import os
+        import tempfile
+        fd, path = tempfile.mkstemp(suffix=".json")
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump({"sets": [{"version": 1, "add": ["enUS", "dééX"]}]}, fh)
+        try:
+            with mock.patch.object(lang_sets, "PATH", path), mock.patch.object(lang_sets, "_cache", None):
+                self.assertIsNone(lang_sets.known_codes(1, 0, 2))
+        finally:
+            os.unlink(path)
+
+    def test_an_edited_published_set_makes_the_file_unknown(self):
+        import os
+        import tempfile
+        with open(lang_sets.PATH, encoding="utf-8") as fh:
+            data = json.load(fh)
+        data["sets"][0]["add"].append("akGH")      # pins left as published
+        fd, path = tempfile.mkstemp(suffix=".json")
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(data, fh)
+        try:
+            with mock.patch.object(lang_sets, "PATH", path), mock.patch.object(lang_sets, "_cache", None):
+                codes = SET1 + ["akGH"]
+                self.assertIsNone(lang_sets.known_codes(1, lang_sets.crc32(codes), len(codes)))
+        finally:
+            os.unlink(path)
+
+    def test_file_is_plain_json(self):
+        with open(lang_sets.PATH, encoding="utf-8") as fh:
+            self.assertIn("sets", json.load(fh))
+
+
+if __name__ == "__main__":
+    unittest.main()

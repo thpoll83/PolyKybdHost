@@ -96,6 +96,7 @@ on:
       - 'polyhost/services/game_assets/westwood_td/westwood.py'
       - 'polyhost/services/iso_lang_country.py'
       - 'polyhost/services/keycode_text.py'
+      - 'polyhost/services/lang_sets.py'
       - 'polyhost/services/log_bundle.py'
       - 'polyhost/services/macro_body.py'
       - 'polyhost/services/macro_label.py'

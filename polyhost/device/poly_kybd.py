@@ -13,7 +13,7 @@ from polyhost.settings import PolySettings
 from polyhost.device.bit_packing import (pack_report, pairs_per_report,
                                          plan_mapping_reports)
 from polyhost.device.cmd_composer import compose_cmd, compose_request, expect, compose_cmd_str, compose_roi_header, expectReq
-from polyhost.device.command_ids import (Cmd, Combos, ScreenFx, UserLang, HidId, IdleStyle, IdleTimeout, TurnOffTime, OsType, GlyphPlacement, TapTerms,
+from polyhost.device.command_ids import (Cmd, Combos, LangSet, ScreenFx, UserLang, HidId, IdleStyle, IdleTimeout, TurnOffTime, OsType, GlyphPlacement, TapTerms,
                                          GlyphScript, GlyphSize, HostTutorial,
                                          IDLE_STATE_START, IDLE_STATE_STOP, IDLE_STATE_TURN_OFF_NOW,
                                          IDLE_TIMEOUT_WIRE_QUERY, TURN_OFF_WIRE_QUERY, TURN_OFF_WIRE_SET_BASE,
@@ -27,7 +27,7 @@ from polyhost.device.keys import (KeyCode, Modifier, LEGACY_MAX_MODIFIER_VALUE,
 from polyhost.device.synthetic_overlay import PROGRAM_PREFIX, SHORTCUT_PREFIX
 from polyhost.device.overlay_cache import OverlayMRUCache
 from polyhost.device.prc_packing import PrcReportPacker, prc_record
-from polyhost.services import iso_lang_country
+from polyhost.services import iso_lang_country, lang_sets
 
 # Minimum firmware PROTOCOL_VERSION required for GET_LANG_LIST_PACKED (the compact
 # 2-byte index encoding of the language list). This is now the *only* way the host
@@ -222,6 +222,12 @@ KEY_OVERLAY_MIN_PROTOCOL = 40
 # turn-off is the firmware's old 20 minutes; firmware v18..v43 NACKs both cmd 40
 # values, and reads cmd 15 value 2 as "start idle".
 TURN_OFF_MIN_PROTOCOL = 44
+
+# Minimum firmware PROTOCOL_VERSION for the language set (cmd 53). The keyboard reports
+# its set version and a CRC32 of its built-in codes; a host whose res/lang_sets.json has
+# that set uses it and reads one report instead of the cmd 27 list. Firmware v2..v45
+# NACKs cmd 53, so the host reads cmd 27 below it.
+LANG_SET_MIN_PROTOCOL = 46
 # turn_off_now()'s answer when the keyboard refused (a prompt or a game owns the
 # displays). Not a failure to retry: the keyboard decided.
 TURN_OFF_REFUSED = "The keyboard refused to turn its displays off (a prompt or a game is showing)"
@@ -301,6 +307,7 @@ FEATURE_MIN_PROTOCOL = {
     "via_values": VIA_VALUES_MIN_PROTOCOL,
     "key_overlay": KEY_OVERLAY_MIN_PROTOCOL,
     "turn_off": TURN_OFF_MIN_PROTOCOL,
+    "lang_set": LANG_SET_MIN_PROTOCOL,
 }
 
 def _cmd40_reply_echo(reply) -> int:
@@ -1186,7 +1193,7 @@ class PolyKybd:
     def _relist_after(self, ok: bool, msg: str) -> tuple[bool, str]:
         """Read the language list again after a slot changed (or may have: BEGIN
         empties the slot). A failed read keeps the write's result and says so."""
-        listed, err = self._enumerate_lang_packed()
+        listed, err = self._enumerate_lang_list()
         if listed:
             return ok, msg
         return ok, f"{msg}. The language list was not read again ({err}); reconnect the keyboard to refresh it"
@@ -2341,7 +2348,81 @@ class PolyKybd:
                 "Firmware protocol too old for the packed language list "
                 f"(need v{PACKED_LANG_LIST_MIN_PROTOCOL}+). Please update the "
                 "PolyKybd firmware.")
+        return self._enumerate_lang_list()
+
+    def _enumerate_lang_list(self) -> tuple[bool, str]:
+        """The language list: cmd 53 from protocol 46, else (or when it fails) cmd 27.
+        Startup and the relist after a user-slot change both read it here, so the two
+        never disagree about which languages the keyboard has."""
+        if protocol_supports(self.protocol_version, "lang_set"):
+            ok, msg = self._enumerate_lang_set()
+            if ok:
+                return ok, msg
+            logging.warning("Language set (cmd 53) failed (%s); reading the cmd 27 list", msg)
         return self._enumerate_lang_packed()
+
+    def _lang_set_cmd(self, op: int, *args: int):
+        """One cmd 53 request; the reply when it is an ACK, else None."""
+        result, reply = self.hid.send_and_read_validate(
+            compose_cmd(Cmd.LANG_SET, op, *args), 100, expect(Cmd.LANG_SET))
+        if not result or len(reply) < 6 or reply[2] != ord('.'):
+            return None
+        return reply
+
+    @staticmethod
+    def _codes(raw: bytes, n: int) -> list[str] | None:
+        """n "llCC" codes from raw: two lower-case letters, then an ISO 3166 country
+        this host knows (the same countries cmd 27 can name). None when one is not."""
+        out = []
+        for i in range(n):
+            chunk = bytes(raw[i * 4:i * 4 + 4])
+            code = chunk.decode("ascii", "replace")
+            if (len(chunk) != 4 or not re.fullmatch(r"[a-z]{2}[A-Z]{2}", code)
+                    or code[2:] not in iso_lang_country.COUNTRY_CODES):
+                return None
+            out.append(code)
+        return out
+
+    def _enumerate_lang_set(self) -> tuple[bool, str]:
+        """The language list from cmd 53 (protocol v46+). Op 0 gives the set version, a
+        CRC32 of the built-in codes, their count and the user slots' codes. When
+        res/lang_sets.json has that set with that count and CRC, its list is used;
+        otherwise the codes are read 14 per report with op 1 and checked against the
+        CRC. False makes the caller read the cmd 27 list."""
+        reply = self._lang_set_cmd(LangSet.OP_INFO)
+        if reply is None or len(reply) < 12:
+            return False, "no language set reply"
+        version = int.from_bytes(bytes(reply[3:5]), "little")
+        crc = int.from_bytes(bytes(reply[5:9]), "little")
+        count = int.from_bytes(bytes(reply[9:11]), "little")
+        slots = self._codes(reply[12:], reply[11])
+        if slots is None:
+            return False, "bad user slot codes in the language set reply"
+        builtins = lang_sets.known_codes(version, crc, count)
+        if builtins is None:
+            # A set this host does not have (newer firmware, a fork): read the codes.
+            builtins = []
+            while len(builtins) < count:
+                first = len(builtins)
+                page = self._lang_set_cmd(LangSet.OP_CODES, first & 0xFF, first >> 8)
+                if page is None or int.from_bytes(bytes(page[3:5]), "little") != first:
+                    return False, f"language set page at {first} failed"
+                n = page[5]
+                # Every page is full except the last, as the firmware sends them, so a
+                # list of `count` codes takes ceil(count / 14) reports and no more.
+                want = min(LangSet.CODES_PER_REPORT, count - first)
+                codes = self._codes(page[6:], n) if n == want else None
+                if codes is None:
+                    return False, f"bad language set page at {first}"
+                builtins += codes
+            if len(builtins) != count or lang_sets.crc32(builtins) != crc:
+                return False, "language list does not match its CRC"
+            self.log.info("Language set %d is not in this host's list; read %d codes "
+                          "from the keyboard", version, count)
+        self.all_languages = builtins + slots
+        if not self.all_languages:
+            return False, "the language set is empty"
+        return True, "".join(self.all_languages)
 
     def _enumerate_lang_packed(self) -> tuple[bool, str]:
         """Read the language list as packed (lang_idx, country_idx) byte pairs.
