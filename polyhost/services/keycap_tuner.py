@@ -55,5 +55,9 @@ def is_remote_url(url):
     if not isinstance(url, str):
         return False
     from urllib.parse import urlsplit
-    parts = urlsplit(url.strip())
-    return parts.scheme.lower() == "https" and bool(parts.hostname)
+    try:
+        parts = urlsplit(url.strip())
+        host = parts.hostname
+    except ValueError:  # e.g. "https://[" (an unclosed IPv6 bracket)
+        return False
+    return parts.scheme.lower() == "https" and bool(host)
