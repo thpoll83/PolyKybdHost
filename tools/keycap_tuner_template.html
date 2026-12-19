@@ -780,7 +780,7 @@ function resetLayout(){const S=STATE[LANG];if(!S)return;
   if(el!=="caps"){E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.top=E.otop;E.drop=E.odrop;}swapCirc(E,E.ocirc);}
  // the Linux / macOS state is rebuilt from the loaded data: their AltGr choices and
  // the cells copied for them go, and loadLang below composes the view again
- delete S.osOwn;delete S.osOv;delete S.lv;delete S.lvSet;S.acc=JSON.parse(JSON.stringify(S.acc0||{}));
+ delete S.osOwn;delete S.osOv;delete S.osLink;delete S.osEd;delete S.lv;delete S.lvSet;S.acc=JSON.parse(JSON.stringify(S.acc0||{}));
  for(const c in S.off)for(const t in S.off[c])for(const ax of["H","V"])S.off[c][t][ax]=S.o0[c][t][ax];
  // ⚠️ in place — `AH` is a live alias, so replacing the object would leave every
  // keycap drawing the pre-reset ½-AltGr flags (the same trap pasteLayout avoids).
