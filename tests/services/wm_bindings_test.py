@@ -126,6 +126,34 @@ class ParserTest(unittest.TestCase):
         found = wm.parse_i3_config(main, wm._sway_include_reader(os.path.join(root, "config")))
         self.assertEqual([wm.i3_action(c) for _m, _k, c in found], ["split_v"])
 
+    def test_a_self_including_glob_reads_each_file_once(self):
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, True)
+        for n in range(5):      # every file includes the whole glob again
+            with open(os.path.join(root, "%d.conf" % n), "w", encoding="utf-8") as f:
+                f.write("include *.conf\nbindsym Mod4+%d workspace number %d\n" % (n, n))
+        opened = []
+        real_open = open
+
+        def counting_open(path, *a, **kw):
+            opened.append(path)
+            return real_open(path, *a, **kw)
+        with mock.patch("builtins.open", counting_open):
+            found = wm.parse_i3_config("include *.conf\n",
+                                       wm._sway_include_reader(os.path.join(root, "config")))
+        self.assertEqual(len(opened), 5)                    # not 5 + 25 + 125 + 625
+        self.assertEqual(sorted(k for _m, k, _c in found), ["0", "1", "2", "3", "4"])
+
+    def test_the_include_files_are_capped_in_total(self):
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, True)
+        for n in range(wm.MAX_INCLUDE_FILES + 10):
+            with open(os.path.join(root, "%03d.conf" % n), "w", encoding="utf-8") as f:
+                f.write("\n")
+        read = wm._sway_include_reader(os.path.join(root, "config"))
+        self.assertEqual(len(read("*.conf")), wm.MAX_INCLUDE_FILES)
+        self.assertEqual(read("*.conf"), [])                # the total is used up
+
     def test_an_include_that_is_not_a_regular_file_is_skipped(self):
         root = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, root, True)
@@ -192,6 +220,16 @@ class ParserTest(unittest.TestCase):
         self.assertIsNone(wm.niri_action("spawn-sh", '"unterminated'))
         found = wm.parse_niri_config('binds {\n    Mod+T { spawn "foot" "--app-id=t"; }\n}\n')
         self.assertEqual(found, [(("GUI",), "T", "spawn", '"foot" "--app-id=t"')])
+
+    def test_block_comments_are_cut_in_one_pass(self):
+        cut = wm._cut_block_comments
+        self.assertEqual(cut("a /* x */ b /* y\n z */ c"), "a  b  c")
+        self.assertEqual(cut("a /* never closed"), "a /* never closed")   # as the regex did
+        self.assertEqual(cut("/**/x/* a */"), "x")
+        # Many unterminated openings: the old regex was quadratic here. Each
+        # opening after the first one is kept as text, so the size is unchanged.
+        hostile = "/* " * 200000
+        self.assertEqual(cut(hostile), hostile)
 
     def test_programs(self):
         cases = {"foot": "terminal", "env TERM=xterm kitty -1": "terminal",
@@ -372,6 +410,17 @@ class WmOverlaysTest(unittest.TestCase):
         self.assertTrue(source.refresh())             # same bindings: written now
         self.assertTrue(source.files)
 
+    def test_a_failed_write_forgets_the_signature(self):
+        source = wm.WmOverlays(env={}, root=self.root)
+        self.assertTrue(source.refresh())             # configuration A written
+        first = list(self.bindings)
+        self.bindings = [(("GUI",), "KC_A", "close")]
+        with mock.patch.object(wm.WmOverlays, "_write", side_effect=OSError("half written")):
+            with self.assertRaises(OSError):
+                source.refresh()                      # configuration B fails part way
+        self.bindings = first                         # back to A: written again
+        self.assertTrue(source.refresh())
+
     def test_a_failed_read_keeps_the_files(self):
         source = wm.WmOverlays(env={}, root=self.root)
         source.refresh()
@@ -416,6 +465,22 @@ class CoreTest(unittest.TestCase):
         core._wm_next_read = 0
         source.refresh.return_value = False
         core._refresh_wm_overlays()
+        self.assertIsNone(core._pending_mapping)
+
+    def test_a_failed_refresh_drops_files_that_are_gone(self):
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, True)
+        kept, gone = os.path.join(root, "wm.combo.mods.png"), os.path.join(root, "wm.mods.png")
+        open(kept, "wb").close()
+        core = self._core()
+        core._wm_files = [kept, gone]
+        source = core._wm_overlays = mock.MagicMock()
+        source.refresh.side_effect = OSError("half written")
+        core._refresh_wm_overlays()
+        self.assertEqual(core._wm_files, [kept])
+        self.assertIs(core._pending_mapping, core.mapping)      # resent without it
+        core._pending_mapping, core._wm_next_read = None, 0
+        core._refresh_wm_overlays()                             # nothing more gone
         self.assertIsNone(core._pending_mapping)
 
     def test_no_tiling_window_manager_stops_the_poll(self):

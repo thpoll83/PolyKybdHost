@@ -952,6 +952,14 @@ class PolyCore(Observable):
             changed = source.refresh()
         except Exception as e:  # noqa: BLE001 -- the tick must go on
             self.log.warning("Window manager key bindings not drawn: %s", e)
+            # A write that failed part way can have removed files of the last list:
+            # send without those (the next poll writes again, see WmOverlays.refresh).
+            kept = [f for f in getattr(self, "_wm_files", ()) or () if os.path.isfile(f)]
+            if kept == list(getattr(self, "_wm_files", ()) or ()):
+                return
+            self._wm_files = kept
+            with self._pending_mapping_lock:
+                self._pending_mapping = self.mapping
             return
         if not changed:
             return

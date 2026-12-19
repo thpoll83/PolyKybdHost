@@ -422,8 +422,27 @@ def _kdl_bind(line):
     return m.group(0), a.group(0), body[a.end():].strip()
 
 
+def _cut_block_comments(text):
+    """`text` without its /* ... */ comments, in one pass. A regex (`/\\*.*?\\*/`)
+    scanned to the end of the text from every unterminated `/*`: quadratic, and a
+    file of them stalled the core tick (CodeRabbit, HOST-10). An unterminated
+    comment keeps the rest of the text, as the regex did."""
+    out, pos = [], 0
+    while True:
+        start = text.find("/*", pos)
+        if start < 0:
+            break
+        end = text.find("*/", start + 2)
+        if end < 0:
+            break
+        out.append(text[pos:start])
+        pos = end + 2
+    out.append(text[pos:])
+    return "".join(out)
+
+
 def _strip_kdl_comments(text):
-    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    text = _cut_block_comments(text)
     lines = []
     for raw in text.splitlines():
         line = raw.strip()
@@ -463,21 +482,36 @@ def parse_niri_config(text):
 
 # ---- reading the running window manager --------------------------------------------
 
-def _sway_include_reader(config_path):
+#: Files the include lines of one config read may open in total, across every
+#: glob and level (each file once). The per-glob cap it replaces had the same value.
+MAX_INCLUDE_FILES = 64
+
+
+def _sway_include_reader(config_path, _seen=None):
+    """A reader for the `include` lines of `config_path`. All readers made for one
+    config share `_seen`: a file is read once, and at most MAX_INCLUDE_FILES files
+    in total, so a glob that includes itself does not multiply the work per level."""
     base = os.path.dirname(config_path) if config_path else ""
+    seen = set() if _seen is None else _seen
 
     def read(pattern):
         pattern = os.path.expanduser(os.path.expandvars(pattern.strip().strip('"')))
         if base and not os.path.isabs(pattern):
             pattern = os.path.join(base, pattern)
         texts = []
-        for path in sorted(glob.glob(pattern))[:64]:
+        for path in sorted(glob.glob(pattern)):
+            if len(seen) >= MAX_INCLUDE_FILES:
+                break
             # Regular files only: a FIFO or device would block the core tick on open/read.
             if not os.path.isfile(path):
                 continue
+            real = os.path.realpath(path)
+            if real in seen:
+                continue
+            seen.add(real)
             try:
                 with open(path, encoding="utf-8", errors="replace") as f:
-                    texts.append((f.read(1024 * 1024), _sway_include_reader(path)))
+                    texts.append((f.read(1024 * 1024), _sway_include_reader(path, seen)))
             except OSError:
                 continue
         return texts
@@ -613,7 +647,13 @@ class WmOverlays:
         if signature == self._signature:
             return False
         old = self.files
-        files = self._write(wm, drawn)     # raises: nothing recorded, the next poll tries again
+        try:
+            files = self._write(wm, drawn)
+        except Exception:
+            # The files may be half replaced: forget the signature, so the next poll
+            # writes again, also when the config goes back to its earlier state.
+            self._signature = None
+            raise
         self._signature = signature
         self.wm, self.count, self.files = wm, len(drawn), files
         if wm is not None:
