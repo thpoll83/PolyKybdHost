@@ -21,17 +21,16 @@ Open the file in any browser (no install, no network). It already shows the layo
 
 ### From the host's tray menu
 
-With developer mode on, **Developer > Keycap tuner** has three entries:
+With developer mode on, **Developer > Keycap tuner...** opens one dialog:
 
-- **Open local tuner** opens the copy in the host's cache folder. The first time,
-  and after **Rebuild local tuner**, the host runs `gen_keycap_tuner.py --all` in the
-  background and opens the file when it is written. It reads the qmk_firmware
-  checkout from the `dev_tuner_qmk_path` setting, else a `qmk_firmware` folder next
-  to the host's folder, else it asks once and saves the answer. The copy works
-  offline; rebuild it after a pull.
-- **Open remote tuner** opens the link in the `dev_tuner_remote_url` setting (only
-  https), for a tuner that someone else keeps up to date. It asks for the link the
-  first time.
+- **Local copy (works offline)**: the `qmk_firmware` folder field is filled from the
+  `dev_tuner_qmk_path` setting, else a `qmk_firmware` folder next to the host's
+  folder. **Rebuild** runs `gen_keycap_tuner.py --all` in the background and writes
+  the copy to the host's cache folder; run it after a pull. **Open** opens the last
+  build in the browser. The line above the field says when it was built. The build
+  goes on when the dialog is closed.
+- **Remote**: an address field (only https) and **Open**, for a tuner that someone
+  else keeps up to date. The link is saved in `dev_tuner_remote_url` when it is opened.
 
 It works for **every** layout in `lang/lut/` — the generator pulls that lang's
 cells, the exact glyph bitmaps it uses (any script), the category offsets, and the
