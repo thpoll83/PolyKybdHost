@@ -686,7 +686,9 @@ class ChangeWatcher:
         """After a failed read or write: read again after 1 s, doubling up to
         FALLBACK_POLL_S, also while the event connection is up (the change flag
         is already taken). `succeeded()` ends the backoff."""
-        self._retry_at = now + min(2.0 ** self._failures, FALLBACK_POLL_S)
+        # 2 ** 6 = 64 s is past the cap; a larger exponent would overflow a float
+        # after 1,024 failures in a row (about 17 hours at the cap).
+        self._retry_at = now + min(2.0 ** min(self._failures, 6), FALLBACK_POLL_S)
         self._failures += 1
 
     def succeeded(self):

@@ -532,6 +532,9 @@ class ChangeWatcherTest(unittest.TestCase):
         for n in range(10):
             w.retry_later(0.0)
         self.assertLessEqual(w._retry_at, wm.FALLBACK_POLL_S)    # capped
+        w._failures = 2000                      # past 2.0 ** 1024, a float overflow
+        w.retry_later(0.0)
+        self.assertEqual(w._retry_at, wm.FALLBACK_POLL_S)
         w.succeeded()
         self.assertFalse(w.due(1000.0))         # no retry left
 
