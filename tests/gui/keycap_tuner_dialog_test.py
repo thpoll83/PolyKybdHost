@@ -5,6 +5,7 @@ it starts is pinned in tests/services/keycap_tuner_test.py.
 """
 import os
 import tempfile
+import time
 import unittest
 import unittest.mock as mock
 
@@ -91,6 +92,19 @@ class KeycapTunerDialogTest(unittest.TestCase):
             dlg.open_remote()
         self.assertEqual(open_url.call_args[0][0].toString(), "https://example.org/t")
         self.assertEqual(dlg._settings["dev_tuner_remote_url"], "https://example.org/t")
+
+    def test_a_generator_that_does_not_start_frees_rebuild(self):
+        dlg = self._dialog(dev_tuner_qmk_path=self.qmk)
+        missing = os.path.join(self.tmp.name, "no-such-python")
+        with mock.patch.object(ktd.keycap_tuner, "generate_command",
+                               lambda qmk, out: [missing, "x"]):
+            dlg.rebuild()
+            deadline = time.monotonic() + 10
+            while dlg._proc is not None and time.monotonic() < deadline:
+                self.app.processEvents()
+        self.assertIsNone(dlg._proc)
+        self.assertTrue(dlg.rebuild_btn.isEnabled())
+        self.assertTrue(dlg.build_status.text())
 
 
 if __name__ == "__main__":

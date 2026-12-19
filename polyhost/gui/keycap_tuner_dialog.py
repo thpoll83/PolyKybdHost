@@ -184,11 +184,21 @@ class KeycapTunerDialog(QDialog):
         proc = QProcess(self)
         proc.setProcessChannelMode(QProcess.MergedChannels)
         proc.finished.connect(lambda code, _status: self._built(proc, code, out))
+        # A program that does not start emits errorOccurred, never finished.
+        proc.errorOccurred.connect(lambda err: self._start_failed(proc, err))
         self._proc = proc
         self._set_status(_("Building…"))
         self._update()
         self.log.info("Keycap tuner: %s", " ".join(argv))
         proc.start(argv[0], argv[1:])
+
+    def _start_failed(self, proc, err):
+        if err != QProcess.FailedToStart or self._proc is not proc:
+            return
+        self._proc = None
+        self.log.warning("Keycap tuner: the generator did not start: %s", proc.errorString())
+        self._set_status(_f("Building the tuner failed:\n{output}", output=proc.errorString()))
+        self._update()
 
     def _built(self, proc, code, out):
         output = bytes(proc.readAll()).decode("utf-8", "replace")
