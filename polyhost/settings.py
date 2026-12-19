@@ -255,6 +255,12 @@ DEFAULT_SETTINGS = {
         "developer_mode": False,
         "log_detail": "normal",
         "dev_mock_enabled": False,
+        # Developer > Keycap tuner (services/keycap_tuner.py): the qmk_firmware
+        # checkout the local tuner is built from (empty: a qmk_firmware folder
+        # beside this checkout, else asked once), and the link of a remote tuner
+        # (empty: asked once). Both are per developer, so nothing is filled in.
+        "dev_tuner_qmk_path": "",
+        "dev_tuner_remote_url": "",
         # Run with NO keyboard: the mock (device/poly_kybd_mock.py over the
         # firmware emulator in device/mock_firmware.py) becomes the primary
         # device, so the tray, polyctl, the editors and the font-pack and
