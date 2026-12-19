@@ -375,6 +375,10 @@ class LinuxWindowStackFieldsTest(unittest.TestCase):
         p = self._payload(status={"window_backend": "kde_win_reporter"})
         self.assertEqual(p["window_backend"], "kde_win_reporter")
 
+    def test_the_tiling_window_manager_backend_is_reported(self):
+        p = self._payload(status={"window_backend": "tiling_wm_reporter"})
+        self.assertEqual(p["window_backend"], "tiling_wm_reporter")
+
     def test_an_unknown_window_backend_is_dropped(self):
         # The backend set is closed by construction, so anything else means the
         # snapshot is not what we think it is — report nothing rather than it.

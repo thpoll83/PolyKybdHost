@@ -222,10 +222,11 @@ def _desktop() -> str:
 
 
 #: The window backends ``handler/active_window.py`` can select. Closed by
-#: construction — our own code picks one of these three — so unlike the two
+#: construction — our own code picks one of these four — so unlike the two
 #: fields above it needs no bucketing, only a membership check to keep a
 #: future backend from shipping before this list knows about it.
-_WINDOW_BACKENDS = ("pywinctl", "kde_win_reporter", "gnome_wayland_reporter")
+_WINDOW_BACKENDS = ("pywinctl", "kde_win_reporter", "gnome_wayland_reporter",
+                    "tiling_wm_reporter")
 
 
 def build_payload(install_id, mode, status=None, fontpack=None, counters=None) -> dict:

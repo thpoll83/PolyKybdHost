@@ -443,7 +443,7 @@ def star_files(root: str | None = None) -> list[str]:
     return files_for(ALL_APPS, root)
 
 
-def _write_files(app, bindings, folder) -> list[str]:
+def _write_files(app, bindings, folder, stem=None) -> list[str]:
     from PIL import Image
     from PIL.PngImagePlugin import PngInfo
     from polyhost.device.im_converter import NO_LEGEND_CHUNK
@@ -476,7 +476,7 @@ def _write_files(app, bindings, folder) -> list[str]:
         block[mask] = 255
         if not b["legend"]:
             no_legend[tier].add((mod.value, kc.value))
-    stem = "user_" + slug(app)
+    stem = stem or "user_" + slug(app)
     staged = []     # (temp file or None for "remove", final path)
     outputs = [(suffix, arrays[tier], no_legend[tier]) for tier, suffix, _c in TIERS]
     if keys.any():

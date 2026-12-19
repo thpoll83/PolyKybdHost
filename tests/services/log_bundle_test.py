@@ -14,6 +14,26 @@ def _line(stamp: datetime, level: str, msg: str) -> str:
     return f"[{stamp.strftime('%Y-%m-%d %H:%M:%S')},{stamp.microsecond // 1000:03d}] {level:<7} {msg}"
 
 
+_COMPOSITOR_VARS = ("SWAYSOCK", "I3SOCK", "HYPRLAND_INSTANCE_SIGNATURE", "NIRI_SOCKET")
+
+
+def _desktop(**env):
+    """os.environ for a simulated desktop: the compositor variables of the machine
+    that runs the tests are removed, then `env` is set."""
+    patch = mock.patch.dict("os.environ", env)
+
+    class _Ctx:
+        def __enter__(self):
+            patch.start()
+            for name in _COMPOSITOR_VARS:
+                if name not in env:
+                    os.environ.pop(name, None)
+
+        def __exit__(self, *exc):
+            patch.stop()
+    return _Ctx()
+
+
 class ParseTimestampTest(unittest.TestCase):
     def test_parses_a_formatted_record(self):
         got = lb.parse_timestamp("[2026-08-17 12:34:56,789] INFO    hello")
@@ -96,23 +116,28 @@ class EnvironmentDetailTest(unittest.TestCase):
         """XDG_CURRENT_DESKTOP/XDG_SESSION_TYPE select the backend, so a Linux
         report is not diagnosable without them."""
         with mock.patch("platform.system", return_value="Linux"):
-            with mock.patch.dict("os.environ", {"XDG_CURRENT_DESKTOP": "KDE",
-                                                "XDG_SESSION_TYPE": "x11"}):
+            with _desktop(XDG_CURRENT_DESKTOP="KDE", XDG_SESSION_TYPE="x11"):
                 self.assertIn("kde_win_reporter", lb.session_detail())
-            with mock.patch.dict("os.environ", {"XDG_CURRENT_DESKTOP": "GNOME",
-                                                "XDG_SESSION_TYPE": "wayland"}):
+            with _desktop(XDG_CURRENT_DESKTOP="GNOME", XDG_SESSION_TYPE="wayland"):
                 self.assertIn("gnome_wayland_reporter", lb.session_detail())
-            with mock.patch.dict("os.environ", {"XDG_CURRENT_DESKTOP": "GNOME",
-                                                "XDG_SESSION_TYPE": "x11"}):
+            with _desktop(XDG_CURRENT_DESKTOP="GNOME", XDG_SESSION_TYPE="x11"):
                 self.assertIn("pywinctl", lb.session_detail())
+
+    def test_session_detail_names_the_tiling_window_manager(self):
+        """Sway, Hyprland and niri use their IPC socket; i3 is X11 and pywinctl."""
+        with mock.patch("platform.system", return_value="Linux"):
+            with _desktop(XDG_CURRENT_DESKTOP="sway", XDG_SESSION_TYPE="wayland",
+                          SWAYSOCK="/run/sway.sock"):
+                self.assertIn("tiling_wm_reporter (sway IPC socket)", lb.session_detail())
+            with _desktop(XDG_CURRENT_DESKTOP="i3", XDG_SESSION_TYPE="x11"):
+                self.assertIn("pywinctl (X11), i3", lb.session_detail())
 
     def test_gnome_extension_state_only_on_the_slow_path(self):
         """The extension probe runs gsettings and gdbus; the problem-report
         dialog calls environment_text() on the GUI thread without include_slow,
         so the probe must not run there."""
-        env = {"XDG_CURRENT_DESKTOP": "ubuntu:GNOME", "XDG_SESSION_TYPE": "wayland"}
         with mock.patch("platform.system", return_value="Linux"), \
-                mock.patch.dict("os.environ", env), \
+                _desktop(XDG_CURRENT_DESKTOP="ubuntu:GNOME", XDG_SESSION_TYPE="wayland"), \
                 mock.patch.object(lb, "gnome_extension_detail",
                                   return_value="not installed, user extensions OFF") as probe:
             self.assertNotIn("user extensions OFF", lb.environment_text())

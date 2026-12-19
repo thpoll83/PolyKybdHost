@@ -612,13 +612,17 @@ def session_detail(include_slow: bool = False) -> str | None:
         return None
     desktop = os.environ.get("XDG_CURRENT_DESKTOP", "(unset)")
     session = os.environ.get("XDG_SESSION_TYPE", "(unset)")
+    from polyhost.handler import tiling_wm_reporter
+    wm = tiling_wm_reporter.detect()
     if desktop == "KDE":
         backend = "kde_win_reporter (KWin script)"
+    elif tiling_wm_reporter.has_backend():
+        backend = f"tiling_wm_reporter ({wm} IPC socket)"
     elif session == "wayland":
         backend = "gnome_wayland_reporter (needs the Window Reporter extension"
         backend += (": " + gnome_extension_detail() + ")") if include_slow else ")"
     else:
-        backend = "pywinctl (X11)"
+        backend = "pywinctl (X11)" + (f", {wm}" if wm else "")
     return f"{desktop} / {session} -> {backend}"
 
 

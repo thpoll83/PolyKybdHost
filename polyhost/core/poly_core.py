@@ -910,14 +910,58 @@ class PolyCore(Observable):
         empty (docs/mcp-server-plan.md, version 2). `star` replaces the stored set's
         files (a preview of bindings not stored)."""
         from polyhost.services import user_overlays
-        if star is not None:
-            return list(star) + [f for f in files if f not in star]
+        if star is None:
+            try:
+                star = user_overlays.star_files()
+            except Exception as e:  # noqa: BLE001
+                self.log.warning("The user's \"*\" overlay set is not sent: %s", e)
+                star = []
+        # The tiling window manager's bindings go LAST: the window manager takes
+        # those key and modifier combinations before any app sees them, so its
+        # image wins over the focused app's (services/wm_bindings.py).
+        wm = list(getattr(self, "_wm_files", ()) or ())
+        return (list(star) + [f for f in files if f not in star and f not in wm]
+                + [f for f in wm if f not in star])
+
+    def _refresh_wm_overlays(self):
+        """On the tick: read the tiling window manager's key bindings when they may
+        have changed (a reload event, niri's config file time, see
+        wm_bindings.ChangeWatcher), and resend the overlays when their images did."""
+        if getattr(self, "_wm_absent", False):
+            return
+        source = getattr(self, "_wm_overlays", None)
+        if source is None:
+            # Once, before any clock is read: no tiling window manager, nothing to watch.
+            from polyhost.handler import tiling_wm_reporter
+            if sys.platform != "linux" or tiling_wm_reporter.detect() is None:
+                self._wm_absent = True      # never looked for again
+                return
+            from polyhost.services import wm_bindings
+            source = self._wm_overlays = wm_bindings.WmOverlays(watch=True)
+        # time.time(), not monotonic(): the tick's own timing reads monotonic() and
+        # its tests pin those readings.
+        if not source.due(time.time()):
+            return
         try:
-            star = user_overlays.star_files()
-        except Exception as e:  # noqa: BLE001
-            self.log.warning("The user's \"*\" overlay set is not sent: %s", e)
-            star = []
-        return star + [f for f in files if f not in star]
+            changed = source.refresh()
+        except Exception as e:  # noqa: BLE001 -- the tick must go on
+            self.log.warning("Window manager key bindings not drawn: %s", e)
+            # A write that failed part way can have removed files of the last list:
+            # send without those (the next poll writes again, see WmOverlays.refresh).
+            kept = [f for f in getattr(self, "_wm_files", ()) or () if os.path.isfile(f)]
+            if kept == list(getattr(self, "_wm_files", ()) or ()):
+                return
+            self._wm_files = kept
+            with self._pending_mapping_lock:
+                self._pending_mapping = self.mapping
+            return
+        if not changed:
+            return
+        self._wm_files = list(source.files)
+        # The same route as a changed user overlay set: the next tick hands the
+        # mapping to the handler, which re-sends the focused app's overlays.
+        with self._pending_mapping_lock:
+            self._pending_mapping = self.mapping
 
     def save_overlay_mapping(self, path):
         import yaml
@@ -1058,6 +1102,7 @@ class PolyCore(Observable):
         """The body of `tick_window_tracking`, which adds the timing warnings."""
         # Before the handler check: a timed drawing ends also without a display.
         self._expire_user_overlays()
+        self._refresh_wm_overlays()
         handler = self.overlay_handler
         if handler is None:
             self._refresh_headless_overlays()
