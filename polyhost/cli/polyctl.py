@@ -2198,7 +2198,7 @@ def build_parser():
     p_fx.set_defaults(func=_cmd_fx)
 
     p_tutorial = sub.add_parser(
-        "tutorial", help="list, start, step through or stop a tutorial (firmware v32+)")
+        "tutorial", help="list, start, step through or stop a tutorial (firmware v35+)")
     tut_sub = p_tutorial.add_subparsers(dest="tutorial_cmd")
     p_tut_list = tut_sub.add_parser("list", help="the tutorials, and script errors")
     p_tut_list.add_argument("--json", action="store_true")
