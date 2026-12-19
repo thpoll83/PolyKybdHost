@@ -136,6 +136,7 @@ CMD_MIN_PROTOCOL: dict[int, int] = {
     Cmd.HW_ID.value: 37,
     Cmd.USER_LANG.value: 41,
     Cmd.SCREEN_FX.value: 42,
+    Cmd.LANG_SET.value: 46,
     fw.CMD_FW_UP_BEGIN: 0,
     fw.CMD_FW_UP_CHUNK: 0,
     fw.CMD_FW_UP_COMMIT: 0,
@@ -667,6 +668,29 @@ class MockFirmware:
         from polyhost.services import iso_lang_country
         data = iso_lang_country.encode_packed(self.languages)   # count byte included
         return self._multi_report(Cmd.GET_LANG_LIST_PACKED.value, data)
+
+    def _lang_set(self, p):
+        """cmd 53 (protocol v46+), firmware lib/hid/hid_com.c hid_cmd_53. The set version
+        is the res/lang_sets.json set whose codes are the built-in list, else 0xFFFF (a
+        set no host has), so the host pages the codes as it would for a newer firmware."""
+        from polyhost.device.command_ids import LangSet
+        from polyhost.services import lang_sets
+        builtin = list(getattr(self, "builtin_languages", self.languages))
+        slots = list(self.languages[len(builtin):])
+        op = p[2]
+        if op == LangSet.OP_INFO:
+            sets = lang_sets.load()
+            version = next((v for v, _a in sets if lang_sets.codes_of(sets, v) == builtin), 0xFFFF)
+            body = (version.to_bytes(2, "little") + lang_sets.crc32(builtin).to_bytes(4, "little")
+                    + len(builtin).to_bytes(2, "little") + bytes([len(slots)])
+                    + "".join(slots).encode())
+            return _reply(Cmd.LANG_SET.value, body=body)
+        first = p[3] | (p[4] << 8)
+        if op != LangSet.OP_CODES or first > len(builtin):
+            return _reply(Cmd.LANG_SET.value, False)
+        page = builtin[first:first + LangSet.CODES_PER_REPORT]
+        body = first.to_bytes(2, "little") + bytes([len(page)]) + "".join(page).encode()
+        return _reply(Cmd.LANG_SET.value, body=body)
 
     @staticmethod
     def _multi_report(cmd: int, data: bytes) -> list[bytes]:
@@ -1597,6 +1621,7 @@ class MockFirmware:
         Cmd.GET_LANG.value: _get_lang,
         Cmd.CHANGE_LANG.value: _change_lang,
         Cmd.GET_LANG_LIST_PACKED.value: _lang_list_packed,
+        Cmd.LANG_SET.value: _lang_set,
         Cmd.SET_BRIGHTNESS.value: _brightness,
         Cmd.SET_UNICODE_MODE.value: _unicode_mode,
         Cmd.IDLE_STYLE.value: _get_or_set,
