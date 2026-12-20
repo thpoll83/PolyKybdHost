@@ -131,6 +131,22 @@ class ResolveNameTest(unittest.TestCase):
         p = _preview({"KC_LANG"}, custom={0x7E00: "KC_LANG"})
         self.assertEqual(p._resolve_name(0x7E00, "QK_KB_0"), "KC_LANG")
 
+    def test_a_protocol_46_language_key_draws_as_its_language(self):
+        """The shipped table names the protocol-47 language keycodes (0xA000 + n); a
+        protocol-46 board still stores 0x7E40 + n, and after KC_IME from n = 160."""
+        custom = {0xA000: "KCL_ENUS", 0xA001: "KCL_DEDE", 0xA000 + 160: "KCL_SQAL",
+                  0x7E40: "KC_FREE_USER_FIRST"}
+        p = _preview({"KCL_ENUS", "KCL_DEDE", "KCL_SQAL"}, custom=custom)
+        self.assertEqual(p._resolve_name(0x7E40, "KC_FREE_USER_FIRST"), "KCL_ENUS")
+        self.assertEqual(p._resolve_name(0x7E41, "USER(1)"), "KCL_DEDE")
+        self.assertEqual(p._resolve_name(0x7FA9, "USER(361)"), "KCL_SQAL")
+        self.assertEqual(p._resolve_name(0xA001, "KCL_DEDE"), "KCL_DEDE")
+
+    def test_an_old_language_value_with_a_new_keycode_keeps_its_own_name(self):
+        custom = {0xA001: "KCL_DEDE", 0x7E41: "KC_SOMETHING_NEW"}
+        p = _preview({"KCL_DEDE", "KC_SOMETHING_NEW"}, custom=custom)
+        self.assertEqual(p._resolve_name(0x7E41, "USER(1)"), "KC_SOMETHING_NEW")
+
     def test_a_synthetic_display_name_falls_back_to_a_real_one(self):
         """⚠️ `DISPLAY_NAME_OVERRIDE` invents `KC_SCRL_BRMD` to show both meanings of
         a dual-purpose key. It exists in NO header, so no alias table can ever

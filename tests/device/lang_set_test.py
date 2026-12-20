@@ -109,7 +109,7 @@ class EnumerateTest(unittest.TestCase):
         self.assertEqual(kb.get_lang_list(), SET1 + ["kwGB"])
 
 
-class TagTest(unittest.TestCase):
+class LanguageTagProtocolTest(unittest.TestCase):
     """Protocol 47: a 9-byte language tag per language (cmd 53 ops 2 and 3)."""
 
     def test_threshold(self):
