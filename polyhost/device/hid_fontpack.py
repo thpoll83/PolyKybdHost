@@ -464,6 +464,15 @@ def _stream_slot(hid, pack_bytes, bundle_id, what, report, cancelled, pipe_port=
                 return False, ("BEGIN failed — keyboard did not reconnect "
                                "within 30 s.  Check the USB cable and try again."), None, "begin"
             hid.drain_replies()
+            # The reconnect opens the first PolyKybd on the bus, which need not be the
+            # keyboard whose pack ABI the caller checked. BEGIN erases the slot before
+            # COMMIT checks the image, so ask again before sending BEGIN once more.
+            if what == "font pack":
+                st_ok, st = get_fontpack_status(hid)
+                if not st_ok or st.get("abi") != FONTPACK_ABI_VERSION:
+                    return False, ("BEGIN stopped — after the reconnect the keyboard did not "
+                                   f"report font-pack format {FONTPACK_ABI_VERSION}. Reconnect "
+                                   "the keyboard and try again."), None, "begin"
         elif reply[2] == ord('.'):
             begin_ready = True
         elif reply[2] == ord('~'):

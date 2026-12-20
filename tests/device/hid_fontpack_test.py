@@ -342,6 +342,7 @@ class TestFlashFontpackBegin(unittest.TestCase):
         try:
             hid = _make_hid(
                 [(False, bytearray(64))] +
+                [(True, _status_reply(1, FONTPACK_ABI_VERSION, 1, 1))] +   # asked again
                 [(True, _ack_reply(CMD_FONTPACK_BEGIN))] +
                 [(True, _ack_reply(CMD_FONTPACK_CHUNK))] * n +
                 [(True, _ack_reply(CMD_FONTPACK_COMMIT))],
@@ -350,6 +351,23 @@ class TestFlashFontpackBegin(unittest.TestCase):
             ok, msg, _st = flash_fontpack(hid, path)
             self.assertTrue(ok, msg)
             hid.wait_for_reconnect.assert_called_once_with(timeout_s=30)
+        finally:
+            os.unlink(path)
+
+    def test_a_reconnect_to_a_keyboard_on_another_abi_sends_no_second_begin(self):
+        # The reconnect opens the first PolyKybd on the bus. When that one reports
+        # another pack ABI (or nothing), BEGIN, which erases the slot, is not sent.
+        path = _write_bin(_make_pack())
+        try:
+            for status in ((True, _status_reply(1, FONTPACK_ABI_VERSION - 1, 1, 1)),
+                           (False, bytearray(64))):
+                with self.subTest(status=status[0]):
+                    hid = _make_hid([(False, bytearray(64)), status], reconnect=True)
+                    ok, msg, st = flash_fontpack(hid, path)
+                    self.assertFalse(ok)
+                    self.assertEqual(st, "begin")
+                    self.assertIn("after the reconnect", msg)
+                    self.assertEqual(hid.send_and_read.call_count, 2)   # BEGIN once, STATUS once
         finally:
             os.unlink(path)
 
