@@ -741,5 +741,23 @@ class TestFontpackAbiGate(unittest.TestCase):
                 self.assertEqual(flashed, [0, 5])
 
 
+    def test_wipe_is_checked_too(self):
+        # The wipe sentinel carries this host's ABI: a keyboard on another ABI would
+        # erase each slot at BEGIN and refuse at COMMIT, so nothing is sent.
+        for abi, called in ((hid_fontpack.FONTPACK_ABI_VERSION - 1, False),
+                            (hid_fontpack.FONTPACK_ABI_VERSION, True)):
+            with self.subTest(abi=abi):
+                core = _fake_core(device_abi=abi)
+                with patch("polyhost.services.fontpack_bundle.load_bundle_manifest", return_value=_MANIFEST), \
+                     patch.object(hid_fontpack, "flash_fontpack",
+                                  return_value=(True, "ok", hid_fontpack.COMMIT_OK)) as fl:
+                    PolyCore._fontpack_wipe_job(core, None)
+                self.assertEqual(fl.called, called)
+                if not called:
+                    done = [pl for n, pl in core._emitted if n == "fontpack_flash_done"]
+                    self.assertEqual(len(done), 1)
+                    self.assertTrue(done[0]["abi_mismatch"])
+                    self.assertFalse(core._fontpack_flash_in_progress)
+
 if __name__ == "__main__":
     unittest.main()

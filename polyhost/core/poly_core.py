@@ -6037,6 +6037,17 @@ class PolyCore(Observable):
                  else [{"id": str(i), "index": i} for i in range(6)])
         if self._fontpack_flash_in_progress:
             return
+        # The wipe sentinel carries this host's ABI. A keyboard on another ABI
+        # erases each slot at BEGIN and then refuses the sentinel at COMMIT, so
+        # the wipe would end as "failed" on every slot. Refuse it up front, like
+        # every other font-pack write.
+        msg = self._fontpack_abi_mismatch(self._device_fontpack_abi())
+        if msg:
+            self.log.warning("Font pack wipe skipped: %s", msg)
+            self.emit("fontpack_flash_done",
+                      {"ok": False, "msg": msg, "auto": False, "abi_mismatch": True,
+                       "kind": events.FLASH_KIND_FONTPACK, "split_link_down": False})
+            return
         self._fontpack_flash_in_progress = True
         _progress, cancel_flag = flash_progress_relay(
             self.emit, cancel, events.FLASH_KIND_FONTPACK)
