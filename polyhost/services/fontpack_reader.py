@@ -26,9 +26,10 @@ import struct
 from dataclasses import dataclass, field
 
 MAGIC = b"PlyF"
-ABI_VERSION = 3   # v2: glyph bitmaps are COLUMN-NATIVE (OLED page format)
+ABI_VERSION = 4   # v2: glyph bitmaps are COLUMN-NATIVE (OLED page format)
                   # v3: font records hold absolute addresses (header load_addr + offset)
-READ_ABI_VERSIONS = (2, 3)   # v2 packs (the preview data) decode too; only v3 is flashed
+                  # v4: GFXglyph.bitmapOffset is u32, a glyph record is 12 bytes
+READ_ABI_VERSIONS = (2, 3, 4)   # older packs (the preview data) decode too; only v4 is flashed
 
 
 def _glyph_len(w: int, h: int) -> int:
@@ -40,15 +41,22 @@ def _glyph_len(w: int, h: int) -> int:
 
 HEADER_SIZE = 32
 FONT_REC_SIZE = 20
-GLYPH_REC_SIZE = 8
+GLYPH_REC_SIZE = 12          # ABI 4; ABI 2 and 3 records are 8 bytes (glyph_format())
 
 _HEADER_FMT = "<4sHHIIIIII"  # magic, abi, flags, content_ver, count, table_off, total, crc, load_addr
 _FONT_FMT = "<IIIIhH"        # bitmap_addr, glyph_addr, first, last, yAdvance(i16), global_index(u16)
-_GLYPH_FMT = "<Hbbbbbx"      # bitmapOffset(u16), w, h, xAdvance, xOffset, yOffset (i8), pad
+_GLYPH_FMT = "<Ibbbbbxxx"    # bitmapOffset(u32), w, h, xAdvance, xOffset, yOffset (i8), 3 pad
+_GLYPH_FMT_V3 = "<Hbbbbbx"   # ABI 2 and 3: bitmapOffset(u16), ..., pad
 
 assert struct.calcsize(_HEADER_FMT) == HEADER_SIZE
 assert struct.calcsize(_FONT_FMT) == FONT_REC_SIZE
 assert struct.calcsize(_GLYPH_FMT) == GLYPH_REC_SIZE
+assert struct.calcsize(_GLYPH_FMT_V3) == 8
+
+
+def glyph_format(abi: int) -> tuple:
+    """(struct format, record size) of a glyph record in a pack of `abi`."""
+    return (_GLYPH_FMT, GLYPH_REC_SIZE) if abi >= 4 else (_GLYPH_FMT_V3, 8)
 
 
 @dataclass
@@ -155,12 +163,13 @@ def decode_pack(data, name_hint: str = "") -> Pack:
     fonts = []
     for i, (boff, goff, first, last, yadv, gidx) in enumerate(recs):
         gcount = last - first + 1
-        gend = goff + gcount * GLYPH_REC_SIZE
+        gfmt, gsize = glyph_format(abi)
+        gend = goff + gcount * gsize
         if not (HEADER_SIZE <= goff and gend <= len(data)):
             raise PackDecodeError(f"font {i}: glyph block [{goff}:{gend}] out of bounds")
         glyphs = []
         for gi in range(gcount):
-            bo, w, h, xadv, xoff, yoff = struct.unpack_from(_GLYPH_FMT, data, goff + gi * GLYPH_REC_SIZE)
+            bo, w, h, xadv, xoff, yoff = struct.unpack_from(gfmt, data, goff + gi * gsize)
             glyphs.append(dict(bitmapOffset=bo, width=w, height=h,
                                xAdvance=xadv, xOffset=xoff, yOffset=yoff))
         bstart, bstop = boff, bitmap_end(boff)
@@ -223,7 +232,7 @@ def encode_pack(fonts, content_version: int = 0, abi_version: int = ABI_VERSION,
     glyph_offs = []
     for f in fonts:
         glyph_offs.append(cur)
-        blob = b"".join(struct.pack(_GLYPH_FMT, g["bitmapOffset"], g["width"],
+        blob = b"".join(struct.pack(glyph_format(abi_version)[0], g["bitmapOffset"], g["width"],
                                     g["height"], g["xAdvance"], g["xOffset"],
                                     g["yOffset"]) for g in f.glyphs)
         glyph_blocks.append(blob)

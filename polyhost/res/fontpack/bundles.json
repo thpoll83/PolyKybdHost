@@ -1,97 +1,97 @@
 {
-  "layout_version": 5,
+  "layout_version": 6,
   "bundle_count": 9,
   "bundles": [
     {
       "id": "symbol",
       "index": 0,
       "file": "symbol.plyf",
-      "content_version": 14,
-      "size": 92480,
+      "content_version": 15,
+      "size": 98892,
       "slot_offset": 4096,
-      "slot_size": 98304,
-      "sha256": "80c872a8a22a028d"
+      "slot_size": 114688,
+      "sha256": "c21ef15e34e69149"
     },
     {
       "id": "mideast",
       "index": 1,
       "file": "mideast.plyf",
-      "content_version": 4,
-      "size": 48008,
-      "slot_offset": 102400,
-      "slot_size": 98304,
-      "sha256": "28cfe8fe1a390e33"
+      "content_version": 5,
+      "size": 52552,
+      "slot_offset": 118784,
+      "slot_size": 81920,
+      "sha256": "86b07d148251ece1"
     },
     {
       "id": "syllabic",
       "index": 2,
       "file": "syllabic.plyf",
-      "content_version": 3,
-      "size": 50464,
+      "content_version": 4,
+      "size": 53320,
       "slot_offset": 200704,
       "slot_size": 98304,
-      "sha256": "dae11944914ef6a2"
+      "sha256": "988b7a6e2d4b9a3d"
     },
     {
       "id": "asia",
       "index": 3,
       "file": "asia.plyf",
-      "content_version": 4,
-      "size": 166196,
+      "content_version": 5,
+      "size": 178368,
       "slot_offset": 299008,
       "slot_size": 262144,
-      "sha256": "9dde9eee119f2a1f"
+      "sha256": "f25bb008c20448c0"
     },
     {
       "id": "flags",
       "index": 4,
       "file": "flags.plyf",
       "content_version": 8,
-      "size": 62324,
+      "size": 62936,
       "slot_offset": 561152,
       "slot_size": 131072,
-      "sha256": "d523c7efd1c93b0d"
+      "sha256": "5d8a9b9f0671f8f6"
     },
     {
       "id": "emoji",
       "index": 5,
       "file": "emoji.plyf",
-      "content_version": 3,
-      "size": 220628,
+      "content_version": 4,
+      "size": 225404,
       "slot_offset": 692224,
       "slot_size": 393216,
-      "sha256": "e7fb95d315a574ac"
+      "sha256": "f776046be90c2fff"
     },
     {
       "id": "fantasy",
       "index": 6,
       "file": "fantasy.plyf",
-      "content_version": 7,
-      "size": 32564,
+      "content_version": 8,
+      "size": 34340,
       "slot_offset": 1216512,
       "slot_size": 131072,
-      "sha256": "13f1690063cb3189"
+      "sha256": "1d5e9e3af313f7bd"
     },
     {
       "id": "latinbig",
       "index": 7,
       "file": "latinbig.plyf",
-      "content_version": 1,
-      "size": 162528,
+      "content_version": 2,
+      "size": 172744,
       "slot_offset": 1347584,
       "slot_size": 225280,
-      "sha256": "7ddc1097c39a7b2a"
+      "sha256": "9ac5240f8eacc522"
     },
     {
       "id": "icons",
       "index": 8,
       "file": "icons.plyi",
       "kind": "icons",
-      "content_version": 11,
-      "size": 418760,
+      "content_version": 12,
+      "size": 433392,
       "slot_offset": 1572864,
       "slot_size": 524288,
-      "sha256": "b555dfeaa594895c"
+      "sha256": "66ca2a1d138f5366"
     }
   ]
 }

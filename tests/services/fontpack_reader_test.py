@@ -211,6 +211,34 @@ class RoundTripTest(unittest.TestCase):
 
 @unittest.skipUnless(os.path.isdir(RES) and os.path.exists(os.path.join(RES, "bundles.json")),
                      "shipped fontpack bundles not present")
+class GlyphRecordAbiTest(unittest.TestCase):
+    """Pack ABI 4: a glyph record is 12 bytes with a 32-bit bitmapOffset. ABI 2 and 3
+    packs (8-byte records) still decode; only ABI 4 is written by default."""
+
+    def _font(self, n):
+        # n glyphs of 127 x 16 px (254 bytes each): past 64 KB of bitmap from n = 259.
+        glyphs = [dict(bitmapOffset=i * 254, width=127, height=16,
+                       xAdvance=1, xOffset=0, yOffset=-16) for i in range(n)]
+        return fr.PackFont("big", bytes(254 * n), glyphs, 0x10000, 0x10000 + n - 1, 16)
+
+    def test_an_offset_past_64_kb_round_trips(self):
+        f = self._font(300)
+        data = fr.encode_pack([f], 1)
+        back = fr.decode_pack(data)
+        self.assertEqual(back.abi_version, 4)
+        self.assertEqual(back.fonts[0].glyphs[-1]["bitmapOffset"], 299 * 254)
+        self.assertGreater(299 * 254, 0xFFFF)
+
+    def test_an_abi_3_pack_still_decodes(self):
+        f = self._font(3)
+        data = fr.encode_pack([f], 1, abi_version=3)
+        back = fr.decode_pack(data)
+        self.assertEqual(back.abi_version, 3)
+        self.assertEqual([g["bitmapOffset"] for g in back.fonts[0].glyphs], [0, 254, 508])
+        self.assertEqual(fr.glyph_format(3)[1], 8)
+        self.assertEqual(fr.glyph_format(4)[1], 12)
+
+
 class ShippedBundlesTest(unittest.TestCase):
     def test_all_bundles_decode(self):
         bundles = _load_bundles()

@@ -87,7 +87,9 @@ DOOMPACK_MAX_SIZE  = 0x3E000        # the 248 KB engine-pack slot (flash 0x7C000
 # Pack format (base/fontpack.h). The host only needs to parse/validate the header.
 FONTPACK_MAGIC        = b"PlyF"
 ICONPACK_MAGIC        = b"PlyI"         # the overlay icon library (bundle 8): same layout
-FONTPACK_ABI_VERSION  = 3            # must match FONTPACK_ABI_VERSION in the firmware (v3 = records at absolute addresses)
+FONTPACK_ABI_VERSION  = 4            # must match FONTPACK_ABI_VERSION in the firmware (v3 = records at absolute addresses, v4 = 12-byte glyph records)
+EMOJI_DICT_ABI_VERSION = 3           # EMOJI_DICT_ABI_VERSION: the dictionary has no glyph records, so ABI 4 left it at 3
+DATA_FLAG = 0x0001                   # PlyF flags bit: a data bundle (the emoji dictionary), no fonts
 _HEADER_FMT           = "<4sHHIIIIII"  # magic, abi, flags, content_version, font_count, font_table_off, total_size, crc32, load_addr
 _HEADER_SIZE          = struct.calcsize(_HEADER_FMT)   # 32
 
@@ -157,8 +159,10 @@ def parse_fontpack_header(pack_bytes) -> tuple[bool, dict]:
     if magic not in (FONTPACK_MAGIC, ICONPACK_MAGIC):
         return False, {"error": f"bad magic {magic!r} (expected {FONTPACK_MAGIC!r} or "
                                 f"{ICONPACK_MAGIC!r}); not a PolyKybd font or icon pack"}
-    if abi != FONTPACK_ABI_VERSION:
-        return False, {"error": f"pack ABI v{abi} != host/firmware ABI v{FONTPACK_ABI_VERSION}; rebuild the pack"}
+    want = (EMOJI_DICT_ABI_VERSION if magic == FONTPACK_MAGIC and flags & DATA_FLAG
+            else FONTPACK_ABI_VERSION)
+    if abi != want:
+        return False, {"error": f"pack ABI v{abi} != host/firmware ABI v{want}; rebuild the pack"}
     if total_size != len(data):
         return False, {"error": f"header total_size {total_size} != file size {len(data)} (truncated or padded)"}
     body_crc = binascii.crc32(data[_HEADER_SIZE:]) & 0xFFFFFFFF
