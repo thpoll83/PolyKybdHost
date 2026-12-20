@@ -31,7 +31,7 @@ def make_core(*, connected=True, device_present=True, paused=False):
     # A font-pack flash first asks the keyboard's font-pack ABI (FONTPACK_STATUS);
     # these tests cover the flash plumbing, so the keyboard does not answer (None),
     # which lets the flash go ahead. tests/core/fontpack_auto_test.py covers the check.
-    core._device_fontpack_abi = lambda: None
+    core._device_fontpack_abi = lambda: __import__("polyhost.device.hid_fontpack", fromlist=["x"]).FONTPACK_ABI_VERSION
     # flash_firmware / flash_fontpack / install_update bump census counters.
     core.telemetry = mock.MagicMock()
     return core
