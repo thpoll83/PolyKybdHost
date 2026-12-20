@@ -34,7 +34,8 @@ def _build_pack(fonts, content_version=0, load_addr=0, abi=fr.ABI_VERSION):
     glyph_offs, glyph_blocks = [], []
     for f in fonts:
         glyph_offs.append(cur)
-        blob = b"".join(struct.pack(fr._GLYPH_FMT, *g) for g in f["glyphs"])
+        fmt = fr.glyph_format(abi)[0]   # 12-byte records from ABI 4, 8-byte before
+        blob = b"".join(struct.pack(fmt, *g) for g in f["glyphs"])
         glyph_blocks.append(blob)
         cur = (cur + len(blob) + 3) & ~3
     bitmap_offs, bitmap_blocks = [], []
@@ -118,6 +119,9 @@ class RoundTripTest(unittest.TestCase):
         pack = fr.decode_pack(_build_pack(fonts, 2, abi=2))
         self.assertEqual((pack.abi_version, pack.load_addr), (2, 0))
         self.assertEqual(pack.fonts[0].bitmap[:2], bytes([0xC0, 0x40]))
+        g = pack.fonts[0].glyphs[0]
+        self.assertEqual((g["bitmapOffset"], g["width"], g["height"], g["xAdvance"],
+                          g["xOffset"], g["yOffset"]), (0, 2, 2, 3, 0, -2))
 
     def test_splice_replace(self):
         pack = fr.decode_pack(_build_pack([
