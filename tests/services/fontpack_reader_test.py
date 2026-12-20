@@ -209,8 +209,6 @@ class RoundTripTest(unittest.TestCase):
             ]))
 
 
-@unittest.skipUnless(os.path.isdir(RES) and os.path.exists(os.path.join(RES, "bundles.json")),
-                     "shipped fontpack bundles not present")
 class GlyphRecordAbiTest(unittest.TestCase):
     """Pack ABI 4: a glyph record is 12 bytes with a 32-bit bitmapOffset. ABI 2 and 3
     packs (8-byte records) still decode; only ABI 4 is written by default."""
@@ -239,6 +237,8 @@ class GlyphRecordAbiTest(unittest.TestCase):
         self.assertEqual(fr.glyph_format(4)[1], 12)
 
 
+@unittest.skipUnless(os.path.isdir(RES) and os.path.exists(os.path.join(RES, "bundles.json")),
+                     "shipped fontpack bundles not present")
 class ShippedBundlesTest(unittest.TestCase):
     def test_all_bundles_decode(self):
         bundles = _load_bundles()
