@@ -346,15 +346,23 @@ class FontPackExtendDialog(QDialog):
         custom_flags.py). A flags pack from before v6 has one glyph per LANGUAGE
         (160), while the record lists one per COUNTRY, so its groups would prefill
         another country's flag. A drawn flag is past `count` and gets no record:
-        it has no regional-indicator sequence to rebuild."""
+        it has no regional-indicator sequence to rebuild.
+
+        Since flags v8 a drawn flag sits INSIDE the sequence, at the glyphs that
+        `custom.glyphs` lists (the glyph order is append-only per language set), so
+        it is part of `count` and refused by index instead."""
         rec = _lang_flags()
         if not rec:
             return None
         base = int(rec.get("seq_first") or 0)
         n = int(rec.get("count") or 0)
-        drawn = len((rec.get("custom") or {}).get("ids") or [])
+        custom = rec.get("custom") or {}
+        inside = custom.get("glyphs")
+        drawn = 0 if inside is not None else len(custom.get("ids") or [])
         if font_first is not None and font_last is not None \
                 and font_last - font_first + 1 != n + drawn:
+            return None
+        if inside and cp - base in inside:
             return None
         return rec if base <= cp < base + n else None
 
