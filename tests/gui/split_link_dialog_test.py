@@ -6,6 +6,7 @@ import unittest.mock as mock
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 try:
+    from PyQt5.QtCore import QEvent
     from PyQt5.QtWidgets import QApplication
     from polyhost.device.split_link import split_link_timeout_message
     from polyhost.gui import split_link_dialog
@@ -28,7 +29,26 @@ class SplitLinkHandOffTest(unittest.TestCase):
 
     def setUp(self):
         split_link_dialog._instance = None
-        self.addCleanup(setattr, split_link_dialog, "_instance", None)
+        # These tests read the dialog's widgets. They put no window on screen:
+        # showing the real top-level window crashed the suite in CI with a
+        # segmentation fault inside show() (split_link_dialog.show_split_link_help,
+        # Linux and macOS runs from 2026-12-18 on), which never happened locally.
+        shown = mock.patch.object(split_link_dialog.SplitLinkHelpDialog, "show")
+        self.show = shown.start()
+        self.addCleanup(shown.stop)
+        front = mock.patch.object(split_link_dialog, "bring_to_front")
+        self.front = front.start()
+        self.addCleanup(front.stop)
+        self.addCleanup(self._delete_instance)
+
+    @staticmethod
+    def _delete_instance():
+        """Delete the dialog now, not when the garbage collector gets to it, so no
+        test leaves a half-deleted window for the next one."""
+        d, split_link_dialog._instance = split_link_dialog._instance, None
+        if d is not None:
+            d.deleteLater()
+            QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
 
     def _dlg(self):
         dlg = HidFwUpDialog(None, "fw.bin", external=True, apply_after=True)
@@ -62,6 +82,8 @@ class SplitLinkHandOffTest(unittest.TestCase):
         self.addCleanup(a.close)
         b = split_link_dialog.show_split_link_help("second")
         self.assertIs(a, b)
+        self.assertEqual(self.show.call_count, 2)     # shown again, not created again
+        self.assertEqual(self.front.call_count, 2)
         self.assertEqual(b._body.toolTip(), "second")
 
     def test_download_result_lands_in_the_dialog(self):

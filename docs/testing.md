@@ -144,7 +144,13 @@ and relative links were adjusted to suit a standalone file.
   on Linux, macOS and Windows. `tests/fuzz` is left out on all three because
   `host-fuzz.yml` runs it (see below). **`codeql.yml` analyses every PR** as well.
   - **Linux** runs every other package, under `xvfb-run -a` with
-    `QT_QPA_PLATFORM=offscreen`.
+    `QT_QPA_PLATFORM=offscreen`. At a crash the job keeps a core file, and the step
+    *Native stack at a crash (Linux)* prints the stack of every thread with `gdb`:
+    faulthandler shows only the Python frames.
+  - A GUI test that reads a dialog's widgets does not need the window on screen.
+    Patch the dialog's `show()` and `bring_to_front` instead of showing it. Showing
+    the real window crashed the suite inside `show()` in CI, on Linux and macOS
+    (`split_link_dialog_test`, 2026-12-18 to 2026-12-20), and never locally.
   - **macOS** and **Windows** leave out the packages in the table, with
     `--exclude DIR`. A change to one of these packages is not tested on that system.
     The workflow file has the same list as comments. Remove a directory from the
