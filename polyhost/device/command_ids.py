@@ -560,7 +560,11 @@ class LangSet:
     """cmd 53 (protocol v46+): the language set. See Cmd.LANG_SET."""
     OP_INFO = 0
     OP_CODES = 1
+    # Protocol v47: 9-byte language tags (services/lang_sets.tag_record).
+    OP_TAGS = 2           # request [3..4] first; reply [3..4] first, [5] n, n tags
+    OP_TAG_INFO = 3       # as OP_INFO, with the tag CRC32 and 9-byte slot tags
     CODES_PER_REPORT = 14
+    TAGS_PER_REPORT = 6
     # The most built-in languages a firmware can have: language numbers are one byte,
     # 0xFF means none, and the user slots take the numbers after the built-ins
     # (firmware keys_com/user_lang.h: NUM_LANG + ULANG_SLOTS <= 255). A larger count

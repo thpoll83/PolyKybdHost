@@ -306,6 +306,14 @@ full wiring, the preview rendering and the label-measurement rules are in
   back to the cmd 27 list, which firmware below v46 uses. `res/lang_sets.json` is a copy
   of the firmware's `lang/lang_sets.json`; add a new set there and copy it here when a
   firmware release adds languages, and release the host first.
+- **Language tags (cmd 53 ops 2 and 3, v47+), gated on `"lang_tags"`.** After the list,
+  op 3 gives a CRC32 of the 9-byte tags (language 3, script 4, country 2) and the slot
+  tags. When `res/lang_sets.json` has the set's tags with that CRC, the host uses them;
+  otherwise op 2 pages them, 6 per report. `PolyKybd.lang_tag(code)` returns the tag
+  (`haw-US` for `hwUS`), or `xx-YY` from the code below v47 or when the tags failed. A
+  failure here keeps the language list. From v47 the language keycodes are
+  `0xA000 + language number`; the layout editor names an unnamed one `LANG(n)`, and
+  `UM(n)` below it.
 - ⚠️ **`expect(Cmd.X)` matches only the two `P<cmd>` bytes, which a NACK carries
   too** — so `send_and_read_validate` returning True says the reply arrived, never
   that the firmware accepted it. On a CLOSED range that is the difference between a

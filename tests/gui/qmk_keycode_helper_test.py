@@ -209,6 +209,9 @@ class TestFirmwareKeycodeDisplay(unittest.TestCase):
             0x7441: "PB(1)",           # programmable button
             0x7E05: "KB(5)",           # keyboard custom
             0x7E43: "USER(3)",         # user custom
+            0x80C5: "UM(197)",         # Unicode Map (an emoji key)
+            0xA003: "LANG(3)",         # language 3, protocol 47
+            0xC000 | (5 << 7) | 4: "UP(4, 5)",
         }
         for kc, expected in cases.items():
             self.assertEqual(decompose_keycode(kc, KC), expected, hex(kc))

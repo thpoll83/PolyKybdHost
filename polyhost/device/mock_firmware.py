@@ -678,6 +678,22 @@ class MockFirmware:
         builtin = list(getattr(self, "builtin_languages", self.languages))
         slots = list(self.languages[len(builtin):])
         op = p[2]
+        if op in (LangSet.OP_TAG_INFO, LangSet.OP_TAGS) and self.protocol < 47:
+            return _reply(Cmd.LANG_SET.value, False)
+        # The real tag of every code res/lang_sets.json lists, as the firmware has them.
+        known = lang_sets.load_tags()
+        all_codes = lang_sets.codes_of(lang_sets.load(), max(known)) if known else []
+        real = dict(zip(all_codes, known[max(known)])) if known else {}
+        tags = [real.get(c, f"{c[:2]}-{c[2:]}") for c in builtin]
+        if op == LangSet.OP_TAG_INFO:
+            sets = lang_sets.load()
+            version = next((v for v, _a in sets if lang_sets.codes_of(sets, v) == builtin), 0xFFFF)
+            by_code = dict(zip(builtin, tags))
+            body = (version.to_bytes(2, "little") + lang_sets.tag_crc32(tags).to_bytes(4, "little")
+                    + len(builtin).to_bytes(2, "little") + bytes([len(slots)])
+                    + b"".join(lang_sets.tag_record(by_code.get(c, f"{c[:2]}-{c[2:]}"))
+                               for c in slots))
+            return _reply(Cmd.LANG_SET.value, body=body)
         if op == LangSet.OP_INFO:
             sets = lang_sets.load()
             version = next((v for v, _a in sets if lang_sets.codes_of(sets, v) == builtin), 0xFFFF)
@@ -686,6 +702,11 @@ class MockFirmware:
                     + "".join(slots).encode())
             return _reply(Cmd.LANG_SET.value, body=body)
         first = p[3] | (p[4] << 8)
+        if op == LangSet.OP_TAGS and first < len(builtin):
+            page = tags[first:first + LangSet.TAGS_PER_REPORT]
+            body = (first.to_bytes(2, "little") + bytes([len(page)])
+                    + b"".join(lang_sets.tag_record(t) for t in page))
+            return _reply(Cmd.LANG_SET.value, body=body)
         if op != LangSet.OP_CODES or first >= len(builtin):
             return _reply(Cmd.LANG_SET.value, False)
         page = builtin[first:first + LangSet.CODES_PER_REPORT]

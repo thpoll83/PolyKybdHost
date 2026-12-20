@@ -149,7 +149,7 @@ CALLS = {
     "set_handedness": [(True,), (True, True), (False, False)],
     "query_current_lang": [()],
     "enumerate_lang": [()],
-    "get_lang_list": [()], "get_current_lang": [()],
+    "get_lang_list": [()], "get_current_lang": [()], "lang_tag": [("hwUS",)],
     "change_language": [("enUS",)],
     "send_overlay_mapping": [({0: 1},), ({0: 1, 1000: 2},), ({0: 1}, True, True),
                              ({0: 1, 1: 2}, False, False, {0}, {1})],
