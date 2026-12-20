@@ -159,9 +159,29 @@ class LanguageTagProtocolTest(unittest.TestCase):
         kb, fw = _keyboard(47, SET1)
         fw.builtin_languages = list(SET1)
         fw.languages = list(SET1) + ["kwGB"]
-        ok, _msg = kb.enumerate_lang()
+        real = MockFirmware._HANDLERS[Cmd.LANG_SET.value]
+
+        def cornish(self, p):
+            # A slot tag that differs from the code-derived fallback "kw-GB".
+            reply = bytearray(real(self, p))
+            if p[2] == LangSet.OP_TAG_INFO:
+                at = 12 + 9 * (reply[11] - 1)
+                reply[at:at + 9] = lang_sets.tag_record("cor-GB")
+            return bytes(reply)
+        with mock.patch.dict(MockFirmware._HANDLERS, {Cmd.LANG_SET.value: cornish}):
+            ok, _msg = kb.enumerate_lang()
         self.assertTrue(ok)
-        self.assertEqual(kb.lang_tag("kwGB"), "kw-GB")
+        self.assertEqual(kb.lang_tag("kwGB"), "cor-GB")
+
+    def test_a_relist_reuses_paged_tags(self):
+        langs = ["enUS", "hwUS"] + [f"x{chr(97 + i)}GH" for i in range(5)]
+        kb, fw = _keyboard(47, langs)
+        kb.enumerate_lang()
+        before = len([w for w in fw.writes if w[1] == Cmd.LANG_SET.value and w[2] == LangSet.OP_TAGS])
+        kb.enumerate_lang()
+        after = len([w for w in fw.writes if w[1] == Cmd.LANG_SET.value and w[2] == LangSet.OP_TAGS])
+        self.assertEqual(before, after)
+        self.assertEqual(kb.lang_tag("hwUS"), "haw-US")
 
     def test_tags_are_dropped_when_older_firmware_connects(self):
         kb, fw = _keyboard(47, SET1)
