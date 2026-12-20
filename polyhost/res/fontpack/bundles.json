@@ -47,10 +47,10 @@
       "index": 4,
       "file": "flags.plyf",
       "content_version": 8,
-      "size": 62936,
+      "size": 63760,
       "slot_offset": 561152,
       "slot_size": 131072,
-      "sha256": "5d8a9b9f0671f8f6"
+      "sha256": "241649fb3622f00a"
     },
     {
       "id": "emoji",
@@ -77,10 +77,10 @@
       "index": 7,
       "file": "latinbig.plyf",
       "content_version": 2,
-      "size": 172744,
+      "size": 176208,
       "slot_offset": 1347584,
       "slot_size": 225280,
-      "sha256": "9ac5240f8eacc522"
+      "sha256": "eab42af8e2485281"
     },
     {
       "id": "icons",

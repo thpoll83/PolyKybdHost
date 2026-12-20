@@ -2111,7 +2111,7 @@ def build_parser():
         "define", help="store a language in a user slot from a JSON file of key legends")
     p_lang_def.add_argument("slot", type=int, choices=range(3), help="slot 0, 1 or 2")
     p_lang_def.add_argument("tag", help="language tag: language, optional script, country, "
-                                        "e.g. kw-GB, haw-US, sr-Latn-RS")
+                                        "e.g. la-VA, haw-US, sr-Latn-RS")
     p_lang_def.add_argument("file", help='JSON: {"KC_Q": "q", "KC_2": {"normal": "2", "shift": "\\""}}')
     p_lang_def.add_argument("--override", action="store_true",
                             help="replace the built-in language with this tag")

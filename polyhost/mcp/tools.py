@@ -881,7 +881,7 @@ def define_language(link, args):
     slot = _slot(args, LANG_SLOTS)
     tag = args.get("tag")
     if not isinstance(tag, str):
-        raise ToolError("tag is a language tag such as kw-GB or haw-US (language, then country)")
+        raise ToolError("tag is a language tag such as la-VA or haw-US (language, then country)")
     keys = args.get("keys")
     if not isinstance(keys, dict) or not keys:
         raise ToolError("keys maps key names to legends, e.g. {\"KC_Q\": \"q\"}")
@@ -1684,7 +1684,7 @@ TOOLS = {
     "define_language": (define_language,
                         "Store a keycap language in user slot 0, 1 or 2. tag is a "
                         "language tag: language (2 or 3 letters), an optional script, "
-                        "country, such as kw-GB, haw-US or sr-Latn-RS. It must be a new "
+                        "country, such as la-VA, haw-US or sr-Latn-RS. It must be a new "
                         "language, or a built-in language's tag with override: true, which "
                         "then replaces that language until the slot is cleared. keys maps key "
                         "names (KC_A..KC_Z, KC_1..KC_0, KC_MINUS, KC_EQUAL, "

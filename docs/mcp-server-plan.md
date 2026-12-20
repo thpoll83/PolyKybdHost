@@ -592,11 +592,11 @@ swap made of two `set_key` calls can fail half-way and leave no Ctrl key.
   remove the user's way back from its changes. Forgetting changes nothing on the
   keyboard.
 - **User language slots (firmware v48)**: three keycap languages an assistant defines.
-  `define_language` takes a slot (0..2), a language tag (`kw-GB`, `haw-US`,
+  `define_language` takes a slot (0..2), a language tag (`la-VA`, `haw-US`,
   `sr-Latn-RS`) and `keys`: a key name (KC_A..KC_SLASH, KC_NONUS_BACKSLASH) mapped to a
   legend string or to `{normal, shift, caps, altgr}`, each up to three characters. A
   tag no built-in language has is added to `list_languages` under a code made from it
-  (`kwGB`). When no code can be made (a 3-letter language no built-in uses, such as
+  (`laVA`). When no code can be made (a 3-letter language no built-in uses, such as
   `chr-US`) or the code is taken, the language keeps its slot's fixed code `qaZZ`,
   `qbZZ` or `qcZZ`. Use the code `list_languages` reports. A built-in's tag needs `override: true` and replaces that language until
   the slot is cleared. `missing` lists characters no resident font or shipped font
