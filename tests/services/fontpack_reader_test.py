@@ -34,7 +34,8 @@ def _build_pack(fonts, content_version=0, load_addr=0, abi=fr.ABI_VERSION):
     glyph_offs, glyph_blocks = [], []
     for f in fonts:
         glyph_offs.append(cur)
-        blob = b"".join(struct.pack(fr._GLYPH_FMT, *g) for g in f["glyphs"])
+        fmt = fr.glyph_format(abi)[0]   # 12-byte records from ABI 4, 8-byte before
+        blob = b"".join(struct.pack(fmt, *g) for g in f["glyphs"])
         glyph_blocks.append(blob)
         cur = (cur + len(blob) + 3) & ~3
     bitmap_offs, bitmap_blocks = [], []
@@ -118,6 +119,9 @@ class RoundTripTest(unittest.TestCase):
         pack = fr.decode_pack(_build_pack(fonts, 2, abi=2))
         self.assertEqual((pack.abi_version, pack.load_addr), (2, 0))
         self.assertEqual(pack.fonts[0].bitmap[:2], bytes([0xC0, 0x40]))
+        g = pack.fonts[0].glyphs[0]
+        self.assertEqual((g["bitmapOffset"], g["width"], g["height"], g["xAdvance"],
+                          g["xOffset"], g["yOffset"]), (0, 2, 2, 3, 0, -2))
 
     def test_splice_replace(self):
         pack = fr.decode_pack(_build_pack([
@@ -207,6 +211,34 @@ class RoundTripTest(unittest.TestCase):
                 {"first": 0x41, "last": 0x41, "yadv": 8, "gidx": 1,
                  "glyphs": [(4, 6, 8, 9, 0, 0)], "bitmap": bytes([0x00] * 4)},
             ]))
+
+
+class GlyphRecordAbiTest(unittest.TestCase):
+    """Pack ABI 4: a glyph record is 12 bytes with a 32-bit bitmapOffset. ABI 2 and 3
+    packs (8-byte records) still decode; only ABI 4 is written by default."""
+
+    def _font(self, n):
+        # n glyphs of 127 x 16 px (254 bytes each): past 64 KB of bitmap from n = 259.
+        glyphs = [dict(bitmapOffset=i * 254, width=127, height=16,
+                       xAdvance=1, xOffset=0, yOffset=-16) for i in range(n)]
+        return fr.PackFont("big", bytes(254 * n), glyphs, 0x10000, 0x10000 + n - 1, 16)
+
+    def test_an_offset_past_64_kb_round_trips(self):
+        f = self._font(300)
+        data = fr.encode_pack([f], 1)
+        back = fr.decode_pack(data)
+        self.assertEqual(back.abi_version, 4)
+        self.assertEqual(back.fonts[0].glyphs[-1]["bitmapOffset"], 299 * 254)
+        self.assertGreater(299 * 254, 0xFFFF)
+
+    def test_an_abi_3_pack_still_decodes(self):
+        f = self._font(3)
+        data = fr.encode_pack([f], 1, abi_version=3)
+        back = fr.decode_pack(data)
+        self.assertEqual(back.abi_version, 3)
+        self.assertEqual([g["bitmapOffset"] for g in back.fonts[0].glyphs], [0, 254, 508])
+        self.assertEqual(fr.glyph_format(3)[1], 8)
+        self.assertEqual(fr.glyph_format(4)[1], 12)
 
 
 @unittest.skipUnless(os.path.isdir(RES) and os.path.exists(os.path.join(RES, "bundles.json")),

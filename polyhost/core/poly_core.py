@@ -6037,6 +6037,17 @@ class PolyCore(Observable):
                  else [{"id": str(i), "index": i} for i in range(6)])
         if self._fontpack_flash_in_progress:
             return
+        # The wipe sentinel carries this host's ABI. A keyboard on another ABI
+        # erases each slot at BEGIN and then refuses the sentinel at COMMIT, so
+        # the wipe would end as "failed" on every slot. Refuse it up front, like
+        # every other font-pack write.
+        msg = self._fontpack_abi_mismatch(self._device_fontpack_abi())
+        if msg:
+            self.log.warning("Font pack wipe skipped: %s", msg)
+            self.emit("fontpack_flash_done",
+                      {"ok": False, "msg": msg, "auto": False, "abi_mismatch": True,
+                       "kind": events.FLASH_KIND_FONTPACK, "split_link_down": False})
+            return
         self._fontpack_flash_in_progress = True
         _progress, cancel_flag = flash_progress_relay(
             self.emit, cancel, events.FLASH_KIND_FONTPACK)
@@ -6249,7 +6260,7 @@ class PolyCore(Observable):
         device_abi = self._device_fontpack_abi()
         msg = self._fontpack_abi_mismatch(device_abi)
         if msg:
-            self.log.warning("Font pack flash skipped: device ABI %d, host ABI %d.",
+            self.log.warning("Font pack flash skipped: device ABI %s, host ABI %d.",
                              device_abi, hid_fontpack.FONTPACK_ABI_VERSION)
             if not auto or not self._fontpack_abi_notified:
                 self._fontpack_abi_notified = True
@@ -6351,11 +6362,19 @@ class PolyCore(Observable):
 
     @staticmethod
     def _fontpack_abi_mismatch(device_abi):
-        """'' when the keyboard's font-pack ABI matches this host's (or is unknown),
-        else the message saying which side to update: an older keyboard needs a
-        firmware update, a newer one a newer host."""
-        if device_abi is None or device_abi == hid_fontpack.FONTPACK_ABI_VERSION:
+        """'' when the keyboard's font-pack ABI matches this host's, else the reason
+        to write nothing: an older keyboard needs a firmware update, a newer one a
+        newer host, and an unknown ABI (None) is not taken as a match.
+
+        ⚠️ Unknown is refused: every firmware with the font-pack transport answers
+        FONTPACK_STATUS, and a keyboard on another ABI erases the slot at BEGIN
+        before it refuses the image at COMMIT. A lost status reply does not mean the
+        BEGIN is lost too. The next connect asks again."""
+        if device_abi == hid_fontpack.FONTPACK_ABI_VERSION:
             return ""
+        if device_abi is None:
+            return ("Keyboard fonts not updated: the keyboard did not report its "
+                    "font-pack format. Reconnect the keyboard to try again.")
         fix = ("Update the keyboard firmware" if device_abi < hid_fontpack.FONTPACK_ABI_VERSION
                else "Update PolyKybd Host")
         return (f"Keyboard fonts not updated: the keyboard firmware uses font-pack format "
@@ -6373,11 +6392,17 @@ class PolyCore(Observable):
             self.keeb.hid, path, progress_cb=progress, cancel_flag=flag,
             bundle_id=bundle_id, pipe_port=self.pipe_port_for_update())
 
+    _ABI_STATUS_TRIES = 3
+
     def _device_fontpack_abi(self):
         """The keyboard's FONTPACK_ABI_VERSION (FONTPACK_STATUS, cmd 0x53), or None
-        when it does not answer: then the flash goes ahead as before."""
-        ok, info = hid_fontpack.get_fontpack_status(self.keeb.hid)
-        return info.get("abi") if ok else None
+        when it does not answer in _ABI_STATUS_TRIES tries: then nothing is written
+        (_fontpack_abi_mismatch)."""
+        for _ in range(self._ABI_STATUS_TRIES):
+            ok, info = hid_fontpack.get_fontpack_status(self.keeb.hid)
+            if ok:
+                return info.get("abi")
+        return None
 
     def _verify_flashed_bundle(self, bundle, status, msg):
         """After a failed COMMIT, ask the keyboard whether the bundle landed anyway.

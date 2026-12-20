@@ -31,9 +31,9 @@ except Exception as e:  # pragma: no cover - no Qt platform available
 
 def _pack_with_empty():
     """One 2-glyph font: A present (3x4), B empty — for exercising peek fallback."""
-    # ABI 2 is COLUMN-NATIVE: a glyph is w * ceil(h/8) whole bytes, not ceil(w*h/8)
+    # Column-native since ABI 2: a glyph is w * ceil(h/8) whole bytes, not ceil(w*h/8)
     # row-major bits. Glyph A 3x4 -> 3*1 = 3 bytes @0; glyph B is the empty one.
-    glyphs = struct.pack("<Hbbbbbx", 0, 3, 4, 5, -1, -7) + struct.pack("<Hbbbbbx", 0, 0, 0, 0, 0, 0)
+    glyphs = struct.pack(fpr._GLYPH_FMT, 0, 3, 4, 5, -1, -7) + struct.pack(fpr._GLYPH_FMT, 0, 0, 0, 0, 0, 0)
     bitmap = bytes([0x12, 0x34, 0x56])
     table_off = 32
     glyph_off = table_off + 20
@@ -52,7 +52,7 @@ def _tiny_pack():
     """One 2-glyph font, valid PlyF, decoded to a Pack for a deterministic tab."""
     # ABI 2 is COLUMN-NATIVE: a glyph is w * ceil(h/8) whole bytes.
     # glyph A: 3x4 -> 3*1 = 3 bytes @0; glyph B: 6x8 -> 6*1 = 6 bytes @3.
-    glyphs = struct.pack("<Hbbbbbx", 0, 3, 4, 5, -1, -7) + struct.pack("<Hbbbbbx", 3, 6, 8, 9, 0, -3)
+    glyphs = struct.pack(fpr._GLYPH_FMT, 0, 3, 4, 5, -1, -7) + struct.pack(fpr._GLYPH_FMT, 3, 6, 8, 9, 0, -3)
     bitmap = bytes([0x12, 0x34, 0x56, 0xFF, 0x00, 0xAA, 0x55, 0x0F, 0xF0])
     table_off = 32
     glyph_off = table_off + 20

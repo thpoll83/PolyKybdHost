@@ -15,6 +15,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+from polyhost.device import hid_fontpack
 from polyhost.device.hid_fontpack import (
     parse_fontpack_header,
     validate_fontpack,
@@ -341,6 +342,7 @@ class TestFlashFontpackBegin(unittest.TestCase):
         try:
             hid = _make_hid(
                 [(False, bytearray(64))] +
+                [(True, _status_reply(1, FONTPACK_ABI_VERSION, 1, 1))] +   # asked again
                 [(True, _ack_reply(CMD_FONTPACK_BEGIN))] +
                 [(True, _ack_reply(CMD_FONTPACK_CHUNK))] * n +
                 [(True, _ack_reply(CMD_FONTPACK_COMMIT))],
@@ -349,6 +351,23 @@ class TestFlashFontpackBegin(unittest.TestCase):
             ok, msg, _st = flash_fontpack(hid, path)
             self.assertTrue(ok, msg)
             hid.wait_for_reconnect.assert_called_once_with(timeout_s=30)
+        finally:
+            os.unlink(path)
+
+    def test_a_reconnect_to_a_keyboard_on_another_abi_sends_no_second_begin(self):
+        # The reconnect opens the first PolyKybd on the bus. When that one reports
+        # another pack ABI (or nothing), BEGIN, which erases the slot, is not sent.
+        path = _write_bin(_make_pack())
+        try:
+            for status in ((True, _status_reply(1, FONTPACK_ABI_VERSION - 1, 1, 1)),
+                           (False, bytearray(64))):
+                with self.subTest(status=status[0]):
+                    hid = _make_hid([(False, bytearray(64)), status], reconnect=True)
+                    ok, msg, st = flash_fontpack(hid, path)
+                    self.assertFalse(ok)
+                    self.assertEqual(st, "begin")
+                    self.assertIn("after the reconnect", msg)
+                    self.assertEqual(hid.send_and_read.call_count, 2)   # BEGIN once, STATUS once
         finally:
             os.unlink(path)
 
@@ -1068,6 +1087,28 @@ class TestSlotAddress(unittest.TestCase):
             missing = os.path.join(d, "bundles.json")
             self.assertIsNone(shipped_slot_offset(0, Path(missing)))
 
+
+
+class EmojiDictAbiTest(unittest.TestCase):
+    """Pack ABI 4 changed only glyph records; the emoji dictionary (a PlyF data
+    bundle, no fonts) keeps EMOJI_DICT_ABI_VERSION 3."""
+
+    def _hdr(self, abi, flags):
+        crc = binascii.crc32(b"") & 0xFFFFFFFF
+        return struct.pack("<4sHHIIIIII", b"PlyF", abi, flags, 1, 0, 32, 32, crc, 0)
+
+    def test_a_dictionary_at_abi_3_is_accepted(self):
+        ok, info = hid_fontpack.parse_fontpack_header(self._hdr(3, hid_fontpack.DATA_FLAG))
+        self.assertTrue(ok, info)
+
+    def test_a_font_pack_at_abi_3_is_refused(self):
+        ok, info = hid_fontpack.parse_fontpack_header(self._hdr(3, 0))
+        self.assertFalse(ok)
+        self.assertIn("ABI v3", info["error"])
+
+    def test_a_dictionary_at_abi_4_is_refused(self):
+        ok, _ = hid_fontpack.parse_fontpack_header(self._hdr(4, hid_fontpack.DATA_FLAG))
+        self.assertFalse(ok)
 
 if __name__ == '__main__':
     unittest.main()

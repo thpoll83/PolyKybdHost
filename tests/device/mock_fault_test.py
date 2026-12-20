@@ -134,7 +134,10 @@ class FontPackAutocheckTest(unittest.TestCase):
         core = self._core(["L", "L", "L"])
         core._fontpack_autocheck_job(threading.Event())
         self.assertIn(0, core._fontpack_failed)
-        # Next connect: the version reads current, the retry entry still flashes it.
+        # Next connect: the version reads current, the retry entry still flashes it. A
+        # connect opens the HID interface again (the first pass left it closed), and
+        # the pass asks the keyboard's font-pack ABI before it writes.
+        core.keeb.hid.reattach()
         begins = core.keeb.firmware.reports[hid_fontpack.CMD_FONTPACK_BEGIN]
         core._fontpack_autocheck_job(threading.Event())
         self.assertEqual(core.keeb.firmware.reports[hid_fontpack.CMD_FONTPACK_BEGIN], begins + 1)

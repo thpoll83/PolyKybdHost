@@ -27,7 +27,7 @@ import binascii
 import struct
 
 MAGIC = b"PlyI"
-ABI_VERSION = 3                  # FONTPACK_ABI_VERSION: the shared header layout (PlyI keeps offsets, load_addr 0)
+ABI_VERSION = 4                  # FONTPACK_ABI_VERSION: the shared header layout (PlyI keeps offsets, load_addr 0)
 FRAME_W, FRAME_H = 72, 40
 FRAME_BYTES = FRAME_W * FRAME_H // 8          # 360
 BUNDLE_ID = 8                    # FONTPACK_ICONS_BUNDLE_ID (fontpack_layout.h)
@@ -35,11 +35,12 @@ MAX_RECORDS = 16                 # ICONLIB_MAX_RECORDS
 
 _HDR = "<4sHHIIIIII"             # magic abi flags content_version font_count table_off total crc reserved
 _REC = "<IIIIhH"                 # bitmap_off glyph_off first last yAdvance reserved
-_GLYPH = "<Hbbbbbx"              # bitmapOffset width height xAdvance xOffset yOffset pad
+_GLYPH = "<Ibbbbbxxx"            # ABI 4: bitmapOffset(u32) width height xAdvance xOffset yOffset pad
+_GLYPH_V3 = "<Hbbbbbx"           # ABI 2 and 3: bitmapOffset(u16) ... pad
 HDR_SIZE = struct.calcsize(_HDR)
 REC_SIZE = struct.calcsize(_REC)
 GLYPH_SIZE = struct.calcsize(_GLYPH)
-assert (HDR_SIZE, REC_SIZE, GLYPH_SIZE) == (32, 20, 8)
+assert (HDR_SIZE, REC_SIZE, GLYPH_SIZE, struct.calcsize(_GLYPH_V3)) == (32, 20, 12, 8)
 
 
 class IconLibraryError(ValueError):
@@ -87,7 +88,8 @@ def build(frames: list[bytes], content_version: int) -> bytes:
             raise IconLibraryError(f"icon {i}: frame has no set pixels")
         glyphs.append((box, _crop(f, *box)))
 
-    # Records: contiguous id ranges, each bitmap blob within a 16-bit offset.
+    # Records: contiguous id ranges, each bitmap blob within a 16-bit offset. ABI 4
+    # offsets are 32 bits, but the split stays, so the record count is unchanged.
     ranges, lo, used = [], 0, 0
     for i, (_, bits) in enumerate(glyphs):
         if used + len(bits) > 0xFFFF:
@@ -129,10 +131,12 @@ def parse(data: bytes) -> tuple[int, list[bytes]]:
     magic, abi, _flags, cver, n_rec, table_off, total, crc, _r = struct.unpack_from(_HDR, data)
     if magic != MAGIC:
         raise IconLibraryError(f"bad magic {magic!r}")
-    # ABI 2 and 3 have the same PlyI layout (3 changed only PlyF font records),
-    # so a library from before the change still reads; it is built as 3.
-    if abi not in (2, ABI_VERSION) or total != len(data):
+    # ABI 2 and 3 have the same PlyI layout (3 changed only PlyF font records);
+    # ABI 4 has 12-byte glyph records. Older libraries still read; it is built as 4.
+    if abi not in (2, 3, ABI_VERSION) or total != len(data):
         raise IconLibraryError("ABI or size mismatch")
+    gfmt = _GLYPH if abi >= 4 else _GLYPH_V3
+    gsize = struct.calcsize(gfmt)
     if binascii.crc32(data[HDR_SIZE:]) & 0xFFFFFFFF != crc:
         raise IconLibraryError("CRC mismatch")
     if n_rec == 0:
@@ -148,9 +152,9 @@ def parse(data: bytes) -> tuple[int, list[bytes]]:
         for k in range(last - first + 1):
             # Bounds first, so a short bundle raises IconLibraryError (a
             # ValueError the callers catch), not struct.error or IndexError.
-            if glyph_off + (k + 1) * GLYPH_SIZE > len(data):
+            if glyph_off + (k + 1) * gsize > len(data):
                 raise IconLibraryError(f"icon {first + k}: glyph table out of range")
-            bofs, w, h, _xa, x0, y0 = struct.unpack_from(_GLYPH, data, glyph_off + k * GLYPH_SIZE)
+            bofs, w, h, _xa, x0, y0 = struct.unpack_from(gfmt, data, glyph_off + k * gsize)
             if w <= 0 or h <= 0 or x0 < 0 or y0 < 0 or x0 + w > FRAME_W or y0 + h > FRAME_H:
                 raise IconLibraryError(f"icon {first + k}: box outside the keycap")
             end = bitmap_off + bofs + (w * h + 7) // 8

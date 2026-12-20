@@ -127,7 +127,7 @@ class FormatTest(unittest.TestCase):
     def test_a_box_outside_the_keycap_is_refused(self):
         data = bytearray(il.build([box(40, 2, 3, 3)], 1))
         glyph_off = struct.unpack_from("<I", data, 32 + 4)[0]
-        data[glyph_off + 5] = 70                 # xOffset: 70 + 3 > 72
+        data[glyph_off + 7] = 70                 # xOffset (ABI 4 offset +7): 70 + 3 > 72
         crc = binascii.crc32(bytes(data[32:])) & 0xFFFFFFFF
         struct.pack_into("<I", data, 24, crc)
         with self.assertRaises(il.IconLibraryError):
