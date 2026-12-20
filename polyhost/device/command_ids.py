@@ -516,14 +516,18 @@ class HostTutorial:
 
 
 class UserLang:
-    """User language slots (HID cmd 51, protocol v41+), firmware base/user_lang_store.h.
+    """User language slots (HID cmd 51, protocol v48 form), firmware base/user_lang_store.h.
 
-    Three slots, language numbers 161..163 on the keyboard. A slot holds the 54 keys of
-    a built-in language (KC_A..KC_SLASH, then KC_NONUS_BACKSLASH) with four legends each
-    (normal, Shift, Caps, AltGr), every legend up to three codepoints of U+0020 and up.
-    A slot has a new language code, or overrides the built-in with its code (FLAG_OVERRIDE)."""
+    Three slots, the fixed language numbers 252..254 on the keyboard. A slot holds the 54
+    keys of a built-in language (KC_A..KC_SLASH, then KC_NONUS_BACKSLASH) with four
+    legends each (normal, Shift, Caps, AltGr), every legend up to three codepoints of
+    U+0020 and up. A slot has a 9-byte language tag (lang_sets.tag_record): a new
+    language, or the tag of the built-in it overrides (FLAG_OVERRIDE). On cmd 7, 9 and 27
+    a slot with a new language has the fixed code of its slot (slot_code())."""
 
     SLOTS = 3
+    FIRST_LANG = 252
+    TAG_BYTES = 9
     KEYS = 54
     VARIANTS = 4                     # normal, shift, caps, altgr: the firmware's order
     CELL_WORDS = 4                   # three codepoints and the 0 terminator
@@ -541,12 +545,21 @@ class UserLang:
         3: "a chunk arrived out of order or past the end",
         4: "the legends do not match their checksum",
         5: "a legend is not up to three characters of U+0020 and above",
-        6: "the language code is not of the form xxYY, or its ISO indexes name another language",
-        7: "override was asked, but no built-in language has this code",
-        8: "a built-in language or another slot already has this code",
+        6: "the language tag is not of the form xx-YY, xxx-YY or xx-Scrp-YY",
+        7: "override was asked, but no built-in language has this tag",
+        8: "a built-in language or another slot already has this tag",
         9: "the keyboard's flash did not read back",
         10: "a firmware update or another flash write is running",
     }
+
+    @staticmethod
+    def slot_code(slot: int) -> str:
+        """The fixed code of a slot with a new language: "qaZZ", "qbZZ", "qcZZ"."""
+        return f"q{chr(ord('a') + slot)}ZZ"
+
+    @classmethod
+    def is_slot_code(cls, code: str) -> bool:
+        return code in {cls.slot_code(s) for s in range(cls.SLOTS)}
 
 
 class ScreenFx:

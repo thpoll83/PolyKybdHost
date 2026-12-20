@@ -410,7 +410,7 @@ def _cmd_lang(client, args):
                     continue
                 how = "overrides the built-in" if st.get("override") else "new language"
                 half = "" if st.get("other_half") else ", other half not confirmed yet"
-                print(f"slot {st['slot']}: {st['code']} ({how}{half})")
+                print(f"slot {st['slot']}: {st['tag']} as {st['code']} ({how}{half})")
     elif args.lang_action == "define":
         try:
             with open(args.file, encoding="utf-8") as f:
@@ -418,9 +418,9 @@ def _cmd_lang(client, args):
         except (OSError, ValueError) as e:
             print(f"cannot read {args.file}: {e}", file=sys.stderr)
             return 1
-        res = client.call(protocol.M_ULANG_DEFINE, {"slot": args.slot, "code": args.code,
+        res = client.call(protocol.M_ULANG_DEFINE, {"slot": args.slot, "tag": args.tag,
                                                     "keys": keys, "override": args.override})
-        print(f"stored {args.code} in slot {args.slot}")
+        print(f"stored {args.tag} in slot {args.slot}")
         if (res or {}).get("missing"):
             print("no glyph on the keyboard for: " + " ".join(res["missing"]))
     else:  # clear
@@ -2104,16 +2104,17 @@ def build_parser():
     lang_sub.add_parser("list", help="list available language codes")
     p_lang_set = lang_sub.add_parser("set", help="set the active language")
     p_lang_set.add_argument("code", help="language code, e.g. deDE")
-    p_lang_slots = lang_sub.add_parser("slots", help="show the user language slots (firmware v41+)")
+    p_lang_slots = lang_sub.add_parser("slots", help="show the user language slots (firmware v48+)")
     p_lang_slots.add_argument("--json", action="store_true",
                               help="print the slots with their legends as JSON")
     p_lang_def = lang_sub.add_parser(
         "define", help="store a language in a user slot from a JSON file of key legends")
     p_lang_def.add_argument("slot", type=int, choices=range(3), help="slot 0, 1 or 2")
-    p_lang_def.add_argument("code", help="language code, e.g. kwGB")
+    p_lang_def.add_argument("tag", help="language tag: language, optional script, country, "
+                                        "e.g. kw-GB, haw-US, sr-Latn-RS")
     p_lang_def.add_argument("file", help='JSON: {"KC_Q": "q", "KC_2": {"normal": "2", "shift": "\\""}}')
     p_lang_def.add_argument("--override", action="store_true",
-                            help="replace the built-in language with this code")
+                            help="replace the built-in language with this tag")
     p_lang_clear = lang_sub.add_parser("clear", help="empty a user language slot")
     p_lang_clear.add_argument("slot", type=int, choices=range(3), help="slot 0, 1 or 2")
     p_lang.set_defaults(func=_cmd_lang)

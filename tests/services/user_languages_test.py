@@ -65,12 +65,14 @@ class EncodeTest(unittest.TestCase):
         self.assertEqual(ul.crc(b"123456789"), 0xCBF43926)   # CRC-32 check value
 
 
-class CodeTest(unittest.TestCase):
-    def test_codes(self):
-        self.assertEqual(len(ul.check_code("kwGB")), 2)
-        for bad in ("EUes", "eu-E", "euXX", "qqES", "kwGB\n", 5):
+class TagTest(unittest.TestCase):
+    def test_tags(self):
+        self.assertEqual(ul.check_tag("kw-GB"), b"kw\0\0\0\0\0GB")
+        self.assertEqual(ul.check_tag("haw-US"), b"haw\0\0\0\0US")
+        self.assertEqual(ul.check_tag("sr-Latn-RS"), b"sr\0LatnRS")
+        for bad in ("kwGB", "EU-es", "e-ES", "eu-E", "kw-latn-GB", "kw-GB\n", 5):
             with self.assertRaises(ul.UserLanguageError, msg=str(bad)):
-                ul.check_code(bad)
+                ul.check_tag(bad)
 
 
 class MissingGlyphsTest(unittest.TestCase):

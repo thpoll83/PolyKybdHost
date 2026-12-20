@@ -312,17 +312,18 @@ class AssistantToolsTest(unittest.TestCase):
 
     def test_define_switch_list_and_undo_a_language(self):
         self.addCleanup(self._clear_language_slots)
-        done = self.run_tool("define_language", slot=0, code="kwGB",
+        done = self.run_tool("define_language", slot=0, tag="kw-GB",
                              keys={"KC_Q": {"normal": "q", "altgr": "@"}, "KC_A": "á"})
-        self.assertEqual((done["slot"], done["code"], done["override"], done["missing"],
-                          done["previous"]), (0, "kwGB", False, [], None))
+        self.assertEqual((done["slot"], done["tag"], done["override"], done["missing"],
+                          done["previous"]), (0, "kw-GB", False, [], None))
         self.assertIn("set_language", done["note"])
         self.assertIn("kwGB", self.run_tool("list_languages")["languages"])
         self.assertEqual(self.run_tool("set_language", lang="kwGB")["language"], "kwGB")
         slots = self.run_tool("list_language_slots", with_keys=True)
         self.assertTrue(slots["available"])
         first = slots["slots"][0]
-        self.assertEqual((first["filled"], first["code"], first["override"]), (True, "kwGB", False))
+        self.assertEqual((first["filled"], first["tag"], first["code"], first["override"]),
+                         (True, "kw-GB", "kwGB", False))
         self.assertEqual(first["keys"]["KC_A"], {"normal": "á", "shift": "Á"})
         self.assertFalse(slots["slots"][1]["filled"])
         changes = self.run_tool("list_changes")["changes"]
@@ -348,7 +349,7 @@ class AssistantToolsTest(unittest.TestCase):
             return real_state(slot, restorable) if len(reads) == 1 else (False, "no answer")
         with mock.patch.object(self.core, "_user_lang_put", put), \
                 mock.patch.object(self.core, "_user_lang_state", state):
-            error = self.refused("define_language", slot=2, code="kwGB", keys={"KC_A": "a"})
+            error = self.refused("define_language", slot=2, tag="kw-GB", keys={"KC_A": "a"})
         self.assertIn("in the undo log", error)
         self.assertTrue(self.run_tool("list_language_slots")["slots"][2]["filled"])
         self.assertEqual(self.run_tool("undo")["undone"], 1)
@@ -358,7 +359,7 @@ class AssistantToolsTest(unittest.TestCase):
         # A cell with four words decodes to a legend encode() refuses, so undo could
         # not put the slot back: the assistant's write is refused before it starts.
         self.addCleanup(self._clear_language_slots)
-        self.run_tool("define_language", slot=0, code="kwGB", keys={"KC_A": "a"})
+        self.run_tool("define_language", slot=0, tag="kw-GB", keys={"KC_A": "a"})
         ok, cells = self.core.keeb.read_user_lang(0)
         self.assertTrue(ok)
         damaged = bytearray(cells)
@@ -366,7 +367,7 @@ class AssistantToolsTest(unittest.TestCase):
         logged = len(self.run_tool("list_changes")["changes"])
         with mock.patch.object(self.core.keeb, "read_user_lang",
                                return_value=(True, bytes(damaged))):
-            error = self.refused("define_language", slot=0, code="kwGB", keys={"KC_A": "b"})
+            error = self.refused("define_language", slot=0, tag="kw-GB", keys={"KC_A": "b"})
             self.assertIn("polyctl lang clear 0", error)
             self.refused("clear_language_slot", slot=0)
         self.assertEqual(len(self.run_tool("list_changes")["changes"]), logged)
@@ -374,22 +375,23 @@ class AssistantToolsTest(unittest.TestCase):
     def test_an_override_needs_the_flag_and_clearing_brings_the_builtin_back(self):
         self.addCleanup(self._clear_language_slots)
         builtin = self.run_tool("list_languages")["languages"][1]
-        error = self.refused("define_language", slot=1, code=builtin, keys={"KC_A": "a"})
-        self.assertIn("already has this code", error)
-        done = self.run_tool("define_language", slot=1, code=builtin, keys={"KC_A": "a"},
+        tag = self.core.keeb.lang_tag(builtin)
+        error = self.refused("define_language", slot=1, tag=tag, keys={"KC_A": "a"})
+        self.assertIn("already has this tag", error)
+        done = self.run_tool("define_language", slot=1, tag=tag, keys={"KC_A": "a"},
                              override=True)
         self.assertTrue(done["override"])
         langs = self.run_tool("list_languages")["languages"]
         self.assertEqual(langs.count(builtin), 1)
         cleared = self.run_tool("clear_language_slot", slot=1)
-        self.assertEqual(cleared["previous"], {"code": builtin, "override": True})
+        self.assertEqual(cleared["previous"], {"tag": tag, "override": True})
         self.assertIn(builtin, self.run_tool("list_languages")["languages"])
 
     def test_override_must_be_a_boolean(self):
         self.addCleanup(self._clear_language_slots)
         builtin = self.run_tool("list_languages")["languages"][1]
-        error = self.refused("define_language", slot=1, code=builtin, keys={"KC_A": "a"},
-                             override="false")
+        error = self.refused("define_language", slot=1, tag=self.core.keeb.lang_tag(builtin),
+                             keys={"KC_A": "a"}, override="false")
         self.assertIn("true or false", error)
         self.assertIn("true or false", self.refused("list_language_slots", with_keys="false"))
         self.assertFalse(self.run_tool("list_language_slots")["slots"][1]["filled"])
@@ -397,15 +399,16 @@ class AssistantToolsTest(unittest.TestCase):
     def test_refused_legends_change_and_log_nothing(self):
         self.addCleanup(self._clear_language_slots)
         for keys in ({"KC_A": "abcd"}, {"KC_F1": "x"}, {"KC_A": {"middle": "x"}}):
-            self.refused("define_language", slot=2, code="kwGB", keys=keys)
-        self.refused("define_language", slot=3, code="kwGB", keys={"KC_A": "a"})
-        self.refused("define_language", slot=2, code="eu-E", keys={"KC_A": "a"})
+            self.refused("define_language", slot=2, tag="kw-GB", keys=keys)
+        self.refused("define_language", slot=3, tag="kw-GB", keys={"KC_A": "a"})
+        self.refused("define_language", slot=2, tag="eu-E", keys={"KC_A": "a"})
+        self.refused("define_language", slot=2, tag="kwGB", keys={"KC_A": "a"})   # a code
         self.assertFalse(self.run_tool("list_language_slots")["slots"][2]["filled"])
         self.assertEqual(self.run_tool("list_changes")["changes"], [])
 
     def test_characters_without_a_glyph_are_reported(self):
         self.addCleanup(self._clear_language_slots)
-        done = self.run_tool("define_language", slot=2, code="kwGB", keys={"KC_A": "\u2fd5"})
+        done = self.run_tool("define_language", slot=2, tag="kw-GB", keys={"KC_A": "\u2fd5"})
         self.assertEqual(done["missing"], ["\u2fd5"])
 
     # -- combos ---------------------------------------------------------------------

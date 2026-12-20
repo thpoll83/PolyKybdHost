@@ -380,8 +380,8 @@ class RemoteCore(Observable):
     def user_languages_get(self, with_keys=False):
         return self._device(p.M_ULANG_GET, {"with_keys": bool(with_keys)})
 
-    def user_language_define(self, slot, code, keys, override=False):
-        return self._device(p.M_ULANG_DEFINE, {"slot": slot, "code": code, "keys": keys,
+    def user_language_define(self, slot, tag, keys, override=False):
+        return self._device(p.M_ULANG_DEFINE, {"slot": slot, "tag": tag, "keys": keys,
                                                "override": bool(override)})
 
     def user_language_clear(self, slot):

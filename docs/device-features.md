@@ -288,11 +288,18 @@ full wiring, the preview rendering and the label-measurement rules are in
   editor. The Tap Dance tab's "Use on selected key" writes `TD(n)` to the grid. The
   key fields and polyctl read keycodes with one parser,
   `services/keycode_text.py` (names, hex, `MO(n)`/`TO(n)`/`TG(n)`/`TD(n)`, `S(KC_9)`).
-- **User language slots (cmd 51, v41+) are gated on `"user_lang"`.** The device layer
-  (`get_user_lang_info`, `write_user_lang`, `clear_user_lang`, `read_user_lang`) does a
-  whole upload in one call: begin, 62 chunks of 56 legend bytes, commit with the CRC32.
-  It reads the language list again after a write or clear, because a slot with a new
-  code is appended to the cmd 27 list. `services/user_languages.py` turns key → legend
+- **User language slots (cmd 51, v48+) are gated on `"user_lang"`.** v48 stores a 9-byte
+  language tag per slot (`kw-GB`, `haw-US`) and gives the slots the fixed language numbers
+  252..254; the host does not send the v41..v47 code form, so older firmware has no
+  slots here. The device layer (`get_user_lang_info`, `write_user_lang`,
+  `clear_user_lang`, `read_user_lang`) does a whole upload in one call: begin with the
+  tag, 62 chunks of 56 legend bytes, commit with the CRC32. It reads the language list
+  again after a write or clear, because a slot with a new language is appended to the
+  list. The keyboard lists that slot under its fixed code (`qaZZ`, `qbZZ`, `qcZZ`,
+  `UserLang.slot_code`); `_apply_slot_aliases` names it after its tag instead
+  (`kw-GB` → `kwGB`, `haw-NZ` → `hwNZ` when a built-in uses `hw` for `haw`), so the tray
+  menu and the OS layout switch see a language code. `change_language` sends the fixed
+  code back. A slot whose alias is taken or cannot be made keeps its fixed code. `services/user_languages.py` turns key → legend
   descriptions into the 3456 legend bytes and back. The core has `user_languages_get`,
   `user_language_define` and `user_language_clear`, plus the logged `assistant_*`
   versions the MCP server uses; `polyctl lang slots|define|clear`. The tray language

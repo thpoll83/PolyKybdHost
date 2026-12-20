@@ -1,4 +1,4 @@
-"""User language slots (HID cmd 51, protocol v41): the legend table the keyboard stores.
+"""User language slots (HID cmd 51, protocol v41; tags from v48): the legend table the keyboard stores.
 
 Pure (no device I/O). A language is a mapping from key names to legends:
 
@@ -17,19 +17,17 @@ base/user_lang_store.h, keys_com/user_lang.c.
 
 from __future__ import annotations
 
-import re
 import struct
 import zlib
 
 from polyhost.device.command_ids import UserLang
-from polyhost.services import iso_lang_country
+from polyhost.services import lang_sets
 
 VARIANT_NAMES = ("normal", "shift", "caps", "altgr")   # the firmware's VAR_* order
 MAX_CODEPOINTS = UserLang.CELL_WORDS - 1
 _KC_A = 0x04
 _KC_SLASH = 0x38
 _KC_NONUS_BACKSLASH = 0x64
-_CODE_RE = re.compile(r"^[a-z]{2}[A-Z]{2}$")
 
 
 class UserLanguageError(ValueError):
@@ -62,16 +60,16 @@ def key_names() -> list[str]:
     return names
 
 
-def check_code(code: str) -> tuple[int, int]:
-    """The (ISO 639, ISO 3166) indexes of a "xxYY" code, from the frozen table."""
-    if not isinstance(code, str) or not _CODE_RE.fullmatch(code):
-        raise UserLanguageError(f"language code {code!r} is not of the form xxYY, e.g. kwGB")
+def check_tag(tag: str) -> bytes:
+    """The 9-byte record of a language tag ("kw-GB", "haw-US", "sr-Latn-RS"), as cmd 51
+    begin sends it (protocol v48)."""
+    if not isinstance(tag, str):
+        raise UserLanguageError("a language tag is a string such as kw-GB or haw-US")
     try:
-        pair = iso_lang_country.encode_pair(code)
-    except KeyError:
-        raise UserLanguageError(f"{code} is not a known ISO 639-1 language and ISO 3166 "
-                                "country pair") from None
-    return pair[0], pair[1]
+        return lang_sets.tag_record(tag)
+    except ValueError:
+        raise UserLanguageError(f"language tag {tag!r} is not of the form xx-YY, xxx-YY or "
+                                "xx-Scrp-YY, e.g. kw-GB, haw-US, sr-Latn-RS") from None
 
 
 def _legend(text, where: str) -> list[int]:

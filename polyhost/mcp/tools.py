@@ -695,7 +695,7 @@ def list_changes(link, args):
             entry.update(macro=t.get("id"), before=e.get("before"), after=e.get("after"))
         elif entry["kind"] == "user_lang":
             def lang(state):
-                return None if not state else {"code": state.get("code"),
+                return None if not state else {"tag": state.get("tag") or state.get("code"),
                                                "override": bool(state.get("override"))}
             entry.update(slot=t.get("slot"), before=lang(e.get("before")), after=lang(e.get("after")))
         else:
@@ -879,9 +879,9 @@ def list_language_slots(link, args):
 
 def define_language(link, args):
     slot = _slot(args, LANG_SLOTS)
-    code = args.get("code")
-    if not isinstance(code, str):
-        raise ToolError("code is a language code such as kwGB (language, then country)")
+    tag = args.get("tag")
+    if not isinstance(tag, str):
+        raise ToolError("tag is a language tag such as kw-GB or haw-US (language, then country)")
     keys = args.get("keys")
     if not isinstance(keys, dict) or not keys:
         raise ToolError("keys maps key names to legends, e.g. {\"KC_Q\": \"q\"}")
@@ -889,8 +889,8 @@ def define_language(link, args):
     if not isinstance(override, bool):
         raise ToolError("override is true or false")
     done = link.call(p.M_ASSISTANT_ULANG_DEFINE, {
-        "slot": slot, "code": code, "keys": keys, "override": override}) or {}
-    return {"slot": slot, "code": code, "override": override,
+        "slot": slot, "tag": tag, "keys": keys, "override": override}) or {}
+    return {"slot": slot, "tag": tag, "override": override,
             "missing": list(done.get("missing") or []), "previous": done.get("previous"),
             "note": f"{LANG_NOTE} {UNDO_NOTE}"}
 
@@ -1682,10 +1682,11 @@ TOOLS = {
                             "their legends.",
                             _schema({"with_keys": {"type": "boolean", "default": False}}), _READ),
     "define_language": (define_language,
-                        "Store a keycap language in user slot 0, 1 or 2. code is a "
-                        "language and country code such as kwGB; it must be a new code, "
-                        "or a built-in language's code with override: true, which then "
-                        "replaces that language until the slot is cleared. keys maps key "
+                        "Store a keycap language in user slot 0, 1 or 2. tag is a "
+                        "language tag: language (2 or 3 letters), an optional script, "
+                        "country, such as kw-GB, haw-US or sr-Latn-RS. It must be a new "
+                        "language, or a built-in language's tag with override: true, which "
+                        "then replaces that language until the slot is cleared. keys maps key "
                         "names (KC_A..KC_Z, KC_1..KC_0, KC_MINUS, KC_EQUAL, "
                         "KC_LEFT_BRACKET, KC_RIGHT_BRACKET, KC_BACKSLASH, KC_NONUS_HASH, "
                         "KC_SEMICOLON, KC_QUOTE, KC_GRAVE, KC_COMMA, KC_DOT, KC_SLASH, "
@@ -1695,13 +1696,14 @@ TOOLS = {
                         "upper case as the Shift legend. missing lists characters the "
                         "keyboard has no glyph for.",
                         _schema({"slot": {"type": "integer", "minimum": 0, "maximum": 2},
-                                 "code": {"type": "string", "pattern": "^[a-z]{2}[A-Z]{2}$"},
+                                 "tag": {"type": "string",
+                                         "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?-[A-Z]{2}$"},
                                  "keys": {"type": "object", "additionalProperties": {"oneOf": [{"type": "string", "maxLength": 3},
                                    {"type": "object", "additionalProperties": False,
                                     "properties": {v: {"type": "string", "maxLength": 3}
                                                    for v in ("normal", "shift", "caps", "altgr")}}]}},
                                  "override": {"type": "boolean", "default": False}},
-                                ["slot", "code", "keys"]), _WRITE),
+                                ["slot", "tag", "keys"]), _WRITE),
     "clear_language_slot": (clear_language_slot,
                             "Empty a user language slot. A slot that replaced a built-in "
                             "language brings that language back.",
@@ -1933,7 +1935,7 @@ RESULT_FIELDS = {
     "set_tap_dance": {"slot", "key", *TAP_ACTIONS, "term_ms", "previous", "note"},
     "clear_combo": {"kind", "slot", "previous", "note"},
     "list_language_slots": {"available", "slots"},
-    "define_language": {"slot", "code", "override", "missing", "previous", "note"},
+    "define_language": {"slot", "tag", "override", "missing", "previous", "note"},
     "clear_language_slot": {"slot", "previous", "note"},
     "list_macros": {"macros", "capacity", "used", "note"},
     "set_macro": {"id", "label", "key", "note"},
