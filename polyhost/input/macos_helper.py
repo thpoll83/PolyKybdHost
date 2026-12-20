@@ -69,7 +69,7 @@ class MacOSInputHelper(InputHelper):
 
         wanted = tis.normalize_tag(lang, country)
         chosen = tis.pick_input_source(
-            sources, lang, country, self.comp.get_compatible_lang_list(country))
+            sources, lang, country, self.comp.get_alternatives(lang, country))
         if chosen is None:
             available = ", ".join(
                 f"{s.get('name') or s.get('id')} ({'/'.join(s.get('languages') or []) or '?'})"

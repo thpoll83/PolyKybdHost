@@ -1,5 +1,5 @@
 {
- "fw_version": "1.19.3",
+ "fw_version": "1.21.5",
  "named": {
   "ACUTE_ACCENT": [
    180
@@ -3437,6 +3437,9 @@
   "HEBREW_ZAYIN": [
    1494
   ],
+  "HINT_3Q": [
+   27
+  ],
   "HINT_BASE": [
    23
   ],
@@ -3508,6 +3511,9 @@
   ],
   "HINT_THIN": [
    17
+  ],
+  "HINT_TOP": [
+   26
   ],
   "HIRAGANA_A": [
    12354
@@ -4250,6 +4256,12 @@
   "ICON_OS_ANDROID": [
    1048603
   ],
+  "ICON_OS_CINNAMON": [
+   1048651
+  ],
+  "ICON_OS_COSMIC": [
+   1048653
+  ],
   "ICON_OS_GNOME": [
    1048605
   ],
@@ -4259,8 +4271,14 @@
   "ICON_OS_LINUX": [
    1048602
   ],
+  "ICON_OS_MATE": [
+   1048652
+  ],
   "ICON_OS_WINDOWS": [
    1048601
+  ],
+  "ICON_OS_XFCE": [
+   1048650
   ],
   "ICON_PAUSE_TEXT": [
    32,
@@ -5815,11 +5833,35 @@
   "LATIN_017E": [
    382
   ],
+  "LATIN_0186": [
+   390
+  ],
+  "LATIN_0189": [
+   393
+  ],
+  "LATIN_018A": [
+   394
+  ],
+  "LATIN_018E": [
+   398
+  ],
   "LATIN_018F": [
    399
   ],
+  "LATIN_0190": [
+   400
+  ],
+  "LATIN_0191": [
+   401
+  ],
+  "LATIN_0192": [
+   402
+  ],
   "LATIN_0199": [
    409
+  ],
+  "LATIN_019D": [
+   413
   ],
   "LATIN_01A0": [
    416
@@ -5833,11 +5875,23 @@
   "LATIN_01B0": [
    432
   ],
+  "LATIN_01B2": [
+   434
+  ],
+  "LATIN_01B3": [
+   435
+  ],
   "LATIN_01B4": [
    436
   ],
+  "LATIN_01DD": [
+   477
+  ],
   "LATIN_01E5": [
    485
+  ],
+  "LATIN_01E6": [
+   486
   ],
   "LATIN_01E7": [
    487
@@ -5869,23 +5923,56 @@
   "LATIN_0253": [
    595
   ],
+  "LATIN_0254": [
+   596
+  ],
+  "LATIN_0256": [
+   598
+  ],
   "LATIN_0257": [
    599
   ],
   "LATIN_0259": [
    601
   ],
+  "LATIN_025B": [
+   603
+  ],
+  "LATIN_0263": [
+   611
+  ],
+  "LATIN_0272": [
+   626
+  ],
+  "LATIN_028B": [
+   651
+  ],
   "LATIN_0292": [
    658
   ],
+  "LATIN_1E0D": [
+   7693
+  ],
+  "LATIN_1E25": [
+   7717
+  ],
   "LATIN_1E45": [
    7749
+  ],
+  "LATIN_1E5B": [
+   7771
   ],
   "LATIN_1E62": [
    7778
   ],
   "LATIN_1E63": [
    7779
+  ],
+  "LATIN_1E6D": [
+   7789
+  ],
+  "LATIN_1E93": [
+   7827
   ],
   "LATIN_1EB8": [
    7864
@@ -5913,6 +6000,9 @@
   ],
   "LATIN_20AD": [
    8365
+  ],
+  "LATIN_20B5": [
+   8373
   ],
   "LATIN_2E1C": [
    11804
@@ -6270,7 +6360,7 @@
   ],
   "MTB_GUI_GNOME_RB": [
    86,
-   25
+   26
   ],
   "MTB_GUI_KDE_RB": [
    83,
@@ -8789,6 +8879,9 @@
   "THREE_QUATER_SIGN": [
    190
   ],
+  "TIBETAN_0F00": [
+   3840
+  ],
   "TIBETAN_0F01": [
    3841
   ],
@@ -8821,6 +8914,9 @@
   ],
   "TIBETAN_0F0B": [
    3851
+  ],
+  "TIBETAN_0F0C": [
+   3852
   ],
   "TIBETAN_0F0D": [
    3853
@@ -8936,6 +9032,9 @@
   "TIBETAN_0F34": [
    3892
   ],
+  "TIBETAN_0F36": [
+   3894
+  ],
   "TIBETAN_0F38": [
    3896
   ],
@@ -8959,6 +9058,9 @@
   ],
   "TIBETAN_0F42": [
    3906
+  ],
+  "TIBETAN_0F43": [
+   3907
   ],
   "TIBETAN_0F44": [
    3908
@@ -8996,6 +9098,9 @@
   "TIBETAN_0F51": [
    3921
   ],
+  "TIBETAN_0F52": [
+   3922
+  ],
   "TIBETAN_0F53": [
    3923
   ],
@@ -9008,6 +9113,9 @@
   "TIBETAN_0F56": [
    3926
   ],
+  "TIBETAN_0F57": [
+   3927
+  ],
   "TIBETAN_0F58": [
    3928
   ],
@@ -9019,6 +9127,9 @@
   ],
   "TIBETAN_0F5B": [
    3931
+  ],
+  "TIBETAN_0F5C": [
+   3932
   ],
   "TIBETAN_0F5D": [
    3933
@@ -9071,11 +9182,56 @@
   "TIBETAN_0F89": [
    3977
   ],
+  "TIBETAN_0F8A": [
+   3978
+  ],
+  "TIBETAN_0F8B": [
+   3979
+  ],
   "TIBETAN_0F8C": [
    3980
   ],
   "TIBETAN_0FBE": [
    4030
+  ],
+  "TIBETAN_0FBF": [
+   4031
+  ],
+  "TIBETAN_0FC0": [
+   4032
+  ],
+  "TIBETAN_0FC1": [
+   4033
+  ],
+  "TIBETAN_0FC2": [
+   4034
+  ],
+  "TIBETAN_0FC3": [
+   4035
+  ],
+  "TIBETAN_0FC4": [
+   4036
+  ],
+  "TIBETAN_0FC5": [
+   4037
+  ],
+  "TIBETAN_0FC7": [
+   4039
+  ],
+  "TIBETAN_0FC8": [
+   4040
+  ],
+  "TIBETAN_0FC9": [
+   4041
+  ],
+  "TIBETAN_0FCA": [
+   4042
+  ],
+  "TIBETAN_0FCB": [
+   4043
+  ],
+  "TIBETAN_0FCC": [
+   4044
   ],
   "TIBETAN_0FCF": [
    4047

@@ -218,6 +218,13 @@ class SetsFileTest(unittest.TestCase):
         self.assertEqual(SET1, firmware[:len(SET1)])
         self.assertEqual(len(SET1), 203)
 
+    def test_set_2_adds_the_20_languages_of_the_tier_4_batch(self):
+        firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
+        set2 = lang_sets.codes_of(lang_sets.load(), 2)
+        self.assertEqual(set2, firmware)
+        self.assertEqual(len(set2), 223)
+        self.assertEqual(set2[:len(SET1)], SET1)
+
     def test_known_codes_needs_version_count_and_crc(self):
         sets = [(1, ["enUS", "deDE"]), (2, ["akGH"])]
         crc = lang_sets.crc32(["enUS", "deDE", "akGH"])

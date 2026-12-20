@@ -174,7 +174,7 @@ class TestPolyKybdMockLanguage(unittest.TestCase):
         self.assertEqual(self.mock.get_current_lang(), "enUS")
 
 
-# The full 203-language firmware list (the cog-generated `languages` table that
+# The full 223-language firmware list (the cog-generated `languages` table that
 # hid_com.c now emits via the packed GET_LANG_LIST_PACKED, cmd 27). Grouped below
 # in the original 15-per-row layout purely for readability.
 _ALL_FIRMWARE_LANGS = (
@@ -191,7 +191,8 @@ _ALL_FIRMWARE_LANGS = (
     "seNOgnPYquPEayBOnvUSnhMXpsAFiuCAcrCAckUSjaUSsqALbrFRroMDnbNO"  # packet 11
     "tkTMttRUbaRUkuTRhaNGigNGzuZAxhZAsoSOwoSNrwRWjvIDsuIDguINpaIN"  # packet 12
     "asINtiERtiETsdPKugCNksINyiILknINmlINorINsiLKkmKHloLAmyMMboCN"  # packet 13
-    "dzBTdvMVzgMAnqGNklGLgdGBseSEseFI"                              # packet 14
+    "dzBTdvMVzgMAnqGNklGLgdGBseSEseFIakGHeeGHffGHkiKEtnBWbmMLkbDZ"  # packet 14
+    "omETmgMGnyMWsnZWrnBIstLSlgUGlnCDtpPGbiVUchGUmhMHrrCK"          # packet 15
 )
 
 _ALL_FIRMWARE_LANG_CODES = [
@@ -236,11 +237,15 @@ _ALL_FIRMWARE_LANG_CODES = [
     "siLK", "kmKH", "loLA", "myMM", "boCN",
     # packet 14
     "dzBT", "dvMV", "zgMA", "nqGN", "klGL", "gdGB", "seSE", "seFI",
+    "akGH", "eeGH", "ffGH", "kiKE", "tnBW", "bmML", "kbDZ",
+    # packet 15
+    "omET", "mgMG", "nyMW", "snZW", "rnBI", "stLS", "lgUG", "lnCD",
+    "tpPG", "biVU", "chGU", "mhMH", "rrCK",
 ]
 
 
 class TestPolyKybdMockAllFirmwareLanguages(unittest.TestCase):
-    """Mock initialised with the full 203-language set from the firmware."""
+    """Mock initialised with the full 223-language set from the firmware."""
 
     def setUp(self):
         self.mock = make_mock(lang="enUS", langs=_ALL_FIRMWARE_LANGS)
@@ -250,8 +255,8 @@ class TestPolyKybdMockAllFirmwareLanguages(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(langs, _ALL_FIRMWARE_LANGS)
 
-    def test_lang_list_has_203_entries(self):
-        self.assertEqual(len(self.mock.get_lang_list()), 203)
+    def test_lang_list_has_223_entries(self):
+        self.assertEqual(len(self.mock.get_lang_list()), 223)
 
     def test_all_language_codes_present(self):
         langs = self.mock.get_lang_list()

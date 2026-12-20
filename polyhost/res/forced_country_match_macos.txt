@@ -242,3 +242,19 @@ us=en-US
 # 2026-12 tier 2 batch: Eritrea has no layout of its own; Tigrinya (ti-ER)
 # types on the Ethiopic layout.
 er=am-ET
+
+# ── 2026-12 tier 4 batch: Africa and the Pacific ─────────────────────────────
+# Chichewa, Shona, Kirundi, Sesotho and Marshallese type on US QWERTY; Bambara
+# on French AZERTY; Tswana on a US base. Cook Islands Maori (rr-CK) types on the
+# Maori layout.
+ml=fr-FR
+bw=tn-BW,en-US
+mw=en-US
+zw=en-US
+bi=en-US
+ls=en-US
+mh=en-US
+ck=mi-NZ,en-US
+# A language entry ("lang-country") is read before its country's entry. Kabyle
+# (kb-DZ) types on French AZERTY; the Algeria fold (dz=ar-SA) is for Arabic.
+kb-dz=fr-FR
