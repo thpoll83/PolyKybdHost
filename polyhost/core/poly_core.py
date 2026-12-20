@@ -1564,7 +1564,7 @@ class PolyCore(Observable):
     # ---- User language slots for an AI assistant (logged, undoable) -----------------
 
     def _user_lang_state(self, slot, restorable=False):
-        """(ok, None for an empty slot, or {"code", "override", "keys"}).
+        """(ok, None for an empty slot, or {"tag", "override", "keys"}).
         restorable=True refuses a slot whose legends do not encode back to the bytes
         the keyboard holds (damaged flash): undo could not put such a slot back."""
         from polyhost.services import user_languages
@@ -1586,7 +1586,7 @@ class PolyCore(Observable):
                 return False, (f"slot {slot} holds legends the host cannot restore (damaged "
                                f"data), so the change could not be undone; clear the slot "
                                f"first with: polyctl lang clear {slot}")
-        return True, {"code": info["code"], "override": info["override"], "keys": keys}
+        return True, {"tag": info["tag"], "override": info["override"], "keys": keys}
 
     def _user_lang_put(self, slot, state):
         """Write `state` (None empties the slot) without logging; the caller holds
@@ -1603,7 +1603,9 @@ class PolyCore(Observable):
             cells = user_languages.encode(keys)
         except user_languages.UserLanguageError as e:
             return False, str(e)
-        return self._user_lang_define_locked(slot, state["code"], keys, cells, state["override"])
+        if "tag" not in state:   # logged by a host before protocol 48, under a code
+            return False, "this change was logged with a language code; a slot now takes a language tag"
+        return self._user_lang_define_locked(slot, state["tag"], keys, cells, state["override"])
 
     def _assistant_user_lang(self, slot, after):
         """Write slot `slot` to `after` (None: empty) and log the change."""
@@ -1650,7 +1652,7 @@ class PolyCore(Observable):
             if not ok:
                 return False, f"{res}; the slot changed and the change is in the undo log"
             out = dict(res) if isinstance(res, dict) else {}
-            out["previous"] = None if before is None else {"code": before["code"],
+            out["previous"] = None if before is None else {"tag": before["tag"],
                                                            "override": before["override"]}
             return True, out
 
@@ -1661,16 +1663,16 @@ class PolyCore(Observable):
         import json
         return json.dumps(state, ensure_ascii=False)
 
-    def assistant_user_language_define(self, slot, code, keys, override=False):
+    def assistant_user_language_define(self, slot, tag, keys, override=False):
         """Store a language in a slot for an AI assistant, and log it.
-        (ok, {"slot", "code", "override", "missing", "previous"})."""
+        (ok, {"slot", "tag", "override", "missing", "previous"})."""
         from polyhost.services import user_languages
         try:
             keys = user_languages.decode(user_languages.encode(keys))   # as the keyboard stores it
-            user_languages.check_code(code)
+            user_languages.check_tag(tag)
         except user_languages.UserLanguageError as e:
             return False, str(e)
-        return self._assistant_user_lang(slot, {"code": code, "override": bool(override), "keys": keys})
+        return self._assistant_user_lang(slot, {"tag": tag, "override": bool(override), "keys": keys})
 
     def assistant_user_language_clear(self, slot):
         """Empty a slot for an AI assistant, and log it. (ok, {"previous"})."""
@@ -4336,7 +4338,7 @@ class PolyCore(Observable):
     # ---- User language slots (cmd 51, v41+) ---------------------------------------
 
     def user_languages_get(self, with_keys=False):
-        """(ok, {"available", "slots": [...]}). Each slot: {"slot", "filled", "code",
+        """(ok, {"available", "slots": [...]}). Each slot: {"slot", "filled", "tag", "code",
         "override", "lang_number", "other_half"}, plus "keys" (the legends, as
         services/user_languages.decode() gives them) for a filled slot when
         `with_keys`."""
@@ -4361,8 +4363,8 @@ class PolyCore(Observable):
             out["available"] = info["available"]
             if not info["available"]:
                 return True, {"available": False, "slots": []}
-            entry = {k: info[k] for k in ("slot", "filled", "code", "override", "lang_number",
-                                          "other_half")}
+            entry = {k: info[k] for k in ("slot", "filled", "tag", "code", "override",
+                                          "lang_number", "other_half")}
             if with_keys and info["filled"]:
                 ok, cells = self._device_call(
                     "user_lang_read", lambda c, s=slot: self.keeb.read_user_lang(s))
@@ -4372,9 +4374,10 @@ class PolyCore(Observable):
             out["slots"].append(entry)
         return True, out
 
-    def user_language_define(self, slot, code, keys, override=False):
-        """Store a language in slot 0..2: `keys` maps key names to legends
-        (services/user_languages.py). (ok, {"slot", "code", "override", "missing"}):
+    def user_language_define(self, slot, tag, keys, override=False):
+        """Store a language in slot 0..2 under its language tag ("kw-GB", "haw-US"):
+        `keys` maps key names to legends (services/user_languages.py).
+        (ok, {"slot", "tag", "override", "missing"}):
         "missing" lists the characters no resident font or shipped font pack draws."""
         from polyhost.services import user_languages
         if self.safe_mode:
@@ -4383,22 +4386,22 @@ class PolyCore(Observable):
             return False, "slot is 0, 1 or 2"
         try:
             cells = user_languages.encode(keys)
-            user_languages.check_code(code)
+            user_languages.check_tag(tag)
         except user_languages.UserLanguageError as e:
             return False, str(e)
         with self._user_lang_lock:
-            return self._user_lang_define_locked(slot, code, keys, cells, override)
+            return self._user_lang_define_locked(slot, tag, keys, cells, override)
 
-    def _user_lang_define_locked(self, slot, code, keys, cells, override):
+    def _user_lang_define_locked(self, slot, tag, keys, cells, override):
         """The device write of user_language_define; the caller holds _user_lang_lock."""
         from polyhost.services import user_languages
         ok, msg = self._device_call(
             "user_lang_write",
-            lambda c: self.keeb.write_user_lang(slot, code, cells, bool(override)))
+            lambda c: self.keeb.write_user_lang(slot, tag, cells, bool(override)))
         if not ok:
             return False, msg
         missing = user_languages.missing_glyphs(user_languages.characters(keys))
-        return True, {"slot": slot, "code": code, "override": bool(override), "missing": missing}
+        return True, {"slot": slot, "tag": tag, "override": bool(override), "missing": missing}
 
     def user_language_clear(self, slot):
         """Empty slot 0..2. A slot that overrode a built-in brings it back."""

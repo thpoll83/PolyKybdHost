@@ -16,7 +16,7 @@ An entry: {"seq", "group", "time", "kind", "target", "before", "after"}.
 - kind "combo" / "tap_dance": target {"slot"}, before/after the five words of the record.
 - kind "macro": target {"id"}, before/after {"steps", "label", "style", "icon"}.
 - kind "user_lang": target {"slot"}, before/after None (an empty slot) or
-  {"code", "override", "keys"} (services/user_languages.decode()).
+  {"tag", "override", "keys"} (services/user_languages.decode()).
   A macro's steps are its typed text, so `public()` never returns them.
 """
 from __future__ import annotations

@@ -495,9 +495,11 @@ class TestGdbScript(unittest.TestCase):
             raise unittest.SkipTest("needs gdb with Python and a pseudo-terminal")
         # Any program that exits at once will do; its base name is the one in
         # the title. (A Python fallback would start an interactive session.)
+        # gdb names the file a link points to (Ubuntu 25.10+: true -> gnutrue).
         cls.program = shutil.which("true")
         if not cls.program:
             raise unittest.SkipTest("needs a `true` program on PATH")
+        cls.program = os.path.realpath(cls.program)
         cls.name = Path(cls.program).name
         cls.titles = [f"gdb \u23f8 {cls.name}", f"gdb \u25b6 {cls.name}", f"gdb \u23f8 {cls.name}"]
 

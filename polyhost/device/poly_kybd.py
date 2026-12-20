@@ -174,9 +174,11 @@ KEY_ATTENTION_MIN_PROTOCOL = 32
 # "not available".
 COMBOS_MIN_PROTOCOL = 33
 # Minimum firmware PROTOCOL_VERSION for the user language slots (cmd 51): three keycap
-# languages the host defines. Older firmware NACKs the command; the DOOM monolith
-# answers INFO with "not available".
-USER_LANG_MIN_PROTOCOL = 41
+# languages the host defines. v48 stores a 9-byte language tag and gives the slots the
+# fixed language numbers 252..254; v41..v47 took a 4-character code, which this host
+# does not send. Older firmware NACKs the command; the DOOM monolith answers INFO with
+# "not available".
+USER_LANG_MIN_PROTOCOL = 48
 # Minimum firmware PROTOCOL_VERSION for screen effects (cmd 52): an animation over every
 # keycap for a limited time, such as snow. Older firmware NACKs the command.
 SCREEN_FX_MIN_PROTOCOL = 42
@@ -450,6 +452,12 @@ class PolyKybd:
         self.all_languages = list()
         self.lang_tags = {}   # code -> language tag (protocol 47, cmd 53 ops 2 and 3)
         self._paged_tags = None   # ((version, tag crc, count), tags) last paged with op 2
+        # User slots (v48) answer with a fixed code ("qaZZ"); the list and current_lang
+        # use an alias made from the slot's tag instead (_apply_slot_aliases).
+        self._from_device = {}    # fixed slot code -> alias
+        self._to_device = {}      # alias -> fixed slot code
+        self._builtin_codes = []  # the built-in codes, in language-number order
+        self._lang_skipped = []   # positions cmd 27 skipped (unknown to this host)
         self.current_lang = None
         self.hid = None
         self.serial = None
@@ -1213,36 +1221,53 @@ class PolyKybd:
         return f"The keyboard refused the {what}: {UserLang.ERRORS.get(status, f'error {status}')}"
 
     def get_user_lang_info(self, slot: int) -> tuple[bool, dict | str]:
-        """One slot (cmd 51 op 0): {"slot", "available", "filled", "override", "other_half",
-        "code", "base_lang", "lang_number", "crc"}. "code" and "crc" are None when empty;
-        "other_half" is True once the other half holds the same slot."""
+        """One slot (cmd 51 op 0, v48 layout): {"slot", "available", "filled", "override",
+        "other_half", "tag", "code", "base_lang", "lang_number", "crc"}. "tag" is the
+        slot's language tag ("haw-US"); "code" the code it has in the language list
+        (_slot_code()). "tag", "code" and "crc" are None when empty; "other_half" is True
+        once the other half holds the same slot."""
         if (refusal := self._user_lang_too_old()):
             return False, refusal
         if not (0 <= slot < UserLang.SLOTS):
             return False, f"No user language slot {slot}; there are {UserLang.SLOTS}"
         status, reply = self._user_lang_cmd(UserLang.OP_INFO, slot)
-        if status is None or len(reply) < 23:
+        if status is None or len(reply) < 26:
             return False, self._user_lang_error(None, "user language info request")
         if status != UserLang.OK:
             return False, self._user_lang_error(status, "user language info request")
         flags = reply[9]
         filled = bool(flags & UserLang.INFO_FILLED)
+        tag = lang_sets.tag_from_record(reply[10:19]) if filled else None
+        if filled and tag is None:
+            return False, "The keyboard reported a user language slot without a valid language tag"
+        base = reply[19] if reply[19] != UserLang.NO_BASE else None
         return True, {
             "slot": slot,
             "available": bool(flags & UserLang.INFO_AVAILABLE),
             "filled": filled,
             "override": bool(flags & UserLang.INFO_OVERRIDE),
             "other_half": bool(flags & UserLang.INFO_OTHER_HALF),
-            "code": bytes(reply[10:14]).decode("ascii", "replace") if filled else None,
-            "base_lang": reply[16] if reply[16] != UserLang.NO_BASE else None,
-            "crc": int.from_bytes(bytes(reply[17:21]), "little") if filled else None,
-            "lang_number": reply[21],
+            "tag": tag,
+            "code": self._slot_code(slot, base) if filled else None,
+            "base_lang": base,
+            "crc": int.from_bytes(bytes(reply[20:24]), "little") if filled else None,
+            "lang_number": reply[24],
         }
 
-    def write_user_lang(self, slot: int, code: str, cells: bytes, override: bool = False) -> tuple[bool, str]:
-        """Store a language in a slot (cmd 51 ops 1, 2, 3): begin, the legend bytes in
-        56-byte chunks, then commit with their CRC. `cells` is UserLang.CELLS_BYTES
-        bytes (services/user_languages.encode()). The language list is read again."""
+    def _slot_code(self, slot: int, base_lang: int | None) -> str:
+        """The code a filled slot has in get_lang_list(): its built-in's for an override,
+        else the alias of the slot's fixed code (UserLang.slot_code(), _slot_aliases)."""
+        if base_lang is not None and 0 <= base_lang < len(self._builtin_codes) \
+                and self._builtin_codes[base_lang]:
+            return self._builtin_codes[base_lang]
+        fixed = UserLang.slot_code(slot)
+        return self._from_device.get(fixed, fixed)
+
+    def write_user_lang(self, slot: int, tag: str, cells: bytes, override: bool = False) -> tuple[bool, str]:
+        """Store a language in a slot (cmd 51 ops 1, 2, 3): begin with the 9-byte tag,
+        the legend bytes in 56-byte chunks, then commit with their CRC. `cells` is
+        UserLang.CELLS_BYTES bytes (services/user_languages.encode()). The language
+        list is read again."""
         from polyhost.services import user_languages
         if (refusal := self._user_lang_too_old()):
             return False, refusal
@@ -1251,12 +1276,12 @@ class PolyKybd:
         if len(cells) != UserLang.CELLS_BYTES:
             return False, f"A slot holds {UserLang.CELLS_BYTES} legend bytes, not {len(cells)}"
         try:
-            iso_lang, iso_country = user_languages.check_code(code)
+            record = user_languages.check_tag(tag)
         except user_languages.UserLanguageError as e:
             return False, str(e)
+        code = tag
         flags = UserLang.FLAG_OVERRIDE if override else 0
-        status, _ = self._user_lang_cmd(UserLang.OP_BEGIN, slot, flags, *code.encode("ascii"),
-                                        iso_lang, iso_country, timeout_ms=1000)
+        status, _ = self._user_lang_cmd(UserLang.OP_BEGIN, slot, flags, *record, timeout_ms=1000)
         if status is None:
             # BEGIN may have run: the slot may be empty now.
             return self._relist_after(False, self._user_lang_error(status, "start of the upload"))
@@ -2326,7 +2351,7 @@ class PolyKybd:
                 compose_cmd(Cmd.GET_LANG), 150, expect(Cmd.GET_LANG))
             if result:
                 msg = msg.decode().strip('\x00')
-                self.current_lang = msg[3:]
+                self.current_lang = self._from_device.get(msg[3:], msg[3:])
                 return True, self.current_lang
             else:
                 return False, "Could not read reply from PolyKybd"
@@ -2364,12 +2389,66 @@ class PolyKybd:
         Startup and the relist after a user-slot change both read it here, so the two
         never disagree about which languages the keyboard has."""
         self.lang_tags = {}
+        self._lang_skipped = []
+        ok, msg = False, ""
         if protocol_supports(self.protocol_version, "lang_set"):
             ok, msg = self._enumerate_lang_set()
-            if ok:
-                return ok, msg
-            logging.warning("Language set (cmd 53) failed (%s); reading the cmd 27 list", msg)
-        return self._enumerate_lang_packed()
+            if not ok:
+                logging.warning("Language set (cmd 53) failed (%s); reading the cmd 27 list", msg)
+        if not ok:
+            ok, msg = self._enumerate_lang_packed()
+        if ok:
+            self._apply_slot_aliases()
+            msg = "".join(self.all_languages)
+        return ok, msg
+
+    def _apply_slot_aliases(self):
+        """Give each user slot with a new language (fixed code "qaZZ", v48) a code made
+        from its tag, so the language list, the tray menu and the OS layout switch see
+        a language code as they do for a built-in: "kw-GB" -> "kwGB", and a 3-letter
+        language takes the 2-letter code a built-in uses for it ("haw-NZ" -> "hwNZ").
+        A slot keeps its fixed code when the alias is taken or cannot be made.
+        A slot that already had an alias keeps it, so a relist after another slot
+        changed never moves an alias (one the tray menu may hold) to another slot."""
+        previous = dict(self._from_device)
+        # current_lang may be an alias from the previous list: back to the device code
+        self.current_lang = self._to_device.get(self.current_lang, self.current_lang)
+        self._from_device, self._to_device = {}, {}
+        builtins = [c for c in self.all_languages if not UserLang.is_slot_code(c)]
+        # language number -> code; None where cmd 27 skipped a language this host
+        # does not know, so a slot's base_lang still names the right built-in
+        for pos in self._lang_skipped:
+            if pos <= len(builtins):
+                builtins.insert(pos, None)
+        self._builtin_codes = builtins
+        taken = set(self.all_languages)
+        two_of = {}   # tag language -> the 2-letter code of a built-in with that language
+        for code in builtins:
+            tag = self.lang_tags.get(code) if code else None
+            if tag:
+                two_of.setdefault(tag.split("-")[0], code[:2])
+        wanted = {}
+        for code in self.all_languages:
+            tag = self.lang_tags.get(code) if UserLang.is_slot_code(code) else None
+            if not tag:
+                continue
+            lang = tag.split("-")[0]
+            two = lang if len(lang) == 2 else two_of.get(lang)
+            alias = f"{two}{tag[-2:]}" if two else None
+            if alias and alias[2:] in iso_lang_country.COUNTRY_CODES:
+                wanted[code] = alias
+        # slots that keep their previous alias first, then the others in slot order
+        order = sorted(wanted, key=lambda c: previous.get(c) != wanted[c])
+        for code in order:
+            alias = wanted[code]
+            if alias not in taken:
+                self._from_device[code], self._to_device[alias] = alias, code
+                taken.add(alias)
+        if self._from_device:
+            self.all_languages = [self._from_device.get(c, c) for c in self.all_languages]
+            self.lang_tags = {self._from_device.get(c, c): t for c, t in self.lang_tags.items()}
+        if self.current_lang in self._from_device:
+            self.current_lang = self._from_device[self.current_lang]
 
     def _lang_set_cmd(self, op: int, *args: int):
         """One cmd 53 request; the reply when it is an ACK, else None."""
@@ -2527,6 +2606,7 @@ class PolyKybd:
         skipped: list[tuple[int, int, int]] = []
         self.all_languages = iso_lang_country.decode_packed(
             data[:total], on_skip=lambda pos, li, ci: skipped.append((pos, li, ci)))
+        self._lang_skipped = sorted(pos for pos, _li, _ci in skipped)
         for pos, li, ci in skipped:
             logging.warning(
                 "Skipping unsupported packed language at position %d "
@@ -2554,7 +2634,8 @@ class PolyKybd:
             return False, f"Language '{lang}' not present on PolyKybd"
 
         result, msg = self.hid.send_and_read_validate(
-            compose_cmd_str(Cmd.CHANGE_LANG, lang), 100, expect(Cmd.CHANGE_LANG))
+            compose_cmd_str(Cmd.CHANGE_LANG, self._to_device.get(lang, lang)), 100,
+            expect(Cmd.CHANGE_LANG))
         msg = msg.decode().strip('\x00')
         # The prefix check only matches "P\x09" — byte 2 carries the ACK ('.')
         # vs NACK ('!') marker, so a NACK must not be reported as success.

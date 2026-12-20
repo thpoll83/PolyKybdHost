@@ -122,7 +122,7 @@ jobs:
           sudo apt-get install -y -qq libhidapi-hidraw0 libhidapi-libusb0 \
             libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
             libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
-            libxcb-xinerama0 libxcb-xfixes0 x11-xserver-utils xvfb
+            libxcb-xinerama0 libxcb-xfixes0 x11-xserver-utils xvfb gdb
 
       # hidapi for the hid package, cairo for cairosvg (tests/res, tests/tools).
       - name: Install system packages (macOS)
@@ -141,7 +141,12 @@ jobs:
         if: runner.os == 'Linux'
         env:
           QT_QPA_PLATFORM: offscreen
-        run: xvfb-run -a python scripts/run_tests.py ${{ matrix.exclude }} --timeout 600
+        # A core file at a crash: faulthandler prints only the Python frames, so the
+        # step after this one reads the native stack from the core with gdb.
+        run: |
+          sudo sysctl -q -w kernel.core_pattern="$RUNNER_TEMP/core.%p"
+          ulimit -c unlimited
+          xvfb-run -a python scripts/run_tests.py ${{ matrix.exclude }} --timeout 600
 
       # cairocffi looks for the cairo library with dlopen, which does not search
       # the Homebrew folder. The variable is set inside the script because macOS
@@ -170,3 +175,18 @@ jobs:
         run: |
           f="$RUNNER_TEMP/run_tests_current.txt"
           if [ -f "$f" ]; then echo "The suite stopped during: $(cat "$f")"; else echo "No current-test marker: the suite ran to its end, or stopped before its first test (see the log above)."; fi
+
+      # Linux only: the native stack of every thread at the crash, from the core file
+      # the suite step asked for. Prints nothing when the suite did not crash.
+      - name: Native stack at a crash (Linux)
+        if: failure() && steps.suite_linux.outcome == 'failure'
+        shell: bash
+        run: |
+          for core in "$RUNNER_TEMP"/core.*; do
+            [ -f "$core" ] || continue
+            echo "== $core"
+            echo "-- crashing thread"
+            gdb -q -batch -ex "bt" "$(command -v python)" "$core" 2>&1
+            echo "-- all threads (first 400 lines)"
+            gdb -q -batch -ex "thread apply all bt 40" "$(command -v python)" "$core" 2>&1 | head -400
+          done

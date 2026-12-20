@@ -568,7 +568,7 @@ swap made of two `set_key` calls can fail half-way and leave no Ctrl key.
 | `get_lighting`, `set_lighting` | `rgb.get`, `rgb.set` | read, write |
 | `list_combos`, `set_combo`, `set_tap_dance`, `clear_combo` | `combos.get`, `assistant.combo.set` (new) | read, write |
 | `list_macros`, `set_macro`, `clear_macro` | `assistant.macros`, `assistant.macro.set`, `assistant.macro.clear` (new) | read, write |
-| `list_language_slots`, `define_language`, `clear_language_slot` | `user_lang.get`, `assistant.user_lang.define`, `assistant.user_lang.clear` (new, firmware v41) | read, write |
+| `list_language_slots`, `define_language`, `clear_language_slot` | `user_lang.get`, `assistant.user_lang.define`, `assistant.user_lang.clear` (new, firmware v48) | read, write |
 
 - **Keys, combos and macros are written only through `assistant.*` methods.** The host
   checks every change of a call before the first write, puts the earlier keys back
@@ -591,15 +591,17 @@ swap made of two `set_key` calls can fail half-way and leave no Ctrl key.
   <group>|--all`. `assistant.forget` is not on the allow-list: an assistant cannot
   remove the user's way back from its changes. Forgetting changes nothing on the
   keyboard.
-- **User language slots (firmware v41)**: three keycap languages an assistant defines.
-  `define_language` takes a slot (0..2), a code from the frozen ISO table
-  (`services/iso_lang_country.py`) and `keys`: a key name (KC_A..KC_SLASH,
-  KC_NONUS_BACKSLASH) mapped to a legend string or to `{normal, shift, caps, altgr}`,
-  each up to three characters. A code no built-in language has is added to
-  `list_languages`; a built-in's code needs `override: true` and replaces that language
-  until the slot is cleared. `missing` lists characters no resident font or shipped font
+- **User language slots (firmware v48)**: three keycap languages an assistant defines.
+  `define_language` takes a slot (0..2), a language tag (`kw-GB`, `haw-US`,
+  `sr-Latn-RS`) and `keys`: a key name (KC_A..KC_SLASH, KC_NONUS_BACKSLASH) mapped to a
+  legend string or to `{normal, shift, caps, altgr}`, each up to three characters. A
+  tag no built-in language has is added to `list_languages` under a code made from it
+  (`kwGB`). When no code can be made (a 3-letter language no built-in uses, such as
+  `chr-US`) or the code is taken, the language keeps its slot's fixed code `qaZZ`,
+  `qbZZ` or `qcZZ`. Use the code `list_languages` reports. A built-in's tag needs `override: true` and replaces that language until
+  the slot is cleared. `missing` lists characters no resident font or shipped font
   pack draws (`services/user_languages.missing_glyphs`). The log entry (kind
-  `user_lang`) keeps the slot's code, override flag and legends before and after, so
+  `user_lang`) keeps the slot's tag, override flag and legends before and after, so
   `undo` restores or empties the slot. `user_lang.define` and `user_lang.clear` are not
   on the allow-list.
 - **An assistant never sees a macro's text**, which can hold a password:

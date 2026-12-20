@@ -669,6 +669,16 @@ class MockFirmware:
         data = iso_lang_country.encode_packed(self.languages)   # count byte included
         return self._multi_report(Cmd.GET_LANG_LIST_PACKED.value, data)
 
+    def _builtin_tags(self):
+        """The real tag of every built-in code res/lang_sets.json lists, as the firmware
+        has them; "xx-YY" from the code for one it does not list."""
+        from polyhost.services import lang_sets
+        builtin = list(getattr(self, "builtin_languages", self.languages))
+        known = lang_sets.load_tags()
+        all_codes = lang_sets.codes_of(lang_sets.load(), max(known)) if known else []
+        real = dict(zip(all_codes, known[max(known)])) if known else {}
+        return [real.get(c, f"{c[:2]}-{c[2:]}") for c in builtin]
+
     def _lang_set(self, p):
         """cmd 53 (protocol v46+), firmware lib/hid/hid_com.c hid_cmd_53. The set version
         is the res/lang_sets.json set whose codes are the built-in list, else 0xFFFF (a
@@ -680,20 +690,15 @@ class MockFirmware:
         op = p[2]
         if op in (LangSet.OP_TAG_INFO, LangSet.OP_TAGS) and self.protocol < 47:
             return _reply(Cmd.LANG_SET.value, False)
-        # The real tag of every code res/lang_sets.json lists, as the firmware has them.
-        known = lang_sets.load_tags()
-        all_codes = lang_sets.codes_of(lang_sets.load(), max(known)) if known else []
-        real = dict(zip(all_codes, known[max(known)])) if known else {}
-        tags = [real.get(c, f"{c[:2]}-{c[2:]}") for c in builtin]
+        tags = self._builtin_tags()
         if op == LangSet.OP_TAG_INFO:
             sets = lang_sets.load()
             version = next((v for v, _a in sets if lang_sets.codes_of(sets, v) == builtin), 0xFFFF)
-            # As hid_com.c lang_tag_of_code(): a built-in's tag for a slot with a
-            # built-in's code, else "xx-YY" from the code.
-            by_code = dict(zip(builtin, tags))
+            # As hid_com.c (v48): the slots op 0 lists, with each slot's own tag.
+            slot_tag = {s["code"]: s["tag"] for s in getattr(self, "user_slots", []) if s}
             body = (version.to_bytes(2, "little") + lang_sets.tag_crc32(tags).to_bytes(4, "little")
                     + len(builtin).to_bytes(2, "little") + bytes([len(slots)])
-                    + b"".join(lang_sets.tag_record(by_code.get(c, f"{c[:2]}-{c[2:]}"))
+                    + b"".join(lang_sets.tag_record(slot_tag.get(c, f"{c[:2]}-{c[2:]}"))
                                for c in slots))
             return _reply(Cmd.LANG_SET.value, body=body)
         if op == LangSet.OP_INFO:
@@ -1049,7 +1054,7 @@ class MockFirmware:
         rules as the firmware does; a refused commit leaves the slot empty. A slot with
         a new code is added to `languages`, which cmd 27 sends."""
         from polyhost.device.command_ids import UserLang
-        from polyhost.services import iso_lang_country
+        from polyhost.services import lang_sets
         if not hasattr(self, "user_slots"):
             self.user_slots = [None] * UserLang.SLOTS
             self.builtin_languages = list(self.languages)
@@ -1063,6 +1068,10 @@ class MockFirmware:
             new = [s["code"] for s in self.user_slots if s and not s["override"]]
             self.languages = self.builtin_languages + new
 
+        def builtin_with_tag(record):
+            tags = self._builtin_tags()
+            return next((i for i, t in enumerate(tags) if lang_sets.tag_record(t) == record), None)
+
         if slot >= UserLang.SLOTS:
             return answer(1)
         st = self.user_slots[slot]
@@ -1072,28 +1081,30 @@ class MockFirmware:
             if st:
                 flags |= UserLang.INFO_FILLED | UserLang.INFO_OTHER_HALF
                 flags |= UserLang.INFO_OVERRIDE if st["override"] else 0
-                body += st["code"].encode() + bytes(st["iso"])
+                body += lang_sets.tag_record(st["tag"])
                 body += bytes([st["base"]]) + st["crc"].to_bytes(4, "little")
             else:
-                body += bytes(6) + bytes([UserLang.NO_BASE]) + bytes(4)
+                body += bytes(UserLang.TAG_BYTES) + bytes([UserLang.NO_BASE]) + bytes(4)
             body[4] = flags
-            body += bytes([161 + slot, UserLang.MAX_CHUNK])
+            body += bytes([UserLang.FIRST_LANG + slot, UserLang.MAX_CHUNK])
             return answer(UserLang.OK, body)
         if op == UserLang.OP_BEGIN:
-            code = bytes(p[5:9]).decode("ascii", "replace")
-            if p[4] & ~UserLang.FLAG_OVERRIDE or not (code[:2].islower() and code[2:].isupper()
-                                                       and code.isascii() and code.isalpha()):
+            record = bytes(p[5:5 + UserLang.TAG_BYTES])
+            tag = lang_sets.tag_from_record(record)
+            if p[4] & ~UserLang.FLAG_OVERRIDE or tag is None:
                 return answer(6)
             override = bool(p[4] & UserLang.FLAG_OVERRIDE)
-            builtin = code in self.builtin_languages
-            if override != builtin:                 # the code rules, before anything is erased
+            builtin = builtin_with_tag(record)
+            if override != (builtin is not None):  # the tag rules, before anything is erased
                 return answer(7 if override else 8)
-            if any(s and s["code"] == code for i, s in enumerate(self.user_slots) if i != slot):
+            if any(s and s["tag"] == tag for i, s in enumerate(self.user_slots) if i != slot):
                 return answer(8)
             self.user_slots[slot] = None
             relist()
-            self.user_upload = {"slot": slot, "override": bool(p[4] & UserLang.FLAG_OVERRIDE),
-                                "code": code, "iso": (p[9], p[10]), "data": bytearray()}
+            code = self.builtin_languages[builtin] if override else UserLang.slot_code(slot)
+            self.user_upload = {"slot": slot, "override": override, "tag": tag, "code": code,
+                                "base": builtin if override else UserLang.NO_BASE,
+                                "data": bytearray()}
             return answer(UserLang.OK)
         up = self.user_upload
         if op == UserLang.OP_DATA:
@@ -1127,10 +1138,8 @@ class MockFirmware:
                     return answer(5)
                 if any(cell[i] == 0 and cell[i + 1] for i in range(UserLang.CELL_WORDS - 1)):
                     return answer(5)
-            builtin = up["code"] in self.builtin_languages
-            base = self.builtin_languages.index(up["code"]) if builtin else UserLang.NO_BASE
-            self.user_slots[slot] = {"code": up["code"], "override": up["override"], "iso": up["iso"],
-                                     "base": base, "cells": data, "crc": crc}
+            self.user_slots[slot] = {"tag": up["tag"], "code": up["code"], "override": up["override"],
+                                     "base": up["base"], "cells": data, "crc": crc}
             relist()
             return answer(UserLang.OK)
         if op == UserLang.OP_CLEAR:

@@ -1,4 +1,4 @@
-"""User language slots (cmd 51, protocol v41+): the gate, the wire bytes and the round
+"""User language slots (cmd 51, protocol v48 form): the gate, the wire bytes and the round
 trip against the emulated keyboard. Firmware: qmk_firmware keyboards/polykybd/
 keys_com/user_lang.c and base/user_lang_store.h."""
 
@@ -17,7 +17,7 @@ from polyhost._version import __protocol__
 
 class UserLangGateTest(unittest.TestCase):
     def test_feature_threshold(self):
-        self.assertEqual(USER_LANG_MIN_PROTOCOL, 41)
+        self.assertEqual(USER_LANG_MIN_PROTOCOL, 48)   # the 9-byte tag form
         self.assertEqual(FEATURE_MIN_PROTOCOL["user_lang"], USER_LANG_MIN_PROTOCOL)
         self.assertFalse(protocol_supports(USER_LANG_MIN_PROTOCOL - 1, "user_lang"))
         self.assertGreaterEqual(__protocol__, USER_LANG_MIN_PROTOCOL)
@@ -28,7 +28,7 @@ class UserLangGateTest(unittest.TestCase):
         keeb.hid = mock.MagicMock()
         for call in (lambda: keeb.get_user_lang_info(0), lambda: keeb.clear_user_lang(0),
                      lambda: keeb.read_user_lang(0),
-                     lambda: keeb.write_user_lang(0, "kwGB", bytes(UserLang.CELLS_BYTES))):
+                     lambda: keeb.write_user_lang(0, "kw-GB", bytes(UserLang.CELLS_BYTES))):
             ok, msg = call()
             self.assertFalse(ok)
             self.assertIn("too old", msg)
@@ -52,12 +52,11 @@ class UserLangWireTest(unittest.TestCase):
 
     def test_upload_bytes(self):
         cells = ul.encode({"KC_A": "a"})
-        ok, msg = self.keeb.write_user_lang(2, "kwGB", cells)
+        ok, msg = self.keeb.write_user_lang(2, "haw-NZ", cells)
         self.assertTrue(ok, msg)
-        lang_idx, country_idx = ul.check_code("kwGB")
-        # begin: report id, cmd, op, slot, flags, code, ISO indexes
-        self.assertEqual(self.sent[0][1:11], bytes([Cmd.USER_LANG.value, UserLang.OP_BEGIN, 2, 0])
-                         + b"kwGB" + bytes([lang_idx, country_idx]))
+        # begin: report id, cmd, op, slot, flags, the 9-byte tag
+        self.assertEqual(self.sent[0][1:14], bytes([Cmd.USER_LANG.value, UserLang.OP_BEGIN, 2, 0])
+                         + b"haw\0\0\0\0NZ")
         ours = [s for s in self.sent if len(s) > 3 and s[1] == Cmd.USER_LANG.value]
         chunks = [s for s in ours if s[2] == UserLang.OP_DATA]
         self.assertEqual(len(chunks), -(-UserLang.CELLS_BYTES // UserLang.MAX_CHUNK))   # 62
@@ -65,48 +64,106 @@ class UserLangWireTest(unittest.TestCase):
         commit = next(s for s in ours if s[2] == UserLang.OP_COMMIT)
         self.assertEqual(commit[4:8], ul.crc(cells).to_bytes(4, "little"))
 
-    def test_round_trip_new_code(self):
+    def test_round_trip_new_language(self):
         cells = ul.encode({"KC_Q": {"normal": "q", "altgr": "@"}})
-        ok, msg = self.keeb.write_user_lang(0, "kwGB", cells)
+        ok, msg = self.keeb.write_user_lang(0, "kw-GB", cells)
         self.assertTrue(ok, msg)
-        self.assertIn("kwGB", self.keeb.get_lang_list())          # appended to the cmd 27 list
+        # The keyboard lists the slot as "qaZZ"; the host names it after its tag.
+        self.assertIn("qaZZ", self.fw.languages)
+        self.assertIn("kwGB", self.keeb.get_lang_list())
+        self.assertNotIn("qaZZ", self.keeb.get_lang_list())
+        self.assertEqual(self.keeb.lang_tag("kwGB"), "kw-GB")
         ok, info = self.keeb.get_user_lang_info(0)
         self.assertTrue(ok)
-        self.assertEqual((info["filled"], info["override"], info["code"], info["lang_number"]),
-                         (True, False, "kwGB", 161))
+        self.assertEqual((info["filled"], info["override"], info["tag"], info["code"],
+                          info["lang_number"]), (True, False, "kw-GB", "kwGB", 252))
         self.assertEqual(self.keeb.read_user_lang(0), (True, cells))
-        ok, _ = self.keeb.change_language("kwGB")
+        ok, _ = self.keeb.change_language("kwGB")              # sent to the keyboard as qaZZ
         self.assertTrue(ok)
+        self.assertEqual(self.fw.lang, "qaZZ")
+        self.assertEqual(self.keeb.query_current_lang(), (True, "kwGB"))
         self.assertEqual(self.keeb.clear_user_lang(0)[0], True)
         self.assertNotIn("kwGB", self.keeb.get_lang_list())
         self.assertFalse(self.keeb.get_user_lang_info(0)[1]["filled"])
 
+    def test_numbers_are_fixed(self):
+        for slot in range(UserLang.SLOTS):
+            ok, info = self.keeb.get_user_lang_info(slot)
+            self.assertTrue(ok)
+            self.assertEqual(info["lang_number"], 252 + slot)
+
+    def test_a_three_letter_language_takes_a_built_ins_two_letter_code(self):
+        # Hawaiian is "hwUS" (tag "haw-US") in the built-in list; a slot "haw-NZ" is
+        # listed as "hwNZ".
+        self.fw.languages = ["enUS", "hwUS"]   # no slot written yet: the built-in list
+        self.keeb._enumerate_lang_list()
+        self.assertTrue(self.keeb.write_user_lang(1, "haw-NZ", ul.encode({"KC_A": "a"}))[0])
+        self.assertIn("hwNZ", self.keeb.get_lang_list())
+        self.assertEqual(self.keeb.lang_tag("hwNZ"), "haw-NZ")
+
+    def test_a_tag_with_no_alias_keeps_the_fixed_code(self):
+        self.assertTrue(self.keeb.write_user_lang(1, "chr-US", ul.encode({"KC_A": "a"}))[0])
+        self.assertIn("qbZZ", self.keeb.get_lang_list())
+        self.assertEqual(self.keeb.lang_tag("qbZZ"), "chr-US")
+
+    def test_an_alias_stays_with_its_slot(self):
+        # sr-Latn-RS and sr-Cyrl-RS both make "srRS": the slot that had it keeps it,
+        # also when the other slot comes first, so a tray entry never changes slot.
+        cells = ul.encode({"KC_A": "a"})
+        self.assertTrue(self.keeb.write_user_lang(1, "sr-Latn-RS", cells)[0])
+        self.assertEqual(self.keeb.lang_tag("srRS"), "sr-Latn-RS")
+        self.assertTrue(self.keeb.write_user_lang(0, "sr-Cyrl-RS", cells)[0])
+        self.assertEqual(self.keeb.lang_tag("srRS"), "sr-Latn-RS")
+        self.assertEqual(self.keeb.lang_tag("qaZZ"), "sr-Cyrl-RS")
+
+    def test_a_relist_without_the_alias_leaves_a_listed_current_language(self):
+        self.keeb._to_device = {"kwGB": "qaZZ"}
+        self.keeb._from_device = {"qaZZ": "kwGB"}
+        self.keeb.current_lang = "kwGB"
+        self.keeb.all_languages = ["enUS", "qaZZ"]
+        self.keeb.lang_tags = {"enUS": "en-US"}    # the slot's tag could not be read
+        self.keeb._apply_slot_aliases()
+        self.assertEqual(self.keeb.current_lang, "qaZZ")
+        self.assertIn(self.keeb.current_lang, self.keeb.all_languages)
+
+    def test_an_override_names_its_built_in_when_cmd_27_skipped_one(self):
+        # cmd 27 dropped language number 1 (unknown to this host): number 2 is still frFR
+        self.keeb.all_languages = ["enUS", "frFR", "deDE"]
+        self.keeb.lang_tags = {}
+        self.keeb._lang_skipped = [1]
+        self.keeb._apply_slot_aliases()
+        self.assertEqual(self.keeb._slot_code(0, 2), "frFR")
+        self.assertEqual(self.keeb._slot_code(0, 3), "deDE")
+        self.assertEqual(self.keeb._slot_code(0, 1), "qaZZ")   # the unknown one
+
     def test_override_rules(self):
         cells = ul.encode({"KC_A": "a"})
-        ok, msg = self.keeb.write_user_lang(0, "frFR", cells)
+        ok, msg = self.keeb.write_user_lang(0, "fr-FR", cells)
         self.assertFalse(ok)
-        self.assertIn("already has this code", msg)
-        ok, msg = self.keeb.write_user_lang(0, "kwGB", cells, override=True)
+        self.assertIn("already has this tag", msg)
+        ok, msg = self.keeb.write_user_lang(0, "kw-GB", cells, override=True)
         self.assertFalse(ok)
         self.assertIn("no built-in language", msg)
-        ok, msg = self.keeb.write_user_lang(0, "frFR", cells, override=True)
+        ok, msg = self.keeb.write_user_lang(0, "fr-FR", cells, override=True)
         self.assertTrue(ok, msg)
         self.assertEqual(self.keeb.get_lang_list().count("frFR"), 1)    # no second entry
-        ok, msg = self.keeb.write_user_lang(1, "frFR", cells, override=True)
-        self.assertFalse(ok)                                           # two slots, one code
+        ok, info = self.keeb.get_user_lang_info(0)
+        self.assertEqual((info["code"], info["base_lang"]), ("frFR", 2))
+        ok, msg = self.keeb.write_user_lang(1, "fr-FR", cells, override=True)
+        self.assertFalse(ok)                                           # two slots, one tag
 
     def test_the_keyboard_checks_crc_and_legends(self):
         cells = bytearray(ul.encode({"KC_A": "a"}))
         cells[0:4] = (0x08).to_bytes(4, "little")                       # a placement code
-        ok, msg = self.keeb.write_user_lang(0, "kwGB", bytes(cells))
+        ok, msg = self.keeb.write_user_lang(0, "kw-GB", bytes(cells))
         self.assertFalse(ok)
         self.assertIn("legend", msg)
         self.assertFalse(self.keeb.get_user_lang_info(0)[1]["filled"])  # a refused commit leaves it empty
 
     def test_a_repeated_chunk_or_commit_is_answered_ok(self):
         cells = ul.encode({"KC_A": "a"})
-        self.assertEqual(self.keeb._user_lang_cmd(UserLang.OP_BEGIN, 0, 0, *b"kwGB",
-                                                  *ul.check_code("kwGB"))[0], UserLang.OK)
+        self.assertEqual(self.keeb._user_lang_cmd(UserLang.OP_BEGIN, 0, 0,
+                                                  *ul.check_tag("kw-GB"))[0], UserLang.OK)
         first = cells[:56]
         for _ in range(2):   # the host lost the reply and sends the chunk again
             self.assertEqual(self.keeb._user_lang_cmd(UserLang.OP_DATA, 0, 0, 0, 56, *first)[0],
@@ -142,14 +199,14 @@ class UserLangWireTest(unittest.TestCase):
         ok, msg = self.keeb.get_user_lang_info(0)
         self.assertFalse(ok)
         self.assertIn("did not answer", msg)
-        ok, msg = self.keeb.write_user_lang(0, "kwGB", ul.encode({"KC_A": "a"}))
+        ok, msg = self.keeb.write_user_lang(0, "kw-GB", ul.encode({"KC_A": "a"}))
         self.assertFalse(ok)
         self.assertIn("did not answer the start of the upload", msg)
         self.keeb.hid.drain_replies.assert_called()     # the next request discards the queue
 
     def test_a_late_read_reply_is_not_taken_for_the_next_chunk(self):
         cells = ul.encode({"KC_A": "a", "KC_Z": "z"})
-        self.assertTrue(self.keeb.write_user_lang(0, "kwGB", cells)[0])
+        self.assertTrue(self.keeb.write_user_lang(0, "kw-GB", cells)[0])
         real = self.keeb.hid.send_and_read_validate
         stale = []
 
@@ -167,9 +224,10 @@ class UserLangWireTest(unittest.TestCase):
 
     def test_argument_checks_stay_on_the_host(self):
         self.sent.clear()
-        self.assertFalse(self.keeb.write_user_lang(3, "kwGB", bytes(UserLang.CELLS_BYTES))[0])
-        self.assertFalse(self.keeb.write_user_lang(0, "EUes", bytes(UserLang.CELLS_BYTES))[0])
-        self.assertFalse(self.keeb.write_user_lang(0, "kwGB", b"short")[0])
+        self.assertFalse(self.keeb.write_user_lang(3, "kw-GB", bytes(UserLang.CELLS_BYTES))[0])
+        self.assertFalse(self.keeb.write_user_lang(0, "kwGB", bytes(UserLang.CELLS_BYTES))[0])   # a code
+        self.assertFalse(self.keeb.write_user_lang(0, "EU-es", bytes(UserLang.CELLS_BYTES))[0])
+        self.assertFalse(self.keeb.write_user_lang(0, "kw-GB", b"short")[0])
         self.assertEqual(self.sent, [])
 
 

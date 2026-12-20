@@ -31,7 +31,8 @@ from platformdirs import user_config_dir, user_runtime_dir
 APP_NAME = "PolyHost"
 
 # Bump on any breaking change to the framing or method/notification shapes.
-CONTROL_PROTOCOL_VERSION = 1
+# 2: user_lang.define / assistant define_language take "tag" in place of "code".
+CONTROL_PROTOCOL_VERSION = 2
 
 # Reserved JSON-RPC-ish error codes (negative, like JSON-RPC).
 ERR_PARSE = -32700

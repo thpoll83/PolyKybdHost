@@ -445,16 +445,21 @@ class PolyKybdMock:
     # A stored or cleared slot changes the language list the way cmd 27 does.
 
     def _relist_languages(self):
-        self._all_languages = list(self.firmware.languages)
+        # The wire read the list again after the write: a slot's fixed code ("qaZZ")
+        # is already its alias there (PolyKybd._apply_slot_aliases).
+        self._all_languages = list(self._wire.all_languages or self.firmware.languages)
         self._lang_str = "".join(self._all_languages)
+
+    def lang_tag(self, code: str) -> str:
+        return self._wire.lang_tag(code)
 
     def get_user_lang_info(self, slot) -> tuple[bool, dict | str]:
         self._log_call("get_user_lang_info", slot)
         return self._wire.get_user_lang_info(slot)
 
-    def write_user_lang(self, slot, code, cells, override=False) -> tuple[bool, str]:
-        self._log_call("write_user_lang", slot, code, override)
-        ok, msg = self._wire.write_user_lang(slot, code, cells, override)
+    def write_user_lang(self, slot, tag, cells, override=False) -> tuple[bool, str]:
+        self._log_call("write_user_lang", slot, tag, override)
+        ok, msg = self._wire.write_user_lang(slot, tag, cells, override)
         self._relist_languages()
         return ok, msg
 
