@@ -561,3 +561,8 @@ class LangSet:
     OP_INFO = 0
     OP_CODES = 1
     CODES_PER_REPORT = 14
+    # The most built-in languages a firmware can have: language numbers are one byte,
+    # 0xFF means none, and the user slots take the numbers after the built-ins
+    # (firmware keys_com/user_lang.h: NUM_LANG + ULANG_SLOTS <= 255). A larger count
+    # is logged, not refused.
+    MAX_BUILTINS = 255 - UserLang.SLOTS

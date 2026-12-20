@@ -2395,6 +2395,10 @@ class PolyKybd:
         version = int.from_bytes(bytes(reply[3:5]), "little")
         crc = int.from_bytes(bytes(reply[5:9]), "little")
         count = int.from_bytes(bytes(reply[9:11]), "little")
+        if count > LangSet.MAX_BUILTINS:
+            self.log.warning("Language set reports %d built-in languages; a firmware holds at "
+                             "most %d. Reading them anyway (a fork, a test build or a broken "
+                             "reply).", count, LangSet.MAX_BUILTINS)
         slots = self._codes(reply[12:], reply[11])
         if slots is None:
             return False, "bad user slot codes in the language set reply"
