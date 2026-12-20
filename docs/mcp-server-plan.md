@@ -596,7 +596,9 @@ swap made of two `set_key` calls can fail half-way and leave no Ctrl key.
   `sr-Latn-RS`) and `keys`: a key name (KC_A..KC_SLASH, KC_NONUS_BACKSLASH) mapped to a
   legend string or to `{normal, shift, caps, altgr}`, each up to three characters. A
   tag no built-in language has is added to `list_languages` under a code made from it
-  (`kwGB`); a built-in's tag needs `override: true` and replaces that language until
+  (`kwGB`). When no code can be made (a 3-letter language no built-in uses, such as
+  `chr-US`) or the code is taken, the language keeps its slot's fixed code `qaZZ`,
+  `qbZZ` or `qcZZ`. Use the code `list_languages` reports. A built-in's tag needs `override: true` and replaces that language until
   the slot is cleared. `missing` lists characters no resident font or shipped font
   pack draws (`services/user_languages.missing_glyphs`). The log entry (kind
   `user_lang`) keeps the slot's tag, override flag and legends before and after, so

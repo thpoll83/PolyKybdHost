@@ -457,6 +457,7 @@ class PolyKybd:
         self._from_device = {}    # fixed slot code -> alias
         self._to_device = {}      # alias -> fixed slot code
         self._builtin_codes = []  # the built-in codes, in language-number order
+        self._lang_skipped = []   # positions cmd 27 skipped (unknown to this host)
         self.current_lang = None
         self.hid = None
         self.serial = None
@@ -1256,7 +1257,8 @@ class PolyKybd:
     def _slot_code(self, slot: int, base_lang: int | None) -> str:
         """The code a filled slot has in get_lang_list(): its built-in's for an override,
         else the alias of the slot's fixed code (UserLang.slot_code(), _slot_aliases)."""
-        if base_lang is not None and 0 <= base_lang < len(self._builtin_codes):
+        if base_lang is not None and 0 <= base_lang < len(self._builtin_codes) \
+                and self._builtin_codes[base_lang]:
             return self._builtin_codes[base_lang]
         fixed = UserLang.slot_code(slot)
         return self._from_device.get(fixed, fixed)
@@ -2387,6 +2389,7 @@ class PolyKybd:
         Startup and the relist after a user-slot change both read it here, so the two
         never disagree about which languages the keyboard has."""
         self.lang_tags = {}
+        self._lang_skipped = []
         ok, msg = False, ""
         if protocol_supports(self.protocol_version, "lang_set"):
             ok, msg = self._enumerate_lang_set()
@@ -2404,15 +2407,27 @@ class PolyKybd:
         from its tag, so the language list, the tray menu and the OS layout switch see
         a language code as they do for a built-in: "kw-GB" -> "kwGB", and a 3-letter
         language takes the 2-letter code a built-in uses for it ("haw-NZ" -> "hwNZ").
-        A slot keeps its fixed code when the alias is taken or cannot be made."""
+        A slot keeps its fixed code when the alias is taken or cannot be made.
+        A slot that already had an alias keeps it, so a relist after another slot
+        changed never moves an alias (one the tray menu may hold) to another slot."""
+        previous = dict(self._from_device)
+        # current_lang may be an alias from the previous list: back to the device code
+        self.current_lang = self._to_device.get(self.current_lang, self.current_lang)
         self._from_device, self._to_device = {}, {}
-        self._builtin_codes = [c for c in self.all_languages if not UserLang.is_slot_code(c)]
+        builtins = [c for c in self.all_languages if not UserLang.is_slot_code(c)]
+        # language number -> code; None where cmd 27 skipped a language this host
+        # does not know, so a slot's base_lang still names the right built-in
+        for pos in self._lang_skipped:
+            if pos <= len(builtins):
+                builtins.insert(pos, None)
+        self._builtin_codes = builtins
         taken = set(self.all_languages)
         two_of = {}   # tag language -> the 2-letter code of a built-in with that language
-        for code in self._builtin_codes:
-            tag = self.lang_tags.get(code)
+        for code in builtins:
+            tag = self.lang_tags.get(code) if code else None
             if tag:
                 two_of.setdefault(tag.split("-")[0], code[:2])
+        wanted = {}
         for code in self.all_languages:
             tag = self.lang_tags.get(code) if UserLang.is_slot_code(code) else None
             if not tag:
@@ -2420,7 +2435,13 @@ class PolyKybd:
             lang = tag.split("-")[0]
             two = lang if len(lang) == 2 else two_of.get(lang)
             alias = f"{two}{tag[-2:]}" if two else None
-            if alias and alias not in taken and alias[2:] in iso_lang_country.COUNTRY_CODES:
+            if alias and alias[2:] in iso_lang_country.COUNTRY_CODES:
+                wanted[code] = alias
+        # slots that keep their previous alias first, then the others in slot order
+        order = sorted(wanted, key=lambda c: previous.get(c) != wanted[c])
+        for code in order:
+            alias = wanted[code]
+            if alias not in taken:
                 self._from_device[code], self._to_device[alias] = alias, code
                 taken.add(alias)
         if self._from_device:
@@ -2585,6 +2606,7 @@ class PolyKybd:
         skipped: list[tuple[int, int, int]] = []
         self.all_languages = iso_lang_country.decode_packed(
             data[:total], on_skip=lambda pos, li, ci: skipped.append((pos, li, ci)))
+        self._lang_skipped = sorted(pos for pos, _li, _ci in skipped)
         for pos, li, ci in skipped:
             logging.warning(
                 "Skipping unsupported packed language at position %d "

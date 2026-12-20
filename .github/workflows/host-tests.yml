@@ -185,5 +185,8 @@ jobs:
           for core in "$RUNNER_TEMP"/core.*; do
             [ -f "$core" ] || continue
             echo "== $core"
+            echo "-- crashing thread"
+            gdb -q -batch -ex "bt" "$(command -v python)" "$core" 2>&1
+            echo "-- all threads (first 400 lines)"
             gdb -q -batch -ex "thread apply all bt 40" "$(command -v python)" "$core" 2>&1 | head -400
           done

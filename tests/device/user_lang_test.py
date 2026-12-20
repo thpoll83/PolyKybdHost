@@ -106,6 +106,36 @@ class UserLangWireTest(unittest.TestCase):
         self.assertIn("qbZZ", self.keeb.get_lang_list())
         self.assertEqual(self.keeb.lang_tag("qbZZ"), "chr-US")
 
+    def test_an_alias_stays_with_its_slot(self):
+        # sr-Latn-RS and sr-Cyrl-RS both make "srRS": the slot that had it keeps it,
+        # also when the other slot comes first, so a tray entry never changes slot.
+        cells = ul.encode({"KC_A": "a"})
+        self.assertTrue(self.keeb.write_user_lang(1, "sr-Latn-RS", cells)[0])
+        self.assertEqual(self.keeb.lang_tag("srRS"), "sr-Latn-RS")
+        self.assertTrue(self.keeb.write_user_lang(0, "sr-Cyrl-RS", cells)[0])
+        self.assertEqual(self.keeb.lang_tag("srRS"), "sr-Latn-RS")
+        self.assertEqual(self.keeb.lang_tag("qaZZ"), "sr-Cyrl-RS")
+
+    def test_a_relist_without_the_alias_leaves_a_listed_current_language(self):
+        self.keeb._to_device = {"kwGB": "qaZZ"}
+        self.keeb._from_device = {"qaZZ": "kwGB"}
+        self.keeb.current_lang = "kwGB"
+        self.keeb.all_languages = ["enUS", "qaZZ"]
+        self.keeb.lang_tags = {"enUS": "en-US"}    # the slot's tag could not be read
+        self.keeb._apply_slot_aliases()
+        self.assertEqual(self.keeb.current_lang, "qaZZ")
+        self.assertIn(self.keeb.current_lang, self.keeb.all_languages)
+
+    def test_an_override_names_its_built_in_when_cmd_27_skipped_one(self):
+        # cmd 27 dropped language number 1 (unknown to this host): number 2 is still frFR
+        self.keeb.all_languages = ["enUS", "frFR", "deDE"]
+        self.keeb.lang_tags = {}
+        self.keeb._lang_skipped = [1]
+        self.keeb._apply_slot_aliases()
+        self.assertEqual(self.keeb._slot_code(0, 2), "frFR")
+        self.assertEqual(self.keeb._slot_code(0, 3), "deDE")
+        self.assertEqual(self.keeb._slot_code(0, 1), "qaZZ")   # the unknown one
+
     def test_override_rules(self):
         cells = ul.encode({"KC_A": "a"})
         ok, msg = self.keeb.write_user_lang(0, "fr-FR", cells)
