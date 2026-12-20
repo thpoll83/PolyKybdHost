@@ -154,6 +154,30 @@ class ReviewFixTest(unittest.TestCase):
             os.unlink(path)
 
 
+class CountLogTest(unittest.TestCase):
+    def test_a_count_above_the_firmware_maximum_is_logged_and_read(self):
+        self.assertEqual(LangSet.MAX_BUILTINS, 252)
+        kb, fw = _keyboard(46, SET1)
+        real = MockFirmware._HANDLERS[Cmd.LANG_SET.value]
+
+        def big_count(self, p):
+            reply = bytearray(real(self, p))
+            if p[2] == LangSet.OP_INFO:
+                reply[9:11] = (300).to_bytes(2, "little")
+            return bytes(reply)
+        with mock.patch.dict(MockFirmware._HANDLERS, {Cmd.LANG_SET.value: big_count}), \
+                self.assertLogs(kb.log, level="WARNING") as logs:
+            kb.enumerate_lang()
+        self.assertTrue(any("300 built-in languages" in m for m in logs.output))
+        pages = [w for w in fw.writes if w[1] == Cmd.LANG_SET.value and w[2] == LangSet.OP_CODES]
+        self.assertGreater(len(pages), 0)       # not refused: the host still reads the pages
+
+    def test_the_real_count_logs_nothing(self):
+        kb, _fw = _keyboard(46, SET1)
+        with self.assertNoLogs(kb.log, level="WARNING"):
+            kb.enumerate_lang()
+
+
 class WireTest(unittest.TestCase):
     def test_request_bytes(self):
         kb, fw = _keyboard(46, ["enUS", "deAT"])
