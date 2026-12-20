@@ -228,6 +228,11 @@ TURN_OFF_MIN_PROTOCOL = 44
 # that set uses it and reads one report instead of the cmd 27 list. Firmware v2..v45
 # NACKs cmd 53, so the host reads cmd 27 below it.
 LANG_SET_MIN_PROTOCOL = 46
+
+# Minimum firmware PROTOCOL_VERSION for language tags (cmd 53 ops 2 and 3): a 9-byte
+# tag per language ("haw-US" for the code hwUS). It also moved the language keycodes
+# to 0xA000 + language number. Firmware v46 NACKs ops 2 and 3.
+LANG_TAGS_MIN_PROTOCOL = 47
 # turn_off_now()'s answer when the keyboard refused (a prompt or a game owns the
 # displays). Not a failure to retry: the keyboard decided.
 TURN_OFF_REFUSED = "The keyboard refused to turn its displays off (a prompt or a game is showing)"
@@ -308,6 +313,7 @@ FEATURE_MIN_PROTOCOL = {
     "key_overlay": KEY_OVERLAY_MIN_PROTOCOL,
     "turn_off": TURN_OFF_MIN_PROTOCOL,
     "lang_set": LANG_SET_MIN_PROTOCOL,
+    "lang_tags": LANG_TAGS_MIN_PROTOCOL,
 }
 
 def _cmd40_reply_echo(reply) -> int:
@@ -442,6 +448,8 @@ class PolyKybd:
         # waiting for its newline (time.monotonic()), or None.
         self._console_partial_since = None
         self.all_languages = list()
+        self.lang_tags = {}   # code -> language tag (protocol 47, cmd 53 ops 2 and 3)
+        self._paged_tags = None   # ((version, tag crc, count), tags) last paged with op 2
         self.current_lang = None
         self.hid = None
         self.serial = None
@@ -2327,6 +2335,7 @@ class PolyKybd:
 
     def enumerate_lang(self) -> tuple[bool, str]:
         self.log.debug("Enumerate Languages...")
+        self.lang_tags = {}   # filled again only by a protocol-47 cmd 53 read
         result, msg = self.query_current_lang()
         if not result:
             return False, msg
@@ -2354,6 +2363,7 @@ class PolyKybd:
         """The language list: cmd 53 from protocol 46, else (or when it fails) cmd 27.
         Startup and the relist after a user-slot change both read it here, so the two
         never disagree about which languages the keyboard has."""
+        self.lang_tags = {}
         if protocol_supports(self.protocol_version, "lang_set"):
             ok, msg = self._enumerate_lang_set()
             if ok:
@@ -2426,7 +2436,58 @@ class PolyKybd:
         self.all_languages = builtins + slots
         if not self.all_languages:
             return False, "the language set is empty"
+        self.lang_tags = {}
+        if protocol_supports(self.protocol_version, "lang_tags"):
+            tags, why = self._read_lang_tags(version, count)
+            if tags is None:
+                self.log.warning("Language tags (cmd 53 ops 2, 3) failed: %s", why)
+            elif len(tags) == len(self.all_languages):
+                self.lang_tags = dict(zip(self.all_languages, tags))
+            else:
+                self.log.warning("Language tags: %d tags for %d languages",
+                                 len(tags), len(self.all_languages))
         return True, "".join(self.all_languages)
+
+    def lang_tag(self, code: str) -> str:
+        """The language tag of a code ("haw-US" for "hwUS"), from the keyboard from
+        protocol 47; below it, or for a code it did not tag, "xx-YY" from the code."""
+        return self.lang_tags.get(code) or f"{code[:2]}-{code[2:]}"
+
+    def _read_lang_tags(self, version: int, count: int):
+        """(built-in tags + slot tags, None) from cmd 53 op 3, with op 2 pages when this
+        host does not have the set's tags; (None, why) when a reply is bad."""
+        reply = self._lang_set_cmd(LangSet.OP_TAG_INFO)
+        if reply is None or len(reply) < 12:
+            return None, "no tag info reply"
+        if (int.from_bytes(bytes(reply[3:5]), "little") != version
+                or int.from_bytes(bytes(reply[9:11]), "little") != count):
+            return None, "tag info names another language set"
+        crc = int.from_bytes(bytes(reply[5:9]), "little")
+        n_slots = reply[11]
+        slots = [lang_sets.tag_from_record(reply[12 + i * 9:21 + i * 9]) for i in range(n_slots)]
+        if len(reply) < 12 + n_slots * 9 or None in slots:
+            return None, "bad slot tags"
+        builtins = lang_sets.known_tags(version, crc, count)
+        if builtins is None and self._paged_tags is not None and self._paged_tags[0] == (version, crc, count):
+            builtins = list(self._paged_tags[1])   # read before: a relist costs one report
+        if builtins is None:
+            builtins = []
+            while len(builtins) < count:
+                first = len(builtins)
+                page = self._lang_set_cmd(LangSet.OP_TAGS, first & 0xFF, first >> 8)
+                if page is None or int.from_bytes(bytes(page[3:5]), "little") != first:
+                    return None, f"tag page at {first} failed"
+                want = min(LangSet.TAGS_PER_REPORT, count - first)
+                if page[5] != want or len(page) < 6 + want * 9:
+                    return None, f"bad tag page at {first}"
+                tags = [lang_sets.tag_from_record(page[6 + i * 9:15 + i * 9]) for i in range(want)]
+                if None in tags:
+                    return None, f"bad tag page at {first}"
+                builtins += tags
+            if lang_sets.tag_crc32(builtins) != crc:
+                return None, "tags do not match their CRC"
+            self._paged_tags = ((version, crc, count), list(builtins))
+        return builtins + slots, None
 
     def _enumerate_lang_packed(self) -> tuple[bool, str]:
         """Read the language list as packed (lang_idx, country_idx) byte pairs.

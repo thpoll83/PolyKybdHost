@@ -7,6 +7,7 @@ and a CRC32 of its code list (cmd 53, protocol v46). When both match a set here,
 host uses this list and does not read it from the keyboard.
 """
 import json
+import re
 import logging
 import os
 import zlib
@@ -14,6 +15,7 @@ import zlib
 PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "res", "lang_sets.json")
 
 _cache = None
+_tag_cache = None
 
 
 def load(path=None):
@@ -71,6 +73,84 @@ def known_codes(version, crc, count, sets=None):
     if codes is None or len(codes) != count or crc32(codes) != crc:
         return None
     return codes
+
+
+# A language tag (protocol v47, cmd 53 ops 2 and 3): language (ISO 639, 2 or 3 letters),
+# an optional script (ISO 15924), the country (ISO 3166 alpha-2). On the wire it is 9
+# bytes: language 3, script 4, country 2, each NUL-padded. "haw-US", "sr-Latn-RS".
+TAG_BYTES = 9
+TAG_RE = re.compile(r"([a-z]{2,3})(?:-([A-Z][a-z]{3}))?-([A-Z]{2})")   # used with fullmatch()
+
+
+def tag_record(tag):
+    """The 9-byte wire record of a tag; ValueError when it is not one."""
+    m = TAG_RE.fullmatch(tag)
+    if not m:
+        raise ValueError(f"{tag!r} is not a language tag")
+    lang, script, country = m.group(1), m.group(2) or "", m.group(3)
+    return (lang.ljust(3, "\0") + script.ljust(4, "\0") + country).encode("ascii")
+
+
+def tag_from_record(raw):
+    """A 9-byte wire record -> its tag, or None when the bytes are not a tag."""
+    raw = bytes(raw)
+    if len(raw) != TAG_BYTES:
+        return None
+    try:
+        lang = raw[0:3].rstrip(b"\0").decode("ascii")
+        script = raw[3:7].rstrip(b"\0").decode("ascii")
+        country = raw[7:9].decode("ascii")
+    except UnicodeDecodeError:
+        return None
+    tag = f"{lang}-{script}-{country}" if script else f"{lang}-{country}"
+    if not TAG_RE.fullmatch(tag) or tag_record(tag) != raw:
+        return None
+    return tag
+
+
+def tag_crc32(tags):
+    """CRC-32 (zlib) over the tags as 9-byte records, back to back, as the firmware
+    computes LANG_SET_TAG_CRC32."""
+    return zlib.crc32(b"".join(tag_record(t) for t in tags)) & 0xFFFFFFFF
+
+
+def load_tags(path=None):
+    """{version: [tag, ...]} of the sets that list tags, checked against their
+    tag_crc32 pins; a set without tags is left out."""
+    with open(path or PATH, encoding="utf-8") as fh:
+        data = json.load(fh)
+    out, all_tags = {}, []
+    for s in data["sets"]:
+        tags = [str(t) for t in s.get("tags") or []]
+        if not tags:
+            break
+        if len(tags) != len(s["add"]):
+            raise ValueError(f"set {s['version']}: {len(s['add'])} codes, {len(tags)} tags")
+        all_tags += tags
+        if int(str(s.get("tag_crc32")), 16) != tag_crc32(all_tags):
+            raise ValueError(f"set {s['version']} does not match its pinned tag_crc32")
+        out[int(s["version"])] = list(all_tags)
+    return out
+
+
+def _tags():
+    global _tag_cache
+    if _tag_cache is None:
+        try:
+            _tag_cache = load_tags()
+        except (OSError, ValueError, KeyError, TypeError, OverflowError) as e:
+            logging.getLogger("PolyHost").warning("Could not read the tags of %s: %s", PATH, e)
+            _tag_cache = {}
+    return _tag_cache
+
+
+def known_tags(version, crc, count, tags=None):
+    """The built-in tags of set `version` when this host has them and their count and
+    tag CRC match the keyboard's; None otherwise (read them from the keyboard)."""
+    got = (_tags() if tags is None else tags).get(version)
+    if got is None or len(got) != count or tag_crc32(got) != crc:
+        return None
+    return got
 
 
 def newest_version(sets=None):

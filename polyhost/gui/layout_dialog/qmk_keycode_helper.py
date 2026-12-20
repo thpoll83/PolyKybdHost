@@ -406,6 +406,14 @@ def decompose_keycode(value: int, keycode_to_name: dict) -> str:
         return f"KB({value - 0x7E00})"           # keyboard-specific custom
     if 0x7E40 <= value <= 0x7FFF:
         return f"USER({value - 0x7E40})"         # user custom (QK_USER)
+    # PolyKybd firmware from protocol 47: UM(n) only below 0xA000 (its unicode_map
+    # holds at most 0x2000 entries); 0xA000..0xBFFF is language n (KCL_ENUS + n).
+    if 0x8000 <= value <= 0x9FFF:
+        return f"UM({value - 0x8000})"
+    if 0xA000 <= value <= 0xBFFF:
+        return f"LANG({value - 0xA000})"
+    if 0xC000 <= value <= 0xFFFF:
+        return f"UP({value & 0x7F}, {(value >> 7) & 0x7F})"
     return f"0x{value:04X}"
 
 

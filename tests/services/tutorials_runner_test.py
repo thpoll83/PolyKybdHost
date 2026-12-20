@@ -528,5 +528,24 @@ class HostTutorialTest(unittest.TestCase):
         self.assertFalse(run.poll())
 
 
+
+class LanguageKeycodeProtocolTest(unittest.TestCase):
+    """The shipped name table has the protocol-47 language keycodes (KCL_ENUS = 0xA000);
+    a protocol-46 board stores the old ones."""
+
+    def test_protocol_47_and_unknown_keep_the_value(self):
+        self.assertEqual(runner.keycode_for_protocol(0xA001, 47), 0xA001)
+        self.assertEqual(runner.keycode_for_protocol(0xA001, None), 0xA001)
+
+    def test_protocol_46_moves_back(self):
+        self.assertEqual(runner.keycode_for_protocol(0xA000, 46), 0x7E40)
+        self.assertEqual(runner.keycode_for_protocol(0xA000 + 159, 46), 0x7E40 + 159)
+        self.assertEqual(runner.keycode_for_protocol(0xA000 + 160, 46), 0x7FA9)
+
+    def test_other_keycodes_are_unchanged(self):
+        for kc in (0x0004, 0x7E08, 0x80C5, 0xC000):
+            self.assertEqual(runner.keycode_for_protocol(kc, 46), kc)
+
+
 if __name__ == "__main__":
     unittest.main()

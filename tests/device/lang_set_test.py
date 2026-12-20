@@ -13,7 +13,7 @@ from polyhost.device.command_ids import Cmd, LangSet, HidId
 from polyhost.device.device_settings import DeviceSettings
 from polyhost.device.mock_firmware import MockFirmware, MockHidHelper, _reply
 from polyhost.device.poly_kybd import (PolyKybd, FEATURE_MIN_PROTOCOL, LANG_SET_MIN_PROTOCOL,
-                                       protocol_supports)
+                                       LANG_TAGS_MIN_PROTOCOL, protocol_supports)
 from polyhost.services import lang_sets
 from tests.device.poly_kybd_mock_test import _ALL_FIRMWARE_LANGS
 
@@ -107,6 +107,112 @@ class EnumerateTest(unittest.TestCase):
         ok, _msg = kb.enumerate_lang()
         self.assertTrue(ok)
         self.assertEqual(kb.get_lang_list(), SET1 + ["kwGB"])
+
+
+class LanguageTagProtocolTest(unittest.TestCase):
+    """Protocol 47: a 9-byte language tag per language (cmd 53 ops 2 and 3)."""
+
+    def test_threshold(self):
+        self.assertEqual(LANG_TAGS_MIN_PROTOCOL, 47)
+        self.assertFalse(protocol_supports(46, "lang_tags"))
+        self.assertTrue(protocol_supports(47, "lang_tags"))
+
+    def test_record_round_trip(self):
+        for tag, raw in (("de-DE", b"de\0\0\0\0\0DE"), ("haw-US", b"haw\0\0\0\0US"),
+                         ("sr-Latn-RS", b"sr\0LatnRS")):
+            self.assertEqual(lang_sets.tag_record(tag), raw)
+            self.assertEqual(lang_sets.tag_from_record(raw), tag)
+        for bad in (b"de\0\0\0\0\0de", b"d\0e\0\0\0\0DE", b"de\0\0\0\0\0D", b"\xffe\0\0\0\0\0DE"):
+            self.assertIsNone(lang_sets.tag_from_record(bad), bad)
+
+    def test_the_shipped_sets_have_a_tag_per_code(self):
+        sets, tags = lang_sets.load(), lang_sets.load_tags()
+        newest = lang_sets.newest_version(sets)
+        codes = lang_sets.codes_of(sets, newest)
+        self.assertEqual(len(tags[newest]), len(codes))
+        by_code = dict(zip(codes, tags[newest]))
+        self.assertEqual(by_code["hwUS"], "haw-US")
+        self.assertEqual(by_code["kbDZ"], "kab-DZ")
+        self.assertEqual(by_code["deDE"], "de-DE")
+
+    def test_known_set_reads_two_reports(self):
+        kb, fw = _keyboard(47, SET1)
+        ok, _msg = kb.enumerate_lang()
+        self.assertTrue(ok)
+        sent = [c for c in _cmds(fw) if c[0] != Cmd.GET_LANG.value]
+        self.assertEqual(sent, [(Cmd.LANG_SET.value, LangSet.OP_INFO),
+                                (Cmd.LANG_SET.value, LangSet.OP_TAG_INFO)])
+        self.assertEqual(kb.lang_tag("hwUS"), "haw-US")
+        self.assertEqual(kb.lang_tag("enUS"), "en-US")
+
+    def test_unknown_set_pages_the_tags(self):
+        langs = ["enUS", "hwUS"] + [f"x{chr(97 + i)}GH" for i in range(5)]
+        kb, fw = _keyboard(47, langs)
+        ok, _msg = kb.enumerate_lang()
+        self.assertTrue(ok)
+        pages = [w for w in fw.writes if w[1] == Cmd.LANG_SET.value and w[2] == LangSet.OP_TAGS]
+        self.assertEqual([bytes(w[3:5]) for w in pages], [b"\x00\x00", b"\x06\x00"])
+        self.assertEqual(kb.lang_tag("hwUS"), "haw-US")
+        self.assertEqual(kb.lang_tag("xeGH"), "xe-GH")
+
+    def test_slot_tags_follow(self):
+        kb, fw = _keyboard(47, SET1)
+        fw.builtin_languages = list(SET1)
+        fw.languages = list(SET1) + ["kwGB"]
+        real = MockFirmware._HANDLERS[Cmd.LANG_SET.value]
+
+        def cornish(self, p):
+            # A slot tag that differs from the code-derived fallback "kw-GB".
+            reply = bytearray(real(self, p))
+            if p[2] == LangSet.OP_TAG_INFO:
+                at = 12 + 9 * (reply[11] - 1)
+                reply[at:at + 9] = lang_sets.tag_record("cor-GB")
+            return bytes(reply)
+        with mock.patch.dict(MockFirmware._HANDLERS, {Cmd.LANG_SET.value: cornish}):
+            ok, _msg = kb.enumerate_lang()
+        self.assertTrue(ok)
+        self.assertEqual(kb.lang_tag("kwGB"), "cor-GB")
+
+    def test_a_relist_reuses_paged_tags(self):
+        langs = ["enUS", "hwUS"] + [f"x{chr(97 + i)}GH" for i in range(5)]
+        kb, fw = _keyboard(47, langs)
+        kb.enumerate_lang()
+        before = len([w for w in fw.writes if w[1] == Cmd.LANG_SET.value and w[2] == LangSet.OP_TAGS])
+        kb.enumerate_lang()
+        after = len([w for w in fw.writes if w[1] == Cmd.LANG_SET.value and w[2] == LangSet.OP_TAGS])
+        self.assertEqual(before, after)
+        self.assertEqual(kb.lang_tag("hwUS"), "haw-US")
+
+    def test_tags_are_dropped_when_older_firmware_connects(self):
+        kb, fw = _keyboard(47, SET1)
+        kb.enumerate_lang()
+        self.assertEqual(kb.lang_tag("hwUS"), "haw-US")
+        kb.hid = MockHidHelper(MockFirmware(45, languages=list(SET1)))
+        kb.protocol_version = 45
+        ok, _msg = kb.enumerate_lang()
+        self.assertTrue(ok)
+        self.assertEqual(kb.lang_tag("hwUS"), "hw-US")
+
+    def test_protocol_46_reads_no_tags(self):
+        kb, fw = _keyboard(46, SET1)
+        kb.enumerate_lang()
+        self.assertNotIn((Cmd.LANG_SET.value, LangSet.OP_TAG_INFO), _cmds(fw))
+        self.assertEqual(kb.lang_tag("hwUS"), "hw-US")
+
+    def test_bad_tags_keep_the_language_list(self):
+        kb, fw = _keyboard(47, SET1)
+        real = MockFirmware._HANDLERS[Cmd.LANG_SET.value]
+
+        def wrong_crc(self, p):
+            reply = bytearray(real(self, p))
+            if p[2] == LangSet.OP_TAG_INFO:
+                reply[5] ^= 0xFF
+            return bytes(reply)
+        with mock.patch.dict(MockFirmware._HANDLERS, {Cmd.LANG_SET.value: wrong_crc}):
+            ok, _msg = kb.enumerate_lang()
+        self.assertTrue(ok)
+        self.assertEqual(kb.get_lang_list(), SET1)
+        self.assertEqual(kb.lang_tags, {})
 
 
 class ReviewFixTest(unittest.TestCase):

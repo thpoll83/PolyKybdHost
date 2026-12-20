@@ -772,7 +772,14 @@ class KeycapPreview:
         key's. Order is most-specific first: the tile's own label, then the
         firmware's name for it, then the header's remaining aliases, then the
         decoded layer token.
+
+        A language key of firmware before protocol 47 (0x7E40.. and after KC_IME)
+        is drawn as its language while the shipped table has no other name for that
+        value; the table holds the protocol-47 values (0xA000 + n).
         """
+        moved = self._old_language_keycode(keycode)
+        if moved is not None:
+            keycode, name = moved, None
         for cand in (name,
                      self._custom.get(keycode),
                      *self._alt_names.get(keycode, ()),
@@ -784,6 +791,21 @@ class KeycapPreview:
             if kc in self._known:
                 return kc
         return None
+
+    def _old_language_keycode(self, keycode: int):
+        """The protocol-47 language keycode for a protocol-46 one, or None."""
+        n = None
+        if 0x7E40 <= keycode < 0x7E40 + 160:
+            n = keycode - 0x7E40
+        elif 0x7FA9 <= keycode <= 0x7FFF:
+            n = 160 + keycode - 0x7FA9
+        if n is None:
+            return None
+        own = self._custom.get(keycode)
+        if own and not own.startswith("KC_FREE_USER"):
+            return None              # a later firmware gave the value a keycode of its own
+        new = 0xA000 + n
+        return new if new in self._custom else None
 
     @staticmethod
     def _to_qimage(img) -> QImage | None:
