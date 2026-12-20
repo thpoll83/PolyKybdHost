@@ -29,6 +29,25 @@ from polyhost.services.tutorials.loader import Point, custom_keycodes, fixed_lay
 # leave the keyboard ringing for ever: the MIDI guide's 12 ripples, about 30 s.
 RING_COUNT = GUIDE_COUNT
 RING_PERIOD_MS = GUIDE_PERIOD_MS
+# Language keycodes (firmware keycode_helper.h): KCL_ENUS + n from protocol 47
+# (LANG_TAGS_MIN_PROTOCOL); before, n < 160 was QK_USER_0 + n and the rest followed
+# KC_IME. The shipped name table has the protocol-47 values.
+LANG_KC_FIRST, LANG_KC_LAST = 0xA000, 0xBFFF
+OLD_LANG_KC_FIRST, OLD_LANG_KC_COUNT, OLD_LANG_KC_TAIL_FIRST = 0x7E40, 160, 0x7FA9
+
+
+def keycode_for_protocol(keycode: int, protocol) -> int:
+    """A keycode from the shipped name table, as firmware `protocol` stores it: a
+    language keycode moves back to its old value below protocol 47."""
+    if protocol is None or protocol >= 47 or not LANG_KC_FIRST <= keycode <= LANG_KC_LAST:
+        return keycode
+    n = keycode - LANG_KC_FIRST
+    if n < OLD_LANG_KC_COUNT:
+        return OLD_LANG_KC_FIRST + n
+    old = OLD_LANG_KC_TAIL_FIRST + n - OLD_LANG_KC_COUNT
+    return old if old <= 0x7FFF else keycode
+
+
 # The firmware's custom keycode that goes back to the default layer.
 KC_BASE = custom_keycodes().get("KC_BASE", 0x7E08)
 
@@ -279,7 +298,8 @@ class TutorialRun:
                 return []
             return [(HostTutorial.COND_LAYER, layer, 0)]
         if wait.kind == "press":
-            return [(HostTutorial.COND_KEYCODE, wait.value & 0xFF, wait.value >> 8)]
+            kc = keycode_for_protocol(wait.value, self.keeb.protocol_version)
+            return [(HostTutorial.COND_KEYCODE, kc & 0xFF, kc >> 8)]
         if wait.kind == "key":
             row, col, why = self._resolve(wait.value)
             if why:
@@ -379,7 +399,7 @@ class TutorialRun:
         if point.kind == "key":
             return point.value[0], point.value[1], None
         if point.kind == "keycode":
-            pos = self._find_keycode(point.value)
+            pos = self._find_keycode(keycode_for_protocol(point.value, self.keeb.protocol_version))
             if pos is None:
                 return None, None, f"no key has keycode 0x{point.value:04X}"
             return pos[0], pos[1], None

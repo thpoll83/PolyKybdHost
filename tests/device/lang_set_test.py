@@ -163,6 +163,16 @@ class TagTest(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(kb.lang_tag("kwGB"), "kw-GB")
 
+    def test_tags_are_dropped_when_older_firmware_connects(self):
+        kb, fw = _keyboard(47, SET1)
+        kb.enumerate_lang()
+        self.assertEqual(kb.lang_tag("hwUS"), "haw-US")
+        kb.hid = MockHidHelper(MockFirmware(45, languages=list(SET1)))
+        kb.protocol_version = 45
+        ok, _msg = kb.enumerate_lang()
+        self.assertTrue(ok)
+        self.assertEqual(kb.lang_tag("hwUS"), "hw-US")
+
     def test_protocol_46_reads_no_tags(self):
         kb, fw = _keyboard(46, SET1)
         kb.enumerate_lang()

@@ -2361,6 +2361,7 @@ class PolyKybd:
         """The language list: cmd 53 from protocol 46, else (or when it fails) cmd 27.
         Startup and the relist after a user-slot change both read it here, so the two
         never disagree about which languages the keyboard has."""
+        self.lang_tags = {}   # filled again only by a protocol-47 cmd 53 read
         if protocol_supports(self.protocol_version, "lang_set"):
             ok, msg = self._enumerate_lang_set()
             if ok:

@@ -688,6 +688,8 @@ class MockFirmware:
         if op == LangSet.OP_TAG_INFO:
             sets = lang_sets.load()
             version = next((v for v, _a in sets if lang_sets.codes_of(sets, v) == builtin), 0xFFFF)
+            # As hid_com.c lang_tag_of_code(): a built-in's tag for a slot with a
+            # built-in's code, else "xx-YY" from the code.
             by_code = dict(zip(builtin, tags))
             body = (version.to_bytes(2, "little") + lang_sets.tag_crc32(tags).to_bytes(4, "little")
                     + len(builtin).to_bytes(2, "little") + bytes([len(slots)])
