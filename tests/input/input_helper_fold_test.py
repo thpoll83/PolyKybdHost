@@ -74,6 +74,25 @@ class CompatibleLayoutFallbackTest(unittest.TestCase):
         self.assertTrue(ok, got)
         self.assertEqual(got, "es-ES")
 
+    def test_kabyle_takes_french_before_the_arabic_algeria_fold(self):
+        # kb-DZ has its own entry; without it the dz=ar-SA fold picks Arabic.
+        h = FakeCycler("windows", ["en-US", "ar-SA", "fr-FR"])
+        ok, got = h.set_language("kb", "DZ")
+        self.assertTrue(ok, got)
+        self.assertEqual(got, "fr-FR")
+
+    def test_arabic_algeria_still_takes_the_arabic_fold(self):
+        h = FakeCycler("windows", ["en-US", "fr-FR", "ar-SA"])
+        ok, got = h.set_language("ar", "DZ")
+        self.assertTrue(ok, got)
+        self.assertEqual(got, "ar-SA")
+
+    def test_chichewa_folds_onto_us(self):
+        h = FakeCycler("windows", ["fr-FR", "en-US"])
+        ok, got = h.set_language("ny", "MW")
+        self.assertTrue(ok, got)
+        self.assertEqual(got, "en-US")
+
     def test_northern_sami_takes_norwegian_before_the_danish_fold(self):
         h = FakeCycler("windows", ["en-US", "da-DK", "nb-NO"])
         ok, got = h.set_language("se", "NO")

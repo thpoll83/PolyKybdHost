@@ -67,7 +67,7 @@ class InputHelper:
         if ok or self.comp is None:
             return ok, msg
 
-        for tag in self.comp.get_compatible_lang_list(country) or ():
+        for tag in self.comp.get_alternatives(lang, country) or ():
             alt_lang, _, alt_country = (tag or "").partition("-")
             if not alt_lang or (alt_lang == lang and alt_country.upper() == country.upper()):
                 continue

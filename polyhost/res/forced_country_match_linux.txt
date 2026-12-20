@@ -194,3 +194,21 @@ fm=us
 # 2026-12 tier 2 batch: Eritrea has no layout of its own; Tigrinya (ti-ER)
 # types on the Ethiopic layout.
 er=et
+
+# ── 2026-12 tier 4 batch: Africa and the Pacific ─────────────────────────────
+# Malawi, Zimbabwe, Burundi, Lesotho and the Marshall Islands have no xkb layout:
+# Chichewa, Shona, Kirundi, Sesotho and Marshallese type on US QWERTY. Mali,
+# Botswana, Ghana and Kenya resolve through their own xkb layout (ml, bw, gh, ke)
+# and the variants in polyhost/input/xkb_variants.py. Cook Islands Maori (rr-CK)
+# types on the Maori layout.
+ml=fr
+bw=us
+mw=us
+zw=us
+bi=us
+ls=us
+mh=us
+ck=nz,us
+# A language entry ("lang-country") is read before its country's entry. Kabyle
+# (kb-DZ) types on French AZERTY; the Algeria fold (dz=ara) is for Arabic.
+kb-dz=fr

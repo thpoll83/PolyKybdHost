@@ -68,7 +68,7 @@ class LinuxPlasmaHelper(InputHelper):
         for name in (country, lang):
             if name in self.list:
                 return self._layout_index(name)
-        for alt_lang in self.comp.get_compatible_lang_list(country) or ():
+        for alt_lang in self.comp.get_alternatives(lang, country) or ():
             if alt_lang in self.list:
                 return self._layout_index(alt_lang)
         return None

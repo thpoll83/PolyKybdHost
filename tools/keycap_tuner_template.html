@@ -393,10 +393,14 @@ function renderKey(kc,view){view=view||"normal";
  // (legend_plan_main's small path). It was not, for years: 305 of 420 clipped
  // elements were small base legends sliding off the north or west edge.
  [bx,by]=clampLegend(bx,by,bxmn,bmax,bymn,bymx);
- if(!held&&sEl&&!sEl.sup&&!sEl.hold&&o.shift.H!==HIDE&&o.shift.V!==HIDE){scps=cpsOf(sEl);
-  [pmin,pmax,pymn,pymx]=bbox(scps);px2=28+o.shift.H;
+ // render_key.c: a letter key whose layout hides the letter Shift preview still
+ // previews a Shift legend that is not the capital (AZERTY M , ?), at the symbol
+ // keys' preview position. The capitals are already dropped (sEl.sup).
+ const so=(cat==="letter"&&(o.shift.H===HIDE||o.shift.V===HIDE))?OFF.sym.shift:o.shift;
+ if(!held&&sEl&&!sEl.sup&&!sEl.hold&&so.H!==HIDE&&so.V!==HIDE){scps=cpsOf(sEl);
+  [pmin,pmax,pymn,pymx]=bbox(scps);px2=28+so.H;
   if(px2+pmin<bx+bmax+2)px2=bx+bmax+2-pmin;
-  py=BL+o.shift.V;[px2,py]=clampLegend(px2,py,pmin,pmax,pymn,pymx,!!sEl.top);
+  py=BL+so.V;[px2,py]=clampLegend(px2,py,pmin,pmax,pymn,pymx,!!sEl.top);
   // Both stagger moves are re-clamped: the panel edge wins over a readability nicety.
   if(px2+pmin<=bx+bmax){[bx,by]=clampLegend(bx,by-6,bxmn,bmax,bymn,bymx);
    py+=4;[px2,py]=clampLegend(px2,py,pmin,pmax,pymn,pymx,!!sEl.top);}}

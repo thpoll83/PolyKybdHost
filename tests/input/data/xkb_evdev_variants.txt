@@ -43,6 +43,9 @@ gb intl
 gb mac
 gb mac_intl
 gb pl
+gh akan
+gh ewe
+gh fula
 in asm-kagapa
 in ben
 in ben-kagapa
@@ -90,6 +93,7 @@ iq ku
 iq ku_alt
 iq ku_ara
 iq ku_f
+ke kik
 ma french
 ma rif
 ma tifinagh

@@ -1346,6 +1346,13 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
     shift_letter = None; preview_x = 0; preview_y = BASELINE; shift_top = False
     if not shift and not caps:
         v_pv = get_setting(L, vrow, li, VAR_SHIFT); h_pv = get_setting(L, hrow, li, VAR_SHIFT)
+        # mirror render_key.c: a letter key whose layout hides the letter Shift
+        # preview still previews a Shift legend that is not the capital (AZERTY M
+        # , ?; Greek Q ; :), at the symbol keys' preview position. The capitals are
+        # dropped below by the same case-pair rule as before.
+        if is_letter and (v_pv == HIDE or h_pv == HIDE):
+            v_pv = get_setting(L, SET["sym"][0], li, VAR_SHIFT)
+            h_pv = get_setting(L, SET["sym"][1], li, VAR_SHIFT)
         if v_pv != HIDE and h_pv != HIDE:
             # mirror translate_keycode_only_shift(): the language's OWN Shift glyph,
             # falling back to the en-US Shift only when the key has neither its own

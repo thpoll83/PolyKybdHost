@@ -6,6 +6,7 @@ under the offscreen Qt platform.  The build step needs freetype-py + a system TT
 import glob
 import os
 import unittest
+import unittest.mock as mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -318,24 +319,41 @@ class ExtendDialogTest(unittest.TestCase):
         if not rec:
             self.skipTest("no shipped lang_flags.json")
         base, n = int(rec["seq_first"]), int(rec["count"])
-        total = n + len(rec.get("custom", {}).get("ids", []))   # + the drawn flags
+        custom = rec.get("custom", {})
+        # flags v8: the drawn flags are inside `count`; before, they followed it
+        total = n if "glyphs" in custom else n + len(custom.get("ids", []))
         self.assertIsNotNone(dlg._flags_record_for(base, base, base + total - 1))
         self.assertIsNone(dlg._flags_record_for(base, base, base + total + 29))
 
     def test_a_drawn_flag_is_counted_but_never_gets_the_record(self):
-        # The shipped font is the country flags plus the drawn ones (yi). Editing a
-        # country flag in it still finds the record; the drawn flag itself has no
-        # regional-indicator sequence, so it gets none.
+        # The shipped font is the country flags and the drawn ones (yi, amazigh),
+        # which sit inside the sequence at `custom.glyphs`. Editing a country flag
+        # still finds the record, also one AFTER a drawn flag; the drawn flag itself
+        # has no regional-indicator sequence, so it gets none.
         dlg = fed.FontPackExtendDialog()
         self.addCleanup(dlg.deleteLater)
         rec = fed._lang_flags()
-        if not rec or not rec.get("custom", {}).get("ids"):
+        if not rec or not rec.get("custom", {}).get("glyphs"):
             self.skipTest("no drawn flags in the shipped lang_flags.json")
         base, n = int(rec["seq_first"]), int(rec["count"])
-        last = base + n + len(rec["custom"]["ids"]) - 1
+        last = base + n - 1
+        drawn = rec["custom"]["glyphs"]
         self.assertIsNotNone(dlg._flags_record_for(base + 5, base, last))
-        self.assertIsNone(dlg._flags_record_for(base + n, base, last))
-        self.assertIsNone(dlg._flags_record_for(base + 5, base, base + n - 1))
+        for g in drawn:
+            self.assertIsNone(dlg._flags_record_for(base + g, base, last))
+        after = max(drawn) + 1
+        if after < n:
+            self.assertIsNotNone(dlg._flags_record_for(base + after, base, last))
+        self.assertIsNone(dlg._flags_record_for(base + 5, base, base + n - 2))
+
+    def test_a_record_from_before_v8_keeps_the_drawn_flags_after_count(self):
+        dlg = fed.FontPackExtendDialog()
+        self.addCleanup(dlg.deleteLater)
+        rec = {"seq_first": 0xE000, "count": 143,
+               "custom": {"source": "fonts/custom_flags.py", "ids": ["yi", "amazigh"]}}
+        with mock.patch.object(fed, "_lang_flags", return_value=rec):
+            self.assertIsNotNone(dlg._flags_record_for(0xE000 + 142, 0xE000, 0xE000 + 144))
+            self.assertIsNone(dlg._flags_record_for(0xE000 + 143, 0xE000, 0xE000 + 144))
 
     def test_flag_edit_prefills_sequence_mode(self):
         rec = fed._lang_flags()
@@ -352,8 +370,11 @@ class ExtendDialogTest(unittest.TestCase):
         dlg = fed.FontPackExtendDialog(
             prefill={"bundle": "flags", "first": cp, "last": cp,
                      "global_index": 9000, "font_first": base,
-                     # the shipped font: the country flags, then the drawn ones
-                     "font_last": base + rec["count"] + len(rec.get("custom", {}).get("ids", [])) - 1})
+                     # the shipped font: since flags v8 the drawn flags are inside
+                     # `count` (custom.glyphs); before, they followed it
+                     "font_last": base + rec["count"] - 1 + (
+                         0 if "glyphs" in rec.get("custom", {})
+                         else len(rec.get("custom", {}).get("ids", [])))})
         self.addCleanup(dlg.deleteLater)
         self.assertEqual(dlg._mode.currentIndex(), 1)    # HarfBuzz sequence
         self.assertEqual(dlg._seq.text(), groups[2])     # the per-flag regional pair

@@ -15,7 +15,8 @@ phonetic `asm-kagapa`), and the firmware draws the two letters that differ (ৰ 
 on Windows. ks-IN uses the Windows Urdu variant: no xkb layout has the Kashmiri letters.
 si-LK needs no entry: the default `lk` layout is the phonetic one its Linux legends follow.
 km-KH, lo-LA, my-MM, dz-BT, dv-MV and nq-GN need none either: the default layout of
-their country (kh, la, mm, bt, mv, gn) is the one for the language.
+their country (kh, la, mm, bt, mv, gn) is the one for the language. So do tn-BW, bm-ML
+and kb-DZ: the default `bw`, `ml` and `dz` layouts are Tswana, Bambara and Kabyle.
 
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
@@ -26,6 +27,10 @@ XKB_VARIANTS = {
     "ba-RU": ("ru", "bak"),
     "ig-NG": ("ng", "igbo"),
     "yo-NG": ("ng", "yoruba"),
+    "ak-GH": ("gh", "akan"),
+    "ee-GH": ("gh", "ewe"),
+    "ff-GH": ("gh", "fula"),
+    "ki-KE": ("ke", "kik"),
     "bn-IN": ("in", "ben"),
     "ta-IN": ("in", "tam"),
     "te-IN": ("in", "tel"),
@@ -51,6 +56,7 @@ XKB_VARIANTS = {
     "se-FI": ("fi", "smi"),
     "gd-GB": ("gb", "gla"),
     "mi-NZ": ("nz", "mao"),
+    "rr-CK": ("nz", "mao"),
     "fr-CH": ("ch", "fr"),
 }
 

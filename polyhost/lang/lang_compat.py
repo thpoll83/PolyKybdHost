@@ -83,3 +83,16 @@ class LangComp:
         if not lang:
             return None
         return self.mapping.get(lang.lower())
+
+    def get_alternatives(self, lang, country):
+        """The fold list for one language: its own "lang-country" entry first, then
+        its country's entry.
+
+        A language entry is for a language whose country fold is wrong for it:
+        Kabyle (kb-DZ) types on French AZERTY, while the Algeria fold is Arabic."""
+        out = []
+        for key in (f"{lang}-{country}" if lang and country else None, country):
+            for alt in self.get_compatible_lang_list(key) or ():
+                if alt not in out:
+                    out.append(alt)
+        return out or None
