@@ -28,7 +28,7 @@ class UserLangGateTest(unittest.TestCase):
         keeb.hid = mock.MagicMock()
         for call in (lambda: keeb.get_user_lang_info(0), lambda: keeb.clear_user_lang(0),
                      lambda: keeb.read_user_lang(0),
-                     lambda: keeb.write_user_lang(0, "kw-GB", bytes(UserLang.CELLS_BYTES))):
+                     lambda: keeb.write_user_lang(0, "la-VA", bytes(UserLang.CELLS_BYTES))):
             ok, msg = call()
             self.assertFalse(ok)
             self.assertIn("too old", msg)
@@ -66,24 +66,24 @@ class UserLangWireTest(unittest.TestCase):
 
     def test_round_trip_new_language(self):
         cells = ul.encode({"KC_Q": {"normal": "q", "altgr": "@"}})
-        ok, msg = self.keeb.write_user_lang(0, "kw-GB", cells)
+        ok, msg = self.keeb.write_user_lang(0, "la-VA", cells)
         self.assertTrue(ok, msg)
         # The keyboard lists the slot as "qaZZ"; the host names it after its tag.
         self.assertIn("qaZZ", self.fw.languages)
-        self.assertIn("kwGB", self.keeb.get_lang_list())
+        self.assertIn("laVA", self.keeb.get_lang_list())
         self.assertNotIn("qaZZ", self.keeb.get_lang_list())
-        self.assertEqual(self.keeb.lang_tag("kwGB"), "kw-GB")
+        self.assertEqual(self.keeb.lang_tag("laVA"), "la-VA")
         ok, info = self.keeb.get_user_lang_info(0)
         self.assertTrue(ok)
         self.assertEqual((info["filled"], info["override"], info["tag"], info["code"],
-                          info["lang_number"]), (True, False, "kw-GB", "kwGB", 252))
+                          info["lang_number"]), (True, False, "la-VA", "laVA", 252))
         self.assertEqual(self.keeb.read_user_lang(0), (True, cells))
-        ok, _ = self.keeb.change_language("kwGB")              # sent to the keyboard as qaZZ
+        ok, _ = self.keeb.change_language("laVA")              # sent to the keyboard as qaZZ
         self.assertTrue(ok)
         self.assertEqual(self.fw.lang, "qaZZ")
-        self.assertEqual(self.keeb.query_current_lang(), (True, "kwGB"))
+        self.assertEqual(self.keeb.query_current_lang(), (True, "laVA"))
         self.assertEqual(self.keeb.clear_user_lang(0)[0], True)
-        self.assertNotIn("kwGB", self.keeb.get_lang_list())
+        self.assertNotIn("laVA", self.keeb.get_lang_list())
         self.assertFalse(self.keeb.get_user_lang_info(0)[1]["filled"])
 
     def test_numbers_are_fixed(self):
@@ -117,9 +117,9 @@ class UserLangWireTest(unittest.TestCase):
         self.assertEqual(self.keeb.lang_tag("qaZZ"), "sr-Cyrl-RS")
 
     def test_a_relist_without_the_alias_leaves_a_listed_current_language(self):
-        self.keeb._to_device = {"kwGB": "qaZZ"}
-        self.keeb._from_device = {"qaZZ": "kwGB"}
-        self.keeb.current_lang = "kwGB"
+        self.keeb._to_device = {"laVA": "qaZZ"}
+        self.keeb._from_device = {"qaZZ": "laVA"}
+        self.keeb.current_lang = "laVA"
         self.keeb.all_languages = ["enUS", "qaZZ"]
         self.keeb.lang_tags = {"enUS": "en-US"}    # the slot's tag could not be read
         self.keeb._apply_slot_aliases()
@@ -141,7 +141,7 @@ class UserLangWireTest(unittest.TestCase):
         ok, msg = self.keeb.write_user_lang(0, "fr-FR", cells)
         self.assertFalse(ok)
         self.assertIn("already has this tag", msg)
-        ok, msg = self.keeb.write_user_lang(0, "kw-GB", cells, override=True)
+        ok, msg = self.keeb.write_user_lang(0, "la-VA", cells, override=True)
         self.assertFalse(ok)
         self.assertIn("no built-in language", msg)
         ok, msg = self.keeb.write_user_lang(0, "fr-FR", cells, override=True)
@@ -155,7 +155,7 @@ class UserLangWireTest(unittest.TestCase):
     def test_the_keyboard_checks_crc_and_legends(self):
         cells = bytearray(ul.encode({"KC_A": "a"}))
         cells[0:4] = (0x08).to_bytes(4, "little")                       # a placement code
-        ok, msg = self.keeb.write_user_lang(0, "kw-GB", bytes(cells))
+        ok, msg = self.keeb.write_user_lang(0, "la-VA", bytes(cells))
         self.assertFalse(ok)
         self.assertIn("legend", msg)
         self.assertFalse(self.keeb.get_user_lang_info(0)[1]["filled"])  # a refused commit leaves it empty
@@ -163,7 +163,7 @@ class UserLangWireTest(unittest.TestCase):
     def test_a_repeated_chunk_or_commit_is_answered_ok(self):
         cells = ul.encode({"KC_A": "a"})
         self.assertEqual(self.keeb._user_lang_cmd(UserLang.OP_BEGIN, 0, 0,
-                                                  *ul.check_tag("kw-GB"))[0], UserLang.OK)
+                                                  *ul.check_tag("la-VA"))[0], UserLang.OK)
         first = cells[:56]
         for _ in range(2):   # the host lost the reply and sends the chunk again
             self.assertEqual(self.keeb._user_lang_cmd(UserLang.OP_DATA, 0, 0, 0, 56, *first)[0],
@@ -199,14 +199,14 @@ class UserLangWireTest(unittest.TestCase):
         ok, msg = self.keeb.get_user_lang_info(0)
         self.assertFalse(ok)
         self.assertIn("did not answer", msg)
-        ok, msg = self.keeb.write_user_lang(0, "kw-GB", ul.encode({"KC_A": "a"}))
+        ok, msg = self.keeb.write_user_lang(0, "la-VA", ul.encode({"KC_A": "a"}))
         self.assertFalse(ok)
         self.assertIn("did not answer the start of the upload", msg)
         self.keeb.hid.drain_replies.assert_called()     # the next request discards the queue
 
     def test_a_late_read_reply_is_not_taken_for_the_next_chunk(self):
         cells = ul.encode({"KC_A": "a", "KC_Z": "z"})
-        self.assertTrue(self.keeb.write_user_lang(0, "kw-GB", cells)[0])
+        self.assertTrue(self.keeb.write_user_lang(0, "la-VA", cells)[0])
         real = self.keeb.hid.send_and_read_validate
         stale = []
 
@@ -224,10 +224,10 @@ class UserLangWireTest(unittest.TestCase):
 
     def test_argument_checks_stay_on_the_host(self):
         self.sent.clear()
-        self.assertFalse(self.keeb.write_user_lang(3, "kw-GB", bytes(UserLang.CELLS_BYTES))[0])
-        self.assertFalse(self.keeb.write_user_lang(0, "kwGB", bytes(UserLang.CELLS_BYTES))[0])   # a code
+        self.assertFalse(self.keeb.write_user_lang(3, "la-VA", bytes(UserLang.CELLS_BYTES))[0])
+        self.assertFalse(self.keeb.write_user_lang(0, "laVA", bytes(UserLang.CELLS_BYTES))[0])   # a code
         self.assertFalse(self.keeb.write_user_lang(0, "EU-es", bytes(UserLang.CELLS_BYTES))[0])
-        self.assertFalse(self.keeb.write_user_lang(0, "kw-GB", b"short")[0])
+        self.assertFalse(self.keeb.write_user_lang(0, "la-VA", b"short")[0])
         self.assertEqual(self.sent, [])
 
 

@@ -61,15 +61,15 @@ def key_names() -> list[str]:
 
 
 def check_tag(tag: str) -> bytes:
-    """The 9-byte record of a language tag ("kw-GB", "haw-US", "sr-Latn-RS"), as cmd 51
+    """The 9-byte record of a language tag ("la-VA", "haw-US", "sr-Latn-RS"), as cmd 51
     begin sends it (protocol v48)."""
     if not isinstance(tag, str):
-        raise UserLanguageError("a language tag is a string such as kw-GB or haw-US")
+        raise UserLanguageError("a language tag is a string such as la-VA or haw-US")
     try:
         return lang_sets.tag_record(tag)
     except ValueError:
         raise UserLanguageError(f"language tag {tag!r} is not of the form xx-YY, xxx-YY or "
-                                "xx-Scrp-YY, e.g. kw-GB, haw-US, sr-Latn-RS") from None
+                                "xx-Scrp-YY, e.g. la-VA, haw-US, sr-Latn-RS") from None
 
 
 def _legend(text, where: str) -> list[int]:

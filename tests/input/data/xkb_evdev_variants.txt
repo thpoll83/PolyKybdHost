@@ -28,11 +28,14 @@ cn mon_trad_xibe
 cn tib
 cn tib_asciinum
 cn ug
+de dsb_qwertz
+es ast
 fi classic
 fi mac
 fi nodeadkeys
 fi smi
 fi winkeys
+fr oci
 gb colemak
 gb colemak_dh
 gb dvorak
@@ -93,6 +96,8 @@ iq ku
 iq ku_alt
 iq ku_ara
 iq ku_f
+it fur
+it scn
 ke kik
 ma french
 ma rif
@@ -120,6 +125,8 @@ pk ara
 pk snd
 pk urd-crulp
 pk urd-nla
+pl csb
+pl szl
 ru ab
 ru bak
 ru chm
@@ -161,3 +168,4 @@ tr intl
 tr ku
 tr ku_alt
 tr ku_f
+ua crh

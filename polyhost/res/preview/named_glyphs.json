@@ -1,5 +1,5 @@
 {
- "fw_version": "1.21.5",
+ "fw_version": "1.22.3",
  "named": {
   "ACUTE_ACCENT": [
    180
@@ -1521,6 +1521,21 @@
   ],
   "CYRILLIC_04AB": [
    1195
+  ],
+  "CYRILLIC_04D1": [
+   1233
+  ],
+  "CYRILLIC_04D4": [
+   1236
+  ],
+  "CYRILLIC_04D5": [
+   1237
+  ],
+  "CYRILLIC_04D7": [
+   1239
+  ],
+  "CYRILLIC_04F3": [
+   1267
   ],
   "CYRILLIC_A": [
    1040
@@ -5955,6 +5970,9 @@
   ],
   "LATIN_1E25": [
    7717
+  ],
+  "LATIN_1E37": [
+   7735
   ],
   "LATIN_1E45": [
    7749

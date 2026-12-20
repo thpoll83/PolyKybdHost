@@ -44,7 +44,7 @@ CORE_CALLS = {
     "get_idle_timeout": (), "set_idle_timeout": (IdleTimeout.MIN_2.value,),
     "get_turn_off": (), "set_turn_off": (TurnOffTime.MIN_10.value,), "turn_off_now": (),
     "get_tap_terms": (), "set_tap_terms": (250, 120),
-    "user_languages_get": (), "user_language_define": (1, "kwGB", {"KC_A": "a"}),
+    "user_languages_get": (), "user_language_define": (1, "laVA", {"KC_A": "a"}),
     "user_language_clear": (2,),
     "combos_get": (), "combos_set": ([{"slot": 0, "keys": [0x0D, 0x0E], "result": 0x29}],
                                      [{"slot": 1, "on_tap": 0x29, "on_hold": 0x5221}]),

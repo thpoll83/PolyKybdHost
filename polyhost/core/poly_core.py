@@ -4375,7 +4375,7 @@ class PolyCore(Observable):
         return True, out
 
     def user_language_define(self, slot, tag, keys, override=False):
-        """Store a language in slot 0..2 under its language tag ("kw-GB", "haw-US"):
+        """Store a language in slot 0..2 under its language tag ("la-VA", "haw-US"):
         `keys` maps key names to legends (services/user_languages.py).
         (ok, {"slot", "tag", "override", "missing"}):
         "missing" lists the characters no resident font or shipped font pack draws."""

@@ -103,10 +103,10 @@ class EnumerateTest(unittest.TestCase):
     def test_user_slot_codes_follow_the_builtins(self):
         kb, fw = _keyboard(46, SET1)
         fw.builtin_languages = list(SET1)
-        fw.languages = list(SET1) + ["kwGB"]
+        fw.languages = list(SET1) + ["laVA"]
         ok, _msg = kb.enumerate_lang()
         self.assertTrue(ok)
-        self.assertEqual(kb.get_lang_list(), SET1 + ["kwGB"])
+        self.assertEqual(kb.get_lang_list(), SET1 + ["laVA"])
 
 
 class LanguageTagProtocolTest(unittest.TestCase):
@@ -158,20 +158,20 @@ class LanguageTagProtocolTest(unittest.TestCase):
     def test_slot_tags_follow(self):
         kb, fw = _keyboard(47, SET1)
         fw.builtin_languages = list(SET1)
-        fw.languages = list(SET1) + ["kwGB"]
+        fw.languages = list(SET1) + ["laVA"]
         real = MockFirmware._HANDLERS[Cmd.LANG_SET.value]
 
         def cornish(self, p):
-            # A slot tag that differs from the code-derived fallback "kw-GB".
+            # A slot tag that differs from the code-derived fallback "la-VA".
             reply = bytearray(real(self, p))
             if p[2] == LangSet.OP_TAG_INFO:
                 at = 12 + 9 * (reply[11] - 1)
-                reply[at:at + 9] = lang_sets.tag_record("cor-GB")
+                reply[at:at + 9] = lang_sets.tag_record("lat-VA")
             return bytes(reply)
         with mock.patch.dict(MockFirmware._HANDLERS, {Cmd.LANG_SET.value: cornish}):
             ok, _msg = kb.enumerate_lang()
         self.assertTrue(ok)
-        self.assertEqual(kb.lang_tag("kwGB"), "cor-GB")
+        self.assertEqual(kb.lang_tag("laVA"), "lat-VA")
 
     def test_a_relist_reuses_paged_tags(self):
         langs = ["enUS", "hwUS"] + [f"x{chr(97 + i)}GH" for i in range(5)]
@@ -327,9 +327,16 @@ class SetsFileTest(unittest.TestCase):
     def test_set_2_adds_the_20_languages_of_the_tier_4_batch(self):
         firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
         set2 = lang_sets.codes_of(lang_sets.load(), 2)
-        self.assertEqual(set2, firmware)
+        self.assertEqual(set2, firmware[:223])
         self.assertEqual(len(set2), 223)
         self.assertEqual(set2[:len(SET1)], SET1)
+
+    def test_set_3_adds_the_17_languages_of_the_european_batch(self):
+        firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
+        set3 = lang_sets.codes_of(lang_sets.load(), 3)
+        self.assertEqual(set3, firmware)
+        self.assertEqual(len(set3), 240)
+        self.assertEqual(set3[:223], lang_sets.codes_of(lang_sets.load(), 2))
 
     def test_known_codes_needs_version_count_and_crc(self):
         sets = [(1, ["enUS", "deDE"]), (2, ["akGH"])]

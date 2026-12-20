@@ -18,6 +18,10 @@ km-KH, lo-LA, my-MM, dz-BT, dv-MV and nq-GN need none either: the default layout
 their country (kh, la, mm, bt, mv, gn) is the one for the language. So do tn-BW, bm-ML
 and kb-DZ: the default `bw`, `ml` and `dz` layouts are Tswana, Bambara and Kabyle.
 
+cg-ME needs none: the default `me` layout is the Latin one with ś and ź. Lower
+Sorbian (ds-DE) uses `de(dsb_qwertz)`, the German QWERTZ base its legends follow,
+not `de(dsb)` on a QWERTY base.
+
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
 
@@ -57,6 +61,16 @@ XKB_VARIANTS = {
     "gd-GB": ("gb", "gla"),
     "mi-NZ": ("nz", "mao"),
     "rr-CK": ("nz", "mao"),
+    "oc-FR": ("fr", "oci"),
+    "ds-DE": ("de", "dsb_qwertz"),
+    "cb-PL": ("pl", "csb"),
+    "sz-PL": ("pl", "szl"),
+    "at-ES": ("es", "ast"),
+    "fu-IT": ("it", "fur"),
+    "sx-IT": ("it", "scn"),
+    "ct-UA": ("ua", "crh"),
+    "cv-RU": ("ru", "cv"),
+    "os-RU": ("ru", "os_winkeys"),
     "fr-CH": ("ch", "fr"),
 }
 

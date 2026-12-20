@@ -2405,7 +2405,7 @@ class PolyKybd:
     def _apply_slot_aliases(self):
         """Give each user slot with a new language (fixed code "qaZZ", v48) a code made
         from its tag, so the language list, the tray menu and the OS layout switch see
-        a language code as they do for a built-in: "kw-GB" -> "kwGB", and a 3-letter
+        a language code as they do for a built-in: "la-VA" -> "laVA", and a 3-letter
         language takes the 2-letter code a built-in uses for it ("haw-NZ" -> "hwNZ").
         A slot keeps its fixed code when the alias is taken or cannot be made.
         A slot that already had an alias keeps it, so a relist after another slot

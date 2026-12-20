@@ -1021,9 +1021,26 @@
   "41180": "KCL_CHGU",
   "41181": "KCL_MHMH",
   "41182": "KCL_RRCK",
-  "41183": "KCL_END"
+  "41183": "KCL_CGME",
+  "41184": "KCL_OCFR",
+  "41185": "KCL_DSDE",
+  "41186": "KCL_CBPL",
+  "41187": "KCL_SZPL",
+  "41188": "KCL_ATES",
+  "41189": "KCL_FUIT",
+  "41190": "KCL_SXIT",
+  "41191": "KCL_CTUA",
+  "41192": "KCL_CVRU",
+  "41193": "KCL_OSRU",
+  "41194": "KCL_FYNL",
+  "41195": "KCL_COFR",
+  "41196": "KCL_SCIT",
+  "41197": "KCL_WABE",
+  "41198": "KCL_KWGB",
+  "41199": "KCL_GVIM",
+  "41200": "KCL_END"
  },
- "fw_version": "1.21.5",
+ "fw_version": "1.22.3",
  "ime": {
   "families": {
    "en-AU": "RALT",

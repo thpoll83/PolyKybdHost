@@ -312,18 +312,18 @@ class AssistantToolsTest(unittest.TestCase):
 
     def test_define_switch_list_and_undo_a_language(self):
         self.addCleanup(self._clear_language_slots)
-        done = self.run_tool("define_language", slot=0, tag="kw-GB",
+        done = self.run_tool("define_language", slot=0, tag="la-VA",
                              keys={"KC_Q": {"normal": "q", "altgr": "@"}, "KC_A": "á"})
         self.assertEqual((done["slot"], done["tag"], done["override"], done["missing"],
-                          done["previous"]), (0, "kw-GB", False, [], None))
+                          done["previous"]), (0, "la-VA", False, [], None))
         self.assertIn("set_language", done["note"])
-        self.assertIn("kwGB", self.run_tool("list_languages")["languages"])
-        self.assertEqual(self.run_tool("set_language", lang="kwGB")["language"], "kwGB")
+        self.assertIn("laVA", self.run_tool("list_languages")["languages"])
+        self.assertEqual(self.run_tool("set_language", lang="laVA")["language"], "laVA")
         slots = self.run_tool("list_language_slots", with_keys=True)
         self.assertTrue(slots["available"])
         first = slots["slots"][0]
         self.assertEqual((first["filled"], first["tag"], first["code"], first["override"]),
-                         (True, "kw-GB", "kwGB", False))
+                         (True, "la-VA", "laVA", False))
         self.assertEqual(first["keys"]["KC_A"], {"normal": "á", "shift": "Á"})
         self.assertFalse(slots["slots"][1]["filled"])
         changes = self.run_tool("list_changes")["changes"]
@@ -331,7 +331,7 @@ class AssistantToolsTest(unittest.TestCase):
         undone = self.run_tool("undo")
         self.assertEqual(undone["undone"], 1)
         self.assertFalse(self.run_tool("list_language_slots")["slots"][0]["filled"])
-        self.assertNotIn("kwGB", self.run_tool("list_languages")["languages"])
+        self.assertNotIn("laVA", self.run_tool("list_languages")["languages"])
 
     def test_a_stored_language_whose_replies_were_lost_can_still_be_undone(self):
         # The keyboard stores the slot, but the host sees the commit fail and cannot
@@ -349,7 +349,7 @@ class AssistantToolsTest(unittest.TestCase):
             return real_state(slot, restorable) if len(reads) == 1 else (False, "no answer")
         with mock.patch.object(self.core, "_user_lang_put", put), \
                 mock.patch.object(self.core, "_user_lang_state", state):
-            error = self.refused("define_language", slot=2, tag="kw-GB", keys={"KC_A": "a"})
+            error = self.refused("define_language", slot=2, tag="la-VA", keys={"KC_A": "a"})
         self.assertIn("in the undo log", error)
         self.assertTrue(self.run_tool("list_language_slots")["slots"][2]["filled"])
         self.assertEqual(self.run_tool("undo")["undone"], 1)
@@ -359,7 +359,7 @@ class AssistantToolsTest(unittest.TestCase):
         # A cell with four words decodes to a legend encode() refuses, so undo could
         # not put the slot back: the assistant's write is refused before it starts.
         self.addCleanup(self._clear_language_slots)
-        self.run_tool("define_language", slot=0, tag="kw-GB", keys={"KC_A": "a"})
+        self.run_tool("define_language", slot=0, tag="la-VA", keys={"KC_A": "a"})
         ok, cells = self.core.keeb.read_user_lang(0)
         self.assertTrue(ok)
         damaged = bytearray(cells)
@@ -367,7 +367,7 @@ class AssistantToolsTest(unittest.TestCase):
         logged = len(self.run_tool("list_changes")["changes"])
         with mock.patch.object(self.core.keeb, "read_user_lang",
                                return_value=(True, bytes(damaged))):
-            error = self.refused("define_language", slot=0, tag="kw-GB", keys={"KC_A": "b"})
+            error = self.refused("define_language", slot=0, tag="la-VA", keys={"KC_A": "b"})
             self.assertIn("polyctl lang clear 0", error)
             self.refused("clear_language_slot", slot=0)
         self.assertEqual(len(self.run_tool("list_changes")["changes"]), logged)
@@ -399,16 +399,16 @@ class AssistantToolsTest(unittest.TestCase):
     def test_refused_legends_change_and_log_nothing(self):
         self.addCleanup(self._clear_language_slots)
         for keys in ({"KC_A": "abcd"}, {"KC_F1": "x"}, {"KC_A": {"middle": "x"}}):
-            self.refused("define_language", slot=2, tag="kw-GB", keys=keys)
-        self.refused("define_language", slot=3, tag="kw-GB", keys={"KC_A": "a"})
+            self.refused("define_language", slot=2, tag="la-VA", keys=keys)
+        self.refused("define_language", slot=3, tag="la-VA", keys={"KC_A": "a"})
         self.refused("define_language", slot=2, tag="eu-E", keys={"KC_A": "a"})
-        self.refused("define_language", slot=2, tag="kwGB", keys={"KC_A": "a"})   # a code
+        self.refused("define_language", slot=2, tag="laVA", keys={"KC_A": "a"})   # a code
         self.assertFalse(self.run_tool("list_language_slots")["slots"][2]["filled"])
         self.assertEqual(self.run_tool("list_changes")["changes"], [])
 
     def test_characters_without_a_glyph_are_reported(self):
         self.addCleanup(self._clear_language_slots)
-        done = self.run_tool("define_language", slot=2, tag="kw-GB", keys={"KC_A": "\u2fd5"})
+        done = self.run_tool("define_language", slot=2, tag="la-VA", keys={"KC_A": "\u2fd5"})
         self.assertEqual(done["missing"], ["\u2fd5"])
 
     # -- combos ---------------------------------------------------------------------
@@ -593,11 +593,11 @@ class ChangeLogTest(unittest.TestCase):
 
     def test_set_after_stores_the_value_or_only_marks_it_uncertain(self):
         assistant_changes.record([{"kind": "user_lang", "target": {"slot": 0},
-                                   "before": None, "after": {"code": "kwGB"}}], self.path)
+                                   "before": None, "after": {"code": "laVA"}}], self.path)
         seq = assistant_changes.load(self.path)[0]["seq"]
         assistant_changes.set_after(seq, "ignored", self.path, uncertain=True)
         e = assistant_changes.load(self.path)[0]
-        self.assertEqual((e["after"], e.get("uncertain")), ({"code": "kwGB"}, True))
+        self.assertEqual((e["after"], e.get("uncertain")), ({"code": "laVA"}, True))
         assistant_changes.set_after(seq, None, self.path)
         e = assistant_changes.load(self.path)[0]
         self.assertIsNone(e["after"])

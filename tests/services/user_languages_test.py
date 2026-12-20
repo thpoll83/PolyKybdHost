@@ -67,10 +67,10 @@ class EncodeTest(unittest.TestCase):
 
 class TagTest(unittest.TestCase):
     def test_tags(self):
-        self.assertEqual(ul.check_tag("kw-GB"), b"kw\0\0\0\0\0GB")
+        self.assertEqual(ul.check_tag("la-VA"), b"la\0\0\0\0\0VA")
         self.assertEqual(ul.check_tag("haw-US"), b"haw\0\0\0\0US")
         self.assertEqual(ul.check_tag("sr-Latn-RS"), b"sr\0LatnRS")
-        for bad in ("kwGB", "EU-es", "e-ES", "eu-E", "kw-latn-GB", "kw-GB\n", 5):
+        for bad in ("laVA", "EU-es", "e-ES", "eu-E", "la-latn-VA", "la-VA\n", 5):
             with self.assertRaises(ul.UserLanguageError, msg=str(bad)):
                 ul.check_tag(bad)
 
