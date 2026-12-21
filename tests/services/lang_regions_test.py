@@ -45,6 +45,12 @@ class CustomFlagTest(unittest.TestCase):
         self.assertEqual(custom_flag("yiIL"), "yi")
         self.assertIsNone(custom_flag("heIL"))
 
+    def test_tamazight_has_no_drawn_icon(self):
+        # The Amazigh flag is a regional flag; the host shows only national flags.
+        self.assertIsNone(custom_flag("zgMA"))
+        flags = os.path.join(os.path.dirname(__file__), "..", "..", "polyhost", "res", "flags")
+        self.assertFalse(os.path.exists(os.path.join(flags, "custom-amazigh.png")))
+
     def test_yiddish_still_sorts_under_israel(self):
         self.assertEqual(home_country("yiIL"), "IL")
 
