@@ -179,6 +179,11 @@ COMBOS_MIN_PROTOCOL = 33
 # does not send. Older firmware NACKs the command; the DOOM monolith answers INFO with
 # "not available".
 USER_LANG_MIN_PROTOCOL = 48
+# Minimum firmware PROTOCOL_VERSION for 16-bit language numbers: cmd 27 starts with a
+# 2-byte count (LE) instead of one byte, and cmd 51 info adds the overridden built-in
+# and the slot's language number as 16-bit values at [26..27] and [28..29]. The user
+# slots are 8189..8191 from v49.
+LANG16_MIN_PROTOCOL = 49
 # Minimum firmware PROTOCOL_VERSION for screen effects (cmd 52): an animation over every
 # keycap for a limited time, such as snow. Older firmware NACKs the command.
 SCREEN_FX_MIN_PROTOCOL = 42
@@ -305,6 +310,7 @@ FEATURE_MIN_PROTOCOL = {
     "key_attention": KEY_ATTENTION_MIN_PROTOCOL,
     "combos": COMBOS_MIN_PROTOCOL,
     "user_lang": USER_LANG_MIN_PROTOCOL,
+    "lang16": LANG16_MIN_PROTOCOL,
     "screen_fx": SCREEN_FX_MIN_PROTOCOL,
     "linux_desktops_45": LINUX_DESKTOPS_MIN_PROTOCOL,
     "key_guide": KEY_GUIDE_MIN_PROTOCOL,
@@ -334,6 +340,20 @@ def _cmd40_reply_is_for(reply, arg: int) -> bool:
 # even enumerate the language list (no ASCII fallback), so connecting is pointless.
 # The connect gate refuses anything lower and tells the user to update the firmware.
 MIN_SUPPORTED_PROTOCOL = PACKED_LANG_LIST_MIN_PROTOCOL
+
+
+def _decode_lang_pairs(pairs, count: int, on_skip=None) -> list:
+    """Decode ``count`` (ISO 639, ISO 3166) index pairs of cmd 27. The frozen
+    iso_lang_country.decode_packed takes a 1-byte count, so the pairs go to it in
+    groups of 255; on_skip gets the position in the whole list."""
+    out = []
+    for first in range(0, count, 255):
+        n = min(255, count - first)
+        group = bytes([n]) + bytes(pairs[2 * first:2 * (first + n)])
+        skip = None if on_skip is None else \
+            (lambda pos, li, ci, first=first: on_skip(first + pos, li, ci))
+        out += iso_lang_country.decode_packed(group, on_skip=skip)
+    return out
 
 
 def protocol_supports(protocol: int | None, feature: str) -> bool:
@@ -1240,7 +1260,13 @@ class PolyKybd:
         tag = lang_sets.tag_from_record(reply[10:19]) if filled else None
         if filled and tag is None:
             return False, "The keyboard reported a user language slot without a valid language tag"
-        base = reply[19] if reply[19] != UserLang.NO_BASE else None
+        if self.supports("lang16"):
+            base = int.from_bytes(bytes(reply[26:28]), "little")
+            base = base if base != UserLang.NO_BASE16 else None
+            lang_number = int.from_bytes(bytes(reply[28:30]), "little")
+        else:
+            base = reply[19] if reply[19] != UserLang.NO_BASE else None
+            lang_number = reply[24]
         return True, {
             "slot": slot,
             "available": bool(flags & UserLang.INFO_AVAILABLE),
@@ -1251,7 +1277,7 @@ class PolyKybd:
             "code": self._slot_code(slot, base) if filled else None,
             "base_lang": base,
             "crc": int.from_bytes(bytes(reply[20:24]), "little") if filled else None,
-            "lang_number": reply[24],
+            "lang_number": lang_number,
         }
 
     def _slot_code(self, slot: int, base_lang: int | None) -> str:
@@ -2588,7 +2614,10 @@ class PolyKybd:
             return False, "Could not receive packed language list."
 
         data = bytearray(reply[3:])
-        total = 1 + 2 * data[0]  # count byte + 2 bytes per language
+        # The count is one byte, and 2 bytes LE from protocol 49 (LANG16_MIN_PROTOCOL).
+        count_bytes = 2 if self.supports("lang16") else 1
+        count = int.from_bytes(bytes(data[:count_bytes]), "little")
+        total = count_bytes + 2 * count  # count + 2 bytes per language
         while len(data) < total and result:
             result, reply = self.hid.read(100)
             # A timeout returns (True, b'') and a NACK/garbage continuation has
@@ -2604,8 +2633,9 @@ class PolyKybd:
         # Decode tolerantly: an index this (possibly older) host doesn't know about
         # is logged and skipped rather than discarding the whole list.
         skipped: list[tuple[int, int, int]] = []
-        self.all_languages = iso_lang_country.decode_packed(
-            data[:total], on_skip=lambda pos, li, ci: skipped.append((pos, li, ci)))
+        self.all_languages = _decode_lang_pairs(
+            data[count_bytes:total], count,
+            on_skip=lambda pos, li, ci: skipped.append((pos, li, ci)))
         self._lang_skipped = sorted(pos for pos, _li, _ci in skipped)
         for pos, li, ci in skipped:
             logging.warning(

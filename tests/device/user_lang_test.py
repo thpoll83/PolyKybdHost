@@ -76,7 +76,7 @@ class UserLangWireTest(unittest.TestCase):
         ok, info = self.keeb.get_user_lang_info(0)
         self.assertTrue(ok)
         self.assertEqual((info["filled"], info["override"], info["tag"], info["code"],
-                          info["lang_number"]), (True, False, "la-VA", "laVA", 252))
+                          info["lang_number"]), (True, False, "la-VA", "laVA", UserLang.FIRST_LANG16))
         self.assertEqual(self.keeb.read_user_lang(0), (True, cells))
         ok, _ = self.keeb.change_language("laVA")              # sent to the keyboard as qaZZ
         self.assertTrue(ok)
@@ -90,7 +90,20 @@ class UserLangWireTest(unittest.TestCase):
         for slot in range(UserLang.SLOTS):
             ok, info = self.keeb.get_user_lang_info(slot)
             self.assertTrue(ok)
+            self.assertEqual(info["lang_number"], 8189 + slot)
+
+    def test_protocol_48_reports_the_byte_numbers(self):
+        # Firmware v48 has no 16-bit fields: the host reads [19] and [24].
+        self.fw.protocol = 48
+        self.keeb.protocol_version = 48
+        self.assertTrue(self.keeb.write_user_lang(0, "fr-FR", ul.encode({"KC_A": "a"}),
+                                                  override=True)[0])
+        for slot in range(UserLang.SLOTS):
+            ok, info = self.keeb.get_user_lang_info(slot)
+            self.assertTrue(ok)
             self.assertEqual(info["lang_number"], 252 + slot)
+        self.assertEqual(self.keeb.get_user_lang_info(0)[1]["base_lang"], 2)
+        self.assertIsNone(self.keeb.get_user_lang_info(1)[1]["base_lang"])
 
     def test_a_three_letter_language_takes_a_built_ins_two_letter_code(self):
         # Hawaiian is "hwUS" (tag "haw-US") in the built-in list; a slot "haw-NZ" is
