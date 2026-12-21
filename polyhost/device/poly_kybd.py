@@ -1221,6 +1221,8 @@ class PolyKybd:
         if len(reply) < 9 or reply[4] != slot:
             return False
         if op == UserLang.OP_INFO:
+            # v49 adds the 16-bit base and number at [26..29]; get_user_lang_info
+            # checks that the reply holds them.
             return reply[5] == UserLang.SLOTS and reply[6] == UserLang.KEYS
         if op == UserLang.OP_READ:
             return True                     # read_user_lang checks offset and length
@@ -1261,6 +1263,8 @@ class PolyKybd:
         if filled and tag is None:
             return False, "The keyboard reported a user language slot without a valid language tag"
         if self.supports("lang16"):
+            if len(reply) < 30:
+                return False, "The keyboard's user language info reply is too short"
             base = int.from_bytes(bytes(reply[26:28]), "little")
             base = base if base != UserLang.NO_BASE16 else None
             lang_number = int.from_bytes(bytes(reply[28:30]), "little")
@@ -2616,6 +2620,8 @@ class PolyKybd:
         data = bytearray(reply[3:])
         # The count is one byte, and 2 bytes LE from protocol 49 (LANG16_MIN_PROTOCOL).
         count_bytes = 2 if self.supports("lang16") else 1
+        if len(data) < count_bytes:
+            return False, "Could not receive packed language list."
         count = int.from_bytes(bytes(data[:count_bytes]), "little")
         total = count_bytes + 2 * count  # count + 2 bytes per language
         while len(data) < total and result:

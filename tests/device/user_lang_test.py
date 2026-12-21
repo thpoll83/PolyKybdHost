@@ -92,6 +92,28 @@ class UserLangWireTest(unittest.TestCase):
             self.assertTrue(ok)
             self.assertEqual(info["lang_number"], 8189 + slot)
 
+    def test_a_wide_override_base_reads_back(self):
+        # v49: a built-in at 255 or 300 is a real base, and [19] has no byte form for 300.
+        self.fw._user_lang(bytes([0, Cmd.USER_LANG.value, UserLang.OP_INFO, 0]) + bytes(60))
+        for base, legacy in ((255, UserLang.NO_BASE), (300, UserLang.NO_BASE), (2, 2)):
+            self.fw.user_slots[0] = {"tag": "fr-FR", "code": "frFR", "override": True,
+                                     "base": base, "cells": b"", "crc": 0}
+            reply = self.fw._user_lang(bytes([0, Cmd.USER_LANG.value, UserLang.OP_INFO, 0])
+                                       + bytes(60))
+            self.assertEqual(reply[19], legacy)
+            ok, info = self.keeb.get_user_lang_info(0)
+            self.assertTrue(ok, info)
+            self.assertEqual(info["base_lang"], base)
+
+    def test_the_mock_sends_more_than_255_languages(self):
+        codes = ["enUS", "deDE", "frFR"] * 100
+        fw = MockFirmware(__protocol__, languages=codes)
+        keeb = PolyKybd(DeviceSettings(), PolySettings())
+        keeb.hid = MockHidHelper(fw, DeviceSettings())
+        keeb.protocol_version = __protocol__
+        self.assertTrue(keeb._enumerate_lang_packed()[0])
+        self.assertEqual(keeb.get_lang_list(), codes)
+
     def test_protocol_48_reports_the_byte_numbers(self):
         # Firmware v48 has no 16-bit fields: the host reads [19] and [24].
         self.fw.protocol = 48
