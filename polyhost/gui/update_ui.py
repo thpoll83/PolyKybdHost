@@ -1,26 +1,17 @@
 """Self-update progress handling shared by the tray app and the forwarder.
 
-``PolyHost`` and ``PolyForwarder`` both run :class:`~polyhost.services.updater.UpdateInstaller`
-behind a ``QProgressDialog`` and both have to deal with the same three outcomes:
-streaming progress, a Windows locked-file **relay** restart, and a failure. They
-had two hand-written copies of that, and the copies had drifted:
+Both run :class:`~polyhost.services.updater.UpdateInstaller` behind a
+``QProgressDialog`` and handle the same three outcomes: progress, a Windows
+locked-file **relay** restart, and a failure.
 
-* ``_on_update_progress`` was byte-identical — pure duplication.
-* the **relay spawn** was not. The tray used
-  ``spawn_detached([relaunch_executable(), relay_path])``; the forwarder used a
-  bare ``subprocess.Popen([sys.executable, relay_path], close_fds=False, ...)``.
-  Both divergences are the documented failure modes (CLAUDE.md, "Every relaunch
-  in the update chain must be spawned DETACHED"): ``sys.executable`` is whatever
-  interpreter this process happens to run under, so a forwarder started from a
-  terminal relaunched itself through ``python.exe`` and owned a console window
-  from then on; and a bare ``Popen`` skips ``CREATE_BREAKAWAY_FROM_JOB`` (a
-  VS Code debug session's job object then takes the restarted app down with it)
-  and the DEVNULL stdio a console-less child needs.
+⚠️ The relay must be spawned DETACHED (polykybd-claude
+docs/repos/PolyKybdHost.md, "Every relaunch goes through `spawn_detached()`"):
+``spawn_detached([relaunch_executable(), relay_path])``. Never
+``sys.executable`` (may be ``python.exe`` with a console) or a bare ``Popen``
+(no ``CREATE_BREAKAWAY_FROM_JOB``, no DEVNULL stdio).
 
-The controller drives a **duck-typed** dialog rather than constructing one, so
-each app keeps its own dialog styling — the tray snaps its dialog to the tray
-corner, the forwarder uses a plain one — while the logic lives here once. That
-also keeps this module import-light and unit-testable without a Qt platform.
+The controller drives a **duck-typed** dialog, so each app keeps its own
+styling and this module is unit-testable without a Qt platform.
 """
 from polyhost._version import __version__
 from polyhost.i18n import _, _f, N_, translate_message

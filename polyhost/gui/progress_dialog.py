@@ -1,26 +1,19 @@
 """A ``QProgressDialog`` whose size does not follow its label text.
 
-``QProgressDialog.setLabelText()`` ends in Qt's private
-``ensureSizeIsAtLeastSizeHint()``, which calls ``resize()`` on the dialog on
-EVERY text change: the new size hint, expanded to the current size. So the
-dialog only ever grows. Without a fixed size (the forwarder) it grows to the
-widest message it has shown. With ``setFixedSize`` (the tray) Qt clamps the
-call, but the window system still receives a resize request per progress tick.
-On GNOME and macOS the dialog grew with every text change, most likely because
-each request adds the window frame to a size that already includes it.
+``QProgressDialog.setLabelText()`` calls ``resize()`` on every text change
+(Qt's private ``ensureSizeIsAtLeastSizeHint()``), so the dialog only grows; on
+GNOME and macOS it grew with every change even with ``setFixedSize``.
 
-The fix is to not call ``resize()`` at all: :meth:`setLabelText` writes the
-text straight into the dialog's label. ``QProgressDialog`` has no layout. Its
-``resizeEvent`` gives the label every pixel between the top margin and the
-bar, so a word-wrapped label shows a longer text without a relayout.
+:meth:`setLabelText` writes the text straight into the label instead.
+``QProgressDialog`` has no layout; its ``resizeEvent`` gives the label all the
+space above the bar, so a word-wrapped label fits a longer text.
 
-The override is a Python method, so it only intercepts calls made from Python.
-Every caller in this repo (``UpdateProgressController``, the firmware and
-WinCompose progress in ``host.py``) is one.
+The override is a Python method and intercepts only Python calls; every caller
+in this repo (``UpdateProgressController``, firmware and WinCompose progress in
+``host.py``) is one.
 
 :meth:`set_headline` adds a bold first line that stays while the status text
-below it changes: the self-update names the version it replaces and the one it
-installs. Without it, the label sat at the bottom of an empty band.
+below it changes.
 """
 import html
 

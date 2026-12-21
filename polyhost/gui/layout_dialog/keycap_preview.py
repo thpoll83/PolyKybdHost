@@ -1,35 +1,23 @@
 """Render the keycap the KEYBOARD draws, for any keycode, for the layout editor.
 
-The macro renderer beside this one composes the one keycap the host itself owns.
-Everything else on a keycap is composed by the FIRMWARE, from two sources this
-module drives rather than reimplements:
+The firmware composes every keycap except macros. This module drives two models
+of it rather than reimplementing them:
 
-- `tools/oled_preview.py` -- the language LUT (`lang/lut/*.yaml`): letters, digits and
-  the punctuation row, per language, including the shift and AltGr previews. It
-  already mirrors `render_key()` in `keys_com/render_key.c` coordinate for coordinate.
-- `tools/lang_demo.py` -- `keycode_helper.c`'s static-text switch, i.e. every key
-  whose legend is a fixed mini display list: modifiers, arrows, Esc/Tab/Enter, the
-  layer keys, the custom PolyKybd keycodes.
+- `tools/oled_preview.py` -- the language LUT (`lang/lut/*.yaml`), mirroring
+  `render_key()` in `keys_com/render_key.c`, including shift and AltGr previews.
+- `tools/lang_demo.py` -- `keycode_helper.c`'s static-text switch: modifiers,
+  arrows, Esc/Tab/Enter, layer keys, custom PolyKybd keycodes.
 
-The DATA both of them read -- legends, the language table, the layer enum, the
-glyph bitmaps -- SHIPS with the host, exported by `scripts/export_preview_data.py`
-into `res/preview/` and loaded by `polyhost.services.preview_data`. Reading it
-live from a firmware clone beside the install (which is what this did until
-2026-09-01) made the feature unavailable to anyone who is not a firmware
-developer, and silently WRONG for anyone whose clone had drifted from the keyboard
-in front of them -- a blank Fn key, blank emoji/Intl keys and retired moon
-brightness icons, all one clone that was months behind.
+Their data ships with the host (`scripts/export_preview_data.py` -> `res/preview/`,
+loaded by `polyhost.services.preview_data`), so the previews do not depend on a
+firmware clone that may be out of date.
 
-⚠️ A firmware checkout still wins, but only by being strictly NEWER
-(`preview_data.choose_source`): a developer's tree is ahead of the last release
-and previewing it is the whole point, while a clone that is merely old is exactly
-the case above. The checkout half reads `lang/lut/*.yaml` with PyYAML (an older checkout has
-`lang_lut.xlsx` and needs `openpyxl`); the shipped half needs nothing beyond this repo.
+⚠️ A firmware checkout is used only when strictly NEWER
+(`preview_data.choose_source`). It reads `lang/lut/*.yaml` with PyYAML (an older
+checkout has `lang_lut.xlsx` and needs `openpyxl`).
 
-⚠️ These are a PYTHON MODEL of the C and can drift from it. That is the standing
-caveat on `oled_preview.py` and `glyph_size_preview.py`, and it applies with more
-force here because the editor shows the result as if it were the keyboard. When a
-legend looks wrong, check the firmware source before believing the picture.
+⚠️ This is a PYTHON MODEL of the C and can drift. When a legend looks wrong, check
+the firmware source before believing the picture.
 """
 
 from __future__ import annotations
@@ -55,13 +43,10 @@ DEFAULT_LANG = "en-US"
 KC_TRANSPARENT = 0x0001
 KC_NO = 0x0000
 
-# Which display-list ops the renderer can follow is `oled_preview.Renderer`'s own
-# question, so it answers it (`unsupported_ops`) rather than this module keeping a
-# list that would go stale the moment one is implemented — which is exactly what
-# happened to the previous constant here: it named HINT_SMALL and HINT_MID, and both
-# are now drawn. What is left is the ops that need a primitive this model does not
-# have (a rounded rect, a rotated glyph, an absolute buffer position). Refusing those
-# is honest; drawing a legend that is quietly missing its frame or badge is not.
+# Which display-list ops the renderer can follow is answered by
+# `oled_preview.Renderer.unsupported_ops`, not by a list here. The rest need a
+# primitive the model lacks (rounded rect, rotated glyph, absolute position);
+# refusing them is better than drawing a legend missing its frame or badge.
 
 
 # QMK's keyboard/user keycode anchors (quantum/keycodes.h). The firmware's enums are
@@ -74,15 +59,12 @@ _ENUM_RE = re.compile(r"enum\s+\w+\s*\{(.*?)\n\};", re.S)
 def parse_custom_keycodes(header: str) -> dict:
     """`keycode_helper.h`'s enums -> {value: name}.
 
-    The editor's keycode table is QMK's, which knows nothing about PolyKybd's own
-    keycodes -- so `KC_BASE`, `KC_EDEN`, every brightness preset and the whole
-    settings layer arrive UNNAMED and the preview has no token to look up, even
-    though keycode_helper.c has a legend for each of them. This is the missing half.
+    QMK's keycode table does not name PolyKybd's own keycodes (`KC_BASE`,
+    `KC_EDEN`, the settings layer), so the preview needs these names.
 
-    ⚠️ Parsed positionally, so a member with an explicit `= something` other than a
-    known anchor would desynchronise every name after it. There is no such member
-    today; the two that exist (`= QK_KB_0`, `= QK_USER_0`) are the anchors, and an
-    unrecognised initialiser abandons the rest of that enum rather than guessing.
+    ⚠️ Parsed positionally: an explicit `= something` other than a known anchor
+    (`= QK_KB_0`, `= QK_USER_0`) would shift every later name, so an unknown
+    initialiser abandons the rest of that enum.
     """
     out, text = {}, _strip_c_comments(header)
     for body in _ENUM_RE.findall(text):
@@ -107,21 +89,16 @@ def parse_custom_keycodes(header: str) -> dict:
     return out
 
 
-# ⚠️ `parse_function_macros` / `expand_function_macros` live in `oled_preview`, NOT
-# here. They expand the macros `named_glyphs.h` defines, so they belong beside the
-# glyph loader that reads that file -- and the loader needs them too, to resolve an
-# object macro whose body CALLS one (`ICON_CONTEXT_MENU` is
-# `U" " U"\x2630" HINT_MOVE(...) HINT_ROT(...)`). Two copies would be two things to
-# keep in step; this module reaches them through `self._op`.
+# ⚠️ `parse_function_macros` / `expand_function_macros` are in `oled_preview`,
+# beside the glyph loader that also needs them (`ICON_CONTEXT_MENU` calls
+# HINT_MOVE/HINT_ROT). Reached through `self._op`; do not copy them here.
 
 
 def _resolve_init(init: str, anchors: dict, seen: dict):
     """An enum initialiser -> its value, or None if we cannot be sure.
 
-    Handles the three forms the firmware actually uses: an anchor (`QK_KB_0`), an
-    integer, and `<earlier member> + <n>` -- the emoji/language block is laid out with
-    `KC_EMJ_PAGE_PREV = KC_EMJ_CAT_BASE + 12`. Bailing on those cost every keycode
-    AFTER them, which is most of the settings layer.
+    Handles an anchor (`QK_KB_0`), an integer, and `<earlier member> + <n>`
+    (`KC_EMJ_PAGE_PREV = KC_EMJ_CAT_BASE + 12`).
     """
     init = init.strip()
     if init in anchors:
@@ -153,10 +130,8 @@ def _strip_c_comments(s: str) -> str:
 def _tools_dir() -> str:
     """<repo>/tools -- four levels up from polyhost/gui/layout_dialog/<this file>.
 
-    ⚠️ Count them: layout_dialog -> gui -> polyhost -> repo. Three lands on
-    `polyhost/` and yields `polyhost/tools`, which does not exist -- and the import
-    then fails so fast that `usable` reads False in 0.00 s, i.e. exactly like a
-    machine with no firmware checkout.
+    ⚠️ layout_dialog -> gui -> polyhost -> repo. Three levels gives
+    `polyhost/tools`, and the import fails like a machine with no checkout.
     """
     here = os.path.abspath(__file__)
     for _level in range(4):
@@ -195,12 +170,9 @@ def _checkout_version(pk: str) -> str:
 def _status_faces_from(pool, mid, small, tiny):
     """The faces `services.status_screen` draws the status panel with.
 
-    Two of them are found by COVERAGE rather than by name, which is how the firmware
-    tool picks the icon face and how the renderer picks the globe: IconsFont is
-    `g_all_fonts[0]` and its plane-16 PUA range is its alone, and the World face is the only
-    resident font covering U+1F310, so the first pool font covering each is it -- and
-    a renamed header cannot quietly cost the panel its layer icon. A face that will
-    not load is left None; the renderer then draws what it can rather than nothing.
+    IconsFont and the World face are found by COVERAGE (plane-16 PUA, U+1F310),
+    as the firmware tool does, so a renamed header does not lose the layer icon.
+    A face that will not load is left None and the renderer draws what it can.
     """
     def covering(cp):
         return next((f for f in (pool or []) if f.first <= cp <= f.last), None)
@@ -212,8 +184,7 @@ def _status_faces_from(pool, mid, small, tiny):
 def _ui_face(fonts_dir: str, filename: str, symbol: str):
     """One standalone UI face out of a checkout, or None -- never raising.
 
-    These are decoration for the status panel; a header a firmware tree happens not
-    to have must cost that row, not every keycap on the board.
+    A missing header must cost only that status-panel row.
     """
     try:
         return mkl.load_ui_font(fonts_dir, filename, symbol)
@@ -224,9 +195,8 @@ def _ui_face(fonts_dir: str, filename: str, symbol: str):
 def _mid_pool(pd):
     """The standalone HINT_MID face as a one-font pool, or None.
 
-    ⚠️ None is a supported state, not a failure: `Renderer` reports `\x16` through
-    `unsupported_ops` when it has no mid face, so those legends are refused rather
-    than drawn with both lines at full size on top of each other.
+    ⚠️ None is supported: `Renderer` then reports `\x16` through
+    `unsupported_ops`, so those legends are refused, not drawn overlapping.
     """
     face = pd.ui_fonts.get(mkl.MID_FONT_SYMBOL) if pd.ui_fonts else None
     return [face] if face else None
@@ -235,9 +205,7 @@ def _mid_pool(pd):
 class KeycapPreview:
     """Keycode -> the 72x40 keycap, or None when this keycode has no preview.
 
-    Everything is loaded on FIRST USE, not at construction: opening the workbook and
-    the font headers costs about a second, and the editor must not pay that when the
-    toggle is off or the firmware checkout is absent.
+    Loaded on FIRST USE: loading costs about a second.
     """
 
     # How many layers the source's tags store, and how many the connected keyboard
@@ -248,9 +216,7 @@ class KeycapPreview:
     def __init__(self, lang: str = DEFAULT_LANG, source: str | None = None):
         """`source` forces "shipped" or "checkout" instead of the version compare.
 
-        Only for the doctor and the tests -- comparing the two sources needs each
-        one on its own terms, and a comparison that could not pin the source would
-        be comparing whatever the version happened to pick, twice.
+        Only for the doctor and the tests, to compare the two sources.
         """
         self.log = logging.getLogger("Preview")
         self._lang = lang
@@ -292,15 +258,10 @@ class KeycapPreview:
     def _load(self):
         """Pick a data source, load it, and fall back to the other one if it fails.
 
-        ⚠️ The PICK is a version comparison, not a preference -- see
-        `preview_data.choose_source`. The shipped export is self-consistent by
-        construction (legends, layer enum and glyphs all came from one firmware
-        tree); a checkout is whatever happens to be on disk, and wins only by being
-        strictly newer, which is the case a firmware developer needs.
-
-        The FALLBACK matters as much as the pick: a source that loses the comparison
-        is still better than no previews at all, so a missing export falls through to
-        an older checkout and an unreadable checkout falls back to the export.
+        ⚠️ The pick is a version comparison (`preview_data.choose_source`): a
+        checkout is used only when strictly newer than the shipped export. A
+        source that loses is still better than no previews, so each falls back
+        to the other.
         """
         if self._loaded:
             return self._ok
@@ -336,11 +297,9 @@ class KeycapPreview:
                 else:
                     if not pk:
                         continue
-                    # ⚠️ A checkout that WON the comparison is newer than this host,
-                    # so disagreeing with `LAYER_TAGS` is expected and reporting it
-                    # would fire on every firmware developer's tree. The warning is
-                    # for the other case: a checkout used because there was no
-                    # shipped export, where an old enum really does break previews.
+                    # ⚠️ A checkout that WON is newer than this host, so a
+                    # `LAYER_TAGS` mismatch is expected. Warn only for a checkout
+                    # used because no export exists.
                     newer = (checkout_version and shipped_version
                              and pdata.parse_version(checkout_version)
                              > pdata.parse_version(shipped_version))
@@ -407,9 +366,8 @@ class KeycapPreview:
     def _load_checkout(self, pk: str, authoritative: bool = False):
         """Draw from a firmware checkout -- the developer path.
 
-        Kept because a firmware tree is the only place a legend that has not been
-        released yet exists. It resolves the SAME things the export resolves, in the
-        same order, so the two produce the same keycaps for the same firmware.
+        Resolves the same things as the export, in the same order, so both give
+        the same keycaps for the same firmware.
         """
         op, ld = self._op, self._ld
         fonts_dir = font_dir(pk)
@@ -430,12 +388,10 @@ class KeycapPreview:
         # the language tables, which are the part a firmware checkout supplies.
         self._resolver = object.__new__(op.Lang)
         self._resolver.named = named
-        # TWO legend seams, merged in the firmware's own precedence order.
-        # `to_static_text()` (poly_keymap.c) consults keycode_to_static_text()
-        # FIRST and only falls through to its own switch, so keycode_helper.c
-        # wins a token defined in both. Without the second one the base-layer
-        # picker (KC_L0..KC_L4), the unicode-mode keys, KC_IDDQD and the
-        # legend-size key render on the board and nowhere in the editor.
+        # TWO legend seams, in the firmware's precedence: `to_static_text()`
+        # (poly_keymap.c) consults keycode_to_static_text() FIRST, so
+        # keycode_helper.c takes priority. Without the second, KC_L0..KC_L4, the
+        # unicode-mode keys, KC_IDDQD and the legend-size key go blank.
         exprs = {
             **ld.parse_to_static_text_map(fw_file(pk, "keys_com/poly_keymap.c")),
             **ld.parse_static_text_map(fw_file(pk, "keys_com/keycode_helper.c")),
@@ -473,21 +429,14 @@ class KeycapPreview:
         # DE_Z / RGB_M_SW misses a legend the map holds under the long name.
         ld.load_qmk_aliases(os.path.dirname(os.path.dirname(pk)), pk)
         self._fw_dir = pk
-        # ⚠️ The tags come from THIS checkout's keys_com/layers.h, not from the shipped
-        # LAYER_TAGS -- because they must match the spelling the SAME tree's
-        # keycode_helper.c switches on. A tree from before the Fn merge has no
-        # `case MO(_FL)` at all; it switches on `MO(_FL0)`/`MO(_FL1)`, so a
-        # constant saying `5 -> FL` builds a token that tree cannot match and
-        # the key goes blank. Hardcoding was tried for one commit and did
-        # exactly that in the field.
+        # ⚠️ The tags come from THIS checkout's keys_com/layers.h, not the shipped
+        # LAYER_TAGS: they must match the spelling the same tree's
+        # keycode_helper.c uses (an old tree has `MO(_FL0)`, not `MO(_FL)`).
         #
-        # The constant is the fallback for a checkout whose enum will not parse,
-        # and the YARDSTICK: when the two disagree, this checkout is not the
-        # firmware this host was released against, so previews can name the
-        # WRONG layer (the device's index 6 is `_NL`, an old tree's is `_FL1`)
-        # and every legend beside them may be stale too. That is not something
-        # the preview can fix -- but it must not hide it either, hence the
-        # warning threaded out through `source_info()` into the tooltip.
+        # The constant is the fallback for an unparsable enum and the reference:
+        # a mismatch means this checkout is not the firmware this host was
+        # released against, so a warning goes into the tooltip via
+        # `source_info()`.
         try:
             derived = qh.parse_layers_h(pathlib.Path(fw_file(pk, "keys_com/layers.h")))
         except Exception as e:
@@ -539,22 +488,15 @@ class KeycapPreview:
     def _drawable(self, legends: dict) -> dict:
         """Drop the legends this renderer cannot follow, ONCE, at load time.
 
-        Both sources go through here so they agree about what is previewable, and
-        the check leaves the per-keycap render path -- it was running
-        `unsupported_ops` on every paint of every key.
+        Both sources go through here, so they agree on what is previewable.
         """
         out = {}
         for token, cps in legends.items():
             try:
                 unsupported = self._R.unsupported_ops(cps)
             except Exception as e:
-                # ⚠️ FAIL CLOSED, and say so. A bare `except: pass` here kept the
-                # legend -- i.e. the one check whose job is to refuse what would
-                # render wrong silently let it through, which is the outcome the
-                # check exists to prevent (CodeQL, #207). Refusing costs a keycap
-                # its picture and it falls back to keycode text, which is honest;
-                # drawing a legend nothing verified is not. And an exception here
-                # is itself a bug worth finding, so it warns rather than debugs.
+                # ⚠️ FAIL CLOSED: refuse the legend and warn (CodeQL, #207). The
+                # keycap falls back to keycode text.
                 self.log.warning("key previews: cannot check %s (%s: %s) -- refused",
                                  token, type(e).__name__, e)
                 continue
@@ -582,12 +524,6 @@ class KeycapPreview:
     def source_info(self) -> str:
         """Where the legends came from, and how old they are.
 
-        ⚠️ NOTHING used to say this, so a preview drawing legends the keyboard has
-        moved past was indistinguishable from a preview that is simply wrong, and
-        the only way to tell was to go and look at the checkout. Reported as "the
-        brightness icons are the old ones" with no way to tell whose copy was
-        behind (2026-09-01).
-
         Best-effort: a checkout with no git, or none at all, still returns the path.
         """
         if not self._load():
@@ -610,11 +546,8 @@ class KeycapPreview:
                 ["git", "-C", pk, "log", "-1", "--format=%h %cs %s"],
                 capture_output=True, text=True, timeout=5).stdout.strip()
         except (OSError, subprocess.SubprocessError) as e:
-            # Swallowed on purpose -- git missing, or a directory that is not a
-            # checkout, still leaves the PATH worth showing, and a tooltip must not
-            # fail. But LOG it: this method exists so a stale checkout is
-            # diagnosable, and a silent `pass` here would hide the one thing that
-            # tells you why the commit line is absent (CodeQL, #207).
+            # Git missing or not a checkout still leaves the path to show; log
+            # it so a missing commit line is explainable (CodeQL, #207).
             self.log.debug("no git description for %s (%s: %s)",
                            pk, type(e).__name__, e)
         out = f"{pk}\n{head}" if head else pk
@@ -636,13 +569,8 @@ class KeycapPreview:
         return True
 
     # The spelling `keycode_helper.c` uses for each of QMK's layer-switch ranges.
-    # ⚠️ The BOUNDS are not written here. They were, as four hand-listed pairs, and
-    # the list had gone stale in the way this repo keeps getting caught by: QMK has
-    # SIX layer-switch kinds and `DF` and `TT` were simply absent, so `_layer_token`
-    # returned None for them and no legend could ever be found -- silently, and
-    # indistinguishably from "the firmware has no legend for it". Only the NAMES are
-    # ours; the ranges come from the same header the browser decodes tiles with, so
-    # a seventh kind needs no edit here.
+    # ⚠️ Only the NAMES are here; the bounds come from the QMK header, so all six
+    # kinds (including `DF` and `TT`) are covered.
     _LAYER_KINDS = (("QK_TO", "TO"), ("QK_MOMENTARY", "MO"), ("QK_DEF_LAYER", "DF"),
                     ("QK_TOGGLE_LAYER", "TG"), ("QK_ONE_SHOT_LAYER", "OSL"),
                     ("QK_LAYER_TAP_TOGGLE", "TT"))
@@ -651,11 +579,8 @@ class KeycapPreview:
     def _layer_ranges(self):
         """`(lo, hi, kind)` per layer-switch range, read from the keycode header."""
         if self._ranges is None:
-            # ⚠️ `qk_keycode_RANGES`, not the `qk_keycode_defines` the browser names
-            # tiles from. The ranges live in their own enum, and reading the wrong
-            # one returns an EMPTY range list -- which does not raise, it just makes
-            # every layer key un-previewable, exactly the bug this derivation is
-            # replacing. Caught by running it, not by reading it.
+            # ⚠️ `qk_keycode_RANGES`, not `qk_keycode_defines`: the wrong enum
+            # returns an EMPTY list without raising, and no layer key previews.
             kc = qh.parse_qmk_keycode_header(qh.HEADER_FILE, "qk_keycode_ranges")
             self._ranges = tuple(
                 (kc[sym], kc[sym + "_MAX"], kind)
@@ -670,9 +595,8 @@ class KeycapPreview:
     def set_stored_layer_count(self, count: int | None):
         """How many layers the connected keyboard stores (its dynamic layer count).
 
-        Layer keys are named by index, and firmware 1.13.0 moved every layer after
-        the stored ones up by one (the MIDI layer). The editor passes the count the
-        keyboard reports, so a 1.11.x board's `TO(8)` previews as `_SL`, not `_ML`.
+        Firmware 1.13.0 moved every layer after the stored ones up by one (the
+        MIDI layer), so a 1.11.x board's `TO(8)` previews as `_SL`, not `_ML`.
         """
         self._device_stored = count or None
 
@@ -751,31 +675,20 @@ class KeycapPreview:
     def _resolve_name(self, keycode: int, name: str | None):
         """The name to draw `keycode` by -- the first CANDIDATE we can draw, or None.
 
-        ⚠️ The browser's display pick is chosen to LABEL A TILE, not to index these
-        tables, and for three whole families it names something no table keys on --
-        so taking it and giving up left those keys blank while a perfectly good
-        legend sat under another of the keycode's own names:
+        ⚠️ The browser's display pick labels a tile and often names nothing these
+        tables key on:
 
-          * every PolyKybd custom keycode shows as `QK_KB_0`.. while
-            `keycode_helper.h` (and every legend) calls it `KC_LANG`, `KC_DMIN`, ...
-            -- 34 keys, the whole settings/brightness/layout set;
-          * `DISPLAY_NAME_OVERRIDE` invents `KC_SCRL_BRMD` and `KC_BRMU_PAUSE` to
-            show both meanings of a dual-purpose key. Those are SYNTHETIC: they exist
-            in no header, so no alias table can ever contain them, and only the
-            keycode's other names (`KC_SCROLL_LOCK`, `KC_PAUSE`) resolve;
-          * a layer keycode is decoded rather than named, so it has no entry at all;
-          * KC_HYPR and KC_MEH are `#define`s over a mod mask, not enum members, so
-            the header names neither and the Hyper key previewed as its text.
+          * PolyKybd custom keycodes show as `QK_KB_0`.., the legends use
+            `KC_LANG`, `KC_DMIN`, ...;
+          * `DISPLAY_NAME_OVERRIDE` invents synthetic names (`KC_SCRL_BRMD`);
+          * layer keycodes are decoded, not named;
+          * KC_HYPR and KC_MEH are `#define`s, not enum members.
 
-        Every candidate is a name for the SAME keycode, so whichever one resolves
-        names that keycode's own legend -- there is no risk of borrowing another
-        key's. Order is most-specific first: the tile's own label, then the
-        firmware's name for it, then the header's remaining aliases, then the
-        decoded layer token.
+        Every candidate names the SAME keycode. Order: the tile label, the
+        firmware's name, the header's other aliases, the decoded layer token.
 
-        A language key of firmware before protocol 47 (0x7E40.. and after KC_IME)
-        is drawn as its language while the shipped table has no other name for that
-        value; the table holds the protocol-47 values (0xA000 + n).
+        A language key of firmware before protocol 47 (0x7E40.., after KC_IME) is
+        drawn as its language; the table holds the protocol-47 values (0xA000 + n).
         """
         moved = self._old_language_keycode(keycode)
         if moved is not None:
@@ -811,9 +724,8 @@ class KeycapPreview:
     def _to_qimage(img) -> QImage | None:
         """PIL 'L' -> QImage, cropping oled_preview's overshoot border.
 
-        ⚠️ oled_preview renders OVERSHOOT px BEYOND the panel deliberately, so a glyph
-        the hardware would clip is visible in its contact sheets. The editor wants the
-        hardware view, so the border is cropped rather than shown.
+        oled_preview draws OVERSHOOT px beyond the panel; the editor shows the
+        hardware view.
         """
         try:
             from tools.gfx_font import OLED_W, OLED_H

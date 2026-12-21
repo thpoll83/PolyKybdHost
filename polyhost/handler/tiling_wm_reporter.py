@@ -33,7 +33,7 @@ _log = logging.getLogger(__name__)
 _TIMEOUT_S = 0.5
 # Sway's GET_TREE reply grows with the number of windows: about 2 KB a window, so
 # 1 MiB holds about 500. A larger reply is refused; decoding one takes about 60 ms
-# on the window tick (maintainer's choice, 2026-12-19).
+# on the window tick (maintainer's choice).
 _MAX_REPLY = 1024 * 1024
 
 _I3_MAGIC = b"i3-ipc"

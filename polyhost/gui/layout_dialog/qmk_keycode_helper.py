@@ -10,25 +10,18 @@ HEADER_FILE = _qmk_keycodes.HEADER_FILE
 parse_qmk_keycode_header = _qmk_keycodes.parse_qmk_keycode_header
 parse_qmk_keycodes = _qmk_keycodes.parse_qmk_keycodes
 # The firmware's `enum kb_layers` (qmk_firmware keyboards/polykybd/keys_com/layers.h), by
-# index. These are ENUM TAGS, not display labels: the preview rebuilds the token
-# `keycode_helper.c` switches on (`MO(_FL)`, `TO(_EMJ)`) from them, so the spelling
-# has to be the firmware's own. The tab LABELS come off the wire instead (cmd 35).
+# index. ENUM TAGS, not display labels: the preview rebuilds the token
+# `keycode_helper.c` switches on (`MO(_FL)`, `TO(_EMJ)`), so the spelling must
+# be the firmware's. Tab LABELS come from cmd 35.
 #
-# ⚠️ Hardcoded on purpose, after two goes at deriving it both went stale in their
-# own way. It began as `res/layer_names.yaml`, generated from `keys_com/layers.h` -- whose
-# generator's default input path had been dead through two renames, so the file
-# still described the two-Fn-layer era and every layer key from index 5 up resolved
-# to a token that does not exist. Reading `keys_com/layers.h` LIVE fixed that and introduced
-# a worse one: the keycodes come from the CONNECTED KEYBOARD while the enum came
-# from whatever the local firmware checkout happened to be, so an old checkout
-# renamed the device's layers under it -- `MO(_NL)` read as `MO(_FL1)` and drew
-# nothing. Neither source is versioned with this file; this constant is, and it is
-# reviewed with the host release that ships it.
+# ⚠️ Hardcoded on purpose. A generated yaml went stale (dead generator input),
+# and reading a local checkout's layers.h renamed the connected keyboard's
+# layers (`MO(_NL)` read as `MO(_FL1)`). This constant is reviewed with each
+# host release.
 #
-# Firmware 1.13.0 inserted the MIDI layer `_ML` as stored layer 8, so every layer
-# after it moved one index up. `STORED_LAYER_COUNT` is how many layers this table
-# stores in EEPROM. A keyboard that stores fewer has the same flash layers right
-# after its own stored ones: `fold_layer_tags` renumbers them.
+# Firmware 1.13.0 inserted the MIDI layer `_ML` as stored layer 8.
+# `STORED_LAYER_COUNT` is how many layers this table stores in EEPROM; for a
+# keyboard that stores fewer, `fold_layer_tags` renumbers the flash layers.
 LAYER_TAGS: dict[int, str] = {
     0: "L0", 1: "L1", 2: "L2", 3: "L3", 4: "L4",
     5: "FL", 6: "NL", 7: "UL", 8: "ML", 9: "SL",
@@ -42,12 +35,10 @@ def fold_layer_tags(tags: dict[int, str], stored: int | None,
     """`tags` for a keyboard that stores `device_stored` layers, where `tags` came
     from a firmware storing `stored`.
 
-    A stored layer is added at the END of the stored block (keys_com/layers.h), so a board
-    with fewer stored layers lacks the last ones, and its flash layers start at
-    `device_stored` instead of `stored`: firmware 1.11.x stores 8, so index 8 is
-    `_SL` there and `_ML` on 1.13.0. A board that stores MORE than the tags know
-    is newer than this data, and its extra layers cannot be named here, so the
-    tags are returned unchanged.
+    Stored layers are added at the END of the stored block, so a board with
+    fewer has its flash layers start at `device_stored` (1.11.x stores 8: index
+    8 is `_SL` there, `_ML` on 1.13.0). A board storing MORE is newer than this
+    data; the tags are returned unchanged.
     """
     if not stored or not device_stored or device_stored >= stored:
         return dict(tags)
@@ -79,21 +70,14 @@ def editor_keycodes(header_path: Path) -> dict[str, int]:
     return {**parse_qmk_keycodes(header_path), **POLYKYBD_KEYCODES}
 
 
-# Values QMK gives several names for that are NOT the same key, so no choice among
-# the real names is honest. QMK defines KC_BRMD = KC_SCROLL_LOCK and KC_BRMU =
-# KC_PAUSE -- brightness down/up ARE those HID usages upstream -- so a tile saying
-# either "SCRL" or "BRMD" hides the other meaning. These composite labels are
-# DISPLAY ONLY and deliberately not real keycode names: they exist so the editor
-# states the ambiguity instead of picking a side. Never feed one back into a
-# name->value lookup (nothing does -- `name_to_keycode` is a separate map).
+# Values QMK names as different keys: KC_BRMD = KC_SCROLL_LOCK, KC_BRMU =
+# KC_PAUSE. These composite labels are DISPLAY ONLY, not real keycode names,
+# so the tile shows both meanings. Never feed one into a name->value lookup
+# (`name_to_keycode` is a separate map).
 #
-# Each label names the MEANINGS, not every alias: `create_nice_name` turns each
-# underscore into a line break, and the tile is sized for two. So 0x48 is
-# `KC_BRMU_PAUSE` and not `KC_PAUS_BRK_BRMU` -- `KC_BRK` is a second spelling of
-# Pause, not a second key, so the third line cost a row and carried nothing. Both
-# tiles now read <this key> / <the brightness key>, which is the whole point of
-# the override. Keep it to two: a new alias for one of these values belongs in the
-# trailing comment, never in the label.
+# Two meanings per label: `create_nice_name` turns each underscore into a line
+# break and the tile fits two. A further alias goes in the trailing comment,
+# never in the label.
 DISPLAY_NAME_OVERRIDE = {
     0x0047: "KC_SCRL_BRMD",       # KC_SCROLL_LOCK / KC_SCRL / KC_BRMD
     0x0048: "KC_BRMU_PAUSE",      # KC_PAUSE / KC_PAUS / KC_BRK / KC_BRMU
@@ -106,24 +90,14 @@ _MIDI_SHARP = re.compile(r"MI_[A-G]s\d?")
 def build_keycode_to_name(name_to_keycode: dict[str, int]) -> dict[int, str]:
     """Invert the name->value map, choosing which name a tile shows for a value.
 
-    QMK gives most keycodes several names, so the inversion has to PICK one and the
-    naive ``{v: k for k, v in ...}`` picks whichever the header declared last. That
-    is right far more often than it looks -- the short aliases the tiles want
-    (``KC_ENT``, ``KC_BSPC``, ``KC_PGUP``) all follow their long canonical form -- so
-    the rule here keeps last-wins and adds ONE guard:
+    Keeps the header's last-declared name (the short aliases like ``KC_ENT``
+    follow their long form), with ONE guard:
 
-    ⚠️ **A ``KC_`` name beats a non-``KC_`` one.** ``XXXXXXX = KC_NO`` is declared ~700
-    lines after ``KC_NO``, so last-wins made every unassigned key render as the literal
-    ``XXXXXXX``. Worse, it was not confined to blank keys: ``describe_keycode`` looks a
-    mod-combo's inner key up in this map, and Hyper/Meh are ``LCTL|LSFT|LALT[|LGUI]``
-    over ``KC_NO`` -- so both rendered as ``XXXXXXX`` too, i.e. as *nothing assigned*
-    (field, 2026-08-30).
-
-    Measured, not assumed: over the 554 values carrying more than one name, this rule
-    changes exactly ONE -- 0x0000, ``XXXXXXX`` -> ``KC_NO``. (The MIDI sharp guard in
-    the loop is a second rule, and changes the 30 sharp/flat pairs.) The 435 values whose only
-    short name is non-``KC_`` (``MS_UP``, ``SH_TOGG``, the RGB set) have no ``KC_`` name
-    at all, so they are untouched; ``_______`` was already losing to ``KC_TRNS``.
+    ⚠️ **A ``KC_`` name beats a non-``KC_`` one.** ``XXXXXXX = KC_NO`` is declared
+    later, so blank keys and Hyper/Meh (mods over ``KC_NO``, looked up through
+    ``describe_keycode``) rendered as ``XXXXXXX``. Over the
+    554 multi-name values this changes only 0x0000. The MIDI sharp guard in the
+    loop is a second rule (30 sharp/flat pairs).
     """
     picked: dict[int, str] = {}
     for name, value in name_to_keycode.items():
@@ -291,7 +265,7 @@ def _mod_str(mods: int) -> str:
 # QMK's names for the two mod stacks that are held as a unit with no key of their
 # own. They are NOT in res/keycodes.h -- the header carries values, and these are
 # `#define`s over MOD_MASK combinations -- so without this a Hyper key decodes as a
-# mod-combo wrapping KC_NO and shows the inner key's name (field, 2026-08-30).
+# mod-combo wrapping KC_NO and shows the inner key's name.
 _MOD_STACK_NAMES = {
     MOD_CTRL | MOD_SHIFT | MOD_ALT | MOD_GUI: "Hyper",
     MOD_CTRL | MOD_SHIFT | MOD_ALT: "Meh",

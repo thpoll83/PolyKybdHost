@@ -22,19 +22,15 @@ class OverlayMRUCache:
     """
     Tracks which overlay images occupy which pool slots in the keyboard firmware.
 
-    The pool is a contiguous range of firmware overlay slots (0..capacity-1).
-    Each slot is addressed by a (keycode, modifier) pair derived from its flat index.
-    Capacity is sourced from DeviceSettings.OVERLAY_MAPPING_CAPACITY: 600, the
-    firmware's NUM_OVERLAY_SLOTS, which is not tied to keycode slots x variants.
+    Slots 0..capacity-1; each is addressed by a (keycode, modifier) pair
+    derived from its flat index. Capacity is
+    DeviceSettings.OVERLAY_MAPPING_CAPACITY (600, firmware NUM_OVERLAY_SLOTS).
 
-    Content key: (os.path.basename(filename), modifier.value, keycode)
-    — uniquely identifies one overlay image (one key+modifier combo from one file).
+    Content key: (os.path.basename(filename), modifier.value, keycode).
 
-    Aging is batch-based: every overlay sent in one program switch shares a
-    single age. Eviction targets the oldest batch first, so a complete batch is
-    drained before any newer batch is touched. Outside an explicit ``batch()``
-    context each ``get_or_allocate`` call is its own batch (the original
-    per-call MRU semantic), which keeps unit tests and ad-hoc callers correct.
+    Aging is per batch: every overlay of one program switch shares an age, and
+    eviction drains the oldest batch first. Outside ``batch()`` each
+    ``get_or_allocate`` call is its own batch.
     """
 
     def __init__(self, capacity: int):
@@ -88,16 +84,13 @@ class OverlayMRUCache:
         Return (pool_slot, is_hit), or (None, False) when the pool is full of
         the current batch's own images.
         Hit: content_key already known, OR bytes_data identical to an existing slot.
-        Miss: a new slot is allocated. When the pool is full, the slot evicted
-        is taken from the oldest batch other than the current one.
+        Miss: a new slot is allocated, evicting from the oldest other batch when
+        full.
 
-        ⚠️ A batch NEVER evicts its own slots. Every slot it holds is still
-        mapped to a key in the same program switch, so evicting one put a later
-        image on an earlier key: measured over the emulated keyboard, 650
-        distinct images in one switch showed 600 correct keys and 50 WRONG ones,
-        while the send reported success (2026-10-09). The pool size is therefore
-        a hard limit per switch, and the caller leaves the refused key blank.
-        Nothing is changed on a refusal.
+        ⚠️ A batch NEVER evicts its own slots: they are all mapped in this switch,
+        so eviction would put a later image on an earlier key. The pool size is a hard limit
+        per switch; the caller leaves the refused key blank. A refusal changes
+        nothing.
         bytes_data enables cross-key dedup: identical images share one pool slot.
         full_path is stored for the visual inspector (optional for tests).
         """
@@ -145,14 +138,10 @@ class OverlayMRUCache:
         the pool already holds it. Allocates nothing; returns whether it held it.
 
         ⚠️ Called for EVERY image of a switch before the first
-        ``get_or_allocate``. Images arrive one at a time, so without it a new
-        image could evict an old slot that a LATER key of the same switch would
-        have hit, and that key then uploads its image again: measured with the
-        pool full, a switch reusing 300 images and adding 300 sent 491 uploads
-        in mixed order and 600 with the new ones first, instead of 300
-        (2026-10-09). A claimed slot belongs to the current batch, so
-        ``_evict_oldest_slot`` never picks it. Same hit rules as
-        ``get_or_allocate``: the content key, then the bytes."""
+        ``get_or_allocate``, so a new image cannot evict a slot a later key of
+        the same switch would hit (needless re-uploads).
+        ``_evict_oldest_slot`` never picks a claimed slot. Same hit
+        rules as ``get_or_allocate``: content key, then bytes."""
         slot = self._key_hit(content_key, bytes_data)
         if slot is None and bytes_data is not None:
             slot = self._bytes_to_slot.get(bytes_data)
@@ -181,13 +170,11 @@ class OverlayMRUCache:
     def slot_is_clean(self, slot: int) -> bool:
         """True while ``slot`` has never been written since the pool was cleared.
 
-        ⚠️ A REUSED slot still holds the image it was evicted from, and two of
-        the older encodings write only part of a frame: an ROI upload writes its
-        rectangle (``copy_rectangle_to_overlay_xy``) and a plain upload skips
-        all-zero segments. Into a reused slot they leave the old image around the
-        new one, so the sender keeps them for clean slots only. ``forget`` does
-        not make a slot clean again: an upload that failed may have written part
-        of it."""
+        ⚠️ A REUSED slot still holds its old image, and ROI uploads
+        (``copy_rectangle_to_overlay_xy``) and plain uploads (skip all-zero
+        segments) write only part of a frame, so the sender uses them for clean
+        slots only. ``forget`` does not make a slot clean: a failed upload may
+        have written part of it."""
         return slot not in self._written
 
     def mark_written(self, slot: int) -> None:
@@ -197,12 +184,9 @@ class OverlayMRUCache:
     def forget(self, content_key: tuple) -> None:
         """Undo a just-recorded allocation whose image never reached the device.
 
-        ``get_or_allocate`` records the slot *before* the caller uploads the
-        image. If that upload fails (or is otherwise not committed), the entry
-        must be removed — otherwise it becomes a permanent stale MRU *hit*: the
-        host thinks the image is in the pool, never re-sends it, and the keycap
-        shows whatever actually occupies that slot. Idempotent; a no-op for an
-        unknown key or one that is only a dedup alias of a still-valid slot."""
+        ``get_or_allocate`` records the slot before the upload; if the upload
+        fails, the entry would be a permanent stale hit. Idempotent; a no-op for
+        an unknown key or a dedup alias of a still-valid slot."""
         slot = self._cache.pop(content_key, None)
         if slot is None:
             return
@@ -258,12 +242,11 @@ class OverlayMRUCache:
     def allocate_aside(self, content_key: tuple) -> int | None:
         """A slot for an image that no switch maps (an agent card), or None.
 
-        The entry gets ASIDE_BATCH, so a program switch evicts it before any app
-        image; its owner checks ``holds()`` and allocates again when it is gone.
-        ⚠️ It never evicts the NEWEST switch's slots, which are on the keys right
-        now, and never another aside entry (two owners would take turns evicting
-        each other). With nothing else to take, it returns None and the owner
-        shows nothing. No byte dedup: an app image must not alias a card's slot."""
+        The entry gets ASIDE_BATCH, so a program switch evicts it first; its
+        owner checks ``holds()`` and allocates again. ⚠️ It never evicts the
+        NEWEST switch's slots or another aside entry (owners would evict each
+        other); with nothing to take it returns None. No byte dedup: an app image
+        must not alias a card's slot."""
         slot = self._cache.get(content_key)
         if slot is not None:
             return slot

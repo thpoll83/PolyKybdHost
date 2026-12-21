@@ -6,7 +6,8 @@ GET_ID fresh-boot marker, read cmd 39 on both halves, repeat) and reports throug
 and as a daemon client. The dialog only starts, cancels and shows.
 
 ⚠️ Modeless, and fed from the bridge-event handler: a modal opened there would
-dispatch the other queued bridge events (CLAUDE.md, threading model).
+dispatch the other queued bridge events (polykybd-claude
+docs/repos/PolyKybdHost.md, *Threading (HID worker)*).
 """
 
 import logging

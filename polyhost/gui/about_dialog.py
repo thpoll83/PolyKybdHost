@@ -30,9 +30,8 @@ from polyhost.gui.section_style import ColorSection
 from polyhost.gui.ui_kit import CARD_STYLE, card, style_button_box, px
 from polyhost.i18n import _, _f, N_
 
-# Project links surfaced in the About dialog. "Get Support" used to be its own
-# tray row; the Discord link lives here instead, which is what keeps both tray
-# menus short.
+# Project links shown in the About dialog (the Discord link is here, not in the
+# tray menus).
 POLYKYBD_HOMEPAGE_URL = "https://polykybd.org"
 KOFI_BLOG_URL         = "https://ko-fi.com/polykb"
 SUPPORT_URL           = "https://discord.gg/gW8JescH7M"

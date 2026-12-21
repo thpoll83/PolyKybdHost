@@ -7,29 +7,21 @@ TITLE = "title"
 TITLE_SW = "titles-startswith"
 TITLE_EW = "titles-endswith"
 TITLE_HAS = "titles-contains"
-# Regex sub-map: each key is a regex searched against the WHOLE title. For a
-# signal inside a word, which the word sub-maps cannot see: a file extension in
-# "Book1.xlsx - WPS Office".
+# Regex searched against the whole title, for a signal inside a word
+# ("Book1.xlsx - WPS Office").
 TITLE_RE = "titles-match"
-# URL constraints — only ever satisfiable when a URL is known for the focused
-# window (a browser reporting its active tab, see handler/browser_url.py). URL
-# is a regex constraint on the whole URL (like TITLE); URL_HAS is a substring
-# sub-map (like TITLE_HAS, but matched by `substr in url` since URLs have no
-# word boundaries to split on).
+# URL constraints, satisfiable only when the focused browser reports a URL
+# (handler/browser_url.py). URL is a whole-URL regex; URL_HAS is matched by
+# `substr in url`.
 URL = "url"
 URL_HAS = "urls-contains"
-# OS sub-map. An app's keymap is a property of the platform it runs on, not of the
-# window — macOS Sublime binds Cmd where Windows Sublime binds Ctrl — so the same
-# app name needs different overlay artwork per OS. Keys are canonical OS names
-# (see `normalize_os`); the sub-entry may itself carry title/url constraints.
+# OS sub-map: the same app binds different keys per OS (Cmd vs Ctrl). Keys are
+# canonical OS names (`normalize_os`).
 OS = "os"
-# `layer: false` on an entry that declares `urls-contains` turns OFF the
-# browser layering (`_layered`): a matched sub-entry then REPLACES the entry's
-# overlay, as a title sub-map does. For an app whose `urls-contains` routes on a
-# context pseudo-URL rather than a website (Blender's `blender://<mode>/<editor>`)
-# the parent overlay is not "the browser underneath" -- it is the fallback for
-# when no context is known, and drawing it dimmed under the Node Editor would
-# put 3D View keys on a board showing the Node Editor's.
+# `layer: false` turns off browser layering (`_layered`): a matched sub-entry
+# replaces the overlay. For a context pseudo-URL (Blender's
+# `blender://<mode>/<editor>`) the parent is the fallback, not a browser, and
+# drawing it dimmed would show 3D View keys under the Node Editor's.
 LAYER = "layer"
 FLAGS = "flags"
 OVERLAY = "overlay"
@@ -81,10 +73,8 @@ _OS_FAMILY = {"linux_gnome": "linux", "linux_kde": "linux", "linux_xfce": "linux
 def normalize_os(value):
     """Canonical lowercase OS name for a mapping key, an ``OsType``, or its wire int.
 
-    Returns None for anything unrecognised (including ``OsType.UNKNOWN`` and its
-    wire value 0), which callers treat as "no OS known" -> the OS sub-map is
-    skipped and the entry's own overlay applies. That is deliberate: an unknown OS
-    must fall back to the default artwork, never match an OS branch by accident.
+    Returns None for anything unrecognised (including ``OsType.UNKNOWN``/0), so an
+    unknown OS skips the OS sub-map and never matches an OS branch by accident.
     """
     if value is None:
         return None
@@ -105,11 +95,8 @@ def normalize_os(value):
 def os_match_keys(value):
     """Canonical names an ``os:`` branch may use to match `value`, most specific first.
 
-    Running GNOME yields ``["linux_gnome", "linux"]``: a `gnome:` branch wins if
-    the mapping has one, otherwise a plain `linux:` branch still applies. Without
-    this either the specific key is unreachable (if the DEs collapse to "linux")
-    or the general one is (if they don't) — the first version of this collapsed
-    them, which silently made a `gnome:` branch fire on KDE too.
+    GNOME yields ``["linux_gnome", "linux"]``: a `gnome:` branch wins, else a
+    `linux:` branch applies. Collapsing the DEs made a `gnome:` branch fire on KDE.
     """
     exact = normalize_os(value)
     if not exact:
@@ -138,14 +125,12 @@ _VERSION_AND_BUILD = re.compile(r"[\s_-]+v?\d+(?:\.\d+)+-[a-z][a-z0-9_.-]*$")
 def mapping_key(app_name, mapping):
     """The mapping key that `app_name` resolves to, or None.
 
-    An exact match wins. Failing that, a trailing release year is dropped, so one
-    `adobe photoshop` key covers `adobe photoshop 2025` and every later release,
-    and then a trailing dotted version, so `openra-ca` covers `openra-ca-1.08.2`,
-    and then a dotted version glued to the name, so `nuke` covers `nuke17.1v3`,
-    and then a version with a release tag and build, so `godot` covers
-    `godot_v4.7.2-stable_linux.x86_64`.
-    ⚠️ Without it the key would have to be re-added every release, and a missed
-    one fails silently: the app simply loads no overlay.
+    An exact match wins. Failing that, these suffixes are dropped in order: a
+    trailing year (`adobe photoshop 2025`), a trailing dotted version
+    (`openra-ca-1.08.2`), a version glued to the name (`nuke17.1v3`), and a
+    version with tag and build (`godot_v4.7.2-stable_linux.x86_64`).
+    ⚠️ Without it a key must be re-added every release, and a missed one fails
+    silently: the app loads no overlay.
     """
     if not app_name:
         return None
@@ -185,10 +170,8 @@ class Flags(Enum):
 def _phrase_keys(sub_map):
     """``(words, key)`` for each key of a title sub-map, longest phrase first.
 
-    A key may be several words (``Claude Code``, ``Google Docs``). It matches a
-    run of whole title words, compared after splitting both on whitespace.
-    Longest first, so at one title position ``Claude Code`` is tried before
-    ``Claude`` whatever order the YAML lists them in.
+    A key may be several words (``Claude Code``); it matches a run of whole title
+    words. Longest first, so ``Claude Code`` is tried before ``Claude``.
     """
     keys = [(str(k).split(), k) for k in sub_map]
     return sorted((kw for kw in keys if kw[0]), key=lambda kw: -len(kw[0]))
@@ -197,11 +180,9 @@ def _phrase_keys(sub_map):
 class Underlay(str):
     """An overlay file name drawn UNDER a website's overlay: a browser's own file.
 
-    A plain ``str`` everywhere else -- it compares and hashes as the name, so cache
-    keys, logs and the mapping file see no difference. The send path reads
-    ``underlay`` and asks the keyboard to draw the positions it ends up owning
-    dimmed (cmd 33's DIM flag, protocol v23), so the site's own shortcuts stand out
-    and the browser's stay readable underneath.
+    Compares and hashes as a plain ``str``. The send path reads ``underlay`` and
+    asks the keyboard to draw the positions it owns dimmed (cmd 33's DIM flag,
+    protocol v23).
     """
     underlay = True
 
@@ -229,18 +210,13 @@ def _as_list(value):
 def _layered(base, sub):
     """``sub`` with ``base``'s overlay UNDERNEATH its own: base files first.
 
-    A web app runs INSIDE the browser, so the browser's own shortcuts (new tab,
-    reload, find, zoom...) still work on every site and must stay on the keycaps.
-    The site's overlay goes last because template sources resolve last-one-wins
-    per (modifier, key) in `send_overlays_mru`: the site wins exactly the keys it
-    draws and the browser keeps every other one. Before this, a site entry
-    REPLACED the browser's overlay, so opening GitHub took Ctrl+T, Ctrl+L and the
-    tab keys off the board.
+    The browser's shortcuts still work on every site. Template sources resolve
+    last-one-wins per (modifier, key) in `send_overlays_mru`, so the site wins the
+    keys it draws and the browser keeps the rest.
 
     Cached by the identity of both entries, so the matcher returns the same
-    object on every tick for the same window. The cache holds the entries it is
-    keyed by, so an id is never reused while its entry is cached; a mapping
-    reload brings new entries, and the size cap keeps the old ones from piling up.
+    object every tick. The cache holds its key entries, so an id is not reused
+    while cached; the size cap drops entries of old mapping reloads.
     """
     key = (id(base), id(sub))
     cached = _LAYERED_CACHE.get(key)
@@ -277,60 +253,33 @@ def find_matching_entry(title, entry, url=None, os_name=None, title_known=True):
     """Return the deepest mapping entry that matches ``title`` (and ``url``), or
     ``None``.
 
-    The single window-matcher shared by local (`OverlayHandler`) and remote
-    (`RemoteHandler`) tracking — previously two near-identical copies that could
-    drift. Pure (no side effects), so it is unit-testable without a display;
+    Shared by `OverlayHandler` and `RemoteHandler`. Pure, so it is unit-testable;
     callers add the ENABLE/OFF_ON decision and the current/last bookkeeping.
 
-    ``entry[FLAGS]`` is the 10-bool list
-    ``[has_overlay, has_remote, has_title, has_starts_with, has_ends_with,
-    has_contains, has_url, has_urls_contains, has_os, has_match]`` from ``annotate()``; the
-    title, url and os sub-maps hold further annotated entries. An entry matches when it
-    carries an overlay/remote and every constraint it declares is satisfied —
-    recursing into the more-specific sub-maps first (first match wins). An
-    entry with no overlay and no remote matches only through its
-    ``urls-contains`` and title sub-maps, never by itself:
-    ``os`` first of all (the platform decides which keymap the app even has),
-    then ``urls-contains`` before the title sub-maps, because a URL identifies a
-    browser web-app far more reliably than its window title.
+    ``entry[FLAGS]`` is the 10-bool list from ``annotate()``. An entry matches
+    when it has an overlay/remote and every constraint it declares is satisfied.
+    Sub-maps are tried first (first match wins): ``os``, then ``urls-contains``,
+    then the title sub-maps. An entry with no overlay and no remote matches only
+    through its sub-maps.
 
-    ``url`` is the focused window's URL when known (a browser reporting its
-    active tab), else ``None``. A ``url``/``urls-contains`` constraint is
-    *never* satisfied when ``url`` is ``None`` — so a browser-web-app entry only
-    fires once the URL is actually available, and degrades to the plain
-    title-matched entry otherwise (never a false positive). Conversely, when a
-    URL *is* known, an entry declaring ``urls-contains`` skips its
-    ``titles-contains`` fallback: the URL has already answered which site this
-    is, so a stray word in the title must not overrule it.
+    A ``url``/``urls-contains`` constraint is never satisfied when ``url`` is
+    ``None``, so a web-app entry degrades to the title match. When a URL is
+    known, an entry declaring ``urls-contains`` skips its ``titles-contains``
+    fallback.
 
-    ``os_name`` is the OS running the focused app (``OsType``, its wire int, or
-    a name); ``None``/unknown skips the ``os`` sub-map entirely, so an entry
-    always degrades to its own default artwork rather than guessing.
+    ``os_name`` (``OsType``, its wire int, or a name) of ``None``/unknown skips
+    the ``os`` sub-map.
 
-    ``title_known`` is False when the caller has NO WINDOW and therefore no
-    title to offer -- the macOS windowless path, where `getActiveWindow()`
-    answers None but the OS still names the app. An entry that DECLARES a
-    ``title`` regex then fails outright instead of having the regex skipped.
+    ⚠️ ``title_known`` is False when there is NO WINDOW (macOS windowless path).
+    A declared ``title`` regex then fails. With a window whose title is only
+    EMPTY, the regex is skipped on purpose: macOS without screen recording and
+    some Wayland setups report no titles (see `handler.win_shell`). Skipping
+    it with no window would draw the KiCad PCB overlay for any KiCad window
+    (titles from ``overlay_sources/kicad/gen_titles.py``). The word sub-maps
+    need no flag: they match nothing without a title.
 
-    ⚠️ **The two are opposite, and the difference is the point.** With a window
-    whose title is merely EMPTY, a declared ``title`` regex is skipped on
-    purpose: macOS without screen-recording permission and some Wayland setups
-    report no titles at all, and gating on one would lose every entry on those
-    machines (see `handler.win_shell`). But with NO WINDOW the same leniency is
-    a false positive: the `kicad` entry declares a ``title`` gate (six window
-    names in every KiCad language, written by
-    ``overlay_sources/kicad/gen_titles.py``) to tell those windows from the rest
-    of KiCad, and skipping it would draw the PCB overlay for any KiCad window.
-    So "the title is empty" keeps its leniency and "there is no title" does
-    not.
-
-    ⚠️ The word sub-maps (``titles-startswith`` and friends) need no such flag:
-    they already match nothing without a title and fall through to the parent's
-    own overlay, which is the documented behaviour for a refinement rather than
-    a constraint.
-
-    Raises ``re.error`` if an entry's ``title``/``url`` regex is invalid;
-    callers log it and treat it as no match (mirrors the previous behaviour)."""
+    Raises ``re.error`` for an invalid ``title``/``url`` regex; callers log it
+    and treat it as no match."""
     flags = entry[FLAGS]
     (has_overlay, has_remote, has_title,
      has_starts_with, has_ends_with, has_contains) = flags[:6]
@@ -341,24 +290,16 @@ def find_matching_entry(title, entry, url=None, os_name=None, title_known=True):
     has_os = len(flags) > 8 and flags[8]
     has_match = len(flags) > 9 and flags[9]
 
-    # An entry with no overlay of its own can still ROUTE: its sub-maps may name
-    # one. The terminal entry only sends a vim:// or emacs:// mode report, or a
-    # title naming nano, to an editor's overlay; DOSBox gives an overlay only to a
-    # title naming DUNE2. It never matches by itself (see the end of this
-    # function), so a terminal with no report and no editor in its title gets
-    # None, exactly as an app with no entry, and keeps the generic shortcut harvest.
+    # An entry with no overlay can still ROUTE through its sub-maps (terminal ->
+    # vim/emacs/nano, DOSBox -> DUNE2). It never matches by itself, so a terminal
+    # with no match gets None and keeps the generic shortcut harvest.
     if not (has_overlay or has_remote or has_urls_contains or has_starts_with
             or has_ends_with or has_contains or has_os or has_match):
         return None
 
-    # OS sub-map first. Which *keymap* an app uses is decided by the platform it
-    # runs on, before anything about the window: macOS Sublime binds Cmd where
-    # Windows Sublime binds Ctrl, so the Ctrl artwork is simply wrong on a Mac.
-    # An OS branch that needs a window constraint too nests title/url INSIDE
-    # itself, which is why this recurses rather than just swapping the overlay.
-    # `os_name` is the OS of the machine running the app -- the forwarder's OS
-    # for a forwarded window, the local OS otherwise -- so a Mac forwarding to a
-    # Windows keyboard host still gets the Mac artwork.
+    # OS sub-map first: the platform decides the keymap (Cmd vs Ctrl). An OS
+    # branch can nest title/url constraints, so this recurses. `os_name` is the OS
+    # running the app (the forwarder's OS for a forwarded window).
     if has_os and os_name:
         # Most specific first: on GNOME a `gnome:` branch beats a `linux:` one,
         # and a mapping that only has `linux:` still applies.
@@ -379,12 +320,8 @@ def find_matching_entry(title, entry, url=None, os_name=None, title_known=True):
                 if m is not None:
                     return _layered(entry, m) if has_overlay and entry.get(LAYER, True) else m
 
-    # Split unconditionally: each branch below gates on its own `has_*` flag, so
-    # a gate here would have to list every word-based matcher and stay in sync
-    # with them. It didn't — `has_contains` was missing, so a contains-only entry
-    # never split and its sub-map was unreachable (the shipped browser entry's
-    # Miro/Outlook/Jira keys had never once matched). Dropping the gate removes
-    # that failure mode rather than re-arming it with one more term.
+    # Split unconditionally. A gate here once missed `has_contains`, which made
+    # every contains-only sub-map unreachable.
     words = title.split() if title else []
     if words:
         if has_starts_with:
@@ -408,15 +345,10 @@ def find_matching_entry(title, entry, url=None, os_name=None, title_known=True):
                     m = find_matching_entry(title, sub, url, os_name, title_known)
                     if m is not None:
                         return m
-        # `titles-contains` is the weakest signal here — any single word anywhere
-        # in the title — so for an entry that also declares `urls-contains` it is
-        # a fallback for when the URL is *unknown*, not merely unmatched. A known
-        # URL that hit no needle above is positive evidence about which site this
-        # is, and it outranks a word: on google.com searching for "jira" the
-        # title contains "Jira" while the URL says plainly that it is not Jira.
-        # Entries with no `urls-contains` are unaffected -- `url_decided` is
-        # False for them whatever the URL is -- as are the two positional
-        # matchers above, which no shipped entry combines with `urls-contains`.
+        # `titles-contains` (any word in the title) is only a fallback when the
+        # URL is unknown. A known URL that hit no needle outranks a word: searching
+        # "jira" on google.com puts "Jira" in the title. Entries without
+        # `urls-contains` are unaffected.
         url_decided = bool(has_urls_contains and url)
         # Scan the title left to right, so the earliest key in the title wins
         # as before; at each position the longest phrase is tried first.
@@ -440,12 +372,9 @@ def find_matching_entry(title, entry, url=None, os_name=None, title_known=True):
         # Nothing routed: an entry with no overlay never matches by itself.
         return None
 
-    # A hard ``url`` regex constraint can only be satisfied when a URL is known;
-    # with no URL it simply doesn't match (not a false positive). ``urls-contains``
-    # is NOT a hard constraint — like ``titles-contains`` it only refines via its
-    # sub-map above and otherwise falls through to this entry's own overlay, so a
-    # browser entry with a default overlay + urls-contains still matches (default)
-    # when the URL is unknown or hits no sub-key.
+    # A ``url`` regex needs a known URL. ``urls-contains`` is not a hard
+    # constraint: it only refines via its sub-map, so the entry's own overlay
+    # still matches when the URL is unknown or hits no sub-key.
     if has_url and (not url or not re.search(entry[URL], url)):
         return None
     if has_title and not title_known:

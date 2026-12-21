@@ -1,23 +1,17 @@
 """Is the focused window one of PolyHost's own?
 
-PolyHost runs as a bare interpreter (`python -m polyhost`), so the window
-tracker reports its windows as `python3` / `pythonw` / `Python`. Everything
-keyed on that name then describes the interpreter rather than the app: the
-generic mark on ESC resolved to the Python logo, from the executable's own
-icon and from the catalog alike.
+PolyHost runs as `python -m polyhost`, so the window tracker reports its
+windows as `python3` / `pythonw` / `Python`, and the ESC mark resolved to the
+Python logo. The executable cannot tell them apart, so this reads the
+COMMAND LINE: every launcher we ship starts `-m polyhost`
+(`argv_is_polyhost`).
 
-The executable cannot tell the two apart, so this reads the process's COMMAND
-LINE. Every launcher we ship (autostart, the post-update relaunch, the daemon
-spawn) starts `-m polyhost`, which is what `argv_is_polyhost` looks for.
+`own_app_name()` is the one entry point: it renames a PolyHost window to
+`POLYHOST_APP` and leaves other names alone, so the handler and the forwarder
+agree.
 
-`own_app_name()` is the one entry point. It renames a PolyHost window to
-`POLYHOST_APP` and leaves every other name alone, so the window handler and the
-forwarder cannot disagree about which windows are ours.
-
-⚠️ The command line is read only when the name is a Python runtime, so a
-non-Python window never pays for it. The handler asks once per window change;
-the forwarder asks on each report tick, which is one `/proc` read or one
-`NtQueryInformationProcess` call.
+⚠️ The command line is read only for a Python runtime name: once per window
+change in the handler, once per report tick in the forwarder.
 
 ⚠️ The Windows and macOS readers are ctypes calls this suite cannot execute.
 Their parsing is unit-tested; the calls themselves need a hardware round.
@@ -135,9 +129,8 @@ def _macos_argv(pid):
 def _windows_argv(pid):
     """argv via NtQueryInformationProcess(ProcessCommandLineInformation).
 
-    That info class (60, Windows 8.1+) needs only QUERY_LIMITED_INFORMATION,
-    the same right `win_process` already opens with. The PEB walk it replaces
-    needs VM_READ and fails across integrity levels.
+    Info class 60 (Windows 8.1+) needs only QUERY_LIMITED_INFORMATION, like
+    `win_process`; a PEB walk needs VM_READ and fails across integrity levels.
 
     ⚠️ Every restype is explicit: a HANDLE or a pointer left at ctypes' default
     `c_int` is truncated on 64-bit (see `win_process._load_win32`).
@@ -236,14 +229,10 @@ def window_pid(win):
     """`win.getPID()`, or None for a backend that has none or fails.
 
     pywinctl 0.4's windows implement it; the KDE and GNOME Wayland reporters do
-    not. ⚠️ PyWinCtl 0.3's Linux window has no `getPID()` either, and
-    requirements.txt does not pin a version, so an install from before 0.4 keeps
-    0.3. Its ewmhlib window (`win._win.getPid()`, `_NET_WM_PID`) has the pid,
-    and the forwarder's icon lookup already reads it there. Without this
-    fallback a field install on Ubuntu GNOME (X11) got no pid at all: its own
-    Log Viewer was "a Python process that is not PolyHost (pid None)", and
-    `gnome-terminal-` was never resolved to `gnome-terminal-server`
-    (2026-11-05).
+    not. ⚠️ PyWinCtl 0.3's Linux window has no `getPID()` and requirements.txt
+    does not pin a version, so fall back to its ewmhlib window
+    (`win._win.getPid()`, `_NET_WM_PID`). Without it Ubuntu GNOME (X11) got no
+    pid.
     """
     if win is None:
         return None
@@ -301,19 +290,14 @@ def _macos_launchservices_front_pid():
 def own_front_app():
     """`(POLYHOST_APP, pid)` when a PolyHost window is in front on macOS.
 
-    ⚠️ pywinctl cannot answer this on macOS. It asks System Events for the
-    process "whose frontmost is true", and with a PolyHost window focused
-    System Events answered Terminal, or failed outright ("Can't get
-    {loginwindow, 156} whose frontmost = true"), while LaunchServices and
-    the window server both named our Python process (measured 2026-09-23).
+    ⚠️ pywinctl cannot answer this on macOS: System Events named Terminal or
+    failed while a PolyHost window was focused.
 
-    The window server is asked first because it is one in-process call per
-    tick. LaunchServices is asked only when the top window is ours, and it
-    must agree: a PolyHost window stays topmost when the user activates an
-    app that has no window of its own.
+    The window server is asked first (one in-process call per tick).
+    LaunchServices is asked only when the top window is ours, and must agree: a
+    PolyHost window stays topmost when the user activates a windowless app.
 
-    None everywhere else, and on any failure: the caller falls back to
-    pywinctl, which is today's behaviour.
+    None elsewhere and on any failure; the caller falls back to pywinctl.
     """
     if sys.platform != "darwin":
         return None
@@ -342,17 +326,13 @@ def own_front_app():
 def own_app_name(app_name, pid, own_window_active=False):
     """`POLYHOST_APP` for a PolyHost window, `app_name` unchanged otherwise.
 
-    ⚠️ The GNOME Wayland and KDE reporters have no pid and name a window by its
-    WM class, which `main_app` sets to `PolyHost`. That name is ours alone, so
-    it is accepted without a command-line read.
+    ⚠️ The GNOME Wayland and KDE reporters have no pid and use the WM class,
+    which `main_app` sets to `PolyHost`; that name is accepted as is.
 
-    `own_window_active` is the calling process's own answer: Qt's
-    `activeWindow()` is set exactly while one of its windows has focus. It
-    needs no pid, and it is the check that caught the forwarder's Log Viewer,
-    which a GNOME forwarder reported as `python` with a pid that was neither
-    its own nor a `-m polyhost` command line (field, 2026-09-23). It is
-    honoured only for a name that could be ours, so a focus change caught
-    between the backend's read and Qt's cannot relabel another application.
+    `own_window_active` is Qt's `activeWindow()` answer for the calling
+    process; it caught the forwarder's Log Viewer. It is
+    honoured only for a name that could be ours, so a focus change between the
+    two reads cannot relabel another app.
     """
     if app_name and app_name.strip().lower() == POLYHOST_APP:
         return POLYHOST_APP

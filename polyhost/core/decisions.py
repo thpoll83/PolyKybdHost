@@ -1,9 +1,8 @@
 """Pure (Qt-free) decision logic for the reconnect state machine.
 
-Moved verbatim from ``polyhost/gui/worker_bridge.py`` as part of the
-headless-core plan (H1): the core must be importable without PyQt5, and
-these functions are consumed by :class:`polyhost.core.poly_core.PolyCore`.
-``polyhost.gui.worker_bridge`` re-exports them for compatibility.
+The core must import without PyQt5; used by
+:class:`polyhost.core.poly_core.PolyCore` and re-exported by
+``polyhost.gui.worker_bridge``.
 """
 
 
@@ -11,15 +10,12 @@ def decide_probe_publish(connected_now, last_applied_connected, fail_streak,
                          threshold=3):
     """Debounce for the reconnect probe. Returns (publish, new_streak).
 
-    The keyboard goes deaf for hundreds of ms after a large overlay transfer
-    (it is syncing the images to the slave half over UART), so a single failed
-    probe right after a send must NOT flap the connection state — doing so
-    resets the MRU cache and forces a full overlay resend, which keeps the
-    keyboard busy and makes the next probe fail too: a self-sustaining
-    wipe-and-resend oscillation. Only after ``threshold`` consecutive failures
-    is a disconnect published. Successful probes always publish and clear the
-    streak; an already-disconnected device keeps publishing (cheap no-op
-    applies, matching the old 1 s "Reconnect failed" cadence).
+    After a large overlay transfer the keyboard is deaf for hundreds of ms (UART
+    sync to the slave half). Publishing one failed probe resets the MRU cache and
+    forces a full resend, which fails the next probe too: an oscillation. So a
+    disconnect is published only after ``threshold`` consecutive failures.
+    Successful probes always publish and clear the streak; a disconnected device
+    keeps publishing.
     """
     if connected_now:
         return True, 0
@@ -33,34 +29,24 @@ def decide_reconnect_apply(snapshot, host_protocol, host_version, ignore_version
                            min_supported=2, newer_fw_policy=None):
     """Pure decision tree for the reconnect compatibility check.
 
-    The host connects across a **range** of firmware protocols and gates
-    individual features by their minimum protocol (see
-    ``polyhost.device.poly_kybd.FEATURE_MIN_PROTOCOL``), instead of refusing the
-    whole connection on any protocol mismatch. A device is connected when its
-    protocol is at least ``min_supported`` (the floor below which the host can't
-    even enumerate languages); an exact match is the fully-supported case, a
-    lower protocol connects with a "some features need a firmware update" hint,
-    and a higher protocol (newer firmware than the host) is governed by
-    ``newer_fw_policy`` — a session choice the user makes in a dialog:
-    ``"ignore"`` connects fully (host uses the commands/formats it knows — see the
-    overlay encode-branch), ``"safe"`` connects in a restricted **safe mode** (only
-    firmware-update + debugging), and ``None`` (undecided) defaults to safe mode and
-    flags ``newer_fw_pending`` so the UI prompts.
+    Features are gated by minimum protocol
+    (``polyhost.device.poly_kybd.FEATURE_MIN_PROTOCOL``), so a protocol range
+    connects. Below ``min_supported`` the host cannot even enumerate languages.
+    A lower protocol connects with an update hint. A higher protocol follows
+    ``newer_fw_policy``: ``"ignore"`` connects fully, ``"safe"`` connects in
+    safe mode (firmware update + debugging only), and ``None`` means safe mode
+    plus ``newer_fw_pending`` so the UI prompts.
 
-    Takes a worker-produced ``snapshot`` dict (no device/UI access) plus the
-    host's expected protocol/version, the ``--ignore-version`` flag, the
-    ``min_supported`` protocol floor, and the ``newer_fw_policy`` session choice.
-
-    Returns a dict describing the UI decision:
+    Returns a dict:
         connected (bool)        — final connected state
         compatible (bool)       — whether the post-connect work should run
         icon (str|None)         — status icon filename, or None to leave as-is
         text (str|None)         — status action text, or None to leave as-is
         do_post_connect (bool)  — run add_supported_lang / resend / etc.
-        safe_mode (bool)        — connected but operationally restricted (newer fw)
+        safe_mode (bool)        — connected but restricted (newer fw)
         newer_fw_pending (bool) — newer fw and no policy chosen yet -> prompt
 
-    ``snapshot`` keys consumed here:
+    ``snapshot`` keys (worker-produced, no device access):
         version_ok (bool)       — query_version_info result
         version_msg (str)       — query_version_info message
         kb_version (str|None)   — get_sw_version()

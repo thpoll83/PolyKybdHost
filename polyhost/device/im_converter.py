@@ -143,13 +143,10 @@ class ImageConverter:
 
             self.log.debug("Loaded %s: %dx%d", filename, self.w, self.h)
 
-        # GUI overlays used to be dropped here ("not supported for now") even though
-        # the .combo.mods. alpha channel carries them, the firmware addresses variant
-        # 8 (adjust_overlay_idx_to_mod -> idx + NUM_OVERLAYS*8) and overlay_map[] has
-        # always had entries for it — so they simply never reached the keyboard. They
-        # are sent now. Cost is nil: every shipped template's GUI content is the one
-        # Esc app-marker cell, byte-identical to its other variants, so the cache
-        # dedups it onto a single pool slot.
+        # GUI overlays are sent: the .combo.mods. alpha channel carries them and the
+        # firmware addresses variant 8 (adjust_overlay_idx_to_mod -> idx +
+        # NUM_OVERLAYS*8). Shipped templates' GUI content is the Esc app-marker cell,
+        # identical to its other variants, so the cache dedups it to one pool slot.
 
         return True
 
@@ -191,5 +188,4 @@ class ImageConverter:
             self.log.debug_detailed("Image data for modifier %s overlay prepared.", modifier)
             return overlays
         else:
-            #self.log.info("No image data for modifier %s present.", modifier)
             return None

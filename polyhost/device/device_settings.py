@@ -5,7 +5,7 @@ from polyhost.util.math_util import find_nearest, natural_divisors
 # icons.plyi match). ⚠️ The ONE limit, and the send path enforces it
 # (overlay_cache.get_or_allocate). Measured as the hard limit over the emulated
 # keyboard: 650 images in one switch drew 600 correct keys and 50 wrong ones
-# before the guard (2026-10-09). The forwarder relay reuses the value as its
+# before the guard. The forwarder relay reuses the value as its
 # network bound (`shortcut_relay.MAX_SHORTCUTS`) rather than a second number.
 # ⚠️ Keep in lockstep with qmk_firmware keyboards/polykybd/config.h.
 OVERLAY_POOL_CAPACITY = 600

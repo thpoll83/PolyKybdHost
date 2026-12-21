@@ -1,43 +1,28 @@
 """Focused-browser active-tab URL tracking (Qt-free, import-safe everywhere).
 
-The window title alone can't tell which website a browser is showing — web apps
-(Gmail, Jira, Figma, …) all live inside one browser process and put inconsistent
-strings in the title. This provider supplies the missing signal: the URL of the
-focused browser's active tab, so `handler/common.find_matching_entry` can key
-overlays off the site (a `url` / `urls-contains` mapping entry).
+The window title cannot tell which website a browser shows. This provider gives
+the URL of the focused browser's active tab, so
+`handler/common.find_matching_entry` can match `url` / `urls-contains` entries.
 
-Two sources feed it, in preference order:
+Sources, in preference order:
 
-1. **Browser extension** (`browser-extension/`) → `server/browser_report_server`
-   POSTs a report here via :meth:`update`. Works on every OS and browser,
-   including native-Wayland browsers pywinctl can't even see. This is the
-   authoritative, low-latency source.
-2. **macOS AppleScript** (`services/browser_url_macos`) — a zero-install
-   fallback for the scriptable macOS browsers, consulted by :meth:`current_url`
-   when there's no fresh extension report.
+1. **Browser extension** (`browser-extension/`) -> `server/browser_report_server`
+   -> :meth:`update`. Every OS and browser, including native-Wayland browsers.
+2. **macOS AppleScript** (`services/browser_url_macos`), used by
+   :meth:`current_url` when there is no fresh extension report.
 
-A third, non-browser source shares the same channel: **context reporters**.
-An application on the small allow-list below (Blender) runs an add-on that
-POSTs ``{app, url, focused}`` to the same receiver, where ``url`` is a
-pseudo-URL naming its current context (``blender://EDIT_MESH/VIEW_3D``). The
-mapping then routes on it with ``urls-contains`` exactly as for a website, and
-the same freshness and focus gates apply: the report counts only while that
-app is the focused one, so a Blender in the background can never override the
-foreground app's overlay.
+**Context reporters** (Blender, on the allow-list below) POST ``{app, url,
+focused}`` to the same receiver with a pseudo-URL (``blender://EDIT_MESH/VIEW_3D``).
+The same freshness and focus gates apply: a report counts only while that app
+is focused.
 
-Reports are kept PER SOURCE (one per browser brand, one per reporter app).
-A context reporter cannot see OS focus, so it never sends the browser's
-``focused: false`` on blur; it keeps re-sending its context. With a single
-slot those keep-alives would overwrite the browser's report every few seconds
-and drop website overlays at random -- per-source storage makes the two
-independent.
+Reports are kept PER SOURCE. A context reporter cannot see OS focus and keeps
+re-sending; with a single slot it would overwrite the browser's report and drop
+website overlays at random.
 
-:meth:`current_url` is the single lookup `OverlayHandler` calls each time it
-matches a focused window. It is deliberately conservative: it returns a URL
-*only* when the focused app is actually a browser and the signal is fresh, so a
-background browser's tab can never override the overlay for the foreground app,
-and a stale report can never linger — worst case it returns ``None`` and
-matching degrades to app-name + title exactly as before this feature existed.
+:meth:`current_url` returns a URL only when the focused app is a browser (or
+reporter) and the signal is fresh; otherwise ``None`` and matching falls back
+to app name + title.
 """
 import threading
 import time
@@ -45,10 +30,9 @@ import time
 from polyhost.handler.common import OS, mapping_key
 from polyhost.services import browser_url_macos
 
-# Focused-app gate. `getAppName()` normalises differently per OS (Windows
-# "chrome"/"msedge", Linux "google-chrome"/"microsoft-edge", macOS "Google
-# Chrome"/"Microsoft Edge"), so match distinctive substrings, plus a couple of
-# whole-name-only tokens too generic for a substring test.
+# Focused-app gate. `getAppName()` differs per OS ("chrome", "google-chrome",
+# "Google Chrome"), so match distinctive substrings, plus whole-name-only tokens
+# too generic for a substring test.
 _BROWSER_SUBSTRINGS = (
     "chrome", "chromium", "firefox", "msedge", "microsoft edge",
     "microsoft-edge", "brave", "vivaldi", "safari", "opera",
@@ -60,9 +44,8 @@ def _canonical_browser(name):
     """Collapse an OS app-name or an extension ``browser`` token to one brand
     key (``chrome``/``firefox``/``edge``/…), or ``None`` if unrecognised.
 
-    Distinctive brands are checked before the generic ``chrome``/``chromium``
-    base so a Chromium-derived browser (Brave/Edge/Opera/Vivaldi) maps to its own
-    brand rather than ``chrome``."""
+    Distinctive brands are checked before ``chrome``/``chromium`` so a
+    Chromium-derived browser maps to its own brand."""
     if not isinstance(name, str):
         return None
     n = name.strip().lower()
@@ -87,16 +70,13 @@ def _canonical_browser(name):
     return None
 
 # How long an extension report stays usable. The extension pushes on every tab
-# switch / focus change, so a fresh report is always at hand while a browser is
-# in use; past this the report is considered stale and the macOS fallback (or
-# None) takes over — a browser that closed or crashed can't pin an old URL.
+# switch / focus change; past this a closed or crashed browser cannot pin a URL.
 DEFAULT_MAX_AGE_S = 8.0
 
 # Context reporters: normalised app name -> the `app` token its add-on sends.
-# An allow-list on purpose: the receiver stores one report per source, and an
-# unlisted `app` value is dropped rather than given a slot. The names are the
-# ones the mapping's `blender` entry is keyed on (Windows strips `.exe`; the
-# Flatpak id is reported lowercased).
+# An allow-list: an unlisted `app` is dropped rather than given a slot. Names
+# match the mapping's `blender` entry (Windows strips `.exe`; the Flatpak id is
+# lowercased).
 CONTEXT_REPORTERS = {
     "blender": "blender",
     "org.blender.blender": "blender",
@@ -134,10 +114,9 @@ CONTEXT_REPORTERS = {
         "intellij idea ultimate", "pycharm ce", "pycharm professional", "android studio",
     ), "jetbrains"),
     "obsidian": "obsidian",       # obsidian-plugin/: obsidian://<view>[/<vim mode>]
-    # VS Code and its forks: vscode-extension/ sends <token>://<debug mode>.
-    # VS Code Insiders, VSCodium and Code - OSS report `vscode` too (appToken);
-    # the names of the mapping's `code` entry. `com.microsoft.vscode` is the
-    # Wayland app id a GNOME forwarder sends.
+    # VS Code and forks (Insiders, VSCodium, Code - OSS) send `vscode`
+    # (vscode-extension/). `com.microsoft.vscode` is the Wayland app id a GNOME
+    # forwarder sends.
     **dict.fromkeys(("code", "com.microsoft.vscode", "code - insiders", "code-insiders",
                      "vscodium", "codium", "code-oss"), "vscode"),
     "cursor": "cursor",
@@ -170,23 +149,19 @@ CONTEXT_REPORTERS = {
 }
 
 # Reporters that also run INSIDE a terminal (vim, emacs -nw). While a terminal
-# is the focused app, the freshest focused report from one of them answers for
-# it, the way a browser's tab URL answers for the browser. The plugins send
-# focused=false on the terminal's focus-out event and when they exit, so a
-# terminal window running a plain shell gets no URL.
+# is focused, the freshest focused report from one of them answers for it. The
+# plugins send focused=false on focus-out and on exit.
 HOSTED_REPORTERS = frozenset({"vim", "emacs"})
 _REPORTER_TOKENS = frozenset(CONTEXT_REPORTERS.values()) | HOSTED_REPORTERS
 
 # Reporters that also run as a web page INSIDE a browser (JupyterLab). The page
-# knows whether it has focus (document.hasFocus()) and sends focused=false when
-# it loses it, so while a browser is focused, a fresh focused report from one
-# answers for the browser before its tab URL does.
+# sends focused=false when it loses focus, so a fresh focused report answers
+# for the browser before its tab URL does.
 PAGE_REPORTERS = frozenset({"jupyter"})
 
-# Terminal apps that host those reporters, as the OS reports them (lowercased).
-# Only local terminals: an editor in an SSH session (PuTTY, a remote shell)
-# cannot reach this host's loopback receiver. None of the names was checked on
-# an install (docs/architecture.md, "Terminal-hosted editors").
+# Local terminal apps that host those reporters (lowercased). An SSH session
+# cannot reach the loopback receiver. No name was checked on an install
+# (docs/architecture.md, "Terminal-hosted editors").
 TERMINAL_APPS = frozenset({
     # Windows
     "windowsterminal", "wt", "openconsole", "conhost", "alacritty", "wezterm-gui",
@@ -240,12 +215,9 @@ def is_terminal_app(app_name) -> bool:
 
 
 def hosted_in_terminal(app_name, matched, mapping) -> bool:
-    """Whether ``matched`` is a program running INSIDE the terminal ``app_name``:
-    a route of the terminal's entry (nano's title, a vim:// report, an AI CLI's
-    title) rather than the terminal's own entry. The entry is compared by
-    identity: a route returns its sub-entry (or a `_layered` view of it), the
-    terminal's own match returns the entry itself, or one of its `os:` branches
-    when the terminal has per-platform artwork (WezTerm and kitty on macOS)."""
+    """Whether ``matched`` is a program running INSIDE the terminal ``app_name``
+    (a route of the terminal's entry) rather than the terminal's own entry or
+    one of its `os:` branches. Compared by identity."""
     if matched is None or not is_terminal_app(app_name):
         return False
     key = mapping_key(_app_key(app_name), mapping)
@@ -273,10 +245,8 @@ class BrowserUrlProvider:
     """Latest focused-browser URL (and context-reporter pseudo-URL), with
     freshness + focus gating.
 
-    ``clock`` and ``macos_lookup`` are injectable for tests. ``clock`` is a
-    monotonic seconds source; ``macos_lookup(app_name) -> Optional[str]`` is the
-    zero-install fallback (defaults to the real AppleScript query, a no-op off
-    macOS)."""
+    ``clock`` (monotonic seconds) and ``macos_lookup(app_name) -> Optional[str]``
+    are injectable for tests."""
 
     def __init__(self, max_age_s=DEFAULT_MAX_AGE_S, clock=time.monotonic,
                  macos_lookup=browser_url_macos.frontmost_url):
@@ -284,11 +254,9 @@ class BrowserUrlProvider:
         self._clock = clock
         self._macos_lookup = macos_lookup
         # source key -> dict(url, title, focused, ts, input_ts). Keys:
-        # ("browser", brand) with brand None for a report naming no
-        # recognisable browser, and ("app", token, pid) for one running
-        # instance of a context reporter (pid None from an add-on that does not
-        # send one). Bounded: the browser keys are a closed set, and stale app
-        # instances are pruned on every app report.
+        # ("browser", brand) (brand None if unrecognised) and ("app", token, pid)
+        # (pid may be None). Bounded: browser keys are a closed set, and stale
+        # app instances are pruned on every app report.
         self._reports = {}
         # update() runs on the report server's request threads and
         # current_url() on window tracking's: both walk _reports.
@@ -301,15 +269,11 @@ class BrowserUrlProvider:
     def update(self, browser=None, url=None, title=None, focused=True, app=None,
                pid=None, input_age=None) -> bool:
         """Store one report. Returns True when that source's effective URL
-        changed (a real navigation / tab switch / mode change / (de)focus), so
-        the caller can nudge window tracking to re-match -- this is what lets an
-        SPA route change, or a Blender mode switch, with no window-title change
-        still swap overlays.
+        changed, so the caller can re-match: an SPA route change or a Blender
+        mode switch changes no window title.
 
-        A report with ``focused`` false / no URL clears the effective URL (the
-        browser lost focus or the tab has no address, e.g. a new-tab page).
-        A report naming an ``app`` that is not a known context reporter is
-        ignored (returns False)."""
+        ``focused`` false or no URL clears the effective URL. An ``app`` that
+        is not a known context reporter is ignored (returns False)."""
         with self._lock:
             return self._update(browser, url, title, focused, app, pid, input_age)
 
@@ -358,17 +322,14 @@ class BrowserUrlProvider:
 
     def _app_url(self, token):
         """The context reporter's URL from the running instance with the most
-        recent user input. Several Blenders can be open; each re-sends on a
-        keep-alive, so "the newest report" would let a background instance
-        overwrite the one being worked in. The newest INPUT cannot.
+        recent user input. Each instance re-sends on a keep-alive, so "newest
+        report" would let a background instance win; newest INPUT cannot.
 
         The winner is picked BEFORE looking at its URL: an instance that
-        withdrew its context (reporting turned off) stays the newest and
-        answers None, instead of handing the keyboard to a background one.
+        withdrew its context answers None instead of handing over to another.
 
-        ``token`` may also be a set of tokens (the terminal-hosted editors):
-        the winner is then the newest input over all of them, so a vim that
-        lost focus to an emacs in another terminal window answers nothing."""
+        ``token`` may be a set of tokens (terminal-hosted editors); the winner
+        is the newest input over all of them."""
         tokens = token if isinstance(token, frozenset) else frozenset((token,))
         best = None
         for k, r in self._reports.items():
@@ -394,20 +355,15 @@ class BrowserUrlProvider:
     def current_url(self, app_name):
         """URL for the focused window, or ``None``.
 
-        * A **context reporter** (Blender) gets its own add-on's fresh, focused
-          pseudo-URL, and nothing else -- never a browser's URL, and no macOS
-          fallback.
-        * A **terminal** gets the fresh, focused pseudo-URL of the vim or emacs
-          running in it (``vim://insert``), the one with the newest input, and
-          nothing else.
-        * A **browser** gets a fresh, focused report from *that same browser*
-          (cross-browser leakage guarded: a Chrome report never answers for
-          Firefox). A report naming no recognisable browser (an older
-          extension) stays permissive. Otherwise the macOS AppleScript fallback
-          is tried (a no-op off macOS / for Firefox). A fresh, focused
-          report of a page reporter (a JupyterLab page) answers first.
-        * Any other app gets ``None``, so neither a website nor a background
-          Blender's context can ever leak onto a native app's overlay."""
+        * A **context reporter** (Blender) gets only its own fresh, focused
+          pseudo-URL.
+        * A **terminal** gets only the fresh, focused pseudo-URL of the vim or
+          emacs in it with the newest input.
+        * A **browser** gets a fresh page-reporter report first (JupyterLab),
+          then a fresh, focused report from that same browser (a Chrome report
+          never answers for Firefox; an anonymous report stays permissive),
+          then the macOS AppleScript fallback.
+        * Any other app gets ``None``."""
         token = context_reporter_for(app_name)
         if token is None and is_terminal_app(app_name):
             token = HOSTED_REPORTERS
@@ -431,10 +387,9 @@ class BrowserUrlProvider:
         if page:
             return page
         brand = _canonical_browser(app_name)
-        # The anonymous slot (an older extension naming no browser) answers
-        # only when this browser has no fresh report of its own. A fresh one
-        # with no URL is a cleared tab (new-tab page, lost focus) and must
-        # stay cleared, not revive another report's website.
+        # The anonymous slot (older extension) answers only when this browser
+        # has no fresh report. A fresh one with no URL is a cleared tab and
+        # must stay cleared.
         if brand is not None and self._fresh(("browser", brand)):
             url = self._effective_url(("browser", brand))
         else:

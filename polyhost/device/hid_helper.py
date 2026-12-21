@@ -17,16 +17,11 @@ def _import_hid():
     """Import the `hid` package, working around macOS not finding a
     Homebrew-installed libhidapi.
 
-    `hid` loads the native library by *leaf* name
-    (``ctypes.cdll.LoadLibrary("libhidapi.dylib")``), but recent macOS / Python
-    framework builds don't search Homebrew's lib dirs (``/usr/local/lib`` on
-    Intel, ``/opt/homebrew/lib`` on Apple Silicon) by default, so a
-    brew-installed hidapi is invisible and the import fails. ``find_library``
-    *does* resolve the absolute path, so on a first-attempt failure we patch the
-    leaf-name load to use that path and retry. Pre-loading the dylib by absolute
-    path does NOT work — dyld won't match an already-loaded image for a leaf name
-    it can't otherwise find (verified on macOS Ventura + python.org 3.14). Runs in
-    every process that touches the device (GUI and headless daemon alike)."""
+    `hid` loads ``libhidapi.dylib`` by leaf name, and recent macOS / Python
+    framework builds do not search Homebrew's lib dirs. On a first failure the
+    leaf-name load is patched to the path ``find_library`` resolves, then
+    retried. ⚠️ Pre-loading the dylib by absolute path does NOT work (verified on
+    macOS Ventura + python.org 3.14)."""
     try:
         import hid
         return hid
@@ -181,16 +176,12 @@ class IoMeter(IoStats):
     """Timing of the device calls made while a HidHelper has it attached
     (``HidHelper.measure()``): every call, and the same calls split by kind.
 
-    One sample per call to a write or read primitive, exceptions included.
-    ``write`` holds the write-only calls (in an overlay switch: the image
-    reports and the mapping reports): a write returns when the keyboard has
-    taken the report into its receive queue, so it is the bus until the queue
-    is full, and the firmware's pace per report after that. ``reply`` holds
-    the calls that wait for an answer (in an overlay switch: the icon fill
-    reports, cmd 42, and prepare/enable): their time includes the keyboard
-    doing the work the command asks for, which a faster link does not shorten.
-    A reply wait also contains every report queued before it, which the
-    keyboard processes first, so it is not the cost of that one command.
+    One sample per write or read primitive call, exceptions included.
+    ``write``: write-only calls (image and mapping reports); a write returns
+    when the report is in the keyboard's receive queue, so it measures the bus
+    until the queue fills, then the firmware's pace. ``reply``: calls that wait
+    for an answer (icon fills, cmd 42, prepare/enable); they include the
+    keyboard's work and every report queued before them.
     """
 
     KINDS = ("write", "reply")
@@ -275,11 +266,8 @@ class HidHelper:
     def reopen_console(self) -> bool:
         """(Re-)open only the console interface.
 
-        After a firmware apply the device re-enumerates; the reconnect path
-        rebuilds the whole HidHelper, but in the come-back-up race the console
-        interface can be missing from that enumeration while raw HID already
-        works — remote_console then silently stayed None until a replug
-        (field 2026-07-05: "no console log after flashing/apply"). Returns
+        After a firmware apply the console interface can be missing from the
+        enumeration while raw HID already works. Returns
         True when a console handle is open afterwards."""
         if self.remote_console is not None:
             try:
@@ -417,20 +405,13 @@ class HidHelper:
 
                 self.interface.write(request_report)
 
-                # Drain stale buffered replies until we find the expected prefix or
-                # the buffer runs dry. Since protocol v3 the firmware sends no
-                # unsolicited replies, so a stale reply here means one thing only:
-                # a previous command's response arrived after the host's read timed
-                # out (e.g. GET_ID answered late while the keyboard was busy syncing
-                # the slave half). This is a safety net for that race, not a normal
-                # code path.
-                # The first read and the read right after the buffer ran dry use
-                # the full caller timeout (the real reply may still be in flight);
-                # in-between reads use timeout=0 (non-blocking) to consume
-                # already-queued stale replies without extra latency. Only one
-                # full-timeout re-wait is granted after the buffer first runs dry,
-                # but stale replies returned by that re-wait keep the drain going
-                # instead of being misreported as the response.
+                # Drain stale replies until the expected prefix or the buffer is
+                # dry. Since protocol v3 the firmware sends nothing unsolicited, so
+                # a stale reply is a previous command's late answer (a safety net,
+                # not a normal path).
+                # The first read and the one right after the buffer first runs dry
+                # use the full caller timeout; the others use timeout=0. Stale
+                # replies from that one re-wait keep the drain going.
                 _MAX_DRAIN = 16
                 response_report = bytearray()
                 waited_after_drain = False
@@ -554,23 +535,19 @@ class HidHelper:
                         others=None) -> str:
         """Wait for the device to LEAVE the bus and come back, then re-open it.
 
-        ``wait_for_reconnect`` re-opens the first raw interface it finds, and
-        right after FW_UP_APPLY that is still the OLD device: the keyboard
-        acknowledges, then takes hundreds of milliseconds to tear USB down. On
-        2026-10-19 the apply dialog reported "reconnected" 80 ms after sending
-        APPLY, 3.5 minutes before the keyboard actually came back, and an
-        overlay send then ran into the dying handle. So this waits in two
-        phases: gone (no raw interface enumerated, up to ``gone_timeout_s``),
-        then back (``timeout_s``).
+        Right after FW_UP_APPLY the first raw interface is still the OLD device
+        (USB teardown takes hundreds of ms); "reconnected" was once reported
+        3.5 minutes early. So: gone (up to ``gone_timeout_s``), then
+        back (``timeout_s``).
 
         Returns REBOOT_RECONNECTED with the interface open, REBOOT_NEVER_LEFT
-        when the device stayed enumerated for ``gone_timeout_s`` (the apply did
-        not reboot it), or REBOOT_NO_RETURN when it left and did not come back.
-        A device already absent at the first look counts as gone.
+        when the device stayed enumerated for ``gone_timeout_s``, or
+        REBOOT_NO_RETURN when it left and did not come back. Absent at the first
+        look counts as gone.
 
-        ``others`` is the :meth:`other_raw_paths` snapshot the caller took before
-        sending the command that reboots the keyboard; None takes it now, which
-        is right only when the keyboard cannot have come back yet.
+        ``others`` is the :meth:`other_raw_paths` snapshot taken before the
+        reboot command; None takes it now (only right when the keyboard cannot
+        be back yet).
         """
         # The device that was open, by path: the gone phase waits for THAT one.
         # A second PolyKybd on the bus (not a supported setup, but possible) would
@@ -653,14 +630,9 @@ class HidHelper:
 class DisconnectedHid(HidHelper):
     """What ``PolyKybd.hid`` holds after an open FAILED: a helper with no device.
 
-    It used to be None, and roughly sixty call sites dereference ``keeb.hid``
-    without a check. A job queued before the reconnect probe noticed the
-    keyboard was gone then raised ``AttributeError: 'NoneType' object has no
-    attribute 'send_and_read_validate'`` -- every time the device vanished
-    while the firmware rebooted after a flash (field, 2026-10-01). This one
-    finds nothing to open, so every call takes HidHelper's own
-    ``interface is None`` branch and answers "No Interface", the same answer a
-    device with no raw interface gives."""
+    Many call sites dereference ``keeb.hid`` unchecked, so None would raise
+    AttributeError. Every call takes HidHelper's
+    ``interface is None`` branch and answers "No Interface"."""
 
     def _enumerate(self, vid):
         return []

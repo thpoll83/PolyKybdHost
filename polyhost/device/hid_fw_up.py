@@ -17,9 +17,8 @@ CMD_FW_UP_COMMIT      = 0x42
 CMD_FW_UP_APPLY       = 0x44
 CMD_FW_UP_SIGNATURE   = 0x45   # FW-2: 64-byte Ed25519 image signature, sent in 2 parts before COMMIT
 
-# FW_UP_COMMIT status bytes. 'S' is distinct from '!' on purpose: the firmware's
-# signature check sits behind the CRC result, so both refusals used to arrive as
-# '!' and the user was told "CRC mismatch" when the image was simply unsigned.
+# FW_UP_COMMIT status bytes. 'S' (unsigned) is distinct from '!' (CRC) so the
+# user is not told "CRC mismatch" for an unsigned image.
 # '?' means the keyboard has put an ACCEPT/REJECT prompt on its keycaps and is
 # waiting for a physical keypress — re-poll COMMIT until it resolves.
 COMMIT_ACK              = ord('.')
@@ -163,16 +162,12 @@ MSG_APPLIED_OK = M_(
 FW_UP_CHUNK_SIZE  = 56
 FW_UP_VERSION_LEN = 16
 FW_UP_MAX_SIZE    = 0x1F0000      # ~2 MB hard limit: the staging region minus the 4 KB
-                                  # header, the 32 KB self-apply progress log, the 4 KB
-                                  # crash-record archive sector (FW_CRASH_LOG_OFFSET), the
-                                  # 4 KB handedness stamp (FW_HAND_STAMP_OFFSET) and the
-                                  # 8 KB combo store (FW_COMBO_STORE_OFFSET, v33) and the
-                                  # 12 KB user language slots (FW_USER_LANG_OFFSET, v41)
-                                  # that sit at the top of it. Must match FW_UP_MAX_SIZE in qmk
-                                  # .../base/fw_staging.h, where a _Static_assert pins the
-                                  # image below the log -- an image that reached the log
-                                  # would have its source erased mid-apply, after the CRC
-                                  # had already verified it.
+                                  # header, the 32 KB self-apply log, the 4 KB crash archive
+                                  # (FW_CRASH_LOG_OFFSET), the 4 KB handedness stamp
+                                  # (FW_HAND_STAMP_OFFSET), the 8 KB combo store
+                                  # (FW_COMBO_STORE_OFFSET) and the 12 KB user language
+                                  # slots (FW_USER_LANG_OFFSET) at its top. Must match
+                                  # FW_UP_MAX_SIZE in qmk lib/drivers/fw_staging.h.
 
 # RP2040 memory map constants used for firmware validation
 _RP2040_BOOT2_SIZE  = 256
@@ -186,7 +181,6 @@ _RP2040_SRAM_END    = 0x20042000   # 264 KB SRAM
 _POLYKYBD_SIGNATURES = (
     "PolyKybd".encode('utf-16-le'),   # USB product string  (keyboard_name = "PolyKybd Split72")
     "Poly".encode('utf-16-le'),       # USB manufacturer prefix (manufacturer = "PolyTasten")
-    # b'polykybd',           # QMK_KEYBOARD path prefix (ASCII, variant-agnostic) -- commented out: path may change
 )
 
 
@@ -209,16 +203,11 @@ def _crc32_rp2040(data: (bytes, bytearray), seed: int = 0xFFFFFFFF) -> int:
 def validate_rp2040_firmware(fw_bytes: (bytes, bytearray)) -> tuple[bool, str]:
     """Check that fw_bytes looks like a valid RP2040 QMK .bin image.
 
-    Two checks are performed:
-      1. Boot2 CRC32 — the RP2040 ROM verifies bytes [0..251] against the
-         CRC32 stored at bytes [252..255] on every cold boot.  Any valid
-         .bin produced by 'qmk compile' will pass; .uf2, .hex, and random
-         files will not.
-      2. Initial stack pointer in the ARM Cortex-M0+ vector table at
-         offset 256 must point into RP2040 SRAM.
+      1. Boot2 CRC32: bytes [0..251] against the CRC32 at [252..255], as the
+         RP2040 ROM checks on cold boot (.uf2, .hex and random files fail).
+      2. The initial stack pointer at offset 256 points into RP2040 SRAM.
 
-    The function only needs the first 264 bytes, so callers may pass a
-    partial read for an early-exit check before prompting the user.
+    Needs only the first 264 bytes, so a partial read works as an early check.
 
     Returns (True, '') on success or (False, human-readable error) on
     failure.
@@ -250,11 +239,8 @@ def validate_rp2040_firmware(fw_bytes: (bytes, bytearray)) -> tuple[bool, str]:
 def validate_polykybd_firmware(fw_bytes: (bytes, bytearray)) -> tuple[bool, str]:
     """Check that fw_bytes contains at least one PolyKybd-specific signature.
 
-    QMK embeds the USB product name ("PolyKybd Split72") and manufacturer
-    ("PolyTasten") as UTF-16LE USB string descriptors.  The signatures table
-    carries one entry per logical check so each can be updated independently.
-
-    The full firmware image must be passed; a 264-byte header is not enough.
+    QMK embeds the USB product and manufacturer names as UTF-16LE descriptors.
+    Needs the full image, not a 264-byte header.
 
     Returns (True, '') on success or (False, human-readable error) on failure.
     """
@@ -268,16 +254,11 @@ def validate_polykybd_firmware(fw_bytes: (bytes, bytearray)) -> tuple[bool, str]
 def check_signature_file(bin_path: str) -> tuple[bool, str]:
     """What sits next to ``bin_path`` signature-wise, as (signed, advisory).
 
-    Called at *selection* time so the answer arrives before a 446 KB transfer and
-    before the keyboard goes modal, not after. Until this existed the host said
-    nothing at all in the common "no .sig beside the .bin" case, so an unsigned
-    flash was indistinguishable from a signed one right up to the moment the
-    keycaps turned into a dialog.
+    Called at selection time, so the user is told before the transfer and
+    before the keyboard shows its prompt.
 
-    ⚠️ This is a CONVENIENCE, never a security control — it only looks at whether
-    the file is there and the right length; the host cannot decide what the
-    keyboard will accept, and a host is exactly the thing signing does not trust.
-    The verdict that counts is the firmware's, at COMMIT.
+    ⚠️ A CONVENIENCE, never a security control: it only checks that the file
+    exists and has the right length. The firmware decides at COMMIT.
     """
     sig_path = bin_path + ".sig"
     if not os.path.exists(sig_path):
@@ -313,19 +294,14 @@ def get_fw_version(hid) -> tuple[bool, dict]:
 def _abort_cleanup(hid) -> None:
     """Best-effort cleanup after a failed/cancelled transfer.
 
-    A started update leaves BOTH halves in fw_up mode: housekeeping is
-    suppressed and core1 is halted (no overlay decompression), so without
-    cleanup the keyboard appears stuck until it is replugged.  FW_UP_COMMIT's
-    fw_staging_finalize() clears fw_up_active and restarts core1 on each half
-    unconditionally — its CRC verdict only decides the reply — so sending a
-    COMMIT doubles as the abort signal.  The expected '!' (CRC mismatch) reply
-    is ignored; the partially-staged image is never marked valid (the staging
-    header is only stamped on a CRC match).
+    A started update leaves BOTH halves in fw_up mode (housekeeping off, core1
+    halted), so the keyboard looks stuck. FW_UP_COMMIT's fw_staging_finalize()
+    clears fw_up_active and restarts core1 unconditionally, so a COMMIT is the
+    abort signal; its '!' reply is ignored and the partial image is never
+    marked valid.
 
-    The 'x' marker additionally cancels a pending unsigned-image confirmation, so
-    an abort takes the ACCEPT/REJECT prompt off the keycaps instead of leaving the
-    board modal for the rest of its 60 s window.  Cancelling is safe to drive over
-    HID because it can only ever DENY — accepting stays a physical act.
+    The 'x' marker also cancels a pending unsigned-image prompt (else modal
+    for up to 60 s). Safe over HID: it can only DENY.
     """
     try:
         pkt = bytearray([HID_POLYKYBD, CMD_FW_UP_COMMIT, ord('x')])
@@ -335,14 +311,12 @@ def _abort_cleanup(hid) -> None:
 
 
 def stream_over_pipe(pipe_port, fw_bytes, report, cancelled, serial_open=None, pct=None):
-    """The CHUNK phase over the bulk pipe, for the firmware image and for every
-    resource that rides the font-pack transport (the firmware writes a FW_CHUNK
-    frame into whatever target the preceding BEGIN selected). Returns
-    ``(ok, offset, reason)`` like ``bulk_pipe.stream_firmware``; ``offset`` is
-    where HID continues from when the pipe could not finish. A port that cannot
-    be opened, or whose firmware predates FW_CHUNK (pipe protocol 2), hands the
-    whole image to HID. ``pct(offset)`` maps a byte offset to the caller's
-    progress scale; the default is the firmware update's (2..100)."""
+    """The CHUNK phase over the bulk pipe, for the firmware image and every
+    font-pack-transport resource (FW_CHUNK goes into the target BEGIN
+    selected). Returns ``(ok, offset, reason)`` like
+    ``bulk_pipe.stream_firmware``; HID continues from ``offset``. A port that
+    cannot open, or pipe protocol below 2, hands everything to HID.
+    ``pct(offset)`` maps bytes to progress (default 2..100)."""
     from polyhost.device import bulk_pipe
     fw_size = len(fw_bytes)
     if serial_open is None:
@@ -524,19 +498,13 @@ def flash_firmware(hid, bin_path: str, progress_cb=None, cancel_flag: list = Non
             hid.drain_replies()
 
     # -- FW_UP_CHUNK x N over HID (all of them, or the rest after the pipe stopped) --
-    # The firmware relays each chunk to the slave via the split bridge with an
-    # identity-bound reply (the slave echoes its write cursor), so a delivered
-    # chunk is delivered for sure.  Two recovery paths remain:
-    #   * NACK with a resume offset (bytes 3..6 of the reply): the master
-    #     reports the lower of the two halves' write cursors — the stream is
-    #     REWOUND to that offset and re-sent from there.  Both halves ACK
-    #     duplicate chunks idempotently, so overlap is harmless.
-    #   * NACK without a usable resume offset (older firmware sends zeros) or
-    #     a timeout: re-send the same chunk with a growing pause, which rides
-    #     out slave flash-write blackouts; repeated failure aborts.
-    # The loop runs on offsets, not chunk indexes: a chunk may start anywhere
-    # (the firmware only requires the keyboard's cursor), which is what lets the
-    # HID path continue from where the pipe stopped.
+    # The slave echoes its write cursor through the bridge, so an ACKed chunk is
+    # delivered. Recovery:
+    #   * NACK with a resume offset (reply bytes 3..6, the lower cursor of both
+    #     halves): rewind and re-send from there (duplicates are ACKed).
+    #   * NACK without one (older firmware sends zeros) or a timeout: re-send
+    #     with a growing pause; repeated failure aborts.
+    # The loop runs on offsets, so HID can continue where the pipe stopped.
     _CHUNK_TIMEOUT  = 8000
     _CHUNK_ATTEMPTS = 8
     _MAX_REWINDS    = 100
@@ -674,14 +642,11 @@ def flash_firmware(hid, bin_path: str, progress_cb=None, cancel_flag: list = Non
 def apply_staged_firmware(hid, progress_cb=None) -> tuple[bool, str]:
     """Install a previously-staged firmware image (FW_UP_APPLY, cmd 0x44).
 
-    Dual-half apply: the master verifies it holds a valid staged image, ACKs, then
-    relays FW_UP_APPLY to the slave over the split link. Both halves install the
-    staged image (copy staging -> offset 0) and reset, re-enumerating on the new
-    firmware after a few seconds.
+    The master checks its staged image, ACKs, and relays APPLY to the slave;
+    both copy staging -> offset 0 and reset.
 
     Returns (True, success_msg) once the device reconnects, or (False, error_msg).
-    Only an explicit NACK ('!', meaning "no valid staged image") is a hard failure;
-    a missing reply is expected (the device reboots) and is treated as "applying".
+    Only '!' ("no valid staged image") fails; no reply means it is rebooting.
     """
     def report(pct, msg):
         if progress_cb:
@@ -706,7 +671,7 @@ def apply_staged_firmware(hid, progress_cb=None) -> tuple[bool, str]:
     # Either an ACK ('.') or no reply (the device already accepted and is rebooting
     # with USB torn down): in both cases wait for it to LEAVE and come back.
     # wait_for_reconnect() would re-open the old device before its USB tear-down
-    # and report success 80 ms after APPLY (field, 2026-10-19); the two-phase
+    # and report success 80 ms after APPLY; the two-phase
     # wait holds the exclusive flash job until the new firmware enumerates, so
     # nothing else writes to a dying handle meanwhile.
     report(50, MSG_APPLYING)

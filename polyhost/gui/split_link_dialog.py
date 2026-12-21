@@ -9,8 +9,8 @@ check the cable between the halves, and if a half stays dark, copy the firmware
 
 ⚠️ Open it with ``show_split_link_help()``, never ``exec_()``. It is reached from
 bridge-event handlers (``fw_flash_done``, ``fontpack_flash_done``), and a modal
-opened there dispatches the other queued bridge events (CLAUDE.md, threading
-model). One shared instance also means a second failure raises the open dialog
+opened there dispatches the other queued bridge events (polykybd-claude
+docs/repos/PolyKybdHost.md, *Threading (HID worker)*). One shared instance also means a second failure raises the open dialog
 instead of stacking another.
 """
 

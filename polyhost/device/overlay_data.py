@@ -54,15 +54,6 @@ class OverlayData:
         self.compressed_roi_msgs = math.ceil(
             (len(self.compressed_roi_bytes)+self.device_settings.OVERLAY_CMD_BYTES_ROI_ONCE)/self.device_settings.MAX_PAYLOAD_BYTES_PER_REPORT)
 
-        # w = self.right - self.left
-        # h = self.bottom - self.top
-        # plt.imshow(image)
-        # plt.gca().add_patch(plt.Rectangle((self.top, self.left), w, h,
-        #                               edgecolor='red',
-        #                               facecolor='none',
-        #                               lw=2))
-        # plt.show()
-
         if debug_dump_byte_buffers:
             print("uint8_t all[] = {")
             print(", ".join(hex(b) for b in self.all_bytes))
