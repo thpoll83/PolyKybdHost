@@ -17,10 +17,10 @@
       "index": 1,
       "file": "mideast.plyf",
       "content_version": 5,
-      "size": 52552,
+      "size": 52680,
       "slot_offset": 118784,
       "slot_size": 81920,
-      "sha256": "86b07d148251ece1"
+      "sha256": "fcbf5998a4eeece1"
     },
     {
       "id": "syllabic",

@@ -1,5 +1,5 @@
 {
- "fw_version": "1.22.3",
+ "fw_version": "1.23.0",
  "named": {
   "ACUTE_ACCENT": [
    180
@@ -498,6 +498,12 @@
   ],
   "ARABIC_LAM_ALEF": [
    65275
+  ],
+  "ARABIC_LAM_ALEF_HAMZA_ABOVE": [
+   65271
+  ],
+  "ARABIC_LAM_ALEF_HAMZA_BELOW": [
+   65273
   ],
   "ARABIC_LAM_ALEF_MADDA": [
    65269
@@ -1493,7 +1499,7 @@
    44
   ],
   "COPYRIGHT_SIGN": [
-   174
+   169
   ],
   "CURRENCY_SIGN": [
    164
@@ -6022,6 +6028,9 @@
   "LATIN_20B5": [
    8373
   ],
+  "LATIN_20BA": [
+   8378
+  ],
   "LATIN_2E1C": [
    11804
   ],
@@ -7680,7 +7689,7 @@
    12301
   ],
   "REGISTERED_SIGN": [
-   169
+   174
   ],
   "RGB_POS_SATM_ICO": [
    51,
