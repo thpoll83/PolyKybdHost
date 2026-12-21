@@ -14,8 +14,8 @@ Sources:
 - with the setting on, an IP lookup (ip-api.com, plain HTTP on its free tier): the
   country and region, and the coordinates and time zone for the daylight brightness.
 
-A source that fails is unknown, never a guess. The location is not logged above
-DEBUG.
+A source that fails is unknown, never a guess. The time zone of the online lookup is
+logged at INFO; the coordinates and the places only at DEBUG.
 """
 from __future__ import annotations
 
@@ -113,17 +113,19 @@ def time_zone_places(zone: str | None = None, zone_tab: str = "/usr/share/zonein
     return places or None
 
 
-def online_record(response: dict | None) -> dict | None:
-    """An ip-api.com response as {lat, lon, timezone, country, region}, or None."""
-    if not response or response.get("status") != "success":
+def online_record(response) -> dict | None:
+    """An ip-api.com response as {lat, lon, timezone, country, region}, or None for
+    anything else (a failure, a list, a field of the wrong type)."""
+    if not isinstance(response, dict) or response.get("status") != "success":
         return None
     try:
         lat, lon = float(response["lat"]), float(response["lon"])
     except (KeyError, TypeError, ValueError):
         return None
-    return {"lat": lat, "lon": lon, "timezone": response.get("timezone"),
-            "country": _country(response.get("countryCode")),
-            "region": str(response.get("region") or "").strip().upper() or None}
+    code, region, zone = response.get("countryCode"), response.get("region"), response.get("timezone")
+    return {"lat": lat, "lon": lon, "timezone": zone if isinstance(zone, str) else None,
+            "country": _country(code) if isinstance(code, str) else None,
+            "region": region.strip().upper() or None if isinstance(region, str) else None}
 
 
 class LocationService:
@@ -131,10 +133,13 @@ class LocationService:
     The online lookup runs at most once per run while it succeeds, only while
     allowed, and again on the next call after a failure."""
 
-    def __init__(self, allow_online: bool = False):
+    def __init__(self, allow_online: bool = False, on_resolved=None):
+        """``on_resolved``: called once, without arguments, when the online lookup
+        first succeeds (a feature that decided without it can decide again)."""
         self._allow = bool(allow_online)
         self._online = None
         self._lock = threading.Lock()
+        self.on_resolved = on_resolved
 
     def allow_online(self, allow: bool) -> None:
         self._allow = bool(allow)
@@ -148,10 +153,18 @@ class LocationService:
         lookup is off or failed."""
         if not self._allow:
             return None
+        resolved = False
         with self._lock:
             if self._online is None:
                 self._online = self._lookup()
-            return self._online
+                resolved = self._online is not None
+            rec = self._online
+        if resolved and self.on_resolved is not None:
+            try:
+                self.on_resolved()
+            except Exception as e:  # noqa: BLE001 - a listener must not break the lookup
+                log.warning("Location listener failed (%s)", type(e).__name__)
+        return rec
 
     def places(self) -> list[set[str] | None]:
         """Every source as a set of places ("TR", "UA-43"), None where unknown."""
@@ -168,11 +181,11 @@ class LocationService:
         try:
             import requests
             data = requests.get(IP_LOOKUP_URL, timeout=5).json()
+            rec = online_record(data)
         except Exception as e:  # noqa: BLE001 - offline or a bad reply: unknown
             log.warning("Online location lookup failed (%s), maybe no internet connection.",
                         type(e).__name__)
             return None
-        rec = online_record(data)
         if rec is None:
             log.warning("Online location lookup gave no location")
             return None

@@ -98,6 +98,27 @@ class SourcesTest(unittest.TestCase):
         self.assertIsNone(ls.online_record({"status": "success", "countryCode": "DE"}))
         self.assertIsNone(ls.online_record(None))
 
+    def test_malformed_replies_are_unknown(self):
+        for bad in ([1], "x", {"status": "success", "lat": 1, "lon": 2, "countryCode": 7},
+                    {"status": "success", "lat": "a", "lon": 2}):
+            rec = ls.online_record(bad)
+            self.assertTrue(rec is None or rec["country"] is None, bad)
+        fake = mock.Mock()
+        fake.json.return_value = [1]
+        with mock.patch("requests.get", return_value=fake):
+            self.assertIsNone(ls.LocationService._lookup())
+
+    def test_the_first_success_notifies_once(self):
+        calls = []
+        loc = ls.LocationService(True, on_resolved=lambda: calls.append(1))
+        with mock.patch.object(ls.LocationService, "_lookup",
+                               side_effect=[None, {"lat": 0.0, "lon": 0.0, "country": "TR", "region": None}]):
+            loc.online()
+            self.assertEqual(calls, [])
+            loc.online()
+            loc.online()
+        self.assertEqual(calls, [1])
+
     def test_places_from_the_online_record(self):
         loc = ls.LocationService(True)
         with mock.patch.object(ls, "os_region", return_value=None), \

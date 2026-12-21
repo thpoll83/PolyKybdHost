@@ -341,8 +341,9 @@ full wiring, the preview rendering and the label-measurement rules are in
   and the regional flags: the OS region, the time zone (`zone.tab`; `Europe/Simferopol`
   also counts as UA-43) and one online lookup per run (ip-api.com, plain HTTP on its
   free tier). The setting `brightness_allow_online_location_lookup` ("Online location
-  lookup") allows the online lookup for both; change the provider there only. The
-  location is logged at DEBUG only.
+  lookup") allows the online lookup for both; change the provider there only. The time
+  zone is logged at INFO, the coordinates and the places only at DEBUG. When the online
+  lookup first succeeds, the regional mask is decided again.
 - ⚠️ **`expect(Cmd.X)` matches only the two `P<cmd>` bytes, which a NACK carries
   too** — so `send_and_read_validate` returning True says the reply arrived, never
   that the firmware accepted it. On a CLOSED range that is the difference between a

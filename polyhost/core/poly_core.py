@@ -443,8 +443,11 @@ class PolyCore(Observable):
         # One location source for the daylight brightness and the regional flags; the
         # "Online location lookup" setting allows its online lookup for both.
         from polyhost.services.location_service import LocationService
+        # A regional mask decided before the online lookup worked is decided again
+        # once it does (a brightness tick can be the first to resolve it).
         self.location = LocationService(
-            bool(self.poly_settings.get("brightness_allow_online_location_lookup")))
+            bool(self.poly_settings.get("brightness_allow_online_location_lookup")),
+            on_resolved=lambda: self.refresh_regional_flags())
         self.sunlight = Sunlight(
             self.location,
             self.poly_settings.get("brightness_allow_online_irradiance_request"))
