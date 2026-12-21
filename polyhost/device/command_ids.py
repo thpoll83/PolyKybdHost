@@ -493,7 +493,8 @@ class HostTutorial:
 class UserLang:
     """User language slots (HID cmd 51, protocol v48 form), firmware base/user_lang_store.h.
 
-    Three slots, the fixed language numbers 252..254 on the keyboard. A slot holds the 54
+    Three slots, the fixed language numbers 8189..8191 on the keyboard (protocol v49;
+    252..254 before, which info still reports as the byte form). A slot holds the 54
     keys of a built-in language (KC_A..KC_SLASH, then KC_NONUS_BACKSLASH) with four
     legends each (normal, Shift, Caps, AltGr), every legend up to three codepoints of
     U+0020 and up. A slot has a 9-byte language tag (lang_sets.tag_record): a new
@@ -501,7 +502,8 @@ class UserLang:
     a slot with a new language has the fixed code of its slot (slot_code())."""
 
     SLOTS = 3
-    FIRST_LANG = 252
+    FIRST_LANG = 252                 # byte form, info [24]; the language number before v49
+    FIRST_LANG16 = 8189              # the language number from v49, info [28..29]
     TAG_BYTES = 9
     KEYS = 54
     VARIANTS = 4                     # normal, shift, caps, altgr: the firmware's order
@@ -513,6 +515,7 @@ class UserLang:
     FLAG_OVERRIDE = 0x01
     INFO_AVAILABLE, INFO_FILLED, INFO_OVERRIDE, INFO_OTHER_HALF = 0x01, 0x02, 0x04, 0x08
     NO_BASE = 0xFF
+    NO_BASE16 = 0xFFFF
     OK = 0
     ERRORS = {
         1: "no such slot",

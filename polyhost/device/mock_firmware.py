@@ -166,6 +166,9 @@ KEY_OVERLAY_MIN = 40
 SPLIT_VBUS_FLAG_MIN = 24
 GLYPH_PLACEMENT_MIN = 26
 ICON_BUNDLE_MIN = 20
+# 16-bit language numbers (v49): cmd 27 has a 2-byte count, cmd 51 info the 16-bit
+# overridden built-in and slot number at [26..27] and [28..29].
+LANG16_MIN_PROTOCOL = 49
 
 _IMAGE_CMDS = {Cmd.SEND_OVERLAY.value, Cmd.START_COMPRESSED_OVERLAY.value,
                Cmd.SEND_COMPRESSED_OVERLAY.value, Cmd.START_ROI_OVERLAY.value,
@@ -651,7 +654,12 @@ class MockFirmware:
 
     def _lang_list_packed(self, p):
         from polyhost.services import iso_lang_country
-        data = iso_lang_country.encode_packed(self.languages)   # count byte included
+        if self.protocol >= LANG16_MIN_PROTOCOL:   # a 2-byte count (LE) from v49
+            # encode_packed writes a 1-byte count, so encode the pairs one by one.
+            data = len(self.languages).to_bytes(2, "little") + b"".join(
+                iso_lang_country.encode_packed([code])[1:] for code in self.languages)
+        else:
+            data = iso_lang_country.encode_packed(self.languages)   # count byte included
         return self._multi_report(Cmd.GET_LANG_LIST_PACKED.value, data)
 
     def _builtin_tags(self):
@@ -1067,11 +1075,17 @@ class MockFirmware:
                 flags |= UserLang.INFO_FILLED | UserLang.INFO_OTHER_HALF
                 flags |= UserLang.INFO_OVERRIDE if st["override"] else 0
                 body += lang_sets.tag_record(st["tag"])
-                body += bytes([st["base"]]) + st["crc"].to_bytes(4, "little")
+                # [19] is the byte form: a built-in at 252 or above has none (0xFF).
+                legacy = st["base"] if st["override"] and st["base"] < UserLang.FIRST_LANG \
+                    else UserLang.NO_BASE
+                body += bytes([legacy]) + st["crc"].to_bytes(4, "little")
             else:
                 body += bytes(UserLang.TAG_BYTES) + bytes([UserLang.NO_BASE]) + bytes(4)
             body[4] = flags
             body += bytes([UserLang.FIRST_LANG + slot, UserLang.MAX_CHUNK])
+            if self.protocol >= LANG16_MIN_PROTOCOL:   # v49: 16-bit base and number
+                base = st["base"] if st and st["override"] else UserLang.NO_BASE16
+                body += base.to_bytes(2, "little") + (UserLang.FIRST_LANG16 + slot).to_bytes(2, "little")
             return answer(UserLang.OK, body)
         if op == UserLang.OP_BEGIN:
             record = bytes(p[5:5 + UserLang.TAG_BYTES])

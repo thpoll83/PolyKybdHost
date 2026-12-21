@@ -11,7 +11,8 @@ downgraded to the retired command.
 import unittest
 from unittest.mock import MagicMock
 
-from polyhost.device.poly_kybd import PolyKybd, PACKED_LANG_LIST_MIN_PROTOCOL
+from polyhost.device.poly_kybd import (PolyKybd, PACKED_LANG_LIST_MIN_PROTOCOL, LANG16_MIN_PROTOCOL,
+                                       MAX_LANG_COUNT)
 from polyhost.device.device_settings import DeviceSettings
 from polyhost.settings import PolySettings
 from polyhost.services import iso_lang_country as iso
@@ -49,6 +50,14 @@ def _packed_reports(codes, cmd_val=27):
     return reports
 
 
+def _packed_reports_16(codes, count=None, cmd_val=27):
+    """Protocol 49 form: a 2-byte count (LE), then the pairs."""
+    pairs = b"".join(iso.encode_packed([c])[1:] for c in codes)
+    payload = (len(codes) if count is None else count).to_bytes(2, "little") + pairs
+    header = b"P" + bytes([cmd_val]) + b"."
+    return [_pad(header + payload[i:i + 61]) for i in range(0, len(payload), 61)]
+
+
 class TestEnumerateLangPacked(unittest.TestCase):
 
     def _make_keeb(self, protocol):
@@ -78,6 +87,39 @@ class TestEnumerateLangPacked(unittest.TestCase):
         # Spot-check pseudo-codes / multi-packet entries decode correctly.
         for tricky in ("enUS", "hwUS", "kuIQ", "tyPF"):
             self.assertIn(tricky, keeb.get_lang_list())
+
+    def _read_packed(self, keeb, reports):
+        """cmd 27 alone: from protocol 46 enumerate_lang() asks cmd 53 first."""
+        keeb.hid.send_and_read_validate.side_effect = [(True, reports[0])]
+        keeb.hid.read.side_effect = [(True, r) for r in reports[1:]]
+        return keeb._enumerate_lang_packed()
+
+    def test_two_byte_count_from_protocol_49(self):
+        keeb = self._make_keeb(LANG16_MIN_PROTOCOL)
+        ok, _ = self._read_packed(keeb, _packed_reports_16(_ALL_LANGS))
+        self.assertTrue(ok)
+        self.assertEqual(keeb.get_lang_list(), _ALL_LANGS)
+
+    def test_more_than_255_languages_from_protocol_49(self):
+        codes = (["enUS", "deDE"] * 150)
+        keeb = self._make_keeb(LANG16_MIN_PROTOCOL)
+        ok, _ = self._read_packed(keeb, _packed_reports_16(codes))
+        self.assertTrue(ok)
+        self.assertEqual(keeb.get_lang_list(), codes)
+
+    def test_a_count_above_8192_is_refused_before_reading_on(self):
+        keeb = self._make_keeb(LANG16_MIN_PROTOCOL)
+        reports = _packed_reports_16(["enUS"], count=MAX_LANG_COUNT + 1)
+        ok, msg = self._read_packed(keeb, reports)
+        self.assertFalse(ok)
+        self.assertIn("8192", msg)
+        self.assertEqual(keeb.hid.read.call_count, 0)
+
+    def test_protocol_48_still_reads_one_count_byte(self):
+        keeb = self._make_keeb(LANG16_MIN_PROTOCOL - 1)
+        ok, _ = self._read_packed(keeb, _packed_reports(_ALL_LANGS))
+        self.assertTrue(ok)
+        self.assertEqual(keeb.get_lang_list(), _ALL_LANGS)
 
     def test_packed_uses_packed_command(self):
         keeb = self._make_keeb(PACKED_LANG_LIST_MIN_PROTOCOL)

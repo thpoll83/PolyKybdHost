@@ -454,7 +454,8 @@ def parse_ime_key(poly_keymap_c: str, langs) -> dict | None:
     """
     with open(poly_keymap_c, encoding='utf-8') as fh:
         text = strip_c_comments(fh.read())
-    m = re.search(r'\bpoly_ime_family\s*\(\s*uint8_t\s+\w+\s*\)\s*\{', text)
+    # The parameter is poly_lang_t since firmware protocol 49 (uint8_t before).
+    m = re.search(r'\bpoly_ime_family\s*\(\s*(?:uint8_t|poly_lang_t)\s+\w+\s*\)\s*\{', text)
     # The legend case is searched INSIDE to_static_text() only: a `case KC_IME:`
     # in a key-event handler earlier in the file would otherwise be taken for it.
     fn = re.search(r'\bto_static_text\s*\([^)]*\)\s*\{', text)

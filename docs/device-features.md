@@ -290,8 +290,15 @@ full wiring, the preview rendering and the label-measurement rules are in
   `services/keycode_text.py` (names, hex, `MO(n)`/`TO(n)`/`TG(n)`/`TD(n)`, `S(KC_9)`).
 - **User language slots (cmd 51, v48+) are gated on `"user_lang"`.** v48 stores a 9-byte
   language tag per slot (`la-VA`, `haw-US`) and gives the slots the fixed language numbers
-  252..254; the host does not send the v41..v47 code form, so older firmware has no
-  slots here. The device layer (`get_user_lang_info`, `write_user_lang`,
+  252..254; v49 (`"lang16"`) moves them to 8189..8191 and reports the slot's number and
+  overridden built-in as 16-bit values at `[26..29]`, which `get_user_lang_info` reads
+  from v49 on. The host does not send the v41..v47 code form, so older firmware has no
+  slots here.
+- **cmd 27 starts with a 2-byte count (LE) from v49 (`"lang16"`)**, one byte before.
+  `_enumerate_lang_packed` reads the width by protocol and decodes the pairs in groups of
+  255 with the frozen `iso_lang_country.decode_packed`. A count above 8192
+  (`MAX_LANG_COUNT`, the firmware's language keycode range) is refused before any
+  continuation report is read. The device layer (`get_user_lang_info`, `write_user_lang`,
   `clear_user_lang`, `read_user_lang`) does a whole upload in one call: begin with the
   tag, 62 chunks of 56 legend bytes, commit with the CRC32. It reads the language list
   again after a write or clear, because a slot with a new language is appended to the
