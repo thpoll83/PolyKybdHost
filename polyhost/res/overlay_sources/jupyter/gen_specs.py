@@ -170,12 +170,9 @@ def scope(index: int, label: str) -> str:
 # "Run, select next".
 CONSOLE_ROWS = [("run", "Run cell", *both("S+Enter"))]
 
-# Terminal (xterm.js in a `.jp-Activity` main area widget). xterm.js handles a
-# keydown first. A key that it turns into terminal input is sent to the shell
-# and the event is cancelled (preventDefault), so JupyterLab's key handler,
-# which listens in the bubbling phase, ignores it. Only a key that xterm.js
-# does not turn into input still reaches a JupyterLab command. The labels
-# below are the `global` rows that pass, per platform (SOURCES.md, Terminal).
+# Terminal (xterm.js): a key xterm.js turns into input is cancelled, so only
+# other keys reach a JupyterLab command. The labels are the `global` rows that
+# pass, per platform (SOURCES.md, Terminal).
 # Windows/Linux: Ctrl+letter, Alt+key and the F keys are input, so only the
 # Ctrl+Shift chords and Ctrl+, act.
 TERMINAL_WIN = {

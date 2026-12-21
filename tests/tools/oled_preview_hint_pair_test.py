@@ -1,24 +1,15 @@
-"""The Shift and AltGr hints are laid out as a PAIR, not independently.
+"""The Shift and AltGr hints are laid out as a pair, not independently.
 
-Both sit right of the base legend -- Shift upper, AltGr lower -- and until
-2026-09-02 it was only their per-language VERTICAL offsets that held them apart.
-That works for a narrow Latin pair and fails for a tall script: measured over all
-160 layouts x 49 keys, **24 keys across 19 layouts** drew the two hints through
-each other -- every `ar-*` layout on `KC_F` (13 px), and `bn-BD` up to 57 px on
-`KC_D`. It is what the field report "for a lot of arabic keys i saw collision"
-was looking at.
+Both sit right of the base legend; per-language vertical offsets alone let tall
+scripts draw the two through each other (every `ar-*` layout on `KC_F`).
 
-⚠️ It is NOT fixable in the firmware's language tables (`lang/lut/`). The offsets are per LANGUAGE while the
-room left over is decided by the WIDTH of this key's three glyphs, so one number
-would have to satisfy the worst key of the layout and would crush every other key
-into the base. Hence the rule lives in `render_key()` (`keys_com/render_key.c`,
-which this module mirrors): when the two ink boxes intersect in BOTH axes, pull
-the Shift hint left into the gap between the base and the right-clamped AltGr.
+⚠️ Not fixable in the per-language tables (`lang/lut/`): the room depends on
+the key's three glyph widths. `render_key()` (`keys_com/render_key.c`, mirrored
+here) pulls the Shift hint left when the two ink boxes intersect in both axes.
 
-⚠️ A Python model of C checked only against itself proves nothing -- the standing
-caveat on this module. These cases are therefore stated as PROPERTIES of the
-rendered ink (no overlap; nothing pushed off the panel; the Shift never crosses
-the base's margin), which hold for the firmware or for neither.
+⚠️ A Python model of C checked only against itself proves nothing, so the
+cases are properties of the rendered ink: no overlap, nothing off the panel,
+Shift never crosses the base's margin.
 """
 import os
 import sys
@@ -117,19 +108,13 @@ class HintPairTest(unittest.TestCase):
 
 @unittest.skipIf(TOOLS_ERR, TOOLS_ERR)
 class HalfSizeAltGrTest(HintPairTest):
-    """The AltGr hint is drawn at HALF size on the layouts that ask for it.
-
-    ⚠️ WHICH layouts is DATA -- `{letter.altgrhalf}` in the firmware's language tables (`lang/lut/`) -- and the
-    measurement is why. The intuition is "Arabic and Indic have very large glyphs",
-    but AltGr ink HEIGHT does not separate them: median 20 px on Arabic letters
-    against 21 px on Latin ones. What actually differs is that on those layouts the
-    base and the Shift hint are wide too, so the row reads crowded -- a per-LAYOUT
-    judgement no glyph measurement can make. Hence a spreadsheet cell rather than a
-    threshold, and hence these cases pin all four arms of the gate.
-
-    The one size test that remains is the mark guard, whose threshold IS measured:
-    the ink-height histogram over the 318 distinct AltGr cells has an EMPTY BIN at
-    8 px, marks below it and letterforms from 9 px up.
+    """The AltGr hint is drawn at half size on the layouts that ask for it.
+⚠️ WHICH layouts is DATA -- `{letter.altgrhalf}` in the firmware's language tables (`lang/lut/`) -- and the
+measurement is why: AltGr ink height does not separate Arabic from Latin
+(median 20 vs 21 px), so it is a per-layout judgement; these cases pin all four
+arms of the gate. The mark guard threshold is measured: an empty bin at 8 px
+over the 318 distinct AltGr cells.
+    cells.
     """
 
     # in scope, a letter, and above the mark guard -> halves.
@@ -149,23 +134,19 @@ class HalfSizeAltGrTest(HintPairTest):
     def _drawn_height(self, lang, kc):
         """Ink height of the AltGr hint as render_key actually drew it.
 
-        ⚠️ HEIGHT, not the box: `bbox()` and `draw()` agree on height for every
-        fixture here but differ by 1 px on the WIDTH of a few glyphs (the euro sign
-        measures 15 and inks 14), so a width comparison would be pinning that
-        discrepancy rather than the halving.
+        ⚠️ Height, not the box: `bbox()` and `draw()` differ by 1 px on a few
+        glyph widths (the euro sign).
         """
         box = self._report(lang, kc)["box"]
         self.assertIn("altgr", box, f"{lang} {kc} draws no AltGr hint")
         return box["altgr"][3] - box["altgr"][2] + 1
 
     def _full_height(self, lang, kc):
-        """The glyph's own full-size ink height, measured straight off the renderer.
+        """The glyph's full-size ink height, measured straight off the renderer.
 
-        ⚠️ NOT `render_key` with the halving disabled, which is the obvious way to
-        write this and is fail-open: disabling it means moving `ALTGR_HALF_MIN_INK_H`
-        out of reach, so a MUTATION of that very constant also disables the reference
-        and both sides move together. Mutation-checked -- with the threshold forced
-        true, the version that turned the constant up went green on the mark cases.
+        ⚠️ Not `render_key` with halving disabled: that moves
+        `ALTGR_HALF_MIN_INK_H`, so a mutation of the constant would move the
+        reference too (mutation-checked).
         """
         li = self.L.langs.index(lang)
         alt = self.L.var(li, op.ROW[kc], op.VAR_ALTGR)
@@ -199,11 +180,9 @@ class HalfSizeAltGrTest(HintPairTest):
                 self._assert_full_size(lang, kc)
 
     def test_a_NON_letter_key_is_untouched_even_on_an_opted_in_layout(self):
-        """The opt-in is per CATEGORY -- `{letter|num|sym.altgrhalf}` are three rows --
-        so a layout that opted its LETTERS in keeps full-size hints on the digit and
-        symbol rows it did not. The layout is looked up rather than named: which ones
-        opt in is a per-layout judgement that moves with each tuning pass.
-        """
+        """The opt-in is per category (`{letter|num|sym.altgrhalf}`): a layout with
+        letters opted in keeps full-size digit and symbol hints. The layout is
+        looked up, not named."""
         for cat, kc in zip(("num", "sym"), self.NOT_A_LETTER_KEYS):
             lang = self._opted_in_for_letters_only(cat)
             if lang is None:                       # every letter layout opted in too
@@ -283,11 +262,8 @@ class HalfSizeAltGrTest(HintPairTest):
                 self.assertEqual(key, "{%s.altgrhalf}" % cat, "settings row missing")
 
     def test_a_symbol_row_only_opts_in_where_the_letters_did(self):
-        """The invariant behind the per-category split, rather than a snapshot of it:
-        the symbol row is opted in because that layout's whole right-hand side is
-        crowded, so it cannot be set on a layout whose letters are roomy enough to
-        leave full size. A stray flag on a Latin layout would show up here.
-        """
+        """The symbol row may be opted in only on a layout whose letters are too;
+        a stray flag on a Latin layout shows here."""
         letters = {lang for i, lang in enumerate(self.L.langs)
                    if self._flag(self.L, "letter", i)}
         for cat in ("num", "sym"):

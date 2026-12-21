@@ -111,8 +111,7 @@ STACKS = {
                   "Dope Sheet, incl. Timeline / Action / Shape Key editors"),
     "graph": (["View2D", "Animation", "Frames", "Graph Editor", "Graph Editor Generic"] + WINDOW,
               "Graph Editor (F-Curves, Drivers)"),
-    # Added from the mode audit (2026-11). Same sources: each editor's
-    # `*_main_region_init()` and its region type's `keymapflag`.
+    # Sources: each editor's `*_main_region_init()` and its region `keymapflag`.
     # Sequencer: VIEW2D | ANIMATION | FRAMES, then `Video Sequence Editor` and
     # `Sequencer` (space_sequencer.cc). The Preview region uses the `Preview`
     # keymap; the add-on does not say which region is under the mouse, so this
@@ -236,10 +235,8 @@ def keyconfig_pref_defaults(src: Path) -> dict:
     return out
 
 
-# The keyword names `Blender.py`'s `load()` passes to `Params(...)`. `params_for`
-# below mirrors that call; if a Blender release adds or drops a keyword, the
-# mirror is stale and the generator refuses to run rather than silently
-# producing the keymap of a different preference set.
+# The keyword names `Blender.py`'s `load()` passes to `Params(...)`. If a Blender
+# release changes them, the generator refuses to run.
 _LOAD_PARAM_KEYS = {
     "select_mouse", "use_mouse_emulate_3_button", "spacebar_action",
     "use_key_activate_tools", "use_region_toggle_pie", "v3d_tilde_action",
@@ -455,11 +452,8 @@ def write_spec(ctx, desc, stack, bindings, tag, commit) -> str:
         "margin": 0,
         "mode": "auto",
         "threshold": 150,
-        # Simple Icons' Blender logo (marks/si_blender.svg), the same mark the
-        # host's runtime ESC path would fetch as si:blender, baked so it shows
-        # offline and cannot lose to the OS icon. A finished 72x40 mask, so it
-        # is placed full-cell. Chosen by the maintainer over a drawn "Bl" tile
-        # (707 lit px, too heavy). See SOURCES.md.
+        # Simple Icons' Blender logo (marks/si_blender.svg), baked so it shows
+        # offline. A finished 72x40 mask, placed full-cell. See SOURCES.md.
         "program_icon": "blender_mark.png",
         "program_icon_mode": "alpha",
         "program_icon_anchor": "bottom-right",
@@ -499,11 +493,7 @@ def mapping_stanza(out_dir: Path) -> str:
             lines.append(f"{pad}  \"{needle}\": {{ overlay: {fl(_files(ctx, out_dir, suffix))} }}")
         return lines
 
-    # Windows reports `blender.exe` cut to `blender`; macOS `Blender`; Linux
-    # the process (`blender`, also for Steam and the `blender-softwaregl`
-    # wrapper, which execs it); Flatpak/Wayland reporters the app id. These are
-    # exactly the `blender` names of `browser_url.CONTEXT_REPORTERS` -- a test
-    # keeps the two in step.
+    # Must equal the `blender` names of `browser_url.CONTEXT_REPORTERS` (tested).
     names = "blender,org.blender.blender"
     lines = [f"{names}:"] + block(2, "") + ["  os:", "    macos:"] + block(6, "_mac")
     return "\n".join(lines) + "\n"

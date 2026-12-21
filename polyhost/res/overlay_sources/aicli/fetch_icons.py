@@ -166,12 +166,9 @@ def opencode_mark(dest: Path) -> None:
     Image.merge("RGBA", (mark,) * 4).save(dest)
 
 
-# Two Fluent icons carry a solid round badge with a symbol cut out of it.
-# Scaled to the 40x36 key area, the cut-out came out lopsided (one arm of the
-# plus wider, single stray pixels). crisp_badge() scales the icon once to its
-# final 36x36 size and redraws the badge there in whole pixels: a symmetric
-# disc, a 2 px gap around it, and a 2 px plus or up arrow. The specs place a
-# 36x36 icon in their 40x36 area unscaled.
+# Two Fluent icons have a round badge with a cut-out symbol that scales lopsided.
+# crisp_badge() scales the icon to 36x36 and redraws the badge in whole pixels.
+# The specs place a 36x36 icon in their 40x36 area unscaled.
 _BADGES = {
     "pasteimage.png": (10, 10, 10, "plus"),      # centre x, centre y, radius
     "background.png": (26, 26, 10, "arrow_up"),

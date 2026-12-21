@@ -1,25 +1,19 @@
 """Whether a tray balloon actually REACHES the user — and the menu/tooltip
 marker that carries a pending update when it does not.
 
-⚠️ **`QSystemTrayIcon.showMessage` is a silent no-op on macOS as we ship
-today.** Qt's Cocoa backend routes it through ``NSUserNotificationCenter``,
-which drops a notification whose calling process has no bundle identifier of
-its own: no banner, no exception, and ``messageClicked`` never fires — so the
-click-the-balloon-to-install path dies with it. PolyHost is always a bare
-``python -m polyhost`` there. The LaunchAgent's ``ProgramArguments`` is the
-shell wrapper, and even ``~/Applications/PolyHost.app`` is a shim that ``exec``s
-that same wrapper (`services/add_to_startup.py`), so ``NSBundle.mainBundle``
-resolves to the Python framework rather than to ``com.PolyHost``.
+⚠️ **`QSystemTrayIcon.showMessage` is a silent no-op on macOS as shipped.**
+Qt's ``NSUserNotificationCenter`` path drops it for a process without its own
+bundle identifier, and ``messageClicked`` never fires. PolyHost runs as
+``python -m polyhost`` (the ``.app`` is a shim that ``exec``s the wrapper,
+`services/add_to_startup.py`), so ``NSBundle.mainBundle`` is the Python
+framework.
 
-Hence the test below is the real rule ``NSBundle`` applies — is the running
-executable inside ``<name>.app/Contents/MacOS/``? — and not a flat
-``sys.platform == "darwin"``. Ship a genuine bundle one day and balloons come
-back on their own, with nothing here to remember to revert.
+So the test is the rule ``NSBundle`` applies (is the executable inside
+``<name>.app/Contents/MacOS/``?), not ``sys.platform == "darwin"``: a real
+bundle would bring balloons back with no change here.
 
-The fallback is two things, because either alone is too weak: the update flow
-opens its confirmation dialog directly instead of waiting for a click that can
-never arrive, and the top-level ``Updates`` tray row carries the version, since
-the row that used to carry it sits one submenu deeper than anyone looks.
+Fallback: the update flow opens its confirmation dialog directly, and the
+top-level ``Updates`` tray row shows the version.
 """
 import sys
 from pathlib import PurePath

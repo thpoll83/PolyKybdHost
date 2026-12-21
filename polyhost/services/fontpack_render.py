@@ -1,17 +1,13 @@
 """Render decoded font-pack glyphs to images — the visual half of the inspector.
 
-Takes the `PackFont` objects from `fontpack_reader` and rasterises them exactly
-the way the keycap OLED does: 1-bit, MSB-first, ``bit = yy*width + xx`` into the
-glyph's own ``width x height`` box (the packing gotcha from the firmware's
-``lib/drivers/disp_array.c`` — continuous-bit-packed, byte-padded per *glyph*, never per
-scanline).  This mirrors ``tools/gfx_font.GfxGlyphRenderer._blit`` but draws each
-glyph at native size in its own cell instead of compositing into the 72x40 keycap
-window — the right view for browsing/extending a bundle's glyph inventory.
+Rasterises `fontpack_reader`'s `PackFont`s as the keycap OLED does: 1-bit,
+MSB-first, ``bit = yy*width + xx`` in the glyph's own ``width x height`` box
+(bit-packed per *glyph*, never per scanline; see the firmware's
+``lib/drivers/disp_array.c``). Mirrors ``tools/gfx_font.GfxGlyphRenderer._blit``
+but draws each glyph at native size in its own cell.
 
-PIL only; no Qt.  The Qt inspector window builds on these (a QImage is one
-``ImageQt(img)`` away), and the same functions back the headless CLI contact-sheet
-export, so the rendering path is identical whether you view it in a window or on
-disk.
+PIL only, no Qt: the Qt inspector and the headless contact-sheet export use
+the same functions.
 """
 from __future__ import annotations
 
@@ -19,11 +15,11 @@ from itertools import islice
 
 from PIL import Image, ImageDraw, ImageFont
 
-# Visible OLED window + the firmware's keycap text origin (base/disp_array.{h,c},
-# mirrored in tools/gfx_font.py).  BASE_YADV is IconsFont's yAdvance — fonts[0] in
-# the firmware's g_all_fonts, the reference every glyph is baseline-aligned to:
-# y += font.yAdvance - fonts[0].yAdvance.  IconsFont is resident (never in a pack),
-# so we carry its constant here rather than needing the resident set loaded.
+# Visible OLED window + the firmware's keycap text origin
+# (lib/drivers/disp_array.{h,c}, mirrored in tools/gfx_font.py). BASE_YADV is
+# IconsFont's yAdvance (fonts[0] in g_all_fonts), which glyphs are
+# baseline-aligned to: y += font.yAdvance - fonts[0].yAdvance. IconsFont is
+# resident, so its constant is carried here.
 OLED_W, OLED_H = 72, 40
 BASELINE = 23
 BASE_YADV = 40
@@ -34,12 +30,10 @@ def _px(v: float, scale: float) -> int:
     return max(1, int(round(v * scale)))
 
 
-# The language-layer flags occupy this PUA band (0xE000 + glyph index, one glyph per
-# country; the firmware maps each language to its glyph).
-# The firmware draws them through a *single-font array*, so their baseline adjustment
-# is 0 (fonts[0] is the flag's own font) — NOT the (yAdvance - IconsFont) shift the
-# in-pack g_all_fonts glyphs get.  (Matras/combining marks start at 0xE100 and ARE
-# drawn via g_all_fonts, so they keep the normal shift.)
+# Language-layer flags occupy this PUA band (0xE000 + glyph index). The
+# firmware draws them through a single-font array, so their baseline shift is
+# 0, NOT the (yAdvance - IconsFont) shift. Matras/combining marks from 0xE100
+# use g_all_fonts and keep the normal shift.
 FLAG_CP_FIRST, FLAG_CP_LAST = 0xE000, 0xE0FF
 
 
@@ -138,32 +132,20 @@ def simulate_oled(img, scale: float = 1.0, glow: float = 0.55,
                   stagger: bool = True, brightness: float = 1.0, seed: int = 1):
     """Turn a monochrome ('L') keycap image into an RGB *real-OLED* preview.
 
-    Reproduces the look of the physical 72x40 per-key OLEDs:
-      * lit pixels emit a **cool white** (`OLED_TINT`, a hint of blue) on true
-        black — to the eye the panels read as white; the strong cyan in photos is
-        a camera-sensor artifact;
-      * a soft additive bloom (Gaussian, screen-blended, slightly bluer than the
-        core) haloes lit pixels, the glow the real displays throw;
-      * each logical OLED pixel sits at a slightly **different brightness**
-        (`jitter`, a per-pixel random dim), so the lit area shimmers instead of
-        reading as one flat block;
-      * a pixel grid ("screen door"), optionally **staggered** (`stagger` —
-        brick-laid, seam columns shifting half a cell on alternate rows), visible
-        once each logical pixel is drawn >= 3 px (`scale`);
-      * a light **diffusion** blur (`diffusion`) softens the pixel edges so cells
-        bleed into each other — this is the **clear keycap cover over the panel**
-        acting as a diffuser/light-guide, not the OLED itself, and it's what kills
-        the too-crisp square look.
+    Models the physical 72x40 per-key OLEDs:
+      * lit pixels in **cool white** (`OLED_TINT`) on black (the cyan in photos
+        is a camera artifact);
+      * a soft additive bloom around lit pixels;
+      * per-pixel brightness `jitter`, so lit areas shimmer;
+      * a pixel grid, optionally `stagger`ed (brick-laid), visible at `scale`
+        >= 3;
+      * a `diffusion` blur: the clear keycap cover acting as a diffuser.
 
-    The two preview styles are just presets over these knobs (see `preview_sheet`):
-    a crisp **"oled"** (jitter/diffusion off, square grid — the raw pixel look) and
-    a **"keycap"** (jitter + diffusion + staggered grid — through the cover).
+    Presets (see `preview_sheet`): **"oled"** (no jitter/diffusion, square grid)
+    and **"keycap"** (jitter + diffusion + staggered grid).
 
-    `scale` is the size in output pixels of one logical OLED pixel (i.e. the same
-    zoom the keycap was rasterised at) — it sizes the bloom radius, the grid, the
-    per-pixel jitter cell and the diffusion.  The jitter is seeded (`seed`) so a
-    given keycap renders identically each time (no flicker on zoom/re-render).
-    Pure PIL/NumPy, no Qt; safe to unit-test.
+    `scale` is output pixels per OLED pixel and sizes bloom, grid, jitter and
+    diffusion. `seed` makes the jitter repeatable. Pure PIL/NumPy.
     """
     import numpy as np
     from PIL import ImageFilter
@@ -207,11 +189,8 @@ def simulate_oled(img, scale: float = 1.0, glow: float = 0.55,
 
     out = np.clip(rgb * 255.0, 0, 255).astype(np.uint8)
     im = Image.fromarray(out, "RGB")
-    # The clear keycap cover over the panel diffuses the light — soften the pixel
-    # edges so cells bleed together (this bleed is the keycap, not the OLED).  The
-    # cover isn't perfectly even, so the blur *amount* varies across the keycap: mix
-    # a lighter and a heavier blur through a smooth, seeded low-frequency mask, so
-    # some patches read sharper and others softer instead of one uniform smear.
+    # The clear cover diffuses light unevenly: mix a lighter and a heavier blur
+    # through a smooth seeded mask, so patches differ in sharpness.
     if diffusion > 0.0 and s >= 2:
         base_r = max(0.4, scale * diffusion)
         lo = np.asarray(im.filter(ImageFilter.GaussianBlur(base_r * 0.6)), np.float32)
@@ -236,14 +215,12 @@ def simulate_oled(img, scale: float = 1.0, glow: float = 0.55,
 def glyph_cell(font, cp: int, cell_w: int, cell_h: int, scale: int = 2,
                mode: str = "glyph", base_yadv: int = BASE_YADV, label: bool = True):
     """Render one labelled cell for the flow view: the glyph (or 72x40 keycap)
-    centred in a `cell_w x cell_h` box plus its codepoint label.  An *empty* entry
-    (width 0 — a codepoint with no glyph in the source font, common in the bundles'
-    contiguous ranges) is drawn as a dim dashed placeholder so it's clearly
-    distinguishable from a black glyph.
+    centred in a `cell_w x cell_h` box plus its codepoint label. An *empty*
+    entry (width 0, no glyph in the source font) is a dim dashed placeholder.
 
     ``mode``: ``"glyph"`` (native glyph) · ``"keycap"`` (plain 72x40 keycap) ·
-    ``"oled"`` / ``"keycap_cover"`` (the 72x40 keycap run through `simulate_oled` —
-    raw pixels vs through the clear cover); the OLED modes return an **RGB** cell."""
+    ``"oled"`` / ``"keycap_cover"`` (via `simulate_oled`); the OLED modes return
+    an **RGB** cell."""
     g = _glyph_for(font, cp)
     lab_h = 11 if label else 0
     oled = mode in ("oled", "keycap_cover")
@@ -327,11 +304,9 @@ def reference_glyph_image(font_path: str, cp: int, opts, fit_h: int | None = Non
         import freetype
     except Exception:                               # noqa: BLE001
         return None
-    # Force a smooth/colour render.  NOTE: hinting is deliberately NOT applied here
-    # (_raster_for_gid defaults to native) — this image is the "what the font
-    # actually draws" reference, and grid-fitting is a 1-bit rasterisation choice
-    # that belongs to the keycap output beside it, not to the reference.  The
-    # keycap half of the preview does go through opts.hinting via render_packfont.
+    # Smooth render, NO hinting (_raster_for_gid defaults to native): this is the
+    # "what the font draws" reference. The keycap half uses opts.hinting via
+    # render_packfont.
     ropts = replace(opts, render_mode=1)
     fg._set_tt_interpreter(fg._TT_V40)
     face = freetype.Face(font_path)
@@ -415,10 +390,8 @@ OLED_STYLES = ("normal", "oled", "keycap")
 def apply_oled_style(img, style: str, scale: float):
     """One definition of the two OLED presets over `simulate_oled`'s knobs.
 
-    ⚠️ Shared rather than inlined per caller: the font-pack inspector and the keymap
-    editor both offer "how it really looks", and two copies of these numbers would
-    drift into two different-looking previews of the same panel. `"normal"` returns
-    the image untouched, so a caller can route every mode through here.
+    ⚠️ Shared by the font-pack inspector and the keymap editor so their previews
+    match. `"normal"` returns the image untouched.
     """
     if style == "oled":                                 # raw crisp pixels, no cover
         return simulate_oled(img, scale=scale, jitter=0.0, diffusion=0.0,
@@ -435,18 +408,12 @@ def preview_sheet(pack, source_path: str = None, opts=None, cols: int = 12,
                   base_yadv: int = BASE_YADV, sequence: str = None,
                   style: str = "normal"):
     """The build/extend dialog's preview: every glyph of `pack` as a 72x40 keycap,
-    with the *source-font* glyph (smooth, undithered) drawn beside it for comparison
-    when `source_path`/`opts` are supplied.  Degrades to keycap-only (no reference)
-    for a sequence-mode pack or a codepoint the source can't render.
+    with the smooth *source-font* glyph beside it when `source_path`/`opts` are
+    given. Keycap-only for a sequence-mode pack or an unrenderable codepoint.
 
-    `style` selects how the keycap is rendered:
-      * ``"normal"`` — plain white-on-black bitmap (an 'L' sheet);
-      * ``"oled"``   — the raw emissive pixel look: cool-white pixels + bloom + a
-        crisp square pixel grid (`simulate_oled`, jitter/diffusion off);
-      * ``"keycap"`` — as seen through the clear keycap cover: adds per-pixel
-        brightness jitter, a staggered grid and a diffusion blur.
-    For the two OLED styles the sheet is RGB and only the keycap is post-processed —
-    the source reference and the chrome (labels/frames) stay natural for comparison."""
+    `style`: ``"normal"`` (white-on-black, 'L'), ``"oled"`` (cool-white pixels,
+    bloom, square grid), ``"keycap"`` (plus jitter, staggered grid, diffusion).
+    For the OLED styles the sheet is RGB and only the keycap is post-processed."""
     oled = style in ("oled", "keycap")
     glyphs = list(_iter_glyphs(pack))
     if not glyphs:
@@ -529,10 +496,8 @@ def contact_sheet(pack, cols: int = 16, scale: int = 2, pad: int = 6,
                   mode: str = "glyph", base_yadv: int = BASE_YADV):
     """Render every glyph in `pack` to a labelled grid image (mode 'L').
 
-    `mode="glyph"` draws each glyph at native size (column width = the pack's
-    largest glyph) — the inventory view.  `mode="keycap"` draws each glyph into a
-    72x40 keycap window with a frame around every cell — how it actually looks on
-    the key.  `max_glyphs` (>0) caps the count (with a footer note) for huge bundles.
+    `mode="glyph"`: native size (column width = largest glyph). `mode="keycap"`:
+    each glyph in a framed 72x40 keycap. `max_glyphs` (>0) caps the count.
     """
     keycap = mode == "keycap"
     # Apply the cap *during* iteration so a huge/corrupt range isn't fully

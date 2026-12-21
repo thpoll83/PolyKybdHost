@@ -1,32 +1,27 @@
 """MacCompose: the host types the keyboard's Unicode characters on macOS.
 
-QMK's macOS unicode mode holds Option and types the hex code of a character. That
-works only while the "Unicode Hex Input" input source is selected, and the host
-selects the input source that matches the keyboard language
-(`polyhost.input.macos_input_source`), so on a German or French source the code
-came out as Option characters (a 😀 typed ``∂{¶∂∂€≠≠``).
+QMK's macOS unicode mode holds Option and types the hex code, which needs the
+"Unicode Hex Input" source; the host selects the source matching the keyboard
+language (`polyhost.input.macos_input_source`), so on a German source a 😀
+came out as ``∂{¶∂∂€≠≠``.
 
-In MacCompose (firmware protocol 38+, cmd 20 value 6) the keyboard holds **F20**
-instead of Option. A keyboard event tap reads the hex digits between F20 down
-and F20 up, drops all of these keys and posts the character with
-``CGEventKeyboardSetUnicodeString``. That works with every input source.
+In MacCompose (protocol 38+, cmd 20 value 6) the keyboard holds **F20**
+instead. A keyboard event tap collects the hex digits between F20 down and
+up, drops those keys and posts the character with
+``CGEventKeyboardSetUnicodeString``, on every input source.
 
-* The tap reads VIRTUAL key codes, which name a key position and not a
-  character, so the digits decode the same on every layout (AZERTY included).
-* A character above U+FFFF arrives as a UTF-16 surrogate pair (8 digits), as in
-  QMK's macOS mode; `ComposeDecoder` combines the pair.
-* The tap needs the Accessibility permission (System Settings → Privacy &
-  Security → Accessibility), the same grant the shortcut harvest uses. Without
-  it ``CGEventTapCreate`` returns None, `MacComposeTap.start` returns False and
-  PolyCore keeps the plain Mac mode.
-* ⚠️ While any process has Secure Event Input on (a password field, Terminal's
-  Secure Keyboard Entry, some password managers), macOS gives the tap no key
-  events, so the F20 sequence reaches the application as hex digits. Accepted
-  and not handled: plain Mac mode would not type the character either, because
-  it needs the Unicode Hex Input source (maintainer's decision, 2026-11-21).
+* The tap reads VIRTUAL key codes (positions), so digits decode on every
+  layout, AZERTY included.
+* Above U+FFFF a UTF-16 surrogate pair arrives (8 digits); `ComposeDecoder`
+  combines it.
+* The tap needs Accessibility permission. Without it ``CGEventTapCreate``
+  returns None, `MacComposeTap.start` returns False and PolyCore keeps plain
+  Mac mode.
+* ⚠️ Under Secure Event Input (password fields, Terminal's Secure Keyboard
+  Entry) the tap gets no events and the hex digits reach the app. Accepted:
+  plain Mac mode fails there too.
 
-pyobjc is imported late, inside `_QuartzApi`, because this module loads on every
-OS. `ComposeDecoder` is pure and tested offline
+pyobjc is imported late (`_QuartzApi`). `ComposeDecoder` is tested offline
 (``tests/input/mac_compose_test.py``); the Quartz calls have not run in CI.
 """
 
@@ -72,14 +67,12 @@ def code_point_text(digits: str) -> str | None:
 class ComposeDecoder:
     """Turns the key events of one F20 sequence into text. Pure, no I/O.
 
-    `feed` returns ``(swallow, text)``: ``swallow`` drops the event, ``text`` is
-    the character to post (only on F20 up).
+    `feed` returns ``(swallow, text)``; ``text`` is set only on F20 up.
 
-    * F20 down starts a sequence, F20 up ends it. Both are always dropped, so an
-      F20 never reaches an application while the tap runs.
-    * A hex digit (down or up) inside a sequence is dropped and collected.
-    * Any other key inside a sequence ends the sequence without text, and passes
-      through: the keyboard never sends one there, so it is the user's key.
+    * F20 down starts, F20 up ends a sequence; both are always dropped.
+    * Hex digits (down or up) inside a sequence are dropped and collected.
+    * Any other key ends the sequence without text and passes through (it is
+      the user's).
     """
 
     def __init__(self) -> None:

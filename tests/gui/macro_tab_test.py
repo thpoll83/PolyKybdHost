@@ -1,10 +1,7 @@
-"""MacroTab — the label meter, the keycap preview and the save path.
+"""MacroTab: the label meter, the keycap preview and the save path.
 
-Runs under the offscreen Qt platform, so it exercises the real widget rather than a
-description of it. What matters here is that the tab's two working widgets agree with
-the firmware: the meter reports PIXELS (not characters) and the preview draws through
-the same font the keycap does, so what the user sees while typing is what will be
-drawn.
+Offscreen Qt, real widget. The meter reports pixels, not characters, and the
+preview draws through the keycap's font, so both agree with the firmware.
 """
 import os
 import unittest
@@ -31,10 +28,8 @@ HAVE_FONT = os.path.isfile(os.path.join(ml.default_font_dir(), "nano_font.h")) \
 def setUpModule():
     """Pin the QApplication reference for the life of the module.
 
-    `_APP` looks unused -- it is not. Qt requires exactly one QApplication and it
-    must outlive every widget; letting it be garbage-collected takes the Qt runtime
-    with it and the next widget construction segfaults. Asserting it here is what
-    says so, to a reader and to a static analyser alike.
+    ⚠️ `_APP` is used: if the QApplication is garbage-collected, the next widget
+    construction segfaults.
     """
     if _IMPORT_ERR is None:
         assert _APP is not None
@@ -83,14 +78,9 @@ class MacroTabTest(unittest.TestCase):
         self.assertIn("unencrypted", note)
 
     def test_a_macro_that_is_not_text_summarises_rather_than_lying(self):
-        """Editing a chord as text and saving would silently drop the chords and
-        delays, so the field turns into a read-only summary and the step editor is the
-        way in.
-
-        Read-only rather than DISABLED: a disabled field reads as "this macro cannot be
-        edited", when the truth is "not here". It said exactly that until the step
-        editor existed, and the note used to admit that nothing could write one.
-        """
+        """Saving a chord edited as text would drop chords and delays, so the field
+        is a read-only summary (not disabled: the macro is editable, in the step
+        editor)."""
         tab = MacroTab(_core())
         tab.reload()
         tab.list.setCurrentRow(2)
@@ -119,13 +109,8 @@ class MacroTabTest(unittest.TestCase):
                                           style=0, icon=0)
 
     def test_a_label_only_edit_sends_no_body_at_all(self):
-        """`macro_set` rewrites the whole shared buffer to place one body, so re-sending
-        an unchanged one costs every other macro a rewrite for nothing.
-
-        Asserted for BOTH modes: the step macro is the case that used to be impossible
-        to send, and the text macro is the case that used to be sent every single time
-        -- which quietly defeated the core's own look-only fast path.
-        """
+        """`macro_set` rewrites the whole shared buffer, so an unchanged body is not
+        re-sent, for both step and text macros."""
         core = _core()
         tab = MacroTab(core)
         tab.reload()
@@ -153,12 +138,8 @@ class MacroTabTest(unittest.TestCase):
             0, label="push", text="git push --force-with-lease", style=0, icon=0)
 
     def test_the_step_editor_opens_on_the_current_body(self):
-        """Plain text opens as one Type row per character, not as an empty list.
-
-        A macro is usually *extended* into a chord -- you have the text and you want a
-        Ctrl+A in front of it -- so starting from nothing would throw away what the
-        field already holds.
-        """
+        """Plain text opens as one Type row per character, not an empty list: a
+        macro is usually extended, so the text is kept."""
         seen = {}
 
         class FakeDialog:
@@ -259,14 +240,9 @@ class MacroTabPreviewTest(unittest.TestCase):
         return tab
 
     def test_the_meter_is_in_pixels(self):
-        """And in the pixels of the face the KEYCAP will use, not always the floor one.
-
-        "work mail" fits _Small_ 15px at 71 px, so that is what the key draws it in and
-        what the meter must report. Measuring at _Nano_ regardless would say 48 -- a
-        third of the panel free where there are really 1 px -- so the meter would
-        promise room the keycap does not have. Both numbers are measured against the
-        committed headers; see macro_label_test.
-        """
+        """Measured in the face the keycap will use, not always the floor one:
+        "work mail" draws in _Small_ 15px at 71 px; _Nano_ would claim room the
+        keycap does not have (see macro_label_test)."""
         tab = self._tab()
         tab.label_edit.setText("work mail")
         tab._repaint_preview()
@@ -333,13 +309,9 @@ class MacroTabPreviewTest(unittest.TestCase):
         self.assertGreater(big, captioned)
 
     def test_an_icon_the_keyboard_cannot_draw_says_so(self):
-        """The firmware falls back to the index for an unknown glyph, so a keycap that
-        looks unchanged would read as a bug. The button has to name the case.
-
-        The font source is set EXPLICITLY rather than taken from the environment: it
-        decides the wording, so a test that inherited it would pass or fail depending
-        on whether a qmk_firmware checkout happens to sit beside this repo.
-        """
+        """The firmware falls back to the index for an unknown glyph, so the button
+        must name the case. The font source is set explicitly because it decides the
+        wording."""
         tab = self._tab()
         tab.style_box.setCurrentIndex(1)
         tab._icon = 0x10FFFD
@@ -360,18 +332,11 @@ class MacroTabPreviewTest(unittest.TestCase):
         self.assertIn("unverified", tab.icon_btn.text())
 
     def test_a_tall_icon_is_drawn_rather_than_skipped(self):
-        """The icon has to appear above the caption -- at half size if that is what it
-        takes.
+        """The icon must appear above the caption, at half size if needed.
 
-        This is the bug the halving exists for, and it was silent on both ends because
-        the preview mirrors the firmware's placement: a pack emoji renders at 26-39 px
-        of ink while a captioned keycap leaves ~29 rows, so drawing only at native size
-        showed NOTHING for four of five picker icons (field, 2026-08-27 -- "after
-        selecting the icon I cannot see it in the preview and also not on the keyboard").
-
-        Measured as ink against two references, because the failure has two shapes: it
-        must beat the caption alone (something was drawn) and differ from the index
-        (what was drawn is the icon, not the fallback).
+        A pack emoji has 26-39 px of ink and a captioned keycap leaves ~29 rows, so
+        four of five picker icons drew nothing. Ink must beat the caption alone and
+        differ from the index fallback.
         """
         tab = self._tab()
         tab.label_edit.setText("push")
@@ -404,13 +369,8 @@ class MacroTabPreviewTest(unittest.TestCase):
                                     "the keycap fell back to the index")
 
     def test_the_icon_only_style_draws_the_icon_and_not_the_caption(self):
-        """ICON_ONLY gives the icon the whole cell: the caption is kept in storage —
-        so switching back does not lose it — but not drawn.
-
-        Pinned as an EQUALITY against the same icon with the label cleared, which is
-        precisely the claim. Ink alone would not distinguish "the caption is not
-        drawn" from "the icon moved".
-        """
+        """ICON_ONLY keeps the caption in storage but does not draw it; pinned as
+        equality with the same icon and an empty label."""
         tab = self._tab()
         if mk.find_glyph(tab._fonts, 0x1F511) is None:
             self.skipTest("no glyph to draw")
@@ -440,10 +400,7 @@ class MacroTabPreviewTest(unittest.TestCase):
 
     def test_an_icon_that_fits_at_no_size_is_reported_as_not_drawn(self):
         """`_draw_mark` returns False rather than clipping, so `_render` can fall back
-        to the index. Defensive in practice -- half of even the tallest pack glyph is
-        ~20 px and a single-line caption leaves ~29 rows -- but the fallback is only
-        correct if this half of it is honest.
-        """
+        to the index."""
         tab = self._tab()
         hit = mk.find_glyph(tab._fonts, 0x1F511)
         if hit is None:
@@ -503,20 +460,10 @@ class BrowserIntegrationTest(unittest.TestCase):
     def test_the_page_fits_the_height_the_browser_will_give_it(self):
         """The label meter must not be drawn over the keycap preview.
 
-        Measured, not reasoned: the browser caps itself at 400 px, so this page is
-        handed ~350 px on EVERY open -- always short, never occasionally. The preview
-        is a fixed size and cannot give the deficit back, so a full-width meter row
-        below it landed on top of the preview's bottom rows, which is exactly where
-        the label renders (field, 2026-08-27).
-
-        The WIDTH matters and 900 is not arbitrary: the two notes below are
-        word-wrapped labels, which report a ONE-LINE minimum to the layout, so the
-        deficit only appears once they wrap -- at 1200 px the pre-fix layout does not
-        overlap and this test would pass against the bug. The dialog clamps itself to
-        the screen, so a 1024/1280-wide display lands squarely here.
-
-        A height assertion would not pin this either, for the same reason: the wrapped
-        labels make minimumSizeHint() understate what the page needs.
+        The browser caps itself at 400 px, so the page always gets ~350 px. At 900 px
+        wide the word-wrapped notes wrap and report a one-line minimum, which hides
+        the deficit; at 1200 px the old layout passed. A height assertion cannot pin
+        this either.
         """
         core = _core()
         b = self._browser(core)
@@ -555,13 +502,8 @@ class BrowserIntegrationTest(unittest.TestCase):
                                 "the icon button is not in the preview's column")
 
     def test_the_body_field_sits_beside_the_preview_not_under_it(self):
-        """The preview is three keycaps tall and the fields beside it are one row each,
-        so the column had a hole in it and the body field sat below the whole top row --
-        further from the fields it belongs with than from the buttons.
-
-        Pinned as geometry rather than as layout structure: what the reader sees is
-        where it lands, and the two are only the same while nothing else grows.
-        """
+        """The body field sits beside the three-keycap preview, not below the top
+        row; pinned as geometry."""
         core = _core()
         b = self._browser(core)
         b.resize(900, b.maximumHeight())
@@ -585,13 +527,8 @@ class BrowserIntegrationTest(unittest.TestCase):
                          "the three fields no longer start on one x")
 
     def test_the_editing_column_needs_no_vertical_scrolling(self):
-        """Everything that composes the keycap sits beside the preview, so the column
-        fits the height the browser gives it and the scrollbar stays a safety net
-        rather than the normal state.
-
-        Asserted on the scroll area's own arithmetic -- widget height against viewport
-        height -- because that IS what decides whether the bar appears.
-        """
+        """Everything that composes the keycap sits beside the preview, so no
+        scrollbar is needed; asserted on widget height against viewport height."""
         core = _core()
         b = self._browser(core)
         b.resize(900, b.maximumHeight())
@@ -611,12 +548,8 @@ class BrowserIntegrationTest(unittest.TestCase):
                              "given -- it will scroll")
 
     def test_the_actions_stay_reachable_at_the_height_it_is_given(self):
-        """Save / Clear / Use-on-key sit in a fixed footer, not in the scrolled column.
-
-        The column can need more height than the browser's 400 px cap ever gives it, so
-        anything inside it can end up below the fold -- and a tab whose Save button is
-        the part you cannot see reads as one that does not work.
-        """
+        """Save / Clear / Use-on-key sit in a fixed footer: the column can exceed
+        the browser's 400 px cap, and a hidden Save button looks broken."""
         core = _core()
         b = self._browser(core)
         b.resize(900, b.maximumHeight())

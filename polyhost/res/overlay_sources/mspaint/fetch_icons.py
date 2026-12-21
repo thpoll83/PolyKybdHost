@@ -3,9 +3,8 @@
 
 Style route: **Microsoft Fluent UI System Icons (MIT)** via the shared
 `icon_fetch` helper — the house style, and license-clean against the
-GPL-3.0-or-later host. The ESC **program mark** is NOT baked here -- it comes from the
-curated generic `mdi:palette` (`polyhost/res/app_icons.yaml`), which says what
-the app IS and reads better at 40x40 than the letter tile it replaced.
+GPL-3.0-or-later host. The ESC **program mark** is NOT baked here: the host draws
+it at runtime (`polyhost/services/app_icons.py`).
 
 ⚠️ Paint is closed source, so there is no keymap file to read. `bindings.yaml`
 carries only what two independent references agree on; see SOURCES.md.

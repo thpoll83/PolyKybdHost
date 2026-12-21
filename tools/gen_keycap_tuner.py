@@ -147,18 +147,12 @@ def extract_lang(L: "op.Lang", li: int, tok_for, pairs: dict | None = None,
             if scps is None and L.cell(li, row, op.VAR_SMALL) is None:
                 scps = L.var(0, row, op.VAR_SHIFT)
             e["shift"] = split_cps(scps, tok_for)
-            # The firmware drops a PREVIEW that only repeats the base legend's own
-            # letter in the other case (shift_preview_redundant, built from the same
-            # rule) — so the tuner must not show one either, or the offsets get tuned
-            # against a glyph the keycap never draws. Takes the RAW cells, like the
-            # build-time emitter.
+            # The firmware drops a PREVIEW that only repeats the base letter in the
+            # other case (shift_preview_redundant); the tuner must not show one
+            # either. Takes the RAW cells.
             #
-            # ⚠️ Flagged, NOT dropped. The cell has two jobs: the preview in the
-            # resting view AND the legend the keycap draws while Shift is actually
-            # held. Emptying it here is the same mistake that emptying it in the
-            # spreadsheet was — the preview would go away and so would the uppercase.
-            # The template hides it from the resting view and draws it in the
-            # Shift-held one.
+            # ⚠️ Flagged, NOT dropped: the cell is also the Shift-held legend. The
+            # template hides it at rest only.
             rule = op.shift_preview_rule(L)
             if e["shift"] and rule and rule(*op.shift_preview_cells(L, li, row)):
                 e["shift"]["sup"] = True
@@ -333,11 +327,8 @@ def glyph_pool(R: "op.Renderer", used: set) -> dict:
             continue
         g = f.glyphs[cp - f.first]; w, h = g['width'], g['height']
         # ⚠️ COLUMN-NATIVE (OLED page format): one byte = 8 VERTICAL pixels, so a
-        # glyph is `w * cb` WHOLE bytes -- not the row-major ceil(w*h/8) this used to
-        # slice. Both are plausible byte counts for the same glyph, which is why the
-        # mistake rendered noise instead of failing: the page came up, every keycap
-        # was scrambled, and nothing said why. Keep this paired with the reader in
-        # keycap_tuner_template.html `draw`.
+        # glyph is `w * cb` bytes, not row-major ceil(w*h/8). Keep paired with the
+        # reader in keycap_tuner_template.html `draw`.
         cb = (h + 7) >> 3 if h > 0 else 0
         nb = w * cb if w > 0 and h > 0 else 0
         glyphs[str(cp)] = {"w": w, "h": h, "cb": cb, "xadv": g['xAdvance'], "xo": g['xOffset'],
@@ -389,10 +380,9 @@ def build_data(qmk: str, codes=None) -> dict:
                         u.update(x for x in el["glyph"] if x >= 0x20)
                         if el.get("alt"):
                             u.update(el["alt"]["glyph"])
-        # {letter|num|sym.altgrhalf} -- the per-layout, per-CATEGORY opt-in to the
-        # half-size AltGr hint. Plain settings cells, so the tuner round-trips them
-        # like an offset. `region` groups the layout bar the way the keyboard's own
-        # language menu does; it comes from the host's table rather than a second copy.
+        # {letter|num|sym.altgrhalf} -- per-layout, per-CATEGORY opt-in to the
+        # half-size AltGr hint, round-tripped like an offset. `region` groups the
+        # layout bar like the keyboard's language menu (from the host's table).
         langs[c] = {"keys": keys, "offsets": offsets, "region": region_of(c), "os": per_os,
                     "lv": lv,
                     # clipping accepted in an earlier session (lang/bounds_accept.yaml):

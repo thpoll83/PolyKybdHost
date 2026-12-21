@@ -1,32 +1,21 @@
 """macOS input-source switching through Text Input Source Services (TIS).
 
-⚠️ **`languagesetup` is not this.** Until now `MacOSInputHelper.set_language()`
-ran ``sudo languagesetup -langspec de-DE`` through osascript *"with
-administrator privileges"*. That command sets the **system UI language** — the
-language of menus and dialogs — which is not what a language key on the
-keyboard asks for, needs a password dialog on every single call, and takes
-effect at the next login rather than now. What the keyboard means is *"select
-the German input source"*, and that is `TISSelectInputSource`: no privileges,
-no dialog, effective immediately.
+⚠️ **Not `languagesetup`**: that sets the system UI language, needs a
+password dialog every call and applies at next login. A language key means
+"select the German input source": `TISSelectInputSource`, no privileges,
+immediate.
 
-**No new dependency and no pyobjc.** The TIS entry points live in
-Carbon/HIToolbox, which pyobjc does not wrap, so they are called through
-`ctypes`; their CoreFoundation return values are unwrapped through `ctypes`
-against CoreFoundation as well, rather than by bridging into pyobjc. Both
-frameworks are part of macOS itself.
+**No new dependency and no pyobjc.** TIS lives in Carbon/HIToolbox, which
+pyobjc does not wrap, so it and the CoreFoundation return values go through
+`ctypes`.
 
-⚠️ **UNMEASURED ON REAL HARDWARE.** The matching half (`pick_input_source` and
-its table) is selftested offline in `tests/input/macos_input_source_test.py`;
-the four ctypes calls below have never run against a live macOS. Read a first
-success as one sample, not as coverage. Nothing here raises — every entry point
-returns a reason string instead, because the caller is a tray app reacting to a
-keypress.
+⚠️ **UNMEASURED ON REAL HARDWARE.** `pick_input_source` and its table are
+tested offline (`tests/input/macos_input_source_test.py`); the ctypes calls
+have not run on a live Mac. Nothing raises: entry points return a reason
+string.
 
-**What TIS can and cannot do.** `TISSelectInputSource` only selects a source
-the user has already **enabled** in System Settings → Keyboard → Input Sources;
-it cannot add one. So "the language is present" is a precondition the host
-cannot create, and a miss is reported with the enabled list so the log says
-which sources were actually on offer.
+`TISSelectInputSource` only selects a source the user has **enabled** in
+System Settings → Keyboard → Input Sources; a miss logs the enabled list.
 """
 
 from __future__ import annotations
@@ -39,17 +28,13 @@ _CARBON_PATH = "/System/Library/Frameworks/Carbon.framework/Carbon"
 _UTF8 = 0x08000100          # kCFStringEncodingUTF8
 _KEYBOARD_CATEGORY = "TISCategoryKeyboardInputSource"
 
-#: Disambiguation hints, keyed by the PolyKybd ``(lang, country)`` pair and
-#: listing input-source ID suffixes (the part after ``com.apple.keylayout.``)
-#: in preference order.
+#: Disambiguation hints, keyed by the PolyKybd ``(lang, country)`` pair: input-source
+#: ID suffixes (after ``com.apple.keylayout.``) in preference order.
 #:
-#: They are consulted ONLY to choose between sources that already match the
-#: requested LANGUAGE, because macOS reports a layout's languages without a
-#: region: "U.S.", "British" and "Dvorak" all answer ``("en",)`` and nothing in
-#: the TIS metadata separates them. A missing or wrong entry therefore costs at
-#: worst the wrong regional variant of the right language, never the wrong
-#: language — which is why the table is allowed to be a handful of common cases
-#: rather than a complete one.
+#: Used ONLY to choose among sources that already match the LANGUAGE: macOS reports
+#: languages without a region ("U.S.", "British", "Dvorak" all answer ``("en",)``).
+#: A wrong entry costs at worst the wrong regional variant, so a few common cases
+#: are enough.
 _ID_HINTS = {
     ("en", "US"): ("US", "USExtended", "ABC"),
     ("en", "GB"): ("British", "British-PC"),
@@ -86,11 +71,8 @@ _ID_HINTS = {
 def normalize_tag(lang, country):
     """Build an IETF-ish tag from a PolyKybd ``lang``/``country`` pair.
 
-    ⚠️ The country arrives from `get_lang_and_country`, which slices a 4-char
-    keyboard code (``"deDE"``) — but the same helper is applied to debug-menu
-    TEXT, where it can hand back ``"-US"`` or ``""``. Strip anything that is
-    not a letter rather than trusting the caller, or ``"en--US"`` reaches the
-    comparison and matches nothing."""
+    ⚠️ `get_lang_and_country` can return ``"-US"`` or ``""`` for debug-menu text,
+    so non-letters are stripped (``"en--US"`` would match nothing)."""
     lang = "".join(c for c in (lang or "") if c.isalpha()).lower()
     country = "".join(c for c in (country or "") if c.isalpha()).upper()
     return f"{lang}-{country}" if lang and country else lang
@@ -103,31 +85,20 @@ def _source_id_suffix(source_id):
 def pick_input_source(sources, lang, country, alternatives=None, hint_key=None):
     """Choose the enabled input source that best matches ``lang``/``country``.
 
-    ``sources`` is a list of dicts as `list_input_sources` returns them
-    (``id``, ``name``, ``languages``, ``selectable``). Returns the chosen dict,
-    or None when no enabled source speaks the language or any of its
-    compatible layouts.
+    ``sources``: dicts from `list_input_sources` (``id``, ``name``,
+    ``languages``, ``selectable``). Returns the chosen dict, or None when no
+    enabled source speaks the language or a compatible layout.
 
-    ``alternatives`` is the compatible-layout list for this COUNTRY, which
-    `LangComp("macos")` reads out of `res/forced_country_match_macos.txt` as
-    IETF language tags. It matters more than the name suggests: roughly 60 of
-    the 156 PolyKybd layouts are folds onto another country's layout —
-    Tahitian types on French, Filipino and Swahili on US, Quechua on Latin
-    American, Basque and Galician on Spanish — and macOS ships an input source
-    for none of those languages. Without step 4 below they all report "no
-    enabled input source" on a Mac that has exactly the right layout enabled.
+    ``alternatives``: the compatible-layout IETF tags for this COUNTRY from
+    `res/forced_country_match_macos.txt` (`LangComp("macos")`). About 60 of the
+    156 layouts fold onto another country's layout (Tahitian on French, Swahili
+    on US), and macOS has no source for those languages; step 4 handles them.
 
-    ⚠️ **The tags are already in this matcher's vocabulary**, which is the
-    whole reason macOS has its own copy of that file rather than reading the
-    Linux one. Linux names xkb layout codes (`ara`, `latam`, `gb`); nothing on
-    macOS resolves those, and translating them here meant a second table that
-    had to be kept in step with a file edited for another platform.
+    ⚠️ The tags are in this matcher's vocabulary, hence the macOS copy of that
+    file (the Linux one names xkb codes like `latam`).
 
-    ⚠️ **It is a FALLBACK and must stay one**, below the language match.
-    `zh-TW` is the case that shows why — it is folded onto the US layout
-    because the Taiwanese layout is not Latin, but macOS has a Zhuyin IME
-    reporting `zh-Hant`, and matching the language first picks the IME the
-    user actually installed."""
+    ⚠️ **A FALLBACK, below the language match**: `zh-TW` folds onto US, but a
+    Zhuyin IME reporting `zh-Hant` should win."""
     lang = "".join(c for c in (lang or "") if c.isalpha()).lower()
     country = "".join(c for c in (country or "") if c.isalpha()).upper()
     if not lang:
@@ -136,11 +107,8 @@ def pick_input_source(sources, lang, country, alternatives=None, hint_key=None):
 
     usable = [s for s in sources if s.get("selectable", True)]
 
-    # 1. A source that names the full region tag. Rare (most layouts answer a
-    #    bare language) but unambiguous when it happens. Compared in lower case
-    #    on BOTH sides: the region half is upper case here and lower case in
-    #    some sources' metadata, and a case-sensitive test silently fell
-    #    through to the language match.
+    # 1. A source naming the full region tag. Compared in lower case on BOTH
+    #    sides: some sources' metadata uses a lower-case region.
     tag_lower = tag.lower()
     for src in usable:
         if any((l or "").lower() == tag_lower for l in src.get("languages") or ()):
@@ -162,15 +130,10 @@ def pick_input_source(sources, lang, country, alternatives=None, hint_key=None):
         if any((l or "")[:2].lower() == lang for l in src.get("languages") or ()):
             return src
 
-    # 4. The compatible layouts `forced_country_match_macos.txt` lists for
-    #    this country, in the order it lists them — the country's own layout
-    #    first, the folds after it. That ordering is the file's, not a rule
-    #    here, which is the point of keeping a macOS copy: the tags it names
-    #    go straight into this same matcher with no translation step.
-    #
-    #    Each candidate recurses WITHOUT alternatives, so the walk is one
-    #    level deep by construction and a symmetric pair in the file
-    #    (`de=…,de-AT` beside `at=…,de-DE`) cannot circle.
+    # 4. The compatible layouts the file lists for this country, in its order
+    #    (own layout first, then folds). Each candidate recurses WITHOUT
+    #    alternatives, so the walk is one level deep and symmetric pairs
+    #    (`de=…,de-AT` / `at=…,de-DE`) cannot loop.
     for tag in alternatives or ():
         alt_lang, _, alt_country = (tag or "").partition("-")
         if not alt_lang or (alt_lang.lower() == lang
@@ -312,11 +275,9 @@ def _global_string(lib, name):
 def _is_true(cf, ptr):
     """CFBooleanRef -> bool by POINTER identity against `kCFBooleanTrue`.
 
-    A CFBoolean wrapped and coerced with `bool()` is true for both values (it
-    is a non-NULL object either way), so the comparison has to be against the
-    singleton. A property macOS does not answer is treated as True: a source
-    that refuses selection reports it explicitly, and defaulting to False would
-    silently empty the candidate list on any future macOS that drops the key."""
+    `bool()` is true for both values (non-NULL objects). A missing property
+    counts as True: defaulting to False would empty the candidate list if macOS
+    dropped the key."""
     if not ptr:
         return True
     true_ptr = _global_string(cf, "kCFBooleanTrue")
@@ -328,16 +289,12 @@ def _is_true(cf, ptr):
 def list_input_sources():
     """Enumerate the ENABLED keyboard input sources.
 
-    Returns ``(sources, error)`` — the list is ALWAYS a list, empty when
-    `error` is set. ⚠️ Every entry point here answers in that shape rather than
-    the repo's usual ``(ok, value_or_reason)``, because a second element whose
-    TYPE depends on the first makes the caller's loop iterate a string on the
-    failure path if the flag is ever mis-read; CodeQL flagged exactly that
-    (alert 357). The value never changes type, so the bug cannot be written.
+    Returns ``(sources, error)``; the list is ALWAYS a list, empty when `error`
+    is set. ⚠️ Not ``(ok, value_or_reason)``: a type that depends on the flag
+    lets a caller iterate a string (CodeQL alert 357).
 
-    ``False`` for the second argument of `TISCreateInputSourceList` is what
-    restricts the list to what the user has enabled — passing True would offer
-    every layout macOS ships, and selecting one of those does nothing."""
+    ``False`` as the second argument of `TISCreateInputSourceList` limits the
+    list to enabled sources; selecting a non-enabled one does nothing."""
     bridge = _load()
     if not bridge:
         return [], f"Text Input Source Services unavailable ({_bridge_error})"

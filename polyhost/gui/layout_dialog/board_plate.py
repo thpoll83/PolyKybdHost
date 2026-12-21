@@ -1,34 +1,21 @@
 """Draw the split72 board under the editor's keys: the plate, and the screens.
 
-The editor used to show 74 tiles floating in space, which says nothing about
-which half a key is on, where the thumb clusters sit relative to the case, or
-that there are two status displays at all. This adds the board they are mounted
-on -- the real `Edge.Cuts` outline of each half (see
-`scripts/export_board_outline.py`) plus the optional 0.96" status panels -- as
-plain background items behind the keys.
+The real `Edge.Cuts` outline of each half (`scripts/export_board_outline.py`)
+plus the optional 0.96" status panels, as background items behind the keys.
 
-Two things it deliberately is NOT:
+* **Not interactive**: negative Z, no flags, so nothing takes a click, hover
+  or selection from a key.
+* **Decoration**: `add_board` returns quietly when the shipped description is
+  missing (`services.board_outline`).
 
-* **not interactive.** Every item is drawn at a negative Z with no flags, so it
-  cannot take a click, a hover or the selection away from a key. The editor's
-  job is assigning keycodes and nothing here may get in the way of that.
-* **not a source of truth.** It is decoration, so `add_board` returns quietly
-  when the shipped description is missing -- see `services.board_outline`.
+⚠️ The panel's side bezel is not drawn (`w == aw`), so the panel stops one
+bezel short of the housing. That comes from the exporter.
 
-⚠️ The status panel's side bezel is NOT DRAWN -- the glass is exactly as wide as the
-screen, so `w == aw` and only the height carries glass -- and the panel therefore stops
-one module bezel short of the housing rather than meeting it. That comes out of the
-exporter, not from here.
+`set_screen_images` can paint a rendered panel into the lit rectangle (see
+`status_screen_render`); without an image it is drawn plain.
 
-The screen itself can carry a picture: `set_screen_images` paints a rendered panel into
-the lit rectangle (see `status_screen_render`), which is how the editor shows the layer
-being edited on the board rather than on a flat teal rectangle. It is optional -- with
-no image the lit rectangle is drawn plain, as it always was.
-
-⚠️ The tiles are drawn dark in BOTH themes (`RenderableKey` hardcodes its
-greys), so the plate has to work under dark keys either way: a graphite board in the
-dark theme, a grey one in the light theme. Both are NEUTRAL and every outline is
-near-black -- see the palette note below for why the blue left.
+⚠️ The tiles are dark in BOTH themes (`RenderableKey` hardcodes its greys), so
+the plate is NEUTRAL with near-black outlines in both (see the palette note).
 """
 from PyQt5.QtCore import QPointF, QRectF, Qt
 from PyQt5.QtGui import QBrush, QColor, QLinearGradient, QPainterPath, QPen, QPolygonF
@@ -57,17 +44,11 @@ SCREEN_SIDE, SCREEN_BOX = 0, 1
 
 #: Scene ground, plate, edge, screen glass and lit area -- dark theme then light.
 #: A `scene` of None leaves the view's own background alone.
-#: ⚠️ The two themes are NOT the same palette at different lightnesses. Dark puts a
-#: graphite board on the view's default ground; light puts a GREY board on a blue
-#: ground -- the blue moved to the background so the board reads as the object rather
-#: than as the biggest coloured shape on screen.
-#: ⚠️ **The board itself is NEUTRAL and every outline is near-black.** The plate, the
-#: screen bezel and all three strokes used to carry the brand's blue -> cyan sweep,
-#: which on a real keyboard reads as a lit edge rather than as an anodised case; the
-#: blue survives only as the light theme's GROUND, which is the one place it is
-#: describing the page and not the object. So a channel spread in anything but
-#: `scene` is a regression, and `test_the_board_and_its_outlines_are_NEUTRAL` fails
-#: on it.
+#: ⚠️ Dark: graphite board on the default ground. Light: GREY board on a blue
+#: ground.
+#: ⚠️ **The board is NEUTRAL and every outline is near-black**: blue only in the
+#: light theme's `scene`. `test_the_board_and_its_outlines_are_NEUTRAL` fails
+#: on a channel spread anywhere else.
 DARK = {
     "scene": None,
     "plate_top": "#2E2E2E", "plate_bottom": "#1F1F1F", "edge": "#0C0C0C",
@@ -112,29 +93,17 @@ def add_board(scene, scale, offset_x=0.0, offset_y=0.0, dark=True, board=None):
 def set_screen_images(items, images):
     """Paint `images` (side -> QImage or None) into the screens among `items`.
 
-    Separate from `add_board` because the picture changes far more often than the
-    board does: the layer being edited and the Symbol/Preview/Real mode both move it,
-    and rebuilding 74 keys and two outlines to repaint two rectangles would be absurd.
-    A side with no image is cleared back to the plain lit rectangle.
+    Separate from `add_board`: the picture changes with the layer and the mode,
+    the board does not. A side with no image goes back to the plain lit
+    rectangle.
 
-    ⚠️ The pixmap is left at its NATIVE size and scaled by the item, so zooming the
-    view in resolves more of the panel instead of enlarging a blurred copy -- the same
-    reason the keycaps render larger than their tile.
+    ⚠️ The pixmap keeps its NATIVE size and the item scales it, so zooming in
+    resolves more of the panel.
 
-    ⚠️ **It is FITTED inside the lit rectangle and inset clear of the frame, not
-    stretched to its width.** Two separate ways the old width-only scale put the
-    picture on top of the bezel, and each is invisible in the code:
-
-    * the panel is 2:1 and the lit rectangle no longer has to be -- dropping the side
-      bezel narrowed it -- so a width-derived height simply overflows;
-    * the frame's pen is CENTRED on the rectangle's edge, so half of it lies inside,
-      and a picture that exactly fills the rectangle covers that half. The screen then
-      reads as bleeding over its own bezel, which is what it was reported as.
-
-    So the scale is `min` over both axes of the INSET box and the result is centred:
-    the stroke stays visible all the way round, and a future geometry of any aspect
-    still cannot escape. The inset costs about a pixel of picture -- it does not move
-    or resize the screen, which is a decision from the exporter.
+    ⚠️ **FITTED inside an INSET box, not stretched to its width**: the panel is
+    2:1 and the lit rectangle need not be, and the frame's pen is centred on
+    the edge, so a full-size picture covers half the stroke. The scale is the
+    `min` over both axes, centred; it costs about a pixel of picture.
     """
     from PyQt5.QtGui import QPixmap
 

@@ -196,10 +196,8 @@ class KleRenderer:
                  bezel: bool = True, dither: bool = True, margin: int = 24,
                  exclude: set[str] | None = None,
                  panels: list[tuple[float, float, float, float]] | None = None):
-        # ``panels``: optional extra rectangles in KEY UNITS (x0, y0, x1, y1) that
-        # are not keys — e.g. the status OLEDs, whose real position and size come
-        # from the PCB. They only widen the canvas here; render_frame() draws them.
-        # Left as None the renderer behaves exactly as before.
+        # ``panels``: optional non-key rectangles in KEY UNITS (x0, y0, x1, y1),
+        # e.g. the status OLEDs. They widen the canvas; render_frame() draws them.
         self.rows, self.cols, self.km = parse_kle(kle_json)
         self.unit = unit
         self.key_pad = key_pad

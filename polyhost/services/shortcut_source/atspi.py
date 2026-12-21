@@ -1,27 +1,21 @@
 """AT-SPI2 discovery — the Linux backend.
 
-Extracted from `tools/shortcut_probe.py` unchanged; see `model.py` for why the
-probe imports this rather than carrying its own copy.
+Extracted from `tools/shortcut_probe.py` (see `model.py` for why).
 
-⚠️ MEASURED CEILING (Ubuntu 24.04, GTK 4.14): this finds shortcuts for
-CLASSIC-MENUBAR apps only. An app whose menu lives in a hamburger popover
-exposes no accelerator at all -- gedit's real Ctrl+S is simply absent from its
-accessible tree, and GTK 4.14 answers "<VoidSymbol>" for every keybinding it
-has. That is why `services/shortcut_overlays.py` must degrade to drawing nothing.
+⚠️ MEASURED CEILING (Ubuntu 24.04, GTK 4.14): only CLASSIC-MENUBAR apps.
+Hamburger-popover apps expose no accelerator (gedit's Ctrl+S is absent) and
+GTK 4.14 answers "<VoidSymbol>" for every keybinding, so
+`services/shortcut_overlays.py` must handle drawing nothing.
 
-⚠️ THE GTK4 HALF OF THAT CEILING WAS AN UPSTREAM STUB, fixed in GTK 4.18
-(commit b2a01696): `GetKeyBinding` now returns 'mnemonic;;shortcut', and a
-popover menu item (GtkModelButton) fills the shortcut from the accel its action
-carries. GTK 4.18-4.20 sends '<Control>s'; GTK 4.22 sends the ARIA spelling
-'Control+S', which `parse_accel` accepts. A shortcut with no menu item (a bare
-GtkShortcutController) is still exposed nowhere. Not yet measured on a live
-GTK >= 4.18 desktop.
+⚠️ GTK 4.18 fixed the GTK4 half (commit b2a01696): `GetKeyBinding` returns
+'mnemonic;;shortcut', popover items included. 4.18-4.20 send '<Control>s',
+4.22 the ARIA 'Control+S' (`parse_accel` accepts both). A shortcut without a
+menu item (bare GtkShortcutController) is still not exposed. Not yet measured
+on a live GTK >= 4.18 desktop.
 
-⚠️ QT sends a FOURTH shape -- one display string, 'Ctrl+N', with the menu
-mnemonic in the same field when there is no shortcut (`_pick_qt_binding`).
-And a Qt app joins the accessibility bus ONLY while accessibility is enabled,
-which Plasma leaves off unless a screen reader runs: measured 2026-10-05, Kate
-was absent from the bus until started with QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1.
+⚠️ QT sends a FOURTH shape, 'Ctrl+N', with the mnemonic in the same field
+when there is no shortcut (`_pick_qt_binding`). A Qt app joins the bus ONLY
+while accessibility is enabled, which Plasma leaves off.
 """
 
 from __future__ import annotations
@@ -35,24 +29,18 @@ from polyhost.services.shortcut_source.model import (
 def _import_gi():
     """PyGObject, reaching into the distro's packages when this venv hides them.
 
-    ⚠️ **A venv is the STANDARD way to run this app, and PyGObject cannot be
-    installed into one** -- it is a distro package (`python3-gi`, living in
-    `/usr/lib/python3/dist-packages`), and `pip install PyGObject` builds from
-    source against the gobject-introspection headers, which a managed machine
-    will not have. So `python -m venv .venv` without `--system-site-packages`
-    silently costs the whole shortcut feature, and the user's only remedy was to
-    know to edit `pyvenv.cfg`. Reported 2026-09-18.
+    ⚠️ **PyGObject cannot be installed into the standard venv**: it is a distro
+    package (`python3-gi` in `/usr/lib/python3/dist-packages`), and pip builds it
+    against headers managed machines lack. A venv without
+    `--system-site-packages` silently lost the shortcut feature.
 
-    ⚠️ **Guarded on the ABI TAG, and that guard is the whole safety argument.**
-    `gi` is a COMPILED extension built for one Python minor version; importing
-    3.12's `_gi.cpython-312-*.so` into 3.11 fails with a circular-import error
-    that names neither cause (measured -- it is what this container does). So
-    the directory is added only when it holds a `_gi` built for exactly this
-    interpreter, which is true precisely when the venv was made from the system
-    python3 -- the case worth rescuing.
+    ⚠️ **Guarded on the ABI TAG**: `_gi` is compiled per Python minor version,
+    and a mismatched one fails with a misleading circular-import error. The
+    directory is added only when it has a `_gi` for exactly this interpreter
+    (venv made from the system python3).
 
-    The path goes on `sys.path` only for this import and is removed again, so a
-    venv's own packages are never shadowed by the distro's.
+    The path is on `sys.path` only for this import, so the venv's own packages
+    are never shadowed.
     """
     try:
         import gi
@@ -80,15 +68,9 @@ _BUS_OK = None
 def _bus_ok(Atspi) -> bool:
     """Did `Atspi.init()` succeed? Asked ONCE per process, and cached.
 
-    ⚠️ **`Atspi.init()` is not idempotent as a probe.** The first call returns 2
-    when the bus is unreachable; a SECOND call then returns 1 ("already
-    initialised") even though it failed, so re-probing reports success and the
-    next `get_desktop()` aborts the process. Measured 2026-09-18: the first
-    `unavailable_reason()` answered correctly and the one right after it died
-    with SIGTRAP.
-
-    Caching is also what the harvest path wants -- it is a per-process fact, and
-    a user who starts the a11y bus after the app can restart the app.
+    ⚠️ **`Atspi.init()` is not idempotent as a probe**: it returns 2 when the bus
+    is unreachable, then 1 ("already initialised") on a second call, and the
+    next `get_desktop()` aborts the process.
     """
     global _BUS_OK
     if _BUS_OK is None:
@@ -215,21 +197,15 @@ def accessibility_setting_enabled() -> bool:
 def ensure_accessibility_enabled(get_flag, set_flag) -> str:
     """Switch the session's accessibility flag on if it is off. ONCE per process.
 
-    ⚠️ **A Qt app joins the AT-SPI bus only while `org.a11y.Status.IsEnabled`
-    is true**, and Plasma leaves it false unless a screen reader runs. Measured
-    2026-10-05: Kate was absent from the bus, and so drew no shortcut icons
-    and no ESC mark, until started with QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1.
-    GTK registers regardless, so GNOME hid this. The flag is what a screen
-    reader sets; `ScreenReaderEnabled` is a separate property and stays
-    untouched, so no screen reader starts and no app changes its UI.
+    ⚠️ **A Qt app joins the AT-SPI bus only while `org.a11y.Status.IsEnabled` is
+    true**, and Plasma leaves it false: Kate drew no shortcut icons and no ESC
+    mark. GTK registers regardless. `ScreenReaderEnabled` stays
+    untouched, so no screen reader starts.
 
-    It lasts until logout and is not reset on exit: another client may have
-    come to rely on it, and turning it off under them is worse than leaving
-    it on.
+    Lasts until logout; not reset on exit, as other clients may rely on it.
 
-    `get_flag()` / `set_flag(bool)` are the D-Bus calls, passed in so the
-    decision is testable without a bus. Returns what happened, for the log.
-    Never raises: this runs on the harvest thread for a cosmetic feature.
+    `get_flag()` / `set_flag(bool)` are the D-Bus calls, injected for tests.
+    Returns what happened, for the log. Never raises.
     """
     global _A11Y_ASKED
     if _A11Y_ASKED:
@@ -302,22 +278,11 @@ def available() -> bool:
 def unavailable_reason() -> str | None:
     """WHY the bridge is unusable, or None when it works.
 
-    ⚠️ **Three different causes used to collapse into one sentence, and the most
-    likely of the three was the one the sentence ruled out.** `available()`
-    swallowed every exception, so the caller could only say *"no accessibility
-    backend on this platform"* -- which is true on macOS, and actively
-    misleading when the real cause is that THIS INTERPRETER cannot see the
-    system PyGObject. PyGObject is a distro package living in
-    `/usr/lib/python3/dist-packages`; a virtualenv built without
-    `--system-site-packages` cannot import it however thoroughly it is
-    installed, so a user reading that line goes and installs a package they
-    already have (reported 2026-09-18, from `python3 tools/shortcut_probe.py`
-    answering `No module named 'gi'`).
-
-    The three are told apart because they need opposite fixes: a different
-    interpreter (or one line in `pyvenv.cfg`), a distro package, or starting a
-    service. Cheap enough for the harvest path -- no subprocess, no bus call
-    beyond the one `available()` always made.
+    ⚠️ Three causes with different fixes: this interpreter cannot see the system
+    PyGObject (venv without `--system-site-packages`; fix the interpreter or
+    `pyvenv.cfg`), the distro package is missing, or the bus service is not
+    running. A single "no backend" sentence sent users to reinstall a package
+    they had. No subprocess, no extra bus call.
     """
     try:
         _import_gi()
@@ -331,20 +296,12 @@ def unavailable_reason() -> str | None:
     except Exception as exc:
         return ("the Atspi typelib is missing (install gir1.2-atspi-2.0): %s"
                 % exc)
-    # ⚠️ **`Atspi.get_desktop()` does not RAISE when the bus is down -- it
-    # `g_error()`s, which calls abort(). SIGTRAP, exit 133, and no Python
-    # exception to catch** (measured 2026-09-18: `dbind-ERROR **: AT-SPI:
-    # Couldn't connect to accessibility bus`). This runs on the fetcher's
-    # background thread inside the user's tray app, so reaching it would take
-    # the whole application down for a cosmetic feature.
-    #
-    # `Atspi.init()` is the probe that does NOT abort: it RETURNS 0 on success,
-    # 1 if already initialised and 2 on error. Check it first, and touch the
-    # desktop only once it has said yes.
-    #
-    # ⚠️ The hazard is OLDER than this function and was simply unreachable: in a
-    # venv `import gi` failed long before anything called AT-SPI. `_import_gi`'s
-    # rescue is exactly what makes it reachable, so the two had to land together.
+    # ⚠️ **`Atspi.get_desktop()` does not RAISE when the bus is down: it
+    # `g_error()`s and aborts (SIGTRAP, exit 133)** (`dbind-ERROR **: AT-SPI:
+    # Couldn't connect to accessibility bus`), which would kill the
+    # app. `Atspi.init()` RETURNS 0 ok, 1 already initialised, 2 error: check it
+    # first.
+    # ⚠️ Reachable only since `_import_gi`'s venv rescue.
     if not _bus_ok(Atspi):
         return "the accessibility bus is not running (org.a11y.Bus)"
     try:
@@ -357,11 +314,10 @@ def unavailable_reason() -> str | None:
 def host_side_reason() -> str | None:
     """`unavailable_reason()` without touching the accessibility bus.
 
-    The host asks this one, because the harvest runs in the helper process
-    (`shortcut_source._out_of_process`). It names the two causes that are a
-    property of this interpreter, PyGObject and the Atspi typelib, and loads
-    the typelib without calling `Atspi.init()`. A bus that is down is the
-    helper's to report: it runs `unavailable_reason()` before each read.
+    The host asks this one; the harvest runs in the helper process
+    (`shortcut_source._out_of_process`). Checks PyGObject and the Atspi typelib
+    without `Atspi.init()`; a down bus is reported by the helper, which runs
+    `unavailable_reason()` before each read.
     """
     try:
         _import_gi()
@@ -378,12 +334,8 @@ def host_side_reason() -> str | None:
 def _no_pygobject_reason() -> str:
     """`gi` is not importable AND `_import_gi`'s rescue could not fix it.
 
-    ⚠️ The advice *"set include-system-site-packages"* used to live here and is
-    gone on purpose: the rescue now covers that case automatically, so reaching
-    this function means one of only two things. Either PyGObject is not on the
-    machine at all, or it is there and built for a different Python minor
-    version than this interpreter -- which `include-system-site-packages` would
-    NOT have fixed, because the compiled `_gi` still would not load.
+    So PyGObject is either missing, or built for another Python minor version
+    (which `include-system-site-packages` would not fix).
     """
     import glob
     import sys
@@ -419,18 +371,16 @@ def shortcuts_for_app(name: str, budget: int = DEFAULT_NODE_BUDGET,
                       pid: int | None = None) -> list[Shortcut]:
     """Every shortcut the named application exposes, or [] for anything at all.
 
-    Matched on a substring of the desktop child's name, the same rule the probe's
-    `--app` uses, because the accessible name ("gedit") and the window-manager
-    class the host tracks ("org.gnome.gedit") agree only loosely.
+    Matched on a substring of the desktop child's name (like the probe's
+    `--app`): the accessible name ("gedit") and the WM class
+    ("org.gnome.gedit") agree only loosely.
 
-    ⚠️ Returns [] rather than raising on ANY failure: an app that died
-    mid-walk or a D-Bus timeout must cost nothing. It runs in the harvest
-    helper process (`shortcut_source.worker`), so a native fault in libatspi
-    ends the helper, not the host.
+    ⚠️ Returns [] on ANY failure. Runs in the harvest helper process
+    (`shortcut_source.worker`), so a native libatspi fault ends the helper, not
+    the host.
 
-    `reason["elements"]` is set to the number of nodes walked, for the
-    helper's log line. `pid` is accepted and unused, so all three backends
-    share one signature.
+    `reason["elements"]` gets the node count for the log. `pid` is unused (one
+    signature for all backends).
     """
     if not name:
         return []

@@ -3,10 +3,9 @@ import logging
 import sys
 import time
 
-# NOTE: Qt (PyQt5) and the Qt-dependent classes (PolyHost / PolyForwarder)
-# are imported LAZILY inside the GUI branch of main() so that
-# `--headless` runs in a process that never imports Qt (M2). Keep the
-# top level Qt-free — guarded by tests/headless/headless_entry_test.py.
+# NOTE: PyQt5 and the Qt-dependent classes are imported LAZILY in the GUI
+# branch of main(), so `--headless` never imports Qt. Keep the top level
+# Qt-free (tests/headless/headless_entry_test.py).
 from polyhost.services.add_to_startup import setup_autostart_for_app, remove_autostart, get_autostart_status
 
 
@@ -18,18 +17,16 @@ def resolve_dev(dev, debug_legacy, setting, log_detail="normal"):
     """Resolve ``--dev`` / the deprecated ``--debug`` / the ``developer_mode``
     and ``log_detail`` settings into ``(verbosity, developer, source)``.
 
-    ``dev``/``debug_legacy`` are the parsed flag values (``None`` = flag absent),
-    ``setting`` the persisted ``developer_mode`` bool and ``log_detail`` the
-    persisted log detail ("normal", "debug" or "detailed").
+    ``dev``/``debug_legacy`` are the parsed flags (``None`` = absent),
+    ``setting`` the persisted ``developer_mode``, ``log_detail`` the persisted
+    log detail ("normal", "debug" or "detailed").
 
-    The flag carries BOTH meanings (developer surface + log verbosity) and wins
-    over both settings **in both directions**, so ``--dev 0`` forces developer
-    mode off and the log to INFO for one run — that is why "flag absent" must
-    stay distinguishable from ``--dev 0`` (hence ``default=None``). With no flag
-    the two settings decide independently: developer mode is about the tools
-    shown, log detail about log volume. An unknown log detail counts as normal.
+    The flag sets BOTH developer mode and log verbosity and overrides both
+    settings **in both directions** (``--dev 0`` forces off and INFO), so
+    "absent" must differ from ``--dev 0`` (``default=None``). Without a flag the
+    two settings decide independently. An unknown log detail counts as normal.
 
-    Pure — unit-tested in tests/main_app_test.py.
+    Pure; tested in tests/main_app_test.py.
     """
     level = dev if dev is not None else debug_legacy
     if level is None:
@@ -52,23 +49,14 @@ def log_level_for(verbosity):
 def _setup_startup_logging(debug=0):
     """Configure a persistent diagnostic log for the **pre-GUI launch phase**.
 
-    Everything before ``PolyHost``/``HeadlessHost`` configures logging — the
-    daemon spawn/attach decision, autostart registration, the single-instance
-    lock — previously only used bare ``print()``. On Windows the tray GUI runs
-    under ``pythonw.exe``, where ``sys.stdout``/``sys.stderr`` are ``None`` and
-    ``print()`` is a silent no-op, so when a launch went wrong (daemon failed to
-    come up, instance deferred, autostart errored) there was **no trace
-    anywhere** to diagnose it from.
+    The phase before ``PolyHost``/``HeadlessHost`` set up logging (daemon
+    spawn/attach, autostart, single-instance lock) used ``print()``, which is a
+    no-op under ``pythonw.exe``. This writes it to ``startup_log.txt``.
 
-    This writes that phase to ``startup_log.txt`` (next to ``host_log.txt`` /
-    ``daemon_log.txt``) regardless of console availability. It uses its own
-    dedicated logger with ``propagate=False`` so it never collides with the
-    root-logger ``logging.basicConfig`` that ``PolyHost``/``HeadlessHost`` run
-    later (``basicConfig`` is a no-op once the root has handlers — touching the
-    root here would silently break ``host_log.txt``).
+    Own logger with ``propagate=False``: touching the root here would make the
+    later ``logging.basicConfig`` a no-op and break ``host_log.txt``.
 
-    Stdlib-only / Qt-free so it stays usable from the top-level launch path.
-    Returns the configured logger.
+    Stdlib-only / Qt-free. Returns the configured logger.
     """
     from logging.handlers import RotatingFileHandler
 
@@ -97,16 +85,12 @@ def _setup_startup_logging(debug=0):
         slog.addHandler(sh)
     return slog
 
-# The taskbar groups buttons by AppUserModelID, and a process that never sets one
-# is identified by its host executable instead -- pythonw.exe -- so the button shows
-# the PYTHON icon however good the window icon is. That is why this is not fixed by
-# setWindowIcon(): IconStateManager already sets a real app icon at startup (its
-# constructor runs update() with dirty_flag set), and the title bar is correct; only
-# the taskbar button was wrong. The Linux half of the same question has been answered
-# by setDesktopFileName() all along -- this is its Windows counterpart.
+# The taskbar groups buttons by AppUserModelID; without one Windows uses the
+# host executable (pythonw.exe), so the button shows the Python icon whatever
+# setWindowIcon() says. Windows counterpart of setDesktopFileName() on Linux.
 #
-# Reverse-DNS-ish, four fields, and STABLE: Windows keys pinned buttons and jump
-# lists off this string, so changing it later orphans a user's pinned icon.
+# STABLE: Windows keys pinned buttons and jump lists off this string; changing
+# it orphans a pinned icon.
 WINDOWS_APP_ID = "PolyTasten.PolyKybd.PolyHost.1"
 
 
@@ -187,12 +171,9 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
                              'copied from the keyboard machine). Required across machines; if '
                              "omitted, this machine's local key is used (same-machine only).")
     args=parser.parse_args()
-    # Developer mode + log verbosity (see resolve_dev): the flag overrides the
-    # persisted developer_mode and log_detail settings in both directions; with
-    # no flag each setting decides its own half. A GUI-spawned daemon gets no
-    # flag then and reads the same two settings from the same file. Read via
-    # the file-only helper — PolySettings() would create/rewrite the config and
-    # dump every key before we even know the launch path.
+    # Developer mode + log verbosity (see resolve_dev). A GUI-spawned daemon gets
+    # no flag and reads the same settings file. read_setting, because
+    # PolySettings() would rewrite the config before the launch path is known.
     from polyhost.settings import read_setting  # Qt-free
     # A forwarder: it reports to a keyboard computer named, or found, by one of these,
     # or because the start_as_forwarder setting is on and no option names a mode
@@ -209,15 +190,10 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
         args.dev, args.debug_legacy, read_setting("developer_mode", False),
         read_setting("log_detail", "normal"))
 
-    # Pillow logs every PNG chunk at DEBUG ("STREAM b'IDAT' …", "Importing
-    # PngImagePlugin"); under --dev that floods the host log (and interleaves
-    # with our lines) since overlay decode moved to Pillow. Cap the PIL logger
-    # so our DEBUG output stays readable. Harmless when not debugging.
+    # Pillow logs every PNG chunk at DEBUG, which floods the log under --dev.
     logging.getLogger("PIL").setLevel(logging.INFO)
-    # comtypes logs every COM pointer it releases at DEBUG: one line per UI
-    # Automation element, ~150 per shortcut harvest on Windows, and nothing
-    # in them says what the harvest found. The shortcut fetcher logs the
-    # outcome itself ("Shortcut icons for 'firefox': 8 shortcut(s) ...").
+    # comtypes logs every COM pointer release at DEBUG (~150 lines per harvest on
+    # Windows); the shortcut fetcher logs the outcome itself.
     logging.getLogger("comtypes").setLevel(logging.INFO)
 
     # Diagnostic log for the pre-GUI launch phase (works under pythonw, where
@@ -239,11 +215,8 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
                      "newer, so this install stays on Pillow 12.x. Create the virtual "
                      "environment with Python 3.11+ to get the fixes.",
                      _platform.python_version())
-    # Crash capture, as early as possible: under pythonw an unhandled exception
-    # (PyQt aborts after the hook) or a hard fault leaves NO trace at all, which
-    # is why a vanished tray icon could not be told apart from a live process
-    # until someone listed the running pids (field, 2026-08-18). Installed here
-    # so it covers every launch path — GUI, headless daemon and forwarder alike.
+    # Crash capture, as early as possible and for every launch path: under pythonw
+    # an unhandled exception or hard fault leaves no trace.
     from polyhost.util import crash_log
     crash_log.install(slog)
     # Windows: run above NORMAL so the window tick and the tray still answer
@@ -252,10 +225,8 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
     raise_priority(slog)
     if args.debug_legacy is not None:
         slog.warning("--debug is deprecated; use --dev %d instead.", args.debug_legacy)
-    # Pre-logging timing: how long the dependency bootstrap and the imports
-    # before this point took. If both are small, the rest of the "desktop ->
-    # tray" gap is Windows firing the logon task + cold-starting the interpreter
-    # (outside our control), not our startup code.
+    # Pre-logging timing: bootstrap and import time. If both are small, the rest
+    # of the "desktop -> tray" gap is the logon task and interpreter cold start.
     if launch_monotonic is not None:
         now = time.monotonic()
         boot_ms = ((post_bootstrap_monotonic or now) - launch_monotonic) * 1000
@@ -264,21 +235,18 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
                   "(process-start -> here %.0f ms)",
                   boot_ms, imports_ms, (now - launch_monotonic) * 1000)
 
-    # --connect: the user EXPLICITLY asked to run the GUI as a client of an
-    # already-running core. `client_mode` is the *runtime* flag (it may also be
-    # turned on below by daemon-by-default); `explicit_connect` records the
-    # explicit request, which alone suppresses autostart registration.
+    # --connect: an EXPLICIT client launch. `client_mode` is the runtime flag
+    # (daemon-by-default may set it too); only `explicit_connect` suppresses
+    # autostart registration.
     explicit_connect = args.connect is not None
     client_mode = explicit_connect
     endpoint = args.connect or None
 
-    # Daemon-by-default (H4b): for a plain GUI launch (no --headless / --connect /
-    # --host) optionally run the operational core in a SEPARATE headless daemon
-    # and attach this GUI to it as a client — spawning the daemon if none is
-    # running. Opt-in via the daemon_mode setting (overridable with
-    # --daemon/--no-daemon). When off, the block is skipped and behavior is
-    # identical to before. host.py is untouched: this only flips client_mode and
-    # resolves the single-instance lock the same way --connect already does.
+    # Daemon-by-default: for a plain GUI launch (no --headless / --connect /
+    # --host) run the core in a SEPARATE headless daemon (spawned if needed) and
+    # attach as a client. Controlled by the daemon_mode setting
+    # (--daemon/--no-daemon). Only flips client_mode and resolves the
+    # single-instance lock like --connect.
     daemon_handled_instance = False
     # Connect the GUI to the daemon in the background (tray appears immediately,
     # fills in once the daemon is live) instead of blocking startup — set only
@@ -289,15 +257,11 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
     # means "no spawn pending".
     pending_daemon_spawn = None
     is_plain_gui = not (args.headless or explicit_connect or forwarder_mode)
-    # One tray icon per user, and the check happens HERE — before the spawn
-    # decision below, not around it. Under daemon-by-default the GUI is a client
-    # and never owns the control endpoint, so the endpoint lock cannot see a
-    # second tray at all; and the daemon spawn is deferred until after the PyQt
-    # imports load (~9 s cold), during which `probe_existing` keeps answering
-    # STALE, so every GUI started in that window also decides to spawn a daemon
-    # and also shows an icon. That is what a first-time macOS install looked
-    # like: two launches 691 ms apart, two trays (2026-09-19). `--connect` is
-    # excluded — an extra client GUI against a running core is a supported ask.
+    # One tray icon per user, checked HERE, before the spawn decision. A client
+    # GUI never owns the control endpoint, and the spawn waits for the PyQt imports
+    # (~9 s cold) while `probe_existing` answers STALE, so a second launch in that
+    # window also spawned and showed a tray.
+    # `--connect` is excluded: extra client GUIs are supported.
     gui_claim = None
     # The forwarder gets the same one-per-user rule from a lock of its own (it
     # may run beside the tray app). Held in `gui_claim` so the post-update
@@ -343,22 +307,17 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
                 print("Attaching to the running PolyKybdHost core (daemon mode).")
                 client_mode, endpoint, daemon_handled_instance = True, None, True
             elif action == dl.SPAWN_CLIENT:
-                # Don't spawn yet: defer until after the GUI's heavy imports
-                # (PyQt5 / polyhost.host) have loaded, so the daemon's own cold
-                # import doesn't compete with them for CPU/disk/antivirus and the
-                # tray appears sooner. The actual spawn happens in the GUI branch
-                # below; RemoteCore then connects in the background once it binds.
+                # Spawn after the GUI's heavy imports, so the daemon's cold import does not
+                # compete with them; RemoteCore connects in the background once it binds.
                 slog.info("No core daemon running; will spawn one after the GUI imports load.")
                 print("Starting the PolyKybdHost core daemon...")
                 client_mode, endpoint, daemon_handled_instance = True, None, True
                 defer_connect = True
                 pending_daemon_spawn = _spawned_daemon_flags(args, verbosity)
 
-    # Autostart: a portable run removes any existing entry; an explicit --connect
-    # client and the GUI-spawned daemon (--no-autostart) leave autostart alone;
-    # everything else (incl. a daemon-mode GUI, which still autostarts and brings
-    # the daemon up) registers. The daemon's lifecycle is owned by the GUI, so
-    # the daemon must NOT register its own autostart entry.
+    # Autostart: --portable removes it; --connect and the GUI-spawned daemon
+    # (--no-autostart) leave it alone; everything else registers. The GUI owns the
+    # daemon's lifecycle, so the daemon must NOT register.
     if args.portable or explicit_connect or args.no_autostart:
         if args.portable:
             existing = get_autostart_status()
@@ -370,10 +329,8 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
             slog.info("Autostart registration skipped (%s).",
                       "--connect client" if explicit_connect else "--no-autostart daemon")
     else:
-        # Registering autostart shells out to PowerShell on Windows (slow cold
-        # starts for the scheduled task + Start-menu shortcut) and nothing in
-        # startup depends on it completing — run it on a background thread so it
-        # never delays the tray appearing. Qt-free, so it's safe off-thread.
+        # Runs PowerShell on Windows (slow) and nothing waits for it: background
+        # thread. Qt-free.
         import threading as _threading
 
         def _register_autostart():
@@ -388,22 +345,16 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
         _threading.Thread(target=_register_autostart, name="autostart-register",
                           daemon=True).start()
 
-    # Single-instance lock: the control socket is the lock. Guards both the
-    # GUI and headless paths — if a PolyHost already serves the socket, defer
-    # to it instead of fighting over the HID device; otherwise clear any stale
-    # socket and become the host. Forwarder mode (--host) has no device and no
-    # socket, client mode (--connect) WANTS the existing instance, and the
-    # daemon-by-default block above already resolved the endpoint, so all are
-    # excluded here.
+    # Single-instance lock: the control socket is the lock. If a PolyHost already
+    # serves it, defer; otherwise clear a stale socket and become the host.
+    # Excluded: forwarder (--host), client mode (--connect), and the
+    # daemon-by-default block above (already resolved).
     #
-    # `claim_instance` takes an OS file lock across probe -> clear-stale, and
-    # HOLDS it for the life of this process, so a second host starting in the
-    # same millisecond is turned away instead of racing us to the bind. It is
-    # taken here, before any device code runs: PolyCore.__init__ opens the
-    # keyboard, and on macOS that open is exclusive — the loser of the old race
-    # took the device away from the winner on its way down (field, 2026-09-19).
-    # The claim is passed to run_headless rather than re-taken there: one
-    # process, one claim (a second would block on this process's own lock).
+    # `claim_instance` holds an OS file lock over probe -> clear-stale for the
+    # life of the process. Taken before any device code: on macOS the keyboard
+    # open is exclusive, and the loser of the old race took the device from the
+    # winner. Passed to run_headless rather than re-taken (a
+    # second claim would block on our own lock).
     instance_claim = None
     if not (forwarder_mode or client_mode or daemon_handled_instance):
         from polyhost.server.instance import claim_instance, EndpointBusy, LIVE, LOCKED
@@ -444,22 +395,15 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
 
     # GUI / forwarder paths: import Qt lazily, only here.
     from PyQt5.QtWidgets import QApplication
-    # Tell the desktop shell who this process is, BEFORE the first window exists.
-    # Both branches answer the same question -- "which application do these windows
-    # belong to?" -- and the answer is not the window icon: a shell that cannot
-    # identify the app falls back to the icon of the executable hosting it, which
-    # for us is pythonw.exe.
-    # Important for XWayland icon matching
+    # Tell the desktop shell who this process is BEFORE the first window exists;
+    # otherwise it falls back to the icon of pythonw.exe.
     if sys.platform.startswith('linux'):
         QApplication.setDesktopFileName('PolyHost')
-        # ⚠️ The X11 WM_CLASS is built from the application NAME, not from the
-        # desktop file name, and Qt reads it when the first window is created.
-        # Unset, it falls back to argv[0] -- `__main__.py` under `python -m
-        # polyhost` -- and GNOME, which matches an XWayland window to its
-        # `.desktop` entry by WM_CLASS, showed a grey gear for every forwarder
-        # dialog. The GNOME Wayland reporter hands the same class to the window
-        # tracker as the app name, so the keyboard lost the ESC mark too.
-        # `PolyHost.__init__` sets the same name; the forwarder never did.
+        # ⚠️ X11 WM_CLASS comes from the application NAME, read at the first window.
+        # Unset it is argv[0] (`__main__.py`), and GNOME (matching XWayland windows to
+        # `.desktop` entries by WM_CLASS) showed a grey gear for forwarder dialogs; the
+        # GNOME Wayland reporter passes it as the app name, so the ESC mark was lost
+        # too. `PolyHost.__init__` sets the same name.
         QApplication.setApplicationName('PolyHost')
         # On KDE, route native file dialogs through xdg-desktop-portal so the
         # picker is the modern Plasma dialog (our pip Qt has no KDE plugin).
@@ -469,11 +413,9 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
     elif sys.platform == 'win32':
         set_windows_app_id(slog)
 
-    # The UI language, for the tray app and the forwarder alike: resolved here
-    # because this is the one place both pass through before their first
-    # widget exists, and the layout direction is read at widget creation.
-    # Each machine follows its own OS, so a forwarder can run in a different
-    # language from the keyboard machine.
+    # UI language for the tray app and the forwarder, resolved before the first
+    # widget (layout direction is read at widget creation). Each machine follows
+    # its own OS.
     from polyhost import i18n
     from polyhost.gui import i18n_qt
     i18n_qt.prepare(read_setting("ui_language", i18n.SETTING_AUTO))
@@ -513,23 +455,15 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
             else:
                 slog.warning("Could not spawn the core daemon; running in-process instead.")
                 print("Could not start the core daemon; running in-process instead.")
-                # CLAIM the endpoint before owning the device. This path skipped
-                # the claim block above (daemon_handled_instance was true), and a
-                # bare probe-then-clear is the same check-then-act the claim
-                # exists to remove: two GUIs whose daemon spawn both failed would
-                # both read the endpoint as stale, both unlink it and both open
-                # the keyboard. claim_instance does the probe and the clear
-                # itself, under the lock.
+                # CLAIM the endpoint before owning the device: this path skipped the claim
+                # block above, and a bare probe-then-clear lets two GUIs whose spawns failed
+                # both open the keyboard. claim_instance probes and clears under the lock.
                 from polyhost.server.instance import claim_instance, EndpointBusy
                 busy_outcome = None
                 try:
                     instance_claim = claim_instance()
-                    # The BINDING is the point, not the value: the claim holds
-                    # an OS file lock for as long as it is alive, so letting it
-                    # go here would hand the endpoint to the next process while
-                    # this one still owns the device. Logging the path keeps
-                    # that visible to a reader (and to static analysis) and
-                    # answers "why did my second instance exit" in a log.
+                    # Keep the binding: the claim holds an OS file lock while alive. The log line
+                    # also answers "why did my second instance exit".
                     slog.debug("Instance claim held (%s).", instance_claim.path)
                 except EndpointBusy as e:
                     busy_outcome = e.outcome
@@ -570,14 +504,9 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
     # The counterpart to the crash_log session marker: a launch with no matching
     # clean-exit line was killed or crashed.
     crash_log.note_clean_exit(slog, "Qt event loop", rc)
-    # A self-update that lands mid-session asks for a re-exec into the freshly
-    # installed version. Do it here — after the event loop has fully unwound —
-    # rather than calling os.execv from inside a Qt slot with the tray/timer
-    # still live (the forwarder used to, and a transient execv failure then
-    # left it dead with no relaunch). This mirrors the headless daemon, which
-    # re-execs only after its run loop ends. Unlike the daemon, a tray process
-    # relaunches as a detached child with a new pid
-    # (`_relaunch_after_update`) and never returns.
+    # Re-exec into a freshly installed version only after the event loop has
+    # unwound, not via os.execv inside a Qt slot. A tray process relaunches as a
+    # detached child with a new pid (`_relaunch_after_update`) and never returns.
     if getattr(app, "wants_restart", False):
         del app  # let the QApplication release its X/tray/D-Bus resources first
         _relaunch_after_update(gui_claim, instance_claim)
@@ -587,17 +516,15 @@ def main(launch_monotonic=None, post_bootstrap_monotonic=None):
 def _relaunch_after_update(*claims):
     """Release every claim this process holds, then relaunch with a new pid.
 
-    `restart_app(new_process=True)` spawns a DETACHED child and only then
-    exits, so the two processes overlap, and a still-held claim would turn the
-    replacement away at startup: "it doesn't start up again after the update",
-    the exact failure the detached spawn exists to prevent. The endpoint claim
-    matters most: an in-process tray (no daemon) holds it, and
-    `claim_instance()` tries once and does not wait, unlike `claim_gui()`.
-    `headless._restart_if_requested` does the same for the daemon.
+    `restart_app(new_process=True)` spawns a detached child before exiting, so
+    a held claim would turn the replacement away. The endpoint claim matters
+    most: `claim_instance()` tries once and does not wait (unlike
+    `claim_gui()`). `headless._restart_if_requested` does the same for the
+    daemon.
 
-    A new pid, not os.execv: Qt's D-Bus tray icon name carries the pid, and
-    GNOME's AppIndicator extension showed no icon for the same name
-    re-registered by the exec'd image (forwarder, 2026-10-13). Never returns.
+    A new pid, not os.execv: Qt's D-Bus tray icon name has the pid, and GNOME's
+    AppIndicator showed no icon after an exec. Never
+    returns.
     """
     from polyhost.services.updater import restart_app
     for claim in claims:
@@ -609,19 +536,13 @@ def _relaunch_after_update(*claims):
 def _spawned_daemon_flags(args, verbosity=0):
     """Flags to pass to a GUI-spawned headless daemon.
 
-    Propagates the operational flags (--dev / --ignore-version) and adds
-    --no-autostart so the daemon never registers or removes the GUI's autostart
-    entry (the GUI owns the autostart lifecycle in daemon mode).
+    Propagates --dev / --ignore-version and adds --no-autostart (the GUI owns
+    autostart). ``verbosity`` is RESOLVED (see resolve_dev), so ``--debug``
+    reaches the daemon as ``--dev``.
 
-    ``verbosity`` is the RESOLVED level (see resolve_dev), so a launch via the
-    deprecated ``--debug`` still reaches the daemon as ``--dev``.
-
-    ⚠️ The flag travels whenever it was GIVEN, including ``--dev 0`` — the
-    daemon re-resolves developer mode from its own argv, so omitting a falsey
-    level would let it fall back to the persisted ``developer_mode`` setting and
-    re-enable developer behaviour (notably ``allow_key_injection``, which lives
-    in the core) against an explicit "off" for this run. With no flag at all we
-    deliberately pass nothing, so the daemon reads the same setting file we did.
+    ⚠️ The flag is passed whenever it was GIVEN, including ``--dev 0``:
+    otherwise the daemon falls back to the persisted ``developer_mode`` and could
+    re-enable ``allow_key_injection``. With no flag, nothing is passed.
     """
     flags = ["--no-autostart"]
     if args.dev is not None or args.debug_legacy is not None:

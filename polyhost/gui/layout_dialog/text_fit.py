@@ -2,11 +2,9 @@
 
 The keycode browser's buttons and the board's key tiles both show captions that
 `create_nice_name` breaks into lines (`KC_MEDIA_PLAY_PAUSE` -> MEDIA / PLAY / PAUSE).
-Each used to guess a size: the button measured the text as ONE line and stopped at
-7 pt, and the tiles used `9 if len(main) < 5 else 7`. Both clipped long captions.
 This picks the largest PIXEL size at which every line fits the width and all lines
 fit the height. Pixel sizes, because a point size draws at a different pixel size on
-Windows than on Linux and macOS, which the button used to correct by hand.
+Windows than on Linux and macOS.
 """
 from PyQt5.QtCore import QRectF, Qt
 from PyQt5.QtGui import QFont, QFontMetricsF

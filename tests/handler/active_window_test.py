@@ -1,16 +1,8 @@
-"""OverlayHandler.handle_active_window — redundant re-enable / re-disable suppression.
+"""OverlayHandler.handle_active_window: suppression of a redundant ENABLE or DISABLE.
 
-The handler downgrades a same-app ENABLE (overlays already on, nothing
-resent) to NONE so the keyboard isn't asked to redo a blocking slave
-bridge-sync + full refresh on every window-title change, and symmetrically
-downgrades a DISABLE while overlays are already off (a no-overlay window
-whose title keeps ticking, e.g. a terminal spinner). Genuine transitions
-(a real enable after a disable, or vice-versa) still go through, and a
-device call that fails is re-armed by PolyCore via note_overlay_state so
-the redundant-command guard doesn't swallow the retry.
-
-active_window imports pywinctl/Xlib at module load, which needs a display,
-so this skips in a headless/CI environment and runs on a real desktop.
+A repeated ENABLE or DISABLE would make the keyboard redo a blocking bridge-sync and
+full refresh on every title change; real transitions and re-armed retries still fire.
+Imports pywinctl/Xlib at load, so it skips without a display.
 """
 import itertools
 import logging
@@ -63,9 +55,8 @@ class TestCoveredByTemplate(unittest.TestCase):
         self.assertFalse(h.covered_by_template())
 
     def test_a_matched_entry_with_NO_overlay_covers_nothing(self):
-        # A mapping entry can match on title alone and carry no overlay set, so
-        # `current_entry` being truthy is NOT the question -- which is why this
-        # is answered from `get_overlay_data()` rather than from that attribute.
+        # An entry can match on title alone with no overlay, so `current_entry` being
+        # truthy is not the question.
         h = self._handler()
         h.current_entry = self._entry(overlay=False)
         h.remote_handler.has_overlay = lambda: False
@@ -80,9 +71,8 @@ class TestCoveredByTemplate(unittest.TestCase):
         self.assertEqual(h.get_overlay_data(), ["jetbrains_linux_template.mods.png"])
 
     def test_a_STALE_forwarder_overlay_covers_no_LOCAL_window(self):
-        # ⚠️ The forwarder still reports CLion after the local focus moved to
-        # the taskbar. That report must not cover a window no entry matched,
-        # or the core re-sends CLion's template there (field, 2026-09-30).
+        # ⚠️ A stale forwarder report must not cover a window no entry matched, or the
+        # core re-sends CLion's template there.
         h = self._handler()
         h.current_entry = None
         h.remote_handler.has_overlay = lambda: True
@@ -98,9 +88,8 @@ class TestCoveredByTemplate(unittest.TestCase):
         self.assertFalse(h.covered_by_template())
 
     def test_it_survives_the_tick_that_reports_NO_change(self):
-        # ⚠️ The regression this exists for. `handle_active_window` returns the
-        # filenames only on the tick the window CHANGES; the caller must still be
-        # able to learn, on every tick after that, that a template is live.
+        # ⚠️ `handle_active_window` returns filenames only on the tick the window
+        # changes; the caller must still learn on later ticks that a template is live.
         h = self._handler()
         h._decide_active_window = lambda *a: (["gimp.mods.png"], OverlayCommand.OFF_ON)
         h.current_entry = self._entry()
@@ -116,18 +105,15 @@ class TestCoveredByTemplate(unittest.TestCase):
 class TestReEnableSuppression(unittest.TestCase):
 
     def _handler(self):
-        # Empty mapping is enough — we drive the decision via _decide_active_window.
         return OverlayHandler({})
 
     def test_redundant_enable_downgraded_to_none(self):
         h = self._handler()
-        # First match for an app: OFF_ON sends + enables.
         h._decide_active_window = lambda *a: (["x.png"], OverlayCommand.OFF_ON)
         data, cmd = h.handle_active_window(0, 0)
         self.assertEqual(cmd, OverlayCommand.OFF_ON)
         self.assertTrue(h.overlays_enabled)
-        # Same app, only the title changed: matcher returns ENABLE, but overlays
-        # are already on → suppressed to NONE (no device traffic).
+        # Same app, new title: ENABLE while already on is suppressed to NONE.
         h._decide_active_window = lambda *a: (None, OverlayCommand.ENABLE)
         data, cmd = h.handle_active_window(0, 0)
         self.assertEqual(cmd, OverlayCommand.NONE)
@@ -136,8 +122,6 @@ class TestReEnableSuppression(unittest.TestCase):
 
     def test_first_disable_is_a_real_transition(self):
         h = self._handler()
-        # Overlays on (a mapped app), then switch to an unmapped window: the
-        # DISABLE is a genuine on->off transition and must fire.
         h._decide_active_window = lambda *a: (["x.png"], OverlayCommand.OFF_ON)
         h.handle_active_window(0, 0)
         self.assertTrue(h.overlays_enabled)
@@ -147,10 +131,8 @@ class TestReEnableSuppression(unittest.TestCase):
 
     def test_redundant_disable_downgraded_to_none(self):
         h = self._handler()
-        # A no-overlay window whose TITLE keeps changing resolves to DISABLE on
-        # every poll. Overlays start off (fresh handler), so the very first and
-        # every subsequent DISABLE is redundant -> downgraded to NONE (no traffic,
-        # no full keycap re-render). This is the terminal-spinner-in-title case.
+        # A no-overlay window whose title keeps changing (terminal spinner) gives
+        # DISABLE on every poll; with overlays already off each one is downgraded.
         h._decide_active_window = lambda *a: (None, OverlayCommand.DISABLE)
         for _ in range(3):
             data, cmd = h.handle_active_window(0, 0)
@@ -160,35 +142,30 @@ class TestReEnableSuppression(unittest.TestCase):
 
     def test_enable_after_disable_is_not_suppressed(self):
         h = self._handler()
-        # Establish overlays-on, then a real DISABLE, then ENABLE must fire.
         h._decide_active_window = lambda *a: (["x.png"], OverlayCommand.OFF_ON)
         h.handle_active_window(0, 0)
         h._decide_active_window = lambda *a: (None, OverlayCommand.DISABLE)
         self.assertEqual(h.handle_active_window(0, 0)[1], OverlayCommand.DISABLE)
         self.assertFalse(h.overlays_enabled)
-        # Back to a mapped app after an unmapped window: re-enable must fire.
         h._decide_active_window = lambda *a: (None, OverlayCommand.ENABLE)
         self.assertEqual(h.handle_active_window(0, 0)[1], OverlayCommand.ENABLE)
         self.assertTrue(h.overlays_enabled)
 
     def test_failed_disable_rearm_retries(self):
         h = self._handler()
-        # Overlays on, then a real DISABLE (on->off) fires and marks off.
         h._decide_active_window = lambda *a: (["x.png"], OverlayCommand.OFF_ON)
         h.handle_active_window(0, 0)
         h._decide_active_window = lambda *a: (None, OverlayCommand.DISABLE)
         self.assertEqual(h.handle_active_window(0, 0)[1], OverlayCommand.DISABLE)
         self.assertFalse(h.overlays_enabled)
-        # PolyCore's overlay job saw the device DISABLE fail and re-armed the
-        # handler back to the pre-command state. The next poll's DISABLE must
-        # NOT be suppressed — it retries until the device confirms.
+        # PolyCore re-armed the handler after a failed DISABLE; the next DISABLE must
+        # not be suppressed.
         h.note_overlay_state(True)
         self.assertEqual(h.handle_active_window(0, 0)[1], OverlayCommand.DISABLE)
         self.assertFalse(h.overlays_enabled)
 
     def test_failed_enable_rearm_retries(self):
         h = self._handler()
-        # A real ENABLE (off->on) fires and marks on.
         h._decide_active_window = lambda *a: (["x.png"], OverlayCommand.OFF_ON)
         h.handle_active_window(0, 0)
         h._decide_active_window = lambda *a: (None, OverlayCommand.DISABLE)
@@ -196,7 +173,7 @@ class TestReEnableSuppression(unittest.TestCase):
         h._decide_active_window = lambda *a: (None, OverlayCommand.ENABLE)
         self.assertEqual(h.handle_active_window(0, 0)[1], OverlayCommand.ENABLE)
         self.assertTrue(h.overlays_enabled)
-        # Device ENABLE failed -> re-armed to "disabled"; next ENABLE retries.
+        # Device ENABLE failed and was re-armed; the next ENABLE retries.
         h.note_overlay_state(False)
         self.assertEqual(h.handle_active_window(0, 0)[1], OverlayCommand.ENABLE)
         self.assertTrue(h.overlays_enabled)
@@ -206,8 +183,7 @@ class TestReEnableSuppression(unittest.TestCase):
         h._decide_active_window = lambda *a: (["x.png"], OverlayCommand.OFF_ON)
         h.handle_active_window(0, 0)
         self.assertTrue(h.overlays_enabled)
-        # A reconnect resets the device's overlays; the next enable must not be
-        # suppressed.
+        # A reconnect resets the device overlays, so the next enable must not be suppressed.
         h.force_resend()
         self.assertFalse(h.overlays_enabled)
 
@@ -227,9 +203,8 @@ class FocusedAppTest(unittest.TestCase):
         self.assertEqual(handler.focused_app(), ("gimp", None))
 
     def test_a_FORWARDED_window_answers_the_REMOTE_name_and_its_identity(self):
-        """⚠️ The whole point of the seam: the app runs on the other machine, so
-        the local `app_name` names the wrong thing. Answering it would draw the
-        forwarder's own window mark on a forwarded app."""
+        """⚠️ The app runs on the other machine, so the local `app_name` is wrong
+        and would draw the forwarder's own mark."""
         remote = MagicMock()
         remote.name = "Code.exe"
         remote.forwarded_identity.return_value = "IDENTITY"
@@ -240,9 +215,8 @@ class FocusedAppTest(unittest.TestCase):
         remote.forwarded_identity.assert_called_once_with("Code.exe")
 
     def test_a_FORWARDED_window_with_NO_name_yet_answers_NOTHING(self):
-        """⚠️ Not the local name as a fallback. A report can arrive before the
-        name does, and falling back would draw the wrong app's mark for one
-        tick -- which the signature would then latch as already sent."""
+        """⚠️ No local-name fallback: it would draw the wrong mark for one tick,
+        which the signature then latches as sent."""
         remote = MagicMock()
         remote.name = None
         handler = self._handler()
@@ -253,19 +227,10 @@ class FocusedAppTest(unittest.TestCase):
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
 class MacOSTupleHandleTest(unittest.TestCase):
-    """⚠️ The window handle is an OPAQUE TOKEN, not a number.
+    """⚠️ The window handle is an opaque token, not a number.
 
-    It is an int HWND on Windows and an int id on the Linux reporters, but on
-    macOS pywinctl's `MacOSWindow.getHandle()` returns a **tuple**
-    `(app, window number)`. `log_win` formatted it with `%d`, which raises
-    `TypeError: %d format: a real number is required, not tuple` -- and that
-    line sits inside the `try` whose `except` logs "Failed retrieving active
-    window", so the whole poll bailed out and every Mac reported **no active
-    window at all, forever**: no overlays and no per-app language switch, from
-    a cosmetic log line (field, 2026-09-21).
-
-    Nothing compares or arithmetics the handle -- it is only ever tested for
-    equality -- so there was never a reason to demand a number of it.
+    On macOS `getHandle()` returns a tuple; `log_win` formatted it with `%d`, the
+    TypeError aborted every poll, and no Mac reported an active window.
     """
 
     @staticmethod
@@ -278,11 +243,8 @@ class MacOSTupleHandleTest(unittest.TestCase):
     def _poll(self, handle):
         """Two ticks: the first notices the change, the second accepts it.
 
-        ⚠️ Patched by STRING target, not `patch.object` on an imported
-        module. Importing `polyhost.handler.active_window` here as well as
-        `from`-importing it at the top gives one module two import forms, which
-        CodeQL flags (`py/import-and-import-from`) -- a shape this repo has
-        been caught by before. A string target needs no second import.
+        ⚠️ Patched by string target: a second import form is flagged by CodeQL
+        (`py/import-and-import-from`).
         """
         handler = OverlayHandler({})          # empty mapping: stop after log_win
         win = self._win(handle)
@@ -325,9 +287,8 @@ class FocusedPidTest(unittest.TestCase):
         self.assertEqual(self._handler().focused_pid(), 1234)
 
     def test_a_FORWARDED_window_answers_NOTHING(self):
-        """⚠️ The app runs on the other machine, so a local pid names an
-        unrelated process -- and the identity travelling with the report is the
-        right answer there."""
+        """⚠️ The app runs on the other machine, so a local pid names an unrelated
+        process."""
         self.assertIsNone(self._handler(remote=True).focused_pid())
 
     def test_NO_window_answers_nothing(self):
@@ -374,8 +335,8 @@ class FocusedTitleTest(unittest.TestCase):
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
 class FocusedHandleTest(unittest.TestCase):
-    """The window the Windows shortcut harvest reads (2026-10-15: a read
-    queued for Zoom ran on Chrome)."""
+    """The window the Windows shortcut harvest reads (a read queued for Zoom
+    once ran on Chrome)."""
 
     def _handler(self, handle=198342, remote=False, raises=False):
         h = OverlayHandler({})
@@ -418,12 +379,8 @@ class FocusedHandleTest(unittest.TestCase):
 class _TickIsNeverSkipped:
     """Mixin: the handler runs the window query on every tick.
 
-    On macOS a tick is skipped while `focused_app_pid()` names the same
-    application (`_macos_can_skip_tick`). These classes replace the window the
-    backend reports and not the frontmost application, so on a Mac the second
-    window and the lost window were never looked at (GitHub macOS runner,
-    2026-12-05). The skip has its own tests further down, which set
-    `_IS_MACOS` themselves."""
+    On macOS `_macos_can_skip_tick` skips a tick while the frontmost app is
+    unchanged; these classes change only the window, so they disable the skip."""
 
     def setUp(self):
         super().setUp()
@@ -435,9 +392,8 @@ class _TickIsNeverSkipped:
 class LosingTheWindowTest(_TickIsNeverSkipped, unittest.TestCase):
     """What happens when the backend stops reporting a window at all.
 
-    ⚠️ Field, 2026-09-21: switching to an application the window handler could
-    not see left the PREVIOUS app's mark on ESC and its shortcut icons on the
-    board. Two separate causes, one symptom, both pinned here.
+    ⚠️ Switching to an app the handler could not see left the previous app's mark
+    and shortcut icons on the board; both causes are pinned here.
     """
 
     @staticmethod
@@ -450,11 +406,8 @@ class LosingTheWindowTest(_TickIsNeverSkipped, unittest.TestCase):
     def _handler_on_an_app(self):
         """A handler that has accepted a window and named its app.
 
-        ⚠️ A NON-EMPTY mapping, and it has to be: `app_name` is assigned inside
-        `if self.mapping:`, so with `{}` it is never set at all and "the
-        handler stopped naming the app" passes whether or not the clear
-        exists. Caught by the regained-window test below, which is the only one
-        of the four that can fail on a vacuous fixture.
+        ⚠️ The mapping must be non-empty: `app_name` is only set under
+        `if self.mapping:`, so with `{}` the clear tests pass vacuously.
         """
         handler = OverlayHandler({"someotherapp": {}})   # present, never matches
         mod = "polyhost.handler.active_window"
@@ -465,44 +418,38 @@ class LosingTheWindowTest(_TickIsNeverSkipped, unittest.TestCase):
         return handler
 
     def _lose_the_window(self, handler):
-        """⚠️ `frontmost_app` is patched to answer NOTHING, deliberately.
+        """⚠️ `frontmost_app` is patched to answer nothing, deliberately.
 
-        Losing the window no longer means losing the app -- a windowless app the
-        OS can still name is drawn from the name alone (see
-        `AWindowlessAppIsStillAnAppTest`). These four cases are about the other
-        half, where nothing knows what is focused, and off macOS they would pass
-        for the wrong reason: `frontmost_app` returns `(None, None)` on any
-        non-Darwin host, so the premise would be the test machine's platform
-        rather than anything this file asserts.
+        A windowless app the OS can name is still drawn (see
+        `AWindowlessAppIsStillAnAppTest`); these cases cover the other half, and off
+        macOS they would otherwise depend on the test machine's platform.
         """
         mod = "polyhost.handler.active_window"
         with patch(mod + ".pwc.getActiveWindow", return_value=None), \
              patch(mod + ".frontmost_app", return_value=(None, None)):
-            # Two ticks: a loss, like a new window, is accepted only once it
-            # has lasted `accept_time_msec` (see `OneTickWithNoWindowTest`).
+            # A loss is accepted only after `accept_time_msec` (see `OneTickWithNoWindowTest`).
             handler._decide_active_window(10, 5)
             return handler._decide_active_window(10, 5)
 
     def test_the_handler_stops_NAMING_the_app_it_can_no_longer_see(self):
-        """`focused_app()` drives the generic overlays, so a stale name is the
-        host re-affirming the icons of an app the user has already left."""
+        """`focused_app()` drives the generic overlays; a stale name re-affirms the
+        icons of an app the user has left."""
         handler = self._handler_on_an_app()
         self.assertEqual(handler.win.title, "Terminal")
         self._lose_the_window(handler)
         self.assertEqual(handler.focused_app(), (None, None))
 
     def test_losing_the_window_DISABLES_even_with_no_template_active(self):
-        """⚠️ The guard was `if self.current_entry` -- "was a HAND-MADE overlay
-        set on the board?". A generically-drawn app has none, so the board kept
-        drawing it."""
+        """⚠️ The guard was `if self.current_entry`; a generically drawn app has
+        none, so the board kept drawing it."""
         handler = self._handler_on_an_app()
         self.assertIsNone(handler.current_entry)
         _, cmd = self._lose_the_window(handler)
         self.assertEqual(cmd, OverlayCommand.DISABLE)
 
     def test_it_costs_NOTHING_when_the_board_is_already_blank(self):
-        """`_is_redundant_overlay_cmd` is what makes the unconditional DISABLE
-        safe: with overlays already off it is dropped before the bridge-sync."""
+        """`_is_redundant_overlay_cmd` drops the DISABLE before the bridge-sync when
+        overlays are already off."""
         handler = self._handler_on_an_app()
         handler.overlays_enabled = False
         with patch("polyhost.handler.active_window.pwc.getActiveWindow",
@@ -527,11 +474,8 @@ class LosingTheWindowTest(_TickIsNeverSkipped, unittest.TestCase):
 class OneTickWithNoWindowTest(_TickIsNeverSkipped, unittest.TestCase):
     """⚠️ A single tick with no window must not reach the keyboard.
 
-    KDE Wayland reported no window for one tick and then Konsole again, every
-    ~10 s, with nobody at the desk. Each blip sent a DISABLE and then the whole
-    overlay set, and every send ends in `set_idle(False)`: Eden stopped 21 times
-    in 30 minutes (field bundle 2026-11-04). A loss now waits for the same
-    accept delay a new window does.
+    KDE Wayland blipped to no window every ~10 s; each blip sent DISABLE and the
+    full set and called `set_idle(False)`. A loss now waits for the accept delay.
     """
 
     MOD = "polyhost.handler.active_window"
@@ -577,20 +521,11 @@ class OneTickWithNoWindowTest(_TickIsNeverSkipped, unittest.TestCase):
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
 class AnUntitledWindowStillNamesItsAppTest(_TickIsNeverSkipped, unittest.TestCase):
-    """⚠️ On macOS an untitled window identifies NOTHING, so two different
-    apps look identical to the change test.
+    """⚠️ On macOS an untitled window identifies nothing, so two apps look identical.
 
-    `MacOSWindow.getHandle()` derives the handle FROM the title: it returns
-    `("", "")` whenever `title` is empty, and `title` is empty for every window
-    `System Events` reports no `AXTitle` for. The change test compared handle and
-    title only, so switching between two such applications was not a change at
-    all -- the previous app's mark and its 48 shortcut icons stayed on the
-    keycaps and NOTHING was logged, which is the worst shape a bug can take: the
-    user reports "it is not even in the log" and there is nothing to act on
-    (field, 2026-09-21: VS Code, Maps and Chess in a row).
-
-    The app name is what tells them apart, and on macOS `getAppName()` is a
-    cached attribute read rather than another AppleScript round trip.
+    `getHandle()` returns `("", "")` for an empty title, so switching between two
+    untitled apps was not a change and the previous app's icons stayed, unlogged.
+    The app name tells them apart.
     """
 
     @staticmethod
@@ -604,9 +539,7 @@ class AnUntitledWindowStillNamesItsAppTest(_TickIsNeverSkipped, unittest.TestCas
     def _switch(self, first, second):
         """Focus `first`, then `second`; return the app names that got reported.
 
-        Two ticks per window: the first notices `prev_win` moved and rearms the
-        accept timer, the second accepts it. Patched by STRING target so the
-        module is not imported a second way (`py/import-and-import-from`).
+        Two ticks per window. Patched by string target (`py/import-and-import-from`).
         """
         handler = OverlayHandler({})          # empty mapping: stop after log_win
         mod = "polyhost.handler.active_window"
@@ -628,17 +561,13 @@ class AnUntitledWindowStillNamesItsAppTest(_TickIsNeverSkipped, unittest.TestCas
         self.assertEqual(self._switch(chess, maps), ["Chess", "Maps"])
 
     def test_the_SAME_untitled_app_is_still_reported_once(self):
-        # The fix must not turn every poll into a change: that would re-send the
-        # whole generic set, and `_maybe_send_generic_overlays` runs each tick.
+        # Every poll must not become a change: that would re-send the whole generic set.
         chess = self._win("Chess", "", ("", ""))
         self.assertEqual(self._switch(chess, chess), ["Chess"])
 
     def test_a_TITLED_window_keeps_using_its_handle(self):
-        # The opposite mistake, and the reason the fallback is CONDITIONAL:
-        # the app name must not replace a handle that works. Two windows of one
-        # app sharing a title -- two untitled Notepads, both "Untitled - Notepad"
-        # -- are told apart by the handle and by nothing else, so substituting
-        # the app name here would merge them into one window that never changes.
+        # The fallback is conditional: two windows of one app sharing a title are told
+        # apart only by the handle.
         a = self._win("Notepad", "Untitled - Notepad", 4321)
         b = self._win("Notepad", "Untitled - Notepad", 8765)
         self.assertEqual(self._switch(a, b), ["Notepad", "Notepad"])
@@ -652,21 +581,12 @@ class AnUntitledWindowStillNamesItsAppTest(_TickIsNeverSkipped, unittest.TestCas
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
 class AWindowlessAppIsStillAnAppTest(unittest.TestCase):
-    """⚠️ NO WINDOW IS NOT NO APPLICATION.
+    """⚠️ No window is not no application.
 
-    `pywinctl.getActiveWindow()` returns None for some macOS applications --
-    measured on Photos, Notes and Freeform, while Chess, Maps and Terminal on
-    the same desktop answered normally (field, 2026-09-21). The handler treated
-    that as "nothing is focused" and blanked the board, but the overlay path
-    never needed the window: it needs the app's NAME and PID, which
-    `NSWorkspace` knows without one.
-
-    What is genuinely lost is the TITLE, so an entry that MATCHES on one cannot
-    be evaluated and must fail -- but an entry that declares none is fine, and
-    those are evaluated here (`title_known=False`; see
-    `TheWindowlessBranchStillMatchesATemplateTest`). The DISABLE these tests
-    pin is the empty-mapping case: nothing matched, so the generic path draws
-    and the template path stands down.
+    `pywinctl.getActiveWindow()` returns None for some macOS apps (Photos, Notes,
+    Freeform); the overlay path needs only the app's name and pid. An entry that
+    matches on a title must fail (`title_known=False`); with an empty mapping the
+    generic path draws and the template path sends DISABLE.
     """
 
     MOD = "polyhost.handler.active_window"
@@ -685,8 +605,7 @@ class AWindowlessAppIsStillAnAppTest(unittest.TestCase):
         self.assertEqual(handler.focused_app(), ("photos", None))
 
     def test_the_PID_survives_too(self):
-        # Without it the OS icon and the macOS AX harvest are both unreachable,
-        # so the app would be named and still draw nothing.
+        # Without the pid the OS icon and the macOS AX harvest are unreachable.
         handler = OverlayHandler({})
         self._tick(handler, ("Photos", 4242))
         self.assertEqual(handler.focused_pid(), 4242)
@@ -698,9 +617,7 @@ class AWindowlessAppIsStillAnAppTest(unittest.TestCase):
         self.assertIsNone(handler.current_entry)
 
     def test_switching_between_two_WINDOWLESS_apps_is_noticed(self):
-        # Both are invisible to the backend, so the handle/title test that tells
-        # ordinary windows apart has nothing to compare -- the name is all there
-        # is, and without it Notes would keep showing Photos' icons.
+        # With no window to compare, the name is the only thing that tells the apps apart.
         handler = OverlayHandler({})
         self._tick(handler, ("Photos", 4242))
         self._tick(handler, ("Notes", 77))
@@ -708,8 +625,7 @@ class AWindowlessAppIsStillAnAppTest(unittest.TestCase):
         self.assertEqual(handler.focused_pid(), 77)
 
     def test_the_SAME_windowless_app_does_not_refire_every_tick(self):
-        # `_maybe_send_generic_overlays` runs on every tick, so a DISABLE per
-        # tick would blank the board it has just drawn, forever.
+        # A DISABLE per tick would blank the generic set drawn on every tick.
         handler = OverlayHandler({})
         with self.assertLogs(handler.log, level="INFO") as caught:
             self._tick(handler, ("Photos", 4242), times=4)
@@ -718,9 +634,7 @@ class AWindowlessAppIsStillAnAppTest(unittest.TestCase):
         self.assertIn("Photos", lines[0])
 
     def test_regaining_a_real_window_CLEARS_the_windowless_identity(self):
-        # The two are alternatives. A leftover windowless name would outrank
-        # nothing here, but it would answer for a forwarded window and for the
-        # next app the backend can see.
+        # A leftover windowless name would answer for a forwarded window and the next app.
         handler = OverlayHandler({})
         self._tick(handler, ("Photos", 4242))
         win = MagicMock()
@@ -741,9 +655,7 @@ class AWindowlessAppIsStillAnAppTest(unittest.TestCase):
         _, cmd = self._tick(handler, (None, None))
         self.assertEqual(handler.focused_app(), (None, None))
         self.assertIsNone(handler.focused_pid())
-        # NONE, not DISABLE: nothing was ever drawn, so there is nothing to take
-        # off the board. `LosingTheWindowTest` covers the transition that does
-        # need one.
+        # NONE, not DISABLE: nothing was drawn. `LosingTheWindowTest` covers the transition.
         self.assertEqual(cmd, OverlayCommand.NONE)
 
     def test_LOSING_a_windowless_app_to_nothing_disables(self):
@@ -759,29 +671,19 @@ class AWindowlessAppIsStillAnAppTest(unittest.TestCase):
         return MagicMock(return_value=MagicMock(stdout=stdout))
 
     def test_frontmost_app_reads_the_name_AND_the_pid(self):
-        """⚠\ufe0f Every other test here patches `frontmost_app` itself, so none of
-        them can see what the real one returns -- a fake that implements the
-        contract cannot test it. Measured: dropping the pid from the real
-        function escaped the whole sweep until this case existed."""
+        """⚠\ufe0f Every other test fakes `frontmost_app`, so only this one checks
+        what the real one returns."""
         run = self._osascript("4242\nPhotos\n")
         with patch(self.MOD + ".platform.system", return_value="Darwin"), \
              patch(self.MOD + ".subprocess.run", run):
             self.assertEqual(aw_frontmost_app(), ("Photos", 4242))
 
     def test_it_asks_SYSTEM_EVENTS_rather_than_the_AppKit_property(self):
-        """⚠\ufe0f The regression this function exists to prevent, pinned at the
-        one place it is visible: WHICH source is asked.
+        """⚠\ufe0f Pins which source is asked: System Events, not AppKit.
 
-        `NSWorkspace.frontmostApplication` is one line of Python away and is
-        STALE off the main thread -- twice now. The shortcut fetcher read
-        `Safari` for nine consecutive harvests over three minutes; this function
-        froze on `QuickTime Player`, so switching to Activity Monitor drew
-        QuickTime's mark and its shortcuts and logged nothing, because the name
-        never changed. A wrong app is worse than no app.
-
-        Asserting the RESULT cannot catch that -- a stale read returns a
-        perfectly well-formed name. Only the source can be asserted, so this
-        test reads the command and the script."""
+        `NSWorkspace.frontmostApplication` is stale off the main thread and froze
+        on one app; a stale read returns a well-formed name, so only the source
+        can be asserted."""
         run = self._osascript("1\nPhotos\n")
         with patch(self.MOD + ".platform.system", return_value="Darwin"), \
              patch(self.MOD + ".subprocess.run", run):
@@ -793,15 +695,10 @@ class AWindowlessAppIsStillAnAppTest(unittest.TestCase):
         self.assertIn("frontmost is true", script)
 
     def test_the_SCRIPT_and_the_PARSER_agree_on_the_order(self):
-        """\u26a0\ufe0f The script and the parser are two halves of one contract and
-        only the parser is under test -- every case here fakes the subprocess
-        OUTPUT, so swapping the two values inside the AppleScript escapes the
-        whole sweep. Measured: it did.
+        """\u26a0\ufe0f The script and the parser must agree on the order; every
+        other case fakes the output, so only this test catches a swap.
 
-        The pid leads because a process name may contain anything, spaces
-        included ("Activity Monitor", "QuickTime Player"); the pid is digits and
-        ends at the first newline. Reversed, every two-word app would lose its
-        tail -- and every one-word app would still pass.
+        The pid leads because an app name may contain spaces.
         """
         ret = [l for l in _FRONTMOST_SCRIPT.splitlines()
                if l.strip().startswith("return ")]
@@ -809,38 +706,31 @@ class AWindowlessAppIsStillAnAppTest(unittest.TestCase):
         self.assertLess(ret[0].index("procID"), ret[0].index("procName"), ret[0])
 
     def test_a_process_name_containing_SPACES_survives(self):
-        # "QuickTime Player", "Activity Monitor", "Visual Studio Code" -- the pid
-        # leads for exactly this reason, so the name is whatever is left.
+        # The pid leads, so the name is whatever is left.
         run = self._osascript("77\nActivity Monitor\n")
         with patch(self.MOD + ".platform.system", return_value="Darwin"), \
              patch(self.MOD + ".subprocess.run", run):
             self.assertEqual(aw_frontmost_app(), ("Activity Monitor", 77))
 
     def test_a_name_with_NO_usable_pid_is_still_a_name(self):
-        # 0 is the AppleScript's own unresolved default, never a real pid. The
-        # pid only reaches the OS icon and the AX harvest; the name alone still
-        # picks a template and drives the lexicon.
+        # 0 is the AppleScript's unresolved default; the name alone still picks a template.
         run = self._osascript("0\nPhotos\n")
         with patch(self.MOD + ".platform.system", return_value="Darwin"), \
              patch(self.MOD + ".subprocess.run", run):
             self.assertEqual(aw_frontmost_app(), ("Photos", None))
 
     def test_frontmost_app_answers_nothing_when_no_app_is_frontmost(self):
-        # The AppleScript's own `try` leaves the defaults in place, so an empty
-        # name is how "could not resolve" arrives -- not an exception.
+        # An empty name is how "could not resolve" arrives, not an exception.
         run = self._osascript("0\n\n")
         with patch(self.MOD + ".platform.system", return_value="Darwin"), \
              patch(self.MOD + ".subprocess.run", run):
             self.assertEqual(aw_frontmost_app(), (None, None))
 
     def test_frontmost_app_answers_nothing_off_macOS(self):
-        """It is macOS-only on purpose: the other backends do not have this
-        failure mode, and a second opinion about which app is focused is a way
-        for two answers to disagree.
+        """macOS-only on purpose.
 
-        ⚠\ufe0f A WORKING osascript is faked, and without it this test passes for
-        the wrong reason -- on a Linux host the command is absent anyway, so the
-        platform guard could be deleted outright and nothing would notice."""
+        ⚠\ufe0f A working osascript is faked; otherwise the test passes on Linux
+        because the command is absent."""
         run = self._osascript("4242\nPhotos\n")
         with patch(self.MOD + ".platform.system", return_value="Linux"), \
              patch(self.MOD + ".subprocess.run", run):
@@ -854,9 +744,7 @@ class AWindowlessAppIsStillAnAppTest(unittest.TestCase):
             self.assertEqual(aw_frontmost_app(), (None, None))
 
     def test_a_HUNG_osascript_does_not_hang_the_tick(self):
-        # The window tick is a ~600 ms loop. An unbounded wait here would stop
-        # the board following the focus at all, which is worse than the fault
-        # this function exists to work around.
+        # The window tick is a ~600 ms loop; an unbounded wait would stop focus tracking.
         run = MagicMock(side_effect=subprocess.TimeoutExpired("osascript", 2.0))
         with patch(self.MOD + ".platform.system", return_value="Darwin"), \
              patch(self.MOD + ".subprocess.run", run):
@@ -866,14 +754,13 @@ class AWindowlessAppIsStillAnAppTest(unittest.TestCase):
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
 class PolyHostsOwnWindowTest(unittest.TestCase):
-    """PolyHost runs as `python -m polyhost`, so its windows arrive named after
-    the interpreter. They are renamed `polyhost`, which is what draws the
-    PolyKybd mark on ESC instead of the Python logo."""
+    """PolyHost runs as `python -m polyhost`; its windows are renamed `polyhost`
+    so ESC shows the PolyKybd mark, not the Python logo."""
 
     MOD = "polyhost.handler.active_window"
 
     def _focus(self, pid, app="python3"):
-        # A non-empty mapping: `app_name` is only derived when there is one.
+        # `app_name` is only derived with a non-empty mapping.
         handler = OverlayHandler({"someapp": {}})
         win = MagicMock()
         win.title = "PolyKybd Settings"
@@ -896,8 +783,8 @@ class PolyHostsOwnWindowTest(unittest.TestCase):
         self.assertEqual(handler.focused_app(), ("python3", None))
 
     def test_macOS_own_front_window_skips_pywinctl(self):
-        """System Events cannot see our window on macOS (it answered
-        Terminal), so the window-server answer takes over."""
+        """System Events cannot see our window on macOS, so the window-server
+        answer takes over."""
         handler = OverlayHandler({})
         with patch(self.MOD + ".own_front_app", return_value=("polyhost", 4242)), \
              patch(self.MOD + ".pwc.getActiveWindow") as get_active, \
@@ -921,10 +808,8 @@ class PolyHostsOwnWindowTest(unittest.TestCase):
 class AMatchWithNothingToDrawDisablesTest(unittest.TestCase):
     """⚠️ A mapped window with no overlay must not leave the last app's keycaps up.
 
-    Field, 2026-09-30: NoMachine's connection chooser matches the `remote:`
-    entry `nxplayer`, but no forwarder had reported, so the match returned
-    OFF_ON with no data. Nothing was sent, and Chrome's overlays stayed on the
-    board while the chooser was in front.
+    NoMachine's chooser matched the `remote:` entry with no forwarder report; the
+    match returned OFF_ON with no data and Chrome's overlays stayed up.
     """
 
     MAPPING = {
@@ -954,8 +839,8 @@ class AMatchWithNothingToDrawDisablesTest(unittest.TestCase):
         data, cmd = self._focus(handler, self._win("nxplayer", "myhost - NoMachine", 11))
         self.assertIsNone(data)
         self.assertEqual(cmd, OverlayCommand.DISABLE)
-        # Still the current entry, so a later forwarder report switches through
-        # the remote branch; not the LAST entry, so coming back is a full OFF_ON.
+        # Still the current entry (a later forwarder report switches through the remote
+        # branch), but not the last entry, so returning is a full OFF_ON.
         self.assertTrue(handler.is_remote_mapping_entry())
         self.assertIsNone(handler.last_entry)
 
@@ -969,11 +854,9 @@ class AMatchWithNothingToDrawDisablesTest(unittest.TestCase):
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
 class NoMachineChooserIsNotASessionTest(unittest.TestCase):
-    """The SHIPPED `nxplayer` entry matches a session window only.
+    """The shipped `nxplayer` entry matches a session window only.
 
-    On Windows a NoMachine session window is titled `<host> - NoMachine`; the
-    connection chooser is titled `NoMachine` alone. The old `.*NoMachine.*`
-    made the chooser a remote session (field, 2026-09-30).
+    A session window is titled `<host> - NoMachine`; the chooser is `NoMachine` alone.
     """
 
     def _handler(self):
@@ -1006,12 +889,10 @@ class NoMachineChooserIsNotASessionTest(unittest.TestCase):
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
 class RemoteDesktopConnectionIsARemoteEntryTest(unittest.TestCase):
-    """The SHIPPED `mstsc` entry matches a session window only.
+    """The shipped `mstsc` entry matches a session window only.
 
-    A Windows Remote Desktop Connection session window is titled
-    `<computer> - <address> - Remote Desktop Connection`; the connection dialog is
-    titled `Remote Desktop Connection` alone (field log, 2026-11-24: `mstsc`
-    resolved nothing to draw).
+    A session window is titled `<computer> - <address> - Remote Desktop Connection`;
+    the connection dialog is titled `Remote Desktop Connection` alone.
     """
 
     def _handler(self):
@@ -1052,20 +933,11 @@ class RemoteDesktopConnectionIsARemoteEntryTest(unittest.TestCase):
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
 class TheAcceptTimerCountsREALTimeTest(unittest.TestCase):
-    """⚠️ It used to add the NOMINAL cycle whatever the tick really cost.
+    """⚠️ The accept timer adds the real tick time, not the nominal cycle.
 
-    At the 1000 ms delay of that time, accepting a switch took six ticks: the
-    tick that notices the window moved resets the timer to 0, then five 250 ms
-    steps carried it past the threshold (the check was `>`; it is `>=` since
-    2026-10-22, so four steps reach it). At the stated cycle that is 3 s. On macOS a tick measured
-    **2.30 s median** -- pywinctl spends two `osascript` processes per
-    `getActiveWindow()` -- so the same six ticks were 15.3 s of uninterrupted
-    focus, and every app the user left sooner never reached the keyboard at
-    all. The field bundle of 2026-10-16 has 132 slow-tick warnings across 42
-    minutes with not one app-identity line between them.
-
-    The nominal cycle stays the FLOOR, because the tests here drive the loop
-    with no delay at all and would otherwise accumulate nothing.
+    A macOS tick costs ~2.3 s (two `osascript` per `getActiveWindow()`), so six
+    nominal ticks were 15 s and short app visits never reached the keyboard. The
+    nominal cycle stays the floor because these tests tick with no delay.
     """
 
     @staticmethod
@@ -1079,12 +951,8 @@ class TheAcceptTimerCountsREALTimeTest(unittest.TestCase):
     def _switches_after(self, clock, accept_msec=1000):
         """Ticks spent before a switch to a second app is reported.
 
-        ⚠️ Patches `active_window._monotonic`, the module's own alias, NOT
-        `time.monotonic` through the module object -- that is the same
-        function object the whole process uses, and this suite runs threads,
-        so anything else calling it during a faked tick would get the fake
-        value (Revix, #397). The clock is also unbounded: a finite generator
-        raised StopIteration once the ticks outnumbered it.
+        ⚠️ Patches the module's `_monotonic` alias, not `time.monotonic`, which the
+        whole threaded process shares (Revix, #397). The clock must be unbounded.
         """
         handler = OverlayHandler({})
         mod = "polyhost.handler.active_window"
@@ -1106,19 +974,13 @@ class TheAcceptTimerCountsREALTimeTest(unittest.TestCase):
         return None
 
     def test_a_SLOW_tick_accepts_the_switch_in_two_ticks(self):
-        # 2.5 s per tick, the measured macOS cost: one tick is already past the
-        # 1000 ms threshold, so the switch lands on the tick after the reset.
+        # 2.5 s per tick (measured on macOS): one tick passes the 1000 ms threshold.
         clock = itertools.count(0.0, 2.5)          # unbounded
         self.assertEqual(self._switches_after(lambda: next(clock)), 2)
 
     def test_the_faked_clock_does_NOT_leak_into_the_process(self):
-        """⚠️ The reason the module aliases `time.monotonic`.
-
-        `patch("...active_window.time.monotonic")` reaches the same function
-        object the whole process uses, and this suite runs threads, so a faked
-        tick would hand the fake value to anything else asking the time
-        (Revix, #397). Patching the module's own alias cannot.
-        """
+        """⚠️ Patching the module's own `time.monotonic` alias must not reach other
+        threads (Revix, #397)."""
         mod = "polyhost.handler.active_window"
         real = time.monotonic
         with patch(mod + "._monotonic", return_value=1.0):
@@ -1126,15 +988,12 @@ class TheAcceptTimerCountsREALTimeTest(unittest.TestCase):
             self.assertNotEqual(time.monotonic(), 1.0)
 
     def test_the_shipped_delay_accepts_after_500_ms_not_750(self):
-        # NEW_WINDOW_ACCEPT_TIME_MSEC is 500: the reset tick, then two 250 ms
-        # steps REACH it. With `>` (until 2026-10-22) it took a third step.
+        # 500 ms: the reset tick, then two 250 ms steps reach it (`>=`).
         from polyhost.core.window_timing import NEW_WINDOW_ACCEPT_TIME_MSEC
         self.assertEqual(self._switches_after(lambda: 100.0, NEW_WINDOW_ACCEPT_TIME_MSEC), 3)
 
     def test_the_NOMINAL_cycle_is_still_the_floor(self):
-        # A caller that ticks faster than it says it does keeps the nominal
-        # count, which is what every other test in this file relies on: the
-        # reset tick, then four 250 ms steps reach 1000 ms (`>=`).
+        # A faster caller keeps the nominal count: reset, then four 250 ms steps (`>=`).
         self.assertEqual(self._switches_after(lambda: 100.0), 5)
 
 
@@ -1142,14 +1001,8 @@ class TheAcceptTimerCountsREALTimeTest(unittest.TestCase):
 class TheMacOSTickSkipsTheAppleScriptQueryTest(unittest.TestCase):
     """The Accessibility early-out: is the same application still in front?
 
-    `pywinctl.getActiveWindow()` costs two `osascript` processes on macOS and
-    ran on every tick for ever. `active_window.focused_app_pid()` answers the
-    same question with one in-process `AXFocusedApplication` read, so a
-    settled board costs nothing.
-
-    ⚠️ A pid does not change when a window RETITLES, so each condition below
-    is load-bearing: the skip must not survive a retitle the overlay match
-    depends on.
+    `focused_app_pid()` replaces two `osascript` calls per tick with one AX read.
+    ⚠️ A pid does not change on a retitle, so each condition below is required.
     """
 
     MAPPING = {
@@ -1183,56 +1036,44 @@ class TheMacOSTickSkipsTheAppleScriptQueryTest(unittest.TestCase):
         self.assertFalse(self._gate(handler, 9999))
 
     def test_an_entry_matching_on_TITLES_never_skips(self):
-        # Chrome's overlay is keyed on `titles-contains`, and a tab switch
-        # retitles the window without moving the topmost window at all. 14 of
-        # the 69 shipped entries are like this.
+        # Chrome's overlay is keyed on `titles-contains`; a tab switch retitles only.
         handler = self._settled(app="google chrome")
         self.assertFalse(self._gate(handler, 4321))
 
     def test_an_UNRESOLVED_identity_spends_the_query(self):
-        # ⚠️ The starvation case. A changed identity clears the marker, and the
-        # window branch sets it only once its accept timer matures -- so the
-        # debounce ticks must keep querying. Without the marker a switch could
-        # be skipped into limbo: the identity is already the new app's while
-        # the handler still believes the old one is focused.
+        # ⚠️ Starvation: a changed identity clears the marker, which is set again only
+        # after the accept timer matures, so the debounce ticks must keep querying.
         handler = self._settled()
         self.assertFalse(self._gate(handler, 9999))   # clears it
         self.assertFalse(self._gate(handler, 9999))   # still owed
 
     def test_it_never_asks_pywinctl_for_the_PID(self):
-        # `window_pid` is `MacOSWindow.getPID()`, one more `osascript` through a
-        # shell. A cross-check there would have cost most of the saving.
+        # `window_pid` is another `osascript`; a cross-check would cost the saving.
         handler = self._settled()
         handler.win.getPID.reset_mock()
         self.assertTrue(self._gate(handler, 4321))
         handler.win.getPID.assert_not_called()
 
     def test_an_UNGRANTED_accessibility_read_spends_the_query(self):
-        # None is never "unchanged", so a machine with no grant behaves
-        # exactly as it did before the detector existed.
+        # None is never "unchanged": no grant behaves as before the detector.
         handler = self._settled()
         self.assertFalse(self._gate(handler, None))
         self.assertFalse(self._gate(handler, None))
 
     def test_NONE_stays_unskippable_even_after_a_resolve(self):
-        # ⚠️ The `front is None` guard, and the one mutation that survived
-        # without this test. Comparing None to a stored None reads "unchanged",
-        # so once the full path had marked anything resolved, a machine with no
-        # Accessibility grant would skip EVERY tick from then on and the
-        # keyboard would never follow the active app again.
+        # ⚠️ The `front is None` guard: None == None would read "unchanged" and,
+        # without an Accessibility grant, skip every tick forever.
         handler = self._settled()
         self.assertFalse(self._gate(handler, None))   # stores None
         handler._macos_resolved = True                # the full path resolved
         self.assertFalse(self._gate(handler, None))
 
     def test_the_FIRST_tick_of_a_session_spends_the_query(self):
-        # No identity and no marker yet, so there is no belief to confirm.
         handler = OverlayHandler(dict(self.MAPPING))
         self.assertFalse(self._gate(handler, 4321))
 
     def test_a_resolved_tick_ARMS_the_skip_for_the_next_one(self):
-        # The window branch sets the marker where it commits to a window, so a
-        # real tick followed by an unchanged identity costs nothing.
+        # The window branch sets the marker where it commits to a window.
         handler = OverlayHandler(dict(self.MAPPING))
         win = MagicMock()
         win.title = ""
@@ -1246,8 +1087,7 @@ class TheMacOSTickSkipsTheAppleScriptQueryTest(unittest.TestCase):
              patch(mod + ".pwc.getActiveWindow", return_value=win) as query:
             for _ in range(8):
                 handler._decide_active_window(250, 1000)
-        # Five ticks to accept the window (the reset, then four 250 ms steps to
-        # reach 1000 ms), then the rest skip.
+        # Five ticks to accept (reset, then four 250 ms steps), then the rest skip.
         self.assertEqual(query.call_count, 5)
 
     def test_a_skipped_tick_does_NOT_call_getActiveWindow(self):
@@ -1275,20 +1115,13 @@ class TheMacOSTickSkipsTheAppleScriptQueryTest(unittest.TestCase):
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
 class LoggingTheWindowCostsNoExtraAppleScriptTest(unittest.TestCase):
-    """⚠️ `log_win` used to RE-READ the window it was logging.
-
-    It called `self.win.title` and `self.win.getHandle()` again, and on macOS
-    each is an `osascript` subprocess -- `getHandle()` reads `title` inside
-    itself, so the log line alone was three AppleScript round trips of the
-    seven a changed tick spent. The caller already holds both values.
+    """⚠️ `log_win` must not re-read the window: on macOS each read is an
+    `osascript`, and the caller already holds title and handle.
     """
 
     def test_the_tick_reads_title_and_handle_ONCE_each(self):
-        # ⚠️ `title` is a PropertyMock, not an attribute. Assigning
-        # `win.title = "Notes"` counts no reads, so the handle count was the
-        # only thing asserted and a regression that re-read `win.title` --
-        # which is what this test exists to catch, since each read is an
-        # `osascript` on macOS -- passed (Revix, #397).
+        # ⚠️ `title` is a PropertyMock so reads are counted; a plain attribute let a
+        # re-read of `win.title` pass (Revix, #397).
         win = MagicMock()
         title = PropertyMock(return_value="Notes")
         type(win).title = title
@@ -1300,16 +1133,13 @@ class LoggingTheWindowCostsNoExtraAppleScriptTest(unittest.TestCase):
              patch(mod + ".own_front_app", return_value=None), \
              patch(mod + ".app_name_for", return_value="Notes"), \
              patch(mod + ".pwc.getActiveWindow", return_value=win):
-            # Five ticks: the reset, then four 250 ms steps reach 1000 ms (`>=`).
             for _ in range(5):
                 handler._decide_active_window(250, 1000)
         self.assertEqual(win.getHandle.call_count, 1, "handle read more than once")
         self.assertEqual(title.call_count, 1, "title read more than once")
 
     def test_the_title_is_logged_as_TEXT_not_as_a_bytes_repr(self):
-        # `title.encode('utf-8')` rendered an empty title as `b''` and a real
-        # one as `b'NoMachine Software Update'`, so a bundle reader had to work
-        # out that the quoting was the log's own.
+        # `.encode('utf-8')` logged titles as `b'...'`.
         handler = OverlayHandler({})
         handler.win = MagicMock()
         with self.assertLogs(handler.log, level="INFO") as captured:
@@ -1320,14 +1150,10 @@ class LoggingTheWindowCostsNoExtraAppleScriptTest(unittest.TestCase):
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
 class TheFocusDetectorTest(unittest.TestCase):
-    """`focused_app_pid()` — the one call a skipped macOS tick makes.
+    """`focused_app_pid()`: the one call a skipped macOS tick makes.
 
-    ⚠️ Two cheaper or more obvious sources were rejected, and the reasons are
-    the point of this class: the Quartz window list answers about a WINDOW, so
-    activating an app whose windows are all minimized would never move it and
-    the switch would be skipped indefinitely; and
-    `NSWorkspace.frontmostApplication` reads stale off the main thread, which
-    this project has measured wrong twice.
+    ⚠️ Not the Quartz window list (misses an app with all windows minimized) and
+    not `NSWorkspace.frontmostApplication` (stale off the main thread).
     """
 
     def _read(self, err=0, app=object(), pid_err=0, pid=4321, macos=True):
@@ -1345,8 +1171,7 @@ class TheFocusDetectorTest(unittest.TestCase):
         api[1].assert_called_once_with("systemwide", _AX_FOCUSED_APPLICATION, None)
 
     def test_it_asks_for_the_FOCUSED_APPLICATION_not_a_window(self):
-        # A window attribute would miss an app activated with every window
-        # minimized, and the skip would then never end.
+        # A window attribute would miss an app activated with every window minimized.
         self.assertEqual(_AX_FOCUSED_APPLICATION, "AXFocusedApplication")
 
     def test_an_AX_ERROR_answers_NOTHING(self):
@@ -1357,7 +1182,7 @@ class TheFocusDetectorTest(unittest.TestCase):
         self.assertIsNone(self._read(pid_err=-25200)[0])
 
     def test_pid_ZERO_answers_NOTHING(self):
-        # 0 is never a real application pid, and reads as falsy downstream.
+        # 0 is never a real pid.
         self.assertIsNone(self._read(pid=0)[0])
 
     def test_OTHER_platforms_never_import_pyobjc(self):
@@ -1373,12 +1198,9 @@ class TheFocusDetectorTest(unittest.TestCase):
             self.assertIsNone(aw_focused_app_pid())
 
     def test_a_BROKEN_detector_says_so_ONCE(self):
-        """⚠️ Silence here would hide the fix reverting itself.
+        """⚠️ A broken detector must log once per process (Revix, #397).
 
-        A pyobjc upgrade or an AX rename returns the tick to querying pywinctl
-        every time, and the only symptom would be the multi-second switch lag
-        coming back with nothing in the log (Revix, #397). Once per process,
-        not per tick: a tick logs ~150 times an hour.
+        Otherwise a pyobjc upgrade silently brings back the multi-second switch lag.
         """
         mod = "polyhost.handler.active_window"
         with patch.object(aw_focused_app_pid, "warned_broken", False,
@@ -1393,8 +1215,7 @@ class TheFocusDetectorTest(unittest.TestCase):
         self.assertIn("not a missing Accessibility grant", captured.output[0])
 
     def test_a_MISSING_grant_stays_quiet(self):
-        # -25211 is kAXErrorAPIDisabled: a normal state on an ungranted
-        # machine, and not something to warn about every start.
+        # kAXErrorAPIDisabled (-25211) is normal without a grant; no warning.
         mod = "polyhost.handler.active_window"
         api = (MagicMock(return_value="sw"),
                MagicMock(return_value=(-25211, None)),
@@ -1413,20 +1234,14 @@ class TheFocusDetectorTest(unittest.TestCase):
 class TheWindowlessBranchStillMatchesATemplateTest(unittest.TestCase):
     """An app pywinctl cannot see still gets its hand-made artwork.
 
-    ⚠️ **The branch used to skip the template path wholesale**, on the premise
-    that no window means no title means no match. True only of the entries that
-    MATCH on a title. VS Code's own `os: macos:` branch carries three templates
-    and deliberately no `title:` -- a macOS window title does not name the app
-    -- and it was never once evaluated: the keycaps stayed blank while the log
-    said "no template covers it" (field, 2026-10-16).
+    ⚠️ The windowless branch skipped the template path entirely, but VS Code's
+    `os: macos:` branch has templates and no `title:`, so it never drew.
     """
 
     MOD = "polyhost.handler.active_window"
 
     def _tick(self, mapping, app=("Code", 909), times=1):
-        # ⚠️ ONE tick by default. This branch has no debounce of its own -- it
-        # acts on the first tick that reaches it -- so a second tick finds
-        # nothing changed and answers NONE, which would mask the decision.
+        # ⚠️ One tick by default: a second tick answers NONE and masks the decision.
         handler = OverlayHandler(mapping)
         with patch(self.MOD + ".pwc.getActiveWindow", return_value=None), \
              patch(self.MOD + ".own_front_app", return_value=None), \
@@ -1442,8 +1257,7 @@ class TheWindowlessBranchStillMatchesATemplateTest(unittest.TestCase):
         self.assertEqual(handler.current_entry["overlay"], "vscode.png")
 
     def test_a_TITLE_constrained_entry_is_NOT_drawn(self):
-        # The false positive the flag exists to prevent: with no title there is
-        # nothing to test the constraint against, so it fails.
+        # With no title the constraint cannot be tested, so it fails.
         handler, (data, cmd) = self._tick(
             {"code": {"overlay": "vscode.png", "title": ".* Visual Studio Code"}})
         self.assertEqual(cmd, OverlayCommand.DISABLE)
@@ -1456,22 +1270,15 @@ class TheWindowlessBranchStillMatchesATemplateTest(unittest.TestCase):
         self.assertEqual(handler.focused_app()[0], "code")
 
     def test_the_matched_app_name_is_the_one_the_generic_path_asks_about(self):
-        # `app_name` is why that field exists: "no template covers this app"
-        # and "draw a generic mark for it" must mean the same application.
+        # "No template covers this app" and "draw a generic mark" must name the same app.
         handler, _ = self._tick({"code": {"overlay": "vscode.png"}})
         self.assertEqual(handler.app_name, "code")
 
     def test_force_resend_RESENDS_a_windowless_app_template(self):
         """⚠️ `force_resend()` must forget the windowless app too.
 
-        This branch only runs when `self.win` exists or the app differs from
-        `self.windowless_app`. `force_resend()` cleared `win` and `last_entry`
-        but left `windowless_app`, so after a reconnect -- with the same
-        windowless app still focused -- both halves were false, the branch was
-        skipped, and the template it had matched was never resent. The board
-        had just been cleared, so it stayed blank until focus changed
-        (Greptile P1, #397). Newly reachable because this branch can match a
-        template at all now.
+        Otherwise after a reconnect with the same windowless app focused the branch
+        is skipped and the template is never resent (Greptile P1, #397).
         """
         handler, (data, cmd) = self._tick({"code": {"overlay": "vscode.png"}})
         self.assertEqual(cmd, OverlayCommand.OFF_ON)
@@ -1486,27 +1293,20 @@ class TheWindowlessBranchStillMatchesATemplateTest(unittest.TestCase):
         self.assertIsNotNone(again)
 
     def test_a_match_with_NOTHING_to_draw_does_not_keep_the_last_app_up(self):
-        # Same rule as the window branch: `last_entry` is dropped so returning
-        # is a full OFF_ON, never an ENABLE of another app's mapping.
+        # As in the window branch, `last_entry` is dropped so returning is a full OFF_ON.
         handler, (data, cmd) = self._tick({"code": {"remote": "1.2.3.4"}})
         self.assertIsNone(data)
         self.assertEqual(cmd, OverlayCommand.DISABLE)
         self.assertIsNone(handler.last_entry)
 
     def _real_mapping_tick(self, os_type):
-        """The reported case, end to end, on the SHIPPED mapping.
+        """The reported case, end to end, on the shipped mapping.
 
-        ⚠️ A matcher-level probe is not enough here: the handler supplies the
-        OS itself (`_active_os`), and that is what decides which branch of
-        `code:` is judged. The first version of this fix looked correct at the
-        matcher and still answered DISABLE through the handler, because the
-        test machine resolved to Linux.
+        ⚠️ The handler supplies the OS (`_active_os`), which picks the branch of
+        `code:`, so a matcher-level probe is not enough.
         """
         import yaml
-        # ⚠️ Patched by STRING target, not via a second `import ... as module`:
-        # CodeQL flags a module imported with both `import` and `import from`
-        # (py/import-and-import-from), and this file already uses the
-        # `from ... import` form at the top.
+        # ⚠️ String target: CodeQL `py/import-and-import-from`.
         mod = "polyhost.handler.active_window"
         with open("polyhost/res/overlay-mapping.poly.yaml", encoding="utf-8") as fh:
             handler = OverlayHandler(yaml.safe_load(fh))
@@ -1527,9 +1327,7 @@ class TheWindowlessBranchStillMatchesATemplateTest(unittest.TestCase):
             handler.current_entry.get("overlay"))
 
     def test_VS_CODE_on_LINUX_still_needs_its_title(self):
-        # The same entry's `linux:` branch DOES declare
-        # `title: .* Visual Studio Code`, so with no window it must not fire --
-        # the per-OS half of the same rule.
+        # The `linux:` branch declares a title, so with no window it must not fire.
         from polyhost.device.command_ids import OsType
         handler, data, cmd = self._real_mapping_tick(OsType.LINUX)
         self.assertEqual(cmd, OverlayCommand.DISABLE)
@@ -1539,16 +1337,11 @@ class TheWindowlessBranchStillMatchesATemplateTest(unittest.TestCase):
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
 class TheSkipMustNotSWALLOWAForcedRefreshTest(unittest.TestCase):
-    """⚠️ Every reset that exists to force a re-match must disarm the skip.
+    """⚠️ Every reset that forces a re-match must disarm the skip.
 
-    The skip answers "the same app is in front, so nothing changed" -- true of
-    the OS, and irrelevant to a caller that has just thrown away what the
-    handler knew. `force_resend()` runs after a device reconnect, when the
-    keyboard's overlays have been cleared; `invalidate_window_cache()` runs
-    when a browser SPA navigates without retitling. Both ask for a re-match on
-    the next tick, and the skip would have returned before either reached the
-    window query -- leaving a cleared keyboard blank until the user switched
-    apps (Greptile P1 and CodeRabbit, independently, #397).
+    `force_resend()` (after a reconnect) and `invalidate_window_cache()` (SPA
+    navigation) ask for a re-match; the skip returned first and left the keyboard
+    blank (Greptile P1 and CodeRabbit, #397).
     """
 
     MOD = "polyhost.handler.active_window"
@@ -1572,7 +1365,7 @@ class TheSkipMustNotSWALLOWAForcedRefreshTest(unittest.TestCase):
         return query.called
 
     def test_the_skip_is_armed_to_begin_with(self):
-        # Guards the premise of the two tests below.
+        # Premise of the two tests below.
         self.assertFalse(self._ticks_the_query(self._settled_on_finder()))
 
     def test_force_resend_disarms_it(self):
@@ -1590,14 +1383,10 @@ class TheSkipMustNotSWALLOWAForcedRefreshTest(unittest.TestCase):
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
 class AWindowlessAppNeverArmsTheSkipTest(unittest.TestCase):
-    """⚠️ A pid does not change when an app GAINS a window.
+    """⚠️ A pid does not change when an app gains a window.
 
-    The windowless branch used to arm the skip, which made the state
-    permanent: the user opens or restores a window in the same app, the pid is
-    unchanged, so every later tick returned before the query and the window was
-    never seen -- and with it the app's title, its template and its harvest
-    (Greptile P1, #397). The branch is reached precisely when there is
-    something still to find, so it is the one place the skip must not arm.
+    If the windowless branch armed the skip, the new window was never seen
+    (Greptile P1, #397).
     """
 
     MOD = "polyhost.handler.active_window"
@@ -1613,11 +1402,10 @@ class AWindowlessAppNeverArmsTheSkipTest(unittest.TestCase):
              patch(self.MOD + ".own_front_app", return_value=None), \
              patch(self.MOD + ".frontmost_app", return_value=("Code", 909)), \
              patch(self.MOD + ".app_name_for", return_value="Code"):
-            # No window: the app is named from the OS.
             with patch(self.MOD + ".pwc.getActiveWindow", return_value=None):
                 handler._decide_active_window(250, 1000)
             self.assertEqual(handler.focused_app()[0], "code")
-            # Same app, same pid -- and now it has a window.
+            # Same app, same pid, and now it has a window.
             with patch(self.MOD + ".pwc.getActiveWindow", return_value=win) as query:
                 for _ in range(8):
                     handler._decide_active_window(250, 1000)
@@ -1627,10 +1415,8 @@ class AWindowlessAppNeverArmsTheSkipTest(unittest.TestCase):
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
 class PolyHostsOwnWindowArmsTheSkipTest(unittest.TestCase):
-    """With a PolyHost window in front, every tick paid `own_front_app()` on the
-    Qt main thread (a 1 MiB argument read and two `lsappinfo` processes), and the
-    Settings dialog stuttered while it was open (macOS report, 2026-12-17). A
-    window our process gains is still ours, so the skip may arm there."""
+    """A PolyHost window in front must arm the skip: otherwise every tick ran
+    `own_front_app()` on the Qt main thread and the Settings dialog stuttered."""
 
     MOD = "polyhost.handler.active_window"
 
@@ -1652,7 +1438,7 @@ class PolyHostsOwnWindowArmsTheSkipTest(unittest.TestCase):
                              "the own window was queried again on an unchanged focus")
 
     def test_a_pid_that_moved_between_the_two_reads_does_not_arm_the_skip(self):
-        # The AX read saw 77, own_front_app() then answered for PolyHost's 4242.
+        # The AX read saw 77; own_front_app() answered for PolyHost's 4242.
         handler = OverlayHandler({})
         self._tick(handler, 77, ("polyhost", 4242))
         self.assertTrue(self._tick(handler, 77, ("polyhost", 4242)))
@@ -1668,11 +1454,8 @@ class PolyHostsOwnWindowArmsTheSkipTest(unittest.TestCase):
 class AWindowTitleCannotSPLITALogRecordTest(unittest.TestCase):
     """⚠️ A window title is attacker-influenceable: a web page picks it.
 
-    Logging it as text rather than as a bytes repr -- which is the readability
-    fix this PR made -- also stopped escaping control characters, so a title
-    carrying a newline could forge an extra log line and split one app-change
-    record in a support bundle (Greptile P2, #397). Ordinary Unicode must stay
-    readable; only the control characters are escaped.
+    A newline in a title must not forge a log line (Greptile P2, #397); ordinary
+    Unicode stays readable and only control characters are escaped.
     """
 
     def test_a_NEWLINE_in_a_title_does_not_start_a_new_line(self):
@@ -1692,10 +1475,8 @@ class AWindowTitleCannotSPLITALogRecordTest(unittest.TestCase):
         self.assertIn("a\\rb\\tc", captured.output[0])
 
     def test_UNICODE_SPACES_survive(self):
-        """⚠️ `str.isprintable()` is False for every space separator but the
-        ASCII one, so the first version escaped NBSP, en-space and the
-        ideographic space U+3000 (Revix, #397). None of them can split a
-        record, and all three appear in ordinary French and Japanese titles."""
+        """⚠️ `str.isprintable()` is False for NBSP, en-space and U+3000, which
+        appear in ordinary titles and cannot split a record (Revix, #397)."""
         handler = OverlayHandler({})
         handler.win = MagicMock()
         with self.assertLogs(handler.log, level="INFO") as captured:
@@ -1703,9 +1484,7 @@ class AWindowTitleCannotSPLITALogRecordTest(unittest.TestCase):
         self.assertIn("Fichier\u00a0: a\u3000b c\u2002d", captured.output[0])
 
     def test_a_BIDI_OVERRIDE_is_escaped(self):
-        # Category Cf. The other way to make a log line read as something it
-        # is not, and the reason the test is the category rather than "is it a
-        # control character".
+        # Category Cf can also make a log line read as something it is not.
         handler = OverlayHandler({})
         handler.win = MagicMock()
         with self.assertLogs(handler.log, level="INFO") as captured:
@@ -1714,8 +1493,7 @@ class AWindowTitleCannotSPLITALogRecordTest(unittest.TestCase):
         self.assertIn("\\u202e", captured.output[0])
 
     def test_ORDINARY_unicode_stays_readable(self):
-        # The reason this is not `.encode('utf-8')`: that mangled every
-        # non-ASCII title into \xNN escapes.
+        # `.encode('utf-8')` mangled non-ASCII titles into \xNN escapes.
         handler = OverlayHandler({})
         handler.win = MagicMock()
         with self.assertLogs(handler.log, level="INFO") as captured:
@@ -1725,30 +1503,22 @@ class AWindowTitleCannotSPLITALogRecordTest(unittest.TestCase):
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
 class AWindowlessAppMustNotInheritTheLastURLTest(unittest.TestCase):
-    """⚠️ `try_to_match_window` reads `self.current_url`, not an argument.
+    """⚠️ `set_win()` must clear `current_url`, which `try_to_match_window` reads.
 
-    `set_win()` cleared `win`, `title`, `handle` and `app_name` but not
-    `current_url`, so the windowless match ran against whatever tab the
-    PREVIOUS window had reported. With `title_known=False` a `urls-contains`
-    branch is still live, so a browser web-app's overlay could be drawn for a
-    completely different, windowless application (Revix, #397).
-
-    ⚠️ Revix also named why the other tests miss it: they all start from a
-    clean handler, where `current_url` is already None. This one does not.
+    Otherwise a windowless app matched the previous tab's `urls-contains` branch
+    (Revix, #397). Unlike the other tests, this one starts from a dirty handler.
     """
 
     MOD = "polyhost.handler.active_window"
 
     MAPPING = {
-        # Shaped like the shipped browser entries: a default overlay plus a
-        # per-site branch keyed on the URL.
+        # Shaped like the shipped browser entries.
         "photos": {"overlay": "photos.png",
                    "urls-contains": {"mail.google.com": {"overlay": "gmail.png"}}},
     }
 
     def test_a_STALE_url_does_not_pick_a_web_app_overlay(self):
         handler = OverlayHandler(dict(self.MAPPING))
-        # The previous window was a browser on Gmail.
         handler.current_url = "https://mail.google.com/u/0"
         with patch(self.MOD + ".pwc.getActiveWindow", return_value=None), \
              patch(self.MOD + ".own_front_app", return_value=None), \
@@ -1762,18 +1532,10 @@ class AWindowlessAppMustNotInheritTheLastURLTest(unittest.TestCase):
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
 class TheShippedMappingResolvesWindowlessAppsTest(unittest.TestCase):
-    """The regression guard, against the REAL mapping rather than a fixture.
+    """The regression guard, against the shipped mapping.
 
-    A fixture cannot catch the thing that actually broke: the shipped `code:`
-    entry's shape. Its macOS branch carries three templates and no `title:`,
-    and nothing evaluated it.
-
-    ⚠️ It lives HERE, not in `matcher_test.py`, and that is the point of the
-    move. That file is display-free by design -- its docstring says so -- and
-    building an annotated mapping needs `OverlayHandler`, which imports
-    pywinctl at module load. An unguarded import there made two previously
-    display-free tests raise in `setUpClass` on a headless machine instead of
-    skipping (Greptile P1, #397). This file already carries the guard.
+    ⚠️ It is here, not in `matcher_test.py`, because building the annotated
+    mapping imports pywinctl, and that file must run headless (Greptile P1, #397).
     """
 
     @classmethod
@@ -1987,9 +1749,8 @@ class TheShippedMappingResolvesWindowlessAppsTest(unittest.TestCase):
                                      [str(f) for f in (got or {}).get("overlay", [])])
 
     def test_CANVA_routes_only_the_design_editor(self):
-        """The Canva set is for the editor (/design/<id>/edit). Other /design/
-        pages (view, watch), the home page and the help pages keep the browser
-        set, because the bare tool letters would draw over their own keys."""
+        """The Canva set is for /design/<id>/edit only; other pages keep the
+        browser set so the tool letters do not cover their keys."""
         from polyhost.device.command_ids import OsType
         from polyhost.handler.common import find_matching_entry, mapping_key
         editor = ("https://www.canva.com/design/DAF1a2b3c4d/edit",
@@ -2012,12 +1773,10 @@ class TheShippedMappingResolvesWindowlessAppsTest(unittest.TestCase):
                                          url in editor, files)
 
     def test_SOCIAL_sites_route_by_host(self):
-        """WhatsApp Web, X and Mastodon route by the tab's host. The X needle is
-        also a substring of other hosts, and Mastodon's `https://` needle matches
-        every secure URL, so each `url:` gate must name the host."""
+        """WhatsApp Web, X and Mastodon route by host; each `url:` gate must name
+        the host because the needles also match other URLs."""
         from polyhost.device.command_ids import OsType
         from polyhost.handler.common import find_matching_entry, mapping_key
-        # (url, Windows set, macOS set)
         routed = (
             ("https://web.whatsapp.com/", "whatsapp_web_template", "whatsapp_web_template_mac"),
             ("https://x.com/home", "x_template", "x_template_mac"),
@@ -2055,9 +1814,8 @@ class TheShippedMappingResolvesWindowlessAppsTest(unittest.TestCase):
                                              ("whatsapp_", "x_template", "mastodon_")), files)
 
     def test_STREAMING_players_route_only_on_player_pages(self):
-        """Netflix, Twitch, Prime Video and Disney+ load the shared player set
-        under the site's own set, on player pages only. Browse pages, Twitch's
-        own pages and Amazon shop pages keep the browser set."""
+        """Netflix, Twitch, Prime Video and Disney+ add the player set on player
+        pages only."""
         from polyhost.device.command_ids import OsType
         from polyhost.handler.common import find_matching_entry, mapping_key
         player = (

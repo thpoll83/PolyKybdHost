@@ -99,11 +99,9 @@ def resolve(expr: str, names: dict, layers: dict):
 def layer_wire_names(fw: pathlib.Path):
     """The layer names a real keyboard reports over HID cmd 35.
 
-    ⚠️ NOT the `keys_com/layers.h` enum tags, and NOT one per compiled layer. The editor
-    sizes its tab strip from `DYNAMIC_KEYMAP_UPDATE_MAX_LAYER_COUNT` (the
-    host-remappable range, 8) and labels it from `layer_names.c` — so a render
-    built from the enum shows twelve tabs reading `_L0`/`_ADDLANG1`, which is
-    four tabs too many and contradicts the docs page describing the real names.
+    ⚠️ NOT the `keys_com/layers.h` enum tags: the editor sizes its tab strip from
+    `DYNAMIC_KEYMAP_UPDATE_MAX_LAYER_COUNT` (8) and labels it from
+    `layer_names.c`.
     """
     kb = fw / "keyboards" / "polykybd"
     cap = int(re.search(r"#define\s+DYNAMIC_KEYMAP_UPDATE_MAX_LAYER_COUNT\s+(\d+)",
@@ -280,18 +278,12 @@ def main():
     if not dlg._board_items:
         print("warning: no board outline shipped — the plate will be absent")
 
-    # ⚠️ The offscreen platform reports an 800x600 screen, so the dialog opens far
-    # too small for the board and the picker to both fit — the whole right half of
-    # the keyboard lands outside the viewport behind a scrollbar. Resize BEFORE the
-    # fit, and fit the view to the scene rather than trusting the dialog's own
-    # sizing, which was written for a real screen.
+    # ⚠️ The offscreen platform reports an 800x600 screen: resize BEFORE the fit,
+    # and fit the view to the scene.
     w, h = (int(v) for v in args.size.lower().split("x"))
     dlg.resize(w, h)
-    # ⚠️ SHOW it, even offscreen. An unshown widget has not laid out, so the view
-    # still reports its pre-resize size and the FIRST fitInView scales the board
-    # for a viewport that is about to grow -- the first mode captured then renders
-    # a postage-stamp keyboard in a full-size panel while every later one is
-    # correct. That reads as a mode-specific bug rather than a layout race.
+    # ⚠️ SHOW it, even offscreen: an unshown widget has not laid out, so the first
+    # fitInView would use the pre-resize size.
     dlg.show()
     app.processEvents()
 

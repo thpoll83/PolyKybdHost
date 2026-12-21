@@ -1,47 +1,32 @@
 """Loopback HTTP receiver for browser active-tab reports (Qt-free, stdlib-only).
 
-The browser extension (`browser-extension/`) can't speak the bespoke
-``multiprocessing.connection`` framing the control / window-report sockets use —
-a WebExtension can only ``fetch()``. So this is a tiny **loopback-only** HTTP
-endpoint the extension POSTs its active-tab ``{browser, url, title, focused}`` to
-on every tab switch / focus change; the report is handed to a callback (wired to
-:class:`polyhost.handler.browser_url.BrowserUrlProvider`). The Blender add-on
-(`blender-addon/`) uses the same endpoint with ``{app, url, focused}``, where
-``url`` is a ``blender://<mode>/<editor>`` pseudo-URL; same token, same gates.
+The browser extension (`browser-extension/`) can only ``fetch()``, so it
+POSTs its active tab ``{browser, url, title, focused}`` here on every tab or
+focus change; the report goes to a callback
+(:class:`polyhost.handler.browser_url.BrowserUrlProvider`). The Blender add-on
+(`blender-addon/`) sends ``{app, url, focused}`` with a
+``blender://<mode>/<editor>`` pseudo-URL; same token, same gates.
 
-Security posture — deliberately minimal surface:
+Security:
 
-* Binds **127.0.0.1 only** (never ``0.0.0.0``), so it is unreachable off the
-  machine. This is the key difference from ``WindowReportServer`` (a *network*
-  endpoint, hence auth-gated + opt-in): a loopback receiver of low-sensitivity
-  window titles is a much smaller risk, so it can default on and needs no
-  handshake the extension would struggle to perform.
-* Holds **no reference to PolyCore** — only an injected ``on_report`` callback —
-  so, like the window-report server, it can never reach device control / flash /
-  bootloader.
-* **No cross-origin ``POST /report``**: CORS is granted only for the ``/ping``
-  health check, and ``/report`` requires an ``application/json`` body — a
-  combination that forces a preflight the report path never answers, so a
-  third-party web page cannot POST a spoofed report even with the receiver on
-  and no token. The extension has ``host_permissions`` and is exempt from CORS.
-* Optional shared ``token``: if set, a report must present the same token
-  (constant-time compared). Off by default (a local *process* could at worst
-  pick which overlay shows); set it for defence-in-depth against other local
-  apps.
+* Binds **127.0.0.1 only**, so (unlike ``WindowReportServer``) it can default
+  on without a handshake.
+* **No PolyCore reference**, only ``on_report``: no device control.
+* **No cross-origin ``POST /report``**: CORS is granted only for ``/ping``,
+  and ``/report`` requires ``application/json``, which forces a preflight it
+  never answers. The extension has ``host_permissions`` and is exempt.
+* Optional shared ``token`` (constant-time compare), off by default.
 
-Endpoints: ``POST /report`` (the report), ``GET /ping`` (health probe the
-extension uses to detect a running host). Bodies are size-capped; malformed
-input is rejected, never raised.
+Endpoints: ``POST /report``, ``GET /ping`` (health probe). Bodies are
+size-capped; malformed input is rejected, never raised.
 
-The command channel (host → extension), for the agent keys' cloud sessions:
-``GET /command`` is held open up to ``COMMAND_WAIT_S`` and answers with the
-next command (``{"id", "focus_url"}``) or none; the extension answers each one
-with ``POST /command_result`` ``{"id", "found"}``. Both need the header
-``X-PolyKybd-Extension: 1``: a custom header forces a CORS preflight, which
-these paths never grant, so a web page can neither take a command nor answer
-one. The only command is "focus the tab with this exact URL", and the host
-sends only a ``https://claude.ai/code/session_…`` address
-(``cloud_relay.is_session_url``): the extension never opens anything.
+Command channel (host → extension) for the agent keys' cloud sessions:
+``GET /command`` waits up to ``COMMAND_WAIT_S`` for the next command
+(``{"id", "focus_url"}``); the extension answers ``POST /command_result``
+``{"id", "found"}``. Both need ``X-PolyKybd-Extension: 1`` (a custom header
+forces a preflight these paths never grant). The only command focuses the
+tab with an exact ``https://claude.ai/code/session_…`` URL
+(``cloud_relay.is_session_url``); the extension never opens anything.
 """
 import hmac
 import itertools
@@ -141,12 +126,9 @@ class _Handler(BaseHTTPRequestHandler):
     # server carries: on_report, token, log (set on the ThreadingHTTPServer).
     protocol_version = "HTTP/1.1"
 
-    # --- CORS is granted ONLY for the /ping health check the options page calls
-    # cross-origin. /report deliberately gets NO CORS grant: a web page can only
-    # skip a preflight with a "simple" request, and combined with the
-    # application/json requirement in do_POST that forces a preflight /report
-    # never answers — so no third-party page can POST a spoofed report. The
-    # extension itself has host_permissions and is exempt from CORS entirely. ---
+    # --- CORS is granted ONLY for /ping (options page). /report gets none: with
+    # the application/json requirement in do_POST it needs a preflight it never
+    # gets, so no web page can POST a spoofed report. ---
     def _cors(self):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")

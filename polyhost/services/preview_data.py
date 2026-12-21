@@ -1,22 +1,14 @@
 """The keycap-preview data that ships WITH the host, and how it beats a checkout.
 
-The previews draw through this repo's own `tools/oled_preview.py`, but the data
-they draw -- each keycode's legend, the per-language letter table, the layer enum
-and the glyph bitmaps -- is generated from the firmware sources. Reading it live
-from a `qmk_firmware` clone beside the install made the feature unavailable to
-anyone who is not a firmware developer, and silently WRONG for anyone whose clone
-had drifted from the keyboard in front of them.
+The previews draw through `tools/oled_preview.py`, but their data (legends,
+per-language letter table, layer enum, glyph bitmaps) comes from the
+firmware sources. Reading a live `qmk_firmware` clone excluded non-developers
+and was wrong for a drifted clone. `scripts/export_preview_data.py` writes
+the data into `res/preview/`; this loads it (Qt-free, device-free).
 
-`scripts/export_preview_data.py` writes that data into `res/preview/`; this loads
-it. Qt-free and device-free, so the editor, the doctor and the tests share it.
-
-⚠️ WHICH SOURCE WINS is a version comparison, not a preference. The shipped export
-is self-consistent by construction -- legends, enum and glyphs all came from one
-firmware tree -- while a checkout can be anything. But a firmware developer's tree
-is, by definition, AHEAD of the last release and is the whole reason to preview at
-all. So the checkout wins only when its FW_VERSION is strictly newer; a clone that
-is merely old loses, which is exactly the case that produced a blank Fn key and
-retired brightness icons in the field.
+⚠️ WHICH SOURCE WINS is a version comparison: the shipped export is
+self-consistent, so a checkout wins only when its FW_VERSION is strictly
+newer (an old clone draws stale legends and icons).
 """
 from __future__ import annotations
 
@@ -128,13 +120,9 @@ class PreviewData:
     def lang_reader(self):
         """The REAL `oled_preview.Lang`, backed by the shipped grid. None if absent.
 
-        ⚠️ Built rather than reimplemented, and that is the point. `render_key()`
-        reads two unrelated kinds of cell out of this grid -- letter cells (an
-        implicit `U"..."` body carrying escapes and glyph macros) and SETTING cells
-        on entirely different rows, which are integers or `HIDE` and drive the
-        shift/AltGr preview offsets. A shim that handled the first and not the
-        second drew 628 of 686 sample keycaps differently from the firmware. Every
-        rule stays in one implementation; only the storage changes.
+        ⚠️ Built, not reimplemented: `render_key()` reads letter cells and SETTING
+        cells (integers or `HIDE`, driving shift/AltGr offsets) from this grid. A
+        shim missing the second drew 628 of 686 sample keycaps wrong.
         """
         if not (self.langs and self._grid):
             return None
@@ -170,11 +158,9 @@ class PreviewData:
     def _fonts(self) -> list:
         """Resident + every shipped bundle, in ALL_FONTS priority order.
 
-        ⚠️ The order IS the lookup: the firmware scans front to back and the first
-        font holding the codepoint wins, so a resident face deliberately shadows a
-        pack copy of the same glyph. Each record carries its own global index, so
-        the order is reconstructed from those rather than assumed from the file
-        order -- `sorted(glob())` is alphabetical, which is not priority.
+        ⚠️ The order IS the lookup (first font with the codepoint wins; resident
+        faces shadow pack copies). Rebuilt from each record's global index, not file
+        order (`sorted(glob())` is alphabetical).
         """
         from polyhost.services import fontpack_reader as fr
 

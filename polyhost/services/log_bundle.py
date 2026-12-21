@@ -1,23 +1,17 @@
-"""Collect PolyHost's log files into something a user can actually hand over.
+"""Collect PolyHost's log files into something a user can hand over.
 
-The logs are useful but awkward to gather by hand: they are **six** files
-(``host_log.txt``, ``daemon_log.txt``, ``polykybd_console.txt``,
-``startup_log.txt``, ``forwarder_log.txt`` and ``crash_log.txt``) written to
-the app's working directory, the rotating ones with up to three
-``.1``/``.2``/``.3`` backups — so the lines that matter are routinely split
-across a rotation boundary, and under daemon-by-default the interesting half
-lives in ``daemon_log.txt`` while the GUI writes ``host_log.txt``. "Send me
-your log" is therefore a request nobody can reliably satisfy.
+Seven files (LOG_SOURCES): ``host_log.txt``, ``daemon_log.txt``,
+``polykybd_console.txt``, ``startup_log.txt``, ``forwarder_log.txt`` and
+``crash_log.txt`` in the app's working directory, plus the agent hook log in
+the config folder. The rotating ones keep up to three ``.1``/``.2``/``.3``
+backups; daemon-by-default splits the story between daemon and GUI logs.
 
-This module is the one place that knows how to do it, and is **Qt-free** so the
-tray GUI, ``polyctl`` and the headless daemon all share it:
+**Qt-free**, shared by the tray GUI, ``polyctl`` and the headless daemon:
 
 - :func:`build_bundle` writes a ``.zip`` (logs + diagnostics + redacted
   settings) sliced to a timeframe,
-- :func:`collect_text` / :func:`recent_text` return the same content as text,
-  for the log viewer's clipboard button,
-- :func:`redact_text` strips window titles, which are the one genuinely
-  sensitive thing in a host log.
+- :func:`collect_text` / :func:`recent_text` return the same as text,
+- :func:`redact_text` strips window titles, the sensitive part of a log.
 """
 
 from __future__ import annotations
@@ -40,13 +34,9 @@ from polyhost.util import crash_log
 class LogSource(NamedTuple):
     """One collectable log file.
 
-    The label names the file inside the bundle and the section in the clipboard
-    text; the filename is what the logging handlers in host.py / headless.py /
-    main_app.py / forwarder.py actually open.
-
-    ``sliced`` lives on the entry rather than in a lookup table beside it, so
-    adding a source has to answer the question at the point of declaration — a
-    parallel list of exceptions is exactly the kind of guard that goes stale.
+    The label names the file in the bundle and the clipboard section; the
+    filename is what the handlers (host.py, headless.py, main_app.py,
+    forwarder.py) open. ``sliced`` is declared per source, not in a side table.
     """
 
     label: str
@@ -65,13 +55,10 @@ LOG_SOURCES: tuple[LogSource, ...] = (
     LogSource("keyboard-console", "polykybd_console.txt", title="PolyKybd Console Log"),
     LogSource("startup", "startup_log.txt", title="Startup Log"),
     LogSource("forwarder", "forwarder_log.txt", title="Forwarder Log"),
-    # ⚠️ NEVER time-sliced, and that is not a convenience. `faulthandler` writes
-    # its native dump directly on the fault, with no marker line of its own, so
-    # under slice_lines it inherits the keep/drop decision of the `session
-    # start` above it — which may be hours older than the window and would drop
-    # precisely the crash being reported. The file is small and unrotated, so
-    # carrying it whole costs nothing. The filename comes from crash_log so the
-    # writer and the collector cannot disagree about it.
+    # ⚠️ NEVER time-sliced: `faulthandler` writes its dump with no marker line, so
+    # slicing would tie it to an older `session start` and drop the crash. Small
+    # and unrotated. The filename comes from crash_log so writer and collector
+    # agree.
     LogSource("crash", crash_log.CRASH_LOG, sliced=False, title="Crash Log"),
     # The agent hook log has the same "[date time,ms]" line start, and moves to
     # `.1` like a RotatingFileHandler (services/agents/hook_log.py).
@@ -144,12 +131,9 @@ class BundleResult:
 def default_log_dir() -> Path:
     """Best guess at where the logs are.
 
-    The handlers open **relative** filenames, so the real answer is "the cwd of
-    the process that wrote them". For the GUI and the daemon it spawns that is
-    the repo root (the generated launchers ``cd`` there, and the daemon inherits
-    the GUI's cwd). But ``polyctl`` is typically run from somewhere else
-    entirely, so prefer whichever candidate actually has logs in it, and only
-    fall back to the cwd when neither does.
+    Handlers open **relative** names, so it is the writer's cwd: the repo root
+    for the GUI and its daemon (the launchers ``cd`` there). ``polyctl`` often
+    runs elsewhere, so prefer a candidate that has logs, else the cwd.
     """
     candidates = [Path.cwd(), Path(__file__).resolve().parent.parent.parent]
     for cand in candidates:
@@ -162,12 +146,8 @@ def default_log_dir() -> Path:
 
 
 def _rotation_chain(log_dir: Path, name: str) -> list[Path]:
-    """Every existing file for one source, OLDEST first.
-
-    ``RotatingFileHandler`` moves the live file to ``.1`` and shifts the rest
-    up, so ``.3`` is older than ``.1`` and the base name is newest. Reading them
-    in that order makes the concatenation chronological, which is what both the
-    time slice and a human reading it expect.
+    """Every existing file for one source, OLDEST first (``.3`` .. ``.1``, then
+    the base name), so the concatenation is chronological.
     """
     chain: list[Path] = []
     for i in range(MAX_BACKUPS, 0, -1):
@@ -210,37 +190,26 @@ class ClearResult:
 def clear_logs(log_dir: Path | str | None = None) -> ClearResult:
     """Empty every log this app writes. Best effort, per file.
 
-    ⚠️ Live files are TRUNCATED, not deleted, and that is not a stylistic
-    choice. ``host_log.txt`` is held open by this process's handler,
-    ``daemon_log.txt`` by a DIFFERENT process, and ``crash_log.txt`` by both —
-    plus ``faulthandler``, which holds the raw fd. So:
+    ⚠️ Live files are TRUNCATED, not deleted: ``host_log.txt`` is open here,
+    ``daemon_log.txt`` in another process, ``crash_log.txt`` in both plus
+    ``faulthandler``'s raw fd.
 
-    * Windows will not delete a file another process holds open, i.e. exactly
-      the set of files worth clearing. Deletion would fail on those and
-      "succeed" on the ones nobody cares about.
-    * Deleting the crash log would leave ``faulthandler``'s fd pointing at a
-      deleted inode, so the NEXT crash dump would go nowhere: clearing your
-      logs would silently disable crash capture until restart. (Same mechanism
-      that rules out rotation — see ``crash_log.trim_if_oversized``.)
+    * Windows will not delete a file another process holds open.
+    * A deleted crash log leaves ``faulthandler``'s fd on a dead inode, so the
+      next crash dump is lost (see ``crash_log.trim_if_oversized``).
 
-    Truncation is safe because every writer opens with mode ``"a"`` (O_APPEND),
-    so a concurrent write resolves to the new end of file rather than a stale
-    offset that would leave a NUL-padded hole. Rotated backups are nobody's
-    open file, and are most of the bytes, so those are removed outright.
-
-    Driven off LOG_SOURCES rather than a list of its own, for the same reason
-    :func:`viewer_files` is: a second enumeration of the log files is one that
-    goes stale silently.
+    Truncation is safe because every writer appends (O_APPEND). Rotated backups
+    are not open, so they are removed. Driven off LOG_SOURCES, as
+    :func:`viewer_files`.
     """
     d = Path(log_dir) if log_dir else default_log_dir()
     result = ClearResult()
     cleared_crash = False
     for source in LOG_SOURCES:
         for path in _rotation_chain(_source_dir(source, d, bool(log_dir)), source.filename):
-            # lstat, not stat: a symlink in the log directory must not lead the
-            # truncate below to empty a file outside it. Only a regular file
-            # is cleared. (A swap between this check and the truncate is not
-            # guarded; the directory is the user's own.)
+            # lstat: a symlink must not make the truncate empty a file outside the log
+            # directory. Only regular files. (A swap between check and truncate is not
+            # guarded; the directory is the user's.)
             try:
                 st = path.lstat()
             except FileNotFoundError:
@@ -264,10 +233,8 @@ def clear_logs(log_dir: Path | str | None = None) -> ClearResult:
             except OSError as exc:
                 # One unwritable file must not abandon the rest.
                 result.errors.append("%s: %s" % (path.name, exc))
-    # ⚠️ Report a lost marker. Without it the crash log is emptied and nothing
-    # records why, which is precisely the "0 session(s) on a machine that has
-    # never crashed" misreading note_cleared() exists to prevent — reporting
-    # success there would hide the one failure that matters.
+    # ⚠️ Report a lost marker: otherwise the emptied crash log reads as "0
+    # session(s)" with no reason (see note_cleared()).
     if cleared_crash and not crash_log.note_cleared(str(d / crash_log.CRASH_LOG)):
         result.errors.append(
             "%s: could not record the clear marker or the new session start"
@@ -279,13 +246,9 @@ def viewer_files(always: tuple[str, ...] = (),
                  log_dir: Path | str | None = None) -> dict[str, str]:
     """``{tab title: absolute path}`` for a GUI log viewer, from LOG_SOURCES.
 
-    Values are ABSOLUTE paths, because the viewer opens them as given.
-    ``always`` names the sources this app writes itself, which get a tab whether
-    or not the file is there yet; every other source appears only once it
-    exists. Both tray apps call this instead of hand-building the dict, because
-    they had two hand-built dicts and they drifted — the forwarder's was missing
-    the crash log, which is the whole reason this change exists. One
-    declaration now feeds the bundle, the clipboard text and both viewers.
+    ``always`` names sources this app writes itself, which get a tab even before
+    the file exists; others appear once they exist. Both tray apps use this, so
+    their lists cannot drift.
     """
     d = Path(log_dir) if log_dir else default_log_dir()
     out: dict[str, str] = {}
@@ -294,12 +257,9 @@ def viewer_files(always: tuple[str, ...] = (),
             continue
         path = _source_dir(source, d, bool(log_dir)) / source.filename
         if source.label in always or path.exists():
-            # ⚠️ ABSOLUTE, not the bare name. LogViewerDialog opens this value
-            # directly, so a bare name resolves against the process cwd while
-            # the existence test above resolved against default_log_dir() —
-            # different directories mean the viewer shows the wrong file or
-            # fails to load it. (It also makes the dialog's "open containing
-            # folder" work, which os.path.dirname of a bare name never could.)
+            # ⚠️ ABSOLUTE: LogViewerDialog opens the value directly, and a bare name would
+            # resolve against the process cwd, not default_log_dir(). Also makes "open
+            # containing folder" work.
             out[source.title] = str(path)
     return out
 
@@ -334,12 +294,9 @@ def parse_timestamp(line: str) -> datetime | None:
 def crash_summary(log_dir: Path | str | None = None) -> str | None:
     """A factual one-liner about ``crash_log.txt``, or None when there is none.
 
-    Deliberately **not** a verdict. A ``session start`` with no matching
-    ``clean exit`` is the crash log's headline signal, but the process writing
-    a bug report is itself exactly such a session — and so is a live daemon —
-    so any "it crashed" claim derived here would fire on every healthy report
-    and be learned to ignore. These counts are unambiguous; the attached file
-    carries the pairing, which a reader can interpret with the pids in hand.
+    Not a verdict: the session writing the report (and a live daemon) is itself
+    a ``session start`` without ``clean exit``, so "it crashed" would always
+    fire. Counts only; the attached file has the pairing.
     """
     chain = _rotation_chain(Path(log_dir) if log_dir else default_log_dir(),
                             crash_log.CRASH_LOG)
@@ -348,23 +305,16 @@ def crash_summary(log_dir: Path | str | None = None) -> str | None:
     counts = {"session start": 0, "clean exit": 0, "exception": 0}
     faults = 0
     newest = None
-    # A native dump has no marker of its own, and spans several lines: a fatal
-    # signal prints "Fatal Python error: …" AND then "Current thread 0x…", while
-    # a bare dump prints only the latter. Counting both lines reports one crash
-    # as two, so a dump runs from its first such line until the next marker.
-    # ⚠️ A Windows SEH dump starts "Windows fatal exception" and, when the
-    # faulting thread has no Python state, carries no "Current thread" line at
-    # all. Before that prefix was counted, 36 such dumps (35 of them handled
-    # RPC_E_DISCONNECTED, one a fatal access violation) summarised as no
-    # faults whatsoever (field, 2026-09-23).
-    # A Windows process can survive its dump, so several can follow each other
-    # with no marker between them; each header line is therefore a new dump,
-    # and only a bare "Current thread" line defers to the header before it.
+    # A native dump has no marker and spans lines: a fatal signal prints "Fatal
+    # Python error: …" then "Current thread 0x…", a bare dump only the latter, so
+    # a dump runs from its first such line to the next marker.
+    # ⚠️ A Windows SEH dump starts "Windows fatal exception" and may have no
+    # "Current thread" line.
+    # A Windows process can survive its dump, so each header line starts a new
+    # dump; only a bare "Current thread" line joins the header before it.
     in_dump = False
-    # A deliberate clear is surfaced because it is the one thing that makes the
-    # counts below misleading rather than merely partial: without it "0
-    # session(s)" reads as "this machine has never crashed". A *trim* is not
-    # surfaced — it bounds the history but leaves the counts meaningful.
+    # A deliberate clear is shown, or "0 session(s)" reads as "never crashed". A
+    # trim is not shown (the counts stay meaningful).
     cleared = None
     for line in _read_chain(chain):
         if line.startswith(crash_log.DUMP_START_PREFIXES):
@@ -427,12 +377,9 @@ def parse_since(spec: str | None, now: datetime | None = None) -> datetime | Non
 def slice_lines(lines, since: datetime | None) -> list[str]:
     """Keep lines at/after ``since``.
 
-    Continuation lines (tracebacks, and any line the formatter did not stamp)
-    carry no timestamp of their own, so they **inherit the decision made for the
-    record they belong to** — otherwise a kept exception line loses its
-    traceback, which is the half that says what actually failed. Lines before
-    the first timestamp are dropped: they continue a record older than anything
-    we are keeping.
+    Continuation lines (tracebacks) have no timestamp and **inherit their
+    record's decision**, so a kept exception keeps its traceback. Lines before
+    the first timestamp are dropped.
     """
     if since is None:
         return list(lines)
@@ -463,11 +410,8 @@ def _read_chain(chain: list[Path]) -> list[str]:
 # --------------------------------------------------------------------------
 
 def _mask(text: str) -> str:
-    """Replace a value with a length hint.
-
-    The length is kept deliberately: a lot of title-matching bugs are visible
-    from "the title changed / did not change" alone, and a bare ``<redacted>``
-    throws that away too.
+    """Replace a value with a length hint; the length still shows whether a
+    title changed.
     """
     return f"<redacted:{len(text)} chars>"
 
@@ -490,10 +434,8 @@ _TITLE_PATTERNS = (
 def redact_text(text: str) -> str:
     """Mask window titles in log text.
 
-    Window titles are the one thing in a host log that routinely names a
-    document ("Q3 layoffs.xlsx — Excel"); the host reads them constantly because
-    that is how overlay matching works. Application/executable names are kept —
-    they are what a support round actually needs, and are far less revealing.
+    Titles often name documents ("Q3 layoffs.xlsx — Excel"). Application names
+    are kept: support needs them.
     """
     for pattern in _TITLE_PATTERNS:
         text = pattern.sub(lambda m: _mask(m.group(1)), text)
@@ -518,10 +460,8 @@ def _collect_source(label: str, chain: list[Path], since: datetime | None,
                     redact: bool) -> tuple[list[str], str]:
     """Read one source's chain, honouring ITS slicing policy, and redact.
 
-    Shared by :func:`collect_text` and :func:`build_bundle` rather than written
-    out in each: they had two copies of this loop, so a per-source rule added to
-    one would silently not apply to the other — and the bundle is the copy that
-    reaches a maintainer.
+    Shared by :func:`collect_text` and :func:`build_bundle` so per-source rules
+    apply to both.
     """
     lines = _read_chain(chain)
     if _SLICED.get(label, True):
@@ -564,10 +504,8 @@ def recent_text(log_dir: Path | str | None = None, since: datetime | None = None
 def os_detail() -> str:
     """A version string that actually identifies the OS.
 
-    ``platform.release()`` alone is not diagnostic on two of the three
-    platforms: it returns **"10" on Windows 11** (only the build in
-    ``platform.version()`` — >= 22000 — tells them apart), and on Linux it
-    returns the *kernel* version rather than the distribution.
+    ``platform.release()`` returns **"10" on Windows 11** (only the build in
+    ``platform.version()``, >= 22000, differs) and the kernel version on Linux.
     """
     system = platform.system()
     try:
@@ -598,14 +536,12 @@ def os_detail() -> str:
 def session_detail(include_slow: bool = False) -> str | None:
     """Linux desktop + session type, and the window backend they select.
 
-    ``include_slow`` adds the GNOME extension's state, which runs gsettings and
-    gdbus (up to five calls with a 3 s timeout each), so only a worker thread
-    asks for it (see :func:`environment_text`).
+    ``include_slow`` adds the GNOME extension's state (gsettings and gdbus, up
+    to five calls with a 3 s timeout each), so only a worker thread asks for it
+    (see :func:`environment_text`).
 
-    This is the single most load-bearing environment fact for a Linux report:
     ``XDG_CURRENT_DESKTOP``/``XDG_SESSION_TYPE`` choose between the KDE D-Bus
-    reporter, the GNOME-Wayland extension path and plain pywinctl — so "overlays
-    do not follow my windows" cannot be diagnosed without them.
+    reporter, the GNOME-Wayland extension and plain pywinctl.
     """
     import os
     if platform.system() != "Linux":
@@ -654,10 +590,8 @@ def gnome_extension_detail() -> str:
 def autostart_detail() -> str | None:
     """Which autostart mechanism is registered, if any.
 
-    ⚠️ On Windows this shells out to the task scheduler, so it is only gathered
-    where blocking is safe — inside :func:`build_bundle`, which the GUI runs on a
-    worker thread. "It stopped starting at login" is a whole family of reports
-    that this one line answers.
+    ⚠️ On Windows this queries the task scheduler (blocking), so only
+    :func:`build_bundle` calls it, on a worker thread.
     """
     try:
         from polyhost.services.add_to_startup import get_autostart_status
@@ -670,10 +604,8 @@ def environment_text(include_slow: bool = False,
                      log_dir: Path | str | None = None) -> str:
     """Environment block, available without Qt or a running daemon.
 
-    ``include_slow`` adds probes that may shell out (autostart, the GNOME
-    extension's state). Callers on the
-    GUI thread leave it off; :func:`build_bundle` turns it on because it runs on
-    a worker.
+    ``include_slow`` adds probes that may shell out (autostart, GNOME extension
+    state); GUI-thread callers leave it off.
     """
     from polyhost._version import __protocol__, __version__
     from polyhost.services import build_info
@@ -684,15 +616,10 @@ def environment_text(include_slow: bool = False,
         f"Python           : {platform.python_version()} ({sys.executable})",
         f"OS               : {os_detail()} ({platform.machine()})",
     ]
-    # ⚠️ `PyWinCtl` is UNPINNED in requirements.txt, and its macOS behaviour is
-    # what an "apps do not reach the keyboard" report turns on: how many
-    # `osascript` processes a tick spends, and whether `getActiveWindow()`
-    # answers at all, are both version-specific. Working that out for the
-    # 2026-10-16 bundle meant downloading three releases from PyPI and reading
-    # their sources to match the log, because nothing in the bundle said.
-    # ⚠️ Read from the DISTRIBUTION metadata, never by importing the package:
-    # pywinctl needs a display and can `sys.exit()` without one, and
-    # diagnostics must not be able to break a bug report.
+    # ⚠️ `PyWinCtl` is UNPINNED, and its macOS behaviour (osascript calls per tick,
+    # whether `getActiveWindow()` answers) depends on the version.
+    # ⚠️ Read from DISTRIBUTION metadata, never by import: pywinctl needs a
+    # display and can `sys.exit()` without one.
     try:
         import importlib.metadata
         lines.append("Window backend   : PyWinCtl "
@@ -771,9 +698,8 @@ def build_bundle(dest: Path | str, log_dir: Path | str | None = None,
                  diagnostics: str | None = None) -> BundleResult:
     """Write a support bundle to ``dest`` and describe what went into it.
 
-    ``diagnostics`` is the caller's richer status block (the tray passes its
-    About text, ``polyctl`` the daemon status); the environment block is always
-    appended so a bundle built with no daemon reachable still identifies itself.
+    ``diagnostics`` is the caller's status block (tray: About text, ``polyctl``:
+    daemon status); the environment block is always appended.
     """
     dest = Path(dest)
     chains = discover(log_dir)

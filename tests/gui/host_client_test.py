@@ -1,22 +1,13 @@
 """GUI integration harness for the PolyHost tray app (H4a).
 
-`PolyHost` is a QApplication that imports `pynput` (needs an X server) and can
-only have one instance per process, so each construction runs in its own
-subprocess. These tests are skipped unless a display is available — run the
-suite under a virtual X server to exercise them:
+⚠️ `PolyHost` imports `pynput` (needs an X server) and allows one instance per
+process, so each construction runs in a subprocess (entrypoints at the bottom,
+Qt platform `offscreen`). Skipped without a display; run under xvfb:
 
-    xvfb-run -a .venv/bin/python -m unittest tests.gui.host_client_test
+xvfb-run -a .venv/bin/python -m unittest tests.gui.host_client_test
 
-They cover:
-  * **default (in-process) mode** still constructs (regression guard for the
-    client-mode branch added to `PolyHost.__init__`), and
-  * **client mode** (`--connect`): the tray attaches to a running core over the
-    control socket as a `RemoteCore`, renders a pushed `status_changed`, and
-    `quit_app()` leaves the daemon serving.
-
-The subprocess entrypoints live at the bottom (`python host_client_test.py
-{client|default}`); the QT platform is forced to `offscreen` there so no real
-display surface is needed beyond pynput's X requirement.
+Covers default (in-process) mode and client mode (`--connect`, a `RemoteCore`
+over the control socket).
 """
 import json
 import os
@@ -71,8 +62,7 @@ class TestPolyHostModes(unittest.TestCase):
 
     def test_normal_menu_is_the_simplified_structure(self):
         """The default tray shows only what normal operation needs: no Developer
-        submenu, and none of the diagnostic entries that used to sit one click
-        deep in "All PolyKybd Commands"."""
+        submenu and no diagnostic entries."""
         proc = _run_smoke("default")
         self.assertEqual(proc.returncode, 0, f"stdout={proc.stdout}\nstderr={proc.stderr}")
         top = _grab(proc.stdout, "TOPLEVEL")
@@ -88,9 +78,8 @@ class TestPolyHostModes(unittest.TestCase):
         self.assertNotIn("Developer", top)
         # About + the log file moved into Help & About and are still reachable.
         self.assertIn("ABOUT_UNDER Help && About True True", proc.stdout)
-        # "Collect logs..." sits beside them and stays clickable while
-        # disconnected — a support bundle is a file read, not a device command,
-        # and the disconnected case is when it is most needed.
+        # "Collect logs..." stays clickable while disconnected: it reads files, and
+        # that is when it is most needed.
         self.assertIn("COLLECT_LOGS True True", proc.stdout)
         # The row must actually open the dialog, and a second click must reuse it.
         self.assertIn("COLLECT_LOGS_DIALOG True LogBundleDialog", proc.stdout)
@@ -105,10 +94,8 @@ class TestPolyHostModes(unittest.TestCase):
         self.assertIn("NEWER_FW_ROW False", proc.stdout)
 
     def test_update_is_visible_without_a_balloon(self):
-        """macOS never delivers `showMessage` (see `gui/tray_notify`), so the
-        two things that replace it are pinned here: the confirmation dialog
-        opens by itself, ONCE per version however often the timer re-reports
-        it, and the top-level tray row names the version."""
+        """macOS never delivers `showMessage` (see `gui/tray_notify`): the dialog
+        opens by itself once per version, and the top-level row names the version."""
         proc = _run_smoke("default")
         self.assertEqual(proc.returncode, 0, f"stdout={proc.stdout}\nstderr={proc.stderr}")
         self.assertEqual(_grab(proc.stdout, "FALLBACK_PROMPTS"), "9.9.9")
@@ -122,18 +109,16 @@ class TestPolyHostModes(unittest.TestCase):
                          "PolyKybd \u2014 updating font pack (42%)")
         self.assertEqual(_grab(proc.stdout, "TIP_AFTER_FLASH"),
                          "PolyKybd \u2014 host v9.9.9 available")
-        # IconStateManager owns the tooltip: a warning takes it, and its expiry
-        # restores the manager's STORED text — which must be the marker, not the
-        # startup line it was constructed with.
+        # A warning's expiry restores IconStateManager's stored tooltip, which must be
+        # the marker.
         self.assertEqual(_grab(proc.stdout, "TIP_WARNING"), "something went wrong")
         self.assertEqual(_grab(proc.stdout, "TIP_AFTER_WARNING"),
                          "PolyKybd \u2014 host v9.9.9 available")
         # The firmware dialog must not stack on top of the open host one.
         self.assertEqual(_grab(proc.stdout, "PROMPT_ORDER"),
                          "host-open:9.9.9,host-close:9.9.9,fw:8.8.8")
-        # Accepting the host update drops the queued firmware prompt rather
-        # than flashing while the app installs and restarts. The release is
-        # not lost — it stays on the Updates row and in the menu.
+        # Accepting the host update drops the queued firmware prompt; the release
+        # stays on the Updates row.
         self.assertEqual(_grab(proc.stdout, "PROMPT_ORDER_ACCEPTED"), "host:9.9.9")
         self.assertEqual(_grab(proc.stdout, "QUEUE_DRAINED"), "True")
         # A manual check is the same hazard through a different door.
@@ -141,10 +126,8 @@ class TestPolyHostModes(unittest.TestCase):
                          "host-open:9.9.9,host-close:9.9.9,fw:8.8.8")
 
     def test_a_withdrawn_release_stops_being_advertised(self):
-        """A successful check that now finds nothing must drop the release it
-        reported earlier \u2014 otherwise the row advertises a version that no
-        longer exists and clicking it installs from a URL that 404s. A check
-        ERROR must not: an unreachable GitHub says nothing about the release."""
+        """A successful check that finds nothing drops the earlier release (its URL
+        would 404); a check error does not."""
         proc = _run_smoke("default")
         self.assertEqual(proc.returncode, 0, f"stdout={proc.stdout}\nstderr={proc.stderr}")
         self.assertEqual(_grab(proc.stdout, "CHECK_STARTED"), "True")
@@ -173,9 +156,8 @@ class TestPolyHostModes(unittest.TestCase):
             self.assertIn(expected, subs)
 
     def test_forwarder_can_collect_logs_and_report(self):
-        """The forwarder runs on a DIFFERENT machine from the keyboard, so its
-        logs can never reach a host-side bundle — both entries have to exist
-        here too, with diagnostics that say which machine they came from."""
+        """The forwarder runs on another machine, so its logs never reach a host
+        bundle; it has its own entries, labelled with the machine."""
         proc = _run_smoke("forwarder")
         if "SMOKE SKIP" in proc.stdout:
             self.skipTest("pywinctl not installed — forwarder cannot be imported")
@@ -191,10 +173,8 @@ class TestPolyHostModes(unittest.TestCase):
         self.assertIn("FWD_REUSED True", proc.stdout)
 
     def test_forwarder_menu_follows_the_tray_app_shape(self):
-        """The forwarder is a second tray app, and it had drifted into seven
-        flat rows in no particular order. It carries no device, so it has no
-        device group — but what it DOES share with the tray app has to sit in
-        the same place and read the same way."""
+        """The forwarder tray has no device group, but shared rows sit in the same
+        place and read the same way as the tray app's."""
         proc = _run_smoke("forwarder")
         if "SMOKE SKIP" in proc.stdout:
             self.skipTest("pywinctl not installed — forwarder cannot be imported")
@@ -215,10 +195,8 @@ class TestPolyHostModes(unittest.TestCase):
         self.assertIn("FWD_ICON_PREFIX f", proc.stdout)
 
     def test_forwarder_pause_stops_reporting_and_greys_the_icon(self):
-        """Pause is the privacy switch: nothing leaves this machine while it is
-        on. It also has to survive a resume — the window dedupe would otherwise
-        swallow the first report after resuming, because the focused window did
-        not change while forwarding was off."""
+        """Pause is the privacy switch, and must survive a resume: the window dedupe
+        would swallow the first report after resuming."""
         proc = _run_smoke("forwarder")
         if "SMOKE SKIP" in proc.stdout:
             self.skipTest("pywinctl not installed — forwarder cannot be imported")
@@ -256,10 +234,9 @@ class TestPolyHostModes(unittest.TestCase):
         self.assertEqual(client["yes"]["daemon_stopped"], 1)
         self.assertEqual(client["no"]["daemon_stopped"], 0)
         self.assertEqual(client["not_saved"]["daemon_stopped"], 0)
-        # A daemon that answers lets the quit or restart go on at once. One that never
-        # answers must not freeze the tray: the quit or restart goes on after the wait
-        # (0.6 s here, DAEMON_SHUTDOWN_WAIT_S in the app), and a second click while one
-        # is waiting adds nothing.
+        # A daemon that never answers must not freeze the tray: quit or restart goes
+        # on after the wait (0.6 s here, DAEMON_SHUTDOWN_WAIT_S in the app), and a
+        # second click adds nothing.
         stop = json.loads(_grab(proc.stdout, "CLIENT_DAEMON_STOP"))
         for label in ("quit_answered", "quit_stalled", "switch_answered", "switch_stalled"):
             self.assertEqual(stop[label]["requests"], 1, label)
@@ -293,12 +270,8 @@ class TestPolyHostModes(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 def _toplevel(app):
-    """The tray's top-level rows as a '|'-joined string.
-
-    Separators and HIDDEN actions are dropped: this is what the user actually
-    sees, and the contextual rows (newer-firmware, WinCompose) exist in the menu
-    from construction but only surface when they apply.
-    """
+    """The tray's visible top-level rows as a '|'-joined string (separators and
+    hidden contextual actions dropped)."""
     return "|".join(a.text() for a in app.menu.actions()
                     if not a.isSeparator() and a.isVisible())
 
@@ -329,9 +302,7 @@ def _smoke_forwarder():
         print("FWD_ICON_PREFIX",
               "f" if app.icon_manager.connected is get_icon("fcolor.png") else "p")
 
-        # Which icon each state actually paints, read back off the tray.
-        # ⚠️ tray.icon() hands back a COPY, so `is` always fails there; QIcon is
-        # implicitly shared, so cacheKey() is what identifies the same icon.
+        # ⚠️ tray.icon() returns a copy, so compare cacheKey(), not identity.
         _KEYS = {get_icon("fcolor.png").cacheKey(): "connected",
                  get_icon("fgray.png").cacheKey(): "disconnected"}
 
@@ -361,9 +332,8 @@ def _smoke_forwarder():
         app.toggle_pause()
         print("FWD_RESUMED_CLEARS_DEDUPE", app.win is None and app.title is None)
 
-        # A lost window waits for the accept delay (#531's rule, on this
-        # machine too): one tick with no window sends nothing, the same
-        # window coming back sends nothing, and a loss that lasts is sent.
+        # A lost window waits for the accept delay (#531): one tick sends nothing, a
+        # loss that lasts is sent.
         held = mock.MagicMock()
         held.getHandle.return_value = 1234
         held.title = "Konsole"
@@ -581,16 +551,13 @@ def _smoke_default():
         about_parent = app.help_menu.title()
         print("ABOUT_UNDER", about_parent,
               app.about in app.help_menu.actions(), app.log_dialog in app.help_menu.actions())
-        # Log collection reads files, never the device, so it must survive the
-        # blanket disable managed_connection_status applies on a disconnect —
-        # that is exactly when someone goes looking for the logs.
+        # Log collection reads files, so it must survive the disconnect disable.
         app.managed_connection_status()
         print("COLLECT_LOGS",
               app.collect_logs_action in app.help_menu.actions(),
               app.collect_logs_action.isEnabled())
-        # Same three properties for the guided report row: present, live while
-        # disconnected, opens its dialog, and reuses it on a second click (which
-        # here also protects a half-written description).
+        # Same for the guided report row; a second click reuses the dialog and its
+        # half-written description.
         print("REPORT_PROBLEM",
               app.report_problem_action in app.help_menu.actions(),
               app.report_problem_action.isEnabled())
@@ -609,16 +576,13 @@ def _smoke_default():
         if rdlg is not None:
             rdlg.close()
 
-        # Actually fire it: a disconnected signal or a broken import would leave
-        # the row enabled and do nothing at all when clicked, which is exactly
-        # the silent failure the icon test exists to prevent elsewhere.
+        # Fire it: a broken signal or import would leave an enabled row that does
+        # nothing.
         app.collect_logs_action.trigger()
         dlg = app.log_bundle_dialog
         print("COLLECT_LOGS_DIALOG", dlg is not None,
               type(dlg).__name__ if dlg else "-")
-        # Re-triggering must REUSE the instance: it holds the only reference to
-        # the dialog, whose collection QThread is parented to it, so rebuilding
-        # mid-collection can destroy a running thread.
+        # Must reuse the instance: its collection QThread is parented to it.
         app.collect_logs_action.trigger()
         print("COLLECT_LOGS_REUSED", app.log_bundle_dialog is dlg)
         if dlg is not None:
@@ -645,18 +609,16 @@ def _smoke_default():
         print("TIP_FLASHING", app.tray.toolTip())
         app._on_fontpack_done({"ok": True})
         print("TIP_AFTER_FLASH", app.tray.toolTip())
-        # A tray warning takes the tooltip and IconStateManager puts its OWN
-        # stored text back when the warning expires, so the marker has to be
-        # stored there rather than written straight to the tray.
+        # The marker is stored in IconStateManager, which restores its own text after
+        # a warning.
         app.icon_manager.set_warning("something went wrong", 5000)
         print("TIP_WARNING", app.tray.toolTip())
         app.icon_manager.warning_timeout = -1
         app.icon_manager.update()
         print("TIP_AFTER_WARNING", app.tray.toolTip())
 
-        # One check reports host THEN firmware, both queued; a modal dispatches
-        # the second while the first is open. Model that: the host prompt fires
-        # the firmware event from inside itself.
+        # One check queues host then firmware; the host prompt fires the firmware
+        # event from inside itself, as a modal dispatch does.
         class _FwRel:
             version = "8.8.8"
 
@@ -673,9 +635,7 @@ def _smoke_default():
         app._on_update_available(_Rel())
         print("PROMPT_ORDER", ",".join(order))
 
-        # ...but a dialog the user ACCEPTED starts work and returns, so the
-        # queued firmware prompt must NOT run: that would reach the same
-        # install-and-restart racing a flash, one step later.
+        # An accepted dialog starts work, so the queued firmware prompt must not run.
         accepted = []
 
         def _host_prompt_accepted(rel):
@@ -692,10 +652,8 @@ def _smoke_default():
         print("QUEUE_DRAINED", len(app._fallback_prompt_queue) == 0)
         app._update_progress = None
 
-        # The MANUAL branch (the user's own "Check for update…" click) must be
-        # serialized too: it used to call the prompt directly, leaving
-        # _fallback_prompt_busy False, so the other check's event stacked a
-        # dialog anyway. `fw` after `host-close` proves it queued.
+        # The manual branch must be serialized too; `fw` after `host-close` proves
+        # it queued.
         manual = []
 
         def _manual_host_prompt(rel):
@@ -711,9 +669,8 @@ def _smoke_default():
         app._on_update_available(_Rel())
         print("MANUAL_PROMPT_ORDER", ",".join(manual))
 
-        # A release reported earlier can be withdrawn. Install the real
-        # per-check closures (the checker itself is stubbed, so nothing hits the
-        # network) and drive the no-update result through them.
+        # Install the real per-check closures (checker stubbed) and drive the
+        # no-update result through them.
         with mock.patch("polyhost.host.UpdateChecker") as _UC:
             _UC.return_value.is_alive.return_value = False
             started = app._start_update_check(force=True)
@@ -725,11 +682,9 @@ def _smoke_default():
         print("TIP_AFTER_WITHDRAWN", app.tray.toolTip())
         print("PENDING_AFTER_WITHDRAWN", app._pending_release is None)
 
-        # ...but a check that ERRORED says nothing about the release, and its
-        # no-update callback fires anyway. The pending release must survive.
-        # (Plain stub: the order test's prompt raises a firmware event, and
-        # clearing a withdrawn release also clears the per-version guard, so
-        # the same release genuinely does prompt again here.)
+        # A check that errored says nothing about the release; the pending release
+        # survives. (Plain stub: clearing a withdrawn release also clears the
+        # per-version guard, so it prompts again.)
         app._prompt_and_install = lambda rel: None
         app._on_update_available(_Rel())
         with mock.patch("polyhost.host.UpdateChecker") as _UC:
@@ -838,10 +793,8 @@ def _smoke_client():
             # Update check must not reach self.keeb (None in client mode).
             app._start_update_check()
             print("UPDATE_CHECK_OK")
-            # The REAL scenario: a late-connecting client gets a steady-state
-            # status_changed with NO text/icon and state_changed False. It must
-            # still render a descriptive status (from cached device info) and
-            # build the language menu — not stay on "Waiting for PolyKybd".
+            # A late client gets a steady-state status_changed with no text/icon; it must
+            # still render a status from cached device info and build the language menu.
             core.emit("status_changed", {"connected": True, "device_present": True,
                                          "state_changed": False, "lang": "enUS"})
             for _ in range(60):
@@ -883,11 +836,8 @@ def _smoke_client():
             app.connected = True
             app.device_present = True
             app.managed_connection_status()
-            # A self-update in client mode must be driven through the daemon over
-            # RPC (so the daemon re-execs onto the new protocol), NOT via a local
-            # in-GUI UpdateInstaller thread. Drive _run_update_installer directly
-            # (a real install would end in restart_app/os.execv, which we avoid by
-            # not emitting the terminal update_finished_ok event here).
+            # A client-mode self-update goes through the daemon over RPC, not a local
+            # UpdateInstaller; update_finished_ok is not emitted, so no os.execv.
             core.install_update_called = False
             rel = type("Rel", (), {"version": "9.9.9", "published_at": ""})()
             app._run_update_installer(rel)
@@ -899,10 +849,8 @@ def _smoke_client():
             if app._update_progress is not None:
                 app._update_progress.close()
                 app._update_progress = None
-            # About dialog over the RemoteCore path (client mode): builds and
-            # renders the daemon's status snapshot (get_status/list_languages via
-            # RPC), the links, and the Copy-diagnostics button — the standalone
-            # smoke covers the in-process core; this covers the client core.
+            # About dialog over the RemoteCore path; the standalone smoke covers the
+            # in-process core.
             from PyQt5.QtWidgets import QLabel as _QLabel, QDialogButtonBox as _QBB
             about = app._build_about_dialog()
             cblob = " ".join(l.text() for l in about.findChildren(_QLabel))
@@ -920,9 +868,7 @@ def _smoke_client():
             app._refresh_fontpack_action()
             app._menu_fetch.wait_idle()
             print("FONT_ROW", app.fontpack_update_action.text())
-            # A bundle whose last flash FAILED reads as up to date by version, so the
-            # row must offer a retry instead of claiming everything is fine — the
-            # state that left a failed bundle unreachable from the UI (2026-08-17).
+            # A bundle whose last flash failed must offer a retry, not "up to date".
             core.fontpack_state = "retry"
             app._refresh_fontpack_action()
             app._menu_fetch.wait_idle()

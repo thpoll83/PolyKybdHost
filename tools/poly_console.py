@@ -44,20 +44,12 @@ RETRY_DELAY_S = 0.5
 def _preload_win_hidapi() -> None:
     """Windows: load the repo's bundled hidapi.dll before `import hid`.
 
-    The `hid` package resolves its native library by LEAF NAME
-    (``LoadLibrary("hidapi.dll")``), and nothing installs that DLL onto the
-    default search path — the repo ships it instead, and every path into the
-    device goes through ``polyhost/device/hid_helper.py``, which pre-loads it at
-    import time. This tool deliberately does NOT import polyhost, so it used to
-    fail on Windows on every machine with "Unable to load any of the following
-    libraries: ... hidapi.dll" while the app itself worked fine.
+    `hid` loads ``hidapi.dll`` by LEAF NAME, and the DLL ships in the repo, not
+    on the search path. The app pre-loads it in ``polyhost/device/hid_helper.py``;
+    this tool does NOT import polyhost. Windows LoadLibrary then returns the
+    already-loaded module (not so on macOS, see hid_helper._import_hid).
 
-    Pre-loading by absolute path is enough HERE because Windows LoadLibrary
-    returns the already-loaded module when the leaf name matches. (That trick
-    does not work on macOS — see the dyld note in hid_helper._import_hid.)
-
-    Best-effort: a system-wide hidapi is equally fine, so a missing bundled DLL
-    is not an error — let `import hid` produce its own message.
+    Best-effort: a missing bundled DLL is not an error.
     """
     if platform.system() != "Windows":
         return
@@ -108,11 +100,8 @@ def main() -> int:
             if not data:
                 continue
 
-            # ⚠️ A read returns a report-sized FRAGMENT, not a line: QMK sends
-            # whatever fitted in one report, and a split can land mid-word. So
-            # buffer and only emit on '\n' — printing each chunk verbatim
-            # truncates long lines and drops continuations (the same trap
-            # documented for polykybd-ctnd's perf_runner console handling).
+            # ⚠️ A read returns a report-sized FRAGMENT, not a line: buffer and
+            # emit on '\n'.
             buf += bytes(data).split(b"\x00", 1)[0].decode("utf-8", "replace")
             while "\n" in buf:
                 line, buf = buf.split("\n", 1)

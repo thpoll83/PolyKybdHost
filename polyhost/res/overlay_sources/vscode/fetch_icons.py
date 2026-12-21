@@ -32,11 +32,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import icon_fetch  # noqa: E402
 
-# Committed assets: the ESC program mark plus every icon inherited from the
-# previously shipped overlay, lifted pixel-for-pixel so the Windows/Linux set
-# keeps exactly the drawings it always had. None of these is fetchable — the old
-# set had no source spec, and the mark's Simple Icons entry has been removed —
-# so they are guarded here and must be restored from git if lost.
+# Committed assets (the ESC mark and the icons lifted from the old overlay). Not
+# fetchable: guarded here, restore from git if lost.
 RECLAIMED = {
     "vscode.png", "gotoline.png", "newfile.png", "symbols.png", "runnodebug.png",
     "pause.png", "zoomout.png", "zoomin.png", "settings.png", "history.png",

@@ -4,7 +4,7 @@ Each section has one colour: the band behind its title, a light tint of it behin
 the section, the stripe of its sidebar entry, and its on/off switches.
 
 The scheme is a rainbow in spectrum order: red, orange, yellow, green, teal,
-blue, violet, pink. It was chosen by look (2026-11-17) over schemes whose
+blue, violet, pink. It was chosen by look over schemes whose
 neighbours were further apart for colour-blind readers: in spectrum order two
 neighbours are close (validator, deutan distance 1.5), so the colour is never
 the only way to tell sections apart. The sidebar entry and the band name each one.

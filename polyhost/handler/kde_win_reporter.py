@@ -82,8 +82,8 @@ NO_WINDOW = "none"
 # The window of the last good read. ⚠️ A read that finds no reply line is a
 # FAILED read, not "no window": the script's print is not always in the
 # journal yet when journalctl runs (more often while a game keeps the system
-# busy), and reporting None then cleared the keycaps for about a second at a
-# time (OpenRA, 2026-11-04). Only the script's explicit "none" means no window.
+# busy), and reporting None would clear the keycaps for about a second. Only
+# the script's explicit "none" means no window.
 _last = None
 
 
@@ -123,8 +123,6 @@ class KWin:
         self.name = name
         self.title = title
         self.handle = int(pid) if pid else hash(self.name)
-        # log = logging.getLogger("PolyHost")
-        # log.info("KWin %s", msg)
     
     def getHandle(self):
         return self.handle

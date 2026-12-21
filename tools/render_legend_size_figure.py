@@ -55,10 +55,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from gfx_font import load_all_fonts                                    # noqa: E402
-# One import form only: OP.OVERSHOOT is REASSIGNED here (the board path needs a
-# clean 72x40 keycap), and a `from` import would bind copies of the module's other
-# names beside it — two views of one module, where only one of them tracks a
-# rebind. Everything therefore goes through OP.
+# Everything goes through OP: OP.OVERSHOOT is REASSIGNED here, and a `from`
+# import would not see the rebind.
 import oled_preview as OP                                              # noqa: E402
 from gfx_font import font_dir, fw_file  # noqa: E402
 
@@ -189,19 +187,12 @@ def render_board(fw: str, lang: str, out: str, unit: int, layer: str = None,
     sys.path.insert(0, HERE)
     import lang_demo as LD
     from kle_render import Theme
-    # The status OLEDs' real place and size come from the PCB, and that geometry
-    # already exists — OLED_ACTIVE_U (the Eco2.User active-area rect measured off
-    # poly_kybd_split72_{left,right}.kicad_pcb) plus module_rect_bounds() (the
-    # plate's 27x26 mm module opening around it). Import them rather than
-    # re-deriving, so this figure and fw_confirm_preview can never disagree about
-    # where the panel sits. Importing the module does not run its main().
+    # The status OLED geometry is imported from fw_confirm_preview (OLED_ACTIVE_U,
+    # module_rect_bounds()) so the two figures agree. Importing does not run main().
     import fw_confirm_preview as FCP
 
-    # ⚠️ The overshoot margin is a DEBUG aid — it pads render_key's output so ink
-    # drawn outside the panel stays visible. lang_demo's board path assumes a clean
-    # 72x40 keycap (its _oled_buffer builds the mask at OLED_W x OLED_H), so the
-    # padded image raises "images do not match". lang_demo.main() zeroes it for
-    # exactly this reason; importing the module does not run main(), so do it here.
+    # ⚠️ Zero the overshoot margin, as lang_demo.main() does: the board path needs
+    # a clean 72x40 keycap ("images do not match" otherwise).
     OP.OVERSHOOT = 0
 
     pk = fw
@@ -226,10 +217,8 @@ def render_board(fw: str, lang: str, out: str, unit: int, layer: str = None,
                          panels=[FCP.module_rect_bounds(active[s]) for s in ("L", "R")]
                                 if status else None)
     if status:
-        # The OLEDs live in the inner gap, so with them drawn the halves are spaced
-        # by what the two MODULES need, not by the key gap — same pass as
-        # fw_confirm_preview. compact_halves() only knows about keys, so it would
-        # overlap them.
+        # With the OLEDs drawn, space the halves by the MODULES, as
+        # fw_confirm_preview does; compact_halves() only knows keys.
         ml, mr = (FCP.module_rect_bounds(active["L"]), FCP.module_rect_bounds(active["R"]))
         delta = (mr[0] - ml[2]) - oled_gap
         if delta > 0:
@@ -244,10 +233,8 @@ def render_board(fw: str, lang: str, out: str, unit: int, layer: str = None,
     else:
         board.compact_halves(lambda mp: "L" if int(mp.split(",")[0]) < 5 else "R", gap_px=14)
 
-    # The 128x64 status OLED on each half. It is driven by its OWN standalone fonts
-    # (_Small_ / _Mid_ / _Nano_, see gen-status-fonts.sh), NOT by the keycap `latin`
-    # face, so the legend size does not touch it — which is exactly why it is worth
-    # showing: the figure then says what the setting does and does not reach.
+    # The 128x64 status OLED on each half uses its OWN fonts (_Small_ / _Mid_ /
+    # _Nano_, see gen-status-fonts.sh), so the legend size does not change it.
     lit = {}
     if status:
         sys.path.insert(0, os.path.dirname(fw_file(pk, "dev/tools/status_oled_preview.py")))

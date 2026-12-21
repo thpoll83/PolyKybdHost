@@ -1,30 +1,17 @@
 """Shared file-dialog helpers that pick the best picker per platform.
 
-Qt's ``QFileDialog`` static helpers use the OS-native picker by default, but
-on Linux "native" is not one dialog — it is whatever the Qt platform-theme
-plugin provides, and its quality varies by desktop:
+- **Windows / macOS**: native.
+- **Linux KDE / Plasma**: native through xdg-desktop-portal (see
+  ``maybe_set_portal_platformtheme()``).
+- **Other Linux (GNOME, …)**: Qt's own widget dialog; the native GTK dialog
+  looks foreign here.
 
-- **Windows / macOS** — native, the expected platform look.
-- **Linux KDE / Plasma** — native, so the file picker is the modern Plasma
-  dialog (places panel, previews, respects KDE settings). ⚠️ We run a **pip /
-  venv PyQt5**, whose bundled Qt ships **no** KDE ``plasma-integration`` plugin,
-  so a plain "native" dialog would fall back to Qt's old widget dialog even on
-  KDE. The bundled Qt *does* ship the **xdg-desktop-portal** plugin, and KDE
-  runs ``xdg-desktop-portal-kde``, so ``maybe_set_portal_platformtheme()``
-  (called once at GUI startup) points Qt at that theme — which is what actually
-  produces the Plasma picker here.
-- **Other Linux (GNOME, …)** — NOT native: there "native" is the GTK dialog,
-  which looks foreign in this PyQt5 app. Use Qt's own widget dialog instead
-  for a consistent look.
+Route every open/save picker through these wrappers. They call the same static
+``QFileDialog`` methods (tests that patch ``getOpenFileName`` still work) and
+only toggle ``DontUseNativeDialog``.
 
-Route every open/save picker through these wrappers instead of calling
-``QFileDialog.getOpenFileName`` / ``getSaveFileName`` directly. They call the
-same static methods (so unit tests that patch ``QFileDialog.getOpenFileName``
-still work), only toggling the ``DontUseNativeDialog`` option per the policy
-above.
-
-``cmd_menu._get_open_file_explicit`` is a richer variant that always forces the
-Qt dialog (and defeats KDE's single-click-to-accept); it predates this module.
+``cmd_menu._get_open_file_explicit`` is a variant that also defeats KDE's
+single-click-to-accept.
 """
 import os
 import sys
@@ -121,15 +108,12 @@ def maybe_set_portal_platformtheme():
     """On KDE, route Qt's native dialogs through xdg-desktop-portal so the file
     picker is the modern Plasma dialog. Returns True if it set the theme.
 
-    Our pip/venv PyQt5 ships no KDE ``plasma-integration`` plugin, so a plain
-    "native" dialog falls back to Qt's old widget dialog even on KDE. The
-    bundled Qt *does* ship the xdg-desktop-portal plugin, and KDE runs
-    ``xdg-desktop-portal-kde``, so pointing Qt at that theme yields the native
-    Plasma picker. **Must be called before the QApplication is constructed.**
+    The pip/venv PyQt5 ships no KDE ``plasma-integration`` plugin, but does
+    ship the xdg-desktop-portal one, and KDE runs ``xdg-desktop-portal-kde``.
+    **Must be called before the QApplication is constructed.**
 
-    No-op unless: on Linux KDE, ``QT_QPA_PLATFORMTHEME`` unset, and the portal
-    platform-theme plugin is present — so it never overrides a user/session
-    setting and never names a theme this Qt can't load.
+    No-op unless on Linux KDE, ``QT_QPA_PLATFORMTHEME`` unset, and the portal
+    plugin present, so it never overrides a session setting.
     """
     if sys.platform in ('win32', 'darwin'):
         return False

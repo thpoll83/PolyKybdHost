@@ -1,14 +1,9 @@
 """HID transport for flashing the external-flash "PlyF" font pack.
 
-Mirrors polyhost/device/hid_fw_up.py — the firmware reuses the same staging
-machinery (deferred erase, chunk streaming, split bridge) for the font pack, so
-the host flow is BEGIN -> N*CHUNK -> COMMIT with the identical poll/resume
-protocol.  The one difference from firmware update: COMMIT re-loads the fonts in
-place with NO reboot, so there is no APPLY step and no reconnect wait.
-
-The pack is the bulk glyph data (emoji / CJK / Indic / Arabic …) split out of the
-firmware image; flashing it is purely additive — an interrupted flash leaves the
-keyboard on its resident-only fonts (a safe degraded state, never a brick).
+Same staging machinery and BEGIN -> N*CHUNK -> COMMIT flow as
+polyhost/device/hid_fw_up.py, but COMMIT reloads the fonts in place: no APPLY,
+no reboot. An interrupted flash leaves the keyboard on its resident fonts,
+never a brick.
 """
 
 import binascii
@@ -25,20 +20,16 @@ CMD_FONTPACK_CHUNK  = 0x51   # data[2..5]=offset, data[6..]=FONTPACK_CHUNK_SIZE 
 CMD_FONTPACK_COMMIT = 0x52   # verify CRC from flash + reload (no reboot); reply[3..4]=content_version
 CMD_FONTPACK_STATUS = 0x53   # reply: [3]=present [4]=abi [5..6]=content_version [7]=font_count
 
-# COMMIT outcomes. The firmware distinguishes a LINK failure from a DATA failure
-# (qmk hid_fontpack.h FONTPACK_COMMIT_*), because they need opposite responses:
+# COMMIT outcomes (qmk hid_fontpack.h FONTPACK_COMMIT_*). A LINK failure and a
+# DATA failure need opposite responses:
 #   COMMIT_OK       '.'  both halves finalized and reloaded
-#   COMMIT_REJECTED 'R'  the master's finalize refused the image (staged CRC / bad PlyF)
-#                        -> a real data problem; re-flash is the only fix
-#   COMMIT_NO_SLAVE 'L'  the master committed (its copy is live, reply carries the
-#                        content_version) but the slave did not ACK -> retry the COMMIT,
-#                        which is free; do NOT re-stream the pack
-#   COMMIT_UNSPEC   '!'  older firmware, which collapsed all three into one byte
-#   COMMIT_NO_REPLY      no reply at all (lost/timed out) — indistinguishable from 'L'
-#                        as far as the host can tell, so treated the same way
-# ⚠️ Reporting 'R' for what was really 'L' is exactly what cost two rounds of field
-# debugging (2026-08-17): a bundle whose data was already live on the keyboard was
-# reported as "CRC mismatch", so nobody looked at the split link.
+#   COMMIT_REJECTED 'R'  the master refused the image (staged CRC / bad PlyF)
+#                        -> re-flash
+#   COMMIT_NO_SLAVE 'L'  master committed (reply has content_version), slave did
+#                        not ACK -> retry the COMMIT only, do NOT re-stream
+#   COMMIT_UNSPEC   '!'  older firmware, all three in one byte
+#   COMMIT_NO_REPLY      no reply; treated like 'L'
+# ⚠️ Reporting 'L' as 'R' sent field debugging the wrong way.
 COMMIT_OK        = "ok"
 COMMIT_REJECTED  = "rejected"
 COMMIT_NO_SLAVE  = "slave-unconfirmed"
@@ -74,14 +65,10 @@ DOOMWAD_MAX_SIZE   = 0x1C0000       # the 1.75 MB WHX slot (flash 0x600000..0x7B
                                     # shrunk from 2 MB when the pack slot was carved)
 DOOMPACK_BUNDLE_ID = 0x7E
 DOOMPACK_MAGIC     = b"PlyX"
-# ⚠️ 248 KB, not 256: the last 8 KB of flash (0x7FE000..0x7FFFFF) is the keyboard's
-# wear-levelling EEPROM — keymap, brightness, language, idle style, the Intl map.
-# The slot was declared as the full 256 KB on both sides until 2026-08; the firmware
-# only erases the sectors an image needs, so nothing had overlapped in practice, but
-# a pack over 248 KB would have wiped the user's settings on flash. Mirrors
-# FW_DOOMPACK_SLOT_SIZE / FW_EEPROM_RESERVE_SIZE in qmk lib/drivers/fw_staging.h — keep the
-# two in step, and prefer failing here (before streaming ~200 KB over HID) to
-# failing at the firmware's COMMIT.
+# ⚠️ 248 KB, not 256: the last 8 KB of flash (0x7FE000..0x7FFFFF) is the
+# wear-levelling EEPROM (keymap, settings). Mirrors FW_DOOMPACK_SLOT_SIZE /
+# FW_EEPROM_RESERVE_SIZE in qmk lib/drivers/fw_staging.h; keep them together.
+# Failing here is cheaper than at the firmware's COMMIT.
 DOOMPACK_MAX_SIZE  = 0x3E000        # the 248 KB engine-pack slot (flash 0x7C0000..0x7FDFFF)
 
 # Pack format (base/fontpack.h). The host only needs to parse/validate the header.
@@ -217,12 +204,9 @@ def get_fontpack_status(hid) -> tuple[bool, dict]:
 def _abort_cleanup(hid) -> None:
     """Best-effort cleanup after a failed/cancelled transfer.
 
-    A started flash leaves BOTH halves in fw_up mode (housekeeping suppressed,
-    core1 halted → no overlay decompression).  COMMIT's fw_staging_finalize()
-    clears fw_up_active and restarts core1 on each half unconditionally, so a
-    COMMIT doubles as the abort signal; the '!' reply (CRC/no-pack) is ignored.
-    The partially-written pack just fails its CRC and the keyboard falls back to
-    resident-only fonts — never bricked.
+    A started flash leaves BOTH halves in fw_up mode (core1 halted). COMMIT's
+    fw_staging_finalize() clears it unconditionally, so COMMIT is the abort
+    signal; the '!' reply is ignored and the partial pack fails its CRC.
     """
     try:
         pkt = bytearray([HID_POLYKYBD, CMD_FONTPACK_COMMIT])
@@ -234,18 +218,12 @@ def _abort_cleanup(hid) -> None:
 # The GET_ID (cmd 6) reply carries TAG-LED blocks after the NUL-terminated id string:
 #
 #   ['V'][count][u16 little-endian content_version x count]   font-pack bundle versions
-#   ['G'][u16 little-endian generation]                       "something changed on the
-#                                                              board" -- see the firmware
-#                                                              CLAUDE.md note
-#   ['A'][u8 animation state] (v28)                           what owns the keycaps:
-#                                                              ANIM_NONE / INTRO / IDLE
+#   ['G'][u16 little-endian generation]                       board state generation
+#   ['A'][u8 animation state] (v28)                           ANIM_NONE / INTRO / IDLE
 #
-# ⚠️ The blocks are APPEND-ONLY and a reader STOPS at the first tag it does not know:
-# an unknown block carries no length, so it cannot be stepped over. Firmware must append
-# a new block AFTER the existing ones. Inserting one would hide every block behind it
-# from every deployed host -- and prepending one before 'V' is worse still, because a
-# host older than the change reads "no bundles on the device" and re-flashes all of them
-# on every connect.
+# ⚠️ APPEND-ONLY: a reader STOPS at the first unknown tag (no length to skip).
+# A block inserted before others hides them from deployed hosts; before 'V',
+# old hosts re-flash every bundle on every connect.
 def _find_id_block(reply, tag: int):
     """Offset of `tag`'s payload within a GET_ID reply, or None when it is absent,
     truncated, or sits behind a block this host does not know how to step over."""
@@ -293,15 +271,12 @@ def parse_id_version_block(reply) -> dict:
 def parse_id_state_generation(reply):
     """The board's state generation from a GET_ID reply, or None when it has no block.
 
-    The firmware bumps this whenever the BOARD changes something the host may be
-    caching -- a setting changed with a keycode, a macro recorded, a key reassigned.
-    The reconnect probe already fetches GET_ID every second, so a host that watches
-    this value learns about such a change within ~1 s without a second command and
-    without the firmware pushing anything.
+    The firmware bumps it when the BOARD changes something the host may cache
+    (a setting, a recorded macro, a reassigned key). The probe reads GET_ID
+    every second, so the host learns within ~1 s.
 
-    None means "this firmware has no block", NOT "nothing has changed": a caller must
-    fall back to whatever refresh it did before (reload on view-open) rather than
-    concluding the board is idle. A real generation legitimately starts at 0.
+    None means "no block", NOT "nothing changed": fall back to the old refresh.
+    A real generation may be 0.
     """
     p = _find_id_block(reply, ord("G"))
     if p is None:
@@ -409,20 +384,15 @@ def commit_error_text(status: str, what: str) -> str:
 def _stream_slot(hid, pack_bytes, bundle_id, what, report, cancelled, pipe_port=None):
     """Shared BEGIN -> N*CHUNK -> COMMIT stream to one resource slot (both halves).
 
-    `what` flavours the progress text ("font pack" / "game data"). Returns
-    (ok, error_msg, commit_reply, status) — on success error_msg is "" and commit_reply
-    is the raw COMMIT reply (the fontpack caller parses content_version out of it).
-    `status` is a COMMIT_* outcome, or the stage that failed earlier
-    ("cancelled"/"begin"/"chunk", or STATUS_SPLIT_LINK), so a caller can tell a data failure from a
-    link failure without re-parsing the message.
+    `what` names the data in progress text. Returns (ok, error_msg,
+    commit_reply, status): commit_reply is the raw COMMIT reply (content_version
+    is parsed from it); `status` is a COMMIT_* outcome or the failed stage
+    ("cancelled"/"begin"/"chunk", STATUS_SPLIT_LINK).
 
-    `pipe_port` is the keyboard's bulk-pipe serial port (``PolyCore.pipe_port_for_update()``)
-    or None. With one, the chunks go over the pipe as FW_CHUNK frames (236 bytes each,
-    the same frames the firmware update uses: the firmware writes them into whatever
-    target BEGIN selected) and the HID chunk loop continues from the keyboard's cursor
-    if the pipe stops. BEGIN and COMMIT always go over HID. None, which the core passes
-    when the keyboard has no pipe or the developer setting ``dev_force_hid_link`` is
-    on, sends every chunk over HID.
+    `pipe_port` (``PolyCore.pipe_port_for_update()``) or None. With one, chunks
+    go over the pipe as 236-byte FW_CHUNK frames and HID continues from the
+    keyboard's cursor if it stops. BEGIN and COMMIT always use HID. None (no
+    pipe, or ``dev_force_hid_link``) sends everything over HID.
     """
     pack_size = len(pack_bytes)
     pack_crc  = binascii.crc32(pack_bytes) & 0xFFFFFFFF   # whole-image transport CRC (firmware fw_staging verifies this)
@@ -594,14 +564,13 @@ def flash_fontpack(hid, pack_path: str, progress_cb=None, cancel_flag: list = No
         pack_path:    Path to the .plyf font-pack image.
         progress_cb:  Optional callable(percent: int, message: str).
         cancel_flag:  Optional single-element list; set cancel_flag[0] = True to abort.
-        bundle_id:    Which bundle slot to flash (index in res/fontpack/bundles.json;
-                      firmware resolves it to a fixed flash slot). 0 by default.
+        bundle_id:    Index in res/fontpack/bundles.json (firmware maps it to a
+                      fixed slot). 0 by default.
         pipe_port:    The keyboard's bulk-pipe serial port or None (see _stream_slot).
 
     Returns:
-        (ok, msg, status) — status is a COMMIT_* outcome (or the failing stage /
-        "validate"), so the caller can tell "the keyboard rejected the data" from
-        "the split link dropped the confirmation" without parsing the message.
+        (ok, msg, status): status is a COMMIT_* outcome, the failing stage or
+        "validate".
     """
     def report(pct, msg):
         if progress_cb:
@@ -655,14 +624,11 @@ def flash_doomwad(hid, whx: str | bytes, progress_cb=None, cancel_flag: list = N
                   pipe_port: str = None) -> tuple[bool, str, str]:
     """Install the doom easter egg's WHX game data to BOTH halves over HID.
 
-    Rides the font-pack BEGIN/CHUNK/COMMIT transport with the DOOMWAD pseudo
-    bundle id — the firmware routes it to the WHX slot at the top of the
-    resource region (the engine's TINY_WAD_ADDR) and the split bridge writes
-    the slave's copy in the same pass, so no BOOTSEL access is needed on
-    either half. The data survives firmware updates (different flash region).
+    Font-pack transport with the DOOMWAD pseudo bundle id: the firmware writes
+    the WHX slot (TINY_WAD_ADDR) and the bridge writes the slave's copy. It
+    survives firmware updates (different flash region).
 
-    `whx` is the raw image bytes, or a path for convenience — callers that
-    already validated the contents pass bytes, so the file is read once.
+    `whx` is bytes (already validated) or a path.
     """
     def report(pct, msg):
         if progress_cb:
@@ -711,16 +677,13 @@ def validate_doompack(pack_bytes) -> tuple[bool, str]:
 def flash_doompack(hid, plyx: str | bytes, progress_cb=None, cancel_flag: list = None,
                    pipe_port: str = None) -> tuple[bool, str, str]:
     """Install the doom easter egg's executable engine pack (.plyx) to BOTH
-    halves over HID — the slave's lockstep drone runs the same engine.
+    halves over HID (the slave runs the same engine).
 
-    Same transport as :func:`flash_doomwad`, DOOMPACK pseudo bundle. ⚠️ The
-    pack is RAM-paired with the exact firmware build it was produced with
-    (doom/pack/build_pack.sh); a mismatched pack is harmless — the firmware
-    loader refuses it at game entry — but the egg then runs the fire demo
-    until a matching pack is flashed.
+    Same transport as :func:`flash_doomwad`, DOOMPACK pseudo bundle. ⚠️ The pack
+    matches one exact firmware build (doom/pack/build_pack.sh); a mismatched
+    pack is refused at game entry and the egg runs the fire demo.
 
-    `plyx` is the raw pack bytes, or a path for convenience — callers that
-    already validated the contents pass bytes, so the file is read once."""
+    `plyx` is bytes (already validated) or a path."""
     def report(pct, msg):
         if progress_cb:
             progress_cb(pct, msg)

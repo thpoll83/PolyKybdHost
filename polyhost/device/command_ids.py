@@ -147,15 +147,10 @@ class IdleTimeout(Enum):
     """How long before the keyboard goes idle — mirrors the firmware's
     poly_idle_timeout (HID cmd 40, protocol v18+).
 
-    This replaces what was a compile-time constant in the firmware (FADE_OUT_TIME,
-    2 minutes on every board), so MIN_2 is both the default and what an untouched
-    keyboard has always done.
+    Replaces the firmware's FADE_OUT_TIME (2 minutes), so MIN_2 is the default.
 
-    A CLOSED set, like GlyphSize and unlike GlyphScript: the firmware NACKs a value
-    it does not know. An unknown glyph SCRIPT harmlessly falls through to the normal
-    legend, which is what lets this host offer faces a keyboard lacks; an unknown
-    TIMEOUT would be stored and persisted and then silently resolved to some other
-    duration. So do not send a value that is not in this enum.
+    A CLOSED set, like GlyphSize and unlike GlyphScript: the firmware NACKs an
+    unknown value. Do not send a value that is not in this enum.
 
     Values are append-only and shared on the wire — never reorder.
     """
@@ -181,13 +176,12 @@ class IdleTimeout(Enum):
     @staticmethod
     def label_for(value: int, seconds: int | None = None, tr=None) -> str:
         """Human label for a preset INDEX, using the seconds the keyboard reported
-        when this host does not know the index. That is the whole reason cmd 40
-        replies with a duration: a firmware newer than the host can add a preset,
-        and the menu should read "10 min" rather than "preset 6".
+        when this host does not know the index (a newer firmware may add a
+        preset: "10 min", not "preset 6").
 
         ``tr`` translates the template (the tray passes ``polyhost.i18n._``).
-        Without it the label is English, which ``polyctl`` relies on: it derives
-        its preset names ("15sec") from these labels."""
+        Without it the label is English, which ``polyctl`` needs: it derives its
+        preset names ("15sec") from these labels."""
         tr = tr or (lambda text: text)
         if seconds is None:
             try:
@@ -203,10 +197,9 @@ class TurnOffTime(Enum):
     """When the keyboard turns its displays off after the last key press. Mirrors
     the firmware's poly_turn_off (base/turn_off.h, HID cmd 40, protocol v44+).
 
-    It replaces the firmware's compile-time TURN_OFF_TIME (20 minutes on every
-    board), so MIN_20 is the default. A CLOSED set for the reason IdleTimeout gives.
-    Cmd 40 carries it in its own range of the argument byte: ``WIRE_SET_BASE + value``
-    sets it and ``WIRE_QUERY`` reads it; the reply is the preset and its seconds.
+    Replaces TURN_OFF_TIME (20 minutes), so MIN_20 is the default. A CLOSED set
+    (see IdleTimeout). Cmd 40: ``WIRE_SET_BASE + value`` sets, ``WIRE_QUERY``
+    reads; the reply is the preset and its seconds.
 
     Values are append-only and shared on the wire. Never reorder.
     """
@@ -366,15 +359,12 @@ class Combos:
 class MacroStyle(Enum):
     """How a macro keycap composes itself. Byte-identical to `poly_macro_style`.
 
-    A macro owns its whole cell -- it cannot ride a modifier, because QMK carries the
-    wrapped key in the low byte and a macro keycode is 0x7700+ -- so the cell is free to
-    be more than a legend.
+    A macro owns its whole cell: it cannot take a modifier (macro keycodes are
+    0x7700+).
 
-    Append-only, and a value the keyboard does not know is stored as INDEX rather than
-    refused (the open-ended glyph-script rule, not the closed glyph-size one): INDEX is
-    the one style that needs neither a font pack nor a chosen icon, so it always draws
-    something. `PolyKybd.get_macro_info()["styles"]` reports how many the firmware can
-    actually render.
+    Append-only. An unknown value is stored as INDEX, not refused: INDEX needs
+    no font pack and no icon, so it always draws. `PolyKybd.get_macro_info()
+    ["styles"]` reports how many the firmware can render.
     """
 
     INDEX = 0      # "M3" above the caption -- the default
@@ -385,10 +375,9 @@ class MacroStyle(Enum):
 class OsType(Enum):
     """Active host-OS identity — mirrors the firmware's enum poly_os.
 
-    A first-class state, independent of the unicode input mode (cmd 20). The host
-    pushes it over cmd 29 (host-auto) and it drives the keyboard's modifier-legend
-    swap, OS icon, and semantic action keys. Values are append-only and shared on
-    the wire with the firmware — never reorder.
+    Independent of the unicode input mode (cmd 20). Pushed over cmd 29; drives
+    the modifier-legend swap, OS icon and semantic action keys. Append-only,
+    shared on the wire — never reorder.
     """
     UNKNOWN = 0
     WINDOWS = 1
@@ -413,16 +402,11 @@ class OsType(Enum):
 class IdleStyle(Enum):
     """Idle (anti-burn-in) display style — mirrors the firmware's poly_idle_style.
 
-    PULSE is the legacy contrast-only breathing; JITTER additionally relocates the
-    key legend by a small random offset each pulse cycle so the lit pixels migrate.
-    IDDQD runs the doom easter egg's attract demo as a screensaver instead of the
-    pulse (dismissed by the first key press); firmware without the doom build (or
-    older than the feature) falls back to / NACKs it — surfaced as a plain error.
-    (Named for the cheat code, matching the tray/CLI label; the firmware calls the
-    same value IDLE_STYLE_IDDQD internally — the wire value 2 is what's shared.)
-    EDEN loops the "Eden" boot animation as a screensaver (split72 only), dismissed
-    by the first key press; on split42 the animation is a no-op and it behaves like
-    PULSE.
+    PULSE: contrast-only breathing. JITTER: also moves the legend by a small
+    random offset each cycle. IDDQD (firmware IDLE_STYLE_IDDQD, wire 2): the doom
+    attract demo; firmware without doom NACKs it (a plain error). EDEN: loops the
+    "Eden" boot animation (split72 only; like PULSE on split42). Each is
+    dismissed by the first key press.
     """
     PULSE = 0
     JITTER = 1
@@ -433,15 +417,13 @@ class IdleStyle(Enum):
 class GlyphScript(Enum):
     """Glyph-script override — mirrors the firmware's poly_glyph_script.
 
-    STANDARD renders the normal language legends; any other value overrides the
-    language-layer letter/digit legends with an alternative script (leaving overlays
-    and OS-hints untouched). Values are append-only and shared on the wire with the
-    firmware — never reorder. Every non-STANDARD script ships in the "fantasy"
-    font-pack bundle (auto-flashed on connect).
+    Non-STANDARD values replace the language-layer letter/digit legends (not
+    overlays or OS hints). They ship in the "fantasy" font-pack bundle
+    (auto-flashed on connect). Append-only, shared on the wire — never reorder.
     """
     STANDARD = 0
     TENGWAR = 1
-    # 2026-07 expansion (firmware protocol v10). Order matches poly_glyph_script.
+    # Firmware protocol v10. Order matches poly_glyph_script.
     RUNES = 2
     AUREBESH = 3
     SGA = 4
@@ -458,11 +440,10 @@ class GlyphPlacement(Enum):
     """Where glyph-script letters and digits sit on the keycap — mirrors the
     firmware's poly_glyph_place (cmd 30's placement byte, protocol v26+).
 
-    CENTRE is what every keyboard drew before v26 and stays the default. TOP_LEFT
-    puts the glyph's ink at x 1, y 1, so an overlay icon on the right of the keycap
-    leaves it whole. A CLOSED set like GlyphSize: the firmware NACKs an unknown
-    value. On the wire the host sends ``value + 1`` (0 means "keep"), see
-    PolyKybd.set_glyph_placement. Values are append-only — never reorder.
+    CENTRE is the default (and all that firmware before v26 draws). TOP_LEFT puts
+    the ink at x 1, y 1, leaving room for a right-side overlay icon. CLOSED: the
+    firmware NACKs an unknown value. On the wire the host sends ``value + 1``
+    (0 means "keep"), see PolyKybd.set_glyph_placement. Append-only.
     """
     CENTRE = 0
     TOP_LEFT = 1
@@ -471,21 +452,15 @@ class GlyphPlacement(Enum):
 class GlyphSize(Enum):
     """Keycap legend size — mirrors the firmware's poly_glyph_size.
 
-    Selects how large a key's MAIN legend is drawn — the single glyph the key
-    produces. The shift / AltGr previews and every other kind of chrome are
-    deliberately unaffected: a keycap has room for one big thing. Values are
-    append-only and shared on the wire with the firmware — never reorder.
+    Sizes only a key's MAIN legend; shift/AltGr previews are unaffected.
+    Append-only, shared on the wire — never reorder.
 
-    ⚠️ Unlike GlyphScript, this range is CLOSED: the firmware NACKs a value it does
-    not know, because a size names a rendering tier rather than a catalogue entry,
-    and an unknown one would persist as a setting that silently renders as SMALL.
-    So do NOT send a value that is not in this enum, and do not expect a newer
-    keyboard to accept one that is.
+    ⚠️ CLOSED, unlike GlyphScript: the firmware NACKs an unknown value. Do NOT
+    send a value outside this enum.
 
-    The bigger faces are latin only and ship in the `latinbig` font-pack bundle
-    (auto-flashed on connect). Without it — or for a legend outside the latin
-    repertoire, e.g. a CJK or Arabic keycap — the keyboard falls back to SMALL for
-    that key, so selecting a size is always safe.
+    The bigger faces are latin only, in the `latinbig` font-pack bundle
+    (auto-flashed on connect). Without it, or for a non-latin legend, the key
+    falls back to SMALL.
     """
     SMALL = 0    # the original 27 px face, and the default
     MEDIUM = 1   # 33 px em

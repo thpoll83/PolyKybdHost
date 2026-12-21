@@ -1,19 +1,12 @@
-"""The SHIPPED overlay mapping routes the host-process apps correctly.
+"""The shipped overlay mapping routes the host-process apps correctly.
 
-⚠️ This drives `polyhost/res/overlay-mapping.poly.yaml` itself, not a fixture.
-The rules it pins are properties of that FILE, and each of them is a mistake that
-is easy to make and invisible once made:
+⚠️ Drives `polyhost/res/overlay-mapping.poly.yaml` itself, not a fixture:
 
-* `ApplicationFrameHost.exe` and `ONENOTE.EXE` are HOSTS -- one process, many
-  apps -- so a title branch that stops matching does not fail loudly, it just
-  leaves the app with no overlay (which is what it had before, and reads as
-  nothing having changed).
-* A hosted app that gained keycaps but not an `icon:` draws whatever the HOST
-  process name resolves to. For OneNote that is a real logo, so the failure is a
-  confidently wrong picture rather than a blank.
-* The parent entry must keep an `overlay:` of its own or none of its branches are
-  reachable at all -- `find_matching_entry` returns None for an entry carrying
-  neither `overlay:` nor `remote:` BEFORE it looks at any sub-map.
+* `ApplicationFrameHost.exe` and `ONENOTE.EXE` host many apps, so a title
+branch that stops matching silently leaves the app with no overlay.
+* A hosted app with keycaps but no `icon:` draws the host process's mark.
+* The parent entry must keep an `overlay:`: `find_matching_entry` returns None
+for an entry with neither `overlay:` nor `remote:` before it reads a sub-map.
 """
 
 import unittest
@@ -27,15 +20,10 @@ try:
     from polyhost.handler.active_window import OverlayHandler
     _IMPORT_ERR = None
 except Exception as e:
-    # ⚠️ NARROW ON PURPOSE. `active_window` imports pywinctl/Xlib at module load,
-    # which needs a display -- so headless CI has to skip. But a blanket
-    # `except Exception` also swallows a SyntaxError, a renamed `OverlayHandler`
-    # or any other real regression and turns it into a permanent skip, which
-    # reads as coverage. That is the exact trap CLAUDE.md records for the
-    # forwarder suite, so only two things are tolerated here: the dependency
-    # being absent, and Xlib refusing a missing display
-    # (`Xlib.error.DisplayNameError: Bad display name ""`). Everything else
-    # re-raises and fails the run.
+    # ⚠️ Narrow on purpose: `active_window` needs a display, but a blanket
+    # `except Exception` would turn a real regression into a permanent skip. Only
+    # the missing dependency and Xlib's `DisplayNameError: Bad display name ""`
+    # are tolerated.
     if not (isinstance(e, ModuleNotFoundError)
             or type(e).__module__.split(".")[0] == "Xlib"):
         raise
@@ -155,20 +143,12 @@ class HostedAppRoutingTest(unittest.TestCase):
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
 class MacOSNamesAndTitlesTest(unittest.TestCase):
-    """⚠️ Two macOS conventions the SHIPPED mapping was written without, each of
-    which ends in a silent "No match" rather than anything that looks wrong.
+    """⚠️ Two macOS conventions; each ends in a silent "No match".
 
-    * **macOS reports an app's DISPLAY name.** Windows gives the executable
-      (`chrome.exe` -> `chrome`) and Linux the `.desktop` id (`google-chrome`);
-      macOS gives `Google Chrome`, lowercased to `google chrome`. The lookup is
-      an exact dict hit, so a hyphenated key cannot match a Mac.
-    * **A macOS window title does not carry the application name.** VS Code
-      titles a window `Welcome — PolyKybdHost`, where the other two platforms
-      append ` - Visual Studio Code`. The `os: macos` branch repeated that
-      regex, so it matched nothing on the platform it was written for.
-
-    Both measured from a field log on Darwin 22.6.0 (2026-09-21), on which
-    Chrome and VS Code each reported `No match` on every focus change.
+    * macOS reports the display name (`google chrome`), not an executable or
+    `.desktop` id; the lookup is an exact dict hit.
+    * A macOS window title does not contain the app name (`Welcome — PolyKybdHost`),
+    so the `os: macos` branch must not use the Windows/Linux title regex.
     """
 
     @classmethod
@@ -207,14 +187,8 @@ class MacOSNamesAndTitlesTest(unittest.TestCase):
 
 @unittest.skipIf(_IMPORT_ERR is not None, f"active_window needs a display: {_IMPORT_ERR}")
 class JetBrainsPerOsTest(unittest.TestCase):
-    """JetBrains ships three DIFFERENT default keymaps, one per platform.
-
-    The single set shipped before was the GNOME keymap drawn everywhere: Find
-    Usages on Alt+Shift+7 and Back on Alt+Shift+Left, chords that do nothing on
-    Windows (Alt+F7, Ctrl+Alt+Left) or macOS. And the entry was keyed on none of
-    the Windows executables but `clion64`, so IntelliJ (`idea64.exe`) got no
-    overlay on Windows at all.
-    """
+    """JetBrains ships a different default keymap per platform; the GNOME set
+    drawn everywhere put chords on Windows and macOS keys that do nothing."""
 
     @classmethod
     def setUpClass(cls):
@@ -507,12 +481,8 @@ class AppNamesPerPlatformTest(unittest.TestCase):
 
 
 class CopilotKeyWithoutADisplayTest(unittest.TestCase):
-    """The Copilot names, read from the mapping file itself.
-
-    The routing classes above need a display (`active_window` imports
-    pywinctl), so a headless run skips them and still reports OK. This reads the
-    raw YAML, so the copilotapp name is checked on every run.
-    """
+    """The Copilot names, read from the mapping YAML, so they are checked on a
+    headless run where the routing classes above skip."""
 
     def test_every_copilot_app_name_shares_the_copilot_set(self):
         raw = yaml.safe_load(MAPPING.read_text(encoding="utf-8"))

@@ -78,10 +78,8 @@ def main():
     # typical Linux box — fetch one (see tools/README.md); absent, it falls back
     # to a serif italic with a warning rather than failing.
     ap.add_argument('--cursive', default=os.path.join(HERE, 'DancingScript.ttf'))
-    # Subline treatments. The ONLY difference between `oblique` and `script` is the
-    # typeface — size, colour and canvas padding are the originals in both. `tuned`
-    # is `script` plus the compensation a thin script needs to read at this size,
-    # kept separate so the typeface choice can be judged on its own.
+    # Subline treatments. `oblique` and `script` differ only in typeface. `tuned`
+    # is `script` plus the compensation a thin script needs at this size.
     ap.add_argument('--tail-style', default='oblique',
                     choices=('oblique', 'script', 'tuned'))
     args = ap.parse_args()

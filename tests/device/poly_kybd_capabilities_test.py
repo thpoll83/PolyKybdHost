@@ -1,12 +1,8 @@
-"""Unit tests for the per-feature protocol capability model and the
-version-dependent plain-overlay header encoding.
+"""The per-feature protocol capability model and the version-dependent
+plain-overlay header encoding.
 
-The host connects across a RANGE of firmware protocols (see
-polyhost.core.decisions.decide_reconnect_apply) and gates each feature by its
-minimum protocol via FEATURE_MIN_PROTOCOL. Additive features simply enable when
-supported; the plain-overlay upload (the one core command whose wire format
-changed at protocol 11) must instead be *encoded for the device's protocol* so
-an older keyboard still receives the header it understands.
+Each feature is gated by FEATURE_MIN_PROTOCOL; the plain-overlay upload
+(wire format changed at protocol 11) is encoded for the device's protocol.
 """
 import unittest
 from unittest.mock import MagicMock
@@ -132,11 +128,8 @@ class TestOverlayHeaderEncoding(unittest.TestCase):
 class TestIdleTimeoutGate(unittest.TestCase):
     """The idle-timeout command (cmd 40, v18+).
 
-    ⚠️ Mirrors the glyph-SIZE tests above rather than the glyph-SCRIPT ones, and
-    that is the point: this range is CLOSED. An unknown script index is accepted by
-    the firmware and degrades to the normal legend; an unknown timeout is NACKed,
-    because it would otherwise persist as a setting that silently resolves to some
-    other duration. See the IdleTimeout docstring.
+    ⚠️ A closed range, like glyph size: an unknown timeout is NACKed, because it
+    would persist as a different duration (see the IdleTimeout docstring).
     """
 
     def _keeb(self, protocol):
@@ -235,12 +228,8 @@ class TestIdleTimeoutGate(unittest.TestCase):
         self.assertEqual(value, (0, 0))
 
     def test_a_device_error_is_swallowed_and_logged_not_raised(self):
-        """Every caller is a UI refresh that treats (False, ...) as "say nothing",
-        and the device can be mid-flash or unplugged between the protocol gate and
-        this round trip — so a raise here would take out the tray menu. CodeQL
-        flagged the original bare `except: pass` for having no explanation; this
-        pins the behaviour the comment now describes, including that the debug log
-        itself does not throw."""
+        """Callers are UI refreshes that treat (False, ...) as "say nothing", and the
+        device can vanish mid-call, so this must not raise, nor may its debug log."""
         keeb = self._keeb(IDLE_TIMEOUT_MIN_PROTOCOL)
         keeb.hid.send_and_read_validate.side_effect = OSError("device went away")
         keeb.log = MagicMock()
@@ -407,12 +396,8 @@ class TestPrcOverlayGate(unittest.TestCase):
 
 
 class TestGuiComboModifierGate(unittest.TestCase):
-    """GUI combines with the other modifiers only from protocol 12.
-
-    Below that the firmware folds every GUI+x chord onto the bare-GUI variant and
-    its flat (slot, variant) index space stops at 90*9, so the host must neither
-    upload images for those variants nor send mappings that address them.
-    """
+    """GUI combines with other modifiers only from protocol 12; below that the
+    firmware folds GUI+x onto bare GUI and its index space stops at 90*9."""
 
     def test_feature_threshold(self):
         self.assertEqual(FEATURE_MIN_PROTOCOL["gui_combo_modifiers"], 12)
@@ -433,11 +418,9 @@ class TestGuiComboModifierGate(unittest.TestCase):
 class TestUnicodeModeVolatile(unittest.TestCase):
     """The VOLATILE flag on cmd 20 (protocol v17+): apply the mode in RAM only.
 
-    The flag itself is backwards-compatible on the wire — an older host sends a
-    zero-padded report, so data[3] reads 0 = persist. It is gated anyway, because
-    the failure mode runs the OTHER way: an older FIRMWARE ignores data[3] and
-    would silently STORE a mode the caller explicitly asked not to store, which is
-    exactly the transient value the flag exists to keep out of EEPROM."""
+    Gated because older firmware ignores data[3] and would store the mode in
+    EEPROM.
+    """
 
     def _keeb(self, protocol):
         keeb = PolyKybd(DeviceSettings(), PolySettings())
@@ -518,11 +501,8 @@ class TestMacCompose(unittest.TestCase):
 class TestGlyphSize(unittest.TestCase):
     """Keycap legend size (cmd 34, protocol v13+).
 
-    The contrast with the glyph SCRIPT one command over is the point of these
-    tests: the script range is deliberately OPEN (the firmware keeps an index it
-    cannot render and falls back to the normal legend, so the host may offer faces
-    a given keyboard lacks), while the size range is CLOSED — every value has to
-    name a rendering tier the firmware knows, so it NACKs anything else.
+    The size range is closed (the firmware NACKs an unknown tier); the script
+    range is open (an unknown index falls back to the normal legend).
     """
 
     def _keeb(self, protocol):
@@ -603,12 +583,8 @@ class TestGlyphSize(unittest.TestCase):
 
 
 class MacroCapabilityTest(unittest.TestCase):
-    """Macros are three commands behind ONE gate (cmds 36/37/38, protocol v15+).
-
-    All three go through the same ``supports("macros")`` check, because a host that
-    could read the info header but not the bodies would render an editor over data it
-    cannot fetch -- worse than a cleanly disabled tab.
-    """
+    """Macros: cmds 36/37/38 behind one ``supports("macros")`` gate (v15+), so the
+    editor never shows data it cannot fetch."""
 
     def _keeb(self, protocol):
         keeb = PolyKybd(DeviceSettings(), PolySettings())
@@ -739,14 +715,11 @@ class MacroCapabilityTest(unittest.TestCase):
         self.assertIn("nothing", msg)
 
     def test_a_write_raises_an_in_progress_marker_first(self):
-        """An interrupted upload must leave the buffer UNPLAYABLE.
+        """An interrupted upload must leave the buffer unplayable.
 
-        The firmware refuses to play a buffer whose last byte is not NUL. That guard
-        is inert on its own -- join_buffer() zero-fills to capacity, so the byte reads
-        0 throughout and the guard could never fire, leaving a half-written buffer
-        playable as a splice of new text and whatever preceded it. So the host raises
-        a non-zero marker at the end BEFORE streaming, and the final window carries
-        the real trailing NUL that clears it.
+        join_buffer() zero-fills, so the firmware's trailing-NUL guard never fires;
+        the host writes a non-zero marker at the end first, and the final window
+        clears it.
         """
         keeb = self._keeb(MACRO_MIN_PROTOCOL)
         keeb.hid.send_and_read_validate.return_value = (
@@ -782,11 +755,8 @@ class MacroCapabilityTest(unittest.TestCase):
         self.assertEqual(keeb.hid.send_and_read_validate.call_count, 1)
 
     def test_command_ids_match_the_firmware(self):
-        # These moved once already: cmd 35 was taken by GET_LAYER_NAMES on a branch
-        # that landed first, so the macros shifted up one and the protocol floor went
-        # v14 -> v15. That is exactly the collision this assertion exists to catch --
-        # a host talking to the wrong command reads a plausible reply from a real
-        # feature rather than failing, so nothing else here would have noticed.
+        # Pinned because a command-id collision reads a plausible reply from another
+        # feature instead of failing (cmd 35 went to GET_LAYER_NAMES).
         self.assertEqual(Cmd.GET_LAYER_NAMES.value, 35)
         self.assertEqual(Cmd.MACRO_INFO.value, 36)
         self.assertEqual(Cmd.MACRO_BODY.value, 37)

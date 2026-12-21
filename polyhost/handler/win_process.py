@@ -1,28 +1,13 @@
 """Resolve the process name behind a window handle on Windows, without WMI.
 
-pywinctl's ``Win32Window.getAppName()`` answers "which app owns this window?"
-the expensive way (``_pywinctl_win.py``)::
+pywinctl's ``Win32Window.getAppName()`` walks every process through WMI and
+``win32com``. ⚠️ A COM proxy that disconnects mid-walk (``RPC_E_DISCONNECTED``,
+0x80010108) makes pywin32 raise an **access violation** in ``__WrapDispatch``,
+which no ``try/except`` catches: the daemon dies with no log.
 
-    WMI = GetObject('winmgmts:')
-    return [(p.Properties_("ProcessID").Value, p.Properties_("Name").Value)
-            for p in WMI.InstancesOf('Win32_Process')]
+``QueryFullProcessImageNameW`` answers from the window's PID: no COM, no WMI.
 
-So every window change opens a WMI connection and wraps EVERY process on the
-machine through ``win32com``'s ``_get_good_object_`` -> ``Dispatch`` to read one
-name. ⚠️ **That walk killed the daemon twice on 2026-09-14** (0.19.5, Python
-3.13): a COM proxy in the enumeration went away mid-walk (``RPC_E_DISCONNECTED``,
-0x80010108) and pywin32 dereferenced it, raising a Windows **access violation**
-inside ``__WrapDispatch``. An access violation is not a Python exception, so the
-``try/except Exception`` around the call site cannot catch it — the whole
-headless daemon vanished with no log line, taking the HID device with it while
-the keyboard kept running. The tray survived as a client with a dead pipe.
-
-``QueryFullProcessImageNameW`` answers the same question from the PID the window
-already carries: no COM, no WMI, one process instead of all of them.
-
-Windows only. Every other backend is cheap or free already — macOS returns a
-cached attribute, the Linux/KDE/GNOME reporters have the name in hand — so they
-keep calling ``getAppName()``.
+Windows only; the other backends' ``getAppName()`` is already cheap.
 """
 
 import ctypes
@@ -140,8 +125,7 @@ def process_dir(pid):
 
 
 #: What pywinctl's Linux ``getAppName()`` (``ps -o comm=``) reports when the
-#: name says nothing about which app owns the window (measured under X11,
-#: 2026-10-22):
+#: name says nothing about which app owns the window (measured under X11):
 #:
 #: - ``main``: MuseScore Studio 4 and Audacity 4 rename their main thread to it
 #:   (the 4.7.5 and 4.0.1 AppImages).
@@ -153,10 +137,8 @@ _UNINFORMATIVE_NAMES = frozenset({"main", "AppRun"})
 #: The kernel keeps 15 BYTES of a process name (``TASK_COMM_LEN`` 16 with the
 #: terminating NUL), and ``ps -o comm=`` prints that copy. A name of exactly
 #: this length may be cut short: GNOME Terminal's ``gnome-terminal-server`` is
-#: reported as ``gnome-terminal-``, so neither of the terminal entry's keys
-#: matched and no editor overlay (nano, vim) was shown in it (Ubuntu GNOME on
-#: X11 through the forwarder, ``Active App: 'nano' gnome-terminal-``,
-#: 2026-11-05).
+#: reported as ``gnome-terminal-``, which matches none of the terminal entry's
+#: keys.
 _COMM_LEN = 15
 
 

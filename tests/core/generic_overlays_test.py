@@ -1,11 +1,8 @@
 """The generic overlay set: the app's mark on ESC plus an icon per shortcut key.
 
-A template overlay draws a real icon on every shortcut key. Where no template
-covers the focused application, PolyCore falls back to two generic sources --
-that application's own mark, and whatever its accessibility tree could say about
-its keyboard shortcuts. Template always wins, so these pin the branch that
-decides, and the two halves ship as ONE send because a second
-`send_overlays_mru` would reset the mapping the first one committed.
+Used where no template covers the focused app; the template always takes
+priority. Both halves go in ONE send, because a second `send_overlays_mru`
+resets the mapping the first one committed.
 """
 import logging
 import threading
@@ -26,13 +23,9 @@ def _mask():
     return m
 
 
-# ⚠️ ONE key is pinned against its shipped default, and it is not an oversight.
-# `note_settings_changed(None)` -- what the in-process dialog sends -- runs EVERY
-# branch, so answering the real `unicode_send_composition_mode` starts the
-# unicode watcher, which then wants half a dozen instance attributes this file
-# has no business fixturing. A file whose subject is generic overlays should not
-# carry another subsystem's state; pinning the key that reaches it is the
-# narrower lie. Every key this file's subject actually reads answers its default.
+# ⚠️ One key is pinned against its shipped default: `note_settings_changed(None)`
+# runs every branch, and the real `unicode_send_composition_mode` would start the
+# unicode watcher, which this file does not fixture.
 _FIXTURE_SETTINGS = {"unicode_send_composition_mode": False}
 
 
@@ -55,13 +48,8 @@ def make_core(*, app=("gimp", None), mask=None, slug="si:gimp", shortcuts=None,
     core.overlay_handler.covered_by_template.return_value = False
     core.overlay_handler.template_is_hosted.return_value = False
     core.poly_settings = MagicMock()
-    # ⚠️ The SHIPPED defaults, not a blanket False. This stub answered False to
-    # every key, which silently stood down every feature whose default is True
-    # and made the failure read as the feature being broken -- 25 tests in this
-    # file reporting "nothing was submitted" the moment a master switch landed,
-    # none of them about a switch. Same family as the `covered_by_template`
-    # comment below: a stub that answers the wrong CONSTANT is indistinguishable
-    # from the code under test being wrong.
+    # ⚠️ The shipped defaults, not a blanket False: False for every key turned off
+    # each feature whose default is True, and the tests failed for the wrong reason.
     overrides = dict(_FIXTURE_SETTINGS, **(settings or {}))
     core.poly_settings.get.side_effect = (
         lambda k: overrides[k] if k in overrides else DEFAULT_SETTINGS.get(k, False))
@@ -74,12 +62,8 @@ def make_core(*, app=("gimp", None), mask=None, slug="si:gimp", shortcuts=None,
     core._generic_on_device = None
     core._told_no_remote_shortcuts = set()
     core._told_mark_dropped = set()
-    # ⚠️ spec'd, and that is the point rather than tidiness: a bare MagicMock
-    # answers ANY attribute, so `_app_icons.forget()` -- a method this fetcher
-    # has never had -- passed here while raising AttributeError in the real app
-    # and silently stopping every generic-icon setting from taking effect
-    # (Greptile, #240). A stub that cannot say "no such method" cannot catch a
-    # typo in the name of one.
+    # ⚠️ spec'd: a bare MagicMock accepted `_app_icons.forget()`, a method the
+    # fetcher does not have, which raised AttributeError in the real app (Greptile, #240).
     from polyhost.services.app_icon_fetcher import AppIconFetcher
     from polyhost.services.shortcut_fetcher import ShortcutIconFetcher
     core._app_icons = MagicMock(spec=AppIconFetcher)
@@ -107,9 +91,8 @@ class TemplateWinsTest(unittest.TestCase):
         core._app_icons.overlay_for.assert_not_called()
 
     def test_a_template_send_FORGETS_what_is_on_the_device(self):
-        # ⚠️ The template re-programs the whole pool, so the generic set is
-        # gone with it. Without clearing this, switching template-app -> generic-app ->
-        # template-app -> generic-app would skip the second generic send.
+        # ⚠️ The template re-programs the whole pool; without this clear, the second
+        # switch template-app -> generic-app would skip the generic send.
         core = make_core(mask=_mask(), shortcuts=_sc())
         _tick(core)                                        # generic mark sent
         self.assertEqual(core._generic_on_device[0], "si:gimp")
@@ -121,26 +104,17 @@ OFF = {"generic_overlays_fill_gaps": False}
 
 
 class TemplatePriorityTest(unittest.TestCase):
-    """A hand-made set wins, and it keeps winning after tick 1.
+    """A hand-made set takes priority, and keeps it after tick 1.
 
-    ⚠️ Scoped to `generic_overlays_fill_gaps: False`, which is a real shipped
-    position and not a way to keep old assertions passing: off means a templated
-    app shows exactly what its author drew and costs no harvest at all. The ON
-    position -- where the two ride ONE send and the template wins per KEY rather
-    than per window -- is `TemplateGapFillTest` below. The regression these were
-    written for (the generic set overwriting a live template a second after it
-    appeared) is impossible in either, for different reasons: here nothing
-    generic is sent, there it is the same send.
+    ⚠️ Scoped to `generic_overlays_fill_gaps: False` (a shipped setting): a
+    templated app shows only what its author drew. The ON setting is
+    `TemplateGapFillTest`.
     """
 
     def test_the_generic_set_does_NOT_overwrite_a_live_template(self):
-        # ⚠️ The regression, reported from hardware as "icons where we have
-        # overlays take priority, which is not the case right now". The template
-        # arrives on the tick the window changes; on EVERY tick after that
-        # `handle_active_window` answers (None, NONE) for the same window, so the
-        # old `else` branch fired, `send_overlays_mru` reset the mapping the
-        # template had just committed, and the hand-made keycaps went blank about
-        # a second after appearing.
+        # ⚠️ The regression: after the change tick `handle_active_window` answers
+        # (None, NONE), the old `else` branch sent the generic set, and
+        # `send_overlays_mru` blanked the template about a second after it appeared.
         core = make_core(mask=_mask(), shortcuts=_sc(), settings=OFF)
         core.overlay_handler.covered_by_template.return_value = True
         _tick(core, data="gimp_template.mods.png", cmd=OverlayCommand.OFF_ON)
@@ -209,12 +183,10 @@ class GenericMarkTest(unittest.TestCase):
         self.assertEqual(core._generic_on_device[0], "si:inkscape")
 
     def test_a_mark_with_NO_shortcuts_is_NOT_drawn(self):
-        """⚠️ The mark is CONFIRMATION, not recognition.
+        """⚠️ The mark is confirmation, not recognition.
 
-        Alone on an otherwise unchanged board it says "this app was
-        recognised" and is read as "this app has icons" — a promise the next
-        glance disproves. Blank at least says nothing. Reported from hardware:
-        *"I see it as confirmation that we have something."*
+        Alone on the board it reads as "this app has icons", which is false; blank
+        says nothing.
         """
         core = make_core(mask=_mask(), shortcuts={})
         _tick(core)
@@ -240,10 +212,8 @@ class GenericMarkTest(unittest.TestCase):
         self.assertEqual(core._generic_on_device[0], "si:gimp")
 
     def test_shortcuts_with_NO_mark_still_send(self):
-        """⚠️ The rule is one-directional. Icons without a mark are fine — they
-        are the payload; a mark without icons is not, because it is only ever a
-        label for them. An app the catalogs do not carry still gets its
-        shortcut icons."""
+        """⚠️ One-directional: icons without a mark are fine, a mark without icons
+        is not. An app the catalogs do not carry still gets its icons."""
         core = make_core(mask=None, slug=None, shortcuts=_sc())
         _tick(core)
         self.assertEqual(core.worker.submit.call_count, 1)
@@ -271,11 +241,8 @@ class ShortcutIconTest(unittest.TestCase):
     """The second generic source: an icon on every key the app named."""
 
     def test_shortcut_icons_ride_the_SAME_send_as_the_mark(self):
-        # ⚠️ Not a nicety -- `send_overlays_mru` calls `prepare_for_mru_send()`,
-        # which RESETS the firmware's whole display->pool mapping and then
-        # commits the one it built from the filenames it was given. A second
-        # call replaces the first rather than adding to it, so sending the mark
-        # and then the icons would leave only the icons and waste the upload.
+        # ⚠️ `send_overlays_mru` resets the firmware's display->pool mapping, so a
+        # second call replaces the first: mark and icons must go in one send.
         core = make_core(mask=_mask(), shortcuts=_sc())
         _tick(core)
         self.assertEqual(core.worker.submit.call_count, 1)
@@ -286,9 +253,8 @@ class ShortcutIconTest(unittest.TestCase):
         self.assertEqual(names, ["@prog:si:gimp", "@sc:save:32lower_left"])
 
     def test_the_MARK_goes_first_so_it_keeps_ESC(self):
-        # Both sources are synthetic and `send_overlays_mru` gives an earlier
-        # synthetic source the key, so order decides who owns Escape. The mark
-        # is the one keycap that means the same thing in every application.
+        # `send_overlays_mru` gives an earlier synthetic source the key, so the order
+        # decides who owns Escape.
         core = make_core(mask=_mask(),
                          shortcuts=_sc(concept="close", keycode=0x29))   # KC_ESCAPE
         _tick(core)
@@ -318,10 +284,8 @@ class ShortcutIconTest(unittest.TestCase):
         self.assertEqual(core.worker.submit.call_count, 1)
 
     def test_the_signature_carries_the_KEYS_not_just_the_concepts(self):
-        # ⚠️ Two applications routinely resolve the SAME concepts -- Save, Copy,
-        # Paste -- while binding them to different chords. A name-only signature
-        # would report the second app as already on the device, and its icons
-        # would land on the first app's keys or nowhere at all.
+        # ⚠️ Two apps resolve the same concepts to different chords; a name-only
+        # signature would treat the second app as already on the device.
         core = make_core(mask=_mask(), shortcuts=_sc(keycode=0x16))
         _tick(core)
         core._shortcut_icons.overlays_for.return_value = _sc(keycode=0x17)
@@ -329,15 +293,10 @@ class ShortcutIconTest(unittest.TestCase):
         self.assertEqual(core.worker.submit.call_count, 2)
 
     def test_a_shortcut_appearing_LATER_is_sent_without_the_app_changing(self):
-        """The harvest is slow and runs off the tick, so the first sighting of
-        an app resolves nothing. The pass after the tree walk finishes has to
-        send, or the icons appear only the SECOND time you focus the app.
-
-        ⚠️ The first tick now sends NOTHING rather than the mark alone — see
-        `_generic_signature`. The property under test is unchanged and is the
-        one that matters: a late harvest must not be missed. What moved is that
-        the board goes from blank to complete in one step instead of showing a
-        mark that promises icons which are not there yet."""
+        """The harvest runs off the tick, so the first sighting resolves nothing;
+        the pass after the tree walk must send, or icons appear only on the second
+        focus. ⚠️ The first tick sends nothing, not the mark alone
+        (`_generic_signature`)."""
         core = make_core(mask=_mask(), shortcuts={})
         _tick(core)
         core.worker.submit.assert_not_called()
@@ -346,9 +305,8 @@ class ShortcutIconTest(unittest.TestCase):
         self.assertEqual(core.worker.submit.call_count, 1)
 
     def test_every_key_of_one_concept_rides_ONE_source(self):
-        # The pixels do not depend on the key, so a concept is one pool slot
-        # however many chords it lands on -- which is the opposite of the
-        # signature rule above and is why they are two different tuples.
+        # The pixels do not depend on the key, so a concept is one pool slot however
+        # many chords it is on; hence a different tuple from the signature.
         core = make_core(mask=None, slug=None, shortcuts={
             "@sc:save:32lower_left": {(1, 0x16): _mask(), (3, 0x16): _mask()}})
         _tick(core)
@@ -366,8 +324,7 @@ class ShortcutIconTest(unittest.TestCase):
 class ShutdownTest(unittest.TestCase):
 
     def test_BOTH_fetcher_threads_are_told_to_stand_down(self):
-        # ⚠️ Both are daemon threads, and the shortcut one may be mid-tree-walk
-        # over another process. An un-stopped fetcher can resolve an app into a
+        # ⚠️ Both are daemon threads; an unstopped fetcher can resolve an app into a
         # stopped worker after shutdown.
         core = make_core(mask=_mask(), shortcuts=_sc())
         _tick(core)
@@ -394,17 +351,12 @@ class SettingsChangeTest(unittest.TestCase):
         core = self._core()
         core.note_settings_changed({"shortcut_icons_enabled"})
         core._shortcut_icons.forget.assert_called_once()
-        # ⚠️ `forget_misses`. This line said `forget` and passed against an
-        # unspec'd MagicMock, asserting a call to a method the fetcher does not
-        # have — the same nonexistent name the code was calling. Two halves of
-        # one mistake, agreeing with each other.
+        # ⚠️ `forget_misses`: the old `forget` passed against an unspec'd MagicMock.
         core._app_icons.forget_misses.assert_called_once()
 
     def test_a_SIZE_change_forgets_what_is_on_the_device(self):
-        # ⚠️ The caches alone are not enough. A height change alters the PIXELS
-        # while the plan -- and therefore the source names the signature is built
-        # from -- may be identical, so the tick would report the new masks as
-        # already sent and draw nothing.
+        # ⚠️ A height change alters the pixels while the source names may be
+        # identical, so the caches alone would leave the new masks undrawn.
         core = self._core()
         self.assertIsNotNone(core._generic_on_device)
         core.note_settings_changed({"shortcut_icon_height"})
@@ -430,16 +382,10 @@ class SettingsChangeTest(unittest.TestCase):
 
 
 class ForwardedShortcutsTest(unittest.TestCase):
-    """A forwarded app runs on the OTHER machine, so its tree is read THERE.
+    """A forwarded app runs on the other machine, so its tree is read there.
 
-    ⚠️ The harvest reads a LOCAL accessibility backend -- AT-SPI here, UI
-    Automation on Windows -- so for an app on the other machine it walks the
-    wrong tree, finds nothing, and reports "the app exposes no accelerators".
-    Measured from a real log: a Windows daemon reported 0 shortcut icons for a
-    gnome-terminal whose own machine exposes 16. The forwarder therefore
-    harvests and relays the shortcuts as text, exactly as it already relays the
-    program mark's identity, and this class pins the three states that relay
-    can be in.
+    ⚠️ The local accessibility backend walks the wrong tree and finds nothing;
+    the forwarder relays the shortcuts as text. Pins the three relay states.
     """
 
     def _remote(self, relayed=None, **kw):
@@ -463,26 +409,17 @@ class ForwardedShortcutsTest(unittest.TestCase):
             "gimp", harvested=relayed)
 
     def test_an_EMPTY_relayed_harvest_is_still_an_ANSWER(self):
-        # ⚠️ `()` and None are different and the gap between them is the bug
-        # this guards: `()` means the forwarder looked and the app exposes
-        # nothing, so it must reach the fetcher (which caches it and says so).
-        # Skipping it would leave the core asking on every single tick.
+        # ⚠️ `()` means the forwarder looked and found nothing, and must reach the
+        # fetcher; None means not yet. Skipping `()` makes the core ask every tick.
         core = self._remote(relayed=(), mask=_mask())
         _tick(core)
         core._shortcut_icons.overlays_for.assert_called_once_with(
             "gimp", harvested=())
 
     def test_NOTHING_goes_out_while_the_relay_is_in_flight(self):
-        """⚠️ INVERTED on 2026-09-19, and the old reason is worth keeping: this
-        asserted the mark went out alone, on the grounds that "losing the mark
-        while waiting for shortcuts would be a regression".
-
-        It is not, once the mark's job is understood as CONFIRMATION that the
-        rest of the board means something. A forwarded app whose relay has not
-        answered has nothing behind the mark, and the two cases the user sees
-        are indistinguishable at that moment: a relay still in flight (the icons
-        arrive a second later) and a forwarder too old to send them (they never
-        do). Showing the mark makes the same promise in both."""
+        """⚠️ A forwarded app whose relay has not answered gets no mark: the mark
+        confirms that icons follow, and a relay in flight cannot be told apart from
+        a forwarder too old to send them."""
         core = self._remote(relayed=None, mask=_mask())
         _tick(core)
         core.worker.submit.assert_not_called()
@@ -534,10 +471,8 @@ class ForwardedShortcutsTest(unittest.TestCase):
         core._shortcut_icons.overlays_for.assert_not_called()
 
     def test_a_LOCAL_window_passes_its_PID_to_the_HARVEST_too(self):
-        """⚠️ The same pid the OS-icon route takes. Without it the macOS
-        backend harvests whatever NSWorkspace calls frontmost — a value frozen
-        on the fetcher's worker thread, measured in the field as every app but
-        one refusing with a focus race that had not happened (2026-09-21)."""
+        """⚠️ The same pid as the OS-icon route; without it the macOS backend
+        harvests the stale NSWorkspace frontmost app."""
         core = make_core(mask=_mask())
         core.overlay_handler.focused_pid.return_value = 4242
         _tick(core)
@@ -548,10 +483,8 @@ class ForwardedShortcutsTest(unittest.TestCase):
 class ForwardedTest(unittest.TestCase):
 
     def test_a_FORWARDED_identity_is_passed_to_the_fetcher(self):
-        # ⚠️ The whole point of the forwarder transport: the app runs on the
-        # other machine, so its identity was resolved there. Re-resolving it
-        # here would read the wrong computer's OS — and a Windows keyboard
-        # machine has no .desktop entries at all.
+        # ⚠️ The app runs on the other machine, so its identity was resolved there;
+        # re-resolving here would read the wrong computer.
         from polyhost.services.os_app_icon import AppIdentity
         ident = AppIdentity(icon=b"PNG", icon_path="/x.png", names=("GIMP",))
         core = make_core(app=("gimp", ident), mask=_mask())
@@ -565,13 +498,8 @@ class ForwardedTest(unittest.TestCase):
         self.assertIsNone(core._app_icons.overlay_for.call_args.kwargs["identity"])
 
     def test_a_DROPPED_mark_says_so_ONCE_at_INFO(self):
-        """⚠️ The rule is deliberate — no shortcuts means no send, INCLUDING the
-        mark — but it was INVISIBLE from the log. The only INFO line was the
-        fetcher announcing a mark it had BUILT (`Program icon for 'terminal':
-        os:Terminal.icns`), which is not the same thing as one reaching the
-        keyboard, so a blank keycap read as the icon having failed rather than
-        having been suppressed on purpose (field, macOS, 2026-09-21).
-        """
+        """⚠️ No shortcuts means no send, including the mark, and this must be
+        logged: otherwise a blank keycap reads as a failed icon."""
         core = make_core(app=("terminal", None), mask=_mask())
         core._shortcut_icons.overlays_for.return_value = {}
         with self.assertLogs(core.log, level="INFO") as captured:
@@ -594,16 +522,10 @@ class ForwardedTest(unittest.TestCase):
                          captured.output)
 
     def test_a_LOCAL_window_passes_its_PID(self):
-        """⚠️ The regression that made the OS-icon route DEAD, on every platform.
+        """⚠️ The production caller passed no pid for a local window.
 
-        `overlay_for(pid=...)` and `os_app_icon.app_identity(pid, ...)` have
-        taken a pid all along, and this file's other tests pass one -- but the
-        one production caller passed neither it nor an identity for a local
-        window. `app_identity` resolves no pid of its own, so every local app
-        logged `(OS names: <none>)` and fell through to the catalog, which is
-        the half that needs a brand to exist. Measured on macOS, where the
-        app's own `.icns` sits in the bundle the pid would have found
-        (field, 2026-09-21).
+        `app_identity` resolves no pid itself, so every local app logged
+        `(OS names: <none>)` and the OS-icon route was dead on every platform.
         """
         core = make_core(app=("gimp", None), mask=_mask())
         core.overlay_handler.focused_pid.return_value = 4242
@@ -614,9 +536,8 @@ class ForwardedTest(unittest.TestCase):
 class FailurePathTest(unittest.TestCase):
 
     def test_a_CANCELLED_send_forgets_the_mark_so_it_can_be_retried(self):
-        # ⚠️ The slug is recorded BEFORE the send, so a superseded job has to put
-        # it back — otherwise the app is permanently believed to be marked and
-        # never gets one.
+        # ⚠️ The slug is recorded before the send, so a superseded job must put it
+        # back, or the app is never marked.
         core = make_core(mask=_mask(), shortcuts=_sc())
         _tick(core)
         job = core.worker.submit.call_args.args[1]
@@ -650,14 +571,11 @@ class FailurePathTest(unittest.TestCase):
 
 
 class TemplateGapFillTest(unittest.TestCase):
-    """`generic_overlays_fill_gaps` ON: the two ride ONE send.
+    """`generic_overlays_fill_gaps` ON: both go in ONE send.
 
-    ⚠️ The precedence that makes this safe is NOT here -- it is in
-    `send_overlays_mru`, which skips a synthetic source on any (modifier,
-    keycode) a real one already claimed. What this class pins is the half the
-    core owns: that the template files are FOUND, that they go FIRST in the
-    list, and that they are found from the handler rather than from what
-    `handle_active_window` returned.
+    ⚠️ Precedence is in `send_overlays_mru` (a synthetic source skips keys a
+    real one claimed). This class pins the core's half: the template files are
+    found from the handler and go first.
     """
 
     def test_a_covered_window_IS_filled(self):
@@ -668,10 +586,8 @@ class TemplateGapFillTest(unittest.TestCase):
         self.assertEqual(core.worker.submit.call_count, 1)
 
     def test_the_TEMPLATE_files_go_FIRST_in_the_send(self):
-        """⚠️ Positional, because `send_overlays_mru` walks the list in order and
-        a real source claims its keys unconditionally. Last, and a template with
-        a baked `program_icon:` would lose ESC to the generic mark — the exact
-        inversion of "the hand-made design always wins"."""
+        """⚠️ Positional: a real source claims its keys in list order, so a
+        template last would lose ESC to the generic mark."""
         core = make_core(mask=_mask(), shortcuts=_sc())
         core.overlay_handler.covered_by_template.return_value = True
         core.overlay_handler.get_overlay_data.return_value = "gimp_template.mods.png"
@@ -687,12 +603,9 @@ class TemplateGapFillTest(unittest.TestCase):
         self.assertLessEqual(set(filenames[1:]), set(synthetic))
 
     def test_the_file_list_comes_from_the_HANDLER_not_the_returned_data(self):
-        """⚠️ The 2026-09-18 field bug, reachable again through a different door.
-        `handle_active_window` returns the filenames ONLY on the tick the window
-        changes, and the fill runs on the tick the shortcuts resolve — several
-        later. Taken from `data` the list would be empty exactly when it matters,
-        the synthetic sources would go alone, and `prepare_for_mru_send`'s reset
-        would blank every hand-made keycap."""
+        """⚠️ `handle_active_window` returns filenames only on the change tick and
+        the fill runs ticks later; taken from `data`, the list would be empty and
+        `prepare_for_mru_send` would blank every hand-made keycap."""
         core = make_core(mask=_mask(), shortcuts=_sc())
         core.overlay_handler.covered_by_template.return_value = True
         core.overlay_handler.get_overlay_data.return_value = "gimp_template.mods.png"
@@ -802,11 +715,9 @@ class TemplateGapFillTest(unittest.TestCase):
 
 
 class HostedTerminalFillTest(unittest.TestCase):
-    """A program INSIDE a terminal (nano, Vim, an AI CLI) covers the keys with its
-    template, and the gap fill is the TERMINAL's harvested shortcuts. Those still
-    work (the terminal reads them first), so they ride the send as Underlays,
-    drawn dimmed, as a browser's own set does under a website. The forwarded
-    terminal's relayed shortcuts get the same treatment."""
+    """A program inside a terminal covers the keys with its template; the
+    terminal's harvested shortcuts still work, so they go in the send as dimmed
+    Underlays. Relayed shortcuts of a forwarded terminal get the same."""
 
     def _sent(self, core):
         entry = core.device_mgr.all_entries[0]
@@ -882,9 +793,8 @@ class GenericOverlayMasterSwitchTest(unittest.TestCase):
         core._shortcut_icons.overlays_for.assert_not_called()
 
     def test_OFF_also_stops_the_gap_fill(self):
-        """⚠️ The master switch is OUTSIDE the fill branch, so it wins whatever
-        `fill_gaps` says. A ladder whose lower rung could override the upper one
-        would make "turn the whole thing off" untrue."""
+        """⚠️ The master switch is outside the fill branch, so it takes priority
+        whatever `fill_gaps` says."""
         core = make_core(mask=_mask(), shortcuts=_sc(),
                          settings={"generic_overlays_enabled": False,
                                    "generic_overlays_fill_gaps": True})
@@ -900,27 +810,22 @@ class GenericOverlayMasterSwitchTest(unittest.TestCase):
         self.assertEqual(core.worker.submit.call_count, 1)
 
     def test_BOTH_ship_ON(self):
-        """The shipped position, asserted rather than assumed: this is what a
-        user gets before touching anything, and the whole feature is invisible
-        if either default flips."""
+        """The shipped defaults, asserted: the feature is invisible if either flips."""
         self.assertIs(DEFAULT_SETTINGS["generic_overlays_enabled"], True)
         self.assertIs(DEFAULT_SETTINGS["generic_overlays_fill_gaps"], True)
         self.assertIs(DEFAULT_SETTINGS["generic_overlays_fill_shortcuts"], True)
 
     def test_it_drops_the_NEGATIVE_cache_of_the_mark_fetcher(self):
-        """⚠️ `forget_misses`, and the name matters. `forget` does not exist on
-        `AppIconFetcher`; calling it raised before the two lines after it, so no
-        generic-icon setting took effect mid-session at all."""
+        """⚠️ `forget_misses`: `forget` does not exist on `AppIconFetcher`, and the
+        call raised before the lines after it."""
         core = make_core(mask=_mask(), shortcuts=_sc())
         core.note_settings_changed({"shortcut_icon_auto_fetch"})
         core._app_icons.forget_misses.assert_called_once_with()
         core._shortcut_icons.forget.assert_called_once_with()
 
     def test_it_makes_the_BOARD_follow_not_just_the_caches(self):
-        """⚠️ Turning a switch OFF means no generic send will happen, so the
-        icons already mapped on the keycaps would stay until the next app
-        switch — a setting that visibly does nothing. `force_resend` makes the
-        next tick re-evaluate the window as if it had changed."""
+        """⚠️ Turning a switch off sends nothing, so the mapped icons would stay
+        until the next app switch; `force_resend` re-evaluates the window."""
         core = make_core(mask=_mask(), shortcuts=_sc())
         core.note_settings_changed({"generic_overlays_enabled"})
         core.overlay_handler.force_resend.assert_called_once_with()
@@ -934,9 +839,8 @@ class GenericOverlayMasterSwitchTest(unittest.TestCase):
         self.assertIsNone(core._generic_on_device)
 
     def test_TOGGLING_either_one_re_evaluates(self):
-        """⚠️ Without this a mid-session flip does nothing until the next app
-        switch: the tick reads `_generic_on_device` and reports the set as
-        already there. `_forget_generic_overlays` clears exactly that."""
+        """⚠️ Without this the tick reads `_generic_on_device` and reports the set
+        as already there; `_forget_generic_overlays` clears it."""
         for key in ("generic_overlays_enabled", "generic_overlays_fill_gaps"):
             with self.subTest(key=key):
                 core = make_core(mask=_mask(), shortcuts=_sc())
@@ -948,24 +852,18 @@ class GenericOverlayMasterSwitchTest(unittest.TestCase):
 
 
 class StaleGenericClearTest(unittest.TestCase):
-    """Leaving an app whose generic set IS on the device must clear the keycaps.
+    """Leaving an app whose generic set is on the device must clear the keycaps.
 
-    Field report, 2026-09-21, over a forwarder: gnome-terminal relayed 21
-    shortcuts and got its generic set, then Calculator and Videos relayed 0 --
-    and the terminal's icons stayed on the keycaps in both. Two defects
-    compound to produce that, and each is pinned separately below because
-    either one alone still leaves a stale board reachable.
+    A forwarded terminal's icons stayed up after switching to apps that relayed
+    0 shortcuts; the two causes are pinned separately.
     """
 
     def test_a_generic_send_TELLS_THE_HANDLER_overlays_are_now_on(self):
-        """⚠️ THE DESYNC, and it is what actually kept the icons up.
+        """⚠️ The desync that kept the icons up.
 
-        `send_overlays_mru` ends with `enable_overlays()`, so after any generic
-        send the DEVICE is showing overlays -- but the handler's
-        `overlays_enabled` was never told, because the generic path is driven by
-        no `OverlayCommand` at all. Its `_is_redundant_overlay_cmd` then swallows
-        the very DISABLE that would clear them, as already-off. From the first
-        generic send onward the handler can never disable overlays again.
+        `send_overlays_mru` ends with `enable_overlays()`, but the handler's
+        `overlays_enabled` was not told, so `_is_redundant_overlay_cmd` swallowed the
+        DISABLE that would clear them.
         """
         core = make_core(mask=_mask(), shortcuts=_sc())
         _tick(core)
@@ -987,25 +885,21 @@ class StaleGenericClearTest(unittest.TestCase):
         self.assertIsNone(core._generic_on_device)
 
     def test_it_does_NOT_send_when_the_board_is_already_clear(self):
-        """The clear is armed by `_generic_on_device`, so an app that resolves
-        nothing after another app that resolved nothing costs no HID at all --
-        otherwise every tick on an unsupported app queues a reset."""
+        """The clear is armed by `_generic_on_device`, so an unsupported app costs
+        no HID on every tick."""
         core = make_core(mask=_mask(), shortcuts={})
         _tick(core)
         core.worker.submit.assert_not_called()
 
     def test_a_DISABLE_forgets_what_it_wiped(self):
-        """⚠️ Symmetrical to the template send at the OFF_ON branch, and needed
-        for the same reason: a DISABLE blanks the board, so a later return to
-        the app whose signature we still hold would be deduped away and its
-        icons would never come back.
-        """
+        """⚠️ Like the template send at OFF_ON: a DISABLE blanks the board, so a
+        held signature would dedupe the return to that app and its icons would
+        never come back."""
         core = make_core(mask=_mask(), shortcuts=_sc())
         _tick(core)
         self.assertIsNotNone(core._generic_on_device)
-        # The master switch off isolates the DISABLE branch: the generic path
-        # would otherwise run on the same tick and re-send the very set whose
-        # forgetting is under test.
+        # Master switch off isolates the DISABLE branch; the generic path would re-send
+        # the set under test on the same tick.
         core.poly_settings.get.side_effect = (
             lambda k: False if k == "generic_overlays_enabled"
             else DEFAULT_SETTINGS.get(k, False))
@@ -1013,10 +907,8 @@ class StaleGenericClearTest(unittest.TestCase):
         self.assertIsNone(core._generic_on_device)
 
     def test_the_fill_case_clears_the_GENERIC_half_and_keeps_the_TEMPLATE(self):
-        """⚠️ The clear re-sends the template files rather than an empty list.
-        `prepare_for_mru_send()` resets the whole mapping, so clearing with an
-        empty list under `fill_gaps` would blank every hand-made keycap -- the
-        2026-09-18 field bug, reached through yet another door."""
+        """⚠️ The clear re-sends the template files, not an empty list:
+        `prepare_for_mru_send()` resets the whole mapping."""
         core = make_core(mask=_mask(), shortcuts=_sc(),
                          settings={"generic_overlays_fill_gaps": True})
         core.overlay_handler.covered_by_template.return_value = True
@@ -1031,10 +923,8 @@ class StaleGenericClearTest(unittest.TestCase):
         self.assertEqual(core.worker.submit.call_count, 1)
         self.assertIsNone(core._generic_on_device)
 
-        # ⚠️ WHAT is sent, not merely that something was. A clear that passed an
-        # empty list would still satisfy the count above while wiping every
-        # hand-made keycap -- which is the whole failure this branch exists to
-        # avoid, and it escaped the first version of this test.
+        # ⚠️ What is sent, not only that something was: an empty list passes the count
+        # above and wipes every hand-made keycap.
         core.worker.submit.call_args.args[1](threading.Event())
         entry = core.device_mgr.all_entries[0]
         args, kwargs = entry.device.send_overlays_mru.call_args
@@ -1057,17 +947,11 @@ class StaleGenericClearTest(unittest.TestCase):
         self.assertEqual(kwargs["synthetic"], {})
 
     def test_a_FAILED_clear_is_retried_rather_than_forgotten(self):
-        """⚠️ The signature is dropped BEFORE the submit so a tick landing
-        mid-flight does not queue a second clear -- so a clear that raises has
-        to re-arm it, or the stale icons stay up and nothing will ever try
-        again.
+        """⚠️ The signature is dropped before the submit, so a clear that raises
+        must re-arm it, or the stale icons stay up.
 
-        ⚠️ Asserted as "armed", NOT as "the old signature came back". The first
-        version of this test pinned the restore itself, which is how the
-        partial-clear defect below got written: putting `previous` back is one
-        way to arm the retry and it also claims a set is on a keyboard that was
-        already cleared. A pinned behaviour is only as good as the reason it
-        was pinned."""
+        ⚠️ Asserted as "armed", not as "the old signature came back": restoring
+        `previous` is the partial-clear defect below."""
         core = make_core(mask=_mask(), shortcuts=_sc())
         events = []
         core.subscribe(lambda n, p: events.append(n))
@@ -1085,11 +969,8 @@ class StaleGenericClearTest(unittest.TestCase):
         self.assertEqual(core.worker.submit.call_count, 1)
 
     def test_a_FAILED_send_re_arms_the_handler_too(self):
-        """`prepare_for_mru_send()` clears the firmware's use_overlay bits at the
-        very start, so a send that died partway leaves the keycaps blank whether
-        or not `enable_overlays()` was reached. The optimistic True recorded at
-        submit time has to be taken back, or the handler believes overlays are
-        showing and the board and the host disagree from then on."""
+        """`prepare_for_mru_send()` clears use_overlay first, so a send that died
+        partway leaves the keycaps blank; the optimistic True must be taken back."""
         core = make_core(mask=_mask(), shortcuts=_sc())
         _tick(core)
         entry = core.device_mgr.all_entries[0]
@@ -1099,11 +980,9 @@ class StaleGenericClearTest(unittest.TestCase):
         core.overlay_handler.note_overlay_state.assert_called_once_with(False)
 
     def test_the_clear_reports_the_state_the_BOARD_is_left_in(self):
-        """⚠️ Under `fill_gaps` the clear re-sends the template, so
-        `send_overlays_mru`'s trailing `enable_overlays()` leaves overlays ON --
-        reporting them off would suppress the DISABLE that leaving this
-        application issues, and the template's icons would stay up on the next
-        app. With no template nothing is mapped, so off is the truth."""
+        """⚠️ Under `fill_gaps` the clear re-sends the template and leaves overlays
+        ON; reporting them off would suppress the next DISABLE. With no template,
+        off is correct."""
         core = make_core(mask=_mask(), shortcuts=_sc(),
                          settings={"generic_overlays_fill_gaps": True})
         core.overlay_handler.covered_by_template.return_value = True
@@ -1125,20 +1004,12 @@ class StaleGenericClearTest(unittest.TestCase):
         bare.overlay_handler.note_overlay_state.assert_called_once_with(False)
 
     def test_a_PARTIAL_clear_does_not_claim_the_old_set_is_still_up(self):
-        """⚠️ TWO KEYBOARDS, and the second one fails after the first cleared.
+        """⚠️ Two keyboards, and the second one fails after the first cleared.
 
-        Restoring `previous` says "that set is on every device", which is now
-        false of the keyboard that DID clear. Switch back to that application
-        and the signature matches, the send is skipped, and the cleared
-        keyboard stays blank forever while the host believes it is decorated.
-
-        The send path has never had this hazard because it fails to `None` --
-        "claim nothing", so the next tick re-sends to everyone and a device
-        that already had the set takes it as a cache hit. The clear cannot use
-        `None`: that is also what arms it, so the retry would stop. Hence a
-        value that is neither -- it never equals a real signature, so a send
-        always proceeds, and it is not None, so the clear still retries.
-        (Greptile P1, #240.)
+        Restoring `previous` would claim the set is on the keyboard that cleared,
+        so a return to the app is deduped and it stays blank. `None` cannot be used
+        because it arms the clear; the sentinel never equals a real signature and is
+        not None (Greptile P1, #240).
         """
         core = make_core(mask=_mask(), shortcuts=_sc())
         second = MagicMock()
@@ -1168,10 +1039,8 @@ class StaleGenericClearTest(unittest.TestCase):
                          "the cleared keyboard would stay blank")
 
     def test_a_CANCELLED_clear_leaves_the_board_to_whatever_superseded_it(self):
-        """A cancel means a template send, another app's set or a DISABLE is
-        already on its way, and each of those programs the board and sets the
-        handler state itself. Re-arming the signature here would make that
-        superseding set look stale and suppress it."""
+        """A cancel means another send or a DISABLE is on its way and sets the
+        handler state itself; re-arming here would suppress it."""
         core = make_core(mask=_mask(), shortcuts=_sc())
         _tick(core)
         core._shortcut_icons.overlays_for.return_value = {}
@@ -1187,11 +1056,8 @@ class StaleGenericClearTest(unittest.TestCase):
 class TitleTickDoesNotFlickerTest(unittest.TestCase):
     """A DISABLE while a generic set is up is left to the generic path.
 
-    Field report, 2026-09-24: an AI agent in a forwarded gnome-terminal spun a
-    spinner in the window title once a second. Every frame made the handler
-    answer DISABLE (the title changed and no template matches), which blanked
-    the board, and the generic path then re-sent the identical set -- so the
-    ESC mark flickered on every frame.
+    A spinner in a forwarded terminal's title made every frame answer DISABLE,
+    then the same set was re-sent, so the ESC mark flickered.
     """
 
     def _core_with_generic_set_up(self, **kw):
@@ -1265,10 +1131,8 @@ class TitleTickDoesNotFlickerTest(unittest.TestCase):
 class OneSendOnATemplateSwitchTest(unittest.TestCase):
     """⚠️ A switch to a template app sends ONCE when the gap fill is known.
 
-    Field log, 2026-09-30: every switch to Chrome, Slack or Outlook sent the
-    template alone on the change tick and the template plus the ESC mark on
-    the next, 200-400 ms later -- two full mapping rebuilds per switch, even
-    with the mark cached for minutes.
+    Otherwise the template went alone on the change tick and template plus mark
+    on the next: two full mapping rebuilds per switch.
     """
 
     TEMPLATE = "chrome_template.mods.png"
@@ -1337,9 +1201,8 @@ class _FakeClock:
 
 
 class SlowTickWarningTest(unittest.TestCase):
-    """The only log line that can tell "the tick thread was stuck" from "no
-    window changed" (field, 2026-09-30: 87 s with no window detected while the
-    user switched between several windows)."""
+    """The only log line that tells "the tick thread was stuck" from "no window
+    changed"."""
 
     def _tick_at(self, core, *readings):
         from unittest.mock import patch

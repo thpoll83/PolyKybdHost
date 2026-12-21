@@ -32,20 +32,13 @@ HOST_REPO = os.path.dirname(HERE)
 HOME = os.path.dirname(HOST_REPO)
 HIDE = -128
 SCREEN_WIDTH = 72
-# How many px outside the real 72x40 viewport to KEEP and render (instead of
-# silently clipping like the hardware does). oled_to_rgb paints this border red
-# with any lit pixels in yellow, so glyphs that get cut off on the device are
-# obvious in the preview. 0 = hardware-exact (no margin). Overridable via --overshoot.
+# px rendered outside the 72x40 viewport instead of clipping; oled_to_rgb paints
+# them red/yellow. 0 = hardware-exact. --overshoot overrides.
 OVERSHOOT = 2
 
 # ---- display-list ops (lib/drivers/disp_array.c gfx_text_run / base/font_lookup.c) ----
-# A legend is a mini display list, not just text: codepoints below 0x20 are ops, and
-# some of them consume the codepoints that follow as ARGUMENTS. Renderer interprets
-# the cursor nudges and the two size ops; everything else it can only SKIP, because
-# drawing it would need a primitive this model does not have (a rounded rect, a
-# rotated glyph, an absolute buffer position). Skipping is still much better than the
-# old fall-through, which measured and drew the op byte AND each of its arguments as
-# a substituted '!'.
+# Codepoints below 0x20 are ops; some consume the following codepoints as ARGUMENTS.
+# Ops the renderer has no primitive for are skipped, never drawn as '!'.
 HINT_SMALL = 0x10      # rest of the run at half scale (kdisp_write_gfx_char_half)
 HINT_HELD = 0x19       # first in a Shift/AltGr cell: no preview at rest, only the held
                        # legend (render_key.c cell_is_held_only); draws nothing itself
@@ -55,10 +48,7 @@ HINT_3Q = 0x1B         # rest of the run at 3/4 scale (kdisp_write_gfx_char_3q);
                        # takes priority, so it acts where the \x10 is dropped (held view)
 ALTGR_HALF_MIN_INK_H = 7   # halve the AltGr hint only when its ink is taller than this
 HINT_MID = 0x16        # rest of the run from the standalone 19px UI face
-HINT_BASE = 0x17       # ...and back to the caller pool at full size — the one op that
-                       # UNDOES the two above. Both latch, and \x10 after \x16 only
-                       # halves the mid face, so a small LABEL over a bigger VALUE
-                       # cannot be written without it.
+HINT_BASE = 0x17       # back to the caller pool at full size; clears SMALL, 3Q and MID
 CURSOR_OPS = frozenset({0x05, 0x06, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x18})
 SUPPORTED_OPS = CURSOR_OPS | {HINT_SMALL, HINT_MID, HINT_BASE,
                               0x0E,   # MOVE  - absolute buffer position
@@ -92,9 +82,7 @@ def _3q_extent(w: int) -> int:
 def _half_floor(v: int) -> int:
     """Floor division by two — glyph_half_floor() in base/font_lookup.h.
 
-    Glyph offsets are negative (above the baseline) and C truncates toward zero,
-    which rounds those the wrong way and puts a lowercase glyph 1px off its run's
-    baseline. Python's // already floors; this exists to name the rule.
+    Offsets are negative, so C truncation would be 1px off. This names the rule.
     """
     return v // 2
 
@@ -102,11 +90,8 @@ def _half_floor(v: int) -> int:
 def _trunc_div(a: int, b: int) -> int:
     """C integer division — truncate toward ZERO, not Python's floor.
 
-    ⚠️ The \\v and \\t steps are `x += (x / N + 1) * N` on a cursor that can be
-    NEGATIVE relative to the origin: MID_TWO_LINE lifts the first baseline 10px
-    before stepping down a line. Python's `//` floors, so (-10)//15 is -1 and the
-    step came out as ZERO — the second line landed on top of the first, which is
-    the exact collision the size ops were added to avoid.
+    ⚠️ The \\v and \\t steps run on a cursor that can be NEGATIVE (MID_TWO_LINE).
+    With `//`, (-10)//15 is -1 and the step becomes zero.
     """
     q = abs(a) // abs(b)
     return q if (a >= 0) == (b >= 0) else -q
@@ -115,15 +100,11 @@ def _trunc_div(a: int, b: int) -> int:
 def _walk_ops(cps):
     """Yield ``(is_op, cp)`` for a display list, consuming each op's ARGUMENTS once.
 
-    The argument-skipping rule is the part of this that has been got wrong before —
-    a coordinate byte that is itself an op byte (``HINT_SZ_STOPSQ`` is (15,15), i.e.
-    two HALFs) silently latching a font for the rest of the run. So it lives in ONE
-    walk that measuring, drawing and the can-I-draw-this check all share, rather
-    than in three copies that have to be kept in step.
+    One walk shared by measure, draw and the support check: an argument byte can
+    itself be an op byte (``HINT_SZ_STOPSQ`` is (15,15)).
 
-    ⚠️ A TRUNCATED op does not skip: the firmware guards each ``text += n`` on the
-    arguments actually being there, so the op is consumed and the stray bytes are
-    then read as ordinary codepoints.
+    ⚠️ A TRUNCATED op does not skip its missing arguments; the stray bytes are
+    read as ordinary codepoints, as in the firmware.
     """
     skip = 0
     for i, cp in enumerate(cps):
@@ -144,9 +125,7 @@ def _walk_ops(cps):
 # ---- composite-op primitives, ported from the firmware --------------------------
 # lib/drivers/disp_array.c (kdisp_draw_badge_rect / rr_row_inset /
 # kdisp_draw_glyph_rot_half_at) and base/font_lookup.c (kdisp_gfx_rot_half_extent).
-# Ported rather than approximated because these draw the LOCK BADGES and the context
-# -menu pointer, and a keycap that is nearly right is the failure this whole module
-# exists to avoid.
+# Ported exactly: they draw the lock badges and the context-menu pointer.
 KDISP_BADGE_RADIUS = 2
 KDISP_BADGE_BORDER = 2      # the released badge's stroke, matching the baked glyphs
 
@@ -159,9 +138,8 @@ _SIN15 = (0, 66, 128, 181, 222, 247, 256, 247,
 def _rr_row_inset(j, top, bot, r):
     """How far row `j` is inset by a corner radius `r` — the firmware's rr_row_inset.
 
-    ⚠️ This scanline formula, NOT a Bresenham arc: the two disagree about what
-    "r = 2" looks like (Bresenham insets 1,0 where this gives 2,1,0), and the badge
-    has to match the baked ICON_CAPSLOCK_* corners, which inset 2,1,0.
+    ⚠️ Not a Bresenham arc: for r = 2 this insets 2,1,0 like the baked
+    ICON_CAPSLOCK_* corners; Bresenham gives 1,0.
     """
     d = (top + r - j) if j < top + r else ((j - (bot - r)) if j > bot - r else 0)
     if d <= 0:
@@ -176,11 +154,8 @@ def _rr_row_inset(j, top, bot, r):
 def draw_badge_rect(plot, x, y, width, height, r, border):
     """A rounded lock badge: `border` 0 fills it solid, else strokes a ring that thick.
 
-    ⚠️ The hole is NOT a true concentric offset. That would imply an inner radius of
-    `r - border`, which at `r == border` is a perfectly square inner corner — one
-    pixel short of the baked ICON_CAPSLOCK_OFF, whose hole still insets 1 on its
-    first row. Reported from hardware as "it misses a single pixel on the inside
-    corner", so the radius is floored at 1 whenever the outer corner is rounded.
+    ⚠️ The inner radius is floored at 1 when the outer corner is rounded, not
+    `r - border`: ICON_CAPSLOCK_OFF's hole insets 1 on its first row.
     """
     if width < 2 or height < 2:
         return
@@ -209,14 +184,11 @@ def draw_badge_rect(plot, x, y, width, height, r, border):
 def rot_half_extent(w, h, step):
     """The rotated-and-halved frame for a glyph — kdisp_gfx_rot_half_extent.
 
-    Returns `(ct, st, cx, cy, x0, y0, out_w, out_h)` in the firmware's 8.8 fixed
-    point. It lives beside the bbox interpreter in the firmware for the same reason
-    it is one function here: the measure and the draw must agree about exactly what
-    is plotted, or a MOVE'd mark is clamped against the wrong box.
+    Returns `(ct, st, cx, cy, x0, y0, out_w, out_h)` in 8.8 fixed point. Shared by
+    measure and draw so both agree on what is plotted.
     """
-    # Screen y runs DOWN, so a visually counter-clockwise turn is a NEGATIVE angle in
-    # this arithmetic — hence the (24 - step) index. The op's argument is stated in
-    # the direction a reader means by "counter-clockwise", not the sign the maths uses.
+    # Screen y runs DOWN: a visual counter-clockwise turn is a negative angle,
+    # hence the (24 - step) index.
     idx = (24 - (step % 24)) % 24
     ct = _SIN15[(idx + 6) % 24]
     st = _SIN15[idx]
@@ -249,8 +221,7 @@ def rot_scale(step):
 def _int8(v):
     """A codepoint argument read as the firmware reads it: `(int8_t)text[n]`.
 
-    The coordinates are written as `U"\\x48"`-style bytes, so anything above 127 is
-    a NEGATIVE position. Reading them unsigned puts the mark off the panel.
+    Anything above 127 is a NEGATIVE position.
     """
     v &= 0xFF
     return v - 256 if v > 127 else v
@@ -259,9 +230,7 @@ def _int8(v):
 def _asr8(v):
     """`v >> 8` with C's arithmetic shift on a negative value.
 
-    Python's `>>` already floors, which is what an arithmetic shift does — this
-    exists to say so, because `//` would be wrong for the // 2 divisions above and
-    it is easy to reach for the same operator twice.
+    Python's `>>` already floors; this names the rule.
     """
     return v >> 8
 
@@ -269,15 +238,11 @@ def _asr8(v):
 def load_renderer(font_dir: str) -> "Renderer":
     """A Renderer with the ALL_FONTS pool AND the HINT_MID face.
 
-    Prefer this over ``Renderer(load_all_fonts(d))``: without the mid face a legend
-    carrying \\x16 renders at full size, which for the settings keys stacks two lines
-    of text on top of each other.
+    Prefer this over ``Renderer(load_all_fonts(d))``: without the mid face a \\x16
+    legend renders at full size.
     """
-    # ⚠️ Degrade rather than raise if the mid header is missing. It is a SECOND
-    # prerequisite, and the caller's other legends do not need it -- taking the whole
-    # renderer down over it is the "load the two halves independently" mistake that
-    # once left a machine previewing nothing but macros. Without it \x16 is reported
-    # by unsupported_ops(), so those few legends are refused instead of drawn wrong.
+    # ⚠️ A missing mid header must not fail the whole renderer; unsupported_ops()
+    # then refuses only the \x16 legends.
     try:
         mid = [load_ui_font(font_dir, MID_FONT_FILE, MID_FONT_SYMBOL)]
     except Exception:
@@ -303,31 +268,22 @@ SHEET = [
 VAR_SMALL, VAR_SHIFT, VAR_CAPS, VAR_ALTGR = 0, 1, 2, 3
 
 # Keycap legend SIZE (HID cmd 34, firmware protocol v13+). Mirrors
-# glyph_size_base[] / glyph_size_baseline[] in base/legend_plan.c — the bigger faces are
-# the same characters emitted at an offset into supplementary private-use plane 15,
-# so the resident small face cannot win the front-to-back lookup for them.
+# glyph_size_base[] / glyph_size_baseline[] in base/legend_plan.c: bigger faces are
+# offset into private-use plane 15 so the resident small face cannot match them.
 GLYPH_SIZE_BASE     = {0: 0, 1: 0xF0000, 2: 0xF3000}
 GLYPH_SIZE_BASELINE = {0: 21, 1: 25, 2: 28}   # [0] unused: size S keeps the language offset
 GLYPH_SIZE_MAX_LEN  = 4                        # glyph_size_remap()'s length guard
 GLYPH_SIZE_NAMES    = {0: "small", 1: "medium", 2: "large"}
 SET = {"letter": (57, 56), "num": (59, 58), "sym": (61, 60)}   # (voffset_row, hoffset_row)
-# {letter|num|sym.altgrhalf} -- the per-LAYOUT opt-in to the half-size AltGr hint,
-# read from the VAR_ALTGR sub-column. Three rows, the same category split the H/V
-# offsets above already use, so a layout can halve its letters while its digit and
-# symbol rows keep full-size hints. Ordinary settings rows, so `Lang` needs no
-# special case; only these row numbers and the gate in render_key() know about them.
+# {letter|num|sym.altgrhalf}: per-layout, per-category opt-in to the half-size
+# AltGr hint, read from the VAR_ALTGR sub-column.
 ALTGR_HALF = {"letter": 62, "num": 63, "sym": 64}
-# {letter|num|sym.heldhoffset|heldvoffset} -- the DELTA applied to the AltGr hint's
-# position when AltGr is actually HELD. Default 0, so nothing moves until a layout is
-# tuned; the held view otherwise lands exactly on the hint (render_key.c's MOD_RALT
-# branch). Read from VAR_ALTGR like the rows above.
+# {letter|num|sym.heldhoffset|heldvoffset}: offset DELTA for the AltGr legend while
+# AltGr is HELD (default 0). Read from VAR_ALTGR.
 HELD = {"letter": (66, 65), "num": (68, 67), "sym": (70, 69)}   # (voffset_row, hoffset_row)
 
-# ⚠️ Every row number above is HARDCODED, and a settings row inserted ABOVE one of
-# them silently re-points it at the wrong row -- the firmware's own generator was bitten
-# by exactly this (it sized the Shift-suppression bitmap from a leftover cog cursor, so
-# adding six rows widened it 8 -> 9 bytes). Nothing here can detect that on its own, so
-# check the labels against the sheet whenever a Lang is built from the workbook.
+# ⚠️ Every row number above is HARDCODED: a settings row inserted above one
+# re-points it silently. verify_setting_rows() checks the labels.
 SETTING_ROW_LABELS = {
     56: "{letter.hoffset}",     57: "{letter.voffset}",
     58: "{num.hoffset}",        59: "{num.voffset}",
@@ -342,9 +298,7 @@ SETTING_ROW_LABELS = {
 def verify_setting_rows(L: "Lang") -> None:
     """Raise if a hardcoded settings row no longer holds the key it is meant to.
 
-    Cheap insurance against the one edit that breaks every offset silently: inserting
-    a settings row shifts the ones below it, and each of the tables above would then
-    read a neighbouring row's numbers with no error anywhere.
+    Inserting a settings row shifts every row below it without any error.
     """
     wrong = {r: L.grid.get((r, 1)) for r, want in SETTING_ROW_LABELS.items()
              if L.grid.get((r, 1)) != want}
@@ -375,10 +329,7 @@ def parse_u_string(content: str) -> list[int]:
 
 
 # ---- C macro reading (shared with keycap_preview, which re-exports these) --------
-# These live HERE, beside the glyph loader, because the macros they expand are the
-# ones `named_glyphs.h` defines. keycap_preview needs the same expander for the
-# legend switch in `keycode_helper.c`, and the lower layer is the one that can be
-# imported by both.
+# Here, not in keycap_preview, so both modules can import them.
 
 
 def _strip_c_comments(s: str) -> str:
@@ -392,50 +343,31 @@ _FUNC_MACRO_RE = re.compile(r"#define\s+(\w+)\(([^)]*)\)\s*((?:[^\n\\]|\\\n|\\)*
 def parse_function_macros(*texts: str) -> dict:
     """Function-like `#define NAME(a, b) body` -> {name: (params, body)}.
 
-    The glyph loader in `oled_preview` handles only OBJECT-like macros, and says so:
-    "a macro this loader has not seen falls back to drawing its own IDENTIFIER". The
-    settings legends are built from function-like ones (`MID_TWO_LINE`,
-    `MID_WORD_OVER_ICON`, and `SETTING_LBL` which wraps them), so three keys rendered
-    the literal text `MID_T…`, `idle_s…`, `glyph…` instead of their legends.
+    Needed for the settings legends (`MID_TWO_LINE`, `MID_WORD_OVER_ICON`,
+    `SETTING_LBL`); an unknown macro renders as its own name.
     """
     out = {}
     for text in texts:
         for m in _FUNC_MACRO_RE.finditer(_strip_c_comments(text)):
             params = [x.strip() for x in m.group(2).split(",") if x.strip()]
-            # ⚠️ Strip LINE CONTINUATIONS only. A blanket backslash strip also eats the
-            # escapes inside the literals -- `U"\\f\\f\\f"` became `U" f f f"` and the
-            # legend rendered the letter f four times over.
-            #
-            # ⚠️ ...and a C continuation is ONE backslash. This pattern asked for TWO
-            # (`\\\\` in a raw string), so it never matched and every multi-line legend
-            # macro kept a literal `\\` at the front -- which resolves to a real glyph, so
-            # the five settings keycaps drew a backslash before their label. It was
-            # invisible while those legends were refused for using HINT_MID.
+            # ⚠️ Strip LINE CONTINUATIONS (one backslash) only; a blanket strip also
+            # eats the escapes inside the literals.
             body = re.sub(r"\\\s*\n\s*", " ", m.group(3)).strip()
             if params and body:
                 out[m.group(1)] = (params, body)
     return out
 
 
-# The expanded text is bounded as well as the step count: a macro that repeats its
-# argument doubles the text on every step, so 64 steps alone could grow a crafted
-# checkout's legend without limit and stall the editor. Real legends stay far below
-# this (the ten-call context-menu icon expands to a few hundred characters).
+# Caps the expanded text: a macro repeating its argument doubles it per step.
+# Real legends expand to a few hundred characters.
 MAX_EXPANDED_LEN = 4096
 
 
 def expand_function_macros(expr: str, macros: dict, depth: int = 64) -> str:
     """Expand `SETTING_LBL("IDLE:", "Pulse")` down to its literals.
 
-    ⚠️ Bounded rather than recursive-until-stable: these nest (SETTING_LBL wraps
-    MID_TWO_LINE) but a macro that expanded to itself would otherwise hang the editor
-    while it painted a key.
-
-    ⚠️ The bound counts EXPANSIONS, not nesting depth, so it has to cover the widest
-    legend as well as the deepest one. It was 6, and the context-menu legend of
-    firmware 1.0.0 makes TEN calls (five HINT_MOVE, four HINT_BADGE, one HINT_ROT):
-    the expander gave up on every pass, the loader left the macro out, and the key
-    fell back to drawing its own name. 64 still stops a self-referencing macro at once.
+    ⚠️ Bounded so a self-referencing macro cannot hang the editor. The bound counts
+    EXPANSIONS, not depth: the firmware 1.0.0 context-menu legend makes ten calls.
     """
     for _ in range(depth):
         m = _find_macro_call(expr, macros)
@@ -445,22 +377,16 @@ def expand_function_macros(expr: str, macros: dict, depth: int = 64) -> str:
         params, body = macros[name]
         if len(args) != len(params):
             return expr                      # arity mismatch: leave it alone
-        # Measure the step BEFORE building it: one body that names its parameter a
-        # thousand times would otherwise build a string far past the cap before the
-        # check below could see it. An over-budget step is not taken at all, so the
-        # caller gets the last in-budget text, still unexpanded, and drops the legend.
+        # Measure the step BEFORE building it. An over-budget step is not taken;
+        # the caller gets unexpanded text and drops the legend.
         grown = len(body)
         for param, arg in zip(params, args):
             grown += len(re.findall(r"\b" + re.escape(param) + r"\b", body)) * (len(arg) + 1)
         if len(expr) - (end - start) + grown > MAX_EXPANDED_LEN:
             return expr
         for param, arg in zip(params, args):
-            # ⚠️ The replacement is a FUNCTION, not a string. `re.sub` reads a string
-            # replacement as a TEMPLATE, so an argument carrying a C escape --
-            # `HINT_MOVE(HINT_POS_CTXPTR)` expands to `U"\x42" U"\x0C"` -- raised
-            # `bad escape \x` and took the whole glyph load down with it. Harmless
-            # while this only ever expanded the settings labels ("IDLE:", "Pulse"),
-            # which is why it went unnoticed until the glyph macros came through here.
+            # ⚠️ A FUNCTION replacement: a string is read as a template, and a C
+            # escape such as `\x42` raises `bad escape`.
             paste = "U" + arg
             body = re.sub(r"U\s*##\s*\b" + re.escape(param) + r"\b",
                           lambda _m, r=paste: r, body)
@@ -501,22 +427,11 @@ def _find_macro_call(expr: str, macros: dict):
 def load_named_glyphs(path: str, *extra: str) -> dict[str, list[int]]:
     """Named-glyph macros, merged over every header given (later files win).
 
-    ⚠️ `lang/named_glyphs.h` is NOT the only place a keycap legend macro lives —
-    `keycode_helper.h` defines the Intl ones (INTL_LAYER_LEGEND / _PICKER_ / _REMAP_),
-    and `keycode_to_static_text()` returns those by name. A macro this loader has not
-    seen falls back to drawing its own IDENTIFIER, so the Intl key rendered as the
-    text "INTL_" on every board preview instead of İñțł. Sibling headers are picked
-    up automatically below; pass more explicitly if a legend ever moves again.
+    ⚠️ Legend macros also live in sibling headers (`keycode_helper.h` has the Intl
+    ones); those are picked up below. An unseen macro renders as its own name.
 
-    ⚠️ The body is read WHOLE — every literal, every nested macro, every
-    function-like `HINT_*()` call. It used to be matched with a single-literal
-    pattern that stopped at the first `U"..."`, which is worse than not matching at
-    all: a truncated legend still renders, so it reads as correct-but-incomplete
-    rather than as missing. Three keycaps shipped that way (2026-09-01) —
-    `ICON_CONTEXT_MENU` collapsed to `U" "` and drew nothing, `ICON_SCRLOCK_OFF/ON`
-    to `U"Scr"` so the lock badge vanished, and `ICON_PAUSE_TEXT` to a bare cursor
-    op. The six `HINT_POS_*` / `HINT_SZ_*` constants were truncated to their x with
-    the y dropped, which would have mis-placed anything that used them.
+    ⚠️ The body is read WHOLE. A truncated body still renders and looks correct
+    but incomplete.
     """
     out = {}
     paths = [path, *extra]
@@ -533,15 +448,11 @@ def load_named_glyphs(path: str, *extra: str) -> dict[str, list[int]]:
     if not texts:
         return out
 
-    # Function-like macros first: an object macro's body can CALL one
-    # (`HINT_MOVE(HINT_POS_CTXPTR)`), so they have to be expandable before any body
-    # is resolved.
+    # Function-like macros first: an object macro's body can call one.
     calls = parse_function_macros(*texts)
     bodies = {}
     for text in texts:
-        # ⚠️ Join C line continuations before matching. Every multi-line legend macro
-        # -- which is most of the interesting ones -- otherwise presents as a body
-        # that ends mid-expression.
+        # ⚠️ Join C line continuations before matching.
         joined = re.sub(r'\\\s*\n\s*', ' ', _strip_c_comments(text))
         for m in re.finditer(r'^[ \t]*#define[ \t]+([A-Za-z_]\w*)[ \t]+(\S.*?)[ \t]*$',
                              joined, re.M):
@@ -556,15 +467,9 @@ _LITERAL_OR_NAME = re.compile(r'[uU]"(?:\\.|[^"\\])*"|[A-Za-z_]\w*')
 def _resolve_macro_bodies(out: dict, bodies: dict, calls: dict) -> None:
     """Expand each `#define` body down to codepoints, in `out`.
 
-    A body is a sequence of `U"..."` literals and other macro names, possibly with
-    function-like calls mixed in. Expanded in bounded passes rather than
-    iterate-until-stable: they nest a level or two in practice, and a macro that
-    referenced itself would otherwise spin while the editor paints a key.
-
-    A body still holding an unknown name after the passes is LEFT OUT, so
-    `unresolved_tokens` reports it and the legend is refused. That is the honest
-    outcome: a partial expansion draws a keycap missing a glyph with nothing to say
-    so, which is the very defect this function exists to close.
+    Bounded passes, so a self-referencing macro cannot spin. A body still holding
+    an unknown name is LEFT OUT, so `unresolved_tokens` reports it and the legend
+    is refused rather than drawn partially.
     """
     for _ in range(6):
         progressed = False
@@ -594,9 +499,8 @@ def _resolve_macro_bodies(out: dict, bodies: dict, calls: dict) -> None:
 def _open_lang_workbook(lang_dir: str):
     """The firmware's language tables, opened like the old lang_lut.xlsx.
 
-    A current firmware checkout keeps the tables as YAML under lang/lut/ and ships
-    lang/lang_table.py to read them. An older checkout has lang/lang_lut.xlsx
-    (needs openpyxl). Both give the same cell values."""
+    YAML under lang/lut/ (read by lang/lang_table.py), or lang/lang_lut.xlsx in an
+    older checkout (needs openpyxl). Both give the same cell values."""
     if os.path.exists(os.path.join(lang_dir, 'lang_table.py')) and \
             os.path.isdir(os.path.join(lang_dir, 'lut')):
         import importlib.util
@@ -620,16 +524,14 @@ def lang_data_present(lang_dir: str) -> bool:
 
 class Lang:
     def __init__(self, lang_dir: str, named: dict):
-        # `lang_dir` is keyboards/polykybd/lang. A path to a file in it (the old
-        # lang_lut.xlsx argument) is accepted too.
+        # keyboards/polykybd/lang, or a file in it (the old lang_lut.xlsx argument).
         if not os.path.isdir(lang_dir):
             lang_dir = os.path.dirname(os.path.abspath(lang_dir))
         self.lang_dir = lang_dir  # shift_preview.py is in this directory
         wb = _open_lang_workbook(lang_dir)
         ws = wb['key_lut']
         self.named = named
-        # Materialise the sheet once: a {(row,col): value} grid makes every later
-        # lookup O(1) (an openpyxl read_only sheet re-scans on each .cell()).
+        # Materialise the sheet once: a read_only openpyxl sheet re-scans per .cell().
         self.grid = {}
         for r, rowvals in enumerate(ws.iter_rows(values_only=True), start=1):
             for c, v in enumerate(rowvals, start=1):
@@ -654,10 +556,8 @@ class Lang:
         if val is None or val == '': return None
         if isinstance(val, (int, float)): return [ord(c) for c in str(int(val))]
         s = str(val).strip()
-        # Tokenise like the firmware's make_key: a u"..."/U"..." literal is ONE token
-        # even if it contains spaces (e.g. u"[ {", u"` ~"); only whitespace OUTSIDE a
-        # quoted literal separates tokens (e.g. u"\f\f" MICRO_SIGN). Splitting on plain
-        # whitespace shattered space-containing literals (the ro-RO/bracket-key bug).
+        # Tokenise like make_key: a quoted literal is ONE token even with spaces
+        # (u"[ {"); only whitespace outside literals separates tokens.
         cps = []
         for m in re.finditer(r'[uU]"(?:\\.|[^"\\])*"|\S+', s):
             cps += self.resolve_token(m.group(0))
@@ -666,17 +566,9 @@ class Lang:
     def unresolved_tokens(self, val) -> list:
         """The MACRO-looking tokens in `val` that this table has no glyphs for.
 
-        ⚠️ `resolve_token` falls back to parsing an unknown token as the body of an
-        implicit `U"..."`, which is right for a bare cell and WRONG for a macro name:
-        the keycap then draws the literal word `ICON_MEDIA_STOP`. That shipped
-        (2026-09-01), and it is invisible from the code -- the legend resolves, the
-        renderer supports every op in it, and the picture is a line of text.
-
-        So a caller that shows the result as if it were the keyboard should refuse a
-        legend this reports on, exactly as it refuses one `Renderer.unsupported_ops`
-        reports on. A token is macro-looking only if it is ALL-CAPS with no lowercase
-        and at least two characters -- an ordinary legend body is a `U"..."` literal
-        or lowercase text, so this cannot fire on real content.
+        ⚠️ `resolve_token` parses an unknown token as literal text, so a missing
+        macro draws its own name. A caller should refuse a legend reported here, as
+        for `Renderer.unsupported_ops`. Macro-looking = ALL-CAPS, 2+ characters.
         """
         if val is None or val == '' or isinstance(val, (int, float)):
             return []
@@ -692,9 +584,7 @@ class Lang:
         if t in self.named: return list(self.named[t])
         m = re.match(r'^[uU]"((?:\\.|[^"\\])*)"$', t)
         if m: return parse_u_string(m.group(1))
-        # A bare cell is the body of an implicit U"..." (make_key wraps it), so it can
-        # carry \x.. / \f escapes — parse them instead of rendering the literal text
-        # (a bare "\xb4\xb4" is U+00B4 U+00B4, not the 8 chars backslash-x-b-4...).
+        # A bare cell is the body of an implicit U"...": parse its \x.. / \f escapes.
         return parse_u_string(t)
 
     # translate_keycode (small) with NULL -> en-US(0) fallback; returns (used_lang, cps|None)
@@ -721,10 +611,8 @@ class Renderer:
     def __init__(self, fonts, mid_fonts=None):
         self.fonts = fonts
         self.base_yadv = fonts[0].yAdvance
-        # HINT_MID's face is a SEPARATE pool, not another entry in `fonts`: the
-        # firmware draws it through a single-font array, so its own yAdvance is the
-        # baseline reference for the glyphs it supplies (adjustment 0). None = this
-        # renderer was built without it and cannot follow \x16 (see unsupported_ops).
+        # HINT_MID's face is a SEPARATE pool: its own yAdvance is the baseline
+        # reference for its glyphs. None = \x16 unsupported.
         self.mid_fonts = list(mid_fonts) if mid_fonts else None
 
     @staticmethod
@@ -732,9 +620,8 @@ class Renderer:
         for f in pool:
             if f.first <= cp <= f.last:
                 g = f.glyphs[cp - f.first]
-                # skip an empty padding gap (non-contiguous range filled with 0x0
-                # glyphs) so a later font with the real glyph wins; a real space is
-                # (1,1)/advance>0 and is never skipped. Mirrors disp_array.c.
+                # Skip empty padding glyphs so a later font wins; a real space has
+                # advance > 0. Mirrors disp_array.c.
                 if g['width'] == 0 and g['height'] == 0 and g['xAdvance'] == 0:
                     continue
                 return f
@@ -746,12 +633,8 @@ class Renderer:
     def _pool(self, cp, mid):
         """(pool, baseline-reference yAdvance) for one codepoint of a run.
 
-        Mirrors the draw's PER-GLYPH mid fallback: the mid face is ASCII-only, so
-        anything outside it comes from the caller's pool at full size — which is what
-        makes a word-over-icon legend possible at all. The baseline reference has to
-        follow that per-glyph choice, because the draw aligns each glyph by
-        `font.yAdvance - fonts[0].yAdvance` and fonts[0] is the mid face only for the
-        glyphs the mid face supplied.
+        The mid face is ASCII-only, so other glyphs come from the caller's pool at
+        full size. The baseline reference follows that per-glyph choice.
         """
         if mid and self.mid_fonts and self._font_in(self.mid_fonts, cp) is not None:
             return self.mid_fonts, self.mid_fonts[0].yAdvance
@@ -761,14 +644,9 @@ class Renderer:
         """Halve a glyph (2x2-OR) and plot it with its top-left at (x, y).
 
         Mirrors kdisp_draw_glyph_half_at: no baseline align, no xOffset, no cursor
-        advance — HALF exists to composite ONE icon at a chosen position, which is
-        what HINT_SMALL cannot do (it latches for the rest of the run, so it would
-        take the glyphs after it down with it).
+        advance.
 
-        ⚠️ 2x2-OR, not decimation: a destination pixel lights if ANY of its four
-        source pixels does. These faces are drawn with 1px strokes, and dropping
-        every other row breaks them — that is the whole reason HINT_THIN is a
-        separate op rather than this one.
+        ⚠️ 2x2-OR, not decimation: decimation breaks the 1px strokes.
         """
         f = self._font(ch)
         if f is None or not (f.first <= ch <= f.last):
@@ -799,12 +677,9 @@ class Renderer:
         """Rotate a glyph counter-clockwise by step*15 deg, halve it, plot at (x, y).
 
         Mirrors kdisp_draw_glyph_rot_half_at: no baseline align, no xOffset, no
-        cursor advance — the same "composite one icon into a hint" contract HALF has.
+        cursor advance.
 
-        ⚠️ It rotates at FULL resolution and halves afterwards, which is why the 2x2
-        loop is INSIDE the pixel loop rather than rotating an already-halved glyph.
-        Halving first throws away the very pixels the rotation needs to reconstruct
-        an edge, and the arrowhead this exists for came out visibly broken that way.
+        ⚠️ Rotates at FULL resolution, then halves; halving first breaks edges.
         """
         f = self._font(ch)
         if f is None or not (f.first <= ch <= f.last):
@@ -821,8 +696,7 @@ class Renderer:
             for dx in range(ow):
                 lit = False
                 for o in range(n * n):
-                    # The full-resolution destination pixel this sub-cell stands for,
-                    # centre-relative so the inverse rotation is a pure rotate.
+                    # Full-resolution pixel, centre-relative for the inverse rotation.
                     fx = ((dx * n + (o % n)) << 8) + x0
                     fy = ((dy * n + (o // n)) << 8) + y0
                     sx = _asr8(fx * ct + fy * st) + cx
@@ -840,10 +714,8 @@ class Renderer:
     def unsupported_ops(self, cps) -> set:
         """The ops in `cps` this renderer cannot follow — empty means it can draw it.
 
-        A caller that shows the result as if it were the keyboard should refuse a
-        legend this reports on, rather than draw one that is quietly missing a frame,
-        a badge or a MOVE'd mark. HINT_MID counts as unsupported when no mid face was
-        loaded, since the run would then silently render at full size.
+        A caller showing the result as the keyboard should refuse such a legend.
+        HINT_MID is unsupported when no mid face was loaded.
         """
         bad = {cp for is_op, cp, _a in _walk_ops(cps)
                if is_op and cp not in SUPPORTED_OPS}
@@ -852,13 +724,7 @@ class Renderer:
         return bad
 
     def bounds(self, cps):
-        """(min,max) horizontal extent relative to cursor 0 — kdisp_gfx_text_bounds.
-
-        That function is a pure wrapper over the bbox in the firmware too, and for
-        the reason wrappers usually exist here: the two used to be separate walks of
-        the same display list, so every op added to one had to be remembered in the
-        other.
-        """
+        """(min,max) horizontal extent relative to cursor 0 — kdisp_gfx_text_bounds."""
         xmn, xmx, _ymn, _ymx = self.bbox(cps)
         return xmn, xmx
 
@@ -876,13 +742,8 @@ class Renderer:
             if cp == 0x05: y += 2; continue
             if cp == 0x06: x += 2; continue
             if cp == 0x18: x = y = 0; continue
-            # ⚠️ The draw clamps its cursor at buffer 0; a RELATIVE walk starts at 0,
-            # where that clamp would swallow the nudge entirely and report `\f` as a
-            # no-op. 73 legends across the 160 layouts open with one to six of these
-            # (`é è ç à` on AZERTY are `\f\f <letter>`), so the measured box sat up
-            # to 12 px below its own ink and render_key()'s panel clamp could not see
-            # the overrun. Mirrors font_lookup.c's `saturate` flag, which is false for
-            # the relative walk and true for the absolute one.
+            # ⚠️ No clamp at 0 in this RELATIVE walk, or a leading `\f` nudge is
+            # lost. Mirrors font_lookup.c's `saturate` flag (false here).
             if cp == 0x08: x -= 2; continue
             if cp == 0x0c: y -= 2; continue
             if cp == 0x09: x += (_trunc_div(x, 36) + 1) * 36; continue
@@ -893,22 +754,14 @@ class Renderer:
             if cp == HINT_3Q: tq = True; continue
             if cp == HINT_MID: mid = True; continue
             if cp == HINT_BASE: small = mid = tq = False; continue
-            # ⚠️ The composite ops are NOT measured, matching the firmware's own
-            # RELATIVE bbox form (`bbox_walk` with resolve=false): MOVE names an
-            # ABSOLUTE buffer position, and BADGE/ROT plot AT the cursor through
-            # primitives of their own — none of it is knowable without the draw
-            # origin the relative form does not have. They are skipped here and
-            # drawn in draw(), which does have it, so a MOVE'd mark falls outside
-            # the box this reports exactly as it does on the keyboard.
+            # ⚠️ Composite ops are NOT measured, as in the firmware's relative bbox:
+            # they need the draw origin. draw() handles them.
             if is_op and cp in OP_ARGS: continue
             pool, base_yadv = self._pool(cp, mid)
             f = self._font_in(pool, cp); ch = cp
             if f is None:
-                # Nothing covers it. The full-size writer substitutes '!' from
-                # pool[0] and advances, so the box must too - but the SMALL draw
-                # (kdisp_write_gfx_char_half) returns 0: no ink and NO advance.
-                # Substituting in a SMALL run would invent both, shifting every
-                # following glyph. Skip it, as font_lookup.c does since qmk#252.
+                # Missing glyph: full size substitutes '!' and advances; SMALL
+                # draws nothing and does not advance (font_lookup.c, qmk#252).
                 if small or tq: continue
                 f = pool[0]; ch = ord('!')
             if not (f.first <= ch <= f.last): continue
@@ -916,8 +769,7 @@ class Renderer:
             gyadj = f.yAdvance - base_yadv
             w, h = g['width'], g['height']
             if w > 0 and h > 0:
-                # In a SMALL run mirror kdisp_write_gfx_char_half — halved extents and
-                # offsets, floored — so the measured box still matches the pixels.
+                # SMALL: halved, floored extents, as kdisp_write_gfx_char_half.
                 q = tq and not small   # 3Q mirrors kdisp_write_gfx_char_3q the same way
                 gx = _half_floor(g['xOffset']) if small else _3q_floor(g['xOffset']) if q else g['xOffset']
                 gw = (w + 1) // 2 if small else _3q_extent(w) if q else w
@@ -944,12 +796,8 @@ class Renderer:
         out = []
         for cp in cps:
             if cp < 0x20:
-                # A display-list op, not a glyph. The five zero-argument cursor
-                # nudges are DROPPED (they were hand-tuned for the small face, and
-                # kdisp_gfx_text_bbox cannot see what they do to the draw, so
-                # carrying one clips the accent); every other op bails, since the
-                # arg-taking ones would have their arguments relocated as glyphs.
-                # Mirrors the switch in glyph_size_remap().
+                # Mirrors glyph_size_remap(): drop the zero-argument cursor nudges
+                # (tuned for the small face); any other op bails.
                 if cp in (0x05, 0x06, 0x08, 0x0B, 0x0C):
                     continue
                 return None
@@ -964,19 +812,15 @@ class Renderer:
     def draw(self, setpix, cps, x, y, clearpix=None):
         """Draw a display list. `clearpix` enables HINT_ERASE (\\x14).
 
-        ⚠️ Without a `clearpix` the erase ops plot NOTHING rather than plotting ink:
-        an engaged lock badge punches its arrow back out of the solid fill, and
-        drawing that as ink would fill the hole in instead of cutting it. Silently
-        wrong beats missing here, so it degrades to missing.
+        ⚠️ Without a `clearpix` the erase ops plot NOTHING; as ink they would fill
+        the lock badge's cut-out.
         """
         xc, yc = x, y
         erase = False
 
         def plot(bx, by):
             """Buffer coords -> the caller's pixel space. Mirrors kdisp_plot_ink:
-            ONE choke point that every op and the glyph path go through, so the
-            erase mode covers the composite ops too. It used to cover the text
-            paths only, and a HINT_ERASE before a HALF/BADGE silently drew it lit."""
+            every path goes through it, so erase mode covers all ops."""
             vx, vy = bx - BUFFER_X, by
             if not (-OVERSHOOT <= vx < OLED_W + OVERSHOOT
                     and -OVERSHOOT <= vy < OLED_H + OVERSHOOT):
@@ -986,9 +830,8 @@ class Renderer:
                     clearpix(vx, vy)
             else:
                 setpix(vx, vy)
-        # HINT_SMALL / HINT_MID latch for the REST of the run — there is no "back to
-        # full size" op, and \x18 (reset) does not clear them either; it resets the
-        # cursor only. The two compose: \x10 after \x16 half-scales the 19px face.
+        # HINT_SMALL / HINT_3Q / HINT_MID latch until HINT_BASE; \x18 resets only the
+        # cursor. \x10 after \x16 half-scales the 19px face.
         small = mid = tq = False
         for is_op, cp, args in _walk_ops(cps):
             if cp == 0x05: yc += 2; continue
@@ -1004,19 +847,14 @@ class Renderer:
             if cp == HINT_3Q: tq = True; continue
             if cp == HINT_MID: mid = True; continue
             if cp == HINT_BASE: small = mid = tq = False; continue
-            # ⚠️ MOVE is an ABSOLUTE buffer position, so it is an assignment, not an
-            # offset -- and the firmware re-applies its jitter offset here, which is
-            # 0 in a preview because nothing jitters a static render.
+            # ⚠️ MOVE is ABSOLUTE. The firmware's jitter offset is 0 in a preview.
             if cp == 0x0E:
                 if args: xc, yc = _int8(args[0]), _int8(args[1])
                 continue
             if cp == 0x13:
                 if args:
-                    # style 2 = solid (engaged), 3 = a 1px outline (the context-menu
-                    # frame), 4 = a SQUARE solid (its bars); anything else strokes the
-                    # released ring. The radius is FIXED (0 only for style 4), not an
-                    # argument: the whole point is to match the baked ICON_CAPSLOCK_*
-                    # corners.
+                    # style 2 = solid, 3 = 1px outline, 4 = SQUARE solid; else the
+                    # released ring. Radius is fixed to match ICON_CAPSLOCK_*.
                     style = args[2]
                     draw_badge_rect(plot, xc, yc, _int8(args[0]), _int8(args[1]),
                                     0 if style == 4 else KDISP_BADGE_RADIUS,
@@ -1030,17 +868,13 @@ class Renderer:
             if cp == 0x15:
                 if args: self._draw_glyph_rot_half(plot, xc, yc, args[1], args[0])
                 continue
-            # An op still needing a primitive this model lacks draws NOTHING rather
-            # than falling through to the glyph path, where it (and each argument)
-            # would render a substituted '!'. unsupported_ops() names them.
+            # Ops without a primitive here draw NOTHING; unsupported_ops() names them.
             if is_op and cp in OP_ARGS: continue
             pool, base_yadv = self._pool(cp, mid)
             f = self._font_in(pool, cp); ch = cp
             if f is None:
-                # ⚠️ Only the FULL-SIZE writer substitutes '!'. kdisp_write_gfx_char_half
-                # returns 0 for a glyph it cannot find: it draws nothing and does not
-                # advance, which is why a small legend on a keyboard with no font pack
-                # comes up blank rather than as a row of '!'. The 3/4 writer likewise.
+                # ⚠️ Only the FULL-SIZE writer substitutes '!'. The half and 3/4
+                # writers draw nothing and do not advance.
                 if small or tq: continue
                 f = pool[0]; ch = ord('!')
             if not (f.first <= ch <= f.last): continue
@@ -1050,8 +884,7 @@ class Renderer:
             w, h = g['width'], g['height']
             cb = (h + 7) >> 3             # column-native (OLED page) bytes per column
             if small:
-                # 2x2-OR downsample, the same one kdisp_write_gfx_char_half does: plain
-                # decimation drops the thin strokes these faces are made of.
+                # 2x2-OR downsample, as kdisp_write_gfx_char_half.
                 gx0 = xc + _half_floor(g['xOffset'])
                 gy0 = yc + _half_floor(gyadj + g['yOffset'])
                 for dy in range((h + 1) // 2):
@@ -1083,12 +916,7 @@ class Renderer:
                 col = bo + xx * cb
                 for yy in range(h):
                     if f.bitmap[col + (yy >> 3)] & (1 << (yy & 7)):
-                        # ⚠️ Through plot(), NOT setpix, so HINT_ERASE reaches the TEXT
-                        # too. The firmware routes every path through kdisp_plot_ink for
-                        # exactly this reason, and the C carries the scar: erase used to
-                        # cover the text paths only, and an engaged lock badge then drew
-                        # its arrow lit instead of punching it out -- a solid blob rather
-                        # than an inverted badge.
+                        # ⚠️ Through plot(), NOT setpix, so HINT_ERASE reaches text.
                         plot(xc + g['xOffset'] + xx, gy + g['yOffset'] + yy)
             xc += g['xAdvance']
 
@@ -1097,10 +925,8 @@ def clamp_legend(x, y, xmn, xmx, ymn, ymx, keep_top=False):
     """legend_plan_clamp() -- slide a draw origin so a measured ink box lands on the
     panel. ONE definition of the edge for all three elements (base / Shift / AltGr).
 
-    ⚠️ Order is load-bearing: E before W means the WEST edge wins an over-wide glyph,
-    N before S means the SOUTH edge wins an over-tall one. Measured across all 160
-    layouts exactly one element is ever over-size (he-IL's 43 px standalone nikud on
-    KC_BACKSLASH), so this only decides where those 3 px go.
+    ⚠️ Order matters: the WEST edge takes priority for an over-wide glyph, the SOUTH
+    edge for an over-tall one.
     """
     if x + xmx > BUFFER_X + SCREEN_WIDTH - 1: x = BUFFER_X + SCREEN_WIDTH - 1 - xmx
     if x + xmn < BUFFER_X:                    x = BUFFER_X - xmn
@@ -1125,38 +951,21 @@ def shift_preview_rule(L: Lang):
     """`preview_is_redundant` out of the FIRMWARE's own lang/shift_preview.py, bound
     to this workbook's named-glyph table. Call it with the two RAW key_lut cells.
 
-    ⚠️ Imported, not re-implemented, and fed RAW cells rather than this module's own
-    codepoints. That file is what cog turns into the `shift_preview_redundant` bitmap
-    the keycap consults, so sharing BOTH the rule and its resolver is the only way
-    this picture and the panel cannot disagree about which Shift previews the board
-    suppresses -- measured, two resolvers disagreed on 59 of ~3300 keys.
+    ⚠️ Imported, not re-implemented, and fed RAW cells: cog builds the firmware's
+    `shift_preview_redundant` bitmap from the same file, so preview and panel agree.
 
-    Three sources, in order, so every caller gets the SAME answer from the one
-    implementation:
+    Sources, in order:
 
-    * a `Lang` carrying `shift_suppressed` -- the decision baked at export time by
-      this very module, which is how the SHIPPED preview reaches it with no firmware
-      checkout to import from (the same shape as the firmware's own build-time
-      bitmap, and for the same reason);
+    * a `Lang` carrying `shift_suppressed` (baked at export; the shipped preview
+      has no firmware checkout);
     * a `Lang` that knows its workbook path -- import the module beside it;
-    * anything else -- `_NO_SHIFT_RULE`, which keeps every preview: the fail-safe
-      direction the rule itself takes.
+    * else `_NO_SHIFT_RULE`, which keeps every preview.
 
-    ⚠️ The "no rule" case is a FALSY CALLABLE, not `False`. Every call site already
-    reads it both ways -- `if rule` asks "did a rule resolve?" (one of them raises on
-    no), and `rule(base, shift)` asks the question -- and returning a bool for one
-    and a function for the other makes the union `bool | Callable`, which is a real
-    smell and not just a static-analysis complaint: CodeQL flagged seven `rule(...)`
-    calls as "call to a non-callable of builtin-class bool" on #210. A sentinel that
-    is callable AND falsy answers both without a cast or a suppression, and leaves
-    every caller byte-for-byte unchanged.
+    ⚠️ "No rule" is a FALSY CALLABLE, not `False`: callers use both `if rule` and
+    `rule(base, shift)`.
 
-    ⚠️ The answer is cached ON THE `Lang`, never in a module global. Two `Lang`
-    objects legitimately disagree here (a checkout one resolves, a bare one cannot),
-    so a shared global lets whichever loads first decide for the other -- and a
-    global assigned BEFORE the lookup that can fail poisons itself into "no
-    suppression" for the whole process. That shipped for one commit; Greptile caught
-    it on #210.
+    ⚠️ Cached ON THE `Lang`, never in a module global: two `Lang` objects can
+    disagree.
     """
     cached = getattr(L, "_shift_rule", None)
     if cached is not None:
@@ -1198,10 +1007,7 @@ _NO_SHIFT_RULE = _NoShiftRule()
 class _BakedShiftRule:
     """The exported decision, answering the same `(base_cell, shift_cell)` call.
 
-    ⚠️ It matches on the CELLS rather than on (lang, key) because that is the only
-    thing the call site hands over -- and it is sound for the same reason the rule
-    is: the verdict depends on nothing but those two cells. Identical cells anywhere
-    in the sheet are the same verdict.
+    Matches on the CELLS: the verdict depends on nothing else.
     """
 
     def __init__(self, pairs):
@@ -1214,10 +1020,8 @@ class _BakedShiftRule:
 def _cell_key(v):
     """A raw key_lut cell as the one string form both sides agree on.
 
-    openpyxl hands back an int for a bare numeric cell and the JSON round-trip makes
-    it a string, so the two sides must normalise identically or the baked set never
-    matches. `None` stays distinct from the empty string: "no cell" and "an empty
-    cell" are different inputs to the rule.
+    openpyxl gives an int for a numeric cell, JSON a string. `None` stays distinct
+    from "".
     """
     return None if v is None else str(v).strip()
 
@@ -1225,9 +1029,7 @@ def _cell_key(v):
 def shift_suppressed_pairs(L: Lang):
     """Every distinct (base, shift) CELL pair the rule suppresses, for the export.
 
-    Built with the real module (so it cannot drift from the firmware bitmap) and
-    emitted as pairs rather than as (lang, key) indices, so the shipped set stays
-    valid if a layout is inserted.
+    Pairs, not (lang, key) indices, so the set stays valid if a layout is inserted.
     """
     rule = shift_preview_rule(L)
     if not rule:
@@ -1313,17 +1115,9 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
     h_small = get_setting(L, hrow, li, VAR_SMALL); v_small = get_setting(L, vrow, li, VAR_SMALL)
     base_x = 28 + h_small; base_v = v_small
 
-    # --- legend size: plan_main_legend() in poly_keymap.c. At size 0 this is the
-    # placement the keyboard has always used; above it the base legend becomes a
-    # relocated glyph at the tier's nominal baseline, clamped against its own ink
-    # box so a tall accent or deep descender shifts to fit instead of clipping.
-    # base_ink is what everything below lays out around.
-    # `big_plan` is the (x, y) the relocated glyph is drawn at, bound in the SAME
-    # branch that decides there is one — mirroring the firmware's main_legend_t /
-    # plan_main_legend() pair. Two separate `if big is not None` blocks with the
-    # coordinates living between them read as a use-before-assign to any
-    # path-insensitive reader (CodeQL flagged exactly that), and would become one
-    # for real the moment anything reassigned `big` in between.
+    # --- legend size: plan_main_legend() in poly_keymap.c. Above size 0 the base
+    # legend is a relocated glyph at the tier's baseline, clamped against its ink box.
+    # `big_plan` is bound in the same branch that decides there is one (CodeQL).
     big_plan = None
     big = R.relocate(base, size)
     if big is not None:
@@ -1332,12 +1126,8 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
         big_plan = (big_x, big_y)
         base_ink_max = big_x + xmx
     else:
-        # The small face keeps the language's own origin AND is clamped onto the panel
-        # exactly as the bigger tiers are (legend_plan_main's small path). It was not,
-        # for a long time: 305 of the 420 clipped elements measured across all 160
-        # layouts were small base legends sliding off the north or west edge by up to
-        # 8 px, because a per-language offset tuned for one script's glyph heights
-        # applies to every key of the layout.
+        # The small face keeps the language's origin AND is clamped onto the panel
+        # like the bigger tiers (legend_plan_main's small path).
         _bxmn, _bxmx, _bymn, _bymx = R.bbox(base)
         base_x, base_v = clamp_legend(base_x, BASELINE + base_v, _bxmn, _bxmx, _bymn, _bymx)
         base_v -= BASELINE
@@ -1348,24 +1138,18 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
         v_pv = get_setting(L, vrow, li, VAR_SHIFT); h_pv = get_setting(L, hrow, li, VAR_SHIFT)
         # mirror render_key.c: a letter key whose layout hides the letter Shift
         # preview still previews a Shift legend that is not the capital (AZERTY M
-        # , ?; Greek Q ; :), at the symbol keys' preview position. The capitals are
-        # dropped below by the same case-pair rule as before.
+        # , ?), at the symbol keys' preview position.
         if is_letter and (v_pv == HIDE or h_pv == HIDE):
             v_pv = get_setting(L, SET["sym"][0], li, VAR_SHIFT)
             h_pv = get_setting(L, SET["sym"][1], li, VAR_SHIFT)
         if v_pv != HIDE and h_pv != HIDE:
-            # mirror translate_keycode_only_shift(): the language's OWN Shift glyph,
-            # falling back to the en-US Shift only when the key has neither its own
-            # Shift nor its own base. A key that inherits only the base (e.g. the
-            # ck-US number keys: en-US digit base + a Cherokee Shift syllable) keeps
-            # its Shift - so this is NOT tied to small()'s used_lang (which drops to 0).
+            # mirror translate_keycode_only_shift(): en-US Shift only when the key has
+            # neither its own Shift nor base. NOT tied to small()'s used_lang.
             shift_letter = L.var(li, row, VAR_SHIFT)
             if shift_letter is None and L.cell(li, row, VAR_SMALL) is None:
                 shift_letter = L.var(0, row, VAR_SHIFT)
-            # Drop a preview that would only repeat the base legend's own letter in
-            # the other case -- ä/Ä, ç/Ç, ł/Ł. The firmware does the same from a
-            # build-time bitmap; the RULE and its resolver are shared, see
-            # shift_preview_rule().
+            # Drop a preview that only repeats the base letter in the other case
+            # (ä/Ä); see shift_preview_rule().
             rule = shift_preview_rule(L)
             if rule and shift_letter is not None and rule(*shift_preview_cells(L, li, row)):
                 shift_letter = None
@@ -1389,8 +1173,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
                     preview_y += 4
                     preview_x, preview_y = clamp_legend(preview_x, preview_y, pmin, pmax, pymn, pymx, shift_top)
 
-    # Resolve the AltGr hint BEFORE anything is drawn, for the same reason the Shift
-    # preview above is resolved first: the two hints have to be laid out as a pair.
+    # Resolve the AltGr hint before drawing: the two hints are laid out as a pair.
     alt = None; alt_x = 0; alt_y = BASELINE
     if not shift and not caps:
         v_off = get_setting(L, vrow, li, VAR_ALTGR); h_off = get_setting(L, hrow, li, VAR_ALTGR)
@@ -1401,54 +1184,27 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
             alt_top = keeps_top(alt)    # before the ½ prefix goes in front
             if alt is not None:
                 amin, amax, aymn, aymx = R.bbox(alt)
-                # The AltGr glyph is a HINT -- what this key would type with a
-                # modifier nobody is holding -- so on a script whose letters fill the
-                # keycap it is drawn at HALF size: subordinate to the base legend, and
-                # a full-size script glyph is most of what made the two hints fight
-                # over the right-hand side.
+                # Half-size AltGr hint on crowded layouts.
                 #
-                # ⚠️ WHICH layouts is DATA, not a size test, and the measurement is
-                # why. The intuition is "Arabic and Indic have very large glyphs", but
-                # AltGr ink HEIGHT does not separate them: median 20 px on Arabic
-                # letters against 21 px on Latin. What differs is that on those
-                # layouts the base and Shift are wide too, so the row reads crowded --
-                # a per-LAYOUT judgement no glyph measurement can make. It lives in
-                # `{letter|num|sym.altgrhalf}` in the firmware's lang/lut/ tables, one cell per language
-                # PER CATEGORY; only the letter row is set today.
+                # ⚠️ WHICH layouts is DATA (`{letter|num|sym.altgrhalf}` in lang/lut/),
+                # not a size test: AltGr ink height is about 20 px on Arabic and Latin.
                 #
-                # ⚠️ The size test that REMAINS is only the mark guard: a glyph that is
-                # already tiny is destroyed by halving (a Hebrew nikud is 2x3 px and
-                # comes out a dot). THAT threshold is measured -- over the 318 distinct
-                # AltGr cells the ink-height histogram has an EMPTY BIN at 8 px, marks
-                # below it and letterforms from 9 px up -- and it carries most of the
-                # Indic layouts, whose letter AltGr hints are mostly bare combining
-                # marks at a median 4 px.
+                # ⚠️ The remaining size test only guards marks, which halving destroys:
+                # the ink-height histogram of the 318 AltGr cells is empty at 8 px.
                 if (get_setting(L, ALTGR_HALF[cat], li, VAR_ALTGR)
                         and aymx - aymn + 1 > ALTGR_HALF_MIN_INK_H and alt[0] != HINT_SMALL):
                     alt = (HINT_SMALL,) + tuple(alt)
                     amin, amax, aymn, aymx = R.bbox(alt)
                 alt_x = 28 + h_off
-                # At the small size this mark is kept off the legend by its VERTICAL
-                # offset; a big legend fills that height, so there the only separation
-                # left is horizontal (keymap.c does the same).
+                # A big legend fills the height, so separate horizontally (keymap.c).
                 if big is not None and alt_x + amin < base_ink_max + 2:
                     alt_x = base_ink_max + 2 - amin
                 alt_x, alt_y = clamp_legend(alt_x, BASELINE + v_off, amin, amax, aymn, aymx, alt_top)
 
     # --- keep the two hints off EACH OTHER ---------------------------------
-    # Both sit right of the base -- Shift upper, AltGr lower -- and it is their
-    # VERTICAL offsets that hold them apart. True for a narrow Latin pair, false for
-    # a tall script: on every ar-* KC_F the Shift tick lands inside the AltGr's 29 px
-    # box, and bn-BD KC_D shares 57 px. A per-language offset cannot fix that -- the
-    # room left over is decided by the WIDTH of this key's three glyphs, so a single
-    # number per language would have to satisfy the worst key and would crush the
-    # rest into the base.
-    #
-    # The base is bottom-left and narrow on exactly these keys, so the free space is
-    # between it and the (right-clamped) AltGr: pull the Shift LEFT into that gap,
-    # never past the base's own 2 px margin, and never to the right (which could only
-    # walk it into the clamp). Where three wide glyphs genuinely do not fit on 72 px
-    # the pull still shrinks the overlap rather than removing it.
+    # Vertical offsets alone fail on tall scripts (ar-* KC_F), and the free room
+    # depends on this key's glyph widths. Pull the Shift LEFT into the gap between
+    # base and AltGr, never past the base's 2 px margin and never right.
     if shift_letter is not None and alt is not None:
         sx0, sx1 = preview_x + pmin, preview_x + pmax
         sy0, sy1 = preview_y + pymn, preview_y + pymx
@@ -1459,8 +1215,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
             floor = base_ink_max + 2 - pmin
             if want < floor: want = floor
             if want < preview_x: preview_x = want
-            # The pull only moves LEFT, so only the west edge can be violated -- but
-            # re-clamp through the shared helper rather than open-coding that test.
+            # Re-clamp through the shared helper.
             preview_x, preview_y = clamp_legend(preview_x, preview_y, pmin, pmax, pymn, pymx, shift_top)
 
     EXP = OVERSHOOT
@@ -1491,10 +1246,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
         b, sh, al = rpx['base'], rpx['shift'], rpx['altgr']
         report['overlap'] = len((b & sh) | (b & al) | (sh & al))
         report['overlap_detail'] = {'base^shift': len(b & sh), 'base^altgr': len(b & al), 'shift^altgr': len(sh & al)}
-        # Per-element ink boxes (x0,x1,y0,y1), so a caller can measure the CLEAR
-        # SPACE between elements rather than only whether they collide. Keyed by the
-        # element that actually drew, so a key with an AltGr hint but no Shift hint
-        # cannot be mis-attributed (positional tagging gets that wrong).
+        # Per-element ink boxes (x0,x1,y0,y1), keyed by the element that drew.
         report['box'] = {k: (min(x for x, _ in v), max(x for x, _ in v),
                              min(y for _, y in v), max(y for _, y in v))
                          for k, v in rpx.items() if v}
@@ -1550,10 +1302,8 @@ def oled_to_rgb(img: Image.Image, scale: int) -> Image.Image:
                     if not (iny and OVERSHOOT <= x < OLED_W + OVERSHOOT) and px[x, y] == (0, 0, 0):
                         px[x, y] = (40, 40, 40)
         return img.resize((ew * scale, eh * scale), Image.NEAREST)
-    # img is the expanded grayscale buffer.
-    # Central OLED_W x OLED_H = the real viewport (white-on-black, hardware-exact). The
-    # OVERSHOOT-px border = pixels the device CLIPS: painted dark red, with any lit
-    # pixel there shown YELLOW so a glyph cut off at an edge is impossible to miss.
+    # Central OLED_W x OLED_H = the viewport. The OVERSHOOT border (clipped on the
+    # device) is dark red, with lit pixels YELLOW.
     if OVERSHOOT == 0:
         big = img.resize((OLED_W * scale, OLED_H * scale), Image.NEAREST)
         return Image.merge('RGB', (big, big, big))
@@ -1640,8 +1390,7 @@ def main():
             d.text((x, y), kc.replace("KC_", ""), font=font, fill=(180, 180, 180))
             cell = oled_to_rgb(render_key(L, R, a.lang, kc, a.shift, a.caps, a.channels), s)
             sheet.paste(cell, (x, y + lab))
-            # outline the REAL 72x40 viewport (inset by the overshoot margin) so the
-            # red border sits clearly outside it
+            # outline the REAL 72x40 viewport
             vx0 = x + OVERSHOOT * s; vy0 = y + lab + OVERSHOOT * s
             d.rectangle([vx0, vy0, vx0 + OLED_W * s - 1, vy0 + OLED_H * s - 1], outline=(70, 70, 70))
     out = a.out or os.path.join(HERE, 'out', f'oled_{a.lang}.png')

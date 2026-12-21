@@ -101,7 +101,7 @@ class HidFwUpDialog(QDialog):
     # The glide follows the transfer's own rate once it is measurable: the percent
     # reported so far over the time since the first chunk report. Over the bulk
     # pipe the chunks take ~10 s (about 9 %/s), four times the floor, and a bar
-    # gliding at the floor between reports stalled and jumped (2026-10-19).
+    # gliding at the floor between reports stalled and jumped.
     _RATE_AFTER_S = 0.5
 
     # If a newer progress report arrives while the bar is still catching up to

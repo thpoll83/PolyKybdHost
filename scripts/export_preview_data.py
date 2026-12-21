@@ -110,15 +110,9 @@ def build(pk: pathlib.Path) -> dict:
     if midi:
         legends.update(midi)
 
-    # The per-language letter table (the LUT), as the grid the renderer reads.
-    # ⚠️ The WHOLE grid, raw, plus the named-glyph table -- NOT a reimplementation.
-    # `render_key` reads two kinds of cell from it: letter cells (an implicit
-    # `U"..."` body carrying escapes and glyph macros) and SETTING cells on other
-    # rows entirely, which are integers or `HIDE` and control the shift/AltGr
-    # preview offsets. A shim that resolved the first kind and forgot the second
-    # rendered 628 of 686 sample keycaps differently from the firmware -- caught by
-    # drawing them, not by reading the code. Shipping the grid lets the host
-    # instantiate the REAL `Lang`, so every rule stays in one implementation.
+    # The per-language letter table (the LUT).
+    # ⚠️ The WHOLE grid, raw, plus the named-glyph table: `render_key` also reads
+    # SETTING cells, so the host instantiates the REAL `Lang`.
     L = op.Lang(str(pk / "lang"), named)
     grid = {f"{r},{c}": ("" if v is None else str(v)) for (r, c), v in L.grid.items()
             if v is not None and str(v) != ""}
@@ -129,17 +123,12 @@ def build(pk: pathlib.Path) -> dict:
     resident = _resident_pack(pk, fonts_dir, op)
     ui, ui_names = _ui_pack(fonts_dir)
 
-    # PolyKybd's OWN keycode names. The shipped `res/keycodes.h` is QMK's, so it
-    # has no name for `QK_KB_0`+n -- and every legend on the settings, brightness
-    # and layout keys is keyed by the firmware's name for it (`KC_DMIN`, `KC_LANG`).
-    # Without this the host can find 34 legends it cannot address.
+    # PolyKybd's OWN keycode names (`KC_DMIN`, `KC_LANG`): QMK's `res/keycodes.h`
+    # has no name for `QK_KB_0`+n.
     custom = kp.parse_custom_keycodes(kp._read(str(pk), "keys_com/keycode_helper.h"))
 
-    # QMK's own alias tables, derived from the tree rather than re-typed -- see
-    # `lang_demo.load_qmk_aliases`. Mostly redundant with the shipped keycode
-    # header (which gives every name of a keycode), but it also carries the
-    # keymap_extras the FIRMWARE includes (`DE_Z -> KC_Y`), which no host-side
-    # table has.
+    # QMK's alias tables (`lang_demo.load_qmk_aliases`), for the keymap_extras the
+    # firmware includes (`DE_Z -> KC_Y`).
     aliases = dict(ld.load_qmk_aliases(str(pk.parent.parent), str(pk)))
 
     # KC_IME draws per LANGUAGE, so it has no entry in `legends`: the family each
@@ -175,13 +164,8 @@ def build(pk: pathlib.Path) -> dict:
                         "stored": qh.parse_stored_layer_count(pk / "config.h"),
                         "tags": {str(k): v for k, v in
                                  qh.parse_layers_h(pathlib.Path(fw_file(pk, "keys_com/layers.h"))).items()}},
-        # ⚠️ The Shift-preview suppression is BAKED here, not left to the host.
-        # The rule lives in the firmware tree (`lang/shift_preview.py`) and is what
-        # cog turns into the keycap's own bitmap -- so a host with no checkout
-        # cannot import it, and without this it would draw 236 previews across 75
-        # layouts that the keyboard suppresses. Baking the decision at export time
-        # is the same move the firmware makes for the same reason: one
-        # implementation, its verdict shipped as data.
+        # ⚠️ The Shift-preview suppression is BAKED here: the rule is in the
+        # firmware tree (`lang/shift_preview.py`), which the host cannot import.
         "lang_lut.json": {"fw_version": version, "langs": list(L.langs),
                           "grid": grid,
                           "shift_suppressed": [list(p) for p in
@@ -221,13 +205,9 @@ def _board(pk: pathlib.Path, custom: dict, aliases: dict) -> dict:
     """split72's base layer laid on the matrix: what each physical key types
     before any layer or modifier.
 
-    The order of `LAYOUT_left_right_stacked(...)`'s arguments in keymap.c is the
-    order of keyboard.json's layout list, which carries each key's matrix
-    position -- so argument i is the key at layout[i]["matrix"]. That is how the
-    mock keyboard starts with a real keymap, and how its board view knows which
-    overlay each key shows (overlays are addressed by keycode, not position).
-    A token that does not resolve (a modifier macro such as KC_HYPR) is kept as
-    its name with keycode null; none of those carries an overlay.
+    Argument i of `LAYOUT_left_right_stacked(...)` in keymap.c is the key at
+    keyboard.json's layout[i]["matrix"]. An unresolved token (KC_HYPR) keeps its
+    name with keycode null.
     """
     split = pk / "split72"
     layout = json.loads((split / "keyboard.json").read_text(encoding="utf-8"))[
@@ -284,13 +264,9 @@ def _board(pk: pathlib.Path, custom: dict, aliases: dict) -> dict:
 def _ui_pack(fonts_dir: str) -> bytes:
     """The three standalone UI faces, which are NOT in ALL_FONTS.
 
-    ⚠️ No codepoint can reach these through the font pool -- that is the whole
-    point of them (the firmware draws each through a single-font array so the
-    baseline align is a no-op). They are reached by NAME instead: `_Mid_` backs
-    the HINT_MID op, `_Nano_` draws a macro keycap's label and `_Small_` its
-    caption band and every row of the status OLED. Miss one and the surface that
-    needs it degrades silently -- `\x16` legends render full size, stacking two
-    lines of text on one keycap, and the status-screen preview does not draw.
+    ⚠️ Reached by NAME, not through the font pool: `_Mid_` backs HINT_MID,
+    `_Nano_` a macro keycap's label, `_Small_` its caption band and the status
+    OLED. A missing one degrades silently.
     """
     from polyhost.services import fontpack_reader as fr
     from polyhost.services import macro_label as ml

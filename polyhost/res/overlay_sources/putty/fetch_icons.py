@@ -19,15 +19,8 @@ for "kill to end of line" and the nearest candidates all say "delete file". The
 ESC **program mark is PuTTY's OWN LOGO** -- `windows/putty.ico`, MIT, so
 redistributable in this GPL-3.0-or-later host.
 
-✅ **It closes a confusion this docstring used to record as a knowing trade.**
-The mark went drawn monitor-with-a-block-cursor -> generic `mdi:console-network`
--> real logo, and the middle step was the worst of the three: Windows Terminal's
-generic was `mdi:console`, so the two terminal overlays were both a `>_` one
-keycap apart, and this file said as much while shipping it anyway. The real
-logos are not remotely alike -- two networked computers here, a terminal WINDOW
-there -- so preferring the originals separated a pair the substitutes had pushed
-together. Generalise: when two generics collide, check whether either app has a
-redistributable logo before tuning the substitutes against each other.
+When two generic marks collide, check whether either app has a redistributable
+logo before tuning the substitutes against each other.
 
     pip install cairosvg Pillow
     python polyhost/res/overlay_sources/putty/fetch_icons.py
@@ -87,13 +80,8 @@ def _canvas(ss: int = 4, px: int = 96):
     return img, ImageDraw.Draw(img), u
 
 
-# ⚠️ The kill glyphs are laid out in KEYCAP PIXELS, not in fractions of some
-# canvas, because the thing that goes wrong here is a COLLISION and a collision
-# happens at the final size. The binding's region is [40, 36] with `margin: 0`
-# and `fit: contain`, so a `_KILL_CELL`-sized canvas maps 1:1 onto what the
-# keyboard draws and the numbers below are directly checkable against a render.
-# Sized by eye in canvas fractions, the cursor's right edge and the X's left
-# stroke CAP overlapped and the two merged into one blob at 40 px.
+# ⚠️ The kill glyphs are laid out in KEYCAP PIXELS: the region is [40, 36] with
+# `margin: 0`, so `_KILL_CELL` maps 1:1 and collisions are checkable.
 _KILL_CELL = (40, 36)
 _KILL_SS = 8                 # supersample; the save downscales to 4x the cell
 
@@ -138,23 +126,8 @@ _KILL_WORD = dict(bar=(0, 9), caret_x=38, x_centre=23)
 def _kill_glyph(path: Path, *, to_end: bool) -> None:
     """`Ctrl+K` kill-to-end / `Ctrl+U` kill-to-start.
 
-    ⚠️ Drawn rather than sourced. Every Fluent candidate reads as delete-*file*
-    or clear-*formatting*; what has to be visible here is WHICH SIDE of the
-    cursor goes -- the two shortcuts differ in nothing else. Same reasoning as
-    the Notepad++ overlay's own delete-line glyph.
-
-    ⚠️ The first version struck the killed run through with a DIAGONAL LINE and
-    was rejected after rendering it at keycap size: the strike and the cursor
-    are both thin strokes at 40 px, so the pair read as abstract crossed lines
-    and Ctrl+K vs Ctrl+U were near-indistinguishable. A bold X survives the
-    1-bit downscale and says "gone" on its own.
-
-    ⚠️ Two other compositions were rendered and rejected for reasons that are
-    invisible from the source: a FULL-WIDTH run with the X laid over its killed
-    half (the run draws straight through the X and the two merge), and cursor +
-    a large X with no kept run at all -- the boldest of the three, but with no
-    kept text it cannot express the WORD kills, which need exactly that
-    contrast. The family has to share one grammar to stay tellable apart.
+    ⚠️ Drawn: the glyph must show WHICH SIDE of the cursor goes. A bold X, a
+    kept run and the cursor; a thin strike line is unreadable at 40 px.
     """
     _kill_glyph_at(path, flip=not to_end, **_KILL_LINE)
 

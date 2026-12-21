@@ -2,13 +2,11 @@
 """Fetch + render the Task Manager shortcut icons (reproducible source step).
 
 Style route: **Microsoft Fluent UI System Icons (MIT)** via `icon_fetch`. The
-ESC **program mark** is NOT baked here -- it comes from the curated generic
-`mdi:monitor-dashboard` (`polyhost/res/app_icons.yaml`), which beats a "T" tile.
+ESC **program mark** is NOT baked here: the host draws it at runtime
+(`polyhost/services/app_icons.py`).
 
-⚠️ This is the THINNEST overlay in the set, and that is the app, not a gap in
-the research: Windows 11 Task Manager has five documented in-app shortcuts. The
-famous `Ctrl+Shift+Esc` OPENS it and does nothing once you are in it, so it is
-not drawn. See SOURCES.md.
+⚠️ Windows 11 Task Manager has five documented in-app shortcuts.
+`Ctrl+Shift+Esc` only OPENS it, so it is not drawn. See SOURCES.md.
 
     pip install cairosvg Pillow
     python polyhost/res/overlay_sources/taskmgr/fetch_icons.py

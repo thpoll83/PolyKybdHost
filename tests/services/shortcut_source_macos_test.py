@@ -1,18 +1,12 @@
 """The macOS backend: the AX menu walk, and the parser that reads a key equivalent.
 
-⚠️ **These tests are the ONLY thing standing behind this backend.** The AX calls
-have never run against a real application, so the fake tree below is my idea of
-what macOS hands back, not a measurement — which is exactly why the tests that
-matter are the ones pinning the three counter-intuitive rules in
-`model.py`'s macOS section. Each of those, got wrong, produces a keycap that is
-confidently wrong rather than missing:
+⚠️ These tests are the only check on this backend, and the fake tree is an
+assumption, not a measurement. The tests that matter pin the three rules in
+`model.py`'s macOS section; each, got wrong, draws a confidently wrong keycap:
 
-  1. Command is IMPLIED; bit 3 is its ABSENCE.
-  2. A menu shows its letter upper case whatever the binding is, so case is not Shift.
-  3. `AXMenuItemCmdVirtualKey` 0 is `kVK_ANSI_A`, so it needs `is None`.
-
-A round trip through a fake tree can only prove the walk is self-consistent. It
-cannot prove the tree is shaped the way a Mac shapes it.
+1. Command is IMPLIED; bit 3 is its ABSENCE.
+2. A menu shows its letter upper case whatever the binding is, so case is not Shift.
+3. `AXMenuItemCmdVirtualKey` 0 is `kVK_ANSI_A`, so it needs `is None`.
 """
 
 from __future__ import annotations
@@ -83,20 +77,12 @@ class KeyEquivalentTest(unittest.TestCase):
         self.assertEqual(accel.keysym, "a")
 
     def test_an_UNMAPPED_private_use_char_falls_through_to_the_virtual_key(self):
-        """⚠️ The two character tables cover 25 NSFunctionKey codes; the PUA
-        block is far larger (F13 and up, Help, Menu, Break, ...). An uncovered
-        one satisfied `code > 0x20` and became the keysym ITSELF -- and the
-        damage was not the mojibake name. `name` was then set, and the
-        virtual-key fallback requires `not name`, so the one thing that could
-        still identify the key never ran.
+        """⚠️ An NSFunctionKey code outside the two tables became the keysym
+        itself, set `name`, and blocked the virtual-key fallback.
 
-        ⚠️ Be precise about what this buys, because it is NOT a resolved key:
-        `kVK_F13` (0x69) is not in `MAC_VIRTUAL_KEY_TO_HID` either, so the
-        fallback lands on its `"vk%02X"` arm. Neither form draws --
-        `displayable_hid(None)` is False both ways. What changes is that the
-        fallback RUNS, and that the probe now prints `vk69` instead of an
-        unprintable character: that number is exactly what somebody needs to
-        extend the VK table, and mojibake is not."""
+        The key still does not draw (`kVK_F13` is not in `MAC_VIRTUAL_KEY_TO_HID`),
+        but the fallback runs and the probe prints `vk69`, which is what is needed to
+        extend the VK table."""
         got = parse_mac_accel(chr(0xF710), 0x69, 0)
         self.assertEqual(got.keysym, "vk69")
         self.assertIsNone(got.hid)      # still nothing to draw, and honest
@@ -175,11 +161,10 @@ class FakeElement:
 
 
 def fake_copy_attr(element, name, _placeholder):
-    """pyobjc's `(error, value)` shape, including its commonest answer.
+    """pyobjc's `(error, value)` shape.
 
-    ⚠️ An UNSUPPORTED attribute is the normal case here -- most menu items have
-    no key equivalent -- so this returns the error code rather than raising, and
-    the backend has to treat that as data.
+    ⚠️ An unsupported attribute is normal (most items have no key equivalent),
+    so this returns the error code and the backend treats it as data.
     """
     if not isinstance(element, FakeElement) or name not in element.attrs:
         return (-25205, None)                      # kAXErrorAttributeUnsupported
@@ -330,9 +315,8 @@ class FakeWorkspace:
 class FocusRaceTest(unittest.TestCase):
     """The harvest runs on a worker thread; focus can move under it.
 
-    ⚠️ The fetcher caches the result under the name it ASKED about, so a moved
-    focus files app B's shortcuts under app A's key and draws them every time A
-    is focused until the cache clears.
+    ⚠️ The fetcher caches under the name it asked about, so a moved focus would
+    file app B's shortcuts under app A.
     """
 
     def harvest(self, requested, frontmost):
@@ -372,19 +356,11 @@ class FocusRaceTest(unittest.TestCase):
 
 
 class PidAddressingTest(unittest.TestCase):
-    """⚠️ Harvest the PROCESS the caller named, not "whatever is frontmost".
+    """⚠️ Harvest the process the caller named, by pid, not the frontmost app.
 
-    `NSWorkspace.frontmostApplication` is STALE on the worker thread this runs
-    on. Measured in the field (macOS 22.6, 2026-09-21): nine consecutive
-    harvests over three minutes all read `Safari` — one of them six seconds
-    BEFORE Safari was first focused, one three minutes after focus had left it.
-    The name check then refused every app but that one, so exactly one
-    application on the machine could ever produce shortcuts, and each refusal
-    reported a focus race that had not happened.
-
-    The fix is to address by pid, which is a direct per-process lookup with no
-    notification to have missed. The caller already has one — `PolyCore` passes
-    the same pid its OS-icon route takes.
+    `NSWorkspace.frontmostApplication` is stale on the worker thread, so only one
+    app could ever produce shortcuts. `PolyCore` passes the pid its OS-icon route
+    uses.
     """
 
     def _app(self):
@@ -470,17 +446,11 @@ class PidAddressingTest(unittest.TestCase):
 
 
 class EmptyHarvestReasonTest(unittest.TestCase):
-    """⚠️ SIX ways of returning [], and the caller could tell none of them apart.
+    """⚠️ Six ways of returning [], each logged distinctly; "the app exposes no
+    accelerators" is true of only one.
 
-    Its one sentence — *"the app exposes no accelerators"* — is true of exactly
-    one, and reads as settled fact for the other five. The field log that
-    prompted this had four macOS apps reporting it on a machine where Chrome
-    harvested 65 in the same session, so the pyobjc import and the Accessibility
-    grant were both provably fine and the line narrowed nothing (2026-09-21).
-
-    `retry` is the half a human does not read: true means THIS harvest never
-    looked, so the empty answer says nothing about the app and must not be
-    cached as if it did.
+    `retry` true means this harvest never looked, so the empty answer must not be
+    cached.
     """
 
     def why(self, requested="Mousepad", frontmost="Mousepad", app=..., **kw):
@@ -543,11 +513,9 @@ class EmptyHarvestReasonTest(unittest.TestCase):
         self.assertTrue(reason["retry"])
 
     def test_a_REAL_EMPTY_MENU_reports_the_COUNTS_and_is_NOT_retryable(self):
-        """The one empty answer that is CORRECT — and the counts are what
-        separate its two causes. A bar the walk never entered is not the same as
-        a full menu with no key equivalents in it, and a toolkit that populates
-        a submenu only when it is first SHOWN looks like the second while being
-        the first (module docstring)."""
+        """The one correct empty answer; the counts separate a bar never entered
+        from a full menu with no key equivalents (lazy submenus look like the
+        latter; see module docstring)."""
         got, reason = self.why(app=FakeElement(AXMenuBar=menu_bar(
             APPLE_MENU,
             bar_item("File", menu_item("Save")),          # no key equivalent
@@ -578,16 +546,12 @@ class EmptyHarvestReasonTest(unittest.TestCase):
 
 
 class ProbeLabellingTest(unittest.TestCase):
-    """`shortcut_probe --backend macos` must not label a harvest with a SECOND
+    """`shortcut_probe --backend macos` must not label a harvest with a second
     frontmost lookup.
 
-    ⚠️ Two independent lookups are two observations of a value the user changes
-    at will, so a focus switch between them reported app A's shortcuts under
-    app B's name -- and `--watch --unmatched` then filed A's unmatched labels
-    under B for the life of the log. The fix is not a third lookup: it is to
-    read the name FIRST and hand it to `shortcuts_for_app`, whose `name`
-    argument exists precisely to verify focus has not moved. The probe was
-    opting out of that guard by passing "" (Greptile, #248).
+    ⚠️ A focus switch between two lookups filed A's shortcuts under B. The probe
+    reads the name first and passes it to `shortcuts_for_app`, which verifies
+    focus has not moved (Greptile, #248).
     """
 
     def run_probe(self, frontmost_name, name_at_harvest=None, raises=False):
@@ -599,13 +563,8 @@ class ProbeLabellingTest(unittest.TestCase):
         seen = {}
 
         def fake_shortcuts_for_app(name="", budget=0):
-            """The backend's CONTRACT, not a re-entry into the real one.
-
-            Calling `macos.shortcuts_for_app` here would recurse, because the
-            probe imports that module AS `_macos` -- patching one patches both.
-            What is under test is the probe's wiring, and the contract it leans
-            on is the one `FocusRaceTest` above pins directly: the harvest
-            refuses when the name it was given no longer matches the frontmost.
+            """The backend's contract, not the real one: the probe imports the module
+            as `_macos`, so calling it would recurse. `FocusRaceTest` pins the contract.
             """
             seen["name"] = name
             moved = (name_at_harvest if name_at_harvest is not None
@@ -641,11 +600,8 @@ class ProbeLabellingTest(unittest.TestCase):
         self.assertEqual(rep["app"], "Mousepad")
 
     def test_a_focus_switch_yields_NO_shortcuts_rather_than_wrong_ones(self):
-        """Mail was focused; the user switched to Xcode mid-harvest.
-
-        The honest outcome is "Mail: nothing" -- NOT Xcode's shortcuts filed
-        under Mail, which is what a second lookup produced.
-        """
+        """Mail was focused; the user switched to Xcode mid-harvest: "Mail:
+        nothing", not Xcode's shortcuts under Mail."""
         rep, passed = self.run_probe("Mail", name_at_harvest="Xcode")
         self.assertEqual(passed, "Mail")
         self.assertEqual(rep["app"], "Mail")

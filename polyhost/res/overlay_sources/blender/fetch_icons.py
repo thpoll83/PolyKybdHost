@@ -295,12 +295,9 @@ DRAWN = {
 
 
 # ------------------------------------------------------------------ worded variants
-# One icon per action (maintainer rule, 2026-11-15): two keys may share an image
-# only when they do the same thing, across all Blender sets. A variant of an
-# action ("all", "fine", "select to", a numbered slot, another target) is its
-# base glyph over a short bold word. Drawn 1-bit, white on transparent, at the
-# spec's region size (36x32), so `mode: auto` renders it in alpha 1:1.
-# Not guarded: drawn from code and committed icons only (the skill's guard rule).
+# One icon per action (maintainer rule, 2026-11-15), across all Blender sets. A
+# variant is its base glyph over a short bold word, 1-bit at 36x32 (placed 1:1).
+# Not guarded: drawn from code and committed icons only.
 #
 # stem -> (glyph, word). `glyph` is a stem in icons/ or "text:<characters>".
 WORDED = {f"multicam_{n}": ("multicam", str(n)) for n in range(1, 11)}
@@ -484,10 +481,8 @@ def main() -> int:
         _play_reverse(out / "play_reverse.png", out)
     if (out / "backspace.png").exists():
         _del_forward(out / "del_forward.png", out)
-    # Drawn and borrowed glyphs are guarded: the committed file is the source of
-    # truth once it exists, so a hand-tuned one survives. The program mark is
-    # NOT guarded: it is rebuilt from the vendored marks/si_blender.svg every
-    # run, deterministically, so the SVG is its source of truth.
+    # Drawn and borrowed glyphs are guarded, so a hand-tuned one survives. The
+    # program mark is rebuilt from marks/si_blender.svg every run.
     for name, draw in DRAWN.items():
         if (out / name).exists():
             print(f"  {name}  <- committed asset (left as-is)")

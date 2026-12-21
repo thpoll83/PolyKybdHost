@@ -1,32 +1,24 @@
 """Spot problems in the keyboard's console and the host's own log, and say so.
 
-A failure that only ever reaches a log file is a failure nobody reports: the
-status OLED's ``oled_render offset command failed`` (an I2C write that did not
-land) turned up once in a rig probe and nowhere else. This module turns such lines
-into a ``problem_detected`` event; the tray raises one dialog per session that
-offers the guided *Report a Problem*. Nothing is ever sent by itself.
+A failure that only reaches a log file is never reported. Such lines become a ``problem_detected`` event; the tray raises one dialog per
+session offering *Report a Problem*. Nothing is sent by itself.
 
 Two sources, each behind its own setting:
 
-* **The keyboard console.** Firmware lines carry NO severity, and words like
-  "fail" also appear in healthy output (the split-link stats line prints
-  ``transport_fail=0 giveup=0`` every few seconds), so matching is a CURATED list,
-  :data:`CONSOLE_PATTERNS`, each entry with its own severity and a sentence a
-  user can read. A new firmware message needs a new entry here, not a firmware
-  change.
-* **The host's own logging.** :class:`HostLogProblemHandler` is a ``logging``
-  handler on the root logger that passes on WARNING and ERROR records.
+* **The keyboard console.** Firmware lines have no severity and "fail" also
+  appears in healthy output (``transport_fail=0 giveup=0``), so matching uses
+  the CURATED :data:`CONSOLE_PATTERNS`, each with a severity and a readable
+  sentence. A new firmware message needs an entry here.
+* **The host's own logging.** :class:`HostLogProblemHandler`, a root-logger
+  handler for WARNING and ERROR records.
 
-``problem_scan_level`` picks what counts: ``"errors"`` (the default) or
-``"errors_and_warnings"``. Each problem is NEW once per process and source key;
-repeats raise its count, because the boot banner and a stuck condition both
-repeat a line for as long as they last. A raised count is re-sent as an UPDATE of
-the same problem at most once per :data:`UPDATE_INTERVAL_S`, so the dialog and
-the report follow it without a stuck line flooding the event stream. The count
-they show can therefore lag by the repeats of the last interval.
+``problem_scan_level``: ``"errors"`` (default) or ``"errors_and_warnings"``.
+A problem is NEW once per process and source key; repeats raise its count,
+re-sent as an UPDATE at most once per :data:`UPDATE_INTERVAL_S`, so the shown
+count can lag by one interval.
 
-Qt-free: the console scanner runs on the HID worker thread inside PolyCore, and the
-handler on whatever thread logged.
+Qt-free: the console scanner runs on the HID worker thread, the handler on
+whatever thread logged.
 """
 from __future__ import annotations
 
@@ -64,15 +56,12 @@ def severity_wanted(severity: str, level: str) -> bool:
 class ConsolePattern:
     """One known-bad console line.
 
-    ``escalate_after`` > 0 makes a WARNING pattern an ERROR once it matches that
-    many times within ``escalate_window_s`` seconds, with ``escalated_summary`` as
-    its sentence. That is for a line where one occurrence is a glitch the board
-    recovers from and a burst is a fault.
+    ``escalate_after`` > 0 turns a WARNING into an ERROR after that many matches
+    within ``escalate_window_s`` seconds (``escalated_summary`` as its sentence):
+    one is a glitch, a burst is a fault.
 
-    A regex with a named ``instance`` group counts each distinct value of that group
-    ONCE: a line repeating an instance already seen neither raises the count nor
-    publishes again. That is for a firmware line printed more than once for the same
-    event, so a reader that missed the first copy still gets one."""
+    A named ``instance`` regex group counts each distinct value ONCE, for
+    firmware lines printed several times for one event."""
     id: str
     regex: re.Pattern
     severity: str
@@ -92,12 +81,10 @@ def _p(pid, regex, severity, summary, escalate_after=0, escalate_window_s=0.0,
 # fires on healthy boards and teaches people to dismiss the dialog. Crash
 # records (`crash: side=…`) are NOT here; services/crash_report.py owns them.
 CONSOLE_PATTERNS: tuple[ConsolePattern, ...] = (
-    # The status OLED. One failed write costs one frame and the next frame
-    # repaints it (field report 2026-10-02: one failure in ~7300 idle frames), so a
-    # single one is a warning and only a burst is an error. `oled_render … failed`
-    # is stock QMK's line; firmware with keyboards/polykybd/lib/display/oled_i2c.c retries
-    # the write first, so there it means the retry failed too, and adds its own
-    # `oled_i2c:` lines (wording in base/oled_i2c_diag.c).
+    # The status OLED. One failed write costs one frame, so one is a warning and a burst an error. `oled_render …
+    # failed` is stock QMK's line; with keyboards/polykybd/lib/display/oled_i2c.c
+    # the write is retried first, so it means the retry failed too, plus its own
+    # `oled_i2c:` lines (base/oled_i2c_diag.c).
     _p("oled_i2c", r"oled_render(90)? (offset command|data) failed", SEVERITY_WARNING,
        "The status display missed one update (I2C write failed).",
        escalate_after=3, escalate_window_s=60.0,
@@ -129,11 +116,8 @@ CONSOLE_PATTERNS: tuple[ConsolePattern, ...] = (
        "The keyboard's second processor core did not restart; keycap images "
        "may stop updating until the keyboard is unplugged."),
     # multicore_exec.c's stall recovery: core1 owed a decoded keycap image for
-    # 500 ms and was reset. Before that recovery existed the same stall shut the
-    # keyboard's command channel until a replug (field report 2026-10-09), so even
-    # a successful relaunch is a fault worth a report: one keycap image was lost.
-    # The firmware prints each recovery up to three times; the ID it repeats,
-    # "recovery <n> since boot at <uptime> ms", makes the copies count once.
+    # 500 ms and was reset; one image was lost. Printed up to three times;
+    # "recovery <n> since boot at <uptime> ms" makes them count once.
     _p("core1_stall_failed",
        r"WARNING core1 stalled: .*core1 relaunch FAILED.*\(recovery (?P<instance>\d+ since boot at \d+) ms",
        SEVERITY_ERROR,
@@ -293,16 +277,13 @@ class ConsoleProblemScanner:
 class HostLogProblemHandler(logging.Handler):
     """Pass the host's own WARNING/ERROR records to ``on_problem``, once each.
 
-    ``level_cb`` returns the current ``problem_scan_level`` and ``enabled_cb``
-    the ``problem_scan_host_logs`` switch; both are read per record, so a settings
-    change takes effect without reinstalling the handler. Records are grouped by
-    logger and UNFORMATTED message, so one call site logging the same thing with
-    different values is one problem. A repeat re-sends that problem with its
+    ``level_cb`` (``problem_scan_level``) and ``enabled_cb``
+    (``problem_scan_host_logs``) are read per record, so settings apply without
+    reinstalling. Grouped by logger and UNFORMATTED message; repeats re-send the
     raised count at most once per ``update_interval`` seconds.
 
-    ⚠️ ``on_problem`` usually emits an event, and an event observer that fails is
-    logged at ERROR, which would land back here. A per-thread guard drops every
-    record logged while the callback runs, so the handler can never feed itself.
+    ⚠️ A failing event observer logs at ERROR, which would come back here; a
+    per-thread guard drops records logged during the callback.
     """
 
     # Loggers whose records are not problems in themselves: the console chunks

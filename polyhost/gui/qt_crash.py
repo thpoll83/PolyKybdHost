@@ -5,9 +5,8 @@ just before aborting on an unhandled exception in a slot — to stderr, which is
 silent no-op under ``pythonw.exe``. ``qInstallMessageHandler`` redirects them
 into our log, so the last thing Qt said before a process vanished is on disk.
 
-It also surfaces the quieter class of Qt complaint that used to go nowhere, e.g.
-``QSystemTrayIcon::setVisible: No Icon set`` — exactly the kind of line that
-would have shortened a missing-tray-icon investigation.
+It also logs quieter Qt warnings such as
+``QSystemTrayIcon::setVisible: No Icon set``.
 """
 import logging
 

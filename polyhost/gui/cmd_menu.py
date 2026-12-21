@@ -35,11 +35,8 @@ def _get_open_file_explicit(caption: str, name_filter: str) -> str:
     Open (never accepts on a single click).  Returns the chosen path, or '' if
     cancelled.
 
-    The native-vs-Qt choice follows the shared per-desktop policy in
-    ``file_dialogs`` (native on Windows/macOS/KDE, Qt's own dialog on other
-    Linux desktops).  Only the non-native Qt widget dialog needs the
-    single-click-activation fix below — the native KDE/portal dialog handles
-    single-click on its own — so it is applied only in that branch.
+    Native vs Qt follows ``file_dialogs``. Only the Qt widget dialog needs the
+    single-click fix below.
     """
     if file_dialogs.use_native():
         path, _filter = QFileDialog.getOpenFileName(None, caption, "", name_filter)
@@ -69,16 +66,12 @@ def _get_open_file_explicit(caption: str, name_filter: str) -> str:
 class CommandsSubMenu:
     """Builds the device-command menus and owns their handlers.
 
-    Since the tray restructure these live in TWO places instead of one flat "All
-    PolyKybd Commands" list: the small set a normal user legitimately needs goes
-    into the top-level **Maintenance** menu, and the diagnostic/bulk rest goes
-    under **Developer** (only built in developer mode). The handlers are shared,
-    so this class builds both.
+    The commands a normal user needs go into **Maintenance**; diagnostic and
+    bulk ones under **Developer** (developer mode only). Handlers are shared.
 
-    Enabling is driven off explicit action lists rather than by walking a menu:
-    the two menus have different parents and mixed gating (protocol-dependent
-    actions follow `connected`, firmware/flash actions follow `fw_enabled` so a
-    protocol-mismatched keyboard can still be updated).
+    Enabling uses explicit action lists: protocol-dependent actions follow
+    `connected`, firmware/flash actions follow `fw_enabled`, so a
+    protocol-mismatched keyboard can still be updated.
     """
 
     def __init__(self, parent):
@@ -345,13 +338,8 @@ class CommandsSubMenu:
     def reset_dynamic_keymap_confirmed(self):
         """Maintenance entry point: same reset, but it asks first.
 
-        In the old flat command list this sat among a dozen sibling resets and
-        fired straight away; on the top-level Maintenance menu it is one slip
-        away from every user's remapped keymap, so it confirms.
-
-        ⚠️ The firmware answers the reset with dynamic_keymap_reset_poly(),
-        which also zeroes the macro buffer (qmk split_sync.c), so the dialog
-        says so.
+        ⚠️ The firmware's dynamic_keymap_reset_poly() also zeroes the macro
+        buffer (qmk split_sync.c), so the dialog says so.
         """
         confirm_msg = _(
             "<b>Reset the keyboard's keymap to its firmware default?</b><br><br>"

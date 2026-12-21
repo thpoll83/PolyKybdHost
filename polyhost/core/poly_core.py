@@ -1,21 +1,17 @@
-"""Qt-free operational core of PolyKybdHost (headless-core plan, H1).
+"""Qt-free operational core of PolyKybdHost.
 
-``PolyCore`` owns the device stack and all operational background work:
-the :class:`HidWorker` thread and its periodics (reconnect probe, console
-reads, daylight brightness), the overlay send/command jobs, the overlay
-mapping + handler, the sunlight model, MRU persistence and the sleep
-listener. It communicates results exclusively through observer callbacks —
-``emit(name, payload)`` with JSON-serializable payloads (contracts in
-:mod:`polyhost.core.events`).
+``PolyCore`` owns the device stack and the background work: the
+:class:`HidWorker` thread and its periodics, the overlay jobs, the overlay
+mapping + handler, the sunlight model, MRU persistence and the sleep listener.
+Results go out only through ``emit(name, payload)`` with JSON-serializable
+payloads (contracts in :mod:`polyhost.core.events`).
 
-Threading contract: observer callbacks fire on core/worker threads.
-Clients marshal to their own loop — the Qt client forwards every event
-verbatim into ``WorkerBridge.job_done`` (a queued signal), which is why
-the event names match the GUI's existing dispatch.
+⚠️ Threading: observer callbacks fire on core/worker threads. The Qt client
+forwards every event into ``WorkerBridge.job_done`` (a queued signal), so the
+event names match the GUI's dispatch.
 
-This module (and everything it imports) must stay importable without
-PyQt5 and without a display: window tracking (pywinctl) is imported
-lazily and degrades to "off" with a warning (plan §5.4).
+Must import without PyQt5 and without a display: pywinctl is imported lazily
+and window tracking degrades to "off" with a warning.
 """
 import logging
 import os
@@ -71,7 +67,7 @@ UPDATE_CYCLE_MSEC = 250
 #: Retry wait after a timed user-overlay set could not be written when it
 #: expired: the first retry after this many seconds, doubled after each further
 #: failure up to EXPIRY_RETRY_MAX_S, back to normal after a write that works
-#: (maintainer's choice, 2026-12-03).
+#: (maintainer's choice).
 EXPIRY_RETRY_FIRST_S = 1
 EXPIRY_RETRY_MAX_S = 60
 
@@ -82,8 +78,7 @@ def _retry_wait(retries):
 PERIODIC_10MIN_CYCLE_MSEC = 1000 * 60 * 10
 # A window-tracking tick slower than this, or a pause this long between two
 # ticks, is logged as a warning. Nothing else in the log can tell "the tick
-# thread was stuck" from "no window change happened" (field, 2026-09-30: 87 s
-# with no window detected while the user switched between several windows).
+# thread was stuck" from "no window change happened".
 SLOW_TICK_WARN_S = 2.0
 
 # The refusal of a feature call while the keyboard runs restricted (newer firmware,
@@ -132,13 +127,10 @@ def flash_progress_relay(emit, cancel, kind):
     """Build the ``(progress_cb, cancel_flag)`` pair every font-pack-transport
     flash hands to its engine.
 
-    ``cancel_flag`` is a one-element **list** because the flash engines poll it
-    by reference between chunks — a plain bool could never reach them — and the
-    only thing that ever raises it is a progress callback noticing the worker's
-    cancel Event (a supersede or a ``suspend()``). Getting that wiring wrong
-    fails silently: the flash simply becomes uncancellable, which is why it
-    lives in one place rather than being re-typed at each of the five call
-    sites. Takes ``emit`` rather than a core so it stays a plain function.
+    ``cancel_flag`` is a one-element **list** the engines poll by reference
+    between chunks; only the progress callback raises it, on the worker's
+    cancel Event. Wrong wiring makes the flash silently uncancellable, so it is
+    built here once for every call site.
     """
     cancel_flag = [False]
 
@@ -541,11 +533,9 @@ class PolyCore(Observable):
         """Record the session choice for a keyboard whose firmware protocol is
         NEWER than this host: "ignore" (connect fully) or "safe" (restricted).
 
-        Thread-agnostic (no Qt / no device I/O) — called in-process on the Qt main
-        thread or, in daemon mode, on a control-server thread over RPC. Forces a
-        prompt re-apply by dropping ``last_applied_connected`` so the next ~1 s
-        reconnect probe re-runs the decision tree with the new policy (a bool write,
-        atomic under the GIL; mirrors set_paused)."""
+        Thread-agnostic (Qt main thread or a control-server thread). Drops
+        ``last_applied_connected`` so the next reconnect probe re-runs the
+        decision with the new policy."""
         if choice not in ("ignore", "safe"):
             return False, f"Unknown newer-firmware policy: {choice!r}"
         self._newer_fw_policy = choice
@@ -557,13 +547,10 @@ class PolyCore(Observable):
     def start_window_tracking(self, interval_s=UPDATE_CYCLE_MSEC / 1000.0):
         """Run the active-window tick on a core-owned daemon thread.
 
-        For headless mode (H3): there is no Qt main-thread QTimer to drive
-        ``tick_window_tracking``. Without a window handler (no display) the
-        tick ends timed user-overlay drawings and, after a change to the user's
-        sets, sends the last explicit overlay send again
-        (_refresh_headless_overlays); explicit overlay sends via the API still work. The Qt
-        client must NOT call this (it drives the tick from the main thread to
-        satisfy the pywinctl/macOS constraint)."""
+        Headless mode only. Without a window handler the tick ends timed
+        user-overlay drawings and re-sends the last explicit send after a user
+        set change (_refresh_headless_overlays). ⚠️ The Qt client must NOT call
+        this: pywinctl on macOS must run on the main thread."""
         if self.overlay_handler is None:
             # The tick still runs: it ends timed user-overlay drawings
             # (_expire_user_overlays), refreshes an explicit send after a set
@@ -1038,14 +1025,10 @@ class PolyCore(Observable):
     def _template_files(handler) -> tuple:
         """The template overlay paths covering the focused window, right now.
 
-        ⚠️ From `get_overlay_data()`, the same source `covered_by_template()`
-        reads, and NEVER from what `handle_active_window` returned -- that is
-        non-None only on the tick the window changes, while the gap fill runs on
-        the tick the shortcuts resolve, several later. A list taken from `data`
-        would therefore be empty exactly when it is needed, the fill would send
-        the synthetic sources alone, and `send_overlays_mru`'s reset would blank
-        every hand-made keycap. That is the 2026-09-18 field bug, reachable
-        again through a different door.
+        ⚠️ From `get_overlay_data()`, NEVER from what `handle_active_window`
+        returned: that is non-None only on the tick the window changes, and an
+        empty list here makes `send_overlays_mru` blank every hand-made keycap
+.
         """
         data = handler.get_overlay_data()
         if not data:
@@ -1057,12 +1040,9 @@ class PolyCore(Observable):
                              new_window_accept_msec=NEW_WINDOW_ACCEPT_TIME_MSEC):
         """One active-window poll: switch overlays for the focused app.
 
-        NO direct device I/O — pushes go through the worker. The active-window
-        query (pywinctl) runs on the CALLER's thread: the GUI calls this from
-        its main-thread QTimer (pywinctl/macOS must stay main-thread, per the
-        worker refactor); headless mode calls it from the core's own tick
-        thread (H3). When there is no window handler (no display) this is a
-        no-op — explicit overlay sends via the API still work."""
+        NO direct device I/O; pushes go through the worker. pywinctl runs on the
+        CALLER's thread: the GUI's main-thread QTimer (macOS needs it) or the
+        headless tick thread. No window handler -> no-op."""
         started = time.monotonic()
         self._tick_query_s = 0.0
         ended_at = getattr(self, "_tick_ended_at", None)
@@ -1133,28 +1113,19 @@ class PolyCore(Observable):
                     and self._generic_on_device is not None
                     and self.poly_settings.get("generic_overlays_enabled")
                     and handler.focused_app()[0]):
-                # ⚠️ A GENERIC SET IS UP, SO THE GENERIC PATH BELOW OWNS THE
-                # BOARD, and a DISABLE here only blanks it for a moment. The
-                # handler answers DISABLE on every title change of a window no
-                # template matches, so a terminal whose title animates (an AI
-                # agent's spinner, once a second) blanked all 36 keycaps and
-                # re-sent the identical set on every frame: the ESC mark
-                # flickered (field, 2026-09-24, over a forwarder -- 135 cycles
-                # in 15 minutes). Dropping it is safe because the generic path
-                # runs on this same tick and settles every case itself: the
-                # same signature sends nothing, a different one re-sends
-                # (`prepare_for_mru_send` resets the mapping), and nothing to
-                # draw runs `_clear_generic_overlays`. A template-only board
-                # has `_generic_on_device` None, so its DISABLE still goes out.
+                # ⚠️ A GENERIC SET IS UP, so the generic path below owns the
+                # board. The handler answers DISABLE on every title change of an
+                # unmatched window, so an animated title blanked and re-sent all
+                # keycaps each frame. The generic path on this
+                # tick settles every case: same signature sends nothing, a new one
+                # re-sends, nothing to draw clears.
                 #
-                # ⚠️ Only while the handler can NAME the focused app. With no
-                # name (no window and no frontmost app) the generic path
-                # returns before its clear, so the DISABLE is the only thing
-                # that takes the last app's icons down (CodeRabbit, #271).
+                # ⚠️ Only while the handler can NAME the app. With no name the
+                # generic path returns before its clear, so the DISABLE must go
+                # out (CodeRabbit, #271).
                 #
-                # The handler already recorded the DISABLE as sent, so tell it
-                # the board is still on, or its redundancy guard would swallow
-                # the next real ENABLE.
+                # The handler recorded the DISABLE as sent; tell it the board is
+                # still on, or its redundancy guard swallows the next ENABLE.
                 self._note_overlay_state(True)
                 cmd = OverlayCommand.NONE
             if cmd == OverlayCommand.DISABLE and self._with_star_set([]):
@@ -1188,24 +1159,18 @@ class PolyCore(Observable):
                 # template alone here and letting the next tick add the fill
                 # re-mapped every keycap twice, 200-400 ms apart, on every
                 # switch to Chrome/Slack/Outlook -- even when the mark had
-                # been cached for minutes (field log, 2026-09-30). The fill's
+                # been cached for minutes. The fill's
                 # own send carries the templates first, so it is a superset.
                 if not self._send_template_with_fill(handler):
                     self.send_overlay_data(data)
             elif not self.poly_settings.get("generic_overlays_enabled"):
                 pass                      # the whole generic path is switched off
             elif handler.covered_by_template():
-                # ⚠️ A TEMPLATE COVERS THIS WINDOW, and asking the HANDLER is the
-                # only way to know, because `handle_active_window` returns the
-                # template filenames ONLY on the tick the window changes. Reading
-                # "a template is active" off `data` therefore saw it once and
-                # then believed there was none, so the very next tick sent the
-                # generic set, `send_overlays_mru` reset the mapping the template
-                # had just committed, and every hand-made keycap went blank about
-                # a second after it appeared (field, 2026-09-18).
-                #
-                # The same trap decides where the FILL gets its file list from:
-                # `get_overlay_data()`, never `data`, for exactly that reason.
+                # ⚠️ Ask the HANDLER whether a template covers this window:
+                # `handle_active_window` returns template files ONLY on the tick
+                # the window changes. Reading `data` let the next tick's generic
+                # send blank the template. The FILL takes its
+                # file list from `get_overlay_data()` for the same reason.
                 if self.poly_settings.get("generic_overlays_fill_gaps"):
                     self._maybe_send_generic_overlays(
                         handler, template_files=self._template_files(handler))
@@ -1716,7 +1681,7 @@ class PolyCore(Observable):
 
         No newline or tab: a newline types Enter, so a macro could run a command in a
         terminal with one key press. Without it the user sees the typed text and
-        presses Enter themselves (docs/mcp-server-plan.md, maintainer, 2026-12-01)."""
+        presses Enter themselves (docs/mcp-server-plan.md)."""
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
         try:
@@ -2053,11 +2018,9 @@ class PolyCore(Observable):
     def _send_template_with_fill(self, handler):
         """Send the focused window's templates WITH the generic gap fill.
 
-        True when that send was queued. False when the fill is switched off,
-        no template covers the window, or the fill has nothing resolved yet
-        (first sighting: the mark and the harvest are still being fetched) --
-        the caller then sends the templates alone and the tick that resolves
-        the fill sends the combined set, as before.
+        True when that send was queued. False when the fill is off, no template
+        covers the window, or the fill has nothing resolved yet; the caller then
+        sends the templates alone.
         """
         if not (self.poly_settings.get("generic_overlays_enabled")
                 and self.poly_settings.get("generic_overlays_fill_gaps")
@@ -2069,34 +2032,21 @@ class PolyCore(Observable):
     def _maybe_send_generic_overlays(self, handler, template_files=()):
         """Draw the focused app's OWN icon on ESC, and an icon per shortcut key.
 
-        The generic fall-back, in two halves that ship as ONE send: the
-        application's own mark on ESC plus whatever its accessibility tree could
-        tell us about its keyboard shortcuts.
+        ⚠️ **`template_files` makes the TEMPLATE take priority, per KEY.** The
+        hand-made overlays go first in the same send, and `send_overlays_mru`
+        skips a synthetic source on any (modifier, keycode) a real one drew.
+        Empty means no template covers this window.
 
-        ⚠️ **`template_files` is what makes the TEMPLATE win, and it wins per
-        KEY rather than per window.** Passed non-empty (the `fill_gaps` branch),
-        the hand-made overlays ride the same send ahead of the synthetic
-        sources, and `send_overlays_mru` skips a synthetic source on any
-        (modifier, keycode) a real one already drew -- so a template keeps every
-        key it draws and the generic icons reach only the ones it leaves blank.
-        Empty (no template covers this window) is the original behaviour.
+        Returns True when the set is on the device or queued, False when nothing
+        was sent.
 
-        Returns True when the set is on the device or a send for it was
-        queued, False when nothing was sent (nothing resolved, or a clear).
+        ⚠️ **ONE send, not two.** `send_overlays_mru` calls
+        `prepare_for_mru_send()`, which RESETS the whole display->pool mapping,
+        so a second send replaces the first.
 
-        ⚠️ **ONE send, not two, and that is forced rather than tidy.**
-        `send_overlays_mru` calls `prepare_for_mru_send()`, which RESETS the
-        firmware's whole display->pool mapping, and then commits the mapping it
-        built from the filenames it was given. So a second call does not add to
-        the first -- it replaces it. Sending the mark and then the shortcut icons
-        would leave only the shortcut icons, with the mark's upload wasted.
-
-        ⚠️ Nothing here does I/O. Both `overlay_for` and `overlays_for` are dict
-        lookups and a queue append; the lookups themselves (a file read, an HTTP
-        GET at a 15 s timeout, and for shortcuts a tree walk over another
-        process) happen on the fetchers' own threads. This runs on the GUI main
-        thread in the tray and on the core tick thread headless, and neither may
-        block.
+        ⚠️ No I/O here: `overlay_for` and `overlays_for` are dict lookups and a
+        queue append; fetching runs on the fetchers' threads. This runs on the
+        GUI main thread or the headless tick thread, and neither may block.
         """
         if self._app_icons is None:
             from polyhost.services.app_icon_fetcher import AppIconFetcher
@@ -2111,51 +2061,31 @@ class PolyCore(Observable):
             self._shortcut_icons = ShortcutIconFetcher(on_ready=lambda app: None)
         name, identity = handler.focused_app()
         if not name:
-            # ⚠️ Silent until 2026-09-17, and that cost a hardware round: with
-            # no line here and none from the fetcher (which only speaks once it
-            # has RESOLVED something), "no mark appeared" and "this code never
-            # ran" look identical in the log. debug_detailed because the tick
-            # runs continuously.
+            # ⚠️ Log it: the fetcher speaks only once it has RESOLVED something,
+            # so without this line "no mark" and "never ran" look the same.
+            # debug_detailed because the tick runs continuously.
             self.log.debug_detailed(
                 "No generic overlays: the handler names no focused app "
                 "(remote=%s)", handler.is_remote_mapping_entry())
             return False
-        # `identity` is set only for a FORWARDED window, where the other machine
-        # already resolved it — see AppAwareHandler.focused_app.
-        # ⚠️ `pid` is what makes the OS-icon route reachable at all -- see
-        # `OverlayHandler.focused_pid`. It is None for a forwarded window,
-        # where `identity` is the answer instead.
-        # The OS of the machine RUNNING the app, which for a forwarded window
-        # is the forwarder's: an OS-qualified shipped mark (`photos.windows`)
-        # depends on it, and one app name can mean two programs.
+        # `identity` is set only for a FORWARDED window (resolved remotely).
+        # ⚠️ `pid` makes the OS-icon route reachable (`OverlayHandler.focused_pid`);
+        # None for a forwarded window.
+        # The OS of the machine RUNNING the app selects an OS-qualified mark
+        # (`photos.windows`).
         focused_os = getattr(handler, "focused_os", None)
         os_keys = tuple(os_match_keys(focused_os())) if callable(focused_os) else ()
         mask, slug = self._app_icons.overlay_for(
             name, pid=handler.focused_pid(), identity=identity, os_keys=os_keys)
         if mask is None or not slug:
             slug = None
-        # ⚠️ **A FORWARDED window's shortcuts CANNOT be harvested here, and
-        # asking anyway is worse than not asking.** The harvest reads the
-        # application's accessibility tree through a LOCAL backend -- AT-SPI on
-        # Linux, UI Automation on Windows -- and a forwarded app is running on
-        # the OTHER machine. So the lookup walks this machine's tree, never
-        # finds the app, and reports "the app exposes no accelerators", which is
-        # indistinguishable from an app that genuinely has none.
+        # ⚠️ A FORWARDED window's shortcuts CANNOT be harvested here: the local
+        # AT-SPI/UIA backend would find no app and report "no accelerators"
+        #. The forwarder harvests and relays them as text
+        # (`services.shortcut_relay`); icon rendering stays here.
         #
-        # Measured from a real log (2026-09-18): a Windows daemon with a Linux
-        # forwarder drew `mark 'si:gnometerminal' on ESC, 0 shortcut icon(s)`
-        # for a gnome-terminal whose own machine exposes SIXTEEN, every one
-        # displayable.
-        #
-        # So the harvest is RELAYED, exactly as the program mark's identity is:
-        # the forwarder harvests its own machine and sends the shortcuts as text
-        # (`services.shortcut_relay`), and everything after the harvest still
-        # happens here, because only this machine knows the icon catalog, the
-        # keycap height and the corner.
-        #
-        # {source_name: {(modifier_value, keycode): mask}} -- one entry per
-        # CONCEPT, shared across every key that concept lands on and across
-        # applications, which is what makes Save cost one pool slot board-wide.
+        # {source_name: {(modifier_value, keycode): mask}}, one entry per
+        # CONCEPT, shared across keys and apps (Save costs one pool slot).
         if template_files and not self.poly_settings.get(
                 "generic_overlays_fill_shortcuts"):
             # ⚠️ A TEMPLATE covers this app: fill the ESC mark only, and read
@@ -2163,7 +2093,7 @@ class PolyCore(Observable):
             # The rule in `_generic_signature` lets a mark ride with a template
             # and no shortcuts, so ESC keeps the app's logo; what is skipped is
             # the read, which on Chrome took minutes for a handful of page
-            # shortcuts (field, 2026-10-15).
+            # shortcuts.
             shortcuts = {}
         elif handler.is_remote_mapping_entry():
             remote = getattr(handler, "remote_handler", None)
@@ -2180,13 +2110,10 @@ class PolyCore(Observable):
                 shortcuts = self._shortcut_icons.overlays_for(
                     name, harvested=relayed)
         else:
-            # ⚠️ The SAME pid the OS-icon route took above. Without it the
-            # macOS backend harvests whatever NSWorkspace calls frontmost,
-            # which is frozen on the fetcher's worker thread -- measured in the
-            # field as every app but one reporting a focus race that had not
-            # happened (2026-09-21).
-            # `title` re-harvests when the window retitles: Kate's menus gain
-            # Save/Undo/Copy only once a document opens (shortcut_fetcher).
+            # ⚠️ The SAME pid as the OS-icon route. Without it the macOS
+            # backend uses NSWorkspace's frontmost app, which is stale on the
+            # fetcher's thread.
+            # `title` re-harvests on a retitle (shortcut_fetcher).
             # getattr: test doubles and older handlers have no focused_title.
             title_of = getattr(handler, "focused_title", None)
             # `hwnd` makes the Windows harvest read THIS window rather than
@@ -2209,14 +2136,9 @@ class PolyCore(Observable):
             signature = (signature, "dim")
         if signature is None:
             if mask is not None and not shortcuts:
-                # ⚠️ The ONE case the detailed line below is not enough for: a
-                # mark that RESOLVED and was then discarded by the
-                # mark-needs-shortcuts rule. At INFO the log then said only
-                # `Program icon for 'terminal': os:Terminal.icns` -- which is
-                # the FETCHER reporting a built mask, not anything reaching the
-                # keyboard -- and nothing at all about the drop, so a blank
-                # keycap looked like the icon having failed rather than having
-                # been suppressed on purpose (field, macOS, 2026-09-21).
+                # ⚠️ A mark that RESOLVED and was dropped by the
+                # mark-needs-shortcuts rule must be logged, or a blank keycap
+                # looks like a failed fetch.
                 self._say_mark_dropped(name, slug)
             # Both halves are normal on the first sighting (the fetches were
             # just queued) and both fetchers report a real miss themselves, so
@@ -2229,7 +2151,7 @@ class PolyCore(Observable):
             # generic set is still mapped on the keycaps, and only a send resets
             # it -- returning here is what left gnome-terminal's 21 shortcut
             # icons up on Calculator and on Videos, both of which relayed none
-            # (field, 2026-09-21).
+            #.
             self._clear_generic_overlays(name, template_files)
             return False
         if signature == self._generic_on_device:
@@ -2240,17 +2162,12 @@ class PolyCore(Observable):
     def _note_overlay_state(self, enabled):
         """Tell the window handler what the DEVICE is showing, if there is one.
 
-        The handler suppresses a redundant ENABLE/DISABLE against its own
-        `overlays_enabled`, and the generic path changes that state without
-        going through an `OverlayCommand` -- so every generic send and every
-        generic clear has to say so here or the guard is reasoning about a
-        board that moved underneath it.
+        The handler's redundancy guard reads `overlays_enabled`; generic sends
+        and clears change the board without an `OverlayCommand`, so they report
+        it here.
 
-        The None check is INERT on today's paths and kept for the same reason
-        `_overlay_cmd_job` keeps its own: every caller reaches here only after
-        `tick_window_tracking` found a handler, so a mutation removing it
-        escapes the sweep. Noted rather than pinned by a test that could only
-        assert a no-op.
+        The None check is inert today (callers already found a handler); kept as
+        in `_overlay_cmd_job`.
         """
         if self.overlay_handler is not None:
             self.overlay_handler.note_overlay_state(enabled)
@@ -2258,20 +2175,13 @@ class PolyCore(Observable):
     def _clear_generic_overlays(self, app, template_files=()):
         """Take a previous application's generic set back off the keycaps.
 
-        ⚠️ **This sends the TEMPLATE FILES, not an empty list, and that is the
-        whole subtlety.** `send_overlays_mru` opens with `prepare_for_mru_send()`,
-        which resets the firmware's mapping AND clears every use_overlay bit --
-        so under `fill_gaps`, where a hand-made template is on the board beside
-        the generic icons, clearing with an empty list would blank the template
-        too. Re-sending the templates alone is what removes the generic half and
-        leaves the hand-made keycaps exactly as their author drew them. With no
-        template (the ordinary case) the list is empty and the reset IS the
-        clear: nothing is mapped and nothing draws.
+        ⚠️ **Sends the TEMPLATE FILES, not an empty list.** `prepare_for_mru_send()`
+        resets the mapping and clears every use_overlay bit, so under `fill_gaps`
+        an empty list would blank the template too. With no template the list is
+        empty and the reset IS the clear.
 
-        ⚠️ Armed by `_generic_on_device`, so an application that resolves nothing
-        costs no HID at all unless something is actually up there. Without that
-        guard every tick on an unsupported app -- which is most of macOS and
-        every GTK4 < 4.18 application on Linux -- would queue a reset.
+        ⚠️ Armed by `_generic_on_device`, so an app that resolves nothing costs
+        no HID unless something is up.
         """
         if self._generic_on_device is None:
             return
@@ -2308,14 +2218,9 @@ class PolyCore(Observable):
                     files, entry.cache, cancel, synthetic={})
             self._note_overlay_state(bool(files))
         except Exception as e:
-            # ⚠️ NOT `previous`, and not `None` either -- see
-            # GENERIC_STATE_UNKNOWN. With two keyboards attached the first can
-            # have cleared before the second raised, so `previous` would claim
-            # a set that is no longer on the cleared one: returning to that
-            # application matches the signature, the send is skipped, and that
-            # keyboard stays blank. `None` is what the SEND path uses and is
-            # wrong here for the opposite reason -- it is also what arms the
-            # clear, so the retry would stop.
+            # ⚠️ NOT `previous` and not `None` (see GENERIC_STATE_UNKNOWN). With
+            # two keyboards one may have cleared before the other raised;
+            # `previous` would skip a needed send, `None` would stop the retry.
             self._generic_on_device = GENERIC_STATE_UNKNOWN
             msg = f"Failed to clear the generic overlays: {e}"
             self.log.warning(msg)
@@ -2325,11 +2230,8 @@ class PolyCore(Observable):
     def _say_no_remote_shortcuts(self, name):
         """Say it once per app, at INFO, because it is not a failure to debug.
 
-        The same level and shape as `ShortcutIconFetcher._say`: this feature
-        decides on its own what to draw on ~20 keycaps, so "it drew nothing"
-        needs a reason a user can read without developer mode. Bounded by how
-        many forwarded applications get focused, not by how long the session
-        runs.
+        "It drew nothing" needs a reason a user can read without developer mode.
+        Bounded by the number of forwarded apps focused.
         """
         if name in self._told_no_remote_shortcuts:
             return
@@ -2344,15 +2246,9 @@ class PolyCore(Observable):
     def _say_mark_dropped(self, name, slug):
         """Say ONCE per app that a resolved mark was dropped, and why.
 
-        The rule it reports is deliberate: no shortcuts AND no template means no
-        send, INCLUDING the mark, because a mark alone reads as "this app has
-        icons" and the next glance disproves it. A template's keycaps count as
-        those icons, so a templated app keeps its mark (see _generic_signature). But the rule was invisible from the log --
-        the only INFO line was the fetcher announcing a mark it had built, so
-        the user saw a success and a blank keyboard and nothing joining them.
-
-        Once per app, like `_say_no_remote_shortcuts`: this runs on the window
-        tick, so a per-tick line would be thousands for one unsupported app.
+        No shortcuts and no template means no send, including the mark (see
+        _generic_signature). Without this line the log showed only the fetcher
+        building the mark. Once per app: this runs on the window tick.
         """
         if name in self._told_mark_dropped:
             return
@@ -2368,54 +2264,28 @@ class PolyCore(Observable):
     def _generic_signature(slug, shortcuts, template_files=()):
         """What a send would put on the device, or None when that is nothing.
 
-        ⚠️ `template_files` is part of it because the gap fill sends them, so
-        two apps whose generic halves resolve identically -- same mark, same
-        shortcuts on the same keys -- but whose templates differ would otherwise
-        share a signature, and the second would be reported as already on the
-        device while its template was never sent.
+        ⚠️ Includes `template_files`: two apps with the same generic half but
+        different templates must not share a signature.
 
-        ⚠️ The shortcut half must carry its KEYS and not just its source names.
-        Two applications routinely resolve the same concepts -- Save, Copy, Paste
-        -- while binding them to different chords, so a name-only signature would
-        report the second app as already on the device and its icons would land
-        on the first app's keys, or nowhere. The names alone are what the MRU
-        cache keys on, and that is correct there for exactly the opposite reason:
-        the PIXELS do not depend on the key.
+        ⚠️ The shortcut half has its KEYS, not just source names: apps bind the
+        same concepts (Save, Copy) to different chords. The MRU cache keys on
+        names alone because the PIXELS do not depend on the key.
         """
         # The ONE mark exempt from the rule below: PolyHost's own logo on
         # PolyHost's own windows. It is not a claim about another program's
         # shortcuts, and on macOS our Qt windows expose none to the harvest, so
-        # under the rule it could never be drawn there (measured 2026-09-23:
-        # `mask=True slug=res:polykybd@1 shortcuts=0`, nothing sent).
+        # under the rule it could never be drawn there.
         from polyhost.services.app_icons import POLYKYBD_SLUG
         # ⚠️ A TEMPLATE counts as the icons the rule asks for. Its keycaps are
         # the promise the mark confirms, so dropping the mark there leaves ESC
-        # blank on exactly the apps a template covers -- a template that leaves
-        # ESC to the program mark (Chrome, JetBrains) showed no mark at all
-        # whenever the harvest found no accelerators (field, CLion, 2026-09-29).
+        # blank on apps whose template leaves ESC to the mark (Chrome, JetBrains).
         if not shortcuts and slug != POLYKYBD_SLUG and not (slug and template_files):
-            # ⚠️ NO SHORTCUTS AND NO TEMPLATE MEANS NO SEND -- **including the
-            # mark**, which is the one case where "what we could resolve" and
-            # "what is worth drawing" come apart.
-            #
-            # The mark alone says only "this app was recognised", and the person
-            # reading the board takes it for "this app has icons": it is the
-            # confirmation that the rest of the keycaps mean something. Drawn
-            # over a board that gained nothing else, it promises what the next
-            # glance disproves -- so it is worse than blank, which at least says
-            # nothing.
-            #
-            # ⚠️ The consequence is deliberate and it is LARGE: where the
-            # harvest can never answer, the feature is silent. That is all of
-            # macOS (no backend built) and every Linux app whose menus live in a
-            # hamburger rather than a menu bar. Those are exactly the cases
-            # where the mark was standing in for a promise nothing could keep.
-            #
-            # ⚠️ Also correct for the first tick of an app that DOES have
-            # shortcuts: the harvest is asynchronous, so this is "not yet"
-            # rather than "never", and the tick that resolves them sends both
-            # together. A mark that appears alone and is joined a second later
-            # by its icons would read as the board changing its mind.
+            # ⚠️ NO SHORTCUTS AND NO TEMPLATE MEANS NO SEND, including the mark.
+            # A mark alone reads as "this app has icons", which the next glance
+            # disproves. Consequence: where the harvest cannot answer (all of
+            # macOS, Linux apps with hamburger menus) the feature is silent.
+            # On the first tick of an app with shortcuts this means "not yet";
+            # the tick that resolves them sends both together.
             return None
         return (slug, tuple(sorted(
             (source, tuple(sorted(keys))) for source, keys in shortcuts.items())),
@@ -2425,26 +2295,14 @@ class PolyCore(Observable):
                                template_files=(), dim=False):
         """Queue the mark and the shortcut icons for every attached device.
 
-        ⚠️ The converters are built HERE, on the caller's thread, and one PER
-        DEVICE. `OverlayData` derives its message counts from that device's
-        `DeviceSettings`, so a single instance shared between two keyboards
-        would report the wrong transfer cost for at least one of them — and
-        `send_overlays_mru` runs on the HID worker, which must not be the thread
-        that builds them.
+        ⚠️ Converters are built HERE, on the caller's thread, one PER DEVICE:
+        `OverlayData` derives message counts from that device's `DeviceSettings`,
+        and the HID worker must not build them.
 
-        ⚠️ The mark goes FIRST among the SYNTHETIC sources, so it keeps ESC.
-        Both are synthetic and `send_overlays_mru` gives an earlier synthetic
-        source the key: the mark is the "which application is this" anchor and
-        the one keycap that means the same thing in every app, so a shortcut
-        concept that happened to land on Escape must not displace it. The loser
-        is logged as deferred, like a template deferral.
-
-        ⚠️ And the TEMPLATES go ahead of both, because the precedence in
-        `send_overlays_mru` is positional: it is a real source, so it claims its
-        (modifier, keycode) pairs into `covered` unconditionally, and every
-        synthetic source after it skips them. Put them last and a template with
-        a baked `program_icon:` would lose ESC to the mark -- the opposite of
-        "the hand-made design always wins".
+        ⚠️ Order is precedence in `send_overlays_mru`: TEMPLATES first (a real
+        source claims its keys unconditionally), then the mark (keeps ESC over a
+        shortcut concept), then the shortcut icons. Templates last would let the
+        mark take ESC from a baked `program_icon:`.
         """
         from polyhost.device.keys import KeyCode
         from polyhost.device.synthetic_overlay import (
@@ -2488,15 +2346,9 @@ class PolyCore(Observable):
         # Recorded BEFORE the send so a tick landing mid-flight does not queue a
         # second copy of the same set; a failed send clears it again.
         self._generic_on_device = signature
-        # ⚠️ AND TELL THE HANDLER, or its next DISABLE is swallowed as redundant
-        # and the keycaps can never be cleared again. `send_overlays_mru` ends
-        # with `enable_overlays()`, so after this the DEVICE is showing overlays
-        # -- but the generic path is driven by no `OverlayCommand`, so nothing
-        # advanced the handler's `overlays_enabled` and it still reads False.
-        # `_is_redundant_overlay_cmd` then drops the DISABLE that leaving this
-        # application would otherwise issue. Optimistic here and reverted on a
-        # failed send, exactly as `handle_active_window` does for its own
-        # commands.
+        # ⚠️ TELL THE HANDLER: `send_overlays_mru` ends with `enable_overlays()`,
+        # but no `OverlayCommand` advanced `overlays_enabled`, so the next
+        # DISABLE would be dropped as redundant. Optimistic, reverted on failure.
         self._note_overlay_state(True)
         self.emit("overlay_activity", {"state": "thinking"})
         self.worker.submit(
@@ -2509,11 +2361,9 @@ class PolyCore(Observable):
     def _generic_overlay_job(self, built, cancel, template_files=()):
         """Worker-thread send of the generic set. Mirrors _overlay_send_job.
 
-        ONE `send_overlays_mru` per device carrying the templates and the
-        synthetic sources together -- never two calls. `prepare_for_mru_send()`
-        resets the firmware's whole display->pool mapping, so a second call
-        replaces the first rather than adding to it, and the template's images
-        would be uploaded and then unmapped.
+        ONE `send_overlays_mru` per device with templates and synthetic sources
+        together: `prepare_for_mru_send()` resets the mapping, so a second call
+        would unmap the first.
         """
         try:
             for entry, sources in built:
@@ -2598,24 +2448,18 @@ class PolyCore(Observable):
     def _push_unicode_mode(self, mode, persist=True):
         """Submit a unicode-input-method push (HID cmd 20), deduped.
 
-        Device I/O, so it goes on the worker — which means ``submit`` only
-        QUEUES it and the result arrives later.
+        Queued on the worker; the result arrives later.
 
-        ``persist=False`` applies the mode in RAM only (firmware protocol 17+),
-        for a reading the host is not yet sure of — see
-        ``_unicode_mode_is_ambiguous``.
+        ``persist=False`` applies the mode in RAM only (protocol 17+), for a
+        reading not yet trusted (``_unicode_mode_is_ambiguous``).
 
-        ⚠️ The mode is recorded as pushed in ``on_done``, only when the keyboard
-        reports success. Recording it here would dedupe a push the device never
-        took (paused, mid-flash, unplugged), and the settle watcher would then
-        skip the retry and exit as soon as it saw WinCompose — leaving the
-        keyboard on the wrong mode for the session, which is the very bug this
-        watcher exists to fix. ``_queued_unicode_mode`` suppresses a duplicate
-        submission while one is in flight and is cleared either way.
+        ⚠️ The mode is recorded as pushed in ``on_done``, only on success.
+        Recording it here would dedupe a push the device never took, and the
+        settle watcher would skip the retry. ``_queued_unicode_mode`` suppresses
+        a duplicate while one is in flight.
 
-        ⚠️ The dedupe is over (mode, persist), not the mode alone: re-asserting
-        the SAME mode to make a volatile one stick is the whole point of the
-        window closing, and a mode-only dedupe would swallow it."""
+        ⚠️ Deduped over (mode, persist): re-asserting the SAME mode to persist a
+        volatile one must go out."""
         if ((mode, persist) in ((self._last_pushed_unicode_mode,
                                  not self._last_push_was_volatile),
                                 (self._queued_unicode_mode,
@@ -2653,21 +2497,13 @@ class PolyCore(Observable):
     def _unicode_mode_is_ambiguous(self, mode):
         """True while a plain-``Windows`` reading cannot yet be believed.
 
-        Every other reading is a positive observation — wincompose.exe is
-        running, or the platform is not Windows at all. A plain ``Windows`` is
-        the one that is an ABSENCE, and just after logon "no wincompose.exe" is
-        equally consistent with "WinCompose has not finished starting", which is
-        the race this whole watcher exists for. Pushing it anyway costs every
-        WinCompose user a wrong mode plus a keycap flicker on every single
-        logon, and two EEPROM writes, to correct a state the keyboard was
-        already in. Waiting costs a keyboard whose stored mode is stale (moved
-        machines, or WinCompose uninstalled) up to one window — ONCE, since the
-        push at the end of the window persists.
+        Plain ``Windows`` is an ABSENCE of wincompose.exe; just after logon it
+        may mean WinCompose has not started yet. Pushing it costs a wrong mode,
+        a keycap flicker and two EEPROM writes per logon. Waiting costs a stale
+        stored mode at most one window, once.
 
-        ⚠️ Measured from the PROCESS start, not from the connect. WinCompose
-        races the logon; it does not race a replug three hours later, and
-        treating a reconnect as ambiguous would delay the re-assert that exists
-        to catch a different keyboard being plugged in."""
+        ⚠️ Measured from the PROCESS start, not the connect: WinCompose races the
+        logon, not a later replug."""
         from polyhost.input.unicode_input import InputMethod
         return (sys.platform == "win32" and mode is InputMethod.Windows
                 and time.monotonic() - self._started_at < self.WINCOMPOSE_FAST_SECONDS)
@@ -2676,14 +2512,13 @@ class PolyCore(Observable):
         """The mode to push for the host's reading ``mode``: MacCompose in place
         of Mac when the keyboard and the event tap can do it.
 
-        MacCompose (firmware protocol 38+) has the keyboard hold F20 instead of
-        Option, and the host's event tap types the character, so Unicode works
-        with every input source. Plain Mac needs "Unicode Hex Input" selected,
-        which the host's language switching deselects. Without the tap (no
-        Accessibility grant, no pyobjc) or on older firmware it stays Mac.
+        MacCompose (protocol 38+): the keyboard holds F20 and the host's event
+        tap types the character, with any input source. Plain Mac needs "Unicode
+        Hex Input", which language switching deselects. Without the tap or on
+        older firmware it stays Mac.
 
-        Reads the CACHED protocol, like _apply_unicode_mode: no device I/O here.
-        Starting the tap waits at most 0.5 s, once."""
+        Reads the CACHED protocol: no device I/O. Starting the tap waits at most
+        0.5 s, once."""
         from polyhost.input.unicode_input import InputMethod
         if (mode is not InputMethod.Mac or sys.platform != "darwin"
                 or not protocol_supports(self.keeb.protocol_version, "mac_compose")):
@@ -2693,24 +2528,15 @@ class PolyCore(Observable):
     def _apply_unicode_mode(self, mode):
         """Push ``mode``, letting the ambiguity rule decide whether it is STORED.
 
-        Three outcomes, and the middle one is why the volatile flag exists:
+        * unambiguous -> push and persist;
+        * ambiguous, protocol 17+ -> push VOLATILE: applying is correct, storing
+          a maybe-early reading is not. The re-assert after the window persists
+          it (``eeprom_update_byte`` skips unchanged values);
+        * ambiguous, older firmware -> HOLD: it cannot apply without storing.
 
-        * unambiguous -> push and persist, as always;
-        * ambiguous, firmware protocol 17+ -> push VOLATILE. While WinCompose is
-          not running, plain ``Windows`` is genuinely how the keyboard should
-          type, so applying it is correct; what would be wrong is *storing* a
-          reading that may just mean "WinCompose has not started yet". The
-          re-assert once the window closes then persists it, and if WinCompose
-          turns up first the keyboard's stored mode was never disturbed
-          (``eeprom_update_byte`` skips a write when the value is unchanged, so
-          re-asserting the mode it already had costs nothing);
-        * ambiguous, older firmware -> HOLD it. There is no way to apply without
-          storing, so the choice is between a wrong stored value and a delay,
-          and the delay is recoverable.
-
-        Reads the CACHED protocol (``protocol_supports``) rather than
-        ``keeb.supports()``, which lazily does device I/O — this runs on the
-        settle watcher's own thread, which must never touch the device."""
+        ⚠️ Reads the CACHED protocol (``protocol_supports``), not
+        ``keeb.supports()``, which may do device I/O: this runs on the settle
+        watcher's thread."""
         mode = self._unicode_mode_for_keyboard(mode)
         if not self._unicode_mode_is_ambiguous(mode):
             return self._push_unicode_mode(mode, persist=True)
@@ -2724,21 +2550,15 @@ class PolyCore(Observable):
     def _start_wincompose_settle(self):
         """Re-probe the unicode input method for a bounded window after a connect.
 
-        The mode is otherwise detected exactly once, in the post-connect flow —
-        and at logon that lands in a race the host usually loses: autostart brings
-        PolyKybdHost up before WinCompose, so ``get_input_method()`` sees no
-        wincompose.exe and reports plain ``Windows``. The keyboard is then told to
-        type Windows-style Alt+numpad sequences for the rest of the session, which
-        cannot produce an emoji. The only existing correction is the tray's
-        menu-open probe, which needs the user to open the menu; a headless daemon
-        has none at all.
+        At logon autostart brings the host up before WinCompose, so the
+        post-connect detection reports plain ``Windows`` and the keyboard types
+        Alt+numpad, which cannot produce an emoji. A headless daemon has no
+        tray menu probe to correct it.
 
-        Windows-only: everywhere else ``get_input_method()`` is a constant
-        function of ``sys.platform`` and cannot change under us. Runs on its own
-        thread because the probe shells out to TASKLIST (~50 ms), which must not
-        sit on the HID worker between the reconnect probe and the console read.
-        Runs for the life of the core once started; a later connect only re-opens
-        the fast-probe window (see _wincompose_settle_loop)."""
+        Windows-only (elsewhere the method is constant). Own thread: TASKLIST
+        takes ~50 ms and must not sit on the HID worker. Runs for the life of the
+        core; a later connect re-opens the fast-probe window
+        (_wincompose_settle_loop)."""
         if sys.platform != "win32":
             return
         with self._wincompose_lock:
@@ -2759,13 +2579,8 @@ class PolyCore(Observable):
     def _wincompose_settle_loop(self):
         """Watch the unicode input method for the life of the core.
 
-        ⚠️ It deliberately does NOT stop once WinCompose is seen, and has no
-        deadline. Stopping there would make the watch one-directional — it would
-        catch WinCompose starting late and never notice it being QUIT, which
-        leaves the keyboard emitting compose sequences that produce nothing.
-        Only the tray's menu-open probe covers that today, and a headless daemon
-        has no tray. A deadline would just be another guess at how slow a logon
-        can be."""
+        ⚠️ No stop once WinCompose is seen and no deadline: it must also notice
+        WinCompose being QUIT, and a headless daemon has no tray probe."""
         from polyhost.input.unicode_input import get_input_method
         while True:
             # Re-read the phase each pass: a reconnect re-opens the boot window.
@@ -2796,25 +2611,15 @@ class PolyCore(Observable):
         """Inject an external active-window report into remote window tracking
         (the ``window.report`` RPC / ``polyctl window report``).
 
-        ``os`` (optional, an OsType value int) is the forwarder's host OS, stored
-        on the remote handler so the window-tracking tick can push it to the
-        keyboard while the forwarded window is the active overlay driver.
+        ``os`` (OsType int) is the forwarder's host OS, pushed to the keyboard
+        while the forwarded window drives overlays. No device I/O: it stores the
+        report; the next tick applies it if a remote-mapping entry is active.
 
-        Mirrors what the cross-machine TCP relay does, but over the control
-        socket — a local client (or a future unified transport) can feed the
-        daemon's remote window matching without the bespoke TCP. No device I/O
-        and no worker needed: it just stores the report; the next
-        window-tracking tick applies it if a remote-mapping entry is active.
-        ⚠️ This is the ONE sink both RPC entry points reach -- the network
-        ``WindowReportServer`` and the control socket -- so a parameter missing
-        here is missing from both. ``url`` was accepted and silently dropped
-        until 2026-09-17; ``names``/``icon_key``/``icon`` raised TypeError at
-        the forwarder, which is the louder half of the same omission.
+        ⚠️ The ONE sink of both RPC entry points (`WindowReportServer` and the
+        control socket): a parameter missing here is missing from both.
 
-        ``shortcuts`` is the forwarded app's harvested accelerators, decoded by
-        `services.shortcut_relay`. Like ``names``/``icon`` it is resolved on the
-        forwarder because it cannot be resolved here -- the application's
-        accessibility tree lives on the machine running it.
+        ``shortcuts`` (decoded by `services.shortcut_relay`), ``names`` and
+        ``icon`` are resolved on the forwarder, where the app runs.
 
         Returns the uniform ``(ok, payload)`` the RPC layer unwraps."""
         handler = self.overlay_handler
@@ -2861,8 +2666,7 @@ class PolyCore(Observable):
             # overlay_map[] — it relied on the firmware's identity mapping, which
             # now covers only the first NUM_OVERLAY_SLOTS (600) of the 810 flat
             # (slot, variant) indices, so the high modifier variants would all
-            # fold onto pool slot 0. Mapping is therefore mandatory, and the
-            # per-device toggles that used to select between the two are gone.
+            # fold onto pool slot 0. Mapping is therefore mandatory.
             if rec is not None and getattr(self, "_headless_sent", None) is not rec:
                 # Headless, and the record this send was queued for is gone: a
                 # disable or reset ran ahead of it (run_sync jumps the queue), or a
@@ -2896,12 +2700,9 @@ class PolyCore(Observable):
     def _overlay_cmd_job(self, cmd, cancel, rec=None, retry=None, gen=None):
         """Worker-thread enable/disable of overlays on every device entry.
 
-        On a confirmed device-call FAILURE, re-arm the window handler (revert
-        its optimistic overlays_enabled) so the next poll re-issues the command
-        instead of the handler's redundant-command guard suppressing the retry —
-        a failed DISABLE must not leave the keyboard showing overlays while the
-        host believes they are off (and vice-versa). Success advances the state
-        the handler already set, so nothing to do."""
+        On a device-call FAILURE, re-arm the window handler (revert its
+        optimistic overlays_enabled) so the next poll retries instead of the
+        redundant-command guard dropping it."""
         if gen is not None:
             with self._pending_mapping_lock:
                 if getattr(self, "_headless_gen", 0) != gen:
@@ -3012,24 +2813,15 @@ class PolyCore(Observable):
             # failed probe so the marker survives until a probe that gets applied.
             "fresh_boot": self.keeb.pop_fresh_boot() if connected_now else False,
         }
-        # ⚠️ A FRESH BOOT must re-read the version block even when connectivity
-        # never appeared to change. A firmware apply reboots the keyboard INSIDE
-        # the flash's own suspend/long-job window, so the probe never observes a
-        # disconnect: connected before, connected after, state_changed False.
-        # Returning here left `keeb.protocol_version` at its PRE-FLASH value, so
-        # everything computed from it -- per-feature capabilities, the
-        # newer-firmware decision, the editor's feature gates -- kept describing
-        # the firmware that had just been replaced, until the app was restarted.
-        # The marker is popped once per keyboard boot, so this costs one extra
-        # version+lang query per reboot and nothing in steady state.
-        # Bulk pipe (optional second channel): probed on a fresh connect (below,
-        # after the version block), and re-probed on the next few steady-state
-        # probes while HID only, because on Linux the tty node can appear after
-        # the hidraw node. A port that is absent, busy or mute is "hid"; see
-        # device/bulk_pipe.py. This runs BEFORE the steady-state return so the
-        # retries happen and every published snapshot names the transport: the
-        # tray reads it from each one, and a snapshot without the key would
-        # clear the mark one second after connect.
+        # ⚠️ A FRESH BOOT re-reads the version block even with no observed
+        # disconnect: a firmware apply reboots inside the flash's suspend window,
+        # and `keeb.protocol_version` kept its PRE-FLASH value until restart.
+        # One extra version+lang query per reboot.
+        # Bulk pipe: probed on a fresh connect and re-probed on the next few
+        # steady-state probes while HID only (on Linux the tty node can appear
+        # after hidraw). Absent, busy or mute is "hid" (device/bulk_pipe.py).
+        # Runs BEFORE the steady-state return so every snapshot names the
+        # transport; a snapshot without it would clear the tray mark.
         if not connected_now:
             self.keeb.forget_bulk_pipe()
         elif self._hid_link_forced():
@@ -3095,12 +2887,10 @@ class PolyCore(Observable):
     def apply_reconnect(self, snapshot):
         """Apply a probe snapshot: the OPERATIONAL half of the reconnect.
 
-        Updates core connection state, runs the version/protocol decision
-        tree, and on a fresh compatible connect performs the post-connect
-        work (unicode mode push, cache resets, window-handler resend).
-        Returns an ``applied`` dict the calling client renders from (status
-        text/icon, menu rebuild, OS-language switch); the same data is
-        emitted as a ``status_changed`` event for passive observers.
+        Updates connection state, runs the version/protocol decision tree, and
+        on a fresh compatible connect does the post-connect work. Returns an
+        ``applied`` dict the client renders from; the same data is emitted as
+        ``status_changed``.
 
         Thread-agnostic: no UI access; device work goes through worker jobs.
         """
@@ -3247,21 +3037,12 @@ class PolyCore(Observable):
                              snapshot["lang"] if snapshot["lang"] else "NO RESPONSE")
 
         if self.connected:
-            # ⚠️ A FRESH BOOT clears the keyboard too, not only a state change.
-            # The marker can reach the host AFTER a connect that already filled
-            # the pool: on 2026-10-08 a firmware apply rebooted the keyboard, the
-            # 13:53:58 reconnect cleared it and uploaded ~110 images, and the
-            # marker arrived at 13:54:02. Resetting only the host cache then made
-            # every one of those slots read as clean, so the next ROI upload
-            # (OverlayMRUCache.slot_is_clean) left the old image around the new
-            # one on the ESC keycap. One extra report per keyboard boot.
-            #
-            # Independent of state_changed: a fast reboot (no observed
-            # disconnect) still must invalidate the host-side MRU cache.
-            # Post-connect already does it on the paths where it runs, so this
-            # is the fallback for the ones where it does not (a reboot into
-            # firmware this host refuses, or into safe mode) -- not a second
-            # reset on top of it.
+            # ⚠️ A FRESH BOOT clears the keyboard too, not only a state change:
+            # the marker can arrive AFTER a connect that already filled the pool
+            #. Resetting only the host cache then marked those
+            # slots clean, and the next ROI upload (OverlayMRUCache.slot_is_clean)
+            # left old pixels around the new image. Post-connect covers this
+            # where it runs; this is the fallback (refused firmware, safe mode).
             fresh_boot = bool(snapshot.get("fresh_boot"))
             if fresh_boot and not caches_reset:
                 self.device_mgr.reset_all_caches()
@@ -3269,21 +3050,11 @@ class PolyCore(Observable):
             if (snapshot["state_changed"] or fresh_boot) and self.needs_overlay_reset:
                 self.needs_overlay_reset = False
                 applied["do_overlay_reset"] = True
-                # We just reset our OWN MRU cache (reset_all_caches above) to
-                # empty, but the keyboard kept whatever pool it had — a fresh
-                # host process (or daemon restart) connects to a keyboard that
-                # never rebooted, so its overlay pool is still populated. Unless
-                # we clear it, the empty host cache and the stale keyboard pool
-                # are desynced and a later cache-hit ("0 upload") send maps
-                # display positions onto slots the new session never wrote —
-                # icons from a previous app/session bleed through.
-                #
-                # The GUI consumes do_overlay_reset and calls core.reset_overlays()
-                # itself. Headless (apply_reconnect_in_core) ignores the returned
-                # `applied`, so nothing cleared the keyboard there. Do it now —
-                # we're on the worker thread, so call the device directly
-                # (reset_overlays() would worker.run_sync and deadlock the worker
-                # on itself).
+                # The keyboard keeps its pool across a host restart, so after
+                # reset_all_caches the empty host cache would map positions onto
+                # stale slots. The GUI handles do_overlay_reset; headless must
+                # clear here. We are on the worker thread, so call the device
+                # directly (reset_overlays() would deadlock on run_sync).
                 if self.apply_reconnect_in_core:
                     try:
                         self.keeb.reset_overlays_and_usage()
@@ -3392,24 +3163,14 @@ class PolyCore(Observable):
     def _arm_crash_autocheck(self):
         """Queue cmd 39 reads of both halves after the host sees a keyboard boot.
 
-        ⚠️ The crash dialog used to be raised ONLY by the console line, which is
-        lossy: the firmware prints it with the boot banner and a few re-emits in
-        the first ~30 s, and after a watchdog reset the keyboard re-enumerates
-        while the host's probe is still debouncing. A recovered boot stall at
-        "63%, 4 / 4" (fw 1.3.2, phase 1:0x16e1, 2026-10-02) was archived on the
-        keyboard and never reported. The record itself is durable, so read it.
-        Only a FRESH record (from the boot before this one) raises the alert;
-        older ones are history for `polyctl crash show`. The scanner's dedupe
-        covers both sources, so a crash the console also delivered alerts once.
+        ⚠️ The console crash line is lossy (printed early, while the host probe
+        is still debouncing); the record is durable, so read it. Only a FRESH
+        record raises the alert; the scanner dedupes the two sources.
 
-        ⚠️ New crashes only, which is why this is armed on the GET_ID fresh-boot
-        marker and not on every connect. A record stays fresh for the WHOLE keyboard
-        boot, so a connect-time read would re-alert the same crash after a host
-        restart, a pause/resume or a sleep/wake. The firmware clears the marker on
-        the first GET_ID after it boots, so exactly one host connect per keyboard
-        boot sees it. The scanner's per-process dedupe cannot do that job alone: it
-        does not survive a restart, and two stalls at the same breadcrumb produce
-        byte-identical records."""
+        ⚠️ Armed on the GET_ID fresh-boot marker, not every connect: a record
+        stays fresh for the whole keyboard boot and would re-alert after a host
+        restart or sleep/wake. The firmware clears the marker on the first
+        GET_ID, so one connect per boot sees it."""
         now = time.monotonic()
         checks = ([(now + d, 0) for d in self.CRASH_MASTER_RECHECK_S]
                   + [(now + d, 1) for d in self.CRASH_SLAVE_RECHECK_S])
@@ -3628,13 +3389,11 @@ class PolyCore(Observable):
         return True, "queued"
 
     # ------------------------------------------------------------------
-    # Command API — the surface clients (CLI / RPC / GUI) drive (H2).
+    # Command API for clients (CLI / RPC / GUI).
     #
-    # Each device-touching call goes through the worker: short
-    # request/response commands use run_sync (bounded block, raises while
-    # suspended); long/coalescing ones (overlay send, command scripts) use
-    # submit. Return shapes are plain JSON-serializable values/dicts so the
-    # in-process observer and the socket transport are identical.
+    # Device calls go through the worker: short commands use run_sync (bounded
+    # block, raises while suspended); long/coalescing ones use submit. Returns
+    # are JSON-serializable, so in-process and socket transports match.
     # ------------------------------------------------------------------
 
     DEVICE_CALL_TIMEOUT = 5  # seconds for a bounded run_sync device command
@@ -4507,12 +4266,9 @@ class PolyCore(Observable):
     def refresh_unicode_mode(self):
         """Re-detect the host's unicode input method and push it to the keyboard.
 
-        The mode is otherwise pushed only in the post-connect flow, but it can
-        change mid-session — installing (or quitting) WinCompose on Windows flips
-        it between ``WinCompose`` and ``Windows``. Without this the keyboard keeps
-        emitting the previous mode's sequences until the next replug, so the tray
-        calls it when it notices WinCompose appear. Honours the
-        ``unicode_send_composition_mode`` setting, like the connect path does."""
+        The method changes mid-session when WinCompose is installed or quit; the
+        tray calls this when it notices. Honours
+        ``unicode_send_composition_mode`` like the connect path."""
         if not self.poly_settings.get("unicode_send_composition_mode"):
             return False, "Sending the unicode composition mode is disabled in the settings."
         from polyhost.input.unicode_input import get_input_method
@@ -4753,13 +4509,11 @@ class PolyCore(Observable):
 
     # --- boot-loop diagnostic ---------------------------------------------
     #
-    # Reboot (cmd 43), wait for the keyboard to come back, read cmd 39 on both
-    # halves, repeat. It looks for the intermittent boot stall that the late-boot
-    # watchdog guard recovers from: such a boot resets once and archives a FRESH
-    # `kind=watchdog phase=boot` record, which a deliberate reboot never does
-    # (shutdown_user() disarms the watchdog first). Runs on its own thread, not as
-    # a worker job: the reconnect probe that notices the keyboard coming back runs
-    # on the worker too, so one long job would block the very thing it waits for.
+    # Reboot (cmd 43), wait for the keyboard, read cmd 39 on both halves,
+    # repeat. A boot stall recovered by the late-boot watchdog archives a FRESH
+    # `kind=watchdog phase=boot` record; a deliberate reboot never does
+    # (shutdown_user() disarms the watchdog). Own thread, not a worker job: the
+    # reconnect probe that sees the keyboard return runs on the worker.
 
     BOOT_LOOP_DEFAULT_ROUNDS = 50
     # Long soak runs are the point once a fix is in: a hang at 1 in 100 boots needs
@@ -4960,11 +4714,8 @@ class PolyCore(Observable):
     def macro_list(self, strict=False):
         """Every macro: label, decoded steps, and the plain text when it is text.
 
-        A look that cannot be read shows as no label; with `strict` it fails the call
-        instead, for the assistant's undo log, which must not record a made-up look.
-
-        One call, because an editor needs all of it to draw a list and the alternative
-        is sixteen round trips through the worker for something that is two reads.
+        An unreadable look shows as no label; with `strict` the call fails
+        instead (the assistant's undo log must not record a made-up look).
         """
         from polyhost.services import macro_body
 
@@ -5000,13 +4751,11 @@ class PolyCore(Observable):
                   style=None, icon=None):
         """Replace one macro's body and/or its keycap look.
 
-        `text` and `steps` are alternatives; passing neither leaves the body alone,
-        which is how a look-only edit avoids re-streaming the whole buffer.
+        `text` and `steps` are alternatives; neither leaves the body alone.
 
-        The look is caption + style + icon and travels as ONE write, so it can never be
-        half-applied. Passing only some of the three therefore has to read the current
-        look first and carry the rest forward, rather than defaulting the omitted
-        fields -- otherwise setting a caption would silently reset the style.
+        The look (caption + style + icon) is ONE write. Passing only some fields
+        reads the current look and keeps the rest, so setting a caption does not
+        reset the style.
         """
         from polyhost.services import macro_body
 
@@ -5215,18 +4964,10 @@ class PolyCore(Observable):
     def get_fw_version(self):
         """Firmware version read LIVE from the keyboard (HID cmd 0x43).
 
-        ⚠️ This deliberately does device I/O rather than returning the cached
-        ``keeb.get_sw_version()`` string parsed at the last GET_ID. The whole
-        reason to ask is to find out what is *running right now* — typically
-        straight after a flash — and a cache cannot answer that: the reconnect
-        probe is suspended for the duration of a flash (``worker.exclusive()``),
-        so the cached value is pinned to the state before it. It reported the
-        pre-flash version after a firmware update had demonstrably installed, and
-        was believed (field, 2026-08-05).
-
-        Failing loudly is part of the fix: while the worker is suspended
-        ``_device_call`` returns the "suspended" error instead of a stale string,
-        which is the honest answer to "what is on the keyboard" mid-flash.
+        ⚠️ Device I/O on purpose, not the cached ``keeb.get_sw_version()``: the
+        probe is suspended during a flash, so the cache reported the pre-flash
+        version after an update. While the worker is
+        suspended this returns the "suspended" error, not a stale string.
         """
         ok, payload = self._device_call(
             "fw_version", lambda c: hid_fw_up.get_fw_version(self.keeb.hid))
@@ -5447,16 +5188,11 @@ class PolyCore(Observable):
     def note_settings_changed(self, keys=None):
         """Apply the side effects a settings change has on the live device.
 
-        ⚠️ Both writers land here, and there are exactly two: ``settings_set``
-        (polyctl and the client-mode dialog) and the in-process settings dialog,
-        which writes the file directly and then calls this. A side effect added
-        to only one of them is a setting that behaves differently depending on
-        whether the GUI happens to be a daemon client — which is how enabling
-        ``unicode_send_composition_mode`` mid-session came to do nothing at all
-        until the next reconnect.
+        ⚠️ Both writers call this: ``settings_set`` (polyctl, client-mode
+        dialog) and the in-process settings dialog. A side effect added to only
+        one path behaves differently in daemon-client mode.
 
-        ``keys`` None means "anything in the dialog may have changed", which is
-        all the in-process dialog knows."""
+        ``keys`` None means "anything may have changed"."""
         if keys is None or self._BRIGHTNESS_SETTING_KEYS.intersection(keys):
             # Takes effect now instead of on the next 10-min cycle.
             self.refresh_daylight_brightness()
@@ -5551,13 +5287,10 @@ class PolyCore(Observable):
     def _forget_generic_overlays(self):
         """Re-harvest and re-render after a settings change.
 
-        ⚠️ Both caches AND the device signature, because each one alone leaves
-        the change invisible. A plan built while auto-fetch was off carries no
-        icons and nothing would ever ask again; and a height or corner change
-        alters the PIXELS while the source names the signature is built from may
-        be unchanged, so the tick would report the new masks as already on the
-        device. (`shortcut_overlays.source_name` puts the height and corner in
-        the MRU key for the same reason, one layer down.)
+        ⚠️ Clears both caches AND the device signature: a plan built with
+        auto-fetch off has no icons, and a height or corner change alters pixels
+        without changing source names. (`shortcut_overlays.source_name` puts
+        height and corner in the MRU key for the same reason.)
         """
         if self._app_icons is not None:
             # ⚠️ `forget_misses`, NOT `forget` -- which does not exist on this
@@ -5570,17 +5303,10 @@ class PolyCore(Observable):
         if self._shortcut_icons is not None:
             self._shortcut_icons.forget()
         self._generic_on_device = None
-        # ⚠️ And make the BOARD follow, not just the host's caches. Turning a
-        # switch OFF means no generic send will happen, so whatever is already
-        # mapped on the keycaps stays there until the next app switch -- a
-        # setting that visibly does nothing, which is the failure this repo
-        # keeps recording. `force_resend` makes the next tick re-evaluate the
-        # window as if it had changed, so a templated app re-sends its template
-        # (which re-programs the pool) and an untemplated one disables overlays.
-        #
-        # Unconditional rather than only-on-OFF: whether anything generic will
-        # be drawn under the new settings is the tick's job to work out, not
-        # this hook's. The cost is one overlay send per Settings-dialog OK.
+        # ⚠️ Make the BOARD follow too: switching OFF sends nothing, so the
+        # keycaps would keep their icons until the next app switch.
+        # `force_resend` re-evaluates the window as changed. Unconditional; costs
+        # one overlay send per Settings OK.
         if self.overlay_handler is not None:
             self.overlay_handler.force_resend()
 
@@ -5588,12 +5314,9 @@ class PolyCore(Observable):
         """Start the settle watcher and re-assert the mode after the setting was
         turned on mid-session.
 
-        The watcher is otherwise armed only in the post-connect flow, and only
-        when the setting was already on — so a user who connects with it off and
-        enables it later had no watcher, and the keyboard kept whatever unicode
-        mode it was last told, indefinitely. Turning it OFF stops nothing on
-        purpose: the watcher re-reads the setting every pass (it can be turned
-        back on) and pushes nothing while it is off."""
+        The watcher is otherwise armed only at connect with the setting on.
+        Turning it OFF stops nothing: the watcher re-reads the setting every
+        pass and pushes nothing while it is off."""
         if not self.poly_settings.get("unicode_send_composition_mode"):
             return
         self._start_wincompose_settle()
@@ -5647,12 +5370,10 @@ class PolyCore(Observable):
     def _log_telemetry_notice(self):
         """One INFO line per start saying what the telemetry state is.
 
-        ⚠️ This line is part of the DISCLOSURE, not debug output — since the
-        first-run dialog was removed there is no in-app consent step, so this and
-        the release notes are how a user learns telemetry is on. Do not gate it
-        on an "already told them" flag, downgrade it to debug, or drop it in a
-        logging cleanup: repeating it every start is the point, and it is the
-        only disclosure a headless daemon can make. See docs/telemetry.md."""
+        ⚠️ This line is part of the DISCLOSURE, not debug output: there is no
+        in-app consent step. Do not gate it, downgrade it to debug or drop it;
+        it is the only disclosure a headless daemon can make. See
+        docs/telemetry.md."""
         if self.poly_settings.get("telemetry_enabled") and \
                 self.poly_settings.get("telemetry_endpoint"):
             self.log.info(
@@ -5698,13 +5419,11 @@ class PolyCore(Observable):
     def flash_firmware(self, path, apply=False):
         """Flash a firmware ``.bin`` (optionally apply it) as a worker job.
 
-        Gating + file validation happen synchronously and return the uniform
-        ``(ok, payload)`` contract — a bad file / absent device fails fast.
-        Once accepted the upload runs on the HID worker (its single thread
-        naturally blocks the reconnect probe for the duration, so no
-        ``exclusive()`` is needed) and streams progress as
-        ``fw_flash_progress`` / ``fw_apply_progress`` events with a terminal
-        ``fw_flash_done`` / ``fw_apply_done``."""
+        Gating and file validation are synchronous (``(ok, payload)``). The
+        upload runs on the HID worker, which blocks the reconnect probe, so no
+        ``exclusive()`` is needed. Streams ``fw_flash_progress`` /
+        ``fw_apply_progress`` and ends with ``fw_flash_done`` /
+        ``fw_apply_done``."""
         if not self._fw_actions_allowed():
             return False, "No PolyKybd present (or paused) — cannot flash."
         try:
@@ -5753,29 +5472,18 @@ class PolyCore(Observable):
 
     def _flash_resource(self, path, *, job_name, noun, validate, run, kind,
                         telemetry_counter=None):
-        """Shared body of every resource flash that rides the font-pack transport.
+        """Shared body of every resource flash that uses the font-pack transport.
 
-        The font-pack bundle, the doom game data (``.whx``) and the doom engine
-        pack (``.plyx``) all take the same route to the keyboard (BEGIN and COMMIT
-        over HID, the chunks over the bulk pipe when :meth:`pipe_port_for_update`
-        names one, else over HID) and differ in
-        only four things — the "cannot read" noun, the validator, how the flash
-        engine is invoked, and the ``kind`` tag on the events. Everything else is
-        identical and lives here: the firmware-action gate, fail-fast reading +
-        validation returning the uniform ``(ok, payload)`` contract, the
-        **uncoalesced** worker job, the cancel relay into the flash engine, and
-        the ``fontpack_flash_progress`` / ``fontpack_flash_done`` event pair that
-        ``polyctl`` and the tray render their wording from (via ``kind``).
+        Font-pack bundles, doom WHX and the doom engine pack (``.plyx``) all go
+        BEGIN/COMMIT over HID and chunks over the bulk pipe (when
+        :meth:`pipe_port_for_update` names one) or HID. Here: the firmware-action
+        gate, fail-fast read + validation (``(ok, payload)``), the **uncoalesced**
+        worker job, the cancel relay, and the ``fontpack_flash_progress`` /
+        ``fontpack_flash_done`` events (worded by ``kind``).
 
-        ``run(data, progress_cb, cancel_flag)`` performs the actual upload and
-        returns the engines' ``(ok, msg, commit_status)``; it is a closure rather
-        than a set of flags because the engines genuinely disagree on their
-        argument (``flash_fontpack`` re-opens the path, the doom flashers take the
-        read bytes). The ``commit_status`` is discarded here on purpose: only the
-        multi-bundle pass (``_fontpack_flash_bundles_job``) acts on it, to tell a
-        lost COMMIT acknowledgement apart from a real refusal and decide whether to
-        queue a retry. A single explicit flash has nothing to retry into — its
-        caller asked for exactly this one upload and gets the plain verdict."""
+        ``run(data, progress_cb, cancel_flag)`` returns ``(ok, msg,
+        commit_status)``. ``commit_status`` is discarded: only
+        ``_fontpack_flash_bundles_job`` uses it to decide on a retry."""
         if not self._fw_actions_allowed():
             return False, "No PolyKybd present (or paused) — cannot flash."
         try:
@@ -5802,12 +5510,9 @@ class PolyCore(Observable):
     def flash_fontpack(self, path, bundle_id=0):
         """Flash an external-flash ``.plyf`` font-pack bundle as a worker job.
 
-        ``bundle_id`` selects the fixed flash slot (the bundle's index in
-        res/fontpack/bundles.json); 0 by default. Same shape as
-        :meth:`flash_firmware` minus the apply step — the firmware re-loads fonts
-        in place on COMMIT (no reboot). Gating + header validation happen
-        synchronously (uniform ``(ok, payload)``); the upload then streams
-        ``fontpack_flash_progress`` events with a terminal ``fontpack_flash_done``."""
+        ``bundle_id`` is the bundle's index in res/fontpack/bundles.json (default
+        0). No apply step: the firmware reloads fonts on COMMIT. Streams
+        ``fontpack_flash_progress`` and ends with ``fontpack_flash_done``."""
         return self._flash_resource(
             path,
             job_name="fontpack_flash",
@@ -5823,12 +5528,9 @@ class PolyCore(Observable):
     def install_doomwad(self, path):
         """Install the doom easter egg's WHX game data (both halves) as a worker job.
 
-        Rides the font-pack transport with the DOOMWAD pseudo bundle — the firmware
-        routes it to the WHX slot at the top of the resource region and bridges the
-        slave's copy in the same pass. Same event stream as a font-pack flash
-        (``fontpack_flash_progress``/``fontpack_flash_done``), so ``polyctl`` and the
-        tray progress surfaces work unchanged. Old firmware without the DOOMWAD
-        target NACKs the BEGIN — reported as a plain error, nothing bricks."""
+        Uses the font-pack transport with the DOOMWAD pseudo bundle; the firmware
+        writes the WHX slot and bridges the slave's copy. Same events as a
+        font-pack flash. Old firmware NACKs the BEGIN: a plain error."""
         return self._flash_resource(
             path,
             job_name="doomwad_install",
@@ -5940,14 +5642,11 @@ class PolyCore(Observable):
     def emoji_search_choose(self, dict_id=None, path=None, source="core"):
         """Choose the emoji search dictionary: a shipped one by id (which also
         stops using a dictionary file), or a hand-built ``.plyd`` file by path
-        (``""`` stops using the file). The change is flashed through
-        note_settings_changed(). Choosing the file already in use flashes it
-        again, so an edited and rebuilt file reaches the keyboard: its version
-        does not change between builds.
+        (``""`` stops using the file). Flashed through note_settings_changed().
+        Choosing the file in use flashes it again: a rebuild keeps its version.
 
-        A chosen file is put on the pass's retry list, so the pass writes it even
-        when its version equals what slot 9 reports, and a failed write stays on
-        that list for the next pass."""
+        A chosen file goes on the retry list, so it is written even when its
+        version equals slot 9's, and a failed write stays there."""
         from polyhost.services import emojidict
         alls = self.poly_settings.get_all()
         if dict_id is not None:
@@ -6142,12 +5841,12 @@ class PolyCore(Observable):
         if not self.poly_settings.get("fontpack_auto_flash"):
             # Off: flash nothing, but say when the keyboard is behind. Without
             # this a keyboard fell behind by four bundles on two computers and
-            # nothing told the user (2026-11-08).
+            # nothing told the user.
             self.worker.submit("fontpack_stale_notice", self._fontpack_stale_notice_job)
             return
         if self._eden_owns_keycaps():
             # A flash during the boot intro drew the master's legends over Eden and
-            # left the slave in it (field, 2026-11-09). The 1 s probe re-reads the
+            # left the slave in it. The 1 s probe re-reads the
             # block and releases the check once Eden is done.
             if not getattr(self, "_fontpack_check_held", False):
                 self.log.info("Font pack auto-check held: Eden owns the keycaps "
@@ -6184,13 +5883,10 @@ class PolyCore(Observable):
     def _recheck_fontpack_on_generation(self, steady: bool):
         """From the probe: run the font-pack check again when the version block moved.
 
-        The connect-time check reads the block once. The master reports its own
-        versions until it has read the slave's, and changes the block again after a
-        link drop or a COMMIT; each change increments GET_ID's 'G' counter. So a
-        steady probe whose counter moved compares the block with the one the last
-        check was queued for, and checks again only when it differs: a keymap edit
-        or a setting also moves the counter and must not start a check. Costs one
-        integer comparison per probe (the probe already reads both blocks)."""
+        GET_ID's 'G' counter moves when the block changes (slave read, link drop,
+        COMMIT) but also on a keymap edit or setting. So the block is compared
+        with the one the last check was queued for, and a check runs only when
+        it differs. One integer comparison per probe."""
         # getattr: tests build cores without __init__ and drive the probe.
         gen = getattr(self.keeb, "state_generation", None)
         if not steady or gen is None or gen == getattr(self, "_fontpack_seen_generation", None):
@@ -6234,15 +5930,10 @@ class PolyCore(Observable):
         """Flash any font-pack bundles the keyboard is missing, behind on, or that
         failed a previous attempt.
 
-        Compares the device's per-bundle versions (the GET_ID version block,
-        captured by the reconnect probe into keeb.fontpack_bundle_versions)
-        against the shipped bundles.json. ⚠️ That comparison alone is NOT enough to
-        decide what to flash: a flash that streamed fine and only lost its COMMIT
-        acknowledgement leaves the slot valid and current, so the version check
-        reports it as up to date and it is never retried (field 2026-08-17 — the
-        `symbol` bundle reported a failure and was then skipped on every later
-        connect and manual sync). Anything a previous attempt genuinely failed is
-        therefore remembered and re-flashed regardless of its version."""
+        Compares keeb.fontpack_bundle_versions (GET_ID version block) with the
+        shipped bundles.json. ⚠️ Not enough alone: a flash that lost only its
+        COMMIT ack leaves the slot current and would never be retried. Failed
+        attempts are remembered and re-flashed regardless."""
         self._fontpack_flash_bundles_job(cancel, auto=True)
 
     def _fontpack_flash_bundles_job(self, cancel, auto=False, force_all=False):
@@ -6258,8 +5949,7 @@ class PolyCore(Observable):
         # The keyboard refuses every bundle whose header ABI is not its own (icon
         # library and emoji dictionary included), after BEGIN has erased the slot.
         # So flash nothing to a keyboard on another font-pack ABI: it keeps what it
-        # has until its firmware matches this host (field 2026-12-17: host 1.35.0's
-        # ABI 3 icon library sent to firmware 1.19.2, refused, slot left empty).
+        # has until its firmware matches this host.
         device_abi = self._device_fontpack_abi()
         msg = self._fontpack_abi_mismatch(device_abi)
         if msg:
@@ -6323,14 +6013,11 @@ class PolyCore(Observable):
                         done.append(b["id"])
                         caveats.append(note)
                         if fstatus == hid_fontpack.COMMIT_NO_SLAVE:
-                            # Possibly verified on the MASTER only (the version block is
-                            # the lower of both halves only once the master has read the
-                            # slave's versions, protocol v20+) — and the firmware cannot tell
-                            # us whether the slave lost its ACK or explicitly refused its
-                            # own finalize (both surface as SYNC_CRC32_ERR over the
-                            # bridge). So keep it queued: a re-flash on the next pass is
-                            # one bundle's worth of traffic, whereas trusting it leaves
-                            # the halves silently rendering different glyph sets.
+                            # Possibly verified on the MASTER only (the block is the
+                            # lower of both halves only from protocol v20), and a lost
+                            # slave ACK and a slave refusal look the same. Keep it
+                            # queued: a re-flash is cheap, trusting it can leave the
+                            # halves with different glyph sets.
                             self._fontpack_failed[b["index"]] = fmsg
                         else:
                             self._fontpack_failed.pop(b["index"], None)
@@ -6339,7 +6026,7 @@ class PolyCore(Observable):
                         self._fontpack_failed[b["index"]] = fmsg
                         # Keep going: one bundle's failure says nothing about the
                         # next one's, and aborting here cost six perfectly good
-                        # bundles a re-flash on the next connect (field 2026-08-17).
+                        # bundles a re-flash on the next connect.
                         self.log.warning("Font pack flash failed for bundle %s (%s): %s",
                                          b["id"], fstatus, fmsg)
                 if cancel_flag[0]:
@@ -6350,7 +6037,7 @@ class PolyCore(Observable):
                     # Unlike a bundle's own failure, this says the NEXT bundle will
                     # fail too: its BEGIN waits on the same silent half for another
                     # 90 s, with the keyboard busy the whole time. The tester's
-                    # board (2026-10-01) spent nine minutes failing seven bundles
+                    # board spent nine minutes failing seven bundles
                     # this way. The skipped ones stay behind on version, so the
                     # next connect retries them.
                     skipped = [t["id"] for t in targets[i + 1:]]
@@ -6366,13 +6053,10 @@ class PolyCore(Observable):
     @staticmethod
     def _fontpack_abi_mismatch(device_abi):
         """'' when the keyboard's font-pack ABI matches this host's, else the reason
-        to write nothing: an older keyboard needs a firmware update, a newer one a
-        newer host, and an unknown ABI (None) is not taken as a match.
+        to write nothing: older keyboard -> firmware update, newer -> newer host.
 
-        ⚠️ Unknown is refused: every firmware with the font-pack transport answers
-        FONTPACK_STATUS, and a keyboard on another ABI erases the slot at BEGIN
-        before it refuses the image at COMMIT. A lost status reply does not mean the
-        BEGIN is lost too. The next connect asks again."""
+        ⚠️ Unknown (None) is refused: a keyboard on another ABI erases the slot at
+        BEGIN before refusing at COMMIT. The next connect asks again."""
         if device_abi == hid_fontpack.FONTPACK_ABI_VERSION:
             return ""
         if device_abi is None:
@@ -6410,24 +6094,15 @@ class PolyCore(Observable):
     def _verify_flashed_bundle(self, bundle, status, msg):
         """After a failed COMMIT, ask the keyboard whether the bundle landed anyway.
 
-        Re-reads the GET_ID version block (the same cheap query the reconnect probe
-        uses) and reports ``(landed, note)``. This is what stops a lost
-        acknowledgement being reported as a failed flash — and, just as important,
-        stops it being silently forgotten, since ``landed`` also clears the retry
-        entry. Two things it deliberately does NOT do:
+        Re-reads the GET_ID version block and returns ``(landed, note)``;
+        ``landed`` also clears the retry entry.
 
-        * A ``rejected`` status is never verified. The keyboard told us it refused
-          the data, so re-reading a version could only mislead.
-        * The version block is the lower of both halves only once the master has
-          read the slave's versions (protocol v20+), and the master's alone before
-          that, so it cannot always prove the slave got the bundle. On a
-          ``slave-unconfirmed`` status the note says so rather than claiming success
-          outright.
+        * A ``rejected`` status is never verified: the keyboard refused the data.
+        * Before protocol v20 the block is the master's alone, so on
+          ``slave-unconfirmed`` the note says so instead of claiming success.
 
-        Safe to run next to the reconnect probe: this is the worker thread (the flash
-        job owns it), and ``query_id`` only ever *sets* the firmware's one-shot
-        fresh-boot flag — only ``pop_fresh_boot`` clears it — so if this query is the
-        one that happens to see the ``*`` marker, the next probe still pops it."""
+        Safe beside the probe: ``query_id`` only *sets* the fresh-boot flag and
+        only ``pop_fresh_boot`` clears it, so the next probe still sees it."""
         if status == hid_fontpack.COMMIT_REJECTED:
             return False, ""
         if bundle.get("user_file"):
@@ -6460,7 +6135,7 @@ class PolyCore(Observable):
     def _emit_fontpack_summary(self, done, failed, caveats, auto, skipped=(),
                                split_link=False):
         """One terminal ``fontpack_flash_done`` for the whole pass, naming every
-        bundle that failed — a per-bundle abort used to hide the rest."""
+        bundle that failed."""
         parts = []
         if done:
             parts.append(f"Flashed {len(done)} font-pack bundle(s): {', '.join(done)}.")
@@ -6505,12 +6180,10 @@ class PolyCore(Observable):
     def install_update(self):
         """Find the latest host release and apply it in the background.
 
-        Streams ``update_progress`` and a terminal ``update_finished_ok`` /
-        ``update_relay_needed`` / ``update_failed`` (JSON payloads). The core
-        never restarts the process itself — the owning host (HeadlessHost /
-        PolyHost) reacts to the terminal event. Returns ``(ok, payload)``:
-        ``(False, msg)`` when already up to date or the check failed; else
-        ``(True, {"queued", "version"})``."""
+        Streams ``update_progress`` and ends with ``update_finished_ok`` /
+        ``update_relay_needed`` / ``update_failed``. The owning host restarts the
+        process, never the core. Returns ``(False, msg)`` when up to date or the
+        check failed, else ``(True, {"queued", "version"})``."""
         from polyhost.services import updater
         try:
             rel = updater.check_latest()

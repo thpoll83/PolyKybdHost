@@ -36,8 +36,7 @@ def _make_response(status_code, payload=None, headers=None):
 class TestCheckLatest(unittest.TestCase):
 
     def setUp(self):
-        # Isolate from the on-disk ETag cache: deterministic, and never touches
-        # the user's real cache file. Tests that exercise the 304 path override
+        # Isolate from the on-disk ETag cache; 304 tests override
         # ``self.mock_load.return_value``.
         load_p = mock.patch.object(updater, "_load_etag_cache", return_value={})
         save_p = mock.patch.object(updater, "_save_etag_cache")
@@ -182,9 +181,8 @@ def _redirect_response(location):
 
 
 class TestWebFallback(unittest.TestCase):
-    """When the API is rate-limited (403), fall back to github.com (the web
-    host), which is not subject to the API's 60/hour limit, so manual checks
-    still work."""
+    """On a rate-limited API (403), fall back to github.com, which the 60/hour
+    limit does not cover."""
 
     def setUp(self):
         load_p = mock.patch.object(updater, "_load_etag_cache", return_value={})
@@ -223,9 +221,8 @@ class TestWebFallback(unittest.TestCase):
                          "https://github.com/thpoll83/PolyKybdHost/archive/refs/tags/v0.9.0.tar.gz")
 
     def test_host_403_web_fallback_reads_notes_from_release_notes_branch(self):
-        """The rate-limited path used to show a bare Yes/No box: no notes, no
-        date. The notes now come from the release-notes branch on
-        raw.githubusercontent.com, which the API limit does not cover."""
+        """The rate-limited path takes the notes from raw.githubusercontent.com,
+        which the API limit does not cover."""
         notes_resp = _make_response(200)
         notes_resp.text = "# v0.9.0 Big things\n\n## 0.9.0: New\n- One\n- Two\n"
 
@@ -313,10 +310,8 @@ class TestWebFallback(unittest.TestCase):
         self.assertTrue(fw.sig_url.endswith("/poly.bin.sig"))
 
     def test_handedness_uf2s_are_not_mistaken_for_the_firmware_image(self):
-        """A firmware release also ships polykybd-handedness-{left,right}_vX.uf2,
-        512-byte files that write only the handedness stamp sector. They sort
-        BEFORE the firmware image here, so a first-.uf2-wins scraper hands back a
-        stamp file as the firmware."""
+        """The 512-byte handedness .uf2 files sort before the firmware image, so a
+        first-.uf2 scraper would return a stamp file as the firmware."""
         base = "/thpoll83/qmk_firmware/releases/download/PolyKybd-fw-v0.9.0"
         html = "".join(f'<a href="{base}/{n}">' for n in (
             "polykybd-handedness-left_v0.9.0.uf2",
@@ -335,9 +330,8 @@ class TestWebFallback(unittest.TestCase):
 
 
 class TestFirmwareUf2Pairing(unittest.TestCase):
-    """firmware_uf2_for() pairs the image with its .bin instead of taking the
-    first .uf2 in the release. Pure, so both asset paths (API and web scrape)
-    can share it."""
+    """firmware_uf2_for() pairs the image with its .bin; both asset paths
+    share it."""
 
     BIN = "https://x/dl/tag/polykybd_split72_v1.2.3.bin"
     UF2 = "https://x/dl/tag/polykybd_split72_v1.2.3.uf2"
@@ -372,9 +366,8 @@ class TestFirmwareUf2Pairing(unittest.TestCase):
 
 
 class TestLastCheckTime(unittest.TestCase):
-    """The update-check throttle is persisted (in the ETag cache file) so it
-    survives restarts — otherwise every relaunch fires a check and exhausts
-    GitHub's 60-req/hour/IP limit."""
+    """The check throttle is persisted so a relaunch does not fire a check and
+    exhaust GitHub's 60/hour limit."""
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -410,10 +403,8 @@ class TestLastCheckTime(unittest.TestCase):
 class TestClaimAutomaticCheck(unittest.TestCase):
     """The automatic-check throttle keeps a separate stamp for firmware.
 
-    Field report, 2026-09-24: the first automatic check of a session ran before
-    the keyboard's firmware version was known, so it asked only about the host,
-    and its stamp throttled the on-connect check that would have asked about
-    firmware. The keyboard sat on 0.25.0 while 0.27.1 and 0.28.0 were out.
+    A host-only check that ran before the firmware version was known throttled
+    the on-connect firmware check, so the keyboard stayed outdated.
     """
 
     T0 = 1_700_000_000.0
@@ -465,11 +456,8 @@ class TestClaimAutomaticCheck(unittest.TestCase):
 
 
 class TestCheckerFinished(unittest.TestCase):
-    """`on_finished` fires once, last, whatever the run found.
-
-    The host uses it to start a firmware check that was asked for while a
-    host-only check was still in flight.
-    """
+    """`on_finished` fires once, last: the host then starts a firmware check
+    requested while a host-only check was in flight."""
 
     def _run(self, fw_version=None, host_side_effect=None):
         events = []
@@ -623,9 +611,8 @@ class TestCheckFwLatest(unittest.TestCase):
         self.assertEqual(release.notes, "New idle-jitter style")
 
     def test_newer_without_bin_returns_blocked(self):
-        # A newer release that has no .bin asset cannot be flashed over HID, but
-        # it must NOT read as "up to date" — that hid the failed v0.9.82 release
-        # build behind "You are running the latest firmware".
+        # A newer release without a .bin cannot be flashed, but must not read as
+        # "up to date".
         with mock.patch.object(updater.requests, "get",
                                return_value=self._resp(
                                    200, _fw_release_json("PolyKybd-fw-v0.9.0", with_bin=False))):
@@ -773,11 +760,9 @@ class TestCheckFwLatest(unittest.TestCase):
         self.assertEqual(release.sig_url, "https://example.com/fw.bin.sig")
 
     def test_pre_signature_cache_entry_is_not_revalidated(self):
-        # The decisive one for "update the host and firmware updates work again":
-        # a cache written before sig_url existed must NOT be revalidated, or the
-        # 304 answers from it and the already-published release keeps arriving
-        # without its signature — so the keyboard keeps asking for the physical
-        # confirmation on a host that is perfectly capable of fetching the .sig.
+        # A cache written before sig_url existed must not be revalidated, or the 304
+        # keeps returning the release without its signature and the keyboard keeps
+        # asking for physical confirmation.
         self.mock_load.return_value = {"fw": {
             "etag": '"abc"', "tag": "PolyKybd-fw-v0.9.0", "version": "0.9.0",
             "bin_url": "https://example.com/fw.bin", "uf2_url": "",
@@ -808,9 +793,8 @@ class TestCheckFwLatest(unittest.TestCase):
             mock_get.call_args_list[0].kwargs["headers"]["If-None-Match"], '"abc"')
 
     def test_pre_signature_cache_entry_survives_304(self):
-        # An ETag cache written before sig_url existed has no such key, and the
-        # ETag means every repeat check lands in the 304 branch — a KeyError
-        # there would strand the user on the stale entry for good.
+        # A pre-sig_url cache has no such key; a KeyError in the 304 branch would
+        # leave the user on the stale entry.
         self.mock_load.return_value = {"fw": {
             "etag": '"abc"', "tag": "PolyKybd-fw-v0.9.0", "version": "0.9.0",
             "bin_url": "https://example.com/fw.bin", "uf2_url": "",
@@ -846,32 +830,11 @@ class TestSafeExtract(unittest.TestCase):
         """Both branches of `_safe_extract` refuse it, and neither writes
         outside `dest`.
 
-        ⚠️ The exception TYPE differs by branch, and asserting one of them hid
-        the other. Below Python 3.12 the refusal is our own `RuntimeError`;
-        from 3.12 the work is delegated to `extractall(filter="data")`, which
-        raises `tarfile.FilterError` (`OutsideDestinationError` here). This
-        test asserted `RuntimeError` without pinning the version the way its
-        symlink sibling does, so on 3.13 it ERRORED -- while the traversal was
-        in fact being refused, and the caller (`UpdateInstaller`, `except
-        Exception`) handled either type identically. A test that fails when the
-        code is right costs the next reader the time to prove it is a false
-        alarm, which is what happened here.
-
-        So the assertion is the PROPERTY rather than a type: something is
-        raised, and the escaping path does not exist afterwards. `dest` is two
-        levels down so that `../../evil.txt` lands inside the temp directory,
-        where its absence can be asserted without depending on what else is
-        in the system temp directory.
-
-        ⚠️ The UNPATCHED case's expected type is derived from the same
-        condition `_safe_extract` tests, never written as a constant. Pinning
-        it to `FilterError` made the test fail on the 3.10 and 3.11 this
-        project still supports (README: "Requires Python 3.10 or newer"),
-        where that branch is not taken -- the very mistake this test was being
-        fixed for, repeated one line down (Greptile P1, #403). And
-        `tarfile.FilterError` is only named when it exists: the filters landed
-        in 3.12 and were backported to 3.10.12/3.11.4, so on an older patch
-        release the constant itself is an AttributeError.
+        ⚠️ The exception type differs by branch (`RuntimeError` below 3.12,
+        `tarfile.FilterError` with `extractall(filter="data")`), so the expected
+        type is derived from the same condition `_safe_extract` tests, never a
+        constant (Greptile P1, #403). `FilterError` is named only where it exists.
+        `dest` is two levels down so `../../evil.txt` stays inside the temp dir.
         """
         live = (tarfile.FilterError if sys.version_info >= (3, 12)
                 else RuntimeError)
@@ -974,12 +937,8 @@ class _FakePopen:
 
 
 def _popen_side_effect(*results):
-    """Yield a _FakePopen per Popen call.
-
-    Each entry in ``results`` is a ``(returncode, lines)`` tuple applied to
-    successive calls, so a test can make the first pip invocation succeed and a
-    later one fail.
-    """
+    """Yield a _FakePopen per Popen call; ``results`` holds one
+    ``(returncode, lines)`` per successive call."""
     it = iter(results)
 
     def _factory(cmd, **kwargs):
@@ -1162,10 +1121,9 @@ class TestApplyUpdate(unittest.TestCase):
              r"& C:\App\.venv\Scripts\python.exe -m pip install -e C:\App"])
 
     def test_in_use_files_end_with_deleting_the_kept_download(self):
-        # The relay that deletes the download never runs after a pip failure
-        # (Greptile on #316), so the last step says to delete it. It is prose,
-        # not a command: pasted as one block, a delete would also run after a
-        # failed Copy-Item and take the files needed to retry it.
+        # The relay that deletes the download does not run after a pip failure
+        # (Greptile on #316). Prose, not a command: pasted as a block, a delete would
+        # also run after a failed Copy-Item.
         locked = [(r"C:\Temp\upd\x.pyd", r"C:\App\x.pyd")]
         with mock.patch.object(updater.sys, "platform", "win32"):
             msg = updater._pip_failure_message("x", "returned 1", ["ERROR: boom"],
@@ -1298,13 +1256,7 @@ class TestApplyUpdate(unittest.TestCase):
 
 
 class _Recorder:
-    """Records callback invocations as ``(name, args)`` tuples.
-
-    Replaces the old pyqtSignal-spy pattern: the threaded updater classes now
-    take plain callables, so a test passes recorder methods and asserts on the
-    captured sequence. ``names`` preserves emission order — the contract the Qt
-    queued-signal delivery used to provide.
-    """
+    """Records callback invocations as ``(name, args)`` tuples, in order."""
 
     def __init__(self):
         self.calls = []
@@ -1321,12 +1273,10 @@ class _Recorder:
 
 
 class TestRestartApp(unittest.TestCase):
-    """restart_app() re-execs the app, and must always bring it back.
+    """restart_app() re-execs the app and must always bring it back.
 
-    On POSIX it prefers os.execv, but a transient execv failure (e.g. ETXTBSY
-    right after pip rewrote the package) must fall back to a subprocess relaunch
-    + exit — otherwise a caller that already asked the app to quit would die
-    with no restart ("not starting up again after the update").
+    A failed os.execv (e.g. ETXTBSY after pip) falls back to a subprocess
+    relaunch plus exit.
     """
 
     def test_execv_used_on_posix(self):
@@ -1364,11 +1314,8 @@ class TestRestartApp(unittest.TestCase):
         sys_exit.assert_called_once_with(0)
 
     def test_new_process_skips_execv_on_posix(self):
-        """A tray relaunch must get a new pid (main_app passes new_process).
-
-        execv keeps the pid, so Qt re-registers the same
-        org.kde.StatusNotifierItem-<pid>-1 name and GNOME shows no tray icon.
-        """
+        """A tray relaunch must get a new pid: with execv's same pid, GNOME shows
+        no tray icon for the re-registered StatusNotifierItem name."""
         with mock.patch.object(updater.sys, "platform", "linux"), \
              mock.patch.object(updater.os, "execv") as execv, \
              mock.patch.object(updater.subprocess, "Popen") as popen, \
@@ -1394,10 +1341,8 @@ class TestRestartApp(unittest.TestCase):
     def test_windows_relaunch_is_detached(self):
         """The restarted app must not stay in the exiting parent's console.
 
-        Without DETACHED_PROCESS the child inherits that console (closing the
-        window kills the freshly restarted app) or — when the parent is itself
-        detached, as the daemon is — gets a brand new console window allocated
-        for it. Both were seen after a Windows self-update.
+        Without DETACHED_PROCESS, closing the console kills it, or a detached parent
+        gets a new console window allocated.
         """
         with mock.patch.object(updater.sys, "platform", "win32"), \
              mock.patch.object(updater.subprocess, "Popen") as popen, \
@@ -1411,21 +1356,15 @@ class TestRestartApp(unittest.TestCase):
     def test_posix_relaunch_passes_no_creationflags(self):
         """subprocess rejects a non-zero creationflags outside Windows.
 
-        Patch the platform rather than relying on the host's: this repo is
-        developed on Windows, where the unpatched call returns the Windows flags
-        and the assertion below would fail for the wrong reason.
+        The platform is patched so the test does not depend on the host OS.
         """
         with mock.patch.object(updater.sys, "platform", "linux"):
             self.assertEqual(updater.detached_creationflags(), 0)
             self.assertNotIn("creationflags", updater.detached_popen_kwargs())
 
     def test_posix_relaunch_leaves_the_process_group(self):
-        """The relaunch must not stay in this process's process group.
-
-        launchd kills the whole process group of a LaunchAgent job when the
-        job ends, so a relaunch left in it died with the old process (macOS
-        login launch, 2026-11-06). setsid moves it out.
-        """
+        """The relaunch must leave this process group: launchd kills a LaunchAgent
+        job's whole group when it ends. setsid moves it out."""
         for plat in ("darwin", "linux"):
             with self.subTest(plat=plat), mock.patch.object(updater.sys, "platform", plat):
                 self.assertTrue(updater.detached_popen_kwargs().get("start_new_session"))
@@ -1448,9 +1387,8 @@ class TestRestartApp(unittest.TestCase):
             pidfile = os.path.join(tmp, "child.pid")
             go = os.path.join(tmp, "go")
             alive = os.path.join(tmp, "alive")
-            # The child writes `alive` only after the test has killed the
-            # group and created `go`. kill(pid, 0) cannot tell: it succeeds
-            # on a killed child that nobody has reaped yet.
+            # The child writes `alive` only after the group was killed and `go` exists;
+            # kill(pid, 0) succeeds on an unreaped killed child.
             child = (
                 "import os,time\n"
                 "open(%r,'w').write(str(os.getpid()))\n"
@@ -1499,13 +1437,8 @@ class TestRestartApp(unittest.TestCase):
 
 
 class TestPreflight(unittest.TestCase):
-    """What must hold BEFORE an update is applied.
-
-    Half of it is about the copy (writable install/temp dirs), half about the
-    *restart* — an update that copies perfectly and then can't relaunch is
-    indistinguishable from "the app never came back", and by then the tree has
-    already been rewritten.
-    """
+    """What must hold before an update is applied: writable install and temp
+    dirs, and a working restart (the tree is rewritten by then)."""
 
     def _finding(self, findings, name):
         return next(f for f in findings if f.name == name)
@@ -1576,12 +1509,8 @@ class TestInstallerPreflight(unittest.TestCase):
         self.assertIn("/install", rec.args_for("failed")[0][0])
 
     def test_temp_dir_creation_failure_reports_instead_of_dying(self):
-        """mkdtemp() runs outside the download's try block.
-
-        Preflight probes the temp dir but cannot reserve it, so this can still
-        fail — and an unguarded raise ends the installer thread silently, with
-        the tray's progress dialog left up forever waiting for a terminal event.
-        """
+        """mkdtemp() runs outside the download's try block; an unguarded raise
+        ends the thread silently and leaves the progress dialog up forever."""
         rec = _Recorder()
         with mock.patch.object(updater, "preflight", return_value=[]), \
              mock.patch.object(updater, "get_install_root", return_value=Path("/install")), \
@@ -1594,11 +1523,8 @@ class TestInstallerPreflight(unittest.TestCase):
         self.assertIn("No space left on device", rec.args_for("failed")[0][0])
 
     def test_temp_dir_probe_creates_and_removes_a_directory(self):
-        """The temp-dir check must be a real creation, not os.access().
-
-        os.access() reflects only the read-only attribute on Windows (not ACLs),
-        so it passes where the installer's own mkdtemp() then fails.
-        """
+        """The temp-dir check must create a dir: on Windows os.access() ignores
+        ACLs and passes where mkdtemp() fails."""
         with mock.patch.object(updater, "get_install_root", return_value=Path("/install")), \
              mock.patch.object(updater.tempfile, "mkdtemp",
                                side_effect=OSError("denied")) as mkdtemp:
@@ -1639,10 +1565,8 @@ class TestInstallerPreflight(unittest.TestCase):
 class TestSpawnDetached(unittest.TestCase):
     """Detaching the console is not enough inside a job object.
 
-    A VS Code debug session (and some terminals) launch the app into a job and
-    tear the whole job down when the session ends, taking any child with it.
-    Breaking away is the only escape — but a job may forbid it, and then the
-    spawn must still happen rather than the app never coming back.
+    A debug session can tear down its job and children; break away, and still
+    spawn when the job forbids it.
     """
 
     def test_tries_job_breakaway_first_on_windows(self):
@@ -1674,12 +1598,8 @@ class TestSpawnDetached(unittest.TestCase):
 
 
 class TestRelaunchExecutable(unittest.TestCase):
-    """The relaunch interpreter, which a restart otherwise inherits forever.
-
-    On Windows the tray GUI and the daemon must never own a console, so a
-    relaunch swaps python.exe for the pythonw.exe beside it — the same reason
-    the autostart .bat wrapper calls pythonw.
-    """
+    """The relaunch interpreter: on Windows python.exe is swapped for
+    pythonw.exe so the GUI and daemon never own a console."""
 
     def test_windows_prefers_pythonw(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1728,8 +1648,7 @@ class TestRelayScript(unittest.TestCase):
 class TestUpdateChecker(unittest.TestCase):
     """The threaded checker maps check_latest/check_fw_latest results to callbacks.
 
-    Each test drives ``run()`` synchronously (no thread start) so the assertions
-    are race-free; the thread body is identical either way.
+    ``run()`` is driven synchronously, so the assertions are race-free.
     """
 
     def _run(self, rec, current_fw_version=None):
@@ -1911,12 +1830,7 @@ class TestUpdateInstaller(unittest.TestCase):
 
 
 class _NamedFile:
-    """A real file handle with a writable ``name`` (the downloader reads tmp.name).
-
-    ``tempfile.NamedTemporaryFile`` yields an object whose ``.name`` is the path;
-    a plain ``open()`` handle's ``.name`` is read-only, so this thin wrapper
-    forwards writes to the underlying file while exposing a settable name.
-    """
+    """A real file handle with a writable ``name`` (the downloader reads tmp.name)."""
 
     def __init__(self, fh, name):
         self._fh = fh
@@ -1993,9 +1907,8 @@ class TestFwUpDownloader(unittest.TestCase):
             self.assertFalse(bin_path.exists(), "partial download must be unlinked")
 
     def test_cancel_aborts_and_unlinks(self):
-        # Cancel flag set before the first chunk: the download aborts, the
-        # partial temp file is removed, and it finishes not-ok (not an error
-        # traceback path — it's a clean cancel).
+        # Cancel before the first chunk: aborts, removes the temp file, finishes
+        # not-ok without an error.
         rec = _Recorder()
         rel = updater.FwUpReleaseInfo("PolyKybd-fw-v0.9.0", "0.9.0",
                                       "https://example.com/fw.bin", "", "html", "")
@@ -2025,16 +1938,13 @@ class TestFwUpDownloader(unittest.TestCase):
             self.assertFalse(bin_path.exists(), "cancelled download must be unlinked")
 
     # -- detached signature -------------------------------------------------
-    # hid_fw_up finds the signature only at <bin>.sig, so "downloaded the
-    # firmware" means both files or neither. Fetching just the .bin made an
-    # official release look self-built to enforcing firmware and stalled the
-    # tray update on the keyboard's physical A/ACCEPT prompt (field 2026-08-05).
+    # hid_fw_up finds the signature only at <bin>.sig, so download both files or
+    # neither; without it enforcing firmware asks for physical confirmation.
 
     def _run_with_sig(self, td, sig_response, sig_url="https://example.com/fw.bin.sig"):
         """Drive a full download whose image succeeds; return (recorder, bin_path).
 
-        ``sig_response`` is whatever the signature GET should do — a mock
-        response context or an exception to raise."""
+        ``sig_response`` is a mock response context or an exception to raise."""
         rec = _Recorder()
         rel = updater.FwUpReleaseInfo("PolyKybd-fw-v0.9.0", "0.9.0",
                                       "https://example.com/fw.bin", "", "html", "",

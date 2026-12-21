@@ -542,11 +542,9 @@ BRAND = {"gh.png": "github", "gl.png": "gitlab",
 def _keep_winding(dest: Path, shift: int = 23) -> None:
     """Give the Keep bulb's base a second thread: copy its one cut band lower.
 
-    At 32 px the Simple Icons bulb has a single thread band, which reads as a
-    plain stub. The band is found from the alpha (the lowest transparent run in
-    the middle column) and repeated `shift` px further down. 23 was picked by rendering 22..27: it
-    is the shift at which the second band shows the same keycap pixels as the
-    first (24, the nominal 3 px, rounds differently near the bottom edge).
+    The band is the lowest transparent run in the middle column, repeated
+    `shift` px lower. 23 (rendered 22..27) gives the second band the same
+    keycap pixels as the first.
     """
     import numpy as np
     img = Image.open(dest).convert("RGBA")
@@ -584,14 +582,8 @@ SHADED = {"nt.png": "N"}
 GEO = {"cf.png": geo_marks.ensure_confluence}
 
 
-# Fluent ships NO ordered-list glyph (every "Text Number List *" name 404s), and
-# its nearest match, "Text Number Format", draws "ABC 123" -- that reads as
-# alphanumeric formatting, not a numbered list. This is exactly the gap Material
-# Symbols (Apache-2.0, GPL-3.0-compatible) is kept around to fill.
-# Fluent has no whitespace glyph either ("Text Whitespace" 404s); Bitbucket's
-# "Ignore whitespace" takes Material's space bar.
-# Fluent has no z-order pair either ("Bring To Front", "Arrange Forward" 404);
-# Confluence whiteboards' bring to front / send to back take Material's.
+# Material Symbols (Apache-2.0, GPL-3.0-compatible) for glyphs Fluent lacks:
+# ordered list, whitespace, and the z-order pair.
 MATERIAL = {"numberlist": "format_list_numbered", "whitespace": "space_bar",
             "bringfront": "flip_to_front", "sendback": "flip_to_back"}
 

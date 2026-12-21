@@ -1,13 +1,8 @@
 """The pure half of shortcut discovery: accelerator strings in, HID keys out.
 
-Extracted VERBATIM from `tools/shortcut_probe.py`, which now imports it, so the
-probe stays a CLI over exactly the code the app runs. That direction matters:
-the probe is the only way to measure what an application really exposes, and a
-measurement taken against a copy of the parser measures the copy.
-
-Nothing here imports AT-SPI, comtypes or PyQt, so it runs on any platform and is
-unit-testable offline -- which is also what lets `shortcut_probe --selftest`
-cover both backends' string formats from a machine that has neither.
+`tools/shortcut_probe.py` imports this, so the probe measures the code the
+app runs. No AT-SPI, comtypes or PyQt imports: unit-testable offline, and
+`shortcut_probe --selftest` covers both backends' formats anywhere.
 """
 
 from __future__ import annotations
@@ -19,10 +14,9 @@ from dataclasses import dataclass, field
 # Pure parsing -- no AT-SPI import needed, so --selftest runs anywhere.
 # ---------------------------------------------------------------------------
 
-# GTK accelerator modifier tokens -> QMK modifier bit.
-# The keyboard folds right modifiers onto left (fill_overlay.c overlay_mod_variant:
-# `mods |= mods >> 4; return mods & 0x0f`), so one nibble is the whole variant:
-#   bit0 Ctrl, bit1 Shift, bit2 Alt, bit3 GUI.
+# GTK accelerator modifier tokens -> QMK modifier bit. The keyboard folds
+# right modifiers onto left (fill_overlay.c overlay_mod_variant), so one
+# nibble: bit0 Ctrl, bit1 Shift, bit2 Alt, bit3 GUI.
 MOD_CTRL, MOD_SHIFT, MOD_ALT, MOD_GUI = 0x01, 0x02, 0x04, 0x08
 
 MOD_TOKENS = {
@@ -87,25 +81,18 @@ def pick_binding(raw: str, role: str = "", name: str = "",
       2. the full sequence that posts the menu AND activates the item,
       3. the direct shortcut, which invokes the action with no menu posted.
 
-    Part 3 is what a keycap should advertise, so it wins. When it is empty the
-    item has no accelerator at all and only a menu path -- measured on mousepad,
-    that is 35 of 67 items, shaped 'm;<Alt>f:m;'. Falling back to part 2 there
-    reports a *traversal* ("Alt+F then M") as though it were a shortcut, which no
-    keycap can show; a ':' in a candidate is what rules it out.
+    Part 3 wins. When empty the item has only a menu path (mousepad: 35 of 67,
+    'm;<Alt>f:m;'); part 2 is then a traversal, ruled out by its ':'.
 
-    The one fallback worth taking is a single chord with no ':' on a `menu` role
-    -- a top-level menubar item posts as '<Alt>f;<Alt>f;' and really is one press.
+    Fallback: a single chord without ':' on a `menu` role (a top-level menubar
+    item, '<Alt>f;<Alt>f;', one press).
 
-    ROLE IS LOAD-BEARING HERE. A GtkPopover's buttons carry the identical string
-    shape ('<Alt>s' on a `push button`), but that is a MNEMONIC that only works
-    while the popover is already open -- not something a keycap can advertise.
-    Measured on gedit: without the role gate it reports 13 "shortcuts" that are
-    all popover mnemonics, while every real accelerator it has (Ctrl+S, Ctrl+O)
-    is absent from the tree entirely. Reporting those 13 would turn a true zero
-    into a plausible-looking number, which is the worst available outcome.
+    ROLE IS REQUIRED: GtkPopover buttons carry the same shape ('<Alt>s' on a
+    `push button`), but it is a mnemonic. Without the role gate gedit reported
+    13 such "shortcuts" while its real accelerators are absent from the tree.
 
-    Qt sends a different shape entirely -- see `_pick_qt_binding`, which takes
-    the `name` and `parent_role` arguments; the GTK path ignores both.
+    Qt uses another shape: `_pick_qt_binding` (takes `name` and `parent_role`;
+    the GTK path ignores both).
 
     Returns (accel_text, kind) where kind is "accelerator" or "menu".
     """
@@ -131,24 +118,18 @@ def _pick_qt_binding(raw: str, role: str, name: str,
                      parent_role: str) -> tuple[str | None, str]:
     """The Qt half of `pick_binding`: ONE display string, 'Ctrl+N'.
 
-    Measured on Kate 2026-10-05 (Plasma, 683 nodes, 264 non-empty strings):
-    Qt has no ';' fields. A menu item with a shortcut reports it ('Close' ->
-    'Ctrl+W'); one WITHOUT a shortcut reports its MNEMONIC in the same field
-    ('Open Recent' -> 'Alt+R', 'File' -> 'Alt+F'). The old three-part parse
-    dropped all 264, so Kate scored zero.
+    Qt has no ';' fields: an item reports its shortcut ('Close' -> 'Ctrl+W') or,
+    without one, its MNEMONIC ('Open Recent' -> 'Alt+R').
 
     Three filters, each against a measured false positive:
-      * menu-item roles only -- combo boxes report 'Down' (the key that opens
-        them), push buttons and check boxes report their mnemonic;
-      * no key SEQUENCE -- 'Ctrl+T, O' is two presses ("Open Folder...");
-      * Alt + one character that appears in the label is the mnemonic. On a
-        top-level menubar item that IS one press (Alt+F posts File), so it is
-        kept as kind "menu", like GTK's '<Alt>f;<Alt>f;'. Anywhere else it
-        works only inside an open menu and is dropped.
+      * menu-item roles only (combo boxes report 'Down', buttons a mnemonic);
+      * no key SEQUENCE ('Ctrl+T, O' is two presses);
+      * Alt + a character in the label is the mnemonic: kept as kind "menu" on
+        a top-level menubar item (one press, like GTK's '<Alt>f;<Alt>f;'),
+        dropped elsewhere.
 
-    ⚠️ The mnemonic test can drop a REAL Alt+letter shortcut whose letter is
-    in its own label. Accepted: a missing keycap beats every menu letter of
-    every Qt app reported as a shortcut.
+    ⚠️ This can drop a REAL Alt+letter shortcut whose letter is in its label;
+    accepted.
     """
     text = raw.strip()
     if not text or "menu item" not in role:
@@ -219,13 +200,11 @@ def aria_key_to_keysym(name: str) -> str:
 def parse_aria_accel(text: str) -> Accel | None:
     """Parse a WAI-ARIA `aria-keyshortcuts` value such as 'Control+Shift+S'.
 
-    This is what GTK >= 4.22 returns from AT-SPI `GetKeyBinding` (its
-    `gtk_accelerator_get_accessible_label()`, GTK commit 9925f7b3). GTK 4.18 to
-    4.20 still sent '<Control>s'. Before 4.18 the call returned '<VoidSymbol>'
-    for every widget, so older GTK4 apps expose no shortcut in either form.
+    GTK >= 4.22 returns this from AT-SPI `GetKeyBinding` (GTK commit 9925f7b3);
+    4.18-4.20 sent '<Control>s', older GTK4 '<VoidSymbol>' for everything.
 
-    ARIA allows several space-separated shortcuts; the first one is used. The
-    plus key itself arrives as a trailing '+', so 'Control++' is Ctrl and '+'.
+    The first of several space-separated shortcuts is used. 'Control++' is Ctrl
+    and '+'.
     """
     words = (text or "").split()
     if not words:
@@ -255,11 +234,8 @@ def parse_aria_accel(text: str) -> Accel | None:
 def parse_accel(text: str) -> Accel | None:
     """Parse a GTK accelerator string such as '<Control><Shift>s' into (mods, key).
 
-    Also accepts the WAI-ARIA spelling ('Control+Shift+S') that GTK 4.22 sends
-    over AT-SPI; see `parse_aria_accel`.
-
-    Returns None when there is no key left after the modifiers, which is what a
-    bare modifier press or an empty binding looks like.
+    Also accepts the WAI-ARIA spelling (see `parse_aria_accel`). Returns None
+    when no key is left after the modifiers.
     """
     if not text:
         return None
@@ -322,16 +298,13 @@ class Shortcut:
 # Windows backend (UI Automation)
 # ---------------------------------------------------------------------------
 #
-# UIA differs from AT-SPI in three ways that matter here:
+# Differences from AT-SPI:
 #
-#  1. AcceleratorKey is a DISPLAY STRING the app authored, not a structured
-#     binding -- "Ctrl+Shift+S", and localized ("Strg+Umschalt+S" on a German
-#     Windows). So parsing is a heuristic, where the AT-SPI side was exact.
-#  2. It is NOT restricted to menus. Toolbar buttons, split buttons and ribbon
-#     controls carry it too, so Windows may well beat the Linux menubar ceiling.
-#  3. Every property read is a cross-process call. Reading them one at a time
-#     over a few thousand elements is seconds of latency, so the whole subtree is
-#     fetched with ONE FindAllBuildCache() and read back out of the cache.
+#  1. AcceleratorKey is an app-authored, localized DISPLAY STRING
+#     ("Strg+Umschalt+S"), so parsing is a heuristic.
+#  2. Not limited to menus: toolbar, split button and ribbon controls too.
+#  3. Every property read is cross-process, so the subtree is fetched with ONE
+#     FindAllBuildCache() and read from the cache.
 
 # Property ids from UIAutomationClient.h. Read via GetCachedPropertyValue rather
 # than the generated Cached* accessors, whose availability depends on the typelib
@@ -433,26 +406,18 @@ _WIN_MODS_BY_LEN = sorted(WIN_MOD_TOKENS, key=len, reverse=True)
 def parse_win_accel(text: str) -> Accel | None:
     """Parse a Windows UIA AcceleratorKey display string such as 'Ctrl+Shift+S'.
 
-    Consumes known modifier tokens from the left, each followed by a separator;
-    whatever is left is the key. Doing it that way rather than splitting on '+'
-    is what makes 'Ctrl++' work -- split() would hand back an empty final field
-    and lose the key, and '+' is a real accelerator (zoom in) in a lot of apps.
+    Consumes known modifier tokens from the left; the rest is the key. Splitting
+    on '+' would lose the key in 'Ctrl++' (zoom in).
 
-    Unlike the AT-SPI side this is a HEURISTIC: the string is authored by the
-    application and localized by it, so an unrecognised modifier means the whole
-    string is refused rather than silently parsed as a bare key. Reporting
-    'Strg+S' as the single key "Strg+S" would be worse than reporting nothing.
+    An unrecognised modifier refuses the whole string: 'Strg+S' as one bare key
+    would be worse than nothing.
     """
     if not text:
         return None
-    # A comma separates either an Office KEYTIP SEQUENCE ("Alt, H, Z N" = press
-    # Alt, then H, then Z, then N) or a list of ALTERNATE accelerators
-    # ("Ctrl+Alt+C, Alt+Ctrl+V"). Taking the first segment handles both: an
-    # alternate list yields its first real chord, and a KeyTip yields the bare
-    # "Alt", which the bare-modifier guard below already refuses. This is the same
-    # distinction the AT-SPI backend draws for "<Alt>f:n" -- a traversal is not a
-    # shortcut and no keycap can show one. Measured on Word and Excel, KeyTips
-    # were 19 of 32 and 22 of 30 reported bindings.
+    # A comma separates an Office KEYTIP SEQUENCE ("Alt, H, Z N") or ALTERNATE
+    # accelerators ("Ctrl+Alt+C, Alt+Ctrl+V"). The first segment gives the first
+    # chord, or a bare "Alt" that the guard below refuses (a traversal is not a
+    # shortcut). KeyTips were 19 of 32 (Word) and 22 of 30 (Excel).
     rest = text.split(",")[0].strip()
     if not rest:
         return None
@@ -491,26 +456,15 @@ def parse_win_accel(text: str) -> Accel | None:
     return Accel(mods=mods, keysym=key, hid=hid)
 
 
-# Chords the WINDOW MANAGER owns, on every window, in every app. They arrive
-# through UIA looking exactly like an application shortcut -- a control with a
-# real AcceleratorKey and a real label -- because from the app's point of view
-# they ARE controls: the system menu is a menu the app hosts and Windows fills.
+# Chords the WINDOW MANAGER owns on every window. UIA reports them like app
+# shortcuts (the system menu is hosted by the app). Calculator and Photos
+# reported `Alt+Space 'System'` as their only shortcut;
+# dropping them makes the harvested count true.
 #
-# Measured on a field daemon_log.txt (2026-09-14): Calculator and Photos each
-# reported `Alt+Space 'System'` as their ONLY harvested shortcut, so the
-# diagnostic read "1 shortcut(s) harvested" for two apps that expose none. No
-# icon was ever drawn for it (no concept matches "System"), so this changes no
-# pixels -- it makes the count TRUE, which is what that line is read for.
+# ⚠️ Keyed on the CHORD, never the localized label ("Systemmenü").
 #
-# ⚠️ Keyed on the CHORD, never on the label. "System" is localized -- German
-# reports "Systemmenü" -- so a label test would drop these on an English desktop
-# and let them through everywhere else, which is the worst of both.
-#
-# ⚠️ Safe to drop outright rather than merely leave unmatched: Windows
-# INTERCEPTS both of these before the focused app sees them, so an application
-# cannot usefully bind either one, and a keycap promising otherwise would lie.
-# `pick_win_binding`'s existing menu-mnemonic rule catches the OTHER form of the
-# same thing (the bare "Space" a system menu reports once it is already open).
+# ⚠️ Safe to drop: Windows intercepts these before the app. The bare "Space"
+# of an open system menu is caught by `pick_win_binding`'s mnemonic rule.
 WINDOW_MANAGER_CHORDS = frozenset({
     (MOD_ALT, "space"),   # the system menu
     (MOD_ALT, "f4"),      # close window
@@ -526,10 +480,8 @@ def pick_win_binding(accelerator: str, access_key: str,
                      control_type: int) -> tuple[str | None, str]:
     """Choose between an element's AcceleratorKey and its AccessKey.
 
-    AcceleratorKey is the real shortcut and always wins. AccessKey is the
-    mnemonic, and is only a one-press binding on a menu-ish control -- exactly
-    the distinction the AT-SPI backend draws by role, and the one that stopped
-    gedit reporting 13 popover mnemonics as shortcuts.
+    AcceleratorKey always wins. AccessKey is a mnemonic, a one-press binding
+    only on a menu-ish control (the same role rule as AT-SPI).
     """
     if accelerator and accelerator.strip():
         return accelerator.strip(), "accelerator"
@@ -542,37 +494,22 @@ def pick_win_binding(accelerator: str, access_key: str,
 # macOS backend (Accessibility API)
 # ---------------------------------------------------------------------------
 #
-# The AX API is the only one of the three that hands back a STRUCTURED binding
-# rather than a string: an NSMenuItem's key equivalent arrives as a character
-# plus a modifier bitmask, so there is nothing to parse and nothing to localize.
-# That makes it exact in the way AT-SPI is and UIA is not.
+# AX returns a STRUCTURED binding (character + modifier mask), so nothing is
+# parsed or localized. Three traps, each producing a WRONG keycap:
 #
-# Three things about it are counter-intuitive enough to be worth stating before
-# the tables, because each one produces a CONFIDENTLY WRONG keycap rather than a
-# missing one:
+#  1. ⚠️ **Command is IMPLIED; bit 3 means its ABSENCE.** In Carbon's
+#     `kMenu*Modifier` set `kMenuNoCommandModifier` (0x08) removes Command, so
+#     mask 0 is ⌘ alone.
 #
-#  1. ⚠️ **Command is IMPLIED, and bit 3 means its ABSENCE.** The mask is
-#     Carbon's `kMenu*Modifier` set, in which `kMenuNoCommandModifier` (0x08) is
-#     what says the Command key is NOT part of the chord. So a mask of 0 is
-#     ⌘ alone, and the naive reading -- "no bits, no modifiers" -- turns every
-#     ⌘-shortcut on the machine into a bare keypress.
+#  2. ⚠️ **Menus DISPLAY the letter in upper case**: `AXMenuItemCmdChar` is
+#     "S" for ⌘S and ⇧⌘S alike. Shift comes from the MASK only.
 #
-#  2. ⚠️ **A menu DISPLAYS its letter in upper case whatever the binding is**,
-#     so `AXMenuItemCmdChar` is "S" for ⌘S and "S" for ⇧⌘S alike. Inferring
-#     Shift from the case of the character would therefore add Shift to
-#     essentially every shortcut on the platform. Shift comes from the MASK and
-#     from nowhere else.
+#  3. ⚠️ **`AXMenuItemCmdVirtualKey` 0 is a real key** (`kVK_ANSI_A`): test with
+#     `is None`.
 #
-#  3. ⚠️ **`AXMenuItemCmdVirtualKey` 0 is a real key** -- `kVK_ANSI_A` is 0x00 --
-#     so it has to be tested with `is None`, never for truthiness. Getting that
-#     wrong silently drops every ⌘A in existence.
-#
-# What is deliberately NOT here: `AXMenuItemCmdGlyph`, the pre-Cocoa mechanism
-# some Carbon-era apps still use instead of a character. Its `kMenu*Glyph`
-# constants could not be verified from this machine, and a wrong glyph number
-# does not fail -- it draws a real icon on the wrong keycap, which is worse than
-# drawing nothing. It is the first thing to add once somebody has a Mac in front
-# of them; `parse_mac_accel` takes the argument already and ignores it.
+# NOT handled: `AXMenuItemCmdGlyph` (Carbon-era). Its `kMenu*Glyph` constants
+# are unverified, and a wrong number draws a wrong icon. `parse_mac_accel`
+# accepts and ignores it; add it once tested on a Mac.
 
 # Carbon `kMenu*Modifier`, from Menus.h. Note 0x08 is an INVERTED flag; see (1).
 MAC_MOD_SHIFT = 0x01
@@ -614,12 +551,8 @@ MAC_CONTROL_CHAR_TO_HID: dict[int, tuple[str, int]] = {
 
 # Carbon virtual keycodes (`kVK_*`, HIToolbox/Events.h) -> (display name, HID).
 #
-# ⚠️ These are POSITIONAL, exactly as HID usages are, so this table is the one
-# path through this module that is layout-independent by construction. The
-# `AXMenuItemCmdChar` path is character-based instead, which is the right answer
-# for a letter (it is what the user is told to press) and the wrong one for a
-# position -- the two are not interchangeable and neither is a fallback for the
-# other.
+# ⚠️ POSITIONAL like HID usages: layout-independent. The `AXMenuItemCmdChar`
+# path is character-based (right for a letter); neither replaces the other.
 MAC_VIRTUAL_KEY_TO_HID: dict[int, tuple[str, int]] = {}
 for _vk, _c in ((0x00, "a"), (0x0B, "b"), (0x08, "c"), (0x02, "d"), (0x0E, "e"),
                 (0x03, "f"), (0x05, "g"), (0x04, "h"), (0x22, "i"), (0x26, "j"),
@@ -652,10 +585,8 @@ MAC_VIRTUAL_KEY_TO_HID.update({
 def mac_mods_to_qmk(mask: int) -> int:
     """Carbon `kMenu*Modifier` mask -> the L/R-folded QMK nibble.
 
-    ⚠️ The Command bit is the one that is not there: `kMenuNoCommandModifier`
-    (0x08) SET means ⌘ is absent, so the common mask 0 is ⌘ alone. See (1) in
-    the section header -- reading it as a plain bitmask is the mistake that
-    turns every ⌘-shortcut into a bare keypress.
+    ⚠️ `kMenuNoCommandModifier` (0x08) SET means ⌘ is absent, so mask 0 is ⌘
+    alone. See (1) in the section header.
     """
     mods = 0
     if mask & MAC_MOD_SHIFT:
@@ -674,14 +605,12 @@ def parse_mac_accel(cmd_char: str = "", virtual_key: int | None = None,
                     glyph: int | None = None) -> Accel | None:
     """An AX menu item's key equivalent -> (mods, key), or None when it has none.
 
-    `cmd_char` is `AXMenuItemCmdChar`, `virtual_key` is
-    `AXMenuItemCmdVirtualKey`, `modifiers` is `AXMenuItemCmdModifiers`. `glyph`
-    is accepted and IGNORED -- see the section header for why the glyph table is
-    absent rather than guessed.
+    `cmd_char`: `AXMenuItemCmdChar`, `virtual_key`: `AXMenuItemCmdVirtualKey`,
+    `modifiers`: `AXMenuItemCmdModifiers`. `glyph` is IGNORED (see the section
+    header).
 
-    The character wins when there is one, because that is what the menu is
-    telling the user to press; the virtual key is the fallback Cocoa uses when
-    there is no character to show.
+    The character wins (it is what the menu tells the user to press); the
+    virtual key is the fallback.
     """
     name = ""
     hid: int | None = None
@@ -699,17 +628,9 @@ def parse_mac_accel(cmd_char: str = "", virtual_key: int | None = None,
             # same key either way, and Shift rides in the mask.
             name = char[0]
             hid = KEYSYM_TO_HID.get(name) or KEYSYM_TO_HID.get(name.lower())
-        # ⚠️ An UNMAPPED private-use character must fall through to the virtual
-        # key, and the guard above is what lets it. Cocoa puts its function-key
-        # codes in the PUA (`NSF13FunctionKey` up, Help, Menu, Break, ...), and
-        # the two tables above cover 25 of them -- everything else in the block
-        # satisfied `code > 0x20` and became the keysym itself. The damage was
-        # not the mojibake name: it is that `name` was then set, and the
-        # virtual-key fallback below requires `not name`, so the ONE thing that
-        # could still identify the key never ran. Nothing draws either way
-        # (`displayable_hid(None)` is False), so this is a lost identification,
-        # not a wrong keycap.
-    # ⚠️ `is None`, because kVK_ANSI_A is 0x00 -- see (3).
+        # ⚠️ An UNMAPPED private-use character must fall through to the virtual key.
+        # Cocoa's function-key codes are in the PUA and only 25 are mapped; others
+        # used to become the keysym, which set `name` and skipped the fallback below.
     if hid is None and not name and virtual_key is not None:
         entry = MAC_VIRTUAL_KEY_TO_HID.get(int(virtual_key))
         if entry is not None:

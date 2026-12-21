@@ -1,27 +1,20 @@
 """Menu state fetched, and menu clicks sent, off the GUI thread.
 
-A tray submenu that shows device state (the ticked idle style, legend size,
-glyph script, emoji search dictionary, the font row under Updates, the
-brightness "automatic" row) asks the core when it opens. In client mode that
-is an RPC to the daemon. RemoteCore stops waiting after 10 s (RPC_TIMEOUT_S), but a
-daemon that stalls would still freeze the whole tray for that long while the menu waits. :class:`MenuFetcher` runs the call
-on a background thread and applies the answer on the GUI thread. Until the
-answer arrives the menu shows what it showed last time.
+A tray submenu showing device state asks the core when it opens; in client
+mode that is an RPC (RemoteCore waits up to RPC_TIMEOUT_S, 10 s), which would
+freeze the tray. :class:`MenuFetcher` runs the call on a background thread and
+applies the answer on the GUI thread; until then the menu shows its last state.
 
 Rules for a caller:
 
-* ``fetch`` runs the core call off the GUI thread and nothing else there.
-  ``apply`` gets the result (or the exception it raised) on the GUI thread and
-  is the only place that touches Qt objects.
-* One call per key is in flight at a time. Opening the menu again while it is
-  pending starts nothing new; the pending answer still updates it.
-* The threads are daemon threads, so a call that never returns does not keep
-  the process alive at exit.
+* ``fetch`` runs off the GUI thread and only does the core call. ``apply`` gets
+  the result (or the exception) on the GUI thread and is the only place that
+  touches Qt objects.
+* One call per key in flight; reopening the menu starts nothing new.
+* Daemon threads, so a hung call does not block exit.
 
-A menu CLICK that changes something on the keyboard goes through ``call(fn,
-apply)`` instead. Clicks run one at a time, in the order they were made, on one
-background thread: two quick clicks on Keycap Size must reach the keyboard in
-that order. ``apply`` again runs on the GUI thread.
+A menu CLICK that changes the keyboard uses ``call(fn, apply)``: clicks run one
+at a time, in order, on one background thread. ``apply`` runs on the GUI thread.
 """
 import logging
 import queue
@@ -82,9 +75,8 @@ class MenuFetcher(QObject):
     def _run_calls(self):
         """Run queued clicks in order; end after CALL_IDLE_S with none queued.
 
-        The thread used to wait for clicks forever, so every widget that had
-        sent one kept a thread to the end of the process (18 in the unit suite,
-        2026-12-18). The next click starts a new thread."""
+        An idle thread ends so it is not kept for the life of the process. The
+        next click starts a new thread."""
         while True:
             try:
                 fn, apply = self._calls.get(timeout=self.CALL_IDLE_S)

@@ -1,34 +1,25 @@
-"""Dedicated network listener for active-window reports (headless-core H4d).
+"""Dedicated network listener for active-window reports.
 
-The cross-machine forwarder historically relayed the active window over a
-**bespoke, unauthenticated** plaintext TCP socket (port 50162, see
-``polyhost/handler/remote_window.py``). This is the H4d "safe first slice": a
-real control-protocol listener that is **authenticated** (HMAC authkey) and
-**version-gated** (the same ``hello`` handshake as the local control socket),
-but whose method registry contains *exactly one* method — ``window.report`` —
-plus ``agents.report`` when the host injects ``on_agents_report`` (the agent keys,
-only with ``agents_enabled`` and ``agents_remote_enabled`` on; security audit
-HOST-6). Every other method is refused either way.
+Replaces the **unauthenticated** plaintext TCP relay (port 50162,
+``polyhost/handler/remote_window.py``) with a control-protocol listener that
+is **authenticated** (HMAC authkey) and **version-gated** (``hello``), whose
+registry holds exactly ``window.report``, plus ``agents.report`` when the
+host injects ``on_agents_report`` (only with ``agents_enabled`` and
+``agents_remote_enabled``; security audit HOST-6). Everything else is refused.
 
-The security boundary is the whole point. This server holds **no reference to
-PolyCore** — only an injected ``on_report(handle, name, title)`` callback — so
-by construction it cannot reach brightness / language / firmware-flash /
-bootloader or any other device control. ``agents.report`` adds only a bounded write
-to the agent registry (``services/agents/remote.sanitize_report``). Binding the full control registry to
-the network would expose all of that; this exposes only the window report. The
-device-control surface stays on the local-only UDS / named-pipe endpoint served
-by :class:`polyhost.server.control_server.ControlServer`.
+Security boundary: this server holds **no PolyCore reference**, only an
+injected ``on_report(handle, name, title)`` callback, so it cannot reach any
+device control. ``agents.report`` adds only a bounded write to the agent
+registry (``services/agents/remote.sanitize_report``). Device control stays
+on the local-only endpoint of :class:`polyhost.server.control_server.ControlServer`.
 
-The listener plumbing (accept loop, per-connection reader, hello frame, the
-non-deadlocking ``stop()``) is shared with the control server via
-:class:`polyhost.server.mpc_listener.MpcListenerServer`; only :meth:`dispatch`
-is local, which is exactly where the surface difference belongs.
+Listener plumbing is shared via
+:class:`polyhost.server.mpc_listener.MpcListenerServer`; only
+:meth:`dispatch` is local.
 
-Transport is the same stdlib ``multiprocessing.connection`` as the local
-socket, here over ``AF_INET``. Its HMAC challenge auth is not strong crypto
-(see the stdlib docs) but is vastly better than the plaintext relay it replaces
-and is appropriate for a LAN window-title feed. It is **opt-in** — off by
-default, since it opens a network port.
+Transport: stdlib ``multiprocessing.connection`` over ``AF_INET``. Its HMAC
+challenge is not strong crypto, but suits a LAN window-title feed. **Opt-in**
+(off by default: it opens a network port).
 """
 import base64
 import binascii
@@ -37,19 +28,10 @@ from polyhost.server import protocol as p
 from polyhost.server.mpc_listener import MpcListenerServer
 from polyhost.services import shortcut_relay
 
-# A real OS icon is a few KB -- the largest on a stock GNOME install measured
-# ~16 KB, and base64 inflates by 4/3. 64 KB of base64 leaves ~48 KB of icon,
-# generous for anything legitimate and still a bounded read on the one method
-# exposed to the network.
-# ⚠️ DERIVED from what a shrunk icon can be, not guessed. It was 64 KB on the
-# premise that "the largest on a stock GNOME install measured ~16 KB"; a stock
-# VS Code icon is 512x512 / ~220 KB, so the endpoint REFUSED a legitimate report
-# (measured 2026-09-17, 294276 base64 chars). The sender now bounds the RASTER
-# at icon_binarise.TRANSPORT_MAX_PX, so the real ceiling is an incompressible
-# PNG of that size: 160x160 RGBA is 102400 raw and measured 102685 encoded,
-# i.e. ~136916 base64 chars. 192 KB leaves ~40% headroom for a format we do not
-# ship today without becoming a memory lever -- which is the whole point of a
-# cap on the ONE method reachable over the network.
+# ⚠️ DERIVED from what a shrunk icon can be. The sender bounds
+# the RASTER at icon_binarise.TRANSPORT_MAX_PX, so the ceiling is an
+# incompressible 160x160 RGBA PNG: ~102.7 KB, ~136916 base64 chars. 192 KB
+# leaves ~40% headroom while staying bounded on the one network method.
 MAX_ICON_B64 = 192 * 1024
 # The OS offers one display name on Linux and at most a handful on Windows.
 MAX_NAMES = 8
@@ -123,15 +105,11 @@ class WindowReportServer(MpcListenerServer):
         names = params.get("names") or ()
         if not isinstance(names, (list, tuple)):
             return p.make_error(req_id, p.ERR_INVALID_PARAMS, "names must be a list")
-        # ⚠️ NOT refused on a shape error, unlike `names` above, and the
-        # difference is deliberate. Shortcuts ride the MAIN report frame while
-        # the icon travels in a follow-up call the forwarder already guards, so
-        # a malformed shortcut list must cost keycap decoration and never the
-        # window report itself -- the keyboard would stop tracking windows over
-        # a cosmetic field. `decode` is therefore total: it drops junk entries,
-        # clamps the count and the label length, and answers () for anything it
-        # cannot read at all. It is also the only place on this endpoint that
-        # parses a nested structure, which is the second reason it is bounded.
+        # ⚠️ NOT refused on a shape error, unlike `names`: shortcuts travel in the
+        # MAIN report frame, and a malformed list must cost only decoration, never the
+        # window report. `decode` is total (drops junk, clamps count and label length,
+        # answers () for unreadable input) and bounded, as the only nested parse on
+        # this endpoint.
         shortcuts = shortcut_relay.decode(params.get("shortcuts")) \
             if "shortcuts" in params else None
         # `machine` only when the forwarder names one (agent keys, services/agents/
@@ -166,11 +144,9 @@ class WindowReportServer(MpcListenerServer):
     def _decode_icon(value):
         """The forwarder's icon bytes, or None. Raises ValueError on junk.
 
-        ⚠️ Bounded on PURPOSE. This is the one method reachable on the NETWORK
-        endpoint, so its params are the only attacker-shaped input the daemon
-        parses -- an unbounded base64 blob here is a memory-exhaustion lever
-        against a process that owns the HID device. The cap is generous next to
-        a real icon: the largest on a stock GNOME install measured ~16 KB.
+        ⚠️ Bounded (MAX_ICON_B64): this is the network endpoint's only
+        attacker-shaped input, and an unbounded blob would be a memory lever against
+        the process that owns the HID device.
         """
         if not value:
             return None

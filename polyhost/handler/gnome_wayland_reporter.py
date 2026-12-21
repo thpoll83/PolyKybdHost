@@ -1,32 +1,22 @@
 """GNOME/Wayland active-window reporter (⚠️ UNTESTED on hardware).
 
-``pywinctl`` reads the active window via X11/EWMH, which GNOME's Mutter does NOT
-expose for native Wayland windows — so on GNOME-Wayland active-window detection
-needs help from the compositor. This module queries our own purpose-built,
-**read-only** GNOME Shell extension over D-Bus: *PolyKybd Window Reporter*
-(``org.polykybd.WindowReporter``, repo
-https://github.com/thpoll83/gnome-wayland-winreader), which must be installed and
-enabled on the machine. It exposes a single getter — ``GetFocusedWindow()`` — and
-no window-modifying methods, unlike the general *Window Calls* extension it
-replaces. Without it, ``getActiveWindow()`` **falls back to pywinctl
-(X11/XWayland)** — so X11-backed apps (Chrome, VS Code, JetBrains, …) running
-under XWayland are still tracked, though native Wayland windows are not — and
-warns once. That beats bare ``pywinctl``'s silent Wayland failure, and means a
-session that got flipped to Wayland by an OS update keeps tracking most apps.
-The fallback imports pywinctl **lazily and guarded** (it can ``sys.exit()`` when
-no X server is reachable), so the module still loads with zero pywinctl/Qt at
-import time and stays headless-safe.
+Mutter does not expose native Wayland windows over X11/EWMH, so this asks our
+read-only GNOME Shell extension over D-Bus: *PolyKybd Window Reporter*
+(``org.polykybd.WindowReporter``,
+https://github.com/thpoll83/gnome-wayland-winreader). Its only method is
+``GetFocusedWindow()``. Without it, ``getActiveWindow()`` falls back to pywinctl
+(XWayland apps are still tracked) and warns once. pywinctl is imported
+**lazily and guarded** (it can ``sys.exit()`` without an X server), so the
+module stays headless-safe.
 
-It mirrors the ``pywinctl`` / ``kde_win_reporter`` surface the callers
-(``active_window.py``, ``forwarder.py``) use: ``getActiveWindow()`` returns an
-object exposing ``.title``, ``.getHandle()``, ``.getAppName()`` and ``__eq__``,
-or ``None``.
+Same surface as ``pywinctl`` / ``kde_win_reporter`` for ``active_window.py``
+and ``forwarder.py``: ``getActiveWindow()`` returns an object with ``.title``,
+``.getHandle()``, ``.getAppName()`` and ``__eq__``, or ``None``.
 
-⚠️ **Untested**: there is no GNOME-Wayland environment in the dev/CI container,
-so only the output parsing is unit-tested (``tests/handler/gnome_wayland_reporter_test.py``);
-the live D-Bus call and the gdbus-escaping of exotic titles are validated only on
-real hardware. The **X11 path is unaffected** — this module is selected only when
-``XDG_SESSION_TYPE == "wayland"`` on a non-KDE desktop; X11 keeps using pywinctl.
+⚠️ **Untested**: only the output parsing is unit-tested
+(``tests/handler/gnome_wayland_reporter_test.py``); the live D-Bus call and the
+gdbus escaping of exotic titles need real hardware. Selected only when
+``XDG_SESSION_TYPE == "wayland"`` on a non-KDE desktop.
 """
 import json
 import logging
@@ -168,7 +158,7 @@ def _query_extension():
     if not isinstance(win, dict):
         # Valid JSON that is not an object (a string, a list, a number): seen from the
         # extension while GNOME Shell reloads it. `GnomeWin(str)` raised AttributeError
-        # and ended the forwarder (bundle 2026-11-25). Log the type, never the content,
+        # and ended the forwarder. Log the type, never the content,
         # which can hold a window title.
         _warn_payload_once(type(win).__name__, len(payload))
         return _UNAVAILABLE

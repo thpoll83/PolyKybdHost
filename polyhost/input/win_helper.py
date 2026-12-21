@@ -70,15 +70,10 @@ class WindowsInputHelper(InputHelper):
         super().__init__("windows")
         self.poly_settings = poly_settings
         self.list = None
-        # Query the current input language inline (no Start-Job, which would
-        # spawn a grandchild powershell.exe whose console CREATE_NO_WINDOW can't
-        # suppress). We emit a single explicit "Culture: <name>" line rather than
-        # letting PowerShell default-format the InputLanguage object: the live
-        # object renders as a TABLE (a "Culture  Handle  LayoutName" header + a
-        # data row), and the parser matched the header — returning the literal
-        # "Culture   Handle LayoutName" as the current language, so no comparison
-        # ever matched and language switching always failed. Emitting the value
-        # ourselves is formatting-independent (and locale-independent).
+        # Query the input language inline (Start-Job would spawn a grandchild
+        # powershell.exe whose console CREATE_NO_WINDOW cannot hide). Print an
+        # explicit "Culture: <name>" line: the default format is a TABLE whose header
+        # the parser matched, so language switching always failed.
         self.query = (
             "Add-Type -AssemblyName System.Windows.Forms\n"
             "$lang = [System.Windows.Forms.InputLanguage]::CurrentInputLanguage\n"
@@ -87,12 +82,8 @@ class WindowsInputHelper(InputHelper):
     def get_languages(self):
         if self.list is None:   # None = not queried yet; [] is a valid cached result
             try:
-                # Emit an explicit "LanguageTag: <tag>" line per language rather
-                # than letting PowerShell default-format the list — with 2+
-                # languages it renders as a TABLE whose header row also starts
-                # with "LanguageTag" (and carries no value), the same formatting
-                # trap that broke get_current_language. ForEach-Object is
-                # formatting- and locale-independent.
+                # Explicit "LanguageTag: <tag>" per language: with 2+ languages the default
+                # format is a TABLE whose header also starts with "LanguageTag".
                 result = subprocess.run(
                     ['powershell', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden',
                      '-Command',
@@ -108,14 +99,9 @@ class WindowsInputHelper(InputHelper):
         """Collect the IETF tags from 'LanguageTag: <tag>' lines, ignoring a bare
         table header (no colon). Accepts bytes or str.
 
-        The value after the colon is split on whitespace, so a single line that
-        carries several tags is expanded into one entry per tag. Some Windows /
-        PowerShell builds don't enumerate the WinUserLanguageList in the pipeline,
-        so 'LanguageTag: ' + $_.LanguageTag member-enumerates the whole list and
-        joins it with the default $OFS (a space) into one line
-        ('LanguageTag: en-AT en-US de-AT'). Without the split that arrives as a
-        single bogus tag 'en-AT en-US de-AT', which matches no language (field log
-        2026-06-20) and shows as one entry in the debug language menu."""
+        The value is split on whitespace: some PowerShell builds print the whole
+        list on one line ('LanguageTag: en-AT en-US de-AT'), which would otherwise be
+        one bogus tag."""
         tags = []
         for raw in stdout.splitlines():
             try:
@@ -130,20 +116,13 @@ class WindowsInputHelper(InputHelper):
     def get_current_language(self):
         """The input language of the FOREGROUND WINDOW.
 
-        ⚠️ **Asking a fresh PowerShell process was the wrong question.**
-        `InputLanguage.CurrentInputLanguage` is per-THREAD, so a brand-new
-        process reports the system default, not what the window in front is
-        typing in. It therefore never followed a Win+Space switch: the field
-        log shows the same `ko-KR` on eight consecutive reads across eight
-        presses that were demonstrably landing (2026-09-22). `set_language`
-        compares against this value to decide when to stop cycling, so a
-        stuck read means it can never succeed — it presses N times, never
-        sees the target, and reports failure for a switch that worked.
+        ⚠️ `InputLanguage.CurrentInputLanguage` is per-THREAD, so a fresh PowerShell
+        process reports the system default and never follows Win+Space.
+        `set_language` compares against this to stop cycling, so a
+        stuck read made every switch report failure.
 
-        `GetKeyboardLayout(<foreground thread>)` asks about the right thread.
-        PowerShell stays as the fallback for the case that has no answer: no
-        foreground window at all, which a headless or freshly-started process
-        can genuinely hit."""
+        `GetKeyboardLayout(<foreground thread>)` asks the right thread. PowerShell
+        is the fallback when there is no foreground window."""
         ok, value = self._current_language_win32()
         if ok:
             return True, value
@@ -295,14 +274,10 @@ class WindowsInputHelper(InputHelper):
     def _set_language_native(self, lang, country):
         """Experimental: switch input language via Win32 LoadKeyboardLayout + PostMessage.
 
-        ⚠️ **Every failure here falls through to `InputHelper.set_language`**,
-        which is where the compatible-layout fallback lives. That matters most
-        for the first one: a fold language has no LCID *by construction* —
-        `locale.windows_locale` lists Windows cultures, and Tahitian, Filipino
-        and Quechua are not among them — so returning False there made this
-        setting silently switch off folds for the ~60 layouts that need them
-        most. The no-foreground-window branch below always worked this way;
-        the other two did not."""
+        ⚠️ **Every failure falls through to `InputHelper.set_language`**, which has
+        the compatible-layout fallback. A fold language (Tahitian, Filipino,
+        Quechua) has no LCID in `locale.windows_locale`, so returning False there
+        disabled folds for ~60 layouts."""
         iso639 = f"{lang}-{country}"
 
         klid = _KLID_OVERRIDE.get(iso639)
@@ -334,22 +309,7 @@ class WindowsInputHelper(InputHelper):
         self.log.debug("Native set_language: KLID=%s HKL=%s hwnd=%s", klid, hkl, hwnd)
         return True, iso639
 
-        # Alternative: ActivateKeyboardLayout via AttachThreadInput.
-        # More reliable for apps that ignore WM_INPUTLANGCHANGEREQUEST, because it
-        # directly switches the layout on the target thread's input queue rather than
-        # sending a notification the app can choose not to act on.
-        # Caution: AttachThreadInput can deadlock if the target thread is unresponsive;
-        # always detach in a finally block.
-        #
-        # kernel32 = ctypes.windll.kernel32
-        # hwnd = user32.GetForegroundWindow()
-        # target_thread = user32.GetWindowThreadProcessId(hwnd, None)
-        # current_thread = kernel32.GetCurrentThreadId()
-        # attached = user32.AttachThreadInput(current_thread, target_thread, True)
-        # try:
-        #     user32.ActivateKeyboardLayout(hkl, 0)
-        # finally:
-        #     if attached:
-        #         user32.AttachThreadInput(current_thread, target_thread, False)
-        # self.log.debug("Native set_language (ActivateKeyboardLayout): KLID=%s HKL=%s", klid, hkl)
-        # return True, iso639
+        # Not used: ActivateKeyboardLayout after AttachThreadInput switches the target
+        # thread's layout directly, for apps that ignore WM_INPUTLANGCHANGEREQUEST.
+        # AttachThreadInput can deadlock on an unresponsive thread; always detach in
+        # a finally block.

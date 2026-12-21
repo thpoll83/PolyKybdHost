@@ -133,7 +133,7 @@ class KbLayoutDialog(QMainWindow):
 
     def _default_keycap_mode(self):
         """REAL when it can draw, else the best mode that can: the editor opens on
-        the board as it looks (the maintainer's call, 2026-10-07), and falls back
+        the board as it looks (the maintainer's call), and falls back
         to Preview without the panel simulation and to Symbol without the fonts,
         the same rules that enable the header's buttons."""
         macro_ok = self._keycap_render is not None and self._keycap_render.usable
@@ -243,23 +243,15 @@ class KbLayoutDialog(QMainWindow):
     def _build_keycap_modes(self):
         """The header's Symbol / Preview / Real group.
 
-        SYMBOL is the keycode text. PREVIEW draws the keycap the KEYBOARD draws:
-        macros through the host's own composer, everything else through the
-        firmware-side renderers in `keycap_preview` (the language LUT for
-        letters/digits/punctuation, the `keycode_helper.c` static-text map for
-        modifiers, arrows and the custom PolyKybd keys). REAL puts that same keycap
-        through the panel simulation -- the one the font-pack inspector offers -- so
-        the board shows what the glyphs look like through the clear cover rather than
-        as a crisp bitmap, which is the difference that decides whether a small legend
-        is actually readable.
+        SYMBOL is the keycode text. PREVIEW draws the keycap the KEYBOARD draws
+        (macros through the host's composer, the rest through `keycap_preview`).
+        REAL puts that keycap through the panel simulation, to judge readability
+        through the clear cover.
 
-        ⚠️ Coverage is NOT total and the labels must not imply it is: a keycode neither
-        table names simply keeps its text, mixed in with the previewed keys. The data
-        SHIPS with the host (`res/preview/`), so this works on an ordinary install; a
-        firmware checkout beside the repo overrides it only when it is newer. When
-        neither loads, PREVIEW and REAL are DISABLED and say why -- but SYMBOL stays
-        enabled, because it is the fallback every other mode degrades to and a group
-        with nothing selectable is worse than a group with one choice.
+        ⚠️ Coverage is not total: a keycode neither table names keeps its text.
+        The data ships in `res/preview/`; a newer firmware checkout overrides it.
+        When neither loads, PREVIEW and REAL are DISABLED and say why; SYMBOL
+        always stays enabled as the fallback.
         """
         macro_ok = self._keycap_render is not None and self._keycap_render.usable
         usable = macro_ok or self._preview.usable
@@ -331,23 +323,18 @@ class KbLayoutDialog(QMainWindow):
     def _keyboard_lang(self):
         """The keyboard's current language in the preview's `xx-YY` spelling, or None.
 
-        From cached state only, because this runs on the GUI thread:
-        `RemoteCore.status_snapshot()` in client mode (its `get_status()` is an
-        RPC to the daemon that waits for the reply -- Greptile, #320), else
-        `get_status()`, which PolyCore answers from its own cache with no device
-        I/O. A core with neither (a test double) or one that raises means
-        "unknown".
+        From cached state only (GUI thread): `RemoteCore.status_snapshot()` in
+        client mode (its `get_status()` is a blocking RPC, Greptile #320), else
+        `get_status()`, which PolyCore answers from cache. Missing or raising
+        means "unknown".
 
-        ⚠️ The KEYBOARD spells it without the dash: GET_LANG answers `P\x07.koKR`
-        and `current_lang` carries `koKR` through unchanged, while the language
-        table says `ko-KR`. Compared raw, no keyboard language ever matched and a
-        Korean board opened on en-US (Greptile, #320).
+        ⚠️ The KEYBOARD spells it without the dash (`koKR`), the table with
+        (`ko-KR`); compared raw, a Korean board opened on en-US (Greptile, #320).
 
-        ⚠️ In client mode `current_lang` is only the `status.get` SEED: every
-        later probe's `status_changed` event updates `lang` instead, so after a
-        language switch `current_lang` names the old one. `lang` is read first.
-        It is not always a code, though -- a failed probe publishes its error
-        text there -- so each candidate must look like one (Greptile, #320)."""
+        ⚠️ In client mode `current_lang` is only the `status.get` seed; later
+        `status_changed` events update `lang`, so `lang` is read first. A failed
+        probe puts error text there, so each candidate must look like a code
+        (Greptile, #320)."""
         get = (getattr(self.core, "status_snapshot", None)
                or getattr(self.core, "get_status", None))
         if get is None:
@@ -366,12 +353,9 @@ class KbLayoutDialog(QMainWindow):
     def _build_preview_language(self):
         """The language the PREVIEW draws its legends in.
 
-        The previews used to draw every layout in the renderer's default, en-US,
-        whatever the keyboard was set to: Korean jamo, Greek letters and every
-        key whose legend depends on the language (KC_IME's 한/영 / 英数かな / Right
-        Alt / Non-US Backslash) could never be seen in the editor. This picks the
-        language for the preview ONLY -- it does not change the keyboard -- and
-        opens on the keyboard's own language when the host knows it.
+        Preview only, the keyboard is not changed. Opens on the keyboard's own
+        language when known, so language-dependent legends (Korean jamo, KC_IME)
+        can be seen.
         """
         row = QWidget()
         lay = QHBoxLayout(row)
@@ -454,11 +438,9 @@ class KbLayoutDialog(QMainWindow):
     def _pixmap(self, img):
         """One QImage -> QPixmap step for BOTH halves of the preview.
 
-        The macro keycaps and the firmware-composed legends are rendered by different
-        code and used to convert separately, which is how a board could end up half
-        simulated. Routing both through here means a mode can only ever apply to all
-        of it. A failed simulation falls back to the flat keycap rather than to a
-        blank key.
+        Macro keycaps and firmware-composed legends both pass here, so a mode
+        always applies to all of the board. A failed simulation falls back to
+        the flat keycap, not a blank key.
         """
         if img is None:
             return None
@@ -471,16 +453,12 @@ class KbLayoutDialog(QMainWindow):
     def _tile_main(self, keycode, main):
         """The tile caption for a macro key, when no keycap is drawn over it.
 
-        `describe_keycode` answers `MACRO(12)`, which is the right name in the
-        keycode BROWSER and too long for a tile: the label item is centred and not
-        clipped, so it overflows the key and the neighbouring tiles paint over its
-        head -- `MACRO(0)` renders as a bare `0`, which reads like a digit key.
-        `M0` is what the KEYBOARD itself draws as its fallback mark (`_index_mark`),
-        so the off state of the toggle matches the hardware and fits.
+        `MACRO(12)` overflows a tile (the label is centred, not clipped, so
+        `MACRO(0)` showed as `0`). `M0` is what the keyboard draws as its
+        fallback (`_index_mark`).
 
-        Bounded by QMK's macro range rather than the list the keyboard reported: an
-        id past the end still IS a macro keycode with nothing to draw, and shortening
-        its name is right for the same reason.
+        Bounded by QMK's macro range, not the reported list: an id past the end
+        is still a macro keycode.
         """
         if 0x7700 <= keycode <= 0x777F:
             return f"M{keycode - 0x7700}"
@@ -531,12 +509,9 @@ class KbLayoutDialog(QMainWindow):
     def _resolve(self, idx, layer):
         """The keycode at this slot, WITHOUT following a transparent fall-through.
 
-        ⚠️ This used to walk down to the layer below, because that is what the
-        keyboard shows. It reads wrong in an EDITOR: the tile then displays a keycap
-        for a key that is not bound on the layer you are looking at, and the text
-        beside it still says transparent — so a `=` appears on a layer where nothing
-        was assigned (field, 2026-08-28: "an unrendered key saying EQL in layer 3").
-        A transparent slot now previews nothing and keeps its own label.
+        ⚠️ In an editor, showing the layer below put a keycap on a key that is
+        not bound on this layer. A transparent slot previews
+        nothing and keeps its own label.
         """
         max_idx = self.settings.MATRIX_COLUMNS * self.settings.MATRIX_ROWS
         return self.key_buffer[idx + layer * max_idx]
@@ -544,10 +519,8 @@ class KbLayoutDialog(QMainWindow):
     def _preview_for(self, keycode):
         """The keycap for an ordinary (non-macro) keycode, or None.
 
-        Cached INCLUDING the misses: a keycode with no preview is asked about once per
-        key per layer switch, and re-deciding that costs a name lookup and two dict
-        probes for an answer that cannot change while the dialog is open. `None` is a
-        real cached value here, so the sentinel has to be the absence of the KEY.
+        Misses are cached too: `None` is a real cached value, so the sentinel is
+        the absence of the KEY.
         """
         if keycode in self._key_cache:
             return self._key_cache[keycode]
@@ -581,14 +554,9 @@ class KbLayoutDialog(QMainWindow):
     def set_keycodes_for_layer(self, layer):
         """Draw `layer` on every key, and on the two status panels.
 
-        ⚠️ It ADOPTS the layer as `current_layer`, because it is the one that ends up
-        on screen and everything else reads that attribute to mean "the layer being
-        edited" -- the keycode assignment indexes the buffer with it, and a mode
-        change repaints with it. It used to be written only by `layerChanged`, so
-        calling this directly left the two disagreeing and the next mode switch
-        silently reverted the board and both panels to whatever the last BUTTON
-        click had said (measured: switch to layer 5, toggle Symbol -> Preview, get
-        layer 0 back).
+        ⚠️ ADOPTS the layer as `current_layer`: keycode assignment and mode
+        repaints read it. Setting it only in `layerChanged` let the next mode
+        switch revert the board to the last button's layer.
         """
         self.current_layer = layer
         mapping = self.keycode_browser.get_keycode_to_name_mapping()
@@ -656,16 +624,11 @@ class KbLayoutDialog(QMainWindow):
             with open(filename, 'r', encoding='utf-8') as f:
                 data = json.load(f)
             self.row_count, self.col_count, self.key_matrix = parse_kle(data)
-            # self.row_count, self.col_count, self.mapping = build_matrix(self.matrix_pos)
             self.render_keys()
         except Exception as e:
             message_box.critical(self, _("Error"), _f("Failed to load:\n{error}\n{details}",
                                                      error=e, details=traceback.format_exc()))
             
-    # def load_kle(self):
-    #     filename, _ = QFileDialog.getOpenFileName(self, "Open KLE JSON", "", "JSON (*.json)")
-    #     self.load_from_file(filename)
-
     def mouseClickEvent(self, item):
         self.selected_key = item
         # Reflect the clicked key's current keycode in the composer so its
@@ -678,10 +641,9 @@ class KbLayoutDialog(QMainWindow):
     def _show_key(self, item, idx, keycode, preview_keycode, mapping, photo):
         """Draw one key: its tile text and its keycap picture.
 
-        The ONE place both the whole-layer redraw and a single-key edit go through,
-        so the two cannot disagree about how a key looks. `preview_keycode` is what
-        the picture shows: the layer redraw passes the slot's own keycode (see
-        `_resolve`), an edit the keycode just assigned.
+        The one path for both the layer redraw and a single-key edit.
+        `preview_keycode` is the slot's own keycode (see `_resolve`) or the
+        keycode just assigned.
         """
         main, badge, color = describe_keycode(keycode, mapping)
         main = self._tile_main(keycode, main)
@@ -779,13 +741,10 @@ class KbLayoutDialog(QMainWindow):
         """What a relative zoom of 1 shows, and the scene rect: the board at
         ONE size in every mode, so a mode switch keeps the keyboard's size.
 
-        The SIZE is the KLE layout's (every key's tile on the grid, plus a
-        margin for the case), whatever the mode draws; it is centred on the
-        keys as this mode places them. Fitting each mode's own scene rect
-        showed the keyboard at different sizes: the photo carries a white
-        margin the drawn board does not, and on the photo a key's extent is
-        its display, not its tile. The keys themselves come out the same size
-        in both layouts (KEY_SCALE per U, the photo by its mm_per_px).
+        The SIZE is the KLE layout's (all tiles plus a case margin), centred on
+        the keys as this mode places them. Each mode's own scene rect differed
+        (the photo has a white margin, and its key extent is the display). Keys
+        come out the same size (KEY_SCALE per U, the photo by its mm_per_px).
         """
         kle, here = QRectF(), QRectF()
         for name, info in self.key_matrix.items():
@@ -884,18 +843,12 @@ class KbLayoutDialog(QMainWindow):
     def _refresh_screens(self, layer):
         """Paint the layer being edited onto the two status panels.
 
-        Follows the SAME Symbol / Preview / Real control the keys do: Symbol clears
-        them back to the plain lit rectangle, Preview draws the panel, Real puts it
-        through the simulation. ⚠️ With the **`oled`** preset, not `keycap` -- there is
-        no keycap over a status display, so the cover's diffusion would be modelling
-        something that is not there.
+        Follows the Symbol / Preview / Real control: Symbol clears to the plain
+        rectangle, Preview draws the panel, Real simulates it ⚠️ with the
+        **`oled`** preset, not `keycap` (no keycap over a status display).
 
-        The layer being edited goes in the LAYOUT-name slot. On hardware that row
-        names the base layout; here it names the layer, which is what an editor
-        wants and is the one place this panel departs from the firmware's.
-
-        Decoration, so it fails soft the same way the plate does: a renderer that
-        cannot load leaves the rectangles plain and the editor unchanged.
+        The edited layer goes in the LAYOUT-name slot (on hardware: the base
+        layout). Fails soft like the plate: the rectangles stay plain.
         """
         if not self._board_items:
             return

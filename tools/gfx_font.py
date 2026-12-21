@@ -92,14 +92,9 @@ def load_all_fonts(font_dir: str) -> list[GfxFont]:
     # firmware's g_all_fonts = RESIDENT_FONTS ++ pack:
     #   1. generated/all_fonts_order.json — the exact full global order (resident
     #      + every pack bundle), emitted by generate_fonts.py. Preferred.
-    #   2. the RESIDENT_FONTS[] table in gfx_used_fonts.h (the font-pack split
-    #      renamed it from ALL_FONTS[]), then any remaining parsed fonts appended
-    #      so pack scripts still resolve after the resident set.
-    #   3. bare glob order (last resort).
-    # NOTE: matching only ALL_FONTS used to silently fail after the RESIDENT_FONTS
-    # rename, dropping to glob order — which sorted a stray 56px FreeSansBold24pt
-    # to index 0, so every ASCII letter rendered in that giant font (oversized
-    # keycaps). Keep this resilient to the table name.
+    #   2. the RESIDENT_FONTS[] (older: ALL_FONTS[]) table in gfx_used_fonts.h,
+    #      then the remaining parsed fonts, so pack scripts still resolve.
+    #   3. bare glob order (last resort; puts a stray 56px font first).
     names = None
     order_json = os.path.join(font_dir, 'generated', 'all_fonts_order.json')
     if os.path.exists(order_json):
@@ -140,11 +135,8 @@ class GfxGlyphRenderer:
         for f in self.fonts:
             if f.first <= cp <= f.last:
                 g = f.glyphs[cp - f.first]
-                # Skip non-contiguous-range padding (a blank gap glyph): the
-                # firmware's kdisp_gfx_glyph_font does the same and falls through
-                # to a later font that actually provides this codepoint (e.g. the
-                # dedicated WinSwitch font for U+1F5BD, which the wider Util range
-                # would otherwise shadow).
+                # Skip blank padding glyphs so a later font provides the codepoint,
+                # as the firmware's kdisp_gfx_glyph_font does.
                 if g['width'] == 0 and g['height'] == 0 and g['xAdvance'] == 0:
                     continue
                 return f

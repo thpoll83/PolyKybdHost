@@ -109,19 +109,13 @@ KC_ALIAS = {
 }
 
 
-# QMK's own alias tables, DERIVED rather than re-typed. `KC_ALIAS` above is the
-# hand-kept part -- the names this repo's own tables disagree with QMK about, plus
-# `XXXXXXX` -- while the bulk (`KC_MUTE = KC_AUDIO_MUTE`, `DE_Z KC_Y`, `RGB_M_SW`,
-# `QK_BOOT`, ...) is hundreds of entries that a second copy here could only go
-# stale against. Populated by `load_qmk_aliases()`; empty until then, so a caller
-# with no firmware checkout degrades to the hand-kept table alone.
+# QMK's own alias tables, DERIVED from the tree; `KC_ALIAS` above is the
+# hand-kept exception list. Filled by `load_qmk_aliases()`; empty without a
+# firmware checkout.
 _DERIVED_ALIAS: dict = {}
 
-# How far into a source file to look for its #include lines. They sit at the top of a
-# C file, so reading the whole tree (7.7 MB across keyboards/polykybd) to find them is
-# waste -- but the bound is MEASURED, not guessed: the deepest #include in the tree
-# today is at byte 4982, behind fontpack.h's explanatory header, so a 4 KB head would
-# already miss one. 32 KB keeps ~6x headroom over that and still reads a fraction.
+# How far into a source file to look for #include lines. The deepest today is at
+# byte 4982 (fontpack.h), so 32 KB keeps ~6x headroom.
 _INCLUDE_SCAN_BYTES = 32768
 
 
@@ -143,12 +137,8 @@ def _parse_define_aliases(text: str) -> dict:
 def _included_keymap_extras(fw_polykybd: str) -> list:
     """The keymap_extras headers the FIRMWARE includes, by name.
 
-    ⚠️ Scoped deliberately, not globbed. The 2291 defines across all of
-    `quantum/keymap_extras/` carry **116 names defined differently in different
-    files** (`FR_MINS` is four different keycodes), so loading them wholesale would
-    resolve a token to whichever file happened to be read last. The firmware
-    includes exactly one today (`keymap_german.h`), and reading its own includes is
-    what keeps this correct when it includes a second.
+    ⚠️ Scoped, not globbed: 116 names in `quantum/keymap_extras/` differ per file
+    (`FR_MINS` is four keycodes). The firmware includes `keymap_german.h` today.
     """
     names = set()
     for root, _dirs, files in os.walk(fw_polykybd):
@@ -170,18 +160,9 @@ def _included_keymap_extras(fw_polykybd: str) -> list:
 def load_qmk_aliases(qmk_root: str, fw_polykybd: str) -> dict:
     """Re-read the derived alias table from `qmk_root` and return it.
 
-    ⚠️ It RE-READS on every call rather than returning an already-populated
-    process-global. Skipping the work when the map was filled looks like an obvious
-    cache, and it made this the ONE piece of preview state with a process lifetime:
-    a `KeycapPreview` is built per editor open (`KbLayoutDialog.__init__`) and
-    re-reads the legend maps, macros, fonts and runtime tables each time, so a
-    firmware checkout edited while the host runs would pair a fresh legend map with a
-    stale alias table. The inconsistency is worse than the staleness. Caught in
-    review of #207.
-
-    The early return was there for cost, and the cost was mismeasured: the include
-    scan read 7.7 MB and timed 1.6 s COLD, 0.02 s warm. Bounded to the head of each
-    file (above) it reads 0.5 MB, so there is nothing left worth caching.
+    ⚠️ RE-READS on every call, never cached: a `KeycapPreview` re-reads all its
+    other tables per editor open, and a stale alias table would not match them.
+    The bounded scan reads about 0.5 MB.
     """
     raw = {}
     kc = os.path.join(qmk_root, 'quantum', 'keycodes.h')
@@ -194,11 +175,8 @@ def load_qmk_aliases(qmk_root: str, fw_polykybd: str) -> dict:
             with open(path, encoding='utf-8', errors='replace') as fh:
                 raw.update(_parse_define_aliases(fh.read()))
 
-    # ⚠️ Stored as ONE STEP, not resolved to a fixed point. An alias chains
-    # (`DE_UDIA -> KC_LBRC -> KC_LEFT_BRACKET`) and the renderable name can be a
-    # MIDDLE hop: the language LUT keys on `KC_LBRC`, so collapsing to the endpoint
-    # walks straight past the answer. `normalize_kc` walks the chain against the
-    # caller's own key set and stops at the first hop it can draw.
+    # ⚠️ Stored as ONE STEP: the renderable name can be a MIDDLE hop (`DE_UDIA ->
+    # KC_LBRC -> KC_LEFT_BRACKET`). `normalize_kc` stops at the first drawable hop.
     return set_qmk_aliases(raw)
 
 
@@ -220,13 +198,9 @@ def normalize_kc(tok: str, known=None) -> str:
     `KC_ALIAS` always wins: it is the hand-kept exception list, and the whole reason
     an entry is in it is that QMK's own answer is not the one these tables use.
 
-    ⚠️ The DERIVED table is applied only as a FALLBACK, and only when the caller
-    passes the set of names it can actually render. This repo's tables key on the
-    SHORT name about as often as the long one -- `keycode_helper.c` switches on
-    `KC_LSFT`, `KC_APP` and `MS_BTN1` -- so rewriting every token to QMK's canonical
-    name is not a no-op in the safe direction: it moved 24 keys that rendered fine
-    onto long names nothing has a legend for. Fold only a token we cannot draw, onto
-    a name we can.
+    ⚠️ The DERIVED table is only a FALLBACK, used when the caller passes the names
+    it can render: the tables key on short names (`KC_LSFT`) as often as long
+    ones. Fold only a token we cannot draw onto a name we can.
     """
     if tok in KC_ALIAS:
         return KC_ALIAS[tok]
@@ -333,10 +307,8 @@ def _pick_default_branch(expr: str) -> str:
     if '!= 0' in cond:        val = False     # (state_flags & X) != 0  -> 0 != 0 -> false
     elif '== 0' in cond:      val = True
     elif cond.startswith('!'): val = True      # !state.num_lock -> !false -> true
-    # The base-layer picker (KC_L0..KC_L4) draws a switch that is ON for the layout
-    # currently in use, and a board boots on _L0 -- so Qwerty is the one key of the
-    # five whose resting legend is the ON variant. Without this every base-layer key
-    # renders OFF, i.e. the editor shows a board with no layout selected.
+    # The base-layer picker (KC_L0..KC_L4) shows ON for the layout in use; a board
+    # boots on _L0, so Qwerty rests ON.
     elif re.search(r'def_layer\s*==\s*_L0\b', cond): val = True
     else:                     val = False      # state.caps_lock / state.num_lock -> false
     return _pick_default_branch(a if val else b)
@@ -345,28 +317,16 @@ def _pick_default_branch(expr: str) -> str:
 # keycode_to_static_text() returns a few OS-dependent icons through a helper CALL
 # rather than a literal, and there is nothing here to evaluate it with. Substitute
 # the helper's own `default:` branch — what the firmware draws when no OS has been
-# selected — so the key renders its real glyph instead of the raw expression text
-# (`kc_os_gui_icon()` used to print as "kc_os" on the GUI keycap of every board
-# render, which reads as a defect in a published figure).
+# selected — so the key renders its real glyph instead of the expression text.
 STATIC_CALL_DEFAULTS = {
     'kc_os_gui_icon()': 'DINGBAT_BLACK_DIA_X',
-    # These build their legend from the CURRENT setting, which a static preview
-    # cannot know — show the value the keyboard boots with rather than the
-    # function's own name, which is what rendered before.
+    # These build their legend from the CURRENT setting: show the boot value.
     #
-    # ⚠️ The boot value is NOT always index 0. It is for these two, but the idle
-    # TIMEOUT defaults to IDLE_TIMEOUT_2MIN (index 4) — the 2 minutes every board
-    # had when the delay was the compile-time FADE_OUT_TIME — so "15s" here would
-    # show the editor a setting no keyboard boots with. Read
-    # POLY_DEFAULT_IDLE_TIMEOUT in base/idle_timeout.h, don't assume the first row.
+    # ⚠️ The boot value is NOT always index 0: the idle TIMEOUT defaults to
+    # IDLE_TIMEOUT_2MIN (index 4, POLY_DEFAULT_IDLE_TIMEOUT in base/idle_timeout.h).
     #
-    # ⚠️ This table is the guard shape this repo keeps getting caught by: a NEW
-    # settings key whose legend comes from a helper CALL renders as its raw keycode
-    # name in the layout editor until it is added here, and NOTHING says so — the
-    # firmware build is green, the keycap on hardware is correct, and only the
-    # editor is wrong. Found exactly that way when KC_IDLE_TIMEOUT first rendered as
-    # "idle_t…". Add an entry whenever keycode_to_static_text() gains a `return
-    # <helper>();`.
+    # ⚠️ Add an entry whenever keycode_to_static_text() gains a `return
+    # <helper>();`, or the editor shows the raw keycode name and nothing fails.
     'idle_style_legend()': 'SETTING_LBL("IDLE:", "Pulse")',
     'glyph_script_legend()': 'SETTING_LBL("SCRIPT:", "Std")',
     'idle_timeout_legend()': 'IDLE_TIMEOUT_LBL("2min")',
@@ -442,11 +402,8 @@ def parse_to_static_text_map(poly_keymap_c: str) -> dict:
     returns NULL -- so on a token defined in both, keycode_helper.c wins and the
     caller must merge in that order.
 
-    Only a plain `case <IDENT>:` whose body is a single `return <expr>;` is taken.
-    The rest of the switch is deliberately out of reach rather than approximated: a
-    GCC case RANGE (`case KC_OS_SET_AUTO ... KC_OS_SET_END - 1:`) and the block
-    cases build their legend from a runtime index or lookup table, so there is no
-    static expression to render.
+    Only a plain `case <IDENT>:` whose body is a single `return <expr>;` is taken;
+    case RANGEs and block cases have no static expression.
     """
     with open(poly_keymap_c, encoding='utf-8') as fh:
         text = strip_c_comments(fh.read())
@@ -454,11 +411,8 @@ def parse_to_static_text_map(poly_keymap_c: str) -> dict:
     if not m:
         return {}
     fn = _balanced_body(text, m.end() - 1)
-    # ⚠️ Take the switch at the FUNCTION's own brace depth, not the first one in the
-    # text. `to_static_text()` opens with a nested `switch (keycode)` for the macOS
-    # numpad, guarded by `unicode_mode == UNICODE_MODE_MACOS` -- a state a resting
-    # keycap is not in. Matching the first switch silently harvested that one and
-    # returned twelve numpad digits instead of the base-layer picker.
+    # ⚠️ Take the switch at the FUNCTION's own brace depth: `to_static_text()`
+    # opens with a nested macOS-numpad `switch (keycode)`.
     sw = _top_level_switch(fn, 'keycode')
     if sw is None:
         return {}
@@ -491,12 +445,9 @@ def parse_ime_key(poly_keymap_c: str, langs) -> dict | None:
     (`poly_ime_family()`): Korean and Japanese draw their own icon (Japanese a
     second one while Shift is held), the `RALT` family draws as `KC_RIGHT_ALT`, and
     every other language draws as `KC_NONUS_BACKSLASH` with that layout's legend.
-    The legend case in `to_static_text()` has an `if`, so `parse_to_static_text_map`
-    rightly skips it, and a keycap preview drew nothing for the key at all.
+    `parse_to_static_text_map` skips that case (it has an `if`).
 
-    Both halves are derived, not retyped: the language list is the drift-prone
-    part (a language added to the firmware's switch must reach the editor without
-    a host edit), and the icon names follow the same rule. Returns
+    Both halves are derived from the firmware, not retyped. Returns
     `{"families": {lang: "KOREAN"|"JAPANESE"|"RALT"},
       "icons": {"KOREAN": name, "JAPANESE": name, "JAPANESE_SHIFT": name}}`,
     or None for a tree that predates the key.
@@ -637,11 +588,8 @@ class LangBoard(KleRenderer):
         d.rounded_rectangle(rect, radius=radius, fill=body, outline=self.theme.key_outline, width=2)
 
         kx, ky, kw, kh = rect[0], rect[1], rect[2] - rect[0], rect[3] - rect[1]
-        # OLED panel: landscape 72:40. The physical display is the SAME size on
-        # every keycap, so size it from the 1U dimension (the key HEIGHT — every key
-        # is 1U tall) and NOT from this key's width. A wider key (1.25U Shift/Tab/…)
-        # therefore shows an identical-size OLED with more bezel on the sides — it
-        # must never be stretched to fill the extra width. Centred on both axes.
+        # OLED panel: landscape 72:40, the SAME size on every keycap, so sized from
+        # the key HEIGHT (1U), never stretched to a wider key. Centred on both axes.
         im = max(3, U // 12)
         disp_w = max(2, kh - 2 * im)
         disp_h = int(disp_w * (OLED_H / OLED_W))
@@ -745,12 +693,9 @@ def build_frame(L, R, matrix_kc, lang, static_map, size: int = 0,
                 continue
         if kc in op.ROW:                       # letter / number / symbol (language LUT)
             # `size` is the keycap legend size (HID cmd 34): 0 small, 1 medium,
-            # 2 large. It applies to the MAIN legend only — the Shift/AltGr
-            # previews and every static key are unaffected, by design.
-            # `shift` models the Shift-held view: translate_keycode() hands back the
-            # SHIFTED character and plan_main_legend() sizes that, so the shifted
-            # legend grows with the setting exactly as the base one does — while the
-            # two previews are dropped (the key is showing what it would type).
+            # 2 large, MAIN legend only.
+            # `shift` models the Shift-held view: the SHIFTED character is sized
+            # like the base one and the two previews are dropped.
             img = op.render_key(L, R, lang, kc, shift=shift, caps=False, size=size)
         elif whole in static_map:              # MO(_FL0), TO(_EMJ), … (match the wrapped token)
             img = render_static(L, R, static_map[whole])

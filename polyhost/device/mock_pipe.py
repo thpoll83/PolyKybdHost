@@ -1,25 +1,20 @@
 """The keyboard's side of the bulk pipe, in Python, for the mock keyboard.
 
 `MockPipe` is ``poly_pipe.c`` (qmk_firmware, keyboards/polykybd/): the frame
-parser behind ``virtser_recv()`` and the commands PING, SINK, STAT, RESET, ECHO
-and FW_CHUNK. It registers itself with ``bulk_pipe.register_emulated_port``, so
-``bulk_pipe.open_port(name)`` returns a pyserial-like port to it, and the
-unmodified host code -- ``bulk_pipe.probe`` with its rate measurement,
-``stream_firmware``, ``hid_fw_up.stream_over_pipe`` and the font-pack path --
-runs against it as it runs against a keyboard.
+parser behind ``virtser_recv()`` and PING, SINK, STAT, RESET, ECHO and
+FW_CHUNK. It registers with ``bulk_pipe.register_emulated_port``, so
+``bulk_pipe.open_port(name)`` returns a pyserial-like port and the unmodified
+host code runs against it.
 
-FW_CHUNK writes through ``MockFirmware.stage_block``, the same writer the HID
-chunk commands use, into the target the last HID BEGIN selected. A transfer can
-therefore start on the pipe and finish over HID, as on the keyboard.
+FW_CHUNK writes through ``MockFirmware.stage_block`` (like the HID chunks) into
+the target the last HID BEGIN selected.
 
-What it copies from the firmware: the frame layout and CRC, the parser's resync
-and bad-frame counting (a frame with a bad CRC is counted and never answered),
-the 512-byte cap on buffered commands, an unknown command counted as a good
-frame with no reply, the PING reply layout, and FW_CHUNK's status byte plus
-cursor. The keyboard clock in STAT advances with the bytes received at
-``rate_mbps`` (default 0.6 MB/s, the rig's measured rate), so the host measures
-that rate and the tray shows it. Faults: ``FaultPlan.pipe_busy``,
-``pipe_drop_chunks`` and ``pipe_reject_chunks`` (mock_firmware.py).
+Copied from the firmware: frame layout and CRC, resync and bad-frame counting
+(a bad CRC is counted, never answered), the 512-byte command buffer cap, an
+unknown command counted as good with no reply, the PING reply, and FW_CHUNK's
+status byte plus cursor. STAT's clock advances at ``rate_mbps`` (default
+0.6 MB/s, the rig's measured rate). Faults: ``FaultPlan.pipe_busy``,
+``pipe_drop_chunks``, ``pipe_reject_chunks`` (mock_firmware.py).
 """
 from __future__ import annotations
 

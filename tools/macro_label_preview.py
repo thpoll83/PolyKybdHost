@@ -99,8 +99,8 @@ def render(label: str, macro_id: int, faces, mid: GfxFont):
     """Returns (pixel grid, clipped count, the label text actually drawn).
 
     `faces` is the caption ladder, largest first — render_macro_key() picks the largest
-    whose whole label fits and drops to the floor face otherwise, so a short caption is
-    drawn half again as large as it used to be and the mark gets the rows that are left.
+    whose whole label fits and drops to the floor face otherwise; the mark gets the
+    rows that are left.
     """
     px = [[0] * PANEL_W for _ in range(PANEL_H)]
     index_text = f"M{macro_id}"

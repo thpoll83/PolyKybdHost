@@ -93,7 +93,7 @@ FLUENT = {
 
 # Label per module. ⚠️ "IMPRESS" does NOT fit inside the page at Fluent's native
 # aspect ratio (interior ~26px, the word needs 25px + clearance) — see doc_mark's
-# header. Stretching the page to fit it was tried and rejected.
+# header.
 DOC_MARKS = {"writer": "WRITER", "calc": "CALC", "impress": "IMPR"}
 
 

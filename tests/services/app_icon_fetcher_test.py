@@ -1,9 +1,7 @@
-"""The app-icon fetch queue: offline, deterministic, no network.
+"""The app-icon fetch queue: offline and deterministic.
 
-What these pin is the QUEUE's behaviour, not the catalog's — `app_icons` has its
-own suite. The two properties that matter both cost something real when they
-break: a duplicate fetch re-sends every overlay a second time, and a lookup that
-touches the network on the caller's thread freezes the tray.
+Pins the queue, not the catalog (`app_icons` has its own suite): no duplicate
+fetch (it re-sends every overlay) and no network on the caller's thread.
 """
 import threading
 import time
@@ -103,11 +101,8 @@ class FetcherTest(unittest.TestCase):
         self.assertTrue(_wait(lambda: self.resolved_on))
         for _ in range(10):
             self.assertEqual(self.fetcher.overlay_for("nosuchapp"), (None, None))
-        # ⚠️ SETTLE before counting. A re-queued lookup runs on the fetch thread,
-        # so asserting straight after the loop reads the count before the thread
-        # has got to any of them — the assertion passes for an uncached miss and
-        # the test proves nothing. Found by a mutation that deleted the caching
-        # and escaped.
+        # ⚠️ Settle before counting: re-queued lookups run on the fetch thread, so an
+        # immediate count passes without caching (caught by mutation).
         time.sleep(0.2)
         self.assertEqual(len(self.resolved_on), 1)
         self.assertEqual(self.ready, [])        # a miss never calls back
@@ -178,12 +173,8 @@ class FetcherTest(unittest.TestCase):
         self.assertEqual(self.resolved_on, [])
 
     def test_a_RAISING_callback_never_reaches_THREADING_EXCEPTHOOK(self):
-        # ⚠️ Assert the HOOK, not that the mask still arrives. The mask is stored
-        # before the callback fires, so it arrives either way — a mutation that
-        # narrowed the `except` to a type that cannot match escaped a test
-        # written that way. What the guard buys is that this app's excepthook,
-        # which writes crash_log.txt, does not record a spurious crash in every
-        # later problem report.
+        # ⚠️ Assert the hook: the mask is stored before the callback and arrives
+        # either way. The guard keeps crash_log.txt free of spurious crashes.
         escaped = []
         with mock.patch("threading.excepthook", escaped.append):
             boom = AppIconFetcher(on_ready=mock.Mock(side_effect=RuntimeError("no")))
@@ -244,16 +235,10 @@ class MissReasonTest(unittest.TestCase):
 
 
 class ForwardedIdentityShapeTest(unittest.TestCase):
-    """A forwarded identity is a DICT, and every consumer reads an AppIdentity.
+    """A forwarded identity is a dict, and every consumer reads an AppIdentity.
 
-    ⚠️ The regression, measured on a live pair 2026-09-17: the forwarder
-    resolved GNOME Text Editor correctly and sent names + icon, and the daemon
-    logged `No program mark for gnome-text-edit ... (OS names: <none>)`.
-    `program_overlay` reads `getattr(identity, "names", ())`, a dict answers
-    neither attribute, and getattr hands back the default -- so the whole
-    identity was discarded in silence. The transport, the cache and the key
-    were all working. gnome-terminal and the log window kept drawing because
-    they hit the CATALOG on their app name and need no identity at all.
+    ⚠️ `program_overlay` reads `getattr(identity, "names", ())`; a dict has no
+    such attribute, so the forwarded identity was silently discarded.
     """
 
     ICON = b"\x89PNG\r\n\x1a\n" + b"x" * 64
@@ -284,12 +269,9 @@ class ForwardedIdentityShapeTest(unittest.TestCase):
                 allow_network=False)
 
     def test_two_forwarded_apps_get_DIFFERENT_mark_slugs(self):
-        # ⚠️ The second defect, found while fixing the first. The real
-        # `icon_path` is on the other machine, and `program_overlay` names the
-        # mark `"os:" + basename(icon_path)` -- so an empty path made every
-        # forwarded app share the slug `"os:"`, and the tick skips a slug
-        # already on the device. Switching from VS Code to Text Editor would
-        # have left VS Code's mark up.
+        # ⚠️ `program_overlay` names the mark `"os:" + basename(icon_path)`; the real
+        # path is on the other machine, so an empty one gave every forwarded app the
+        # slug `"os:"` and a switch kept the previous mark.
         first = app_icon_fetcher._as_identity(
             {"icon": self.ICON, "icon_key": "aaaaaaaaaaaa"}, "code")
         second = app_icon_fetcher._as_identity(
@@ -313,19 +295,10 @@ class ForwardedIdentityShapeTest(unittest.TestCase):
 
 
 class LateIdentityRetryTest(unittest.TestCase):
-    """A miss resolved BEFORE the identity arrived must be retried.
+    """A miss resolved before the identity arrived must be retried.
 
-    ⚠️ The forwarder resolves an app on FIRST sighting, which is file I/O -- a
-    desktop scan plus a theme walk, ~100-300 ms measured -- so its very first
-    report carries no identity at all. Whether the daemon's tick resolves before
-    or after that is a RACE, and the loser used to be cached forever.
-
-    Measured on one live pair (2026-09-17): GNOME Calculator and Settings won
-    the race and drew, while Text Editor, VS Code and Nautilus lost it by about
-    100 ms and logged `OS names: <none>` for an identity that arrived 200 ms
-    later and was never looked at again. Same code, same machines, opposite
-    outcomes -- which is what made it read as an identity bug rather than an
-    ordering one.
+    ⚠️ The forwarder's first report carries no identity (resolving takes
+    ~100-300 ms of file I/O); a tick that lost that race cached the miss forever.
     """
 
     def _fetcher(self, resolve):
@@ -506,19 +479,10 @@ class IdentityArrivesInPiecesTest(unittest.TestCase):
 
 
 class TwoForwardersInterleaveTest(unittest.TestCase):
-    """An OLD forwarder reporting alongside a new one must not poison the cache.
+    """An old forwarder reporting alongside a new one must not poison the cache.
 
-    ⚠️ Not hypothetical. Measured 2026-09-17: a field log showed TWO forwarder
-    processes on one machine writing to one file -- `forwarder.py:511` from
-    commit 8f26a6f (2026-09-07, which sends no identity at all) interleaved with
-    `forwarder.py:859` from the current branch. The tell was in the same log:
-    `Browser-report listener unavailable (OSError: [Errno 98] Address already in
-    use)`, i.e. a forwarder was already up when the second one started.
-
-    The old process reports every window with no names and no icon_key, so
-    whichever report the daemon's tick happened to act on decided whether that
-    app ever got a mark -- which is why the pattern looked arbitrary and moved
-    between runs rather than following anything about the apps.
+    Two forwarder processes on one machine were seen; the old one reports no
+    names and no icon_key, and whichever report the tick used decided the mark.
     """
 
     def _fetcher(self, resolve):
@@ -536,11 +500,8 @@ class TwoForwardersInterleaveTest(unittest.TestCase):
         new = {"names": ("Text Editor",), "icon_key": "k"}
         f = self._fetcher(resolve)
         try:
-            # ⚠️ The EMPTY DICT is passed as-is, not pre-filtered to None.
-            # `forwarded_identity` does return None for it now, but this asserts
-            # the fetcher does not depend on that -- one layer converting it is
-            # a fix, two layers agreeing is the property. Passing `or None` here
-            # made the test survive the mutation that re-breaks it.
+            # ⚠️ The empty dict is passed as-is, not `or None`: the fetcher must not rely
+            # on `forwarded_identity` converting it (that variant survived the mutation).
             for _ in range(3):
                 f.overlay_for("gnome-text-edit", identity=old)
                 time.sleep(0.02)

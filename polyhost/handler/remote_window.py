@@ -22,12 +22,8 @@ MAX_FORWARDED_APPS = 64
 def normalise_app_name(name):
     """The key both the matcher and the identity cache use for a remote app.
 
-    ⚠️ ONE definition, because two are a silent miss. `remote_changed` stores
-    `self.name` this way and the mapping is keyed on it, so an identity filed
-    under the RAW name is invisible to every lookup: `Code.exe` arrives on the
-    wire, is cached as `Code.exe`, and is asked for as `code`. It agrees by luck
-    for a name that is already lower-case and has no dot, which is exactly why
-    `gnome-text-edit` hid this.
+    ⚠️ ONE definition: the mapping is keyed on this form, so an identity cached
+    under the raw name (`Code.exe`) is never found when asked for as `code`.
     """
     return str(name or "").split(".")[0].lower()
 
@@ -103,25 +99,19 @@ class RemoteHandler:
         # of applications; MAX_FORWARDED_APPS is far above that and the eviction
         # only costs one re-send of an icon.
         self._forwarded_identity = collections.OrderedDict()
-        # app name -> the shortcuts the forwarder harvested, as
-        # `shortcut_relay.decode` returned them. Bounded the same way and for
-        # the same reason.
+        # app name -> the shortcuts the forwarder harvested
+        # (`shortcut_relay.decode`). Bounded like the identity cache.
         #
-        # ⚠️ A SEPARATE dict, not a key inside `_forwarded_identity`, and that is
-        # forced rather than tidy: `forwarded_identity()` answers `known or None`
-        # so that an empty record does not read as "the identity arrived", and a
-        # shortcut list would make every record non-empty. The app-icon path
-        # would then latch a shortcuts-only record as the identity and never look
-        # again -- precisely the bug documented on that method.
+        # ⚠️ A SEPARATE dict from `_forwarded_identity`: `forwarded_identity()`
+        # answers `known or None`, and a shortcut list would make every record
+        # non-empty, so the icon path would latch a shortcuts-only record.
         self._forwarded_shortcuts = collections.OrderedDict()
         # The legacy plaintext relay (receive_from_forwarder, TCP_PORT) is
-        # unauthenticated and binds all interfaces, so it is OFF by default and
-        # only started when the `dev_legacy_plaintext_relay` setting opts in.
-        # The authenticated replacement is the window.report control-socket path
-        # (`window_report_network_enabled` + a forwarder run with --report-rpc).
-        # `rpc_relay_enabled` reflects that setting: when it is on, reports already
-        # arrive over the authenticated path, so the "relay disabled" warning below
-        # would be a false alarm and is suppressed.
+        # unauthenticated and binds all interfaces: OFF unless
+        # `dev_legacy_plaintext_relay` is set. The authenticated path is
+        # window.report (`window_report_network_enabled` + a forwarder with
+        # --report-rpc); `rpc_relay_enabled` suppresses the "relay disabled"
+        # warning when it is on.
         self._enable_legacy_relay = enable_legacy_relay
         self._rpc_relay_enabled = rpc_relay_enabled
         self._warned_relay_disabled = False
@@ -174,53 +164,37 @@ class RemoteHandler:
     def forwarded_identity(self, name):
         """What the FORWARDER resolved for `name`, or None.
 
-        The generic-icon path reads this instead of calling `os_app_icon`: the
-        application runs on the other machine, so only the forwarder can ask the
-        OS that is actually running it. A keyboard machine on Windows has no
-        `.desktop` entries to consult at all.
+        The app runs on the other machine, so only the forwarder can ask its OS.
         """
         known = self._forwarded_identity.get(normalise_app_name(name))
-        # ⚠️ An EMPTY record is not an identity, and returning one is worse than
-        # returning nothing. `_note_identity` creates the dict on the FIRST
-        # report, which the forwarder sends before it has resolved anything --
-        # its lookup is file I/O and takes ~100-300 ms. A caller testing
-        # `identity is not None` then latches that empty answer as "the identity
-        # arrived" and never looks again, so the real one 300 ms later is
-        # ignored for the life of the process.
-        #
-        # Measured 2026-09-17: GNOME Text Editor, Nautilus and Calculator all
-        # logged `OS names: <none>` this way, while VS Code and Chrome worked --
-        # because those two are ALSO running locally on the keyboard machine, so
-        # their first lookup came from the local window with a genuinely None
-        # identity and the remote one was still the first real one.
+        # ⚠️ An EMPTY record is not an identity. `_note_identity` creates it on
+        # the FIRST report, before the forwarder has resolved anything (~100-300
+        # ms of file I/O). A caller testing `identity is not None` would latch the
+        # empty answer and ignore the real one.
         return known or None
 
     def forwarded_shortcuts(self, name):
         """What the FORWARDER harvested for `name`, or None if it has not said.
 
-        `()` and None are different answers: `()` means the other machine ran
-        the harvest and this application exposes no accelerators, None means it
-        has not been asked yet. The generic-icon path needs the distinction to
-        tell "nothing to draw" from "not in yet".
+        `()` means harvested with no accelerators; None means not asked yet.
         """
         return self._forwarded_shortcuts.get(normalise_app_name(name))
 
     def report_window(self, handle, name, title, os=None, url=None,
                       names=(), icon_key=None, icon=None, shortcuts=None):
-        """Single entry point for an active-window report, from either source:
-        the cross-machine TCP relay (`receive_from_forwarder`) or the
-        ``window.report`` control-socket RPC / ``polyctl window report``.
+        """Single entry point for an active-window report: the TCP relay
+        (`receive_from_forwarder`) or the ``window.report`` RPC /
+        ``polyctl window report``.
 
-        Stores the latest report; ``remote_changed`` reads it and runs the
-        shared matcher (`common.find_matching_entry`). ``os`` (optional, an OsType
-        value int) is the forwarder's OS — kept on ``forwarded_os`` for the window
-        tick; left unchanged when None so a report without an OS never clears it."""
+        Stores the latest report; ``remote_changed`` runs the matcher
+        (`common.find_matching_entry`). ``os`` (OsType int) goes to
+        ``forwarded_os``; None leaves it unchanged."""
         self.connections["_report"] = {
             "handle": str(handle),
             "name": str(name),
             # None (no title) is an EMPTY title, which `find_matching_entry`
             # treats as unknown and skips a `title:` regex for; str(None)
-            # made it the real-looking text "None" (field log, 2026-11-05).
+            # made it the real-looking text "None".
             "title": "" if title is None else str(title),
         }
         self.connections["_latest"] = "_report"
@@ -252,18 +226,10 @@ class RemoteHandler:
     def _note_identity(self, name, names, icon_key, icon):
         """Record what the forwarder resolved; answer whether we still need art.
 
-        ⚠️ The ANSWER comes from here rather than from the forwarder remembering
-        what it sent, and that is the whole point. A forwarder-side "already
-        sent" flag desyncs from reality in three ordinary ways -- this daemon
-        restarts with an empty cache, `--host-file` repoints the forwarder at a
-        DIFFERENT machine mid-session (`WindowReportSession` reconnects for
-        exactly that), or the entry is evicted here. Each one leaves the sender
-        certain it has delivered an icon the receiver does not have, and the app
-        silently never gets a mark again. Asking on every report costs one bool
-        in a frame that is already being sent, and cannot go stale.
-
-        The same shape as the font pack's rule that a version comparison alone
-        must never decide what to re-flash: the receiver's own state decides.
+        ⚠️ The RECEIVER decides, not a forwarder-side "already sent" flag: that
+        goes stale when this daemon restarts, `--host-file` repoints the
+        forwarder at another machine, or the entry is evicted here, and the app
+        would never get a mark again. One bool per report.
         """
         if not name:
             return False
@@ -295,18 +261,12 @@ class RemoteHandler:
     def _note_shortcuts(self, name, shortcuts):
         """Record a relayed harvest; answer whether we still need one.
 
-        Same receiver-decides contract as `_note_identity`, for the same three
-        reasons a sender-side "already sent" flag goes stale (this daemon
-        restarts, `--host-file` repoints the forwarder at another machine, the
-        entry is evicted). The forwarder harvests only when asked, so this is
-        also what keeps a tree walk off the other machine entirely while the
-        feature is switched off here.
+        Same receiver-decides contract as `_note_identity`. The forwarder
+        harvests only when asked, so no tree walk happens while the feature is
+        off here.
 
-        ⚠️ The ask is gated on the LOCAL setting, and both machines have to
-        agree: the keyboard machine decides whether it wants shortcut icons at
-        all, and the forwarder checks its own copy before reading any
-        application's accessibility tree. Off on either end means no tree is
-        read anywhere.
+        ⚠️ Gated on the LOCAL setting; the forwarder checks its own copy too.
+        Off on either end means no tree is read.
         """
         if not name:
             return False

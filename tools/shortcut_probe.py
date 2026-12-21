@@ -92,11 +92,8 @@ from dataclasses import asdict
 # ---------------------------------------------------------------------------
 #
 # ⚠️ This file is a CLI over polyhost/services/shortcut_source/, not a second
-# implementation of it. The probe is the only way to measure what an application
-# really exposes, and a measurement taken against a copy of the parser measures
-# the copy -- so when Phase 2 wired the harvest into the app, the code moved and
-# the probe started importing it. Everything below (the report, the watch loop,
-# the curation review) is probe-only and stayed.
+# implementation. The report, the watch loop and the curation review are
+# probe-only.
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -337,12 +334,8 @@ def main_atspi(args) -> list[dict] | None:
     try:
         atspi = _atspi()
     except Exception as exc:
-        # ⚠️ NAME THE CAUSE, and go looking for the fix. The old message was
-        # "Needs python3-gi + gir1.2-atspi-2.0, and the a11y bus running", which
-        # sends a reader who already HAS both to install them again -- PyGObject
-        # is a distro package in /usr/lib/python3/dist-packages, so a virtualenv
-        # without --system-site-packages cannot import it however thoroughly it
-        # is installed. Reported 2026-09-18 against `No module named 'gi'`.
+        # ⚠️ NAME THE CAUSE: PyGObject is a distro package, so a virtualenv
+        # without --system-site-packages cannot import it even when installed.
         from polyhost.services.shortcut_source import atspi as _backend
         print(f"AT-SPI unavailable: {exc}", file=sys.stderr)
         print(f"  cause: {_backend.unavailable_reason()}", file=sys.stderr)
@@ -384,15 +377,11 @@ def main_atspi(args) -> list[dict] | None:
 def main_macos(args) -> list[dict] | None:
     """The macOS backend, against whatever is frontmost.
 
-    ⚠️ There is no `--app` here and no `--list`, and that is the API rather
-    than a shortcut: the AX menu bar is read from the FRONTMOST application, so
-    the probe can only ever answer about the window the user just clicked on.
-    Give yourself a few seconds and click the app you want to measure.
+    ⚠️ No `--app` and no `--list`: the AX menu bar is read from the FRONTMOST
+    application. Click the app you want to measure within a few seconds.
 
-    ⚠️ **This is the instrument, so read its refusal before its silence.** A
-    denied Accessibility grant returns an empty tree that looks exactly like an
-    application with no shortcuts -- which is the whole reason
-    `unavailable_reason()` exists and the reason it is printed first here.
+    ⚠️ A denied Accessibility grant returns an empty tree, so
+    `unavailable_reason()` is printed first.
     """
     reason = _macos.unavailable_reason()
     if reason is not None:
@@ -402,28 +391,14 @@ def main_macos(args) -> list[dict] | None:
     if delay:
         print(f"probing the frontmost app in {delay}s -- click it now...")
         time.sleep(delay)
-    # ⚠️ The app's own NAME, not a constant: `watch --unmatched` attributes
-    # every label it logs to this string, so a constant would file Xcode's
-    # "Build" and Mail's "Send" under one heading (Greptile, #248).
+    # ⚠️ The app's own NAME, not a constant: `watch --unmatched` files labels
+    # under it.
     #
-    # ⚠️ READ IT FIRST AND HAND IT TO THE HARVEST, rather than asking a second
-    # time afterwards. Two independent frontmost lookups are two observations of
-    # a value the user can change between them, so a focus switch mid-harvest
-    # reported app A's shortcuts under app B's name -- and in `--watch
-    # --unmatched`, filed A's unmatched labels under B permanently (Greptile,
-    # #248, a second round on this same line).
+    # ⚠️ READ IT ONCE AND HAND IT TO THE HARVEST: `shortcuts_for_app` checks via
+    # `name` that focus has not moved, and returns [] if it did.
     #
-    # Passing `who` in is what closes it, because `shortcuts_for_app` already
-    # verifies focus has not moved -- that is the whole purpose of its `name`
-    # argument, and the probe was opting out of the guard by passing "". If the
-    # user does switch, `names_agree` fails, the harvest returns [] and the
-    # report reads "0 shortcuts" for the app that WAS focused. Honest, and the
-    # same strictness the running app gets.
-    #
-    # ⚠️ `names_agree` FAILS OPEN on an empty name, so an unreadable frontmost
-    # name leaves the race open -- but it also leaves `who` empty, and the
-    # report then says "frontmost application" rather than naming the wrong one.
-    # The label degrades to generic instead of to a lie.
+    # ⚠️ `names_agree` FAILS OPEN on an empty name; `who` is then empty and the
+    # report says "frontmost application".
     try:
         who = _macos._frontmost_name(_macos._api()[3]) or ""
     except Exception:
@@ -578,19 +553,12 @@ def review_unmatched(path: str) -> int:
 def _focus_key(backend):
     """Cheap identity of the window that currently has focus, or None.
 
-    Process id plus class name, deliberately NOT the title: a title changes as you
-    type (Word appends a modified marker), which would read as a new window every
-    few seconds and re-probe the whole subtree each time. Class name is stable per
-    application window ("OpusApp" for Word), so switching document inside one app
-    does not re-probe -- the reprobe timer covers that.
+    Process id plus class name, NOT the title, which changes as you type. The
+    reprobe timer covers document switches inside one app.
     """
     if backend == "macos":
-        # ⚠️ A CONSTANT here is what `backend != "uia"` used to give macOS, and
-        # it silently disabled visit tracking: focus changes never registered,
-        # so labels stayed deduplicated across unrelated apps and every visit
-        # summary was wrong (Greptile, #248). The frontmost pid is the cheap
-        # real answer -- stable while one app is focused, different the moment
-        # another takes over.
+        # ⚠️ Not a constant, or visit tracking never sees a focus change. The
+        # frontmost pid changes exactly when another app takes focus.
         try:
             _, _, _, workspace = _macos._api()
             pid = _macos._frontmost_pid(workspace)
@@ -634,12 +602,9 @@ def _focus_title(backend):
 def watch(args, backend) -> int:
     """Probe the focused window as you work, until Ctrl+C.
 
-    ⚠️ A label is counted ONCE PER VISIT, not once per probe. The log exists to
-    rank labels by how often you meet them, and re-probing one window all day
-    would give Word's "Bold" several hundred counts against mousepad's
-    "Transpose" one -- destroying exactly the ranking the log is for. A visit is
-    focus arriving at a window; a periodic re-probe of the same window can add
-    NEW labels (a ribbon tab changed) but never re-counts one already seen.
+    ⚠️ A label is counted ONCE PER VISIT (focus arriving at a window), not once
+    per probe, so the log ranks labels by how often you meet them. A re-probe
+    can add NEW labels but never re-counts one.
     """
     probe = _BACKEND_MAINS.get(backend, main_atspi)
     args.quiet = True
@@ -707,10 +672,7 @@ def watch(args, backend) -> int:
         return review_unmatched(args.unmatched)
 
 
-# ⚠️ ONE mapping, shared by --backend, the watch loop and auto-detection. It
-# used to be `"uia" if win32 else "atspi"` written out at three sites, which on
-# a Mac silently ran the AT-SPI path and reported nothing -- the instrument
-# answering about a bus that does not exist rather than saying so.
+# ⚠️ ONE mapping, shared by --backend, the watch loop and auto-detection.
 _BACKEND_MAINS = {"uia": main_uia, "macos": main_macos, "atspi": main_atspi}
 
 

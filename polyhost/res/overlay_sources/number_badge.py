@@ -34,12 +34,9 @@ def numbered(base: Path, digits: str, out_dir: Path, stem: str,
              size: float = 52 / 96, centre: tuple[float, float] = (0.50, 0.56)) -> int:
     """Write `<stem><d>.png` for each character of `digits`, over `base`.
 
-    `size` and `centre` are fractions of the base image, so the same call works
-    whatever resolution the base glyph was rendered at. The default 52/96 is the
-    size the Windows Terminal set was tuned and rendered at; it is expressed as
-    that fraction rather than rounded so the committed art stays byte-identical. `centre` defaults a
-    little below the geometric middle because a container glyph's interior
-    usually is.
+    `size` and `centre` are fractions of the base image. 52/96 is kept unrounded
+    so the committed Windows Terminal art stays byte-identical. `centre` sits a
+    little low, where a container glyph's interior usually is.
     """
     img0 = Image.open(base).convert("RGBA")
     px = img0.width
