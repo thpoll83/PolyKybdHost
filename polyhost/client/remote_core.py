@@ -177,6 +177,10 @@ class RemoteCore(Observable):
             if name == "status_changed" and isinstance(payload, dict):
                 with self._status_lock:
                     self._status.update(payload)
+            elif name == "regional_mask" and isinstance(payload, dict):
+                # Kept like a status field: the tray may subscribe after the event.
+                with self._status_lock:
+                    self._status["regional_mask"] = int(payload.get("mask") or 0)
             self.emit(name, payload)
         if not self._stop.is_set():
             with self._status_lock:

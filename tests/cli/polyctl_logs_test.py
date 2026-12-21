@@ -222,6 +222,19 @@ class PolyctlLogsWithHostTest(unittest.TestCase):
         self.assertIn("0.13.1", diag)
         client.close.assert_called_once()
 
+    def test_the_regional_flag_mask_stays_out_of_the_bundle(self):
+        # The mask says which flags the location blocks: a hint about the location.
+        client = mock.Mock()
+        client.call.return_value = {"connected": True, "regional_mask": 0x7FFF_FFFF}
+        dest = self.dir / "b.zip"
+        with mock.patch.object(polyctl, "connect", return_value=client):
+            with redirect_stdout(io.StringIO()):
+                polyctl.main(["logs", "bundle", "--log-dir", str(self.dir), "-o", str(dest)])
+        with zipfile.ZipFile(dest) as zf:
+            diag = zf.read("diagnostics.txt").decode()
+        self.assertIn("connected", diag)
+        self.assertNotIn("regional_mask", diag)
+
     def test_a_failing_status_call_still_produces_a_bundle(self):
         """Diagnostics are a bonus; an RPC error must not cost the user the logs."""
         client = mock.Mock()

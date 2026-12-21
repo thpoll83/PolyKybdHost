@@ -1371,6 +1371,30 @@ class PolyHost(QApplication):
             flag = lang[2:].upper() if custom_flag(lang) else cls.langcode_to_flag(home_country(lang))
         return f"{flag} {note}" if note else flag
 
+    def _regional_mask(self) -> int:
+        """The regional flag mask the keyboard last confirmed: the tray shows a regional
+        flag only while its bit is set. The core's value in-process; in client mode the
+        last regional_mask event, else the daemon's status."""
+        seen = getattr(self, "_regional_mask_seen", None)
+        if seen is not None:
+            return seen
+        if self.client_mode:
+            return int(self.core.status_snapshot().get("regional_mask") or 0)
+        return int(getattr(self.core, "regional_mask_sent", 0) or 0)
+
+    def _refresh_lang_icons(self):
+        """Set the language menu's flag icons again after the regional mask changed."""
+        menu = getattr(self, "keeb_lang_menu", None)
+        if menu is None:
+            return
+        mask = self._regional_mask()
+        for top in menu.actions():
+            sub = top.menu()
+            for item in (sub.actions() if sub is not None else ()):
+                lang = item.data()
+                if isinstance(lang, str) and len(lang) == 4:
+                    item.setIcon(self.unicode_cache.get_icon_for_lang(lang, mask))
+
     def add_supported_lang(self, menu, lang_list, current_lang):
         # Uses the reconnect snapshot; never queries the device here.
         # ⚠️ Does NOT touch self.current_lang: it tracks the OS language, which
@@ -1413,7 +1437,7 @@ class PolyHost(QApplication):
                         text = f"{text} {chr(0x2714)}"
                     item = sub.addAction(text, self.change_keeb_language)
                     item.setData(lang)
-                    item.setIcon(self.unicode_cache.get_icon_for_lang(lang))
+                    item.setIcon(self.unicode_cache.get_icon_for_lang(lang, self._regional_mask()))
         else:
             self.log.warning("Enumerating PolyKybd languages failed")
 
@@ -3315,6 +3339,9 @@ class PolyHost(QApplication):
         elif name == "status_changed":
             if self.client_mode:
                 self._render_remote_status(result)
+        elif name == "regional_mask":
+            self._regional_mask_seen = int((result or {}).get("mask") or 0)
+            self._refresh_lang_icons()
         elif name in ("fw_flash_progress", "fw_apply_progress"):
             self._on_flash_progress(name, result)
         elif name in ("fw_flash_done", "fw_apply_done"):

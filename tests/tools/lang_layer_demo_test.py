@@ -48,5 +48,39 @@ class FlagGlyphTableTest(unittest.TestCase):
             self.assertEqual(lld.load_flag_glyphs(tmp, 3), [0, 1, 2])
 
 
+class BadgeTableTest(unittest.TestCase):
+    def test_badges_are_read_from_the_generated_header(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, "generated"))
+            with open(os.path.join(tmp, "generated", "lang_regional.h"), "w",
+                      encoding="utf-8") as fh:
+                fh.write("static const lang_badge_t LANG_BADGE[2] = {\n"
+                         "    {  36, 24,  8, 44, { 0x0939, 0 } },   // hi-IN\n"
+                         "    {  50,  0,  0,  0, { 0x3105, 0 } },   // zh-TW\n"
+                         "};\n")
+            # A table from firmware 1.24.1 (flag_cols) reads as flag_from 0.
+            self.assertEqual(lld.load_badges(tmp),
+                             {36: (0, 24, 8, 44, [0x0939]), 50: (0, 0, 0, 0, [0x3105])})
+
+    def test_badges_with_a_crop_are_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, "generated"))
+            with open(os.path.join(tmp, "generated", "lang_regional.h"), "w",
+                      encoding="utf-8") as fh:
+                fh.write("static const lang_badge_t LANG_BADGE[2] = {\n"
+                         "    {  36, 14, 41,  0,  0, { 0x0939, 0 } },   // hi-IN\n"
+                         "    { 194,  0, 29,  0,  0, { 0x0F40, 0 } },   // bo-CN\n"
+                         "};\n")
+            badges = lld.load_badges(tmp)
+            self.assertEqual(badges, {36: (14, 41, 0, 0, [0x0939]), 194: (0, 29, 0, 0, [0x0F40])})
+            # Glyph column 14 lands where column 2 of a whole flag lands.
+            self.assertEqual(lld.badge_shift(badges[36]), 12)
+            self.assertEqual(lld.badge_shift(badges[194]), 0)
+
+    def test_no_table_means_no_badges(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(lld.load_badges(tmp), {})
+
+
 if __name__ == "__main__":
     unittest.main()

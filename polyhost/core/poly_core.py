@@ -445,6 +445,9 @@ class PolyCore(Observable):
         from polyhost.services.location_service import LocationService
         # A regional mask decided before the online lookup worked is decided again
         # once it does (a brightness tick can be the first to resolve it).
+        # The regional flag mask the keyboard last confirmed (cmd 54), or 0 when none
+        # was sent. The tray shows a language's regional flag only while its bit is set.
+        self.regional_mask_sent = 0
         self.location = LocationService(
             bool(self.poly_settings.get("brightness_allow_online_location_lookup")),
             on_resolved=self.refresh_regional_flags)
@@ -3388,12 +3391,23 @@ class PolyCore(Observable):
         """Send the regional flag mask the settings and the location allow (cmd 54).
         Queued on the worker: the location read can include an IP lookup."""
         if getattr(self, "safe_mode", False):
+            # Safe mode sends nothing, so this keyboard has confirmed no mask.
+            PolyCore._forget_regional_mask(self)
             return False, SAFE_MODE_REFUSAL
         if not protocol_supports(getattr(self.keeb, "protocol_version", None), "regional_flags"):
+            # A keyboard without regional flags (another or older one) shows none.
+            PolyCore._forget_regional_mask(self)
             return True, "not supported"
         self.worker.submit("regional_flags", self._apply_regional_flags,
                            coalesce_key="regional_flags")
         return True, "queued"
+
+    def _forget_regional_mask(self):
+        """The keyboard has confirmed no mask: the tray must not keep one another
+        keyboard confirmed."""
+        if getattr(self, "regional_mask_sent", 0):
+            self.regional_mask_sent = 0
+            self.emit("regional_mask", {"mask": 0})
 
     def regional_mask_wanted(self) -> int:
         """The mask the settings and the location allow; 0 without a known location."""
@@ -3410,7 +3424,7 @@ class PolyCore(Observable):
         # meanwhile wins, and nothing is sent.
         if (cancel is not None and cancel.is_set()) or getattr(self, "safe_mode", False):
             return False, "cancelled"
-        ok, reply = self.keeb.set_regional_mask(mask)
+        ok, reply = PolyCore._send_regional_mask(self, mask)
         if ok:
             self.log.info("Regional flags: mask %#x set", mask)
         else:
@@ -3430,7 +3444,19 @@ class PolyCore(Observable):
             m = int(mask, 0) if isinstance(mask, str) else int(mask)
         except (TypeError, ValueError):
             return False, f"Invalid regional flag mask: {mask!r}"
-        return self._device_call("regional_set", lambda c, m=m: self.keeb.set_regional_mask(m))
+        return self._device_call("regional_set", lambda c, m=m: self._send_regional_mask(m))
+
+    def _send_regional_mask(self, mask):
+        """Send the mask (cmd 54) and keep the one the keyboard confirmed: the tray shows
+        the same regional flags (services/flag_icons), whether the mask came from the
+        location or from polyctl. Recorded only on a confirmed set."""
+        ok, reply = self.keeb.set_regional_mask(mask)
+        if ok:
+            in_use = reply if isinstance(reply, int) else mask
+            if in_use != getattr(self, "regional_mask_sent", None):
+                self.regional_mask_sent = in_use
+                self.emit("regional_mask", {"mask": in_use})
+        return ok, reply
 
     def refresh_daylight_brightness(self):
         """(Re-)assert the host brightness mode on the device now, instead of
@@ -3926,6 +3952,7 @@ class PolyCore(Observable):
             "newer_fw_pending": self.safe_mode and self._newer_fw_policy is None,
             "hw_version": self.keeb.get_hw_version(),
             "current_lang": self.keeb.get_current_lang(),
+            "regional_mask": getattr(self, "regional_mask_sent", 0),
             "host_version": __version__,
             "window_backend": self.window_backend,
             "transport": self.keeb.get_transport(),

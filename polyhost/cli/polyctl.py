@@ -352,8 +352,13 @@ def _cmd_logs(client, args):
     diagnostics = None
     if client is not None:
         try:  # best effort — a status read must never cost us the bundle
+            status = client.call(protocol.M_STATUS_GET)
+            if isinstance(status, dict):
+                # The regional flag mask says which flags the location blocks: a hint
+                # about where the user is. It stays out of a bundle that gets shared.
+                status = {k: v for k, v in status.items() if k != "regional_mask"}
             diagnostics = "Daemon status\n-------------\n" + json.dumps(
-                client.call(protocol.M_STATUS_GET), indent=2, default=str)
+                status, indent=2, default=str)
         except (RpcError, ConnectionError, OSError, EOFError):
             diagnostics = None
     try:
