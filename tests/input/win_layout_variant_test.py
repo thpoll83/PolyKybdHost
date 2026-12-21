@@ -32,6 +32,14 @@ class KlidFromHklTest(unittest.TestCase):
     def test_a_variant_layout_is_looked_up_by_its_layout_id(self):
         self.assertEqual(win_helper.klid_from_hkl(POLISH_214, IDS), "00010415")
 
+    def test_a_sign_extended_64_bit_handle_reads_the_same(self):
+        """Real output on Windows 11 (2026-12-21): German Extended (E1) came back as
+        HKL 0xfffffffff0d00407, sign-extended to 64 bits, Layout Id 0x0d0."""
+        ids = {0x0D0: "00020407"}
+        self.assertEqual(win_helper.klid_from_hkl(0xFFFFFFFFF0D00407, ids), "00020407")
+        # A keyboard of another language: English (UK) with the US keyboard.
+        self.assertEqual(win_helper.klid_from_hkl(0x04090809, ids), "00000409")
+
     def test_an_unknown_layout_id_is_none(self):
         self.assertIsNone(win_helper.klid_from_hkl(0xF0070415, IDS))
 
