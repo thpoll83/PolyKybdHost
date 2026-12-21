@@ -314,7 +314,7 @@ def render_region_tab(R_small, R_nano, label, active) -> Image.Image:
 # ── frame builder ────────────────────────────────────────────────────────────
 def build_frame(ctx, region, page, flash=None):
     (roles, off, langs, labels, spp, nreg, L, R, g_all, nano, R_nano, R_small, flag_glyph,
-     static_map, current_idx) = ctx
+     badges, static_map, current_idx) = ctx
     out = {}
     for mp, tok in roles.items():
         img = None
@@ -324,7 +324,8 @@ def build_frame(ctx, region, page, flash=None):
         elif (n := _macro_n(tok, 'LSLOT')) is not None:
             li = slot_lang(off, langs, spp, region, page, n)
             if li is not None:
-                img = render_flag_key(g_all, nano, flag_glyph[li], L.langs[li], li == current_idx)
+                img = render_flag_key(g_all, nano, flag_glyph[li], L.langs[li], li == current_idx,
+                                      badges.get(li))
             else:
                 out[mp] = KeyContent(blank=True); continue
         elif _macro_n(tok, 'LMRU') is not None:
@@ -388,12 +389,13 @@ def main():
     R_small = Renderer([load_one_font(os.path.join(font_dir(pk), 'NotoSans_Medium_Base_8pt.h'),
                                       'NotoSans_Regular_Small_15px7b')])
     flag_glyph = load_flag_glyphs(font_dir(pk), len(L.langs))
+    badges = load_badges(font_dir(pk))
     current_idx = L.langs.index(args.current) if args.current in L.langs else -1
     print(f"  {nreg} regions, {sum(region_count(off,r) for r in range(nreg))} langs, "
           f"{spp} slots/page; flag font {'present' if any(f.first<=FLAG_CP_BASE<=f.last for f in g_all) else 'MISSING'}")
 
     ctx = (roles, off, langs, labels, spp, nreg, L, R, g_all, nano, R_nano, R_small, flag_glyph,
-           static_map, current_idx)
+           badges, static_map, current_idx)
 
     renderer = LangBoard(json.load(open(args.kle, encoding='utf-8')),
                          unit=args.unit, glyphs=None, bezel=not args.no_bezel,
