@@ -1666,7 +1666,7 @@ class MockFirmware:
 
     def _fw_begin(self, p):
         size, crc = struct.unpack_from("<II", p, 2)
-        return self._begin(p, -1, size, crc, fw.FW_UP_MAX_SIZE)
+        return self._begin(p, -1, size, crc, fw.fw_up_max_size(self.protocol))
 
     def _fw_chunk(self, p):
         return self._chunk(p, fw.FW_UP_CHUNK_SIZE)

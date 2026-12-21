@@ -5351,6 +5351,12 @@ class PolyCore(Observable):
         """The ``dev_force_hid_link`` setting: raw HID only, no pipe probe."""
         return bool(self.poly_settings.get("dev_force_hid_link"))
 
+    def fw_up_max_size(self) -> int:
+        """The largest image the connected keyboard's running firmware stages: it
+        shrank with protocol 51 (hid_fw_up.fw_up_max_size)."""
+        keeb = getattr(self, "keeb", None)
+        return hid_fw_up.fw_up_max_size(getattr(keeb, "protocol_version", None))
+
     def pipe_port_for_update(self):
         """The serial port a firmware update sends its chunks on, or None for
         HID. The one place every flash path asks, and it reads the setting
@@ -5561,9 +5567,10 @@ class PolyCore(Observable):
             # SIGNATURE, COMMIT and APPLY stay on HID. hid_fw_up falls back to HID
             # from the keyboard's cursor if the pipe stops mid-stream.
             pipe_port = self.pipe_port_for_update()
+            max_size = self.fw_up_max_size()
             fok, fmsg = hid_fw_up.flash_firmware(
                 self.keeb.hid, path, progress_cb=_flash_progress, cancel_flag=cancel_flag,
-                pipe_port=pipe_port)
+                pipe_port=pipe_port, max_size=max_size)
             self.emit("fw_flash_done", {"ok": bool(fok), "msg": fmsg})
             if fok and apply:
                 aok, amsg = hid_fw_up.apply_staged_firmware(
