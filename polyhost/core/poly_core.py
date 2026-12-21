@@ -3391,17 +3391,23 @@ class PolyCore(Observable):
         """Send the regional flag mask the settings and the location allow (cmd 54).
         Queued on the worker: the location read can include an IP lookup."""
         if getattr(self, "safe_mode", False):
+            # Safe mode sends nothing, so this keyboard has confirmed no mask.
+            PolyCore._forget_regional_mask(self)
             return False, SAFE_MODE_REFUSAL
         if not protocol_supports(getattr(self.keeb, "protocol_version", None), "regional_flags"):
-            # A keyboard without regional flags (another or older one) shows none: the
-            # tray must not keep a mask another keyboard confirmed.
-            if getattr(self, "regional_mask_sent", 0):
-                self.regional_mask_sent = 0
-                self.emit("regional_mask", {"mask": 0})
+            # A keyboard without regional flags (another or older one) shows none.
+            PolyCore._forget_regional_mask(self)
             return True, "not supported"
         self.worker.submit("regional_flags", self._apply_regional_flags,
                            coalesce_key="regional_flags")
         return True, "queued"
+
+    def _forget_regional_mask(self):
+        """The keyboard has confirmed no mask: the tray must not keep one another
+        keyboard confirmed."""
+        if getattr(self, "regional_mask_sent", 0):
+            self.regional_mask_sent = 0
+            self.emit("regional_mask", {"mask": 0})
 
     def regional_mask_wanted(self) -> int:
         """The mask the settings and the location allow; 0 without a known location."""
