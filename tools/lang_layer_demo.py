@@ -94,6 +94,27 @@ def load_flag_glyphs(fonts_dir: str, n_langs: int) -> list:
     return [int(v) for v in re.findall(r'\d+', m.group(1))]
 
 
+def load_badges(fonts_dir: str) -> dict:
+    """LANG_BADGE[] from fonts/generated/lang_regional.h: {LANG_* index: (flag_cols,
+    edge_top, edge_bottom, [codepoints])}. The script badge a language key draws with
+    the flags bundle 9 or later and regional mask 0 (render_lang_badge). A checkout
+    from before the regional flags has no table, so no language has a badge."""
+    path = os.path.join(fonts_dir, 'generated', 'lang_regional.h')
+    try:
+        with open(path, encoding='utf-8') as fh:
+            m = re.search(r'LANG_BADGE\[\d*\]\s*=\s*\{(.*?)\n\};', fh.read(), re.S)
+    except OSError:
+        m = None
+    out = {}
+    if not m:
+        return out
+    for row in re.finditer(r'\{\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+),\s*\{([^}]*)\}\s*\}', m.group(1)):
+        cps = [int(v, 0) for v in re.findall(r'0x[0-9A-Fa-f]+|\d+', row.group(5))]
+        out[int(row.group(1))] = (int(row.group(2)), int(row.group(3)), int(row.group(4)),
+                                  [c for c in cps if c])
+    return out
+
+
 def load_one_font(header_path: str, name: str) -> GfxFont:
     bm, ga, rf = {}, {}, {}
     _parse_header(open(header_path, encoding='utf-8', errors='replace').read(), bm, ga, rf)
@@ -148,13 +169,52 @@ def _lit(font, g, gx, gy) -> bool:
     return bool(font.bitmap[g['bitmapOffset'] + gx * cb + (gy >> 3)] & (1 << (gy & 7)))
 
 
-def render_flag_key(g_all_fonts, nano_font, glyph_idx, code, selected) -> Image.Image:
+# render_lang_badge (key_render_helpers.c): key-relative x of the letter's centre,
+# with and without the cut flag.
+BADGE_CENTRE_X = 43
+BADGE_CENTRE_X_NOFLAG = 30
+
+
+def _render_badge(px, renderer, badge):
+    """render_lang_badge: clear the flag right of column flag_cols, draw the cut edge,
+    then centre the letter in the space up to the label."""
+    flag_cols, edge_top, edge_bottom, cps = badge
+    if flag_cols:
+        edge_x = FLAG_LEFT_X + flag_cols
+        for sx in range(edge_x + 1, FLAG_LEFT_X + 57):
+            for sy in range(SCREEN_HEIGHT):
+                vx = sx - BUFFER_X
+                if 0 <= vx < OLED_W:
+                    px[vx, sy] = 0
+        top = edge_top - (54 - SCREEN_HEIGHT) // 2
+        bot = edge_bottom - (54 - SCREEN_HEIGHT) // 2
+        for sy in range(top, bot + 1):
+            vx = edge_x - BUFFER_X
+            if 0 <= vx < OLED_W and 0 <= sy < OLED_H:
+                px[vx, sy] = 255
+    xmin, xmax, ymin, ymax = renderer.bbox(cps)
+    cx = BADGE_CENTRE_X if flag_cols else BADGE_CENTRE_X_NOFLAG
+
+    def setpix(vx, vy):
+        if 0 <= vx < OLED_W and 0 <= vy < OLED_H:
+            px[vx, vy] = 255
+    renderer.draw(setpix, cps, BUFFER_X + cx - op._half_floor(xmin + xmax),
+                  SCREEN_HEIGHT // 2 - op._half_floor(ymin + ymax))
+
+
+def render_flag_key(g_all_fonts, nano_font, glyph_idx, code, selected,
+                    badge=None) -> Image.Image:
     """render_lang_flag_key: full-height country flag on the left + the language
-    code running vertically up the right edge (inverted bar when selected)."""
+    code running vertically up the right edge (inverted bar when selected). `badge`
+    (load_badges) draws the script badge as the firmware does with flags bundle 9
+    or later; a badge without a flag draws no flag."""
     img = _blank()
     px = img.load()
-    f = op.Renderer(g_all_fonts)._font(FLAG_CP_BASE + glyph_idx)
-    if f is not None:
+    renderer = op.Renderer(g_all_fonts)
+    if badge is not None and any(renderer._font(cp) is None for cp in badge[3]):
+        badge = None                        # lang_key_badge: a missing codepoint
+    f = renderer._font(FLAG_CP_BASE + glyph_idx)
+    if f is not None and (badge is None or badge[0]):
         g = f.glyphs[FLAG_CP_BASE + glyph_idx - f.first]
         fw, fh = g['width'], g['height']
         # content lands flush at FLAG_LEFT_X, vertically centred (taller-than-keycap
@@ -167,6 +227,8 @@ def render_flag_key(g_all_fonts, nano_font, glyph_idx, code, selected) -> Image.
                     vx, vy = x0 + gx, y0 + gy
                     if 0 <= vx < OLED_W and 0 <= vy < OLED_H:
                         px[vx, vy] = 255
+    if f is not None and badge is not None:
+        _render_badge(px, renderer, badge)
     _vtext(px, nano_font, LABEL_COL_X, code, selected)
     return img
 
