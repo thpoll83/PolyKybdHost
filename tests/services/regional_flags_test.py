@@ -235,6 +235,16 @@ class CoreApplyTest(unittest.TestCase):
         self.assertEqual(core.regional_mask_sent, 0x5)
         core.emit.assert_called_once_with("regional_mask", {"mask": 0x5})
 
+    def test_a_keyboard_without_regional_flags_clears_the_kept_mask(self):
+        # Another or older keyboard: the tray must not keep the last keyboard's mask.
+        import types
+        from polyhost.core.poly_core import PolyCore
+        core = types.SimpleNamespace(keeb=types.SimpleNamespace(protocol_version=48),
+                                     safe_mode=False, emit=mock.Mock(), regional_mask_sent=0x3)
+        self.assertEqual(PolyCore.refresh_regional_flags(core), (True, "not supported"))
+        self.assertEqual(core.regional_mask_sent, 0)
+        core.emit.assert_called_once_with("regional_mask", {"mask": 0})
+
     def test_a_refused_mask_is_not_kept(self):
         core, keeb, cancel, apply = self._core()
         keeb.set_regional_mask.return_value = (False, "refused")

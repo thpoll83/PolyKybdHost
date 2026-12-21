@@ -3393,6 +3393,11 @@ class PolyCore(Observable):
         if getattr(self, "safe_mode", False):
             return False, SAFE_MODE_REFUSAL
         if not protocol_supports(getattr(self.keeb, "protocol_version", None), "regional_flags"):
+            # A keyboard without regional flags (another or older one) shows none: the
+            # tray must not keep a mask another keyboard confirmed.
+            if getattr(self, "regional_mask_sent", 0):
+                self.regional_mask_sent = 0
+                self.emit("regional_mask", {"mask": 0})
             return True, "not supported"
         self.worker.submit("regional_flags", self._apply_regional_flags,
                            coalesce_key="regional_flags")

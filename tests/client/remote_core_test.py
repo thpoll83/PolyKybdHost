@@ -466,5 +466,23 @@ class TestRemoteCorePumpEOF(unittest.TestCase):
         self.assertFalse(rc.connected)
 
 
+
+class _OneEventEvt(_FakeEvt):
+    """Delivers one regional_mask event, then waits for release like _FakeEvt."""
+
+    def events(self):
+        yield "regional_mask", {"mask": 0x5}
+        self.released.wait(3.0)
+
+
+class TestRemoteCoreRegionalMask(unittest.TestCase):
+    def test_a_regional_mask_event_is_kept_in_the_status(self):
+        # The tray may subscribe after the event; it reads the status then.
+        evt = _OneEventEvt()
+        rc = RemoteCore(_FakeRpc({"connected": True, "regional_mask": 0}), evt, _quiet())
+        self.assertTrue(_wait(lambda: rc.status_snapshot().get("regional_mask") == 0x5))
+        evt.released.set()
+
+
 if __name__ == "__main__":
     unittest.main()
