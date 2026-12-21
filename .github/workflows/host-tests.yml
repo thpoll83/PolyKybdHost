@@ -1,5 +1,5 @@
-# Runs the unit suite (scripts/run_tests.py) on every pull request, on every push to
-# main, and by hand: Actions tab -> "Host tests" -> "Run workflow".
+# Runs the unit suite (scripts/run_tests.py) on every pull request and every push to main
+# that changes more than Markdown (see `paths:`), and by hand: Actions tab -> "Host tests" -> "Run workflow".
 #
 # - Linux runs the whole suite except tests/fuzz, which host-fuzz.yml runs.
 # - macOS and Windows leave out the packages listed in the matrix below. Each line
@@ -17,8 +17,21 @@ name: Host tests
 
 on:
   pull_request:
+    # Skip a change to Markdown or .claude/ only: no test reads those files, except the
+    # vscode-extension READMEs, which tests/services/editor_plugins_cli_test.py compares
+    # with the packaged extension. A run starts when at least one changed file matches.
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '!.claude/**'
+      - 'vscode-extension/**/*.md'
   push:
     branches: [main]
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '!.claude/**'
+      - 'vscode-extension/**/*.md'
   workflow_dispatch:
 
 permissions:
