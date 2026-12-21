@@ -266,3 +266,7 @@ im=en-GB
 me=sr-ME,hr-HR
 # Crimean Tatar (ct-UA) types on the Turkish Q layout; the Ukraine entry is Cyrillic.
 ct-ua=tr-TR
+
+# ── Polish (214), pz-PL (language set 4) ─────────────────────────────────────
+# Polish on the 214 QWERTZ layout. It is a second layout of the Polish language.
+pz-pl=pl-PL

@@ -334,9 +334,16 @@ class SetsFileTest(unittest.TestCase):
     def test_set_3_adds_the_17_languages_of_the_european_batch(self):
         firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
         set3 = lang_sets.codes_of(lang_sets.load(), 3)
-        self.assertEqual(set3, firmware)
+        self.assertEqual(set3, firmware[:240])
         self.assertEqual(len(set3), 240)
         self.assertEqual(set3[:223], lang_sets.codes_of(lang_sets.load(), 2))
+
+    def test_set_4_adds_polish_214(self):
+        firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
+        set4 = lang_sets.codes_of(lang_sets.load(), 4)
+        self.assertEqual(set4, firmware)
+        self.assertEqual(set4[240:], ["pzPL"])
+        self.assertEqual(lang_sets.load_tags()[4][240:], ["pol-PL"])
 
     def test_known_codes_needs_version_count_and_crc(self):
         sets = [(1, ["enUS", "deDE"]), (2, ["akGH"])]

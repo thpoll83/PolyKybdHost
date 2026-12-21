@@ -15,6 +15,10 @@ _CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform =
 _WM_INPUTLANGCHANGEREQUEST = 0x0050
 _KLF_ACTIVATE = 0x00000001
 
+#: Keyboard layouts that are not their language's default layout. The LCID gives the
+#: default one (0415 is Polish (Programmers)); pz-PL is Polish (214), KLID 00010415.
+_KLID_OVERRIDE = {"pz-PL": "00010415"}
+
 
 class WindowsInputHelper(InputHelper):
     def __init__(self, poly_settings=None):
@@ -187,19 +191,20 @@ class WindowsInputHelper(InputHelper):
         the other two did not."""
         iso639 = f"{lang}-{country}"
 
-        # Find LCID from Python's locale table (maps int LCID -> "lang_COUNTRY")
-        target = f"{lang}_{country}".lower()
-        lcid = next(
-            (lcid_val for lcid_val, loc in locale.windows_locale.items()
-             if loc.lower() == target),
-            None,
-        )
-        if lcid is None:
-            self.log.debug("Native set_language: no LCID for %s, falling back "
-                           "to cycling + the compatibility map", iso639)
-            return super().set_language(lang, country)
-
-        klid = f"{lcid:08x}"
+        klid = _KLID_OVERRIDE.get(iso639)
+        if klid is None:
+            # Find LCID from Python's locale table (maps int LCID -> "lang_COUNTRY")
+            target = f"{lang}_{country}".lower()
+            lcid = next(
+                (lcid_val for lcid_val, loc in locale.windows_locale.items()
+                 if loc.lower() == target),
+                None,
+            )
+            if lcid is None:
+                self.log.debug("Native set_language: no LCID for %s, falling back "
+                               "to cycling + the compatibility map", iso639)
+                return super().set_language(lang, country)
+            klid = f"{lcid:08x}"
         user32 = ctypes.windll.user32
         hkl = user32.LoadKeyboardLayoutW(klid, _KLF_ACTIVATE)
         if not hkl:

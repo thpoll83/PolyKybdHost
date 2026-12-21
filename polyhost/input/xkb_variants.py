@@ -20,7 +20,8 @@ and kb-DZ: the default `bw`, `ml` and `dz` layouts are Tswana, Bambara and Kabyl
 
 cg-ME needs none: the default `me` layout is the Latin one with ś and ź. Lower
 Sorbian (ds-DE) uses `de(dsb_qwertz)`, the German QWERTZ base its legends follow,
-not `de(dsb)` on a QWERTY base.
+not `de(dsb)` on a QWERTY base. pz-PL is Polish on the 214 QWERTZ layout, `pl(qwertz)`;
+pl-PL is the default `pl` (Polish Programmers).
 
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
@@ -72,6 +73,7 @@ XKB_VARIANTS = {
     "cv-RU": ("ru", "cv"),
     "os-RU": ("ru", "os_winkeys"),
     "fr-CH": ("ch", "fr"),
+    "pz-PL": ("pl", "qwertz"),
 }
 
 
