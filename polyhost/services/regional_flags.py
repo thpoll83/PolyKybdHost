@@ -200,7 +200,8 @@ def _zone_countries(path: str = "/usr/share/zoneinfo/zone.tab") -> dict[str, str
                 if len(cols) >= 3:
                     out[cols[2]] = cols[0]
     except OSError:
-        pass
+        # No zone.tab (Windows, a minimal system): the time zone gives no country.
+        return {}
     return out
 
 
