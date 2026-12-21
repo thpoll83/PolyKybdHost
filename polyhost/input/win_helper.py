@@ -221,9 +221,13 @@ class WindowsInputHelper(InputHelper):
     def set_language(self, lang, country):
         if self.poly_settings and self.poly_settings.get("dev_win_native_set_language"):
             return self._set_language_native(lang, country)
-        variant = _LAYOUT_VARIANTS.get(f"{lang}-{country}")
+        # The debug menu can hand over "-PL" as the country: letters only, as the
+        # macOS matcher's normalize_tag does, or "pl--PL" misses the table.
+        tag = (f"{''.join(c for c in (lang or '') if c.isalpha()).lower()}-"
+               f"{''.join(c for c in (country or '') if c.isalpha()).upper()}")
+        variant = _LAYOUT_VARIANTS.get(tag)
         if variant is not None:
-            return self._set_layout_variant(f"{lang}-{country}", *variant)
+            return self._set_layout_variant(tag, *variant)
         return super().set_language(lang, country)
 
     def foreground_hkl(self):
@@ -284,7 +288,9 @@ class WindowsInputHelper(InputHelper):
             self.log.info("Layout switch %s: foreground HKL=%s KLID=%s",
                           iso639, hex(hkl) if hkl else None, got)
             return got == klid
-        return self._cycle_until(iso639, matches, max(len(hkls), 1))
+        # _cycle_until checks before each press but not after the last one, so one
+        # extra step lets a press that did not land still end on the target.
+        return self._cycle_until(iso639, matches, len(hkls) + 1)
 
     def _set_language_native(self, lang, country):
         """Experimental: switch input language via Win32 LoadKeyboardLayout + PostMessage.

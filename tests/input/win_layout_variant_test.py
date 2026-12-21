@@ -85,6 +85,41 @@ class LayoutVariantSwitchTest(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(now, PROGRAMMERS)
 
+    def test_a_debug_menu_country_with_a_dash_still_finds_the_variant(self):
+        helper = win_helper.WindowsInputHelper()
+        with patch.object(helper, "_set_layout_variant", return_value=(True, "x")) as v:
+            helper.set_language("pz", "-PL")
+        v.assert_called_once_with("pz-PL", "pl-PL", "00010415")
+
+    def test_a_press_that_did_not_land_still_reaches_the_target(self):
+        """Only the two Polish layouts, start on Programmers: the first Win+Space
+        does nothing, the second reaches Polish (214)."""
+        helper = win_helper.WindowsInputHelper()
+        order = [PROGRAMMERS, POLISH_214]
+        state = {"i": 0, "presses": 0}
+
+        class Controller:
+            def press(self, key):
+                if key == "space":
+                    state["presses"] += 1
+                    if state["presses"] > 1:
+                        state["i"] = (state["i"] + 1) % len(order)
+
+            def release(self, key):
+                pass
+
+        with patch.object(win_helper, "read_layout_ids", return_value=IDS), \
+             patch.object(helper, "installed_hkls", return_value=list(order)), \
+             patch.object(helper, "foreground_hkl", side_effect=lambda: order[state["i"]]), \
+             patch.object(helper, "get_current_language", return_value=(True, "pl-PL")), \
+             patch("polyhost.input.input_helper.Controller", Controller), \
+             patch("polyhost.input.input_helper.Key") as key, \
+             patch("polyhost.input.input_helper.time.sleep"):
+            key.cmd, key.space = "cmd", "space"
+            ok, _ = helper.set_language("pz", "PL")
+        self.assertTrue(ok)
+        self.assertEqual(order[state["i"]], POLISH_214)
+
     def test_already_on_the_layout_presses_nothing(self):
         ok, now, presses = self._run("pz-PL", [US, POLISH_214], start=1)
         self.assertTrue(ok)
