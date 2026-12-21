@@ -77,13 +77,10 @@ NO_HOST_REASON = "no host to report to"
 AGENT_HEARTBEAT_MSEC = 1000
 
 
-# The settings the forwarder actually acts on. It owns no keyboard, so the vast
-# majority of settings.yaml (brightness, unicode mode, font pack, daemon mode)
-# would be rows that silently do nothing on this machine — worse than no dialog
-# at all. `ui_theme` is read at startup here and `ui_language` in main_app,
-# since each machine follows its own OS language; the browser-URL keys drive
-# BrowserUrlSource, which the forwarder runs for the machine it sits on.
-# `log_detail` sets this machine's log level at startup (main_app.resolve_dev).
+# The settings the forwarder acts on. It owns no keyboard, so other rows would
+# do nothing here. `ui_language` is read in main_app, the browser-URL keys
+# drive this machine's BrowserUrlSource, `log_detail` sets the log level
+# (main_app.resolve_dev).
 FORWARDER_SETTING_KEYS = ("ui_theme", "ui_language", "shortcut_icons_enabled",
                           "shortcut_enable_accessibility", "log_detail",
                           "agents_raise_here", "agents_anonymize",
@@ -113,12 +110,9 @@ class PolyForwarder(QApplication):
         # Tray-only app: keep it out of the macOS Dock (no-op elsewhere).
         from polyhost.util.macos_ui import hide_dock_icon
         hide_dock_icon()
-        # ⚠️ Directly after it, because it is the COST of the line above: an
-        # accessory app is never promoted to active by opening a window, so
-        # without this every dialog the tray opens lands behind whatever the
-        # user was in. One filter rather than a call at each `show()` -- there
-        # are a dozen sites across the two apps and `.exec_()` modals among
-        # them. See `gui.dialog_util.install_front_on_show`.
+        # ⚠️ An accessory app is never made active by opening a window, so without
+        # this filter every dialog opens behind the current app. See
+        # `gui.dialog_util.install_front_on_show`.
         from polyhost.gui.dialog_util import install_front_on_show
         install_front_on_show(self)
         self.host = host
@@ -127,18 +121,15 @@ class PolyForwarder(QApplication):
         # computer (services/session_peer.py): --detect-host, or the setting
         # forwarder_detect_host. The watcher is made on first use.
         self._detect_flag = bool(detect_host)
-        # True when this is a forwarder only because the start_as_forwarder setting is on
-        # (services/start_mode.py). Then "Switch to Keyboard Mode" can undo it; a
-        # forwarder started with --host, --host-file or --detect-host is switched back by
-        # taking the option out of the startup command.
+        # True when started as a forwarder only by the start_as_forwarder setting
+        # (services/start_mode.py); then "Switch to Keyboard Mode" can undo it.
         self._launched_by_setting = bool(launched_by_setting)
         self._detect_checked = (0.0, False)
         self._client_watcher = None
 
-        # H4d: optionally push the active window over the authenticated network
-        # window-report endpoint instead of the plaintext TCP relay. ⚠️ The RPC
-        # transport is unit-tested but UNTESTED on hardware / cross-machine; the
-        # default (report_rpc False) keeps the proven TCP path untouched.
+        # Push the active window over the authenticated window-report endpoint instead
+        # of the plaintext TCP relay. ⚠️ Unit-tested but UNTESTED cross-machine on
+        # hardware; the default (False) keeps the TCP path.
         self._report_rpc = report_rpc
         self._report_port = report_port
         self._report_session = None
@@ -200,10 +191,8 @@ class PolyForwarder(QApplication):
             self._agents_fast = False
             self.log.info("Forwarder using the authenticated window-report endpoint (H4d).")
 
-        # Browser-URL feed for THIS machine. The extension is already willing to
-        # report here — it POSTs to 127.0.0.1 on whatever machine it runs on —
-        # but in forwarder mode nothing was listening, so its /ping failed and a
-        # forwarded browser could only ever match on its window title.
+        # Browser-URL feed for THIS machine: the extension POSTs to 127.0.0.1 on the
+        # machine it runs on.
         self._url_dirty = False
         self._url_source = BrowserUrlSource(
             self.log, on_change=self._on_browser_url_changed)
@@ -227,27 +216,19 @@ class PolyForwarder(QApplication):
         self.win = None
         self.prev_win = None
         self.is_closing = False
-        # Set when a self-update lands: main_app re-execs into the new version
-        # *after* exec_() returns (from a clean, fully-unwound event loop),
-        # mirroring how the headless daemon restarts — rather than calling
-        # os.execv from inside a live Qt slot with the tray/timer still up.
+        # Set by a self-update: main_app re-execs after exec_() returns, not from
+        # inside a live Qt slot.
         self.wants_restart = False
         self.title = None
         self.last_update_msec = 0
         # When the previous tick ran, so the accept timer and the heartbeat
         # count real time (see `active_window_reporter`).
         self._last_tick_at = None
-        # Whether the last report reached the keyboard machine. None = nothing
-        # sent yet. The tray icon and the status row both read it, so a relay
-        # that is quietly failing is visible without opening the log — the
-        # forwarder used to declare itself connected at startup and never
-        # revisit it, whatever the socket did afterwards.
+        # Whether the last report reached the keyboard machine (None = nothing sent
+        # yet). The tray icon and status row show it.
         self.relay_ok = None
-        # Should we attempt a report now, and is this failure worth a line?
-        # ⚠️ Pure and in its own module because THIS file cannot be tested (it
-        # imports pywinctl at module load), and the backoff/transition rules are
-        # exactly the part worth testing. The transport records a reason here
-        # and never logs it itself.
+        # ⚠️ In its own pure module because this file imports pywinctl at load and
+        # cannot be tested. The transport records a reason here and never logs it.
         self._relay = RelayHealth()
         self._send_error = None
         # True after a report failed for lack of a host (no host file yet, or no
@@ -260,15 +241,9 @@ class PolyForwarder(QApplication):
         self._identity_cache = {}
         # Python windows already explained in the log, by pid.
         self._told_python_owner = set()
-        # The shortcuts THIS machine's accessibility tree exposes, per app --
-        # same one-lookup-per-app contract as `_identity_cache` and the same
-        # reason it is resolved here rather than on the keyboard machine: a
-        # forwarded app's tree is only readable from the computer running it.
-        #
-        # ⚠️ The logic lives in a Qt-free module because THIS file cannot be
-        # tested (it imports pywinctl at module load), and the three-state
-        # answer, the in-flight guard and the privacy gate are exactly the parts
-        # worth testing -- the same split as `RelayHealth` above.
+        # The shortcuts THIS machine's accessibility tree exposes, per app: a
+        # forwarded app's tree is only readable here. ⚠️ Logic in a Qt-free module so
+        # it can be tested, as `RelayHealth`.
         self._shortcuts = shortcut_relay.RelaySource(
             self.log, on_ready=self._shortcuts_ready)
         # Forwarding paused by the user. The window poll keeps running (so the
@@ -281,11 +256,7 @@ class PolyForwarder(QApplication):
         self._tray_waiter.start()
         self.set_style()
 
-        # The menu follows the tray app's shape (docs/tray-ui.md): a status row
-        # you can click, Pause, then the "get something newer" row, Settings and
-        # one Help & About group holding the read-only corner. It used to be
-        # seven flat rows in no particular order, so the same four support
-        # entries sat in different places depending on which app you opened.
+        # The menu follows the tray app's shape (docs/tray-ui.md).
         self.menu = QMenu()
 
         self.status = QAction(get_icon("sync.svg"), _("Starting…"), parent=self)
@@ -339,9 +310,7 @@ class PolyForwarder(QApplication):
             self.keyboard_mode_action.triggered.connect(self._switch_to_keyboard_mode)
             self.menu.addAction(self.keyboard_mode_action)
 
-        # The same Integrations dialog as the tray app, for THIS computer: the
-        # forwarder reports its window titles and the browser URL from its own
-        # BrowserUrlSource, and its agents' hooks report to the keyboard
+        # Integrations for THIS computer; its agents' hooks report to the keyboard
         # computer (services/agents/remote.py).
         self.integrations_dialog = None
         self.integrations_action = QAction(get_icon("extension.svg"), _("Integrations…"),
@@ -355,12 +324,10 @@ class PolyForwarder(QApplication):
         self.settings_action.triggered.connect(self.open_settings)
         self.menu.addAction(self.settings_action)
 
-        # --- Help & About: the read-only, always-available corner -------------
-        # The forwarder runs on a DIFFERENT machine from the keyboard, so its
-        # logs can never appear in a bundle collected host-side — and its
-        # failure modes (which window backend this desktop selects, the report
-        # transport, the authkey) are exactly the log-diagnosable kind. Every
-        # entry here is worth as much as it is in the tray app.
+        # --- Help & About -------------------------------------------------------
+        # The forwarder's logs are never in a bundle collected on the keyboard
+        # machine, and its failures (window backend, transport, authkey) show in its
+        # log.
         self.about = QAction(get_icon("info.svg"), _("About"), parent=self)
         # noinspection PyUnresolvedReferences
         self.about.triggered.connect(self.show_about_dialog)
@@ -456,10 +423,8 @@ class PolyForwarder(QApplication):
         """Re-label the status row and repaint the tray icon from the current
         relay state.
 
-        The colour mark means *reaching the keyboard machine*, not *the process
-        is alive*: the forwarder used to call set_connected() once at startup
-        and never touch it again, so a relay that had been refusing connections
-        for hours still wore the connected icon."""
+        The colour means *reaching the keyboard machine*, not *the process is
+        alive*."""
         self.status.setText(self._status_text())
         self.pause_action.setText(_("Resume") if self.paused else _("Pause"))
         self.pause_action.setIcon(get_icon(
@@ -506,12 +471,10 @@ class PolyForwarder(QApplication):
         apply_theme(self, read_setting("ui_theme", THEME_AUTO))
 
     def _on_browser_url_changed(self):
-        """A tab switch / SPA navigation changed the URL. The window-change test
-        below is handle+title, which such a change does not move, so flag it and
-        let the next 250 ms tick re-send instead of waiting for the heartbeat.
+        """A tab switch / SPA navigation changed the URL without moving handle or
+        title: flag it so the next 250 ms tick re-sends.
 
-        Called from the receiver's HTTP thread, so it deliberately does nothing
-        but set a bool — no Qt objects, no send from off the main thread."""
+        Called on the receiver's HTTP thread, so it only sets a bool."""
         self._url_dirty = True
 
     def _warn_detect_unpaired(self):
@@ -547,13 +510,12 @@ class PolyForwarder(QApplication):
             return None
 
     def _watcher(self):
-        """The watcher that finds the keyboard computer, or None when the detection is
+        """The watcher that finds the keyboard computer, or None when detection is
         off or this forwarder is not on the authenticated connection.
 
-        ⚠️ A found address is used only over the authenticated connection (paired, or
-        --report-rpc): any computer that can reach port 3389 or 4000 gets a TCP
-        connection before it authenticates, and the legacy relay would send it the
-        window titles."""
+        ⚠️ A found address is used only over the authenticated connection: anything
+        reachable on port 3389 or 4000 would receive the legacy relay's window
+        titles."""
         from polyhost.services import session_peer
         if not self._detect_enabled():
             return None
@@ -611,28 +573,20 @@ class PolyForwarder(QApplication):
                 machine=getattr(self, "_agent_machine", None))
             self._follow_agent_relay(result)
             self._note_agent_target(host)
-            # ⚠️ The RECEIVER decides, and it is asked on every report. See
-            # RemoteHandler._note_identity for why a sender-side "already sent"
-            # flag cannot be trusted: its daemon restarts, --host-file repoints
-            # us at a different machine, entries get evicted.
+            # ⚠️ The RECEIVER decides on every report; a sender-side "already sent" flag
+            # is unreliable (see RemoteHandler._note_identity).
             asked = result or {}
             send_icon = bool(asked.get("want_icon") and ident.get("icon"))
-            # ⚠️ `None` means "not harvested yet", `[]` means "harvested, this
-            # app exposes nothing" -- and the difference is what stops the
-            # receiver asking forever. So the emptiness test below is
-            # `is not None`, never truthiness.
+            # ⚠️ `None` = not harvested yet, `[]` = harvested, nothing exposed. Test with
+            # `is not None`, or the receiver asks forever.
             shortcuts = (self._shortcuts.shortcuts_for(name)
                          if asked.get("want_shortcuts") else None)
             if send_icon or shortcuts is not None:
-                # Follow up NOW rather than waiting for the next window change:
-                # otherwise the mark appears only once the user switches away
-                # and back, which reads as the feature not working.
+                # Follow up NOW, or the mark only appears after the user switches away and
+                # back.
                 #
-                # ⚠️ Guarded SEPARATELY, and the report above has already
-                # landed. This second call carries nothing the keyboard needs to
-                # track the window, so a rejected decoration must not be reported
-                # as a failed window report -- that is the tray mark going red
-                # and `send_to_host` retrying over a keycap decoration.
+                # ⚠️ Guarded SEPARATELY: the window report already landed, so a rejected
+                # decoration must not turn the tray mark red or trigger a retry.
                 try:
                     self._report_session.report(
                         host, handle, name, title, os=self._os_value, url=url,
@@ -728,16 +682,12 @@ class PolyForwarder(QApplication):
             self.log.debug("Agent relay reply ignored: %s", e)
 
     def _identity_for(self, name):
-        """What THIS machine's OS says the app is -- cached, one lookup per app.
+        """What THIS machine's OS says the app is, cached per app.
 
-        ⚠️ Resolved here because it cannot be resolved there. `app_identity`
-        reads a `.desktop` entry / PE resources and the process behind the
-        window, all of which exist only on the machine running the application;
-        the keyboard machine may not even be the same OS.
+        ⚠️ Only resolvable here: `app_identity` reads `.desktop` entries / PE
+        resources and the process, which exist only on the machine running the app.
 
-        ⚠️ Cached because it does FILE I/O and this runs on the window tick. One
-        lookup per application, not per report -- the same reason
-        `AppIconFetcher` caches on the receiving side.
+        ⚠️ Cached: FILE I/O on the window tick (as `AppIconFetcher` caches).
 
         Never raises: a cosmetic feature must not break window reporting.
         """
@@ -754,18 +704,14 @@ class PolyForwarder(QApplication):
             if got.names:
                 ident["names"] = list(got.names)
             if got.icon:
-                # ⚠️ SHRUNK before it goes anywhere near the wire. A stock VS
-                # Code icon is 512x512 / ~220 KB, which the window-report
-                # endpoint refuses outright (it bounds its one network-reachable
-                # method on purpose) -- so the whole report failed and the mark
-                # never arrived. The receiver reduces to a 38 px box regardless.
+                # ⚠️ SHRUNK before sending: a stock VS Code icon (512x512, ~220 KB) is refused
+                # by the size-bounded window-report endpoint, failing the whole report. The
+                # receiver uses a 38 px box anyway.
                 from polyhost.services import icon_binarise
                 icon = icon_binarise.shrink_for_transport(got.icon)
                 ident["icon"] = icon
-                # A content hash, so a theme change or an app update yields a
-                # DIFFERENT key and the receiver re-fetches. A path would not.
-                # Taken over the bytes we SEND, so the key names what the
-                # receiver actually holds.
+                # Hash of the bytes we SEND: a theme change or app update gives a new key and
+                # the receiver re-fetches.
                 ident["icon_key"] = hashlib.sha256(icon).hexdigest()[:16]
                 self.log.info(
                     "App identity for %r: icon %s %d B (%d B on disk), key %s,"
@@ -775,11 +721,8 @@ class PolyForwarder(QApplication):
         except Exception as e:
             self.log.debug("No OS identity for %r: %s", key, e)
         if not ident.get("icon"):
-            # ⚠️ Said out loud because the keyboard machine cannot say it. When
-            # no icon travels, the daemon has only the names to work with and
-            # its log reports a CATALOG miss -- which reads as "the catalog is
-            # thin" when the real answer is that this machine never found an
-            # icon to send.
+            # ⚠️ Logged here because the keyboard machine's log only shows a CATALOG miss
+            # when no icon travels.
             self.log.info("App identity for %r: no icon to send, names=%s",
                           key, ", ".join(ident.get("names") or ()) or "<none>")
         self._identity_cache[key] = ident
@@ -788,23 +731,17 @@ class PolyForwarder(QApplication):
     def _shortcuts_ready(self, name):
         """A harvest finished; make the next poll re-send so it goes out now.
 
-        ⚠️ Nudges the heartbeat rather than waiting it out. The receiver only
-        learns the answer on the next report, and plain waiting is up to
-        HEARTBEAT_MSEC (15 s) of a focused app with no icons -- which reads as
-        the feature not working. The poll may reset the counter first, in which
-        case the real heartbeat still delivers, so this is an accelerator and
-        never the only path.
+        ⚠️ Waiting for HEARTBEAT_MSEC (15 s) looks like the feature not working.
+        Only an accelerator: the heartbeat still delivers.
         """
         self.heartbeat_msec = HEARTBEAT_MSEC
 
     def _pid_for_window(self):
         """The focused window's pid, or 0.
 
-        ⚠️ `app_identity` uses it to read `/proc/<pid>/exe`, which is the ONLY
-        rank that resolves an app whose desktop-entry stem does not reduce to its
-        process name -- measured: GNOME Text Editor reports the comm
-        `gnome-text-edit` (kernel-truncated at 15) and resolves through the exe
-        alone.
+        ⚠️ `app_identity` reads `/proc/<pid>/exe`, the only way to resolve an app
+        whose desktop-entry stem differs from its process name (GNOME Text Editor's
+        comm is `gnome-text-edit`, truncated at 15).
         """
         try:
             return int(self.win._win.getPid()) if self.win is not None else 0
@@ -814,10 +751,8 @@ class PolyForwarder(QApplication):
     def _note_send_failure(self, reason: str) -> bool:
         """Record WHY a report failed. Always returns False, and never logs.
 
-        ⚠️ Deliberately silent. Every transport path used to log its own ERROR,
-        which is correct once and wrong on the two-hundredth consecutive
-        attempt; `RelayHealth` owns the up/down transition and so is the only
-        thing that can tell those apart.
+        ⚠️ `RelayHealth` owns the up/down transition, so it alone logs (once, not on
+        every failed attempt).
         """
         self._send_error = reason
         return False
@@ -825,17 +760,12 @@ class PolyForwarder(QApplication):
     def send_to_host(self, handle, title, name, url=None):
         """Report one window, and record whether it landed.
 
-        The status row and the tray mark read `relay_ok`, so every exit path of
-        the transport below has to run through here — that is why the actual
-        socket work sits in _send_to_host and this wrapper does nothing but
-        remember the verdict.
+        Every transport exit path must set `relay_ok` (status row, tray mark), so
+        the socket work is in _send_to_host and this wrapper keeps the verdict.
 
-        ⚠️ It also SKIPS the attempt while the relay is backing off. That is not
-        only about the log: the attempt blocks the window poll for the whole
-        socket timeout, so a dead daemon used to stall the tick by 3 s on every
-        focus change. The cost is that a window change during the backoff is not
-        reported — harmless, because the heartbeat re-sends the current window
-        within HEARTBEAT_MSEC of the relay coming back.
+        ⚠️ SKIPS the attempt while the relay backs off: an attempt blocks the window
+        poll for the socket timeout (3 s per focus change). The heartbeat re-sends
+        within HEARTBEAT_MSEC once the relay is back.
         """
         now = time.monotonic()
         if not self._relay.should_attempt(now):
@@ -864,11 +794,8 @@ class PolyForwarder(QApplication):
             "Window %s (%s)", message, self._resolve_host() or "no host set")
 
     def _send_to_host(self, handle, title, name, url=None):
-        # ⚠️ `url` rides the authenticated RPC path ONLY. The legacy relay's
-        # framing is positional `handle;name;title;os` with the free-text field
-        # in the middle, so a title containing ';' already truncates the title
-        # and kills the os field — a fifth field would deepen a live bug on a
-        # transport that is off by default.
+        # ⚠️ `url` goes over the authenticated RPC path ONLY. The legacy relay is
+        # positional `handle;name;title;os`; a ';' in the title already breaks it.
         if self._report_rpc:
             return self._send_via_rpc(handle, title, name, url=url)
         host = self._resolve_host()
@@ -884,10 +811,8 @@ class PolyForwarder(QApplication):
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             s.settimeout(3.0)
             s.connect((str(ip), TCP_PORT))
-            # 4th field = this machine's OS (an OsType value int); older daemons
-            # split on ';' and read the first three fields, ignoring the extra one.
-            # pywinctl gives None for a window without a title; it must arrive
-            # as an empty title, not as the text "None" (field log, 2026-11-05).
+            # 4th field = this machine's OS (OsType int); older daemons ignore it. A None
+            # title (pywinctl) must arrive as "", not "None".
             title_text = "" if title is None else title
             s.send(f"{handle};{name};{title_text};{self._os_value}".encode("utf-8"))
             s.close()
@@ -906,10 +831,8 @@ class PolyForwarder(QApplication):
     def _diagnostics_text(self) -> str:
         """Diagnostics for a forwarder report.
 
-        Composition lives in the Qt-free `problem_report` module: this file
-        imports pywinctl at module load, so anything left here cannot be tested
-        in the documented environment (the forwarder smoke mode skips without
-        it). This method only supplies the state.
+        Composed in the Qt-free `problem_report` module (this file imports pywinctl
+        and cannot be tested). This supplies only the state.
         """
         return problem_report.forwarder_diagnostics(
             __version__, host=self.host, host_file=self.host_file,
@@ -968,12 +891,8 @@ class PolyForwarder(QApplication):
     def open_settings(self):
         """Settings, narrowed to the keys that do something on this machine.
 
-        ⚠️ The dialog renders whatever dict it is handed, so passing the whole
-        of settings.yaml here would show brightness, unicode-mode and font-pack
-        rows on a machine with no keyboard attached — every one of them a
-        control that writes a value and changes nothing. FORWARDER_SETTING_KEYS
-        is the allow-list; a value absent from the file falls back to the same
-        default the reader uses.
+        ⚠️ The dialog renders whatever dict it gets. FORWARDER_SETTING_KEYS is the
+        allow-list; an absent value falls back to the reader's default.
         """
         from polyhost.gui.settings_dialog import SettingsDialog
         from polyhost.settings import PolySettings
@@ -997,10 +916,8 @@ class PolyForwarder(QApplication):
                     # A new receiver port or token applies now (it reads the file).
                     self._url_source.restart_if_changed()
                 else:
-                    # This PolySettings is thrown away when the dialog closes,
-                    # and the forwarder reads everything back from the file, so
-                    # an unsaved change here is simply lost. save() no longer
-                    # raises, so say so rather than close as if it worked.
+                    # This PolySettings is discarded on close and save() does not raise, so warn
+                    # that the change was lost.
                     message_box.warning(
                         None, _("PolyForwarder settings"),
                         _("The settings could not be saved to the settings file, "
@@ -1100,13 +1017,8 @@ class PolyForwarder(QApplication):
         ], muted=True)
 
     def show_about_dialog(self):
-        """The same About dialog the tray app shows, with forwarder content.
-
-        It used to be a webbrowser.open() straight to ko-fi, which told a user
-        on the forwarder machine nothing about the version, the relay target or
-        the transport — the three things every forwarding problem turns out to
-        be about. The Discord link that "Get Support" used to be is one of the
-        project links in here."""
+        """The same About dialog the tray app shows, with forwarder content: version,
+        relay target and transport."""
         import platform
         from PyQt5.QtCore import qVersion
         dlg = about_dialog.build_about_dialog(
@@ -1130,10 +1042,8 @@ class PolyForwarder(QApplication):
         dlg.exec_()
 
 
-    # ------------------------------------------------------------------
-    # Host-app update (mirrors the tray app's flow, host-only — no firmware,
-    # since the forwarder has no device). Threads marshal back via _update_bridge.
-    # ------------------------------------------------------------------
+    # Host-app update (the tray app's flow, host-only: no device here). Threads
+    # marshal back via _update_bridge.
     def _on_update_clicked(self):
         from polyhost.services.updater import UpdateChecker
         if self._update_installer is not None and self._update_installer.is_alive():
@@ -1258,12 +1168,8 @@ class PolyForwarder(QApplication):
     def active_window_reporter(self):
         """One tick of the window reporter, which never raises.
 
-        ⚠️ This is a self-re-arming QTimer loop. PyQt5 turns an exception in a slot into
-        `sys.excepthook` and then `qFatal()`, and the re-arm sits at the END of the tick,
-        so one exception ended the forwarder for good: 2026-11-25, the GNOME/Wayland
-        reporter returned a reply the window backend could not read, the call at the top
-        of the tick raised, and the process died at 11:26:49 with the keyboard machine
-        left on the last window."""
+        ⚠️ A self-re-arming QTimer loop: an exception in a PyQt5 slot reaches
+        `qFatal()`, and the re-arm at the end would be skipped."""
         try:
             self._active_window_tick()
         except Exception as e:  # noqa: BLE001 - one bad tick must not end the loop
@@ -1278,27 +1184,16 @@ class PolyForwarder(QApplication):
 
     def _active_window_tick(self):
         if self.paused:
-            # Keep the timer alive but send nothing. The window state is
-            # deliberately NOT tracked while paused: self.win/self.title stay
-            # where they were, and toggle_pause clears them so resuming
-            # re-sends immediately rather than deduping against a window the
-            # keyboard machine never heard about.
+            # Keep the timer alive but send nothing. Window state is NOT tracked while
+            # paused; toggle_pause clears it so resuming re-sends at once.
             if not self.is_closing:
                 QTimer.singleShot(UPDATE_CYCLE_MSEC, self.active_window_reporter)
             return
-        # ⚠️ The accept timer counts REAL time, floored at the nominal cycle.
-        # Adding the nominal alone assumed the tick cost nothing: it takes six
-        # ticks to accept a switch, so on macOS, where pywinctl spends two
-        # `osascript` processes per `getActiveWindow()` and a tick measured
-        # 2.30 s median, a 1 s debounce became 15 s and any app the user left
-        # sooner never reached the keyboard at all (field bundle 2026-10-16).
-        # The same fix and the same reasoning as
-        # `handler.active_window.OverlayHandler._tick_elapsed_msec` -- this is
-        # the second copy of that timer, on the other machine.
-        #
-        # `heartbeat_msec` counts the same way, and had the same inflation:
-        # HEARTBEAT_MSEC is 15 s, and 60 ticks of 2.5 s made the resend that
-        # lets the keyboard machine catch up fire every 150 s instead.
+        # ⚠️ The accept timer counts REAL time, floored at the nominal cycle. On macOS
+        # a tick took 2.30 s median (two `osascript` per `getActiveWindow()`), so six
+        # nominal ticks made a 1 s debounce 15 s. Same fix as
+        # `handler.active_window.OverlayHandler._tick_elapsed_msec`.
+        # `heartbeat_msec` counts the same way (else 15 s became 150 s).
         now = time.monotonic()
         previous, self._last_tick_at = self._last_tick_at, now
         elapsed = (UPDATE_CYCLE_MSEC if previous is None
@@ -1314,10 +1209,8 @@ class PolyForwarder(QApplication):
                 if self.last_update_msec >= NEW_WINDOW_ACCEPT_TIME_MSEC:
                     #just to limit the time value:
                     self.last_update_msec = NEW_WINDOW_ACCEPT_TIME_MSEC * 2
-                    # PolyHost's own windows travel as `polyhost`, not as
-                    # the interpreter, so the keyboard draws our mark for them.
-                    # `activeWindow()` is Qt's own answer to "is one of OUR
-                    # windows focused" and needs no pid.
+                    # PolyHost's own windows travel as `polyhost`, so the keyboard draws our mark.
+                    # `activeWindow()` answers that without a pid.
                     pid = window_pid(win)
                     app_name = own_app_name(app_name_for(win), pid,
                                             self.activeWindow() is not None)
@@ -1362,12 +1255,8 @@ class PolyForwarder(QApplication):
                                 watcher.touch()
                         self.send_to_host(handle, self.title, app_name, url=url)
                         if changed:
-                            # ⚠️ %s, never %d -- the handle is a TUPLE on macOS
-                            # (pywinctl `MacOSWindow.getHandle()`), and the
-                            # TypeError lands in the `except` below, which
-                            # reports it as "Exception in window reporter" and
-                            # relays nothing. Same defect, and the same one-line
-                            # fix, as `ActiveWindow.log_win`.
+                            # ⚠️ %s, never %d: the handle is a TUPLE on macOS; the TypeError would stop
+                            # the report (same as `ActiveWindow.log_win`).
                             self.log.info("Active App: '%s' %s %s", self.title, app_name, handle)
                         else:
                             self.log.debug("Heartbeat: '%s' %s %s", self.title, app_name, handle)
@@ -1375,13 +1264,10 @@ class PolyForwarder(QApplication):
             except Exception as e:
                 self.log.warning("Exception in window reporter: %s", e)
         elif self.win:
-            # ⚠️ A lost window waits for the same accept delay as a new one,
-            # as `OverlayHandler._decide_active_window` does since #531. On
-            # KDE Wayland the backend reports no window for ONE tick and then
-            # the same window again, about every 10 s. Sent at once, the empty
-            # report and the window that follows are two remote changes on the
-            # keyboard machine: a DISABLE, then the whole overlay set again,
-            # whose `set_idle(False)` takes the keyboard out of Eden.
+            # ⚠️ A lost window waits for the same accept delay as a new one (as
+            # `OverlayHandler._decide_active_window`, #531). KDE Wayland reports no window
+            # for one tick about every 10 s; sent at once, that DISABLE plus the re-sent
+            # overlays take the keyboard out of Eden.
             if self.prev_win is not None:
                 self.prev_win = None
                 self.last_update_msec = 0

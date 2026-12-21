@@ -1,15 +1,10 @@
 """Turn an application's harvested shortcuts into keycap overlay masks.
 
-The middle of Phase 2: `shortcut_source` discovers that this app binds Ctrl+S to
-a thing called "Save", `shortcut_icons` decides "Save" means the concept `save`,
-`icon_catalog` draws that concept into a corner of a 72x40 frame — and this
-module is what joins them and says WHICH KEY each mask belongs on.
+`shortcut_source` finds that Ctrl+S is "Save", `shortcut_icons` maps "Save"
+to the concept `save`, `icon_catalog` draws it in a 72x40 frame; this module
+joins them and decides WHICH KEY each mask goes on.
 
-Nothing here touches the device or the network. `plan()` is pure given a hints
-dict, and `render()` needs only a font file and a codepoint table, so the whole
-decision layer is testable offline — which matters because the half that cannot
-be tested offline (the harvest) is also the half that yields nothing in this
-container.
+No device or network access: `plan()` and `render()` are testable offline.
 """
 
 from __future__ import annotations
@@ -20,20 +15,12 @@ from polyhost.services import icon_catalog, shortcut_icons
 from polyhost.services.shortcut_source.model import (
     MOD_ALT, MOD_CTRL, MOD_GUI, displayable_hid)
 
-# ⚠️ There is deliberately NO cap on how many shortcuts one app gets. A
-# 48-slot cap used to sit here with no measurement behind it, and the first app
-# to reach it was an ordinary one: Kate with a document open matches 108, and
-# the cap dropped F1, F2 and Find in Files (2026-10-09). What a plan costs is
-# its DISTINCT images, not its keys: `render` draws one mask per concept, and
-# identical images share one pool slot, so Kate's 48 drawn keys were 34 images
-# (23 of them already in icons.plyi). Positions are bounded by one slot per
-# (modifier, key), which is what `best` below keys on; images by the concepts
-# the lexicon and the derived names can reach. ⚠️ The ONE limit is 600 distinct
-# IMAGES per switch (`device_settings.OVERLAY_POOL_CAPACITY`), whatever made
-# them -- a template, a generic icon, or an image that matches an icons.plyi
-# glyph -- and the send path enforces it: a switch never evicts its own images,
-# so past 600 the extra keys stay blank (overlay_cache.get_or_allocate). A cap
-# here would count KEYS, the wrong unit: keys sharing a concept share one image.
+# ⚠️ NO cap on shortcuts per app: a 48-slot cap dropped F1, F2 and Find in
+# Files from Kate. Cost is DISTINCT images, not keys:
+# `render` draws one mask per concept and identical images share a pool slot.
+# ⚠️ The ONE limit is 600 distinct IMAGES per switch
+# (`device_settings.OVERLAY_POOL_CAPACITY`), enforced on the send path; past it
+# extra keys stay blank (overlay_cache.get_or_allocate).
 
 # Below this a label is better left alone: the keycap already says what the key
 # is, and a wrong icon is worse than none (the same reasoning that keeps
@@ -56,12 +43,10 @@ NO_CONCEPT = "no icon concept matched the label"
 NO_CATALOG_ICON = "the concept has no catalog icon, only a font-pack glyph"
 
 # ⚠️ Keys that INSERT A CHARACTER, where a bare-keypress shortcut must not be
-# drawn: 0x04..0x38 is letters, digits, Enter, Backspace, Tab, Space and
-# punctuation, minus Esc. Anything above (F-keys, the nav cluster, the arrows,
-# the keypad) types nothing, so a bare shortcut there is real and is kept.
-#
-# ⚠️ Esc is excluded from the set for a second reason as well as typing
-# nothing: it is where the PROGRAM MARK goes, so it is spoken for anyway.
+# drawn: 0x04..0x38 (letters, digits, Enter, Backspace, Tab, Space,
+# punctuation) minus Esc. Keys above type nothing, so bare shortcuts there are
+# kept.
+# ⚠️ Esc is also where the PROGRAM MARK goes.
 _HID_ESC = 0x29
 _TYPING_HID = frozenset(range(0x04, 0x39)) - {_HID_ESC}
 
@@ -74,20 +59,13 @@ _REAL_MODS = MOD_CTRL | MOD_ALT | MOD_GUI
 def needs_a_modifier(hid, mods) -> bool:
     """Would drawing this shortcut promise an action the key will not perform?
 
-    ⚠️ **A bare-key "shortcut" on a letter is always wrong on this keyboard**,
-    and the reason is what the overlay REPLACES: an unmodified chord is drawn on
-    the unmodified layer, i.e. over the letter the key actually types. Reported
-    from the field (macOS Safari, 2026-09-21) — `D`, `E` and `F` each got an
-    icon from a menu item whose real binding needs a modifier this backend
-    cannot see (fn/globe is not in the Carbon mask, so it decodes as no
-    modifiers at all), and in a browser those keys just type `d`, `e`, `f`.
+    ⚠️ **A bare-key "shortcut" on a letter is always wrong**: an unmodified
+    chord is drawn over the letter the key types. macOS Safari got
+    icons on `D`, `E`, `F` from items needing fn/globe, which the Carbon mask
+    does not carry. A bare F5, Home or arrow types nothing and is kept.
 
-    So the test is not "did the app claim a shortcut" but "does this key type
-    something". A bare F5, Home or arrow is left alone: those keys insert
-    nothing, and an icon on them is honest.
-
-    Pure, and separate from `plan_report`, so the rule can be exercised over
-    every HID usage without building a plan.
+    Pure and separate from `plan_report`, so it can be tested over every HID
+    usage.
     """
     if hid is None or hid not in _TYPING_HID:
         return False
@@ -173,31 +151,23 @@ def plan_report(shortcuts, hints: dict | None = None,
                 app: str | None = None) -> "Plan":
     """Decide which harvested shortcuts get an icon, and on which key.
 
-    Returns the REFUSALS as well as the slots, because a shortcut the keyboard
-    silently declined to draw is the single most useful thing this feature can
-    report: it is what the user sees missing, and it is the input Phase 3's
-    curation file is built from. A count alone cannot tell "no icon for this
-    label" apart from "that key has no keycap", and those want opposite fixes.
+    Returns the REFUSALS too: they are what the user sees missing and the input
+    for curation, and the reasons need different fixes.
 
-    ⚠️ `Shortcut.mods` IS `Modifier`'s value, with no mapping in between: both
-    are the L/R-folded QMK nibble (bit0 Ctrl, bit1 Shift, bit2 Alt, bit3 GUI),
-    because both were written against the firmware's `overlay_mod_variant()`.
-    They were defined independently in `shortcut_source.model` and `device.keys`,
-    so a test pins the agreement rather than leaving it to be noticed later.
+    ⚠️ `Shortcut.mods` IS `Modifier`'s value: both are the L/R-folded QMK nibble
+    (bit0 Ctrl, bit1 Shift, bit2 Alt, bit3 GUI) from `overlay_mod_variant()`,
+    defined separately in `shortcut_source.model` and `device.keys`; a test pins
+    the agreement.
 
-    Four reasons a shortcut is dropped here, all silent:
-      * the key has no keycap slot (`displayable_hid` — a keypad or media key);
-      * no concept clears `min_confidence` (drawing a guess is worse than
-        nothing, and the label lands in the curation file instead);
-      * the concept has no CATALOG name, only a font-pack codepoint. A codepoint
-        needs a glyph the keyboard already has; this path renders pixels, so it
-        can only use the fetchable half. `save` has both, `format_bold` has only
-        the name -- which is the wall the catalog route exists to remove.
+    Dropped here, silently:
+      * the key has no keycap slot (`displayable_hid`: keypad or media key);
+      * no concept clears `min_confidence` (the label goes to curation);
+      * the concept has only a font-pack codepoint, no CATALOG name (this path
+        renders pixels);
       * something better already claimed that (modifier, keycode).
 
-    NOT dropped: a shortcut with NO modifier. F5 or Delete is a real accelerator
-    and its overlay is simply always on screen, which is what the hand-made
-    templates already do for those keys.
+    NOT dropped: a shortcut with NO modifier on a non-typing key (F5, Delete),
+    as hand-made templates do.
     """
     hints = shortcut_icons.load_hints() if hints is None else hints
     best: dict[tuple[int, int], Slot] = {}
@@ -238,23 +208,14 @@ def plan_report(shortcuts, hints: dict | None = None,
             concept, confidence = hit.concept, hit.confidence
             icon = shortcut_icons.icon_for(concept) or hit.icon
         elif known_names:
-            # ⚠️ The lexicon gets to answer FIRST, always. It is the precision
-            # layer -- a chosen icon for a label somebody looked at -- and this
-            # is recall: the first catalog name derivable from the label that
-            # the fetched table actually carries. Measured over 46 real labels
-            # the lexicon resolves 41 and this rescues the other 5 (Rotate,
-            # Crop, Export as PDF, Import, Toggle Sidebar), so a label nobody
-            # has curated now gets an icon with NO config entry.
+            # ⚠️ The lexicon answers FIRST (precision); this is recall: the first
+            # derivable catalog name the fetched table carries. Over 46 real labels this
+            # rescued 5 the lexicon missed.
             #
-            # `known_names` is the reject: derivation proposes and the catalog
-            # disposes, exactly as `app_icons.candidates()` leaves a bad slug to
-            # the 404. Without a table the fall-back is skipped entirely, which
-            # is the behaviour before it existed.
-            # ⚠️ `app` is what stops a derivation naming the focused
-            # application — the ESC mark already carries its icon, and on macOS
-            # the label's object usually IS the app ("Hide Terminal"). Passing
-            # None only loses that rejection, so a caller that does not know the
-            # app still plans exactly as before.
+            # `known_names` rejects, as the 404 does for `app_icons.candidates()`. Without
+            # a table the fall-back is skipped.
+            # ⚠️ `app` stops a derivation naming the focused app ("Hide Terminal"); None
+            # only loses that rejection.
             derived = next((n for n in shortcut_icons.derive_names(label, app)
                             if n in known_names), None)
             if derived:
@@ -287,10 +248,7 @@ def icon_names(slots) -> list[str]:
 def icon_names_by_face(slots) -> dict:
     """{face: [bare name, ...]} — one subset request per catalog.
 
-    ⚠️ Grouped rather than flattened because the two catalogs are fetched
-    differently: Material serves a server-side subset of exactly the names
-    asked for, Fluent ships one whole font. A single flat list would have to
-    pick one of those behaviours for both.
+    ⚠️ Grouped: Material serves a named subset, Fluent one whole font.
     """
     out: dict[str, set] = {}
     for slot in slots:
@@ -304,22 +262,14 @@ def icon_names_by_face(slots) -> dict:
 def lexicon_names_by_face(hints: dict | None = None) -> dict:
     """{face: [bare name, ...]} for EVERY icon the tables can ever ask for.
 
-    ⚠️ This exists to make the Material subset ONE cached file instead of one
-    per application. Material serves a server-side subset of exactly the names
-    requested, and `subset_path` keys the cache on that set -- so asking for
-    only the names *this* app needs means a new set, a new file and a fresh
-    HTTPS round-trip for every app the user has not focused before, for the
-    life of the machine. Measured against Google's endpoint: a 12-name app
-    subset is 4,768 bytes, the whole 52-name lexicon is 12,372 -- so the
-    per-app saving is one request (300-800 ms on first sight of each app) and
-    the price is 7.6 KB of cache, once.
+    ⚠️ Makes the Material subset ONE cached file: `subset_path` keys on the name
+    set, so per-app sets would cost a new request (300-800 ms) for every new
+    app. The whole lexicon is ~12 KB vs ~5 KB for one app's subset.
 
-    Fluent ignores it: there is no subset endpoint, so one whole font already
-    serves every set and the path is already stable.
+    Fluent ignores it (one whole font).
 
-    The union with the app's own names still happens at the call site, because
-    a label can derive a catalog name this table does not carry -- the stable
-    set is a floor, not a ceiling.
+    The call site still adds the app's own derived names: this set is a floor,
+    not a ceiling.
     """
     out: dict[str, set] = {}
 
@@ -342,25 +292,13 @@ def source_name(concept: str, height: int, placement: str,
                 face: str = icon_catalog.DEFAULT_FACE) -> str:
     """The pseudo-filename a concept's mask is cached and mapped under.
 
-    ⚠️ THE NAME IS THE MRU CACHE KEY and an exact key hit is returned WITHOUT
+    ⚠️ THE NAME IS THE MRU CACHE KEY, and an exact key hit is returned WITHOUT
     comparing bytes (`overlay_cache.get_or_allocate`), so everything that changes
-    the pixels has to be in it. The concept alone is not enough: the icon's
-    height and corner are user settings, so `@sc:save` would keep serving a 32 px
-    lower-left mask out of the pool after the user asked for 16 px upper-right,
-    until the next reconnect cleared the cache.
+    the pixels must be in it: face, height and corner. Otherwise the device keeps
+    the old mask until a reconnect.
 
-    Keying on the CONCEPT rather than the app is deliberate and is the opposite
-    of `@prog:<slug>`: a program mark differs per app by definition, while a save
-    icon is the same pixels whoever drew it -- so Word and Notepad both putting
-    Save on Ctrl+S share one pool slot and one upload, and switching between them
-    re-sends nothing.
-
-    ⚠️ THE FACE IS IN THE KEY, and it is not decoration. `get_or_allocate` takes
-    an exact key hit BEFORE it compares bytes, so a keyboard already holding
-    `@sc:copy:36lower_right` would keep drawing whatever face was current when
-    that slot was filled -- switching catalogs under the same name changes no
-    pixels on the device until a reconnect clears the cache. Same reason height
-    and placement are here.
+    Keyed on the CONCEPT, not the app (unlike `@prog:<slug>`): Save on Ctrl+S
+    is the same pixels in Word and Notepad, so they share one slot and upload.
     """
     return f"@sc:{face}:{concept}:{height}{placement}"
 
@@ -370,19 +308,13 @@ def render(slots, font_path: str, codepoints: dict,
            face: str | None = None) -> dict:
     """{source_name: {(modifier, keycode): mask}} for everything drawable.
 
-    Draws ONE catalog's slots: `font_path`/`codepoints` belong to `face`, and a
-    slot qualified for a different face is skipped. The caller loops the faces
-    it fetched fonts for and merges -- which keeps the multi-catalog
-    orchestration next to the fetching rather than spread across both.
+    Draws ONE catalog's slots (`font_path`/`codepoints` belong to `face`); the
+    caller loops over faces and merges.
 
-    One mask per CONCEPT, reused across every key that concept lands on -- the
-    icon does not depend on the key, so rendering it per slot would be the same
-    pixels several times and (worse) several pool slots.
+    One mask per CONCEPT, reused for every key it lands on (one pool slot).
 
-    A concept the subset font does not actually carry is dropped rather than
-    drawn: `icon_catalog.render_overlay` returns None for a name Google silently
-    omitted, and a missing glyph renders as `.notdef`, a filled box that wipes
-    the legend underneath it.
+    A concept the font lacks is dropped: `icon_catalog.render_overlay` returns
+    None rather than drawing `.notdef`.
     """
     height = icon_catalog.icon_height() if height is None else height
     placement = icon_catalog.icon_placement() if placement is None else placement

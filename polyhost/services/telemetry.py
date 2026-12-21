@@ -1,29 +1,21 @@
 """Anonymous usage census for PolyHost.
 
-One small JSON POST per install per day, so we can answer questions that
-nothing else can: which host version is actually running in the field, which
-firmware is on the keyboards it talks to, and whether updates/flashes are
-succeeding out there. It is deliberately NOT an observability SDK — see
-``docs/telemetry.md`` for why the OpenTelemetry side lives on the server.
+One small JSON POST per install per day: host version in the field, firmware
+on the keyboards, update/flash success. Not an observability SDK (see
+``docs/telemetry.md``).
 
-Design rules, in rough order of how badly they bite if broken:
+Rules:
 
-- **Allow-list, never a state dump.** :func:`build_payload` names every field it
-  emits and copies nothing else. The host sees active window titles, app names
-  and (with daylight brightness on) an approximate location; none of that may
-  ever reach here, and the only way to keep that true as ``get_status()`` grows
-  is for this module to pull named keys rather than filter a dict.
-- **A dead endpoint is a no-op.** Short timeout, no retry storm, every failure
-  swallowed. Telemetry that can break the app is worse than no telemetry.
-- **The throttle is persisted**, for the same reason the update check's is: an
-  in-memory throttle re-fires on every restart, so a user who restarts often
-  would ping far more than daily.
-- **Qt-free and import-light** — this runs inside ``PolyCore``, which must stay
-  importable headless.
+- **Allow-list, never a state dump.** :func:`build_payload` names every
+  field. The host sees window titles, app names and (with daylight
+  brightness) an approximate location; none may reach here.
+- **A dead endpoint is a no-op**: short timeout, no retries, failures
+  swallowed.
+- **The throttle is persisted**, or frequent restarts would ping more than
+  daily.
+- **Qt-free and import-light**: runs inside ``PolyCore``.
 
-The payload carries no timestamp: the server stamps arrival, so there is one
-less client-supplied field to trust and clock skew cannot bucket a ping into
-the wrong day.
+No timestamp: the server stamps arrival (no client clock skew).
 """
 import hashlib
 import hmac
@@ -103,11 +95,10 @@ _HW_ID_RE = re.compile(r"[0-9a-f]{%d}" % HW_ID_HEX_LEN)
 def hash_hw_ids(ids) -> list:
     """Hash the flash unique IDs of a keyboard's halves for the ping.
 
-    ``ids`` holds 0..2 hex strings (cmd 50). Each ID is hashed on its own, and
-    the hashes are ordered by the numeric value of the raw ID, so the pair does
-    not depend on which half is plugged in to the computer. A replaced half
-    changes one hash of the pair and keeps the other. Anything that is not a
-    16-digit hex string is dropped. The raw IDs never leave this function.
+    ``ids`` holds 0..2 hex strings (cmd 50). Each is hashed separately, ordered
+    by the raw ID's numeric value, so the pair does not depend on which half is
+    plugged in; a replaced half changes one hash. Non-16-digit-hex values are
+    dropped. Raw IDs never leave this function.
     """
     raw = []
     for value in ids or ():
@@ -124,10 +115,8 @@ def hash_hw_ids(ids) -> list:
 def new_install_id() -> str:
     """A random, non-identifying install id.
 
-    Deliberately ``uuid4`` and nothing else: no MAC address, no hostname, no
-    disk serial, nothing derived from the machine. It exists only so a ping can
-    be counted once per install per day, and the user can wipe it by deleting
-    the key from ``settings.yaml``.
+    ``uuid4`` only, nothing machine-derived. For once-per-day counting; deleting
+    the key in ``settings.yaml`` resets it.
     """
     return uuid.uuid4().hex
 
@@ -171,13 +160,10 @@ def _os_release() -> str:
     return ".".join(p for p in parts[:2] if p.isdigit())
 
 
-#: Display servers we report. ``XDG_SESSION_TYPE`` is settable to anything, so
-#: the value is MAPPED through this table and never forwarded: an unrecognised
-#: session reports "other", and Windows/macOS report "" (the field is a Linux
-#: question). Bucketing here rather than at the collector is the point — the
-#: free text then never leaves the user's machine, so no server-side rule has
-#: to be trusted to drop it, and a column the collector DOES accept is kept
-#: forever (in its own column and in the canonical ``raw`` blob alike).
+#: Display servers we report. ``XDG_SESSION_TYPE`` can be anything, so it is MAPPED
+#: through this table, never forwarded: unknown -> "other", Windows/macOS -> "". Done
+#: here so free text never leaves the machine (the collector keeps every accepted
+#: column forever).
 _SESSIONS = {"x11": "x11", "wayland": "wayland"}
 
 #: Desktops we report, keyed by the lowercased LAST component of

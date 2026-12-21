@@ -1,19 +1,13 @@
-"""Socket-as-single-instance-lock for the control endpoint (headless-core H2).
+"""Socket-as-single-instance-lock for the control endpoint.
 
-The control socket doubles as the instance lock: if a process is already
-serving the endpoint (answers ``hello``), a second launch should defer to
-it rather than fight over the HID device. On POSIX a crashed previous run
-can leave a stale socket file that would block ``Listener`` from binding;
-``clear_stale_endpoint`` removes it only once we've confirmed nothing is
-listening.
+A process already serving the endpoint (answers ``hello``) wins; a second
+launch defers instead of fighting over the HID device. On POSIX a crashed run
+can leave a stale socket file; ``clear_stale_endpoint`` removes it only once
+nothing listens.
 
-Probing, clearing and binding are three steps, so on their own they are a
-check-then-act: two hosts starting in the same millisecond both read STALE,
-both unlink the socket node and one loses the bind with ``EADDRINUSE`` — after
-both have already opened the keyboard. :func:`claim_instance` closes that
-window with an OS file lock held for the life of the host, and raises
-:class:`EndpointBusy` so the loser stands down cleanly instead of dying in an
-unhandled traceback.
+Probe, clear and bind are a check-then-act, so :func:`claim_instance` holds an
+OS file lock for the host's life and raises :class:`EndpointBusy` so the
+loser stands down cleanly.
 """
 import os
 import stat
@@ -97,12 +91,10 @@ def clear_stale_endpoint(address=None) -> None:
 class EndpointBusy(RuntimeError):
     """Another process already owns the control endpoint.
 
-    Raised by :func:`claim_instance` instead of letting the bind fail with
-    ``EADDRINUSE``: losing the race is an expected outcome of two hosts
-    starting at once, and the loser's job is to stand down quietly, not to die
-    in a traceback. ``outcome`` carries the :func:`probe_existing` verdict that
-    decided it (LIVE / INCOMPATIBLE / AUTH_MISMATCH), or :data:`LOCKED` when
-    the lock is held by a process that has not bound the endpoint yet."""
+    Raised by :func:`claim_instance` instead of a failed bind (``EADDRINUSE``):
+    losing the race is expected. ``outcome`` is the :func:`probe_existing`
+    verdict (LIVE / INCOMPATIBLE / AUTH_MISMATCH), or :data:`LOCKED` when the
+    holder has not bound yet."""
 
     def __init__(self, outcome):
         super().__init__(f"control endpoint is already in use ({outcome})")
@@ -143,12 +135,9 @@ class InstanceClaim:
         return False
 
 
-#: How long :func:`claim_gui` waits for a departing tray to drop its claim.
-#: The lock overlaps by design on two ordinary paths — the post-update relaunch
-#: spawns the replacement before this process exits, and a user who quits the
-#: tray and immediately starts it again catches the old one still tearing down.
-#: Both resolve in well under a second; the wait only costs a genuine duplicate
-#: launch, which exits silently either way.
+#: How long :func:`claim_gui` waits for a departing tray to drop its claim: the
+#: post-update relaunch and a quick quit-and-restart overlap for well under a second.
+#: Only a genuine duplicate launch waits the full time (and then exits silently).
 GUI_CLAIM_WAIT_S = 3.0
 
 #: Poll interval while waiting for the GUI claim.
@@ -158,19 +147,12 @@ _GUI_CLAIM_POLL_S = 0.05
 def claim_gui(timeout=GUI_CLAIM_WAIT_S) -> InstanceClaim:
     """Claim the right to be the one tray icon, or raise :class:`EndpointBusy`.
 
-    Under daemon-by-default a GUI never owns the endpoint — it is a client — so
-    the endpoint lock cannot keep a second tray from appearing. The gap it
-    leaves is real: the daemon spawn is deferred until after the PyQt imports
-    load, ~9 s on a cold first start, and for that whole window
-    ``probe_existing`` answers STALE, so every GUI launched inside it also
-    decides to spawn a daemon and also shows a tray. A first-time macOS install
-    hit it with two launches 691 ms apart and came up with two icons
-    (2026-09-19).
+    A client GUI never owns the endpoint, and the daemon spawn waits for the
+    PyQt imports (~9 s cold) while ``probe_existing`` answers STALE, so a second
+    launch in that window also showed a tray.
 
-    Held for the life of the tray process, and taken BEFORE the spawn decision
-    rather than around it, so a second launch settles at once instead of waiting
-    out the window. ``--connect`` does not take it: an extra client GUI against
-    a running core is an explicit, supported thing to ask for."""
+    Held for the tray's life, taken BEFORE the spawn decision. ``--connect``
+    does not take it (extra client GUIs are supported)."""
     return _claim_waiting(protocol.gui_lock_path(), timeout)
 
 
@@ -208,20 +190,13 @@ def claim_instance(address=None, authkey=None) -> InstanceClaim:
     """Become the one host that owns the control endpoint, or raise.
 
     Take this BEFORE building anything that touches the keyboard, and hold it
-    for the life of the process. ``probe_existing`` on its own is a
-    check-then-act: two hosts starting in the same millisecond both read STALE,
-    both unlink the socket node, and one loses the bind with ``EADDRINUSE``.
-    That was survivable only in theory — the loser had already opened the
-    keyboard from ``PolyCore.__init__``, and macOS makes the HID open
-    exclusive, so the *winner* then got ``kIOReturnExclusiveAccess`` on every
-    reconnect and the board stayed unreachable until the user replugged it 50
-    minutes later (field, macOS 26.6, 2026-09-19).
+    for the process's life. Without it two hosts both read STALE and unlink the
+    socket; the loser has already opened the keyboard, and on macOS (exclusive
+    HID open) the winner gets ``kIOReturnExclusiveAccess`` until a replug.
 
-    The file lock serialises probe -> clear-stale -> the caller's bind, and the
-    claim outlives the bind so a second host is turned away for as long as this
-    one runs. Raises :class:`EndpointBusy` when anything else owns it, which
-    includes INCOMPATIBLE / AUTH_MISMATCH: unlinking a socket a live process is
-    bound to would be the worse outcome."""
+    The lock serialises probe -> clear-stale -> the caller's bind. Raises
+    :class:`EndpointBusy` when anything else owns it, including INCOMPATIBLE /
+    AUTH_MISMATCH (unlinking a live process's socket would be worse)."""
     address = address or protocol.endpoint_address()
     path = protocol.instance_lock_path(address)
     os.makedirs(os.path.dirname(path), exist_ok=True)

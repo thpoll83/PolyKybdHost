@@ -1,16 +1,13 @@
 """User-interface translations for the tray app and the forwarder.
 
-Qt-free on purpose: the GUI marks its strings with the helpers below, and
-``PolyCore`` must stay importable without PyQt5 (tests/core/import_guard_test.py).
-Only the two GUI processes call :func:`install`; the headless daemon, ``polyctl``
-and every log line stay English, because support bundles and the problem scan
-must read the same text on every machine.
+Qt-free: ``PolyCore`` must import without PyQt5
+(tests/core/import_guard_test.py). Only the two GUI processes call
+:func:`install`; the daemon, ``polyctl`` and logs stay English so support
+bundles and the problem scan read the same text everywhere.
 
-Catalogs are the ``.po`` files in ``polyhost/res/locale/``, parsed here at
-startup. There is no compiled ``.mo``: a generated binary next to its source is
-a second copy that can drift, and the parse costs a few milliseconds.
-``scripts/update_translations.py`` extracts the strings and merges them into
-every catalog.
+Catalogs are the ``.po`` files in ``polyhost/res/locale/``, parsed at
+startup (no compiled ``.mo`` that could drift). ``scripts/i18n_strings.py
+update`` extracts the strings and merges every catalog.
 
 How a GUI module uses it::
 
@@ -21,9 +18,8 @@ How a GUI module uses it::
     _nf("{n} bundle", "{n} bundles", n)
     LABELS = {"fontpack": N_("font pack")}      # marked now, _() at use
 
-``_f`` formats AND isolates each value for right-to-left languages, so a
-version number or a path inside an Arabic sentence keeps its own direction.
-Use it instead of ``_("…").format(…)`` wherever a value is inserted.
+``_f`` formats AND isolates each value for right-to-left languages; use it
+instead of ``_("…").format(…)`` wherever a value is inserted.
 """
 
 import gettext
@@ -92,10 +88,9 @@ def match_os_language(tag):
     """Map one OS language tag ("de-AT", "zh-Hant-TW", "pt_PT", "C") to a
     supported code, or None when we do not ship that language.
 
-    Every regional variant uses its base language (``de-CH`` → ``de``), and
-    European Portuguese uses the Brazilian translation until there is one of
-    its own. Chinese is decided by script, then by region: Taiwan, Hong Kong
-    and Macau read Traditional, and Simplified is no substitute for them.
+    Regional variants use the base language (``de-CH`` → ``de``); European
+    Portuguese uses the Brazilian translation. Chinese goes by script, then
+    region: Taiwan, Hong Kong and Macau get Traditional.
     """
     if not tag:
         return None
@@ -428,18 +423,14 @@ def _nf(singular, plural, n, **values):
 # Messages from code that must stay English (the device layer, the updaters)
 # ---------------------------------------------------------------------------
 #
-# The flash code, the update downloaders and the WinCompose installer report
-# their status as English text: the same text goes to the log, to polyctl and,
-# in client mode, across the daemon -> GUI event boundary as a plain string.
-# A dialog that shows such a message translates it HERE, by matching the
-# English against the template it was built from and rebuilding the sentence
-# from the translated template. No message object has to cross a process.
+# Flash, update and WinCompose code report English text, which goes to the
+# log, to polyctl and across the daemon -> GUI boundary as a plain string. A
+# dialog translates it HERE by matching it against its template and rebuilding
+# the sentence from the translated template.
 #
-# A template is registered by ``M_()`` when its module is imported, so every
-# ``M_()`` call must be a MODULE constant: a template built inside a function
-# is unknown to a GUI process that never ran that function (the daemon did).
-# tests/i18n_test.py enforces that, and that no template carries a format spec
-# (the values come back as the text the English carried).
+# ``M_()`` registers a template at import, so every ``M_()`` call must be a
+# MODULE constant (a GUI process never runs the daemon's functions).
+# tests/i18n_test.py enforces that, and that no template has a format spec.
 
 _MESSAGE_TEMPLATES = {}
 _FIELD = re.compile(r"\{(\w+)\}")
@@ -479,15 +470,13 @@ def translate_message(message):
     """The active language's version of an English status ``message`` built
     from an ``M_()`` template, or ``message`` itself when none matches.
 
-    The most specific template (most literal text) wins. Each value is
-    translated in turn, so a message carrying another message as a value
-    (``"{step} — {elapsed}s elapsed"``) comes out translated as a whole.
+    The most specific template (most literal text) wins. Values are translated
+    recursively, so nested messages (``"{step} — {elapsed}s elapsed"``) come out
+    whole.
 
-    ⚠️ A value can contain the template's own separator: a ``step`` of
-    "Erasing staging area — keyboard will reconnect when done" holds the
-    `` — `` that follows ``{step}``. The shortest split then cuts the value in
-    two, so the longest split is tried as well, and the one whose values are
-    registered messages wins."""
+    ⚠️ A value can contain the template's separator (a ``step`` with `` — ``), so
+    the longest split is tried too; the split whose values are registered
+    messages wins."""
     if not isinstance(message, str) or not message or _active_code == SOURCE_LANGUAGE:
         return message
     for template in sorted(_MESSAGE_TEMPLATES, key=_literal_length, reverse=True):

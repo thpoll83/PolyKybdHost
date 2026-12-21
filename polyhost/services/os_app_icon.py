@@ -1,46 +1,35 @@
 """The running application's OWN icon, taken from the operating system.
 
-This is the source a program mark should prefer, because it needs no catalog,
-no name guessing and no curation: the OS already knows which picture belongs to
-the process that owns the focused window, and it is always the right one. A
-catalog lookup can only ever be a guess at the same question -- and a guess that
-goes wrong draws Krita's logo on a KiCad window, which a user cannot explain.
+Preferred source for a program mark: no catalog, no name guessing; the OS
+knows which picture belongs to the process. A catalog guess can draw Krita's
+logo on a KiCad window.
 
-Each backend answers the same two-step question:
+Each backend answers:
 
     pid -> the executable (or bundle) behind the window
         -> the image the desktop draws for it
 
-and nothing here converts, scales or thresholds. The bytes come back as the OS
-stores them (PNG, SVG, ICO, ICNS) and `icon_binarise` decides how to read them,
-so this module stays a pure lookup and can be tested against real files.
+Nothing here converts or scales: bytes come back as stored (PNG, SVG, ICO,
+ICNS) and `icon_binarise` reads them.
 
-⚠️ NO FUZZY MATCHING, on any platform. Every match below is an exact string
-comparison against something the OS itself recorded -- a `StartupWMClass`, an
-`Exec` basename, a bundle identifier. The existing rule stands and is the
-reason this source is worth having: a *wrong* mark is worse than a missing one,
-and an absent one is self-evident where a wrong one is not.
+⚠️ NO FUZZY MATCHING: every match is an exact comparison with something the
+OS recorded (`StartupWMClass`, `Exec` basename, bundle id). A wrong mark is
+worse than a missing one.
 
-⚠️ This module must NOT import `app_icons`, which imports it -- that direction
-is the import cycle, and it is also the design: this is a pure LOOKUP that
-finds bytes and converts nothing. Anything that needs to render belongs on the
-other side of the boundary. `tools/os_icon_probe.py` is the runnable check that
-exercises both together, and it lives there for exactly that reason.
+⚠️ Must NOT import `app_icons` (which imports this): a pure LOOKUP.
+`tools/os_icon_probe.py` exercises both together.
 
-Platform status, stated plainly rather than implied:
+Platform status:
 
-  * **Linux** — implemented and tested against the real `.desktop` and icon-theme
-    layout. This is the platform the tests run on.
-  * **Windows** — implemented as a pure-Python PE resource parse, so it needs no
-    pywin32 and no GDI. ⚠️ It has NOT been run against a live application; the
-    unit tests drive the ICO assembly, not a real `.exe`. Treat it the way this
-    repo already treats the UIA shortcut backend.
-  * **macOS** — implemented by walking to the `.app` bundle and reading
-    `Info.plist`, deliberately WITHOUT pyobjc so it adds no dependency.
+  * **Linux**: implemented and tested against real `.desktop` and icon-theme
+    layouts.
+  * **Windows**: pure-Python PE resource parse (no pywin32, no GDI).
+    ⚠️ NOT run against a live application; unit tests cover the ICO assembly.
+  * **macOS**: reads the `.app` bundle's `Info.plist`, without pyobjc.
     ⚠️ Also never run against a live application.
 
-A backend that finds nothing returns None, and the caller falls back to the
-catalog. None is the normal answer for a process with no desktop entry.
+A backend that finds nothing returns None (normal for a process without a
+desktop entry); the caller falls back to the catalog.
 """
 
 from __future__ import annotations
@@ -57,15 +46,11 @@ log = logging.getLogger('PolyHost')
 class AppIdentity(NamedTuple):
     """What the OS knows about a running application.
 
-    ⚠️ The two halves come from ONE resolution, deliberately: the icon and the
-    name are read from the same desktop entry / the same PE / the same
-    Info.plist, so they cannot describe two different applications. Two separate
-    lookups could not promise that, and a mark captioned with someone else's
-    name is the kind of wrong nobody can explain.
+    ⚠️ Icon and names come from ONE resolution (same desktop entry / PE /
+    Info.plist), so they describe the same application.
 
-    `names` is a preference ORDER, not a set of equals, and it may be non-empty
-    while `icon` is None -- a name with no icon still resolves a catalog mark,
-    which is the whole point of reading it.
+    `names` is a preference ORDER and may be non-empty while `icon` is None (a
+    name still resolves a catalog mark).
     """
 
     icon: bytes | None
@@ -99,9 +84,8 @@ def _xdg_data_dirs() -> list:
 def _parse_desktop(path: str, group: str = "[Desktop Entry]") -> dict:
     """The `[Desktop Entry]` group (or `group`) as a dict, or {}.
 
-    Hand-parsed rather than via configparser: a .desktop file legitimately
-    carries duplicate localised keys (`Name[de]`) and `%`-escapes that
-    configparser's interpolation rejects outright.
+    Hand-parsed: duplicate localised keys (`Name[de]`) and `%`-escapes break
+    configparser's interpolation.
     """
     out = {}
     try:
@@ -148,10 +132,9 @@ def _desktop_entries():
                 yield path, _parse_desktop(path)
 
 
-# Executables that are never the application. `/proc/<pid>/exe` for a Python,
-# Java or Electron app is the RUNTIME, so an `Exec=` match against it hands back
-# the interpreter's icon for every such app -- measured, it resolved all six test
-# apps to `python3.11.xpm`.
+# Executables that are never the application: for Python, Java or Electron
+# apps `/proc/<pid>/exe` is the runtime, and an `Exec=` match gave all six test
+# apps `python3.11.xpm`.
 _RUNTIMES = frozenset((
     "python", "python2", "python3", "pythonw", "java", "javaw", "mono",
     "electron", "node", "ruby", "perl", "wine", "wine64", "sh", "bash", "env",
@@ -166,13 +149,10 @@ def _is_runtime(stem: str) -> bool:
 def _dbus_activated_names(exe_stem: str) -> set:
     """Bus names whose D-Bus activation file starts the program `exe_stem`.
 
-    The freedesktop link between a D-Bus activated application's process and
-    its launcher: `dbus-1/services/<bus name>.service` names the program in
-    `Exec=`, and the application's desktop file is `<bus name>.desktop`.
-    GNOME Terminal runs as `/usr/libexec/gnome-terminal-server`, started by
-    `org.gnome.Terminal.service`; its launcher `org.gnome.Terminal.desktop`
-    says `Exec=gnome-terminal`, so no other rank reaches it (Ubuntu package
-    gnome-terminal 3.52.0-1ubuntu2, checked 2026-11-05).
+    `dbus-1/services/<bus name>.service` names the program in `Exec=`, and the
+    app's desktop file is `<bus name>.desktop`. GNOME Terminal runs as
+    `/usr/libexec/gnome-terminal-server` (started by `org.gnome.Terminal.service`)
+    while its launcher says `Exec=gnome-terminal`, so only this rank finds it.
     """
     names = set()
     if not exe_stem or _is_runtime(exe_stem):
@@ -196,38 +176,27 @@ def _dbus_activated_names(exe_stem: str) -> set:
 def _linux_entry(exe: str, app_name: str) -> dict:
     """The desktop entry for this process, or {}.
 
-    ⚠️ Resolving the ENTRY rather than the `Icon=` string is what stops the icon
-    and the display name coming from two different applications. They are read
-    from the same dict by construction; two separate walks could not promise it.
+    ⚠️ Resolves the ENTRY, not the `Icon=` string, so icon and display name come
+    from the same dict.
 
     Five exact matches, in confidence order:
 
-    1. `StartupWMClass` equal to the app name -- the key exists precisely to tie
-       a window back to its launcher, which is the question being asked here;
-    2. the desktop file's own stem equal to the app name;
-    3. the stem's LAST reverse-DNS component equal to the app name, so
-       `org.gnome.gedit.desktop` is found for a window calling itself `gedit`
-       (the same reduction `app_icons.normalise` applies to an application id);
+    1. `StartupWMClass` equal to the app name;
+    2. the desktop file's stem equal to the app name;
+    3. the stem's LAST reverse-DNS component equal to the app name
+       (`org.gnome.gedit.desktop` for `gedit`, as `app_icons.normalise`);
     4. the `Exec=` program equal to `/proc/<pid>/exe`;
     5. the stem equal to the bus name of a D-Bus activation file that starts
-       `/proc/<pid>/exe` (`_dbus_activated_names`): GNOME Terminal's
-       `gnome-terminal-server` and its `org.gnome.Terminal.desktop`. Last, so
-       no application that resolved before this rank existed moves. With no
-       process, the app name is used in place of the exe.
+       `/proc/<pid>/exe` (`_dbus_activated_names`; GNOME Terminal). Last, so
+       nothing that resolved earlier moves. With no process, the app name
+       stands in for the exe.
 
-    ⚠️ Rank 3 exists because rank 4 TIES and the tie is broken by readdir order.
-    Measured on a stock Xfce install: `org.xfce.mousepad.desktop` and
-    `org.xfce.mousepad-settings.desktop` both have the `Exec` stem `mousepad`,
-    and the settings one sorts first (`-` < `.`), so Mousepad resolved to *"Text
-    Editor Settings"*. It went unnoticed for as long as only `Icon=` was read,
-    because those two entries carry the SAME icon -- the display name is what
-    made a pre-existing ambiguity visible.
+    ⚠️ Rank 3 exists because rank 4 TIES by readdir order: on Xfce
+    `org.xfce.mousepad.desktop` and `org.xfce.mousepad-settings.desktop` share
+    the `Exec` stem `mousepad`, and Mousepad resolved to "Text Editor Settings".
 
-    ⚠️ The APP NAME beats the executable, and that order is load-bearing rather
-    than arbitrary. The name comes from the window manager and identifies the
-    APPLICATION; `/proc/<pid>/exe` identifies the BINARY, and for anything
-    running under an interpreter those are different things. Taking the exe
-    first gave every Python app the Python icon.
+    ⚠️ The APP NAME beats the executable: under an interpreter the exe is the
+    runtime, and every Python app got the Python icon.
     """
     exe_stem = os.path.basename(exe).lower() if exe else ""
     wanted = (app_name or "").strip().lower()
@@ -236,11 +205,8 @@ def _linux_entry(exe: str, app_name: str) -> dict:
     def _pick(require_icon: bool):
         """(entry, which rank matched). The rank is for the log only.
 
-        ⚠️ Reported from HERE rather than re-derived afterwards. The obvious
-        version walked `_desktop_entries()` again and matched the winner by
-        identity -- which can never hit, because that generator re-parses every
-        file and hands back fresh dicts, so ranks 2 and 3 were both logged as
-        "4/Exec-vs-exe". A diagnostic that lies is worse than none.
+        ⚠️ Reported from here: `_desktop_entries()` re-parses into fresh dicts, so a
+        second walk matched by identity never hits and logged ranks 2 and 3 wrongly.
         """
         nonlocal bus_names
         by_stem = {}
@@ -268,13 +234,9 @@ def _linux_entry(exe: str, app_name: str) -> dict:
         if by_exec:
             return by_exec, "4/Exec-vs-exe"
         if bus_names is None:
-            # ⚠️ With no process (GNOME on Wayland: the extension reports no pid, so
-            # `exe` is "") the app name stands in for the program name. A D-Bus
-            # activated app is often called by its server's name, so
-            # `gnome-terminal-server` still finds `org.gnome.Terminal`. Field,
-            # 2026-11-25: the same forwarder resolved it from the exe on a NoMachine
-            # X11 session ("Terminal [match 5/dbus-activation]", icon, names) and
-            # found nothing on an RDP Wayland session, so the ESC mark was gone.
+            # ⚠️ With no process (GNOME on Wayland: no pid, `exe` is "") the app name stands
+            # in. A D-Bus activated app is often named after its server, so
+            # `gnome-terminal-server` still finds `org.gnome.Terminal`.
             bus_names = _dbus_activated_names(exe_stem or wanted)
         if bus_names:
             for path, entry in entries:
@@ -287,14 +249,10 @@ def _linux_entry(exe: str, app_name: str) -> dict:
             return by_dbus, "5/dbus-activation"
         return {}, "none"
 
-    # ⚠️ The icon-bearing pass runs FIRST and unchanged, so this refactor cannot
-    # move an icon that resolves today. Only when nothing carries an `Icon=` do
-    # we look again for a name alone -- a name with no icon is still worth
-    # having (it is what the catalog match is keyed on), a wrong icon is not.
-    # ⚠️ Logged at INFO with the RANK, once per application. "No icon appeared"
-    # and "no desktop entry matched" look identical from outside, and telling
-    # them apart is what decides whether to look at the lookup or at the 1-bit
-    # score -- a session was spent building a fixture to answer it.
+    # ⚠️ The icon-bearing pass runs FIRST, unchanged; only when no entry has an
+    # `Icon=` look again for a name alone (still useful for the catalog).
+    # ⚠️ Logged at INFO with the RANK, once per app, to tell "no entry matched"
+    # from "the 1-bit score refused it".
     entry, rank = _pick(True)
     if not entry:
         entry, rank = _pick(False)
@@ -309,13 +267,9 @@ def _linux_entry(exe: str, app_name: str) -> dict:
 def _theme_candidates(icon: str):
     """Every on-disk file that could be `icon`, best first.
 
-    ⚠️ RASTER SORTS AHEAD OF SVG, which is the opposite of what a themed-icon
-    lookup usually wants and is right here for one reason: COLOUR. The 1-bit
-    render reads a full-colour icon by splitting its own palette, and the
-    vector rasteriser in this repo returns alpha COVERAGE only -- so an SVG
-    arrives as a silhouette. Measured: gvim came out a filled square, Yelp a
-    ring, LibreOffice a solid page. The PNG of the same icon carries the
-    drawing. Resolution is the lesser worry; a 256px PNG has plenty for 38x38.
+    ⚠️ RASTER SORTS AHEAD OF SVG for COLOUR: our vector rasteriser returns alpha
+    coverage only, so an SVG arrives as a silhouette (gvim a filled square, Yelp
+    a ring). A 256 px PNG has ample resolution for 38x38.
     """
     if os.path.isabs(icon):
         if os.path.isfile(icon):
@@ -371,12 +325,8 @@ def _linux_identity(pid, app_name: str):
         except OSError as exc:
             log.debug("Could not read %s: %s", path, exc)
             continue
-        # ⚠️ The FILE, not just "an icon was found". Which one the theme hands
-        # back decides everything downstream -- `_theme_candidates` sorts raster
-        # AHEAD of svg, so the same application can resolve to a 48px PNG on one
-        # machine and a scalable SVG on another, and those take different
-        # branches in `render_os_overlay`. Diagnosing a blank keycap without
-        # this line means guessing which one was read.
+        # ⚠️ Log the FILE: the same app can resolve to a PNG on one machine and an SVG
+        # on another, which take different branches in `render_os_overlay`.
         log.info("Icon for %r: %s (%d B) via Icon=%r, names=%s",
                  app_name, path, len(data), icon, ", ".join(names) or "<none>")
         return AppIdentity(data, path, names)
@@ -399,22 +349,15 @@ _RT_GROUP_ICON = 14
 def _windows_exe(pid) -> str:
     """The full image path of a running process, or "".
 
-    ⚠️ **The arg/restypes are load-bearing, not decoration.** `OpenProcess`
-    returns a HANDLE; with no explicit `restype` ctypes defaults to `c_int` and
-    TRUNCATES it on 64-bit, so `CloseHandle` then closes the wrong thing or
-    nothing at all. Handles are usually small enough that it appears to work,
-    which is what makes it a latent bug rather than an obvious one -- and this
-    path has never run on Windows, so "it seems fine" is not evidence.
+    ⚠️ **The arg/restypes are required.** Without `restype`, ctypes returns
+    `c_int` and TRUNCATES the HANDLE on 64-bit, so `CloseHandle` closes the wrong
+    thing. Small handles hide it, and this path has never run on Windows.
 
-    ⚠️ Spelled `import ctypes.wintypes`, not `from ctypes import wintypes`, so
-    the module is imported one way only (CodeQL py/import-and-import-from), and
-    imported lazily because `ctypes.wintypes` raises off Windows.
+    ⚠️ `import ctypes.wintypes` (one import style for CodeQL
+    py/import-and-import-from), lazily because it raises off Windows.
 
-    ⚠️ This duplicates the binding in `handler/win_process.py`, which resolves
-    the same thing from an HWND. Two hand-written copies of one Win32 binding is
-    the shape this repo has already been bitten by; unifying them means moving
-    the loader somewhere both a service and a handler may import, which is its
-    own change -- see `docs/generic-icons-plan.md`.
+    ⚠️ Duplicates the binding in `handler/win_process.py`; unifying needs a
+    module both may import (see `docs/generic-icons-plan.md`).
     """
     try:
         import ctypes
@@ -435,17 +378,10 @@ def _windows_exe(pid) -> str:
         handle = kernel32.OpenProcess(
             PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
         if not handle:
-            # ⚠️ SAY WHY. This returned "" silently, which `_windows_identity`
-            # turns into an empty AppIdentity and the tick renders as
-            # `OS names: <none>` -- i.e. "this OS has nothing to say about the
-            # app", when the truth is "I could not open the process". Measured
-            # 2026-09-21: 7zFM reported no names and no icon while
-            # `os_icon_probe.py` on the same binary read `FileDescription:
-            # 7-Zip File Manager` and drew the icon. That is the E13 defect
-            # again -- a message naming the wrong cause -- and the real one is
-            # already in hand, because the DLL is loaded `use_last_error=True`.
-            # ERROR_ACCESS_DENIED (5) is the one to expect: an elevated process
-            # cannot be opened by an unelevated host.
+            # ⚠️ SAY WHY: a silent "" became `OS names: <none>`, blaming the OS when the
+            # process could not be opened. The DLL is loaded with
+            # `use_last_error=True`. Expect ERROR_ACCESS_DENIED (5): an unelevated host
+            # cannot open an elevated process.
             log.debug("Could not open pid %s to read its image path "
                       "(GetLastError=%d); its name and icon are unavailable, "
                       "which is NOT the same as the OS having none.",
@@ -563,9 +499,8 @@ def _resource_blob(data: bytes, root: int, to_offset, type_id: int, wanted_id=No
 def build_ico(group: bytes, images) -> bytes:
     """Reassemble an .ico file from a PE RT_GROUP_ICON plus its RT_ICON blobs.
 
-    The two on-disk structures differ in exactly one field -- the group entry
-    ends with a 2-byte resource id where an .ico entry ends with a 4-byte file
-    offset -- so this is a rewrite of the directory, never of the images.
+    The group entry ends with a 2-byte resource id where an .ico entry has a
+    4-byte file offset; only the directory is rewritten.
     """
     if len(group) < 6:
         return b""
@@ -620,15 +555,10 @@ _RT_VERSION = 16
 
 # The two StringFileInfo keys that can name an application, best first.
 #
-# ⚠️ NEITHER is reliable alone, which is why both are offered and the catalog's
-# own 404 is left to reject. `ProductName` is frequently the SUITE -- Word,
-# Excel and PowerPoint are all expected to answer "Microsoft Office", which
-# would hand the three of them one identical mark -- while `FileDescription` is
-# frequently a sentence ("Notepad++ : a free (GNU) source code editor") or the
-# bare exe name (`pwsh`, whose ProductName is the useful "PowerShell").
-# ⚠️ EXPECTED, not measured: no Windows machine has run this. `os_icon_probe.py`
-# prints both keys so the ordering can be settled with evidence rather than kept
-# on this comment's say-so.
+# ⚠️ NEITHER is reliable alone, so both are offered and the catalog's 404
+# rejects: `ProductName` is often the suite ("Microsoft Office"),
+# `FileDescription` often a sentence or the exe name (`pwsh`).
+# ⚠️ EXPECTED, not measured on Windows; `os_icon_probe.py` prints both keys.
 _PE_NAME_KEYS = ("FileDescription", "ProductName")
 
 
@@ -649,10 +579,9 @@ def _vs_key(data: bytes, pos: int, end: int):
 def _vs_walk(data: bytes, start: int, end: int, depth: int = 0):
     """Yield (key, text) for every String leaf in a VS_VERSIONINFO subtree.
 
-    Every node is `wLength wValueLength wType` then a NUL-terminated UTF-16LE
-    key, each part padded to a 32-bit boundary. A node with `wType == 1` and a
-    non-zero value length is a String leaf; anything else is a container whose
-    children fill the rest of its length.
+    Each node is `wLength wValueLength wType` then a NUL-terminated UTF-16LE key,
+    each part 32-bit aligned. `wType == 1` with a non-zero value length is a
+    String leaf; else a container whose children fill its length.
     """
     if depth > 8:
         return
@@ -667,10 +596,8 @@ def _vs_walk(data: bytes, start: int, end: int, depth: int = 0):
         key, after_key = _vs_key(data, pos + 6, node_end)
         value_start = _align4(after_key)
         if value_type == 1 and value_len:
-            # ⚠️ `wValueLength` is documented in WCHARs and some producers write
-            # BYTES. Clamping to the node covers both: an already-in-bytes count
-            # doubled simply runs to the end of the node, and the NUL strip below
-            # gives the same string either way.
+            # ⚠️ `wValueLength` is documented in WCHARs, but some producers write BYTES;
+            # clamping to the node handles both.
             stop = min(value_start + value_len * 2, node_end)
             text = data[value_start:stop].decode("utf-16-le", "replace")
             yield key, text.split("\x00", 1)[0].strip()
@@ -683,18 +610,13 @@ def _vs_walk(data: bytes, start: int, end: int, depth: int = 0):
 def version_strings(data: bytes) -> dict:
     """Every StringFileInfo key/value in a PE's RT_VERSION resource, or {}.
 
-    Reached with the resource walker `icon_from_pe` already uses -- the only new
-    part is the VS_VERSIONINFO node format, so this costs no new dependency and
-    no second PE parse.
+    Uses the resource walker of `icon_from_pe`; no new dependency or PE parse.
     """
     reader = _pe_resource_reader(data)
     if reader is None:
         return {}
-    # ⚠️ (to_offset, root), and this unpacked it BACKWARDS -- so `_resource_blob`
-    # got a function where it wants an int, raised, and `app_identity` caught it
-    # and returned an empty identity. Every Windows version-resource name was
-    # silently lost, icon included (Greptile, #240). `icon_from_pe` is the
-    # working caller and unpacks it this way round.
+    # ⚠️ (to_offset, root): unpacking it backwards silently lost every Windows
+    # version-resource name and icon (Greptile, #240). See `icon_from_pe`.
     to_offset, root = reader
     blob = _resource_blob(data, root, to_offset, _RT_VERSION)
     if not blob:
@@ -709,10 +631,7 @@ def version_strings(data: bytes) -> dict:
 def names_from_version_strings(strings: dict) -> tuple:
     """Display-name candidates from a version-string table, best first.
 
-    Split out from the PE walk because the ORDER is the decision worth testing
-    and the resource parse is not: given the table, which key names the
-    application is a judgement, and it is wrong in both directions often enough
-    that both keys are offered.
+    Split from the PE walk so the key ORDER can be tested.
     """
     seen = []
     for key in _PE_NAME_KEYS:
@@ -822,10 +741,8 @@ def platform_key() -> str:
 def app_identity(pid, app_name: str = "") -> AppIdentity:
     """What this OS can say about a running application. Never raises.
 
-    Always returns an `AppIdentity`; an unsupported platform or a failed lookup
-    is an empty one rather than None, so a caller reading `.names` needs no
-    guard. This is decoration, and a lookup that throws must not take the
-    overlay send with it.
+    Always an `AppIdentity` (empty on failure or an unsupported platform), so
+    callers need no guard.
     """
     backend = BACKENDS.get(platform_key())
     if backend is None:
@@ -846,9 +763,8 @@ def icon_bytes(pid, app_name: str = ""):
 def display_names(pid, app_name: str = "") -> tuple:
     """Display-name candidates for a running application, best first.
 
-    Empty when the OS has nothing to say. These are what a catalog match should
-    be keyed on: `kebab("Microsoft Word")` is mdi's own `microsoft-word`, which
-    the executable name `winword` can never reach -- see
-    `docs/generic-icons-plan.md` B.2 for the measurement.
+    Empty when the OS has nothing to say. A catalog match is keyed on these:
+    `kebab("Microsoft Word")` is mdi's `microsoft-word`, which `winword` never
+    reaches (`docs/generic-icons-plan.md` B.2).
     """
     return app_identity(pid, app_name).names

@@ -1,22 +1,15 @@
 """Rasterise a single-colour SVG icon without a native cairo.
 
-⚠️ THIS EXISTS BECAUSE `cairosvg` DOES NOT INSTALL ON WINDOWS. It depends on
-`cairocffi`, which ships **no Windows wheel and no bundled library** -- it
-dlopens `libcairo-2.dll` at runtime, which is not present on a stock Windows
-Python. So on the platform most of these users are on, `import cairosvg` raises
-and every program icon silently fails to draw. Checked on PyPI, not assumed:
-both packages publish `py3-none-any` wheels only.
+⚠️ EXISTS BECAUSE `cairosvg` DOES NOT INSTALL ON WINDOWS: `cairocffi` has no
+Windows wheel and dlopens a `libcairo-2.dll` that stock Python lacks.
 
-What this uses instead is already a declared runtime dependency and DOES ship a
-Windows binary wheel with FreeType inside it: `freetype-py`, driven through
-`fontTools.pens.freetypePen`. FreeType fills with the nonzero winding rule,
-which is SVG's default and what these icons are drawn for -- measured, none of
-them sets `fill-rule`.
+Uses `freetype-py` (a declared dependency with a Windows wheel) via
+`fontTools.pens.freetypePen`. FreeType fills nonzero, SVG's default; none of
+the icons sets `fill-rule`.
 
-The scope is deliberately narrow: the `<path>` elements of a flat, one-colour
-icon on a `viewBox`. No strokes, no gradients, no groups, no transforms, no
-text. That is exactly what Simple Icons and Material Design Icons are, and
-anything else should keep using cairosvg.
+Scope: the `<path>` elements of a flat one-colour icon on a `viewBox`. No
+strokes, gradients, groups, transforms or text (Simple Icons and Material
+Design Icons need none).
 """
 
 from __future__ import annotations
@@ -48,14 +41,10 @@ def available() -> bool:
 class _Scanner:
     """A cursor over a path `d` string.
 
-    ⚠️ A path is NOT a flat list of numbers and commands, which is what the
-    first version assumed and what broke on two of thirteen real icons. An
-    arc's `large-arc-flag` and `sweep-flag` are SINGLE CHARACTERS and may run
-    straight into each other and into the next coordinate: `a1.5 1.5 0 01.5.5`
-    is rx=1.5 ry=1.5 rot=0 large=0 sweep=1 x=.5 y=.5. Tokenising first reads
-    `01` as one number and everything after it is garbage -- Firefox and Docker
-    both failed exactly there. So the flags are read by a scanner that knows it
-    is inside an arc.
+    ⚠️ NOT a flat token list: an arc's `large-arc-flag` and `sweep-flag` are
+    SINGLE CHARACTERS that may run into the next number (`a1.5 1.5 0 01.5.5` is
+    large=0 sweep=1 x=.5 y=.5). Tokenising first broke Firefox and Docker, so
+    flags are read by an arc-aware scanner.
     """
 
     def __init__(self, data: str):
@@ -273,11 +262,8 @@ def viewbox(text: str):
 def unavailable_reason() -> str | None:
     """Why `rasterise` cannot run at all in this interpreter, or None.
 
-    `rasterise` returns None for a missing dependency AND for an SVG it does
-    not handle, and the caller cannot tell the two apart. They need different
-    remedies: the first disables EVERY SVG mark (a field log, 2026-10-05,
-    blamed `cairosvg` for a venv that lacked freetype-py, because cairosvg was
-    merely the last fallback tried), the second is one file.
+    `rasterise` returns None both for a missing dependency (EVERY SVG mark lost)
+    and for one unsupported file.
     """
     try:
         from fontTools.pens.freetypePen import FreeTypePen  # noqa: F401

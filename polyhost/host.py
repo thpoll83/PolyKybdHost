@@ -74,9 +74,8 @@ from polyhost.server.control_server import ControlServer
 
 IS_PLASMA = os.getenv("XDG_CURRENT_DESKTOP") == "KDE"
 
-# The project links surfaced in the About dialog live in gui/about_dialog
-# (PROJECT_LINKS) — the forwarder builds its About from the same module, and a
-# second hand-kept copy of those URLs is how one of the two goes stale.
+# Project links are in gui/about_dialog (PROJECT_LINKS), shared with the
+# forwarder, so the two About dialogs cannot drift.
 
 UPDATE_CYCLE_MSEC = 250
 RECONNECT_CYCLE_MSEC = 1000
@@ -94,22 +93,18 @@ from polyhost.gui.error_dialog import show_copyable_error
 from polyhost.util.log_util import DEBUG_DETAILED, MultiLineFormatter, make_stream_handler, make_collapse_handler
 
 
-# Shared size of the update, firmware and WinCompose progress dialogs. The
-# height fits three wrapped label lines, the bar and the Cancel button; at
-# 160 px a one-line message sat under a 90 px empty band.
+# Shared size of the update, firmware and WinCompose progress dialogs: fits
+# three wrapped label lines, the bar and Cancel.
 _UPD_DLG_W = 400
 _UPD_DLG_H = 120
 
 
 def _fw_version_str(version):
-    """The keyboard's firmware version as the ``"1.9.0"`` string the update
-    check compares, or None when it is not known.
+    """The keyboard's firmware version as a ``"1.9.0"`` string, or None.
 
-    ⚠️ The two modes hand it over in different types: in-process,
-    ``PolyCore.kb_sw_version`` is ``get_sw_version_number()``, a LIST of ints;
-    in client mode it is the daemon status' ``fw_version`` STRING.
-    ``check_fw_latest`` needs the string (it calls ``.lstrip``), so a list
-    reaching it crashed the firmware check."""
+    ⚠️ In-process, ``PolyCore.kb_sw_version`` is a LIST of ints; in client mode
+    the status' ``fw_version`` is a STRING. ``check_fw_latest`` calls
+    ``.lstrip`` and crashes on the list."""
     if isinstance(version, (list, tuple)):
         return ".".join(str(x) for x in version) or None
     return str(version) if version else None
@@ -153,10 +148,9 @@ def _progress_dlg(label: str, title: str, tray_icon=None, on_cancel=None,
 
 
 
-# The font-pack transport also carries the doom easter egg's game data and
-# engine pack, and the tray names which one is flashing. One full message per
-# kind rather than a noun inserted into one sentence: the noun's gender and
-# article change the sentence around it in most languages.
+# The font-pack transport also carries the doom game data and engine pack.
+# One full message per kind, not a noun inserted into one sentence: gender and
+# article change the sentence in most languages.
 _FlashTexts = namedtuple("_FlashTexts", "start progress done failed")
 _FLASH_TEXTS = {
     FLASH_KIND_FONTPACK: _FlashTexts(
@@ -192,13 +186,11 @@ class PolyHost(QApplication):
         super().__init__(sys.argv)
         # Wall-clock start, for the About dialog's uptime line.
         self._start_time = time.monotonic()
-        # Per-feature support of the connected firmware (feature -> bool), cached
-        # from the reconnect/status payload so feature submenus can be gated by the
-        # device's protocol, not just by connectivity. See self.supports().
+        # Per-feature support of the connected firmware (feature -> bool), from the
+        # reconnect/status payload. See self.supports().
         self._capabilities = {}
-        # Newer-firmware dialog bookkeeping (see _maybe_prompt_newer_firmware):
-        # remember which protocol we've already prompted for so the ~1 s reconnect
-        # probe can't re-raise the modal, and guard against stacking it.
+        # Newer-firmware dialog guard (see _maybe_prompt_newer_firmware): the ~1 s
+        # reconnect probe must not re-raise or stack the modal.
         self._newer_fw_prompt_open = False
         self._newer_fw_prompted_proto = None
         # The Developer submenu (created only in developer mode), kept reachable
@@ -207,18 +199,14 @@ class PolyHost(QApplication):
         # Tray-only app: keep it out of the macOS Dock (no-op elsewhere).
         from polyhost.util.macos_ui import hide_dock_icon
         hide_dock_icon()
-        # ⚠️ Directly after it, because it is the COST of the line above: an
-        # accessory app is never promoted to active by opening a window, so
-        # without this every dialog the tray opens lands behind whatever the
-        # user was in. One filter rather than a call at each `show()` -- there
-        # are a dozen sites across the two apps and `.exec_()` modals among
-        # them. See `gui.dialog_util.install_front_on_show`.
+        # ⚠️ An accessory app is never made active by opening a window, so without
+        # this filter every tray dialog opens behind the current app. One filter covers
+        # all show()/exec_() sites. See `gui.dialog_util.install_front_on_show`.
         from polyhost.gui.dialog_util import install_front_on_show
         install_front_on_show(self)
-        # `verbosity` is the log level knob (--dev N); `developer` is the feature
-        # surface (the --dev flag, else the persisted developer_mode setting) —
-        # the two are deliberately separate, so the settings toggle can reveal the
-        # developer tools without also turning the log to DEBUG.
+        # `verbosity` is the log level (--dev N); `developer` shows the developer tools
+        # (--dev or the developer_mode setting). Kept separate so the setting does not
+        # turn the log to DEBUG.
         fmt = "[%(asctime)s] %(levelname)-7s {%(filename)s:%(lineno)d} %(message)s" if verbosity>0 else "[%(asctime)s] %(levelname)-7s %(message)s"
         level = DEBUG_DETAILED if verbosity>1 else log_level
 
@@ -235,15 +223,12 @@ class PolyHost(QApplication):
 
         logging.basicConfig(level=level, handlers=[file_handler, stream_handler])
         self.log = logging.getLogger('PolyHost')
-        # Qt's own diagnostics (including the qFatal message PyQt emits just
-        # before aborting on an unhandled exception in a slot) go to stderr,
-        # which is /dev/null under pythonw. Route them here instead.
+        # Qt diagnostics (including PyQt's qFatal before an abort) go to stderr, which
+        # is /dev/null under pythonw. Route them to the log.
         install_qt_message_handler(self.log)
 
-        # Create the tray. Showing it is deliberately NOT unconditional: at
-        # logon the notification area may not exist yet, and an icon added then
-        # is lost for the WHOLE session (see gui/tray_wait.py). The waiter shows
-        # it now when it can and retries when it can't.
+        # Not shown unconditionally: at logon the notification area may not exist yet,
+        # and an icon added then is lost for the session (see gui/tray_wait.py).
         self.tray = QSystemTrayIcon(parent=self)
         # The tray's resting tooltip, and what _refresh_tray_tooltip falls back
         # to once a flash or a pending update stops claiming it.
@@ -262,13 +247,9 @@ class PolyHost(QApplication):
         self.keeb_log = logging.getLogger("PolyKybdConsole")
         self.keeb_log.setLevel(logging.INFO)  # Set log level for logger 'b'
 
-        # Persist the keyboard console to its own file — but only when this
-        # process OWNS the device. In --connect client mode the daemon owns the
-        # device and writes polykybd_console.txt; if the client also opened a
-        # RotatingFileHandler on the same co-located file, two processes would
-        # fight over it (and its rotation). The client still receives forwarded
-        # `console` events for live use, but drops them to a NullHandler; the
-        # log viewer reads the daemon-written file.
+        # Write the keyboard console to a file only when this process owns the device.
+        # In --connect client mode the daemon writes polykybd_console.txt; a second
+        # RotatingFileHandler on the same file would fight its rotation.
         if client_mode:
             self.keeb_log.addHandler(logging.NullHandler())
         else:
@@ -286,19 +267,16 @@ class PolyHost(QApplication):
         if ignore_version:
             self.log.warning("--ignore-version active: firmware version/protocol checks will be bypassed")
 
-        # The Qt adapter: core events fire on core/worker threads and are
-        # marshalled onto the Qt main thread through the bridge's queued
-        # signal. Event names match _on_job_done's dispatch by contract
+        # Core events fire on core/worker threads; the bridge's queued signal moves them
+        # to the Qt main thread. Event names must match _on_job_done
         # (polyhost/core/events.py).
         self.bridge = WorkerBridge()
         # noinspection PyUnresolvedReferences
         self.bridge.job_done.connect(self._on_job_done)
 
-        # The operational core. Normally an in-process Qt-free PolyCore that
-        # owns the device stack + HID worker (H1). In CLIENT mode (H4a,
-        # `--connect`) the core lives in another process (a headless daemon or
-        # another GUI's embedded server) and RemoteCore proxies its API over
-        # the control socket — there are no in-process device objects here.
+        # In-process: a Qt-free PolyCore owns the device stack and HID worker. Client
+        # mode (`--connect`): RemoteCore proxies the core of another process over the
+        # control socket; there are no device objects here.
         self.client_mode = client_mode
         if client_mode:
             from polyhost.client.remote_core import RemoteCore
@@ -306,9 +284,8 @@ class PolyHost(QApplication):
             from polyhost.settings import PolySettings
             from polyhost.device.device_settings import DeviceSettings
             if connect_retry:
-                # Daemon-by-default: we just spawned the daemon and it's still
-                # booting. Connect in the background so the tray appears now and
-                # fills in once the daemon binds its socket (never blocks/exits).
+                # The daemon was just spawned and may still be booting: connect in the
+                # background so the tray appears now.
                 self.core = RemoteCore.connect_deferred(self.log, address=endpoint or None)
             else:
                 try:
@@ -319,9 +296,7 @@ class PolyHost(QApplication):
                           "Start one first (e.g. `python -m polyhost --headless`).",
                           file=sys.stderr)
                     sys.exit(1)
-            # No in-process device objects — the daemon owns them. Client-side
-            # settings (the shared XDG file when co-located) feed the input
-            # helper; the settings/layout dialogs are deferred (H4a-2).
+            # The daemon owns the device objects. Client-side settings feed the input helper.
             self.keeb = None
             self.worker = None
             self.device_mgr = None
@@ -332,10 +307,8 @@ class PolyHost(QApplication):
             # run — the client likely missed the daemon's fresh-connect event.
             self._remote_connected_rendered = False
         else:
-            # Imported here, not at module top: PolyCore pulls in the whole
-            # device + brightness stack (pvlib/pandas/scipy via sunlight_helper),
-            # which is dead weight in --connect client mode and just delays the
-            # tray. The client uses RemoteCore instead and never imports this.
+            # Imported here: PolyCore pulls in pvlib/pandas/scipy, which client mode does
+            # not need and which delays the tray.
             from polyhost.core.poly_core import PolyCore
             # numpy and Pillow load on the first overlay decode; load them now
             # instead, while the keyboard connects (util/preload.py).
@@ -351,9 +324,7 @@ class PolyHost(QApplication):
             self.device_settings = self.core.device_settings
             self.overlay_handler = self.core.overlay_handler
         self.core.subscribe(self._on_core_event)
-        # NOTE: there is deliberately no first-run telemetry dialog — a modal on
-        # every upgrade is a poor trade for a disclosure that arrives after the
-        # install. Rationale and the disclosure surface: docs/telemetry.md.
+        # No first-run telemetry dialog, on purpose. See docs/telemetry.md.
 
         self.setApplicationName('PolyHost')
 
@@ -379,9 +350,7 @@ class PolyHost(QApplication):
         self.exit = QAction(get_icon("power.svg"), _("Quit"), parent=self)
         # noinspection PyUnresolvedReferences
         self.exit.triggered.connect(self.quit_app)
-        # In daemon/client mode, plain Quit leaves the daemon (which owns the
-        # device) running. Offer an explicit "stop the daemon too" action — only
-        # meaningful as a client; in-process Quit already stops everything.
+        # Client mode only: plain Quit leaves the daemon running; this action stops it too.
         self.exit_with_daemon = None
         self._daemon_stop_pending = False   # a shutdown request is waiting for its reply
         if client_mode:
@@ -395,9 +364,7 @@ class PolyHost(QApplication):
         # noinspection PyUnresolvedReferences
         self.about.triggered.connect(self.show_about_dialog)
 
-        # The PolyKybd parts installed into other programs: agent hooks, the
-        # shell title line, editor plugins, the browser extension
-        # (gui/integrations_dialog.py). Local files only: no keyboard needed.
+        # Integrations (gui/integrations_dialog.py): local files only, no keyboard needed.
         self.integrations_dialog = None
         self.integrations_action = QAction(get_icon("extension.svg"), _("Integrations…"),
                                            parent=self)
@@ -413,9 +380,8 @@ class PolyHost(QApplication):
         self.log_dialog.triggered.connect(self.open_log)
         self.log_viewer = None
 
-        # The guided path: describe the problem, bundle the logs, open a
-        # pre-filled issue. "Collect logs..." below is the manual half, for when
-        # someone already knows where they are sending the file.
+        # Guided report: describe the problem, bundle the logs, open a pre-filled
+        # issue. "Collect logs..." is the manual path.
         self.report_problem_action = QAction(get_icon("feedback.svg"),
                                              _("Report a Problem..."), parent=self)
         # noinspection PyUnresolvedReferences
@@ -426,24 +392,20 @@ class PolyHost(QApplication):
         self.problem_alert_dialog = None
         self._client_problem_handler = None
         if self.client_mode:
-            # The daemon's core watches ITS process's log; this tray is a
-            # separate process, so its own errors need a handler of their own.
-            # In-process mode needs none: the core's handler is on the same
-            # root logger and already covers the GUI.
+            # The tray is a separate process from the daemon, so its errors need their own
+            # handler. In-process, the core's root-logger handler covers the GUI.
             self._install_client_problem_handler()
 
-        # "Send me your log" is otherwise a request nobody can satisfy: the logs
-        # are five rotating files in the working directory, and in daemon mode
-        # the half that matters is the daemon's, not this process's.
+        # The logs are several rotating files, and in daemon mode the daemon's
+        # matter most: this bundles them.
         self.collect_logs_action = QAction(get_icon("archive.svg"),
                                            _("Collect logs..."), parent=self)
         # noinspection PyUnresolvedReferences
         self.collect_logs_action.triggered.connect(self.open_log_bundle)
         self.log_bundle_dialog = None
 
-        # The crash alert fires only when a FRESH record reaches the host. This
-        # reads both halves on demand (cmd 39) and copies the text, for a record
-        # the alert missed or an older one. Gated in managed_connection_status.
+        # Reads both crash-record halves on demand (cmd 39) and copies the text, for a
+        # record the alert missed. Gated in managed_connection_status.
         self.crash_record_action = QAction(get_icon("bug_report.svg"),
                                            _("Read keyboard crash record"), parent=self)
         self.crash_record_action.setToolTip(
@@ -463,18 +425,14 @@ class PolyHost(QApplication):
         self.unicode_cache = UnicodeCache()
         #self.reconnect()
         self.menu.addAction(self.status)
-        # Pause used to be reachable ONLY by clicking the status line, advertised
-        # by a tooltip nobody reads. Explicit entry; the status click still works.
+        # Explicit menu entry; clicking the status line also pauses.
         # TRANSLATORS: menu action (verb): pause the keyboard connection.
         self.pause_action = QAction(get_icon("pause_circle.svg"), _("Pause"), parent=self)
         # noinspection PyUnresolvedReferences
         self.pause_action.triggered.connect(self.pause)
         self.menu.addAction(self.pause_action)
-        # Newer firmware than this host: the choice is a session policy taken in a
-        # modal that fires once per protocol. Without a way back, a user who picked
-        # (or dismissed into) safe mode was stuck with it until a restart. This
-        # entry re-opens the same dialog and is VISIBLE ONLY while safe mode is on,
-        # so it costs nothing in the normal menu.
+        # Re-opens the newer-firmware dialog so a user can leave safe mode without a
+        # restart. Visible only while safe mode is on.
         self.newer_fw_action = QAction(get_icon("sync_problem.svg"),
                                        _("Firmware newer than this app \u2014 safe mode\u2026"),
                                        parent=self)
@@ -485,62 +443,45 @@ class PolyHost(QApplication):
         self.newer_fw_action.setVisible(False)
         self.menu.addAction(self.newer_fw_action)
         self.menu.addSeparator()
-        # No synchronous language enumeration here: self.connected is still
-        # False at this point (only the reconnect decision tree may set it —
-        # that's where the protocol/version gate lives), so the first worker
-        # probe always sees a False→True transition and runs the full fresh-
-        # connect flow anyway: enumerate_lang + add_supported_lang + unicode
-        # mode + cache reset. Enumerating here as well just did all of that
-        # twice within the first second (double menu build seen in the field
-        # 2026-06-13). The language menu inserts itself at the top of the
-        # device group when it is created, so arriving ~1 s late costs nothing.
+        # No language enumeration here: self.connected is still False, so the first
+        # worker probe runs the full fresh-connect flow (enumerate_lang,
+        # add_supported_lang, unicode mode, cache reset). Doing it here too ran it twice.
+        # The language menu inserts itself at the top of the device group when created.
 
-        # Device commands live in two places now: the small set a normal user
-        # needs (Maintenance, below) and the diagnostic/bulk rest under Developer.
-        # Both are built by CommandsSubMenu, which routes every action through the
-        # core (worker job in-process, RPC in client mode) so they work in both
-        # modes (H4a-2c).
-        # Every submenu that shows device state asks the core when it opens. The
-        # call runs off the GUI thread (gui/menu_fetch.py), so a stalled daemon
-        # cannot freeze the tray while a menu waits for its answer.
+        # Device commands: Maintenance for normal users, the rest under Developer. Both
+        # use CommandsSubMenu, which routes through the core so they work in both modes.
+        # Submenus that show device state ask the core off the GUI thread
+        # (gui/menu_fetch.py), so a stalled daemon cannot freeze the tray.
         self._menu_fetch = MenuFetcher(self, self.log)
         self.cmdMenu = CommandsSubMenu(self)
-        # A browser extension copied by Integrations > Browser gets the
-        # version of this install (services/browser_extension.py). File copies
-        # only, on a thread; it never raises.
+        # Refreshes a copied browser extension to this install's version
+        # (services/browser_extension.py). On a thread; never raises.
         import threading
         from polyhost.services import browser_extension
         threading.Thread(target=browser_extension.update_if_outdated,
                          name="browser-extension-update", daemon=True).start()
 
 
-        # AI agents on the number row (services/agents, firmware v31+ for the keys).
-        # The registry is host state, so the submenu works with no keyboard: the
-        # switch, the agent list (a click raises the agent's window) and the hook
-        # setup. The fixed entries are built here, once; each time the menu opens,
-        # core.agents_list() (off the GUI thread) updates only the switch and the
-        # agent rows, so Set Up Hooks is there before the answer arrives.
+        # AI agents on the number row (services/agents, firmware v31+). The registry is
+        # host state, so the submenu works with no keyboard. Fixed entries are built
+        # once; on open, core.agents_list() (off the GUI thread) updates only the switch
+        # and agent rows.
         self.agents_menu = self.menu.addMenu(get_icon("terminal.svg"), _("AI Agents"))
-        # The language menu is built lazily (see add_supported_lang) and inserts
-        # itself before this anchor, so it lands at the top of the device group
-        # rather than wherever the menu happened to end. Brightness, the row it
-        # used to sit above, is in Settings > Brightness now.
+        # The lazily built language menu inserts itself before this anchor, at the top
+        # of the device group.
         self._lang_anchor = self.agents_menu.menuAction()
         self._build_agents_menu()
         # noinspection PyUnresolvedReferences
         self.agents_menu.aboutToShow.connect(self.refresh_agents_menu)
 
-        # The layout editor is device-independent of the in-process worker — it
-        # drives the device through core.keymap_* (RPC in client mode), so it
-        # works in either mode (H4a-2).
+        # Drives the device through core.keymap_*, so it works in both modes.
         self.layout_editor = QAction(get_icon("keyboard.svg"), _("Configure Keymap"), parent=self)
         # noinspection PyUnresolvedReferences
         self.layout_editor.triggered.connect(self.open_layout_editor)
         self.menu.addAction(self.layout_editor)
 
-        # Tutorials (gui/tutorials_dialog.py): YAML scripts that point at keys with
-        # the focus ring (cmd 47, v32+). Core calls go through _core_click. At the
-        # top level, so a new user finds them.
+        # Tutorials (gui/tutorials_dialog.py): YAML scripts that point at keys with the
+        # focus ring (cmd 47, v32+). Top level so new users find them.
         self.tutorials_action = QAction(get_icon("school.svg"), _("Tutorials…"), parent=self)
         # noinspection PyUnresolvedReferences
         self.tutorials_action.triggered.connect(self.open_tutorials)
@@ -558,9 +499,8 @@ class PolyHost(QApplication):
         self.update_action.triggered.connect(self._on_update_clicked)
         self.updates_menu.addAction(self.update_action)
         self._pending_release = None
-        # Versions already offered through the no-balloon fallback dialog this
-        # session. The 24 h timer re-reports the same release, and a modal that
-        # reopens on its own is worse than the silence it replaces.
+        # Versions already offered through the no-balloon fallback dialog this session,
+        # so the 6 h check timer does not reopen the modal for the same release.
         self._auto_prompted_host_version = None
         self._auto_prompted_fw_version = None
         # One check reports host THEN firmware, and a modal dialog dispatches
@@ -577,29 +517,24 @@ class PolyHost(QApplication):
         self._update_installer = None
         self._update_ui = UpdateProgressController(self.log)
         self._await_manual_prompt = False
-        # Per-check closures wired up by _start_update_check; invoked from the Qt
-        # main thread via the bridge (see _on_job_done) since the checker
-        # callbacks fire on its worker thread.
+        # Per-check closures set by _start_update_check; called on the Qt main thread
+        # via the bridge (see _on_job_done), as checker callbacks fire on its thread.
         self._update_check_error = None
         self._update_host_no_update = None
         self._update_fw_no_update = None
 
 
-        # The keyboard-firmware release flow checks GitHub for a newer release,
-        # downloads the .bin, then flashes it. In CLIENT mode the GUI has no
-        # local HID, so the download still happens here (network only) but the
-        # flash is handed to the daemon over the fw.flash RPC — the temp .bin is
-        # on the same machine, so the daemon can read it (see _on_fw_download_done).
-        # Available in both modes as of the daemon-default regression fix.
+        # Checks GitHub for a newer firmware, downloads the .bin, then flashes it. In
+        # client mode the download happens here and the daemon flashes the temp file
+        # via the fw.flash RPC (see _on_fw_download_done).
         self.firmware_update_action = QAction(get_icon("memory.svg"),
                                               _("Check for firmware update\u2026"), parent=self)
         # noinspection PyUnresolvedReferences
         self.firmware_update_action.triggered.connect(self._on_fw_up_clicked)
         self.updates_menu.addAction(self.firmware_update_action)
 
-        # Keyboard fonts. The comparison is LOCAL (cached GET_ID block vs the
-        # shipped manifest, no device I/O), so the entry can label itself with the
-        # answer on open instead of hiding it behind a status dialog nobody opens.
+        # The comparison is local (cached GET_ID block vs the shipped manifest), so the
+        # entry can show the answer when the menu opens.
         self.fontpack_update_action = QAction(get_icon("font_download.svg"),
                                               _("Keyboard fonts"), parent=self)
         # noinspection PyUnresolvedReferences
@@ -608,9 +543,8 @@ class PolyHost(QApplication):
         # noinspection PyUnresolvedReferences
         self.updates_menu.aboutToShow.connect(self._refresh_fontpack_action)
         self._pending_fw_release = None
-        # The tray tooltip has TWO writers (a font-pack flash's percentage and
-        # the pending-update marker). This holds the flash's claim; see
-        # _refresh_tray_tooltip, which is the only place that calls setToolTip.
+        # The tray tooltip has two writers (font-pack flash percentage, pending update);
+        # only _refresh_tray_tooltip calls setToolTip.
         self._fontpack_flashing = False
         self._split_link_help_shown = False   # see _maybe_show_split_link_help
         self._fontpack_stale_shown = False    # see _on_fontpack_stale
@@ -625,10 +559,8 @@ class PolyHost(QApplication):
         # asynchronously — cleaned up on the terminal flash event (_on_flash_done).
         self._pending_fw_tmp_path = None
 
-        # WinCompose is what gives the keyboard full unicode output on Windows
-        # (see polyhost/input/unicode_input.py). Offer to install our build when
-        # it isn't running — hidden on every other OS and once it IS running.
-        # Network + a local installer only, so it works in client mode too.
+        # WinCompose gives full unicode output on Windows (polyhost/input/unicode_input.py).
+        # Offered only on Windows while it is not running. Works in client mode.
         self.wincompose_action = None
         self._wincompose_downloader = None
         self._wincompose_progress = None
@@ -641,18 +573,13 @@ class PolyHost(QApplication):
             self.wincompose_action.triggered.connect(self._on_install_wincompose_clicked)
             self.wincompose_action.setVisible(False)   # until the first probe
             self.updates_menu.addAction(self.wincompose_action)
-            # Re-probe each time the tray menu opens: the entry must disappear
-            # once WinCompose is installed and running (and reappear if it is
-            # quit), without polling in the background.
+            # Re-probe on menu open so the entry hides once WinCompose runs, without polling.
             # noinspection PyUnresolvedReferences
             self.menu.aboutToShow.connect(self._refresh_wincompose_action)
 
-        # Linux: the udev rule that lets a non-root process open the keyboard's
-        # HID interface and its serial port (the fast link). Offered while the
-        # installed rule is missing or lacks a line of the shipped file, hidden
-        # once they match. Local files plus a PolicyKit prompt, no device, so it
-        # works in client mode too. Checked when the menu opens: two small file
-        # reads (services/linux_udev.py).
+        # Linux: the udev rule that lets a non-root process open the keyboard's HID and
+        # serial ports. Offered while the installed rule is missing a line of the
+        # shipped file (services/linux_udev.py). Works in client mode.
         self.udev_action = None
         self._udev_thread = None
         self._udev_status = None
@@ -667,15 +594,12 @@ class PolyHost(QApplication):
             # noinspection PyUnresolvedReferences
             self.menu.aboutToShow.connect(self._refresh_udev_action)
 
-        # The editor plugins copied by Integrations > Editors are refreshed
-        # from this installation on a thread at every start
-        # (services/editor_plugins.py).
+        # Editor plugins installed by Integrations > Editors are refreshed from this
+        # install on a thread at every start (services/editor_plugins.py).
         from polyhost.services import editor_plugins
         editor_plugins.start_refresh_thread()
 
-        # The OS theme can change while the tray sits there for weeks, so
-        # re-follow it whenever the menu opens — that is when a mismatch is on
-        # screen, and the check is a registry read (a cached one elsewhere).
+        # The OS theme can change while the tray runs; re-follow it on menu open.
         # noinspection PyUnresolvedReferences
         self.menu.aboutToShow.connect(self._refresh_theme)
 
@@ -702,16 +626,14 @@ class PolyHost(QApplication):
             # noinspection PyUnresolvedReferences
             mock_action.triggered.connect(self.open_mock_board)
             debug_menu.addAction(mock_action)
-            # The keycap tuner (tools/gen_keycap_tuner.py): a local copy that works
-            # offline, built from a qmk_firmware checkout, or a remote link
+            # Keycap tuner (tools/gen_keycap_tuner.py): local offline copy or a remote link
             # (gui/keycap_tuner_dialog.py).
             tuner_action = QAction(get_icon("keyboard.svg"), _("Keycap tuner..."), parent=self)
             # noinspection PyUnresolvedReferences
             tuner_action.triggered.connect(self.open_keycap_tuner)
             debug_menu.addAction(tuner_action)
-            # Re-run the two things the app normally does by itself, for when the
-            # environment changed under it (a fresh WinCompose install; an MRU
-            # cache you want on disk before pulling the plug).
+            # Re-run two automatic steps after the environment changed (a fresh WinCompose
+            # install; flushing the MRU cache to disk).
             unicode_action = QAction(get_icon("translate.svg"),
                                      _("Refresh unicode input mode"), parent=self)
             # noinspection PyUnresolvedReferences
@@ -743,19 +665,16 @@ class PolyHost(QApplication):
                                           _("Open config folder"), parent=self)
         # noinspection PyUnresolvedReferences
         self.open_config_action.triggered.connect(self._open_config_folder)
-        # Maintenance, not Help & About: Help is help, About, a report and the
-        # logs. Open config folder works with no keyboard, so it keeps the
-        # Maintenance parent enabled; the crash record has its own gate.
-        # A computer with no keyboard, reached through NoMachine or Remote Desktop, runs
-        # the forwarder instead (services/start_mode.py).
+        # Open config folder works with no keyboard, so Maintenance stays enabled; the
+        # crash record has its own gate. A computer reached through NoMachine or Remote
+        # Desktop runs the forwarder instead (services/start_mode.py).
         self.switch_to_forwarder_action = QAction(get_icon("sync_alt.svg"),
                                                   _("Switch to Forwarder…"), parent=self)
         # noinspection PyUnresolvedReferences
         self.switch_to_forwarder_action.triggered.connect(self._switch_to_forwarder)
-        # Overlay sets and tutorials an AI assistant made (gui/user_overlays_dialog.py), so the
-        # user can remove them without the assistant. Under Maintenance: the top
-        # level stays the simplified set (tests/gui/host_client_test.py). Core
-        # calls go through _core_click; no device I/O, so always enabled.
+        # Overlay sets and tutorials an AI assistant made (gui/user_overlays_dialog.py).
+        # Under Maintenance: the top level stays the simplified set
+        # (tests/gui/host_client_test.py). No device I/O, so always enabled.
         self.user_overlays_action = QAction(get_icon("edit.svg"),
                                             _("Made by AI assistants…"), parent=self)
         # noinspection PyUnresolvedReferences
@@ -766,9 +685,8 @@ class PolyHost(QApplication):
             self.switch_to_forwarder_action, self.user_overlays_action)
 
         if self.exit_with_daemon is not None:
-            # Client mode has two quit rows. The GUI-only one was misclicked for
-            # the one that also stops the daemon, so it goes under Maintenance
-            # with a name that says what it does, and the top level keeps one.
+            # Client mode: the GUI-only quit goes under Maintenance, because users clicked
+            # it when they meant to stop the daemon too.
             self.exit.setText(_("Only quit GUI"))
             self.cmdMenu.add_always_enabled_maintenance_action(self.exit)
             self.menu.addAction(self.exit_with_daemon)
@@ -797,11 +715,8 @@ class PolyHost(QApplication):
             sys.exit(-1)
         self.log.info("Input helper: %s", type(self.helper).__name__)
 
-        # Detecting the OS input language shells out to PowerShell on Windows
-        # (each cold powershell.exe start is hundreds of ms) — and it's only
-        # needed once a keyboard connects (OS-language sync), not to show the
-        # tray. Probe it on a background thread and apply the result on the Qt
-        # main thread via the bridge, so the tray appears immediately.
+        # OS input language detection runs PowerShell on Windows (hundreds of ms) and is
+        # only needed once a keyboard connects. Probe on a thread so the tray appears now.
         threading.Thread(target=self._probe_input_language, args=(developer,),
                          name="input-language-probe", daemon=True).start()
 
@@ -825,27 +740,21 @@ class PolyHost(QApplication):
         self._update_timer = QTimer(self)
         # noinspection PyUnresolvedReferences
         self._update_timer.timeout.connect(self._start_update_check)
-        # The same interval as the throttle, so a session that stays up learns
-        # of a release within 6 h rather than 24. The throttle keeps a restart
-        # or a reconnect in between from costing a request.
+        # Same interval as the throttle: a running session learns of a release within
+        # 6 h; the throttle stops restarts from costing a request.
         self._update_timer.start(int(AUTO_CHECK_INTERVAL_S * 1000))
 
-        # Device-owning startup is in-process only. In CLIENT mode the daemon
-        # owns the worker, the active-window poll, and the control socket — the
-        # GUI just renders the daemon's events and issues RPC commands.
+        # Client mode: the daemon owns the worker, window poll and control socket.
         self.control_server = None
         if not self.client_mode:
-            # After __init__ completes, only the worker thread (or code holding
-            # worker.exclusive()) calls into the device. The core owns the
-            # worker and all periodics; results arrive as core events.
+            # After __init__, only the worker thread (or worker.exclusive()) calls the device.
             self.log.debug("Starting cyclic checks...")
             self.core.worker.start()
             self.core.start_telemetry()
             QTimer.singleShot(UPDATE_CYCLE_MSEC * 2, self.active_window_reporter)
 
-            # Control socket (M1): embed the JSON-RPC server so a CLI / headless
-            # client can drive this running tray app. host.shutdown fires on a
-            # server thread, so hop to the Qt main thread via the bridge.
+            # Control socket: JSON-RPC server for polyctl / headless clients.
+            # host.shutdown fires on a server thread, so hop to Qt via the bridge.
             try:
                 self.control_server = ControlServer(
                     self.core, __version__, self.log,
@@ -896,9 +805,7 @@ class PolyHost(QApplication):
         """Worker-thread on_done shim: forward to the main thread via the bridge."""
         self.bridge.job_done.emit(name, result)
 
-    # Connection state lives in the core (the worker-side probe reads it; a
-    # bool read/write is atomic under the GIL). These properties keep the
-    # GUI code and dialogs reading/writing the single source of truth.
+    # Connection state is owned by the core; these properties read and write it.
     @property
     def connected(self):
         return self.core.connected
@@ -947,14 +854,11 @@ class PolyHost(QApplication):
         self._theme = apply_theme(self, read_setting("ui_theme", THEME_AUTO))
 
     def _refresh_theme(self):
-        """Re-follow the OS theme, so switching the desktop to light does not
-        need a restart. Called when the tray menu opens (the moment a mismatch
-        is visible) and after the settings dialog, which can change `ui_theme`.
+        """Re-follow the OS theme without a restart. Called on tray menu open and
+        after the settings dialog.
 
-        A palette change propagates to the open widgets by itself; the
-        glyph-script previews do not, because they are rendered pixmaps whose
-        ink was picked for the old palette — so drop them and let the submenu
-        rebuild them on its next show."""
+        Glyph-script previews are pixmaps rendered for the old palette, so drop them
+        and let the submenu rebuild them."""
         os_theme.forget_detected()
         theme = apply_theme(self, read_setting("ui_theme", THEME_AUTO))
         if theme != getattr(self, "_theme", None):
@@ -965,10 +869,8 @@ class PolyHost(QApplication):
     def _update_progress(self):
         """The live update progress dialog, owned by ``_update_ui``.
 
-        A property (rather than a second attribute) so the controller stays the
-        single owner and the two can never disagree about whether a dialog is
-        up — the bug shape that leaves a modal progress dialog on screen after
-        the update it was tracking has finished."""
+        A property so the controller is the single owner; a second attribute could
+        leave the dialog on screen after the update finished."""
         return self._update_ui.dialog
 
     @_update_progress.setter
@@ -976,29 +878,23 @@ class PolyHost(QApplication):
         self._update_ui.dialog = dialog
 
     def _fw_actions_allowed(self):
-        """Firmware flash/apply must stay reachable whenever a device is
-        present — including on a protocol/version mismatch, which is exactly
-        when the user needs to update. The HID flash protocol (hid_fw_up) is
-        dispatched independently of PROTOCOL_VERSION in the firmware, so it
-        only needs a present device, not a compatible one."""
+        """Firmware flash must work whenever a device is present, including on a
+        protocol mismatch. The firmware handles hid_fw_up independently of
+        PROTOCOL_VERSION."""
         return (self.connected or self.device_present) and not self.paused
 
     def supports(self, feature):
         """Whether the connected firmware's protocol supports ``feature``.
 
-        Reads the capabilities cached from the reconnect/status payload
-        (``poly_kybd.FEATURE_MIN_PROTOCOL`` names). Used to gate feature submenus
-        by the device's protocol now that a protocol-mismatched keyboard still
-        connects — a feature its firmware is too old for is hidden/disabled rather
-        than only erroring on click. Works identically in-process and client mode."""
+        Reads the capabilities cached from the status payload
+        (``poly_kybd.FEATURE_MIN_PROTOCOL`` names). A mismatched keyboard still
+        connects, so features its firmware is too old for are hidden."""
         return bool(self._capabilities.get(feature))
 
     def _maybe_prompt_newer_firmware(self, pending, proto, name, fw):
-        """Raise the newer-firmware dialog when the core reports an undecided
-        newer-firmware state (``newer_fw_pending``). Shown once per protocol per
-        session — the guard stops the ~1 s reconnect probe re-raising it, and a
-        different (newly flashed) protocol re-prompts. Driven off the status payload
-        so it works in-process and in --connect client mode alike."""
+        """Raise the newer-firmware dialog when the status reports
+        ``newer_fw_pending``. Once per protocol per session; a newly flashed protocol
+        prompts again."""
         if (not pending or proto is None
                 or self._newer_fw_prompt_open
                 or self._newer_fw_prompted_proto == proto):
@@ -1011,11 +907,9 @@ class PolyHost(QApplication):
         finally:
             self._newer_fw_prompt_open = False
         if choice == "update":
-            # Stay in safe mode until a matching host is installed, then run the
-            # SAME path as the Updates menu row. A private check here differed
-            # from it in two silent ways: it ignored a release the startup check
-            # had already found (the menu offers that one directly), and a found
-            # release only raised a balloon instead of the install dialog.
+            # Stay in safe mode until a matching host is installed, via the same path as the
+            # Updates menu row (a private check ignored a release already found and only
+            # raised a balloon).
             self.core.set_newer_firmware_policy("safe")
             self._on_update_clicked()
         else:
@@ -1023,11 +917,10 @@ class PolyHost(QApplication):
             self.core.set_newer_firmware_policy(choice if choice == "ignore" else "safe")
 
     def _on_newer_fw_action(self):
-        """Re-open the newer-firmware choice from the tray (see the menu entry).
+        """Re-open the newer-firmware choice from the tray.
 
-        Clears the once-per-protocol guard first so the shared prompt path runs
-        again, and drives it off the CURRENT status rather than a remembered
-        payload — the user may have re-flashed since the modal first appeared.
+        Clears the once-per-protocol guard and uses the CURRENT status: the user may
+        have re-flashed since.
         """
         st = {}
         try:
@@ -1046,11 +939,8 @@ class PolyHost(QApplication):
     def _refresh_fontpack_action(self):
         """Label the font entry with the actual answer, on menu open.
 
-        `fontpack_bundle_status` compares the cached GET_ID version block against
-        the shipped manifest — no device I/O either side of the RPC — so this is
-        cheap enough to run every time the Updates menu opens. Hidden when there
-        is nothing to say (no device, no shipped bundles, or an older core with
-        no such call) rather than showing a dead row.
+        `fontpack_bundle_status` needs no device I/O, so it is cheap on every open.
+        Hidden when there is nothing to say (no device, no bundles, older core).
         """
         action = self.fontpack_update_action
         getter = getattr(self.core, "fontpack_bundle_status", None)
@@ -1066,9 +956,8 @@ class PolyHost(QApplication):
             action.setVisible(False)
             return
         stale = [b for b in info.get("bundles", []) if b.get("stale")]
-        # A bundle whose flash failed can still report a current version, so it would
-        # sit under "up to date" with no way to retry it from the UI \u2014 which is exactly
-        # how a failed `symbol` flash became unreachable in the field (2026-08-17).
+        # A bundle whose flash failed can still report a current version; without this
+        # it shows as "up to date" and cannot be retried.
         retry = [b for b in info.get("bundles", []) if b.get("retry") and not b.get("stale")]
         action.setVisible(True)
         if stale or retry:
@@ -1142,14 +1031,9 @@ class PolyHost(QApplication):
         # Host state and the user's own hook files: usable with no keyboard.
         self.agents_menu.menuAction().setEnabled(True)
         self.tutorials_action.setEnabled(enabled and self.supports("key_attention"))
-        # The Developer parent stays enabled UNCONDITIONALLY: several of its
-        # entries are offline tools (the font-pack inspector inspects the shipped
-        # bundles with no device at all, the mock-bitmap dump writes files), and a
-        # disabled parent makes the whole submenu unreachable — so a disconnected
-        # keyboard used to hide the very tools you reach for when it won't connect.
-        # The device-coupled children are gated individually by
-        # cmdMenu.update_enabled, so nothing inside becomes clickable that
-        # shouldn't be.
+        # The Developer parent stays enabled always: some entries are offline tools,
+        # and a disabled parent hides the whole submenu. Device-coupled children are
+        # gated by cmdMenu.update_enabled.
         if self._developer_menu is not None:
             self._developer_menu.menuAction().setEnabled(True)
         # Available in both modes (driven via core methods).
@@ -1159,18 +1043,12 @@ class PolyHost(QApplication):
         self.log_dialog.setEnabled(True)
         self.fontpack_inspector_action.setEnabled(True)   # inspects shipped bundles offline
         self.update_action.setEnabled(True)
-        # Group parents the blanket loop above just greyed out. A disabled parent
-        # makes its whole submenu unreachable, so anything that must survive a
-        # disconnect has to be re-enabled here even though its children are gated
-        # individually: Updates (host update works with no keyboard at all, the
-        # firmware entry re-gates itself on fw_enabled) and Help & About (About /
-        # the log file are read-only and always valid).
+        # Re-enable group parents the loop above greyed out; their children are gated
+        # individually. Updates: host update needs no keyboard. Help & About: read-only.
         self.updates_menu.menuAction().setEnabled(True)
         self.help_menu.menuAction().setEnabled(True)
-        # Inside Help & About, so the blanket loop never reaches it. Needs the
-        # device and cmd 39 (protocol v16+). Live in safe mode too: it is read-only
-        # debugging, and safe mode means firmware NEWER than this host, which has
-        # cmd 39 even though every capability is reported False there.
+        # Needs the device and cmd 39 (v16+). Enabled in safe mode too: read-only, and
+        # newer firmware has cmd 39 even though all capabilities read False there.
         self.crash_record_action.setEnabled(
             self.connected and not self.paused
             and (bool(self.safe_mode) or self.supports("crash_record")))
@@ -1200,10 +1078,8 @@ class PolyHost(QApplication):
             self.icon_manager.set_disconnected()
 
     def _set_transport(self, transport, rate_mbps=None):
-        """Record the channel the core reports ("pipe" / "hid" / None) with the
-        measured rate, and refresh what shows it: the mark's colour
-        (managed_connection_status) and the resting tooltip. Both modes feed
-        this: the standalone probe snapshot and the daemon's status_changed."""
+        """Record the channel ("pipe" / "hid" / None) and measured rate, and refresh
+        the mark's colour and the resting tooltip. Fed in both modes."""
         if transport == self._transport and rate_mbps == self._link_rate_mbps:
             return
         self._transport = transport
@@ -1211,10 +1087,8 @@ class PolyHost(QApplication):
         self._refresh_tray_tooltip()
 
     def _link_text(self, transport, rate_mbps) -> str:
-        """What the user reads about the link: the measured rate of the fast
-        channel, or the HID ceiling. Never a protocol name: "bulk pipe" means
-        nothing to a user, a number does. The fast channel is optional (older
-        firmware, a blocked serial class, a KVM, a busy port), so the HID line
+        """What the user reads about the link: the fast channel's measured rate, or
+        the HID ceiling. Never a protocol name. The fast channel is optional, so HID
         is a state, not a fault."""
         if transport == "pipe" and rate_mbps:
             # TRANSLATORS: {rate} is like "0.6 MB/s"; the fast USB link's measured speed.
@@ -1274,10 +1148,8 @@ class PolyHost(QApplication):
         self._set_transport(snapshot.get("transport"), snapshot.get("link_rate_mbps"))
         if applied is None:
             return
-        # Refresh the cached per-feature capabilities from the (now-populated)
-        # device protocol so the feature-submenu gating below reflects this probe.
-        # Use the core's reported view so safe mode masks them to all-False, same
-        # as a --connect client sees.
+        # Refresh capabilities from the core's reported view, so safe mode masks them
+        # to all-False as a --connect client sees.
         self._capabilities = self.core._reported_capabilities()
         connected_now = applied["connected_now"]
         response = applied["lang"]
@@ -1315,11 +1187,8 @@ class PolyHost(QApplication):
         # Language-changed flow (helper.set_language stays on the main thread).
         if kb_lang and self.current_lang != kb_lang:
             self.icon_manager.set_thinking()
-            # Reflect the keyboard's active language in the tray menu. This also
-            # covers a language changed ON THE KEYBOARD itself (its _LL layer):
-            # the probe reports the keyboard's current language every cycle, but
-            # the menu title/checkmark are otherwise only redrawn at (re)connect,
-            # so a keyboard-side switch would leave the tray menu stale.
+            # The probe reports the keyboard's language every cycle; redraw the menu so a
+            # language changed on the keyboard (its _LL layer) does not leave it stale.
             self.update_ui_on_lang_change(kb_lang)
             lang, country = get_lang_and_country(kb_lang)
             success, msg = self.helper.set_language(lang, country)
@@ -1339,23 +1208,18 @@ class PolyHost(QApplication):
     # ------------------------------------------------------------------
 
     def _render_remote_status(self, payload):
-        """Client-mode status renderer (the daemon applied the reconnect and
-        pushed status_changed; RemoteCore re-emitted it). Mirrors the rendering
-        half of _apply_reconnect_result: status entry, language menu, and the
-        CLIENT-side OS-language switch (the daemon can't change this machine's
-        OS language).
+        """Client-mode status renderer for the daemon's status_changed events.
+        Mirrors the rendering half of _apply_reconnect_result, including the
+        client-side OS-language switch.
 
-        The daemon emits status_changed every probe cycle, but only state
-        *changes* carry text/icon, and a client that connected after the
-        daemon's fresh-connect event missed it — so synthesize a descriptive
-        status from the cached device info, and build the language menu on the
-        first connected render rather than only on state_changed."""
+        Only state changes carry text/icon, and a late client missed the
+        fresh-connect event: synthesize the status from cached device info and build
+        the language menu on the first connected render."""
         if self.paused or not isinstance(payload, dict):
             return
         self._set_transport(payload.get("transport"), payload.get("link_rate_mbps"))
-        # Cache the daemon-reported per-feature capabilities for menu gating; the
-        # daemon carries them on every status_changed (a state-change event may be
-        # missed by a late-attaching client, so fall back to the status snapshot).
+        # Capabilities arrive on every status_changed; fall back to the snapshot for a
+        # late-attaching client.
         caps = payload.get("capabilities")
         if caps is None:
             caps = self.core.status_snapshot().get("capabilities")
@@ -1378,9 +1242,7 @@ class PolyHost(QApplication):
         self.managed_connection_status()
         self.icon_manager.update()
 
-        # Newer-firmware prompt: the daemon flags an undecided newer-firmware
-        # state in the status; the snapshot backfills fields a steady-state event
-        # omits (and covers a late-attaching client).
+        # The snapshot fills fields a steady-state event omits.
         snap = self.core.status_snapshot()
         self._maybe_prompt_newer_firmware(
             payload.get("newer_fw_pending", snap.get("newer_fw_pending")),
@@ -1413,18 +1275,15 @@ class PolyHost(QApplication):
         return f"PolyKybd {name} {hw} ({fw})"
 
     def _client_flash_firmware(self, apply=True):
-        """Client-mode firmware flash: pick a local .bin and have the daemon
-        flash it over RPC. The path must be readable by the daemon — works when
-        the GUI and daemon share a filesystem (co-located / same machine).
-        Progress arrives as fw_flash_*/fw_apply_* events (see _on_flash_*)."""
+        """Client-mode firmware flash: pick a local .bin and have the daemon flash it.
+        The daemon must be able to read the path (same machine). Progress arrives as
+        fw_flash_*/fw_apply_* events."""
         # TRANSLATORS: file-dialog filter; keep "(*.bin)" unchanged.
         bin_filter = _("Firmware image (*.bin)")
         path, _filter = get_open_file_name(None, _("Select firmware .bin"), "", bin_filter)
         if not path:
             return
-        # Same polished dialog as the in-process flash (tray-corner + ETA), just
-        # fed by the daemon's fw_flash_*/fw_apply_* events instead of a local HID
-        # worker (external=True). Without this the client got a bare QProgressDialog.
+        # Same dialog as the in-process flash, fed by the daemon's events (external=True).
         self._flash_dialog = HidFwUpDialog(
             None, path, parent=None, apply_after=apply, tray_icon=self.tray, external=True)
         self._flash_dialog.show()
@@ -1472,11 +1331,9 @@ class PolyHost(QApplication):
             self.icon_manager.set_warning(
                 _("Firmware apply failed") if name == "fw_apply_done"
                 else _("Firmware flash failed"), 5000)
-        # Client-mode GitHub update flow: the downloaded temp .bin must persist
-        # until the daemon's async flash/apply finishes. Clean it up once the
-        # flow reaches a terminal state — apply done, or flash failed (no apply
-        # follows). Guarded by _pending_fw_tmp_path so the manual flash (user's
-        # own file) is untouched.
+        # The downloaded temp .bin must stay until the daemon's flash/apply ends.
+        # Remove it at a terminal state; _pending_fw_tmp_path keeps the user's own file
+        # from a manual flash untouched.
         if self._pending_fw_tmp_path and (
                 name == "fw_apply_done" or (name == "fw_flash_done" and not ok)):
             self._cleanup_fw_release_tmp()
@@ -1487,12 +1344,8 @@ class PolyHost(QApplication):
 
     @staticmethod
     def langcode_to_flag(lang_code):
-        # On macOS a pair of regional-indicator codepoints renders as a real
-        # flag emoji — which would duplicate the flag PNG icon already shown on
-        # each language entry (e.g. "de 🇦🇹" + the 🇦🇹 icon). Show the plain
-        # upper-case country code there instead, so the user sees "de AT" plus
-        # the icon, not two flags. Windows/Linux don't render the pair as a flag,
-        # so they keep the regional-indicator text unchanged.
+        # macOS renders a regional-indicator pair as a flag emoji, which duplicates the
+        # flag icon. Show the plain country code there ("de AT").
         if platform.system() == "Darwin":
             return lang_code.upper()
         result = ""
@@ -1503,30 +1356,23 @@ class PolyHost(QApplication):
 
     @classmethod
     def lang_flag_text(cls, lang):
-        # The flag of the language's home country, so it matches the row's icon,
-        # plus the layout code where that differs: ja-US reads "ja 🇯🇵 US".
-        # A drawn flag (Yiddish) has no emoji: show the country code as text.
+        # Home-country flag plus the layout code where it differs ("ja 🇯🇵 US"). A
+        # drawn flag (Yiddish) has no emoji: show the code as text.
         note = layout_note(lang)
         flag = lang[2:].upper() if custom_flag(lang) else cls.langcode_to_flag(home_country(lang))
         return f"{flag} {note}" if note else flag
 
     def add_supported_lang(self, menu, lang_list, current_lang):
-        # Consumes the language list/current language from the reconnect snapshot
-        # (or the synchronous initial enumerate) — never queries the device here,
-        # which keeps this method off the HID worker's ownership path.
-        # Deliberately does NOT touch self.current_lang: that field tracks the
-        # language the OS is set to, and _apply_reconnect_result compares it
-        # against the keyboard's language to decide whether to switch the OS.
-        # Overwriting it here (this runs first in the reconnect apply) made the
-        # comparison always equal, silently skipping the OS switch on reconnect.
+        # Uses the reconnect snapshot; never queries the device here.
+        # ⚠️ Does NOT touch self.current_lang: it tracks the OS language, which
+        # _apply_reconnect_result compares with the keyboard's. Setting it here made the
+        # comparison always equal and skipped the OS switch on reconnect.
         if lang_list is not None and current_lang is not None:
             title = _f("Selected Language: {language} {country}",
                        language=current_lang[:2], country=self.lang_flag_text(current_lang))
             if self.keeb_lang_menu is None:
-                # Place the language menu at the head of the device group (just
-                # above AI Agents) instead of appending it last. It is created
-                # lazily once the firmware answers, by which point the rest of the
-                # menu already exists, so insert at the anchor rather than add.
+                # Created lazily after the rest of the menu, so insert at the anchor (top of
+                # the device group) instead of appending.
                 self.keeb_lang_menu = QMenu(title)
                 self.keeb_lang_menu.menuAction().setIcon(get_icon("language.svg"))
                 anchor = getattr(self, "_lang_anchor", None)
@@ -1635,9 +1481,8 @@ class PolyHost(QApplication):
         dlg.setup(current, self.developer_mode,
                   flag_source=None if self.dev_source == "setting" else self.dev_source,
                   keyboard=True)
-        # Settings > Keyboard shows values stored on the keyboard. Read them off
-        # the GUI thread; the answer goes to the dialog that is open when it
-        # arrives (a stalled read from an earlier dialog fills this one).
+        # Read keyboard-stored values off the GUI thread; the answer goes to whichever
+        # dialog is open when it arrives.
         self._settings_dlg = dlg
         dlg.indicate_requested.connect(self._indicate_clicked)
         self._menu_fetch.fetch("keyboard_settings", lambda: keyboard_settings.read_all(self.core),
@@ -1656,26 +1501,18 @@ class PolyHost(QApplication):
                         saved = saved and ok
             else:
                 saved = self.poly_settings.set_all(updated, source="Settings dialog")
-                # In-process mode writes settings directly (bypassing
-                # core.settings_set), so the core has to be told: it owns every
-                # side effect a setting has on the live device — the daylight
-                # brightness push, the unicode settle watcher, the emoji search
-                # dictionary flash — and which ones exist is its business, not
-                # the dialog's. It gets the changed keys, as in client mode.
+                # In-process mode writes settings directly, so tell the core the changed keys:
+                # it owns their side effects on the live device.
                 self.core.note_settings_changed(
                     [k for k, v in updated.items() if current.get(k) != v])
             # `ui_theme` may be among them — apply it now rather than at the
             # next restart.
             self._refresh_theme()
-            # The language is read from the file at startup, so a change
-            # offers a restart, and only once it was saved: a restart from an
-            # unsaved change would come back in the old language.
+            # The language is read at startup: offer a restart only after a successful save.
             new_language = updated.get("ui_language", i18n.SETTING_AUTO)
             if not saved:
-                # save() no longer raises, so this is the only place the user
-                # can learn the change is live now but will not survive a
-                # restart -- which matters for a privacy switch that other
-                # components read from the file.
+                # save() does not raise; this is the only warning that the change will not
+                # survive a restart (privacy switches are read from the file).
                 message_box.warning(
                     None, _("PolyHost settings"),
                     _("The settings are applied, but they could not be saved to "
@@ -1736,9 +1573,7 @@ class PolyHost(QApplication):
                                  done_for(key, label))
         if kbd.BRIGHTNESS in changes:
             level = changes[kbd.BRIGHTNESS]
-            # Automatic re-engages the daylight drive in the daemon, which owns
-            # the device and the setting (or clears the manual level when
-            # Follow daylight is off); a preset is a manual level.
+            # Automatic re-engages the daemon's daylight drive; a preset is a manual level.
             call = ((lambda: self.core.refresh_daylight_brightness())
                     if level == kbd.BRIGHTNESS_AUTO else
                     (lambda: self.core.set_brightness(level)))
@@ -1753,12 +1588,9 @@ class PolyHost(QApplication):
                              done_for(kbd.TAPPING_TERM, _("Tap-Hold Timing")))
 
     def _switch_to_forwarder(self):
-        """Set start_as_forwarder and restart: this computer then reports its windows to
-        the keyboard computer instead of controlling a keyboard. A background daemon that
-        owns the keyboard is asked to stop too, because the forwarder has no use for it.
-        That request is best effort: if the daemon does not answer within
-        DAEMON_SHUTDOWN_WAIT_S the restart goes on, and the daemon keeps the keyboard until
-        it is stopped by hand."""
+        """Set start_as_forwarder and restart as a forwarder. A daemon that owns the
+        keyboard is asked to stop, best effort: after DAEMON_SHUTDOWN_WAIT_S the
+        restart goes on and the daemon keeps running until stopped by hand."""
         from polyhost.services import start_mode
         if self._daemon_stop_pending:
             return              # a Quit that stops the daemon is already waiting
@@ -1800,10 +1632,8 @@ class PolyHost(QApplication):
     def open_log(self):
         # assignment is needed otherwise the dialog would go away immediately
         delta = time.perf_counter()
-        # Derived from log_bundle.LOG_SOURCES, not hand-listed: the daemon log
-        # (daemon-by-default puts the interesting half there), the pre-GUI
-        # startup log and the crash log all appear once they exist. Both tray
-        # apps used to build this dict by hand and drifted apart.
+        # From log_bundle.LOG_SOURCES so both tray apps list the same files (daemon,
+        # startup and crash logs once they exist).
         log_files = log_bundle.viewer_files(always=("host", "keyboard-console"))
         self.log_viewer = LogViewerDialog(log_files, collect_cb=self.open_log_bundle)
         self.log_viewer.show()
@@ -1813,10 +1643,8 @@ class PolyHost(QApplication):
     def open_report_problem(self):
         """Open the guided problem-report dialog.
 
-        Same retained-instance rule as open_log_bundle: this is the only strong
-        reference (the dialog is parentless) and its collection QThread is
-        parented to it, so rebuilding on a second click can destroy a running
-        thread — and it would also throw away a half-written description."""
+        Retained like open_log_bundle: a rebuild could destroy a running collection
+        QThread and lose a half-written description."""
         from polyhost.gui.report_problem_dialog import ReportProblemDialog
         if self.report_problem_dialog is None:
             self.report_problem_dialog = ReportProblemDialog(
@@ -1836,9 +1664,7 @@ class PolyHost(QApplication):
     def _on_crash_detected(self, payload):
         """The core found a firmware crash record in the keyboard's console.
 
-        One modeless dialog per session, retained on self for the same reason as
-        the report dialog; a further record (the other half, or a second crash)
-        is appended to the open one rather than stacking windows."""
+        One modeless dialog per session; a further record is appended to it."""
         from polyhost.services.crash_report import CrashRecord
         try:
             rec = CrashRecord.from_dict(payload or {})
@@ -1866,12 +1692,8 @@ class PolyHost(QApplication):
     def read_crash_records(self):
         """Help & About > "Read keyboard crash record": cmd 39 for both halves.
 
-        Shows whatever the keyboard has archived, fresh or older, and copies the
-        report text to the clipboard at once. The alert only fires for a FRESH
-        record; this is the way to reach an older one, or one the alert missed,
-        without a terminal. Runs through the core (a worker job in-process, an
-        RPC in client mode), the same brief block on a deliberate click that the
-        device menus accept."""
+        Shows any archived record and copies the report text to the clipboard. The
+        alert only fires for a FRESH record; this reaches older or missed ones."""
         from polyhost.services.crash_report import CrashRecord
         records, errors = [], []
         for which, side in ((0, "master"), (1, "slave")):
@@ -1907,8 +1729,8 @@ class PolyHost(QApplication):
     def _install_client_problem_handler(self):
         """Watch this client process's own log for the problem scan.
 
-        Settings are read from the file per record (only for WARNING and up), so
-        a change made in the daemon or by polyctl applies here too."""
+        Settings are read from the file per WARNING+ record, so daemon or polyctl
+        changes apply here too."""
         from polyhost.services import problem_scan
         from polyhost.settings import read_setting
         self._client_problem_handler = problem_scan.HostLogProblemHandler(
@@ -1921,10 +1743,8 @@ class PolyHost(QApplication):
     def _on_problem_detected(self, payload):
         """The problem scan saw something worth reporting.
 
-        One modeless dialog per session: it pops up for the FIRST problem only.
-        Later problems are appended to it without raising it again, so a
-        condition that keeps repeating cannot keep stealing focus; Report a
-        Problem still carries all of them."""
+        One modeless dialog per session, raised for the FIRST problem only; later
+        ones are appended without stealing focus."""
         from polyhost.services.problem_scan import Problem
         from polyhost.gui.problem_alert_dialog import ProblemAlertDialog
         try:
@@ -1954,21 +1774,14 @@ class PolyHost(QApplication):
     def open_log_bundle(self):
         """Open the log-collection dialog (bundle .zip / clipboard).
 
-        Kept out of __init__ so PyQt only imports it on demand. The dialog is
-        modeless and stashed on self — a local would be garbage-collected the
-        moment this returns, taking the window with it (the same reason
-        open_log holds self.log_viewer).
+        Stored on self: a local would be garbage-collected with its window.
 
-        ⚠️ The instance is REUSED, not rebuilt. self.log_bundle_dialog is the
-        only strong reference (the dialog is parentless), so re-assigning it on
-        a second click drops the previous one — and its collection QThread is
-        parented to it, so a rebuild mid-collection can destroy a running
-        thread. Reuse also keeps the timeframe/redaction choice across opens."""
+        ⚠️ The instance is REUSED. It is parentless and owns its collection QThread,
+        so a rebuild mid-collection can destroy a running thread. Reuse also keeps
+        the timeframe/redaction choice."""
         from polyhost.gui.log_bundle_dialog import LogBundleDialog
         if self.log_bundle_dialog is None:
-            # The bundle embeds the same text as About's "Copy diagnostics"
-            # button, so it identifies the versions and connection state it came
-            # from without a second round trip.
+            # Embeds the same text as About's "Copy diagnostics".
             self.log_bundle_dialog = LogBundleDialog(
                 parent=None,
                 diagnostics_cb=lambda: self._diagnostics_text(self._gather_about_info()))
@@ -2083,10 +1896,8 @@ class PolyHost(QApplication):
     def _fontpack_summary(self) -> str:
         """One line of per-bundle font-pack state, or '' when unknown.
 
-        `fontpack_bundle_status()` compares the cached GET_ID version block
-        against the shipped bundles.json — local on both sides of the RPC, so
-        this costs no device I/O. A bundle can read as current and still have
-        failed to flash, so failures are named separately from staleness."""
+        No device I/O. A bundle can read as current and still have failed to flash,
+        so failures are named separately from staleness."""
         getter = getattr(self.core, "fontpack_bundle_status", None)
         if getter is None:
             return ""
@@ -2179,12 +1990,9 @@ class PolyHost(QApplication):
             lines.append("Keyboard: not connected")
         if info["n_maps"]:
             lines.append(f"Overlay mappings: {info['n_maps']} apps")
-        # Two device-side facts that are LOCAL reads (a cached GET_ID block vs the
-        # shipped manifest, and the protocol-gate table) — no device I/O on either
-        # side of the RPC, so they are safe on the menu/GUI thread. Both answer a
-        # recurring class of report on their own: "the glyphs are wrong" (a stale
-        # or failed font-pack bundle) and "this menu is greyed out" (a feature the
-        # attached firmware is too old for).
+        # Local reads only (cached GET_ID block vs manifest, protocol-gate table), safe
+        # on the GUI thread. They answer "the glyphs are wrong" (stale or failed
+        # font-pack) and "this menu is greyed out" (firmware too old).
         if info.get("fontpack"):
             lines.append(f"Font pack: {info['fontpack']}")
         if info.get("unsupported"):
@@ -2193,14 +2001,11 @@ class PolyHost(QApplication):
         return "\n".join(lines)
 
     def _build_about_dialog(self) -> QDialog:
-        """Construct the About dialog (host + keyboard info, project links, and
-        Copy-diagnostics / OK buttons).
+        """Construct the About dialog (host + keyboard info, links, buttons).
 
-        The chrome is `gui/about_dialog.build_about_dialog`, shared with the
-        forwarder; this method supplies only the content. Split from
-        :meth:`show_about_dialog` so it can be built and inspected in a test
-        without the modal ``exec_()`` blocking. Works in client mode too — it
-        only shows info about this host program, no device access."""
+        The chrome is shared with the forwarder (`gui/about_dialog.build_about_dialog`).
+        Split from :meth:`show_about_dialog` so tests can build it without
+        ``exec_()``. No device access, so it works in client mode."""
         info = self._gather_about_info()
         # A variable, not _(info["mode"]): Babel would extract the dict key
         # "mode" as a msgid. The values are N_() marked where they are set.
@@ -2216,9 +2021,7 @@ class PolyHost(QApplication):
                 "Host software for the PolyKybd split keyboard with per-keycap "
                 "OLED displays — tracks the active window and pushes overlays, "
                 "language and keymap updates to the keyboard."),
-            # Cached snapshot of the connected keyboard; the keyboard's own
-            # protocol sits next to the host's above, so a mismatch is
-            # diagnosable right here.
+            # The keyboard's protocol sits next to the host's, so a mismatch is visible here.
             boxed=self._about_status_html(info),
             muted=self._about_env_html(info),
             diagnostics_cb=lambda: self._diagnostics_text(
@@ -2252,9 +2055,8 @@ class PolyHost(QApplication):
         lang = self.sender().data()
 
         if self.client_mode:
-            # No local worker/keeb — change via the daemon over RPC. The menu
-            # checkmark also follows the daemon's next status_changed, but
-            # update it now for immediate feedback.
+            # Change it via the daemon. Update the checkmark now; the next status_changed
+            # confirms it.
             def done(ok, msg):
                 if ok:
                     self.update_ui_on_lang_change(lang)
@@ -2284,10 +2086,9 @@ class PolyHost(QApplication):
 
     def _build_agents_menu(self):
         """The fixed part of AI Agents: the switch, a placeholder row, Set Up Hooks
-        and Pair a Forwarder. _apply_agents_menu() only changes the switch and the
-        rows between the two separators. Rebuilding the whole menu from the fetch
-        answer left it empty until the answer came, and a rebuild while the menu
-        was open could leave the popup empty on Windows."""
+        and Pair a Forwarder. _apply_agents_menu() changes only the switch and the
+        rows between the separators. A full rebuild left the menu empty until the
+        answer came, and on Windows could empty an open popup."""
         from polyhost.gui.integrations_dialog import AGENTS
         menu = self.agents_menu
         self._agents_toggle = QAction(_("Show on the Number Row"), parent=menu, checkable=True)
@@ -2409,9 +2210,8 @@ class PolyHost(QApplication):
 
     def _on_agent_open_request(self, payload):
         """A cloud session's key found no window (services/agents/controller.py):
-        offer to open its page. The shared message box (gui/message_box.py), shown
-        without exec_(): a modal opened from a bridge event would dispatch the
-        other queued events. A newer press replaces an open question."""
+        offer to open its page. Shown without exec_(): a modal from a bridge event
+        would dispatch other queued events. A newer press replaces an open question."""
         from PyQt5.QtCore import QUrl
         from PyQt5.QtGui import QDesktopServices
         from polyhost.gui.message_box import MessageBox
@@ -2475,70 +2275,50 @@ class PolyHost(QApplication):
                             fw_any=False):
         """Start a background update check.
 
-        ``on_no_update`` is called when the check succeeds but finds no newer release.
-        ``on_check_error`` is called (with a message string) when the API/network
-        call itself fails — distinct from "no update available".
-        Both are None for the automatic periodic check (silent failure).
-        ``force`` bypasses the throttle for user-initiated (menu) checks.
-        ``fw_any`` (the manual firmware check only): when the keyboard is there
-        but its version is unknown, compare against "0" so the NEWEST release is
-        offered instead of skipping firmware. Without it the check ran
-        host-only, nothing ever answered the manual ask, and the menu stayed on
-        "Checking for firmware update…" with no dialog at all.
+        ``on_no_update``: the check succeeded and found nothing newer.
+        ``on_check_error`` (message): the API/network call failed.
+        Both are None for the silent automatic check.
+        ``force`` bypasses the throttle (menu checks).
+        ``fw_any`` (manual firmware check): with the firmware version unknown,
+        compare against "0" so the newest release is offered; otherwise the menu
+        stayed on "Checking for firmware update…" with no answer.
         """
         # Throttle AUTOMATIC checks (startup / 6 h timer / on-connect). GitHub's
-        # unauthenticated API allows only ~60 requests/hour per IP, and a connect
-        # triggers a check — so reconnects (every firmware flash reboots the
-        # keyboard) and several machines behind one office IP exhaust it
-        # ("GitHub rate limit reached"). The throttle is PERSISTED (wall clock,
-        # via the updater's cache) so it survives restarts — an in-memory-only
-        # throttle reset on every launch, and frequent restarts (or repeated
-        # rate-limited 403s, which still count) burned the quota. Skip an
-        # automatic check when one ran in the last 6 h. The timestamp is recorded
-        # before the request, so a 403 also backs off for 6 h instead of
-        # retrying. A MANUAL menu check passes force=True and always runs.
+        # unauthenticated API allows ~60 requests/hour per IP, and every firmware flash
+        # reconnects. The throttle is persisted (wall clock, updater cache) so restarts
+        # do not reset it, and the stamp is written before the request, so a 403 also
+        # backs off 6 h. A manual check passes force=True.
         #
-        # device_present (not connected): the firmware version is known even on
-        # a protocol mismatch, and that's exactly when an update must be offered.
-        # Read it via the core-backed property (self.kb_sw_version works in both
-        # in-process and client mode — self.keeb itself is None in client mode).
-        # The firmware check runs in both modes now: the client downloads the
-        # release and flashes it via the daemon's fw.flash RPC.
+        # device_present, not connected: on a protocol mismatch the version is known
+        # and an update must be offered. self.kb_sw_version works in both modes.
         fw_version = _fw_version_str(self.kb_sw_version) if self._fw_actions_allowed() else None
         if fw_any and fw_version is None and self._fw_actions_allowed():
             self.log.info("Firmware version not known: the manual check offers the newest release.")
             fw_version = "0"
         if self._update_checker is not None and self._update_checker.is_alive():
-            # A check is already in flight with its own (auto) callbacks — do
-            # NOT start a second. Returns False so a manual caller knows its
-            # on_no_update/on_error closures were not installed and can avoid
-            # switching the UI into a "checking…" state it can't clear.
+            # A check is already running with its own auto callbacks: do not start a
+            # second. Returns False so a manual caller does not enter a "checking…" state
+            # it cannot clear.
             #
-            # ⚠️ Tested BEFORE the throttle claims anything, and a firmware ask
-            # that lands here is REMEMBERED. The usual case is the 15 s startup
-            # check still running host-only when the keyboard connects: claiming
-            # first stamped `fw_checked_at` for a firmware check that never
-            # started, and dropping the ask left firmware unchecked for the
-            # whole throttle window (CodeRabbit, #271).
+            # ⚠️ Tested BEFORE the throttle claims anything, and a firmware ask that lands
+            # here is REMEMBERED. Typical case: the 15 s startup check is still running
+            # host-only when the keyboard connects; claiming first left firmware unchecked
+            # for the whole throttle window (CodeRabbit, #271).
             if fw_version and not force and not self._update_checker.checks_firmware:
                 self._update_check_fw_retry = True
             return False
-        # ⚠️ The throttle is decided AFTER the firmware version is read, and
-        # keeps a separate firmware stamp: a check that runs before the
-        # keyboard's version is known must not throttle the one that can ask
-        # about firmware (see `claim_automatic_check`).
+        # ⚠️ Decided AFTER the firmware version is read, with a separate firmware
+        # stamp: a check before the version is known must not throttle the firmware
+        # check (see `claim_automatic_check`).
         if not force and not claim_automatic_check(time.time(), bool(fw_version)):
             self.log.debug("Update check throttled (firmware %s)",
                            "known" if fw_version else "not known yet")
             return False
         self.log.debug("Starting update check (firmware %s)...", fw_version or "not known")
 
-        # Track whether the error event fires before host_no_update so we can
-        # suppress the "no update" callback and show the real failure reason.
-        # The checker callbacks run on its own thread and are marshalled to the
-        # Qt main thread through the bridge (see _on_job_done); these closures
-        # capture this call's on_no_update/on_check_error and therefore live on
-        # self for the bridge dispatch to reach them.
+        # An error before host_no_update suppresses the "no update" callback. The
+        # closures run on the main thread via the bridge (_on_job_done), so they are
+        # stored on self.
         _error_seen = [False]
 
         def _on_error(msg):
@@ -2561,12 +2341,9 @@ class PolyHost(QApplication):
             if _error_seen[0]:
                 return  # error was already surfaced via on_check_error
             if self._pending_release is not None:
-                # A release reported EARLIER this session is gone — withdrawn, or
-                # unpublished while a bad build was replaced. Drop it: the menu row
-                # would go on advertising a version that no longer exists, and
-                # clicking it would install from a URL that now 404s. Only a
-                # SUCCESSFUL check does this; a check error returns above, because
-                # an unreachable GitHub says nothing about the release.
+                # A release reported earlier this session is gone (withdrawn or replaced): drop
+                # it, or the menu installs from a URL that now 404s. Only a successful check
+                # does this; an unreachable GitHub says nothing about the release.
                 self.log.info("Previously reported host update %s is no longer offered",
                               self._pending_release.version)
                 self._pending_release = None
@@ -2582,10 +2359,8 @@ class PolyHost(QApplication):
                 self.log.warning("Firmware %s is newer but has no flashable .bin",
                                  getattr(blocked, "version", "?"))
             elif self._pending_fw_release is not None:
-                # Same as the host side. Deliberately NOT in the `blocked` branch
-                # above: there the checker is telling us the newest release has no
-                # .bin, which says nothing about the older one we are holding —
-                # that one is still flashable and still worth offering.
+                # Not in the `blocked` branch: there the newest release has no .bin, but the
+                # one we hold is still flashable.
                 self.log.info("Previously reported firmware update %s is no longer offered",
                               self._pending_fw_release.version)
                 self._pending_fw_release = None
@@ -2617,9 +2392,8 @@ class PolyHost(QApplication):
     def _on_update_check_finished(self):
         """Run the firmware check that arrived while a host-only one was busy.
 
-        The finished event is emitted from inside the checker's `run()`, so the
-        thread can still read alive here; it has nothing left to do but return,
-        which is why a short join is enough.
+        The finished event is emitted inside the checker's `run()`, so the thread can
+        still read alive; a short join is enough.
         """
         if self._update_manual_retry:
             # A forced manual check also covers firmware, so it replaces a
@@ -2655,10 +2429,8 @@ class PolyHost(QApplication):
                    version=release.version),
             )
         elif self._auto_prompted_host_version != release.version:
-            # No balloon here and no messageClicked either, so "click the tray
-            # icon to update" would be an instruction to click something that
-            # was never shown. Open the same dialog the click would have — what
-            # the forwarder has always done on every platform.
+            # No balloon on this platform: open the dialog the click would have opened, as
+            # the forwarder does.
             self._auto_prompted_host_version = release.version
             self._fallback_prompt(self._prompt_and_install, release)
 
@@ -2668,9 +2440,8 @@ class PolyHost(QApplication):
         if self._pending_release is not None:
             self._fallback_prompt(self._prompt_and_install, self._pending_release)
             return
-        # Only switch the UI into "checking" mode if a run actually started —
-        # otherwise an in-flight auto-check (with silent callbacks) would leave
-        # the action stuck on "Checking…" and drop the manual error dialog.
+        # Enter "checking" mode only if a run started; an in-flight silent auto-check
+        # would leave the action stuck on "Checking…".
         if self._start_update_check(
             on_no_update=self._on_manual_no_update,
             on_check_error=self._on_manual_check_error,
@@ -2679,12 +2450,9 @@ class PolyHost(QApplication):
             self.update_action.setText(_("Checking for updates..."))
             self._await_manual_prompt = True
         elif self._update_checker is not None and self._update_checker.is_alive():
-            # An automatic check is already running (the on-connect one starts
-            # together with the newer-firmware dialog), with silent callbacks.
-            # Remember the click: a release that check finds opens the install
-            # dialog (`_on_update_available`), and otherwise the finished event
-            # runs this handler again as a manual check, so "no update" and a
-            # failure are reported too.
+            # An automatic check is running with silent callbacks. Remember the click: a
+            # found release opens the install dialog, otherwise the finished event reruns
+            # this as a manual check so "no update" and failures are reported.
             self._update_manual_retry = True
 
     def _on_manual_no_update(self):
@@ -2724,17 +2492,11 @@ class PolyHost(QApplication):
             tray_icon=self.tray, headline=update_headline(release.version))
 
         if self.client_mode:
-            # Daemon-by-default (H4b): the daemon owns the device AND the
-            # protocol gate (its loaded `_version.__protocol__`), so it must be
-            # the process that overwrites the files and re-execs. A GUI-side
-            # install would refresh only this client — the daemon would keep
-            # running the pre-update code and stay on the OLD protocol, so it
-            # would go on rejecting the keyboard with "Protocol mismatch, please
-            # update" until manually restarted (the field-reported bug). Drive
-            # the daemon's installer over RPC instead; its update_* events stream
-            # back through RemoteCore to the same _on_job_done handlers, and the
-            # daemon re-execs itself on completion (see _on_update_done). The
-            # `release` is re-resolved daemon-side, so it isn't passed here.
+            # The daemon owns the device and the protocol gate (its loaded
+            # `_version.__protocol__`), so it must install and re-exec. A GUI-side install
+            # left the daemon on the old protocol, rejecting the keyboard until restarted.
+            # Its update_* events reach the same _on_job_done handlers. The release is
+            # re-resolved daemon-side.
             ok, payload = self.core.install_update()
             if not ok:
                 self._on_update_failed(str(payload))
@@ -2758,31 +2520,24 @@ class PolyHost(QApplication):
             self._update_progress.close()
             self._update_progress = None
         if self.client_mode:
-            # The daemon applied the update in-process and re-execs itself
-            # (headless.py `_on_update_event`), so it comes up on the new code
-            # and the new protocol. This GUI just has to reconnect — but wait
-            # for the daemon to actually go down and rebind first: restarting now
-            # would re-attach to the still-live OLD daemon (leaving the daemon on
-            # the old protocol — the bug), and racing its re-exec risks spawning
-            # a second daemon. See _await_daemon_restart_then_relaunch.
+            # The daemon re-execs itself on the new code (headless.py `_on_update_event`).
+            # Wait for it to go down and rebind before reconnecting: restarting now would
+            # re-attach to the old daemon or race its re-exec into a second daemon. See
+            # _await_daemon_restart_then_relaunch.
             self.log.info("Update applied by the daemon; waiting for it to restart…")
             self._await_daemon_restart_then_relaunch()
             return
         self.log.info("Update applied, restarting...")
-        # Re-exec after the event loop unwinds (main_app checks wants_restart),
-        # not with os.execv from inside this slot while the tray/worker are
-        # still live — same clean-restart pattern as the forwarder + daemon.
+        # Re-exec after the event loop unwinds (main_app checks wants_restart), not via
+        # os.execv inside this slot.
         self.wants_restart = True
         self.quit_app()
 
     def _await_daemon_restart_then_relaunch(self):
-        """Client mode: after a daemon-driven self-update, the daemon re-execs
-        itself. Poll the control endpoint until it has gone down (old daemon
-        tearing down) and come back LIVE (new daemon bound on the updated code),
-        then relaunch this GUI so it reconnects to the fresh daemon and runs the
-        new GUI code too. Requiring the observed down→up transition is what stops
-        us re-attaching to the still-up old daemon; polling until LIVE is what
-        stops the relaunch from race-spawning a competing daemon."""
+        """Client mode: after a daemon self-update, poll the control endpoint until
+        the daemon has gone down and come back LIVE, then relaunch this GUI. The
+        down→up transition stops a re-attach to the old daemon; waiting for LIVE
+        stops a race that spawns a second daemon."""
         from polyhost.server import instance as inst
         address = getattr(self.core, "_address", None)
         authkey = getattr(self.core, "_authkey", None)
@@ -2809,9 +2564,8 @@ class PolyHost(QApplication):
                 return
             state["elapsed_ms"] += interval_ms
             if state["elapsed_ms"] >= 30000:
-                # Never observed the clean transition (daemon slow, or it never
-                # dropped). Relaunch anyway — main_app will spawn a daemon if
-                # none is live, so we still end up on the new code.
+                # No clean transition seen. Relaunch anyway: main_app spawns a daemon if none
+                # is live.
                 _relaunch("timed out waiting for the daemon restart")
                 return
             QTimer.singleShot(interval_ms, poll)
@@ -2821,15 +2575,12 @@ class PolyHost(QApplication):
     def _on_relay_needed(self, relay_path: str):
         """Windows: some files (e.g. hidapi.dll) were locked by the running process.
 
-        A relay script was written that will copy them once we exit and release
-        the handles, then relaunch the app.  All non-DLL files were already copied.
+        A relay script copies them after we exit, then relaunches the app. All
+        other files were already copied.
         """
         if self.client_mode:
-            # The daemon ran the installer, so the daemon owns this relay — its
-            # own headless `_on_update_event` spawns the relay script, which
-            # copies the daemon's locked files after it exits and relaunches the
-            # daemon. This GUI must NOT spawn the relay too; it only needs to
-            # reconnect once the daemon is back, exactly like the clean path.
+            # The daemon ran the installer, so its own `_on_update_event` spawns the relay.
+            # This GUI must NOT spawn it too; it only reconnects once the daemon is back.
             self.log.info("Daemon staged a locked-file relay (%s); "
                           "waiting for it to restart.", relay_path)
             if self._update_progress is not None:
@@ -2838,13 +2589,11 @@ class PolyHost(QApplication):
             self._await_daemon_restart_then_relaunch()
             return
         self.log.info("Relay restart needed for locked files: %s", relay_path)
-        # Detached + windowless (updater.spawn_detached): the relay must outlive
-        # this process, must not hand the restarted app a console, and must not
-        # die with a job object (VS Code debug session) we happen to sit in.
+        # Detached + windowless (updater.spawn_detached): the relay must outlive this
+        # process, have no console, and not die with a job object (VS Code debugger).
         if not self._update_ui.stage_relay(relay_path):
-            # Nothing will finish the locked-file copy if we exit now, and the
-            # tree is already partially rewritten — surface it and stay up.
-            # The log keeps the English; the dialog shows the translation.
+            # Nothing would finish the copy and the tree is partly rewritten: report it and
+            # stay up. The log keeps the English.
             relay_failed = N_("Could not start the update relay; the update is "
                               "incomplete. See the log for details.")
             self._on_update_failed(relay_failed, shown=_(relay_failed))
@@ -2871,33 +2620,20 @@ class PolyHost(QApplication):
     def _fallback_prompt(self, prompt, release):
         """Open a no-balloon fallback dialog, never two at once.
 
-        ⚠️ ONE check reports the host release and then the firmware release,
-        and both arrive as events QUEUED to the main thread. A modal dialog
-        spins a nested event loop, so the firmware event is dispatched while
-        the host dialog is still open and stacks a second dialog on top of it:
-        the user answers them in reverse order, and accepting the host update
-        can start an install-and-restart while a firmware flash is running.
-        Queue the second one and run it when the first closes.
+        ⚠️ One check reports the host release, then the firmware release, both as
+        queued events. A modal's nested event loop dispatches the second while the
+        first is open, so dialogs stack, and accepting the host update can restart
+        during a firmware flash. Queue the second and run it when the first closes.
 
-        ⚠️ **EVERY update prompt goes through here — grep for
-        `_prompt_and_install(` / `_prompt_and_flash(` and the only callers left
-        should be this method.** The serialization was first applied only to the
-        automatic fallback, which left the MANUAL branches (`_await_manual_*`,
-        i.e. the user's own "Check for update…" click) opening a modal with
-        `_fallback_prompt_busy` still False — so the other check's event,
-        dispatched by that modal's nested loop, stacked a dialog anyway
-        (CodeRabbit, #257, the same defect for the third time). A per-call-site
-        wrapper is the shape that keeps missing one; one door does not. On a
-        platform that delivers balloons the queue is always empty, so wrapping
-        those paths changes nothing there.
+        ⚠️ **EVERY update prompt goes through here: grep for
+        `_prompt_and_install(` / `_prompt_and_flash(`; this method should be the only
+        caller.** Serializing only the automatic path left the manual
+        `_await_manual_*` paths stacking dialogs (CodeRabbit, #257, third time).
 
-        ⚠️ **A dialog the user ACCEPTED ends the drain.** Serializing the two
-        windows is only half of it: `_prompt_and_install` returns as soon as it
-        has STARTED the installer, so draining the queue behind it would open
-        the firmware prompt anyway and reach the same install-and-restart
-        racing a flash, one step later (CodeRabbit, #257). A declined dialog
-        starts nothing, so the next prompt runs normally. Whatever is dropped
-        here is still on the Updates row and in the menu."""
+        ⚠️ **A dialog the user ACCEPTED ends the drain.** `_prompt_and_install`
+        returns once the installer has STARTED, so draining further would open the
+        firmware prompt during the install (CodeRabbit, #257). Dropped prompts stay
+        on the Updates row."""
         if self._fallback_prompt_busy:
             self._fallback_prompt_queue.append((prompt, release))
             return
@@ -2912,10 +2648,8 @@ class PolyHost(QApplication):
             self._fallback_prompt_busy = False
 
     def _update_in_flight(self):
-        """True once an accepted dialog has started a download/install/flash.
-        Both progress dialogs are created by the run_* helpers the prompts call
-        and cleared at every terminal outcome, so they are the one signal that
-        says "work is already running"."""
+        """True once an accepted dialog has started a download/install/flash. Both
+        progress dialogs exist exactly while such work runs."""
         return self._update_progress is not None or self._fw_up_progress is not None
 
     def _balloons_reach_user(self):
@@ -2925,18 +2659,15 @@ class PolyHost(QApplication):
 
     def show_balloon(self, title: str, message: str, msec: int = 8000):
         if not self._balloons_reach_user():
-            # Still call showMessage (harmless, and correct the moment the
-            # platform starts delivering), but leave a trace: a log bundle
-            # otherwise has no way to show what the user was never told.
+            # Still call showMessage, but log it: otherwise a log bundle cannot show what
+            # the user was never told.
             self.log.debug("Balloon not delivered on this platform: %s — %s",
                            title, message)
         self.tray.showMessage(title, message, QSystemTrayIcon.Information, msec)
 
     def _refresh_updates_marker(self):
-        """Put the pending versions on the top-level ``Updates`` row.
-
-        The rows that name a new version live one submenu deeper, which is
-        where a user who was never shown a balloon will not look."""
+        """Put the pending versions on the top-level ``Updates`` row, where a user
+        who never saw a balloon will look."""
         self.updates_menu.setTitle(updates_menu_title(
             getattr(self._pending_release, "version", None),
             getattr(self._pending_fw_release, "version", None)))
@@ -2945,13 +2676,10 @@ class PolyHost(QApplication):
     def _refresh_tray_tooltip(self):
         """Decide the tray's resting tooltip and hand it to ``IconStateManager``.
 
-        Three things want that one string: a font-pack flash (a live
-        percentage, so it wins while it runs), a pending update, and the idle
-        version line. ⚠️ It goes through ``set_base_tooltip`` rather than
-        ``tray.setToolTip`` because ``IconStateManager`` restores its OWN
-        stored tooltip when a warning expires — a direct write survives only
-        until the next `set_warning`, after which the marker is gone for good
-        (CodeRabbit, #257)."""
+        Priority: a running font-pack flash (live percentage), a pending update, the
+        idle version line. ⚠️ Use ``set_base_tooltip``, not ``tray.setToolTip``:
+        ``IconStateManager`` restores its own stored tooltip when a warning expires,
+        so a direct write is lost (CodeRabbit, #257)."""
         resting = (self._fontpack_tooltip
                    or updates_tooltip(getattr(self._pending_release, "version", None),
                                       getattr(self._pending_fw_release, "version", None))
@@ -2964,12 +2692,11 @@ class PolyHost(QApplication):
     # ------------------------------------------------------------------
 
     def _on_fontpack_progress(self, result):
-        """Surface a font-pack transfer in the tray. The keyboard can't service
-        keys while flashing, so a quiet first-connect transfer would otherwise be
-        invisible — announce it once, then keep a live percentage in the tooltip.
+        """Show a font-pack transfer in the tray. Keys do not work while flashing,
+        so announce it once and keep a live percentage in the tooltip.
 
-        The doom easter egg's game data / engine pack ride the same transport and
-        events, so the wording comes from the payload's "kind"."""
+        The doom game data / engine pack use the same events; the wording comes from
+        the payload's "kind"."""
         result = result or {}
         texts = _FLASH_TEXTS[_flash_kind(result)]
         if not self._fontpack_flashing:
@@ -2999,9 +2726,8 @@ class PolyHost(QApplication):
     def _on_fontpack_stale(self, result):
         """Auto Flash is off and the keyboard is behind on font bundles.
 
-        Once per session, so a replug does not repeat it. The Updates menu's
-        "Update keyboard fonts (n)" row says the same on every platform, which
-        matters because a balloon never reaches a macOS user."""
+        Once per session. The Updates menu row says the same on every platform,
+        which matters because balloons never reach macOS users."""
         if self._fontpack_stale_shown:
             return
         self._fontpack_stale_shown = True
@@ -3016,12 +2742,10 @@ class PolyHost(QApplication):
     def _maybe_show_split_link_help(self, result):
         """Open the .uf2 recovery help when a flash found the other half silent.
 
-        The font-pack pass runs by itself on every connect, so the dialog opens
-        on its own only once per session; a user who closed it is not nagged on
-        each replug. A firmware update the user started opens it every time
-        (HidFwUpDialog._finalize). ⚠️ The tray message above is NOT enough on its
-        own: it never reaches a macOS user (_balloons_reach_user), and the tester
-        who hit this (2026-10-01) was on macOS."""
+        The automatic font-pack pass opens it only once per session; a user-started
+        firmware update opens it every time (HidFwUpDialog._finalize). ⚠️ The tray
+        message alone is not enough: it never reaches macOS users
+        (_balloons_reach_user)."""
         msg = result.get("msg", "")
         if not (result.get("split_link_down") or is_split_link_failure(msg)):
             return
@@ -3078,9 +2802,8 @@ class PolyHost(QApplication):
             _msgbox(QMessageBox.Warning, _("Firmware Update"),
                     _("The keyboard must be connected to update the firmware."))
             return
-        # No on_no_update here: the firmware result comes via _await_manual_fw_prompt
-        # and the _fw_no_update closure in _start_update_check. Only flip the UI
-        # if a run actually started (see _on_update_clicked).
+        # The firmware result comes via _await_manual_fw_prompt and _fw_no_update.
+        # Flip the UI only if a run started (see _on_update_clicked).
         if self._start_update_check(force=True, fw_any=True):
             self.firmware_update_action.setText(_("Checking for firmware update…"))
             self.firmware_update_action.setEnabled(False)
@@ -3093,9 +2816,8 @@ class PolyHost(QApplication):
         known = _fw_version_str(self.kb_sw_version) if self._fw_actions_allowed() else None
         fw_version = known or _("unknown")
         if blocked is not None:
-            # A newer release exists but its build never produced a .bin, so
-            # there is nothing to flash. Saying "you are running the latest
-            # firmware" here is simply false and hides a broken release.
+            # The newest release has no .bin; "you are running the latest" would be false
+            # and hide a broken release.
             _msgbox(QMessageBox.Warning, _("PolyKybd Firmware"),
                     _f("Firmware v{version} has been released, but it does not "
                        "include a downloadable firmware file, so it cannot be installed "
@@ -3171,9 +2893,8 @@ class PolyHost(QApplication):
     def _on_fw_download_cancel(self):
         """User pressed Cancel while the .bin was downloading from GitHub.
 
-        Nothing has been sent to the keyboard at this stage, so cancelling is
-        always safe. Flag the download thread — it aborts on the next chunk and
-        fires fw_download_done, where _on_fw_download_done resets the UI."""
+        Nothing was sent to the keyboard yet, so this is always safe. The thread
+        aborts on the next chunk and _on_fw_download_done resets the UI."""
         if self._fw_download_cancel is not None:
             self._fw_download_cancel[0] = True
         if self._fw_up_progress is not None:
@@ -3196,9 +2917,7 @@ class PolyHost(QApplication):
             self._fw_up_progress = None
 
         if cancelled:
-            # Discard any partial temp file (and its .sig) and return to the
-            # pre-download state. Nothing reached the keyboard, so no device
-            # cleanup is needed.
+            # Discard the partial temp file and its .sig. Nothing reached the keyboard.
             discard_fw_download(bin_path)
             self.log.info("Firmware download cancelled by user.")
             if self._pending_fw_release is not None:
@@ -3220,12 +2939,9 @@ class PolyHost(QApplication):
             return
 
         if self.client_mode:
-            # The daemon owns the device — flash the downloaded .bin over the
-            # fw.flash RPC with the same event-driven dialog as the manual
-            # client-mode flash. flash_firmware() queues async on the daemon and
-            # returns immediately, so the temp file must outlive this call: it is
-            # cleaned up on the terminal fw_apply_done / failed fw_flash_done
-            # event (see _on_flash_done), keyed off self._pending_fw_tmp_path.
+            # The daemon owns the device: flash over the fw.flash RPC. It queues async, so
+            # the temp file must outlive this call; it is removed on the terminal
+            # fw_apply_done / failed fw_flash_done (_on_flash_done, _pending_fw_tmp_path).
             self._pending_fw_tmp_path = bin_path
             self._flash_dialog = HidFwUpDialog(
                 None, bin_path, parent=None, apply_after=True,
@@ -3233,10 +2949,7 @@ class PolyHost(QApplication):
             self._flash_dialog.show()
             ok2, payload = self.core.flash_firmware(bin_path, apply=True)
             if not ok2:
-                # The flash never queued on the daemon, so no terminal
-                # fw_flash_done/fw_apply_done event will arrive to restore the
-                # action — clean up and reset it inline so the manual "Check for
-                # firmware update…" entry isn't lost.
+                # Never queued, so no terminal event will reset the action: do it here.
                 self._flash_dialog.feed_finished(False, str(payload))
                 self._cleanup_fw_release_tmp()
                 self._pending_fw_release = None
@@ -3251,11 +2964,9 @@ class PolyHost(QApplication):
             return
 
         import os
-        # Hold the worker off for the whole flash + apply. Otherwise the periodic
-        # reconnect probe keeps re-acquiring the HID device while the flash dialog's
-        # own QThread stages chunks and the keyboard reboots to apply — contending
-        # for the re-enumerating device and corrupting the transfer. exclusive()
-        # suspends periodics, cancels the in-flight job and waits for it to finish.
+        # Hold the worker off for the whole flash + apply: the reconnect probe would
+        # re-acquire the re-enumerating device and corrupt the transfer. exclusive()
+        # suspends periodics and waits for the running job.
         with self.worker.exclusive():
             try:
                 dlg = HidFwUpDialog(self.keeb.hid, bin_path, parent=None, apply_after=True,
@@ -3271,9 +2982,7 @@ class PolyHost(QApplication):
 
     def _reset_fw_update_action(self):
         """Return the firmware action to its idle 'Check for firmware update…'
-        state (visible, enabled per _fw_actions_allowed) once a flash reaches a
-        terminal outcome, so the manual check entry is never left hidden — in
-        either in-process or client (daemon) mode."""
+        state after a flash ends, so the entry is never left hidden (both modes)."""
         self.firmware_update_action.setText(_("Check for firmware update…"))
         self.firmware_update_action.setVisible(True)
         self.firmware_update_action.setEnabled(self._fw_actions_allowed())
@@ -3289,15 +2998,10 @@ class PolyHost(QApplication):
         self._pending_fw_tmp_path = None
         discard_fw_download(path)
 
-    # ------------------------------------------------------------------
-    # ------------------------------------------------------------------
     # udev rule install (Linux)
-    # ------------------------------------------------------------------
     def _refresh_udev_action(self):
-        """Show the udev entry while the installed rule is missing or lacks a
-        line of the shipped file. Two file reads, every time the menu opens, so
-        the entry disappears right after a successful install and reappears if
-        the file is removed. Logged once per change, not per menu open."""
+        """Show the udev entry while the installed rule is missing or lacks a line
+        of the shipped file. Two file reads per menu open. Logged once per change."""
         if self.udev_action is None:
             return
         try:
@@ -3335,9 +3039,7 @@ class PolyHost(QApplication):
         b = self.bridge
 
         def work():
-            # Always emit, or the entry stays disabled until the next start:
-            # install_rules() maps the expected failures itself, this covers
-            # anything it did not foresee.
+            # Always emit, or the entry stays disabled until the next start.
             try:
                 ok, err = linux_udev.install_rules()
             except Exception as exc:  # noqa: BLE001
@@ -3359,9 +3061,8 @@ class PolyHost(QApplication):
             return      # the user closed the prompt: nothing to report
         self._fallback_prompt(self._udev_failed_dialog, error)
 
-    # Both result dialogs open from a bridge event, so they go through the one
-    # serializer (_fallback_prompt): a modal opened directly here would
-    # dispatch the other queued bridge events (#257).
+    # Both result dialogs open from a bridge event, so they go through
+    # _fallback_prompt (#257).
     def _udev_installed_dialog(self, _release):
         _msgbox(QMessageBox.Information, _("Allow access to the keyboard"),
                 _("The udev rule is installed.\n\n"
@@ -3384,27 +3085,17 @@ class PolyHost(QApplication):
     def _refresh_wincompose_action(self):
         """Show 'Install WinCompose…' exactly while WinCompose is NOT running.
 
-        Runs on every tray-menu open (a user action, so the ~50 ms TASKLIST is
-        fine and always current — no background polling). When WinCompose has
-        appeared since the last look, re-push the unicode input mode: the core
-        only sends it on connect, so a fresh install would otherwise not reach
-        the keyboard until the next replug.
+        Runs on every tray-menu open (~50 ms TASKLIST; no polling). When WinCompose
+        started or stopped since the last look, re-push the unicode input mode: the
+        core only sends it on connect.
 
-        ⚠️ The FIRST probe counts too. This used to skip it on the reasoning that
-        "startup already pushed the mode on connect" — but the bug worth catching
-        is precisely that that push was WRONG: at logon the core probes before
-        WinCompose has started and pushes plain Windows. The first menu open is
-        then the first chance to notice, and the old guard threw it away, so the
-        keyboard stayed on Windows sequences (no emoji) for the whole session.
-        Re-applying costs one HID command, and the firmware only touches EEPROM
-        when the mode actually changes, so a redundant push is free.
+        ⚠️ The FIRST probe counts too: at logon the core probes before WinCompose
+        starts and pushes plain Windows, so the first menu open is the first chance
+        to fix it. A redundant push costs one HID command; EEPROM is written only on
+        change.
 
-        ⚠️ It fires in BOTH directions. refresh_unicode_mode's own docstring has
-        always said it covers "installing (or quitting) WinCompose", but the
-        guard here only ever fired on appear — so quitting WinCompose left the
-        keyboard emitting WinCompose sequences, which produce nothing once the
-        composer is gone. Same silent-until-you-need-it shape as the appear case,
-        just less common."""
+        ⚠️ It fires in BOTH directions: after WinCompose quits, its sequences
+        produce nothing."""
         if self.wincompose_action is None:
             return
         running = wincompose_running()
@@ -3414,13 +3105,9 @@ class PolyHost(QApplication):
         if self._wincompose_was_running != running:
             self.log.info("WinCompose is %srunning — re-applying the unicode input mode.",
                           "" if running else "no longer ")
-            # ⚠️ OFF the Qt main thread. refresh_unicode_mode bottoms out in a
-            # bounded run_sync (PolyCore.DEVICE_CALL_TIMEOUT, 5 s) — and in
-            # client mode in an RPC to the daemon that does the same — so a
-            # paused or mid-flash keyboard would freeze the tray for seconds
-            # while the menu is trying to open. Nothing renders from the result,
-            # so it only needs to be logged; RemoteCore takes its own _rpc_lock,
-            # which is what makes calling it off-main-thread safe.
+            # ⚠️ OFF the Qt main thread: refresh_unicode_mode ends in a bounded run_sync
+            # (5 s) or a daemon RPC, which would freeze the menu on a paused or flashing
+            # keyboard. RemoteCore takes its own _rpc_lock, so this is thread-safe.
             threading.Thread(target=self._reapply_unicode_mode,
                              name="poly-unicode-refresh", daemon=True).start()
         self._wincompose_was_running = running
@@ -3437,9 +3124,7 @@ class PolyHost(QApplication):
     def _on_install_wincompose_clicked(self):
         """Explain what WinCompose is, then download + start its installer.
 
-        Falls back to opening the releases page when no installer asset can be
-        resolved (no release published yet, or a network/lookup failure), so the
-        entry always leads somewhere useful."""
+        Falls back to the releases page when no installer asset can be resolved."""
         if self._wincompose_downloader is not None and self._wincompose_downloader.is_alive():
             return
         if _msgbox(QMessageBox.Question, _("Install WinCompose"),
@@ -3459,9 +3144,7 @@ class PolyHost(QApplication):
             _("Looking for the latest WinCompose release…"), _("Install WinCompose"),
             tray_icon=self.tray, on_cancel=self._on_wincompose_cancel)
 
-        # The release lookup makes two HTTP requests, so it runs on the download
-        # thread too (info=None) — inline it would freeze the tray for up to two
-        # request timeouts on a slow or unreachable network.
+        # The release lookup makes two HTTP requests, so it runs on the download thread.
         b = self.bridge
         self._wincompose_downloader = wincompose_install.InstallerDownloader(
             on_progress=lambda pct, msg: b.job_done.emit("wincompose_download_progress",
@@ -3521,35 +3204,29 @@ class PolyHost(QApplication):
                     _f("The installer could not be started:\n\n{error}\n\nIt was saved to:\n{path}",
                        error=err, path=path))
             return
-        # The installer runs detached (UAC), so we can't wait for it. The next
-        # tray-menu open re-probes: the entry disappears and the unicode mode is
-        # re-applied once WinCompose is actually running (_refresh_wincompose_action).
+        # The installer runs detached (UAC). The next menu open re-probes
+        # (_refresh_wincompose_action).
         self.show_balloon(
             "PolyKybd",  # i18n: skip
             _("The WinCompose installer has started. Once it finishes and WinCompose "
               "is running, PolyKybd will switch to it automatically."), 8000)
 
     def quit_app_and_daemon(self):
-        """Client mode: ask the core daemon (which owns the device) to exit too,
-        then quit this GUI. Plain Quit leaves the daemon running so the keyboard
-        keeps working for the next GUI launch / other clients. Must run BEFORE
-        quit_app closes the client sockets — the request travels over them."""
+        """Client mode: ask the daemon to exit too, then quit this GUI. Must run
+        BEFORE quit_app closes the client sockets the request travels over."""
         self.log.info("Quit requested including the background daemon.")
         self._stop_daemon_then(self.quit_app)
 
-    #: Seconds a click waits for the daemon's reply to "shut down" before the tray quits
-    #: or restarts anyway. The daemon replies before it tears anything down, so a healthy
-    #: one answers in milliseconds. 5 s is the bound `MenuFetcher.wait_idle` already uses.
+    #: Seconds a click waits for the daemon's shutdown reply. A healthy daemon
+    #: answers in ms; 5 s matches `MenuFetcher.wait_idle`.
     DAEMON_SHUTDOWN_WAIT_S = 5.0
 
     def _stop_daemon_then(self, then):
         """Client mode: ask the core daemon to exit, then call `then()` on the GUI thread.
 
-        The request is an RPC with no timeout of its own, so it runs off the GUI thread
-        (a daemon that stalls must not freeze the tray). `then` runs when the reply
-        arrives, or after DAEMON_SHUTDOWN_WAIT_S if it does not, whichever is first. The
-        wait matters: quit_app closes the client sockets, and the request travels over them.
-        A second click while one is waiting does nothing."""
+        The RPC has no timeout, so it runs off the GUI thread. `then` runs on the
+        reply or after DAEMON_SHUTDOWN_WAIT_S, whichever is first; quit_app must not
+        close the sockets earlier. A second click while waiting does nothing."""
         if self._daemon_stop_pending:
             return
         self._daemon_stop_pending = True
@@ -3574,18 +3251,14 @@ class PolyHost(QApplication):
             finish(None)
         timer.timeout.connect(timed_out)
         timer.start(int(self.DAEMON_SHUTDOWN_WAIT_S * 1000))
-        # Its own thread (fetch, not call): `call` runs clicks one at a time, so a slow earlier
-        # click would hold the request back until the wait had ended and quit_app had closed
-        # the sockets. (An RPC another thread has in flight still holds the client's RPC
-        # lock; then the wait ends and the quit goes on, as for a daemon that never answers.)
+        # Own thread (fetch, not call): `call` serializes clicks, so a slow earlier
+        # click would delay the request until the sockets were closed.
         self._menu_fetch.fetch("daemon_stop", self.core.request_host_shutdown, finish)
 
     def quit_app(self):
         self.icon_manager.set_disconnected()
         self.is_closing = True
-        # Stop accepting control clients first, then the operational shutdown
-        # (MRU persist, sleep listener, worker stop, window-handler close) —
-        # both best-effort, never block on failure.
+        # Best effort, never block.
         if getattr(self, "control_server", None) is not None:
             self.control_server.stop()
         if getattr(self, "_client_problem_handler", None) is not None:
@@ -3607,22 +3280,13 @@ class PolyHost(QApplication):
         self.core.send_overlay_data(data)
 
     def active_window_reporter(self):
-        # Main-thread timer: the active-window poll (pywinctl) must stay on the
-        # Qt main thread (macOS constraint, per the worker refactor); the core
-        # does the switching decision and routes all HID through its worker.
+        # The active-window poll (pywinctl) must stay on the Qt main thread (macOS).
         #
-        # ⚠️ The guard is NOT defensive dressing, and it costs a raise TWO
-        # things. An unhandled exception in a Qt slot goes to `sys.excepthook`
-        # and then PyQt5's `qFatal()` ABORTS the process (`util/crash_log`), and
-        # the re-arm below is skipped, so even surviving it would end window
-        # tracking for the rest of the session with no further log line. The
-        # core's own headless tick thread has carried this guard all along
-        # (`PolyCore._tick_loop`); the GUI path -- the one macOS uses -- did not.
-        #
-        # It is reachable: on macOS `MacOSWindow.title` and `getHandle()` shell
-        # out to `osascript` and `ast.literal_eval` its stdout, and the change
-        # test in `_decide_active_window` reads them OUTSIDE its own try, so a
-        # truncated or error reply raises straight through this slot.
+        # ⚠️ The guard is required: an exception in a Qt slot reaches PyQt5's
+        # `qFatal()` and ABORTS the process (`util/crash_log`), and the re-arm below
+        # would be skipped. The headless `PolyCore._tick_loop` has the same guard. On
+        # macOS `MacOSWindow.title`/`getHandle()` parse `osascript` output, and a
+        # truncated reply raises through this slot.
         try:
             self.core.tick_window_tracking(UPDATE_CYCLE_MSEC,
                                            NEW_WINDOW_ACCEPT_TIME_MSEC)
@@ -3634,9 +3298,7 @@ class PolyHost(QApplication):
     def _on_job_done(self, name, result):
         """Main-thread slot for the bridge's job_done signal."""
         if name == "reconnect":
-            # In-process: render from the probe snapshot via apply_reconnect.
-            # Client mode renders from status_changed instead (RemoteCore has
-            # no apply_reconnect), so ignore the raw snapshot there.
+            # Client mode renders from status_changed (RemoteCore has no apply_reconnect).
             if not self.client_mode:
                 self._apply_reconnect_result(result)
         elif name == "input_language_probe":
@@ -3699,9 +3361,8 @@ class PolyHost(QApplication):
                 self._on_change_keeb_language_done(result)
         elif name == "cmd_result":
             self.report_device_result(*result)
-        # Updater events: the updater threads (UpdateChecker / UpdateInstaller /
-        # FwUpDownloader) fire plain callbacks on their own thread; those callbacks
-        # emit through the bridge so the GUI handlers below run on the main thread.
+        # Updater threads fire callbacks on their own thread; they emit through the
+        # bridge so these handlers run on the main thread.
         elif name == "update_available":
             self._on_update_available(result)
         elif name == "fw_up_available":

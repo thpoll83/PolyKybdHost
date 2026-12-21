@@ -1,20 +1,14 @@
 """Keycode names, a Qt-key translation table, and a readable rendering of a step list.
 
-Qt-free on purpose, like every other half of the macro editor: the translation table is
-the part with a real chance of being wrong, and a table that can only be exercised
-through a widget is a table nobody exercises. `qt_key_to_keycode` takes the Qt key as a
-plain int (which is all `Qt::Key` ever was), so the whole recorder can be tested without
-a display.
+Qt-free so the translation table can be tested without a display
+(`qt_key_to_keycode` takes the Qt key as an int).
 
-⚠️ **Recording reads the CHARACTER the key produced, not the physical key.** Qt reports
-`Qt::Key_Z` for whatever key the OS says types a `z`, so on a German layout the key in
-the QWERTY `y` position records as `KC_Z` -- the keycode that types `z` on that machine,
-which is what the person pressing it meant. It is the wrong answer only if the macro
-will be replayed on a machine with a different OS layout, and the step list names every
-keycode it stored so that case is visible and fixable rather than silent. The physical
-alternative (`nativeScanCode`) is exact on X11 and needs a per-platform table on Windows
-and macOS, so it buys correctness in the rarer case at the cost of two tables that
-cannot be tested here.
+⚠️ **Recording reads the CHARACTER the key produced, not the physical key**:
+Qt reports `Qt::Key_Z` for whatever key types `z`, so on a German layout the
+QWERTY `y` position records `KC_Z`. Wrong only when replayed under a
+different OS layout; the step list names every stored keycode. The physical
+alternative (`nativeScanCode`) needs untestable per-platform tables on
+Windows and macOS.
 """
 
 from __future__ import annotations
@@ -131,16 +125,12 @@ _qt_map: dict[int, int] | None = None
 def _load() -> dict[str, int]:
     """The basic (one-byte) QMK keycodes, by name.
 
-    Read from the same `res/keycodes.h` the keycode browser parses, so the names in a
-    macro are the names everywhere else in the app -- and a QMK update moves both at
-    once. Keycodes above 0xFF cannot ride a macro body at all (the wire format stores
-    one byte), and the two keymap placeholders are meaningless in a macro.
+    Read from `res/keycodes.h` like the keycode browser, so names match. Codes
+    above 0xFF cannot be in a macro body (one byte), and the keymap placeholders
+    mean nothing there.
 
-    ⚠️ The placeholders are excluded BY VALUE, not by name. QMK spells each of them
-    three ways -- `KC_NO`/`XXXXXXX` and `KC_TRANSPARENT`/`KC_TRNS`/`_______` -- and the
-    alias pass brings every spelling along, so a name blocklist leaks whichever one it
-    forgot. Excluding 0x00 and 0x01 cannot miss a spelling that has not been invented
-    yet.
+    ⚠️ Placeholders are excluded BY VALUE (0x00, 0x01): each has several
+    spellings (`KC_NO`/`XXXXXXX`, `KC_TRANSPARENT`/`KC_TRNS`/`_______`).
     """
     global _keycodes, _by_value
     if _keycodes is None:
@@ -153,14 +143,9 @@ def _load() -> dict[str, int]:
             table = {}
         _keycodes = {n: v for n, v in table.items()
                      if v not in PLACEHOLDER_VALUES and 0 <= v <= 0xFF}
-        # `setdefault`, so the FIRST name wins if a value ever gains two. Measured
-        # today: no value in this header has two enum names -- QMK's short aliases are
-        # `#define`s, which the enum parser never sees -- so the tie-break is inert and
-        # the choice cannot be verified by behaviour. It is written this way because
-        # the header lists the canonical long form first, so first-wins is the rule
-        # that would give KC_ENTER rather than a short alias if one ever appeared.
-        # `macro_keys_test.KeycodeTableTest` pins the measured fact, so the day that
-        # changes it is a failing test rather than a silently renamed key.
+        # `setdefault`, so the FIRST name wins if a value ever gets two (the header
+        # lists the canonical long form first). Today no value has two enum names
+        # (short aliases are `#define`s); `macro_keys_test.KeycodeTableTest` pins that.
         _by_value = {}
         for name, value in _keycodes.items():
             _by_value.setdefault(value, name)

@@ -1,19 +1,15 @@
 """polyctl — stdlib-only command-line client for the PolyKybd control socket.
 
-Talks to a running PolyKybdHost (the JSON-RPC server embedded in the tray app
-or the headless core) over ``multiprocessing.connection``. Importable and
-runnable with **PyQt5 not installed** — it touches only argparse, json and the
-Qt-free ``polyhost.server.protocol`` module.
+Talks to a running PolyKybdHost (tray app or headless core) over
+``multiprocessing.connection``. Runs **without PyQt5**: it uses only
+argparse, json and the Qt-free ``polyhost.server.protocol``.
 
 Wire protocol (see ``polyhost/server/protocol.py``):
-  * On connect the server first pushes a ``hello`` notification; the client
-    verifies it with ``protocol.check_hello`` and refuses on mismatch.
-  * The client then sends a ``make_request(id, method, params)`` and reads
-    messages until the response with the matching ``id`` arrives, skipping any
-    interleaved event notifications. The response is ``{"result": ...}`` or
-    ``{"error": {"code", "message"}}``.
-  * ``watch`` sends ``events.subscribe`` and prints pushed event
-    notifications until interrupted.
+  * the server first pushes a ``hello`` notification, checked with
+    ``protocol.check_hello``;
+  * the client sends ``make_request(id, method, params)`` and reads until the
+    response with that ``id``, skipping event notifications;
+  * ``watch`` sends ``events.subscribe`` and prints events until interrupted.
 """
 import argparse
 import json
@@ -44,10 +40,8 @@ class RpcError(Exception):
 class RpcClient:
     """Thin client over an already-connected Connection-like object.
 
-    The connection is injectable for testing — pass any object exposing
-    ``send_bytes`` / ``recv_bytes`` (a ``multiprocessing.connection.Connection``
-    in production, a fake in tests). The hello handshake is verified on
-    construction.
+    Any object with ``send_bytes`` / ``recv_bytes`` works (a fake in tests). The
+    hello handshake is verified on construction.
     """
 
     def __init__(self, conn):
@@ -67,11 +61,10 @@ class RpcClient:
     def call(self, method, params=None, timeout=None):
         """Send a request and return its result, raising RpcError on error.
 
-        `timeout` (seconds) bounds the wait for the reply; None waits for ever, which is
-        what the CLI wants. When it runs out the call raises RpcError(ERR_UNAVAILABLE).
-        ⚠️ The server may still run the request, so a caller must not repeat a command
-        that is not safe to apply twice. The late reply is skipped by the next call,
-        which ignores every message whose id is not its own."""
+        `timeout` (seconds) bounds the wait; None waits for ever (the CLI). On
+        timeout it raises RpcError(ERR_UNAVAILABLE). ⚠️ The server may still run the
+        request, so do not repeat a command that is unsafe to apply twice. The next
+        call skips the late reply (wrong id)."""
         req_id = self._next_id
         self._next_id += 1
         protocol.send_message(self._conn, protocol.make_request(req_id, method, params))
@@ -156,10 +149,8 @@ def _cmd_status(client, args):
     result = client.call(protocol.M_STATUS_GET)
     caps = result.pop("capabilities", None) if isinstance(result, dict) else None
     _print_result(result)
-    # Render per-feature support on its own lines rather than as a raw dict. The
-    # host connects across a range of firmware protocols and gates each feature by
-    # its minimum protocol, so this shows exactly which features this keyboard's
-    # firmware is too old (or too new) for.
+    # One line per feature: the host gates each feature by its minimum protocol,
+    # so this shows which features this firmware is too old (or new) for.
     if isinstance(caps, dict) and caps:
         supported = sorted(f for f, ok in caps.items() if ok)
         unsupported = sorted(f for f, ok in caps.items() if not ok)
@@ -172,9 +163,8 @@ def _cmd_status(client, args):
 def _positive_int(value):
     """argparse type for --lines.
 
-    Non-positive values are not merely odd here, they misbehave: `recent_text`
-    slices `lines[-max_lines:]`, so 0 yields `lines[0:]` — the whole file, under
-    a header claiming "last 0 lines" — and -1 silently drops the first line.
+    Non-positive values misbehave: `recent_text` slices `lines[-max_lines:]`, so
+    0 gives the whole file and -1 drops the first line.
     """
     try:
         n = int(value)
@@ -186,11 +176,8 @@ def _positive_int(value):
 
 
 def _format_size(num_bytes: int) -> str:
-    """Size for `logs paths`, which must never call a non-empty file empty.
-
-    Integer KB division reported anything under 1024 bytes as "0 KB", so a log
-    that had just started collecting read as though nothing was in it — the
-    opposite of what someone runs this command to find out.
+    """Size for `logs paths`, which must never call a non-empty file empty
+    (integer KB division showed small files as "0 KB").
     """
     if num_bytes < 1024:
         return f"{num_bytes} B"
@@ -310,10 +297,8 @@ def _cmd_editor_plugins(_client, args):
 def _cmd_logs(client, args):
     """Collect log files — the one command that must work with no daemon.
 
-    ``client`` is None when nothing is listening (see ``_is_offline_command``);
-    a reachable daemon only enriches the bundle's diagnostics, it is never
-    required. This is deliberate: the moment you most want the logs is the one
-    where the host is not running.
+    ``client`` is None when nothing is listening (``_is_offline_command``); a
+    reachable daemon only adds diagnostics.
     """
     from polyhost.services import log_bundle
 
@@ -434,11 +419,9 @@ def _cmd_brightness(client, args):
         if args.value is not None:
             print("error: give a brightness value OR --auto, not both", file=sys.stderr)
             return 2
-        # Deliberate re-assert of the host's automatic brightness. This is the
-        # way BACK from a manual level: the firmware leaves auto mode on any
-        # manual set and never re-engages on its own. The core SUBMITS this to
-        # its worker rather than running it inline, so all we can honestly
-        # report is that it was queued.
+        # Re-assert automatic brightness: the firmware leaves auto mode on any manual
+        # set and never re-engages by itself. The core queues it to its worker, so we
+        # can only report "queued".
         client.call(protocol.M_DAYLIGHT_REFRESH)
         print("automatic (daylight) brightness queued")
         return 0
@@ -1157,27 +1140,20 @@ def _agents_hook_report(args, progress=None) -> None:
 def _cmd_handedness(client, args):
     """Assign which half is left. The side named is the CONNECTED (master) one.
 
-    A HID command only ever reaches the half holding the USB cable, so the
-    assignment has to be expressed relative to it — `left` means "the half I am
-    talking to is the left one", and the other half becomes the right. Getting
-    this backwards swaps both sides, which is why the argument is mandatory and
-    the confirmation line below names both halves.
+    HID commands only reach the half with the USB cable, so `left` means "the
+    half I am talking to is the left one". Backwards swaps both sides, hence the
+    mandatory argument and the confirmation line naming both halves. No `--yes`:
+    typing the side is already deliberate.
 
-    There is no `--yes`: unlike the tray menu, where the risk is a mis-click,
-    typing the side is already deliberate. What the user cannot see from the
-    command line is which half the cable is in, so say what is about to happen.
+    Both halves reboot (~10 s, no replug). The keyboard resets right after cmd 25
+    without a reliable reply, so {"queued": True} means sent, not applied.
+    Confirm from the boot banner (`hand: LEFT (flash stamp)`).
 
-    Both halves reboot onto the new assignment (~10 s, no replug). The keyboard
-    resets right after receiving cmd 25 and sends no reliable reply, so the RPC
-    only queues — a returned {"queued": True} means sent, never applied. Confirm
-    from the firmware's own boot banner (`hand: LEFT (flash stamp)`) rather than
-    from this command's exit code.
-
-    `--split-vbus on|off` (protocol 24) also marks the CONNECTED half as a Rev.2
-    board, or clears the mark. Rev.2 boards pass VBUS over the split cable, so both
+    `--split-vbus on|off` (protocol 24) marks the CONNECTED half as a Rev.2 board
+    or clears the mark. Rev.2 boards pass VBUS over the split cable, so both
     halves would become master; with the mark the master is the half that
-    enumerates. It is stored per half, so plug in each half on its own and run this
-    once per half. The banner's `board:` line shows it.
+    enumerates. Stored per half: run once per half, each plugged in alone. The
+    banner's `board:` line shows it.
     """
     master_is_left = args.side == "left"
     other = "RIGHT" if master_is_left else "LEFT"
@@ -1539,10 +1515,9 @@ def _cmd_fw(client, args):
                 return 1
         print("error: connection closed before flash completed", file=sys.stderr)
         return 1
-    # default: version — a LIVE read off the keyboard (HID cmd 0x43), not the
-    # cached connect-handshake string, so it is usable as evidence right after a
-    # flash. Size + CRC come back in the same reply; print them, since "is this
-    # the image I just sent?" is the actual question being asked.
+    # Default: a LIVE version read (HID cmd 0x43), not the cached handshake
+    # string, so it is evidence right after a flash. Size + CRC come in the same
+    # reply.
     res = client.call(protocol.M_FW_VERSION) or {}
     if isinstance(res, dict):
         print(res.get("version", "?"))
@@ -2742,9 +2717,8 @@ def _run_with_client(client, argv=None):
 def _is_offline_command(args) -> bool:
     """True for commands that read the disk rather than drive the device.
 
-    Only ``logs`` qualifies. It must not require a reachable host: the logs are
-    files, and the case where someone needs them most is the one where the app
-    failed to start or the daemon died — exactly when ``connect()`` fails.
+    Only ``logs``: the logs are needed most when the host failed to start and
+    ``connect()`` fails.
     """
     return getattr(args, "command", None) == "logs"
 

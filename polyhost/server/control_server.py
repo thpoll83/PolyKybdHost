@@ -1,28 +1,24 @@
-"""Control server for the PolyKybd headless core (headless-core plan H2).
+"""Control server for the PolyKybd headless core.
 
-A small JSON-RPC-shaped server that exposes :class:`polyhost.core.poly_core.PolyCore`
-over the stdlib ``multiprocessing.connection`` transport defined in
-:mod:`polyhost.server.protocol`. The GUI client and the CLI both talk to it;
-the core itself stays Qt-free and is the single source of truth.
+Exposes :class:`polyhost.core.poly_core.PolyCore` as JSON-RPC over the
+:mod:`polyhost.server.protocol` transport, for the GUI client and the CLI.
 
-Threading model:
+Threading:
   - one daemon **accept-loop** thread owns the ``Listener``;
-  - each accepted connection gets one daemon **handler** thread that reads
-    requests and dispatches them through the method ``REGISTRY``;
-  - writes on a connection are serialized through a per-connection lock so the
-    handler thread and the core-event fan-out never interleave a frame.
+  - each connection gets one daemon **handler** thread dispatching through
+    ``REGISTRY``;
+  - writes are serialized per connection, so the handler and the event
+    fan-out never interleave a frame.
 
-The first two of those, plus the opening ``hello`` frame, the JSON-RPC error
-mapping and the non-deadlocking ``stop()``, are shared with
-:class:`polyhost.server.window_report_server.WindowReportServer` through
-:class:`polyhost.server.mpc_listener.MpcListenerServer`. What is genuinely local
-to this server — and stays here — is the **method registry** (the whole
-device-control surface, which is precisely what the network endpoint must not
-have), the per-connection write locks, and the event fan-out.
+Accept/handler threads, ``hello``, error mapping and the non-deadlocking
+``stop()`` are shared with
+:class:`polyhost.server.window_report_server.WindowReportServer` via
+:class:`polyhost.server.mpc_listener.MpcListenerServer`. Local here: the
+**method registry** (the device-control surface the network endpoint must
+not have), the write locks and the event fan-out.
 
-Core events are fanned out to every connection that has sent
-``events.subscribe``. The server subscribes to the core exactly once at
-``start()`` and pushes :func:`protocol.make_event` notifications.
+Core events go to every connection that sent ``events.subscribe``; the
+server subscribes to the core once at ``start()``.
 """
 import queue
 import threading
@@ -167,14 +163,11 @@ class ControlServer(MpcListenerServer):
         """Serialize writes per connection so the handler thread and the event
         fan-out can never interleave halves of two frames on one socket.
 
-        The lock table IS this server's liveness registry — a lock is created in
-        ``on_connection_added`` before the reader thread starts, and removed in
-        ``on_connection_dropped`` under the same mutex that discards the
-        subscription. So "no lock" means the connection is already dropped (and
-        closed), and the write is skipped rather than issued unsynchronised: the
-        event fan-out snapshots ``_subscribed`` and then sends *outside* the
-        mutex, so a teardown landing in that window would otherwise write to a
-        closing connection with no serialization at all.
+        The lock table is also the liveness registry: a lock exists from
+        ``on_connection_added`` until ``on_connection_dropped`` (under the mutex
+        that drops the subscription). No lock means the connection is gone, so the
+        write is skipped; the fan-out sends outside the mutex and could otherwise
+        write to a closing connection unsynchronised.
         """
         lock = self._conn_locks.get(conn)
         if lock is None:

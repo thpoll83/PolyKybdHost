@@ -1,27 +1,16 @@
 """Carry a forwarded app's shortcuts across the machine boundary, as TEXT.
 
-A forwarded application runs on the OTHER computer, so its accessibility tree
-can only be read there -- the same reason `AppIdentity` is resolved on the
-forwarder and relayed rather than looked up on the keyboard machine. This is the
-shortcut half of that relay.
+A forwarded app's accessibility tree can only be read on its own computer,
+as with `AppIdentity`. This is the shortcut half of the relay.
 
-⚠️ **The wire carries THREE fields per shortcut and no pixels**: the folded QMK
-modifier nibble, the HID usage, and the label. That is not a size optimisation,
-it is the whole division of labour -- `shortcut_overlays.plan_report()` reads
-exactly `mods`, `hid` and `label` off a harvested shortcut and nothing else, and
-everything downstream of it (which concept a label means, which catalog subset
-to fetch, what height and corner to raster at) is knowable only on the keyboard
-machine. A forwarder that rendered masks would need the icon catalog, the keycap
-geometry and the placement setting, none of which are its business, and all
-three change under it whenever the user changes a setting here.
+⚠️ **THREE fields per shortcut, no pixels**: the folded QMK modifier nibble,
+the HID usage, the label; exactly what `shortcut_overlays.plan_report()`
+reads. Concept, catalog subset, height and corner are decided on the
+keyboard machine.
 
-⚠️ **Nothing in this module may fail a window report.** Shortcuts ride the main
-report frame, unlike the icon, which travels in a separate follow-up call the
-forwarder already guards. So `decode` is TOTAL: junk is dropped, oversize is
-clamped, and the worst case is a window that draws no shortcut icons -- never a
-window the keyboard stops tracking. It is also the parse of attacker-shaped
-input on the one method reachable over the network, which is the second reason
-every bound here is explicit rather than implied.
+⚠️ **Nothing here may fail a window report**: shortcuts travel in the main
+report frame. `decode` is TOTAL (junk dropped, oversize clamped). It parses
+attacker-shaped input on the network method, so every bound is explicit.
 """
 
 from __future__ import annotations
@@ -29,13 +18,10 @@ from __future__ import annotations
 from polyhost.device.device_settings import OVERLAY_POOL_CAPACITY
 from polyhost.services.shortcut_source.model import Shortcut, displayable_hid
 
-# A ceiling on what one frame may carry, because this is attacker-shaped input on
-# the network method (module docstring). It reuses the overlay pool's value
-# rather than a number of its own. ⚠️ This bound counts SHORTCUTS; the real limit,
-# 600 distinct IMAGES per switch, is enforced in the send path for local and
-# forwarded apps alike (overlay_cache.get_or_allocate). It was 64 while the
-# planner drew at most 48, which would have dropped 44 of a forwarded Kate's 108
-# (2026-10-09). 600 shortcuts at MAX_LABEL characters is about 50 KB of JSON.
+# Ceiling per frame (attacker-shaped input), reusing the overlay pool's value.
+# ⚠️ Counts SHORTCUTS; the real limit, 600 distinct IMAGES per switch, is in
+# the send path (overlay_cache.get_or_allocate). 600 shortcuts at MAX_LABEL is
+# about 50 KB of JSON.
 MAX_SHORTCUTS = OVERLAY_POOL_CAPACITY
 # Labels are menu-item text. "Toggle Comment Line" is 20; 64 leaves room for a
 # localized one without letting a frame carry prose.
@@ -90,12 +76,9 @@ def decode(value) -> tuple[Shortcut, ...]:
         label = str(label).strip()[:MAX_LABEL]
         if not label:
             continue
-        # `accel`/`keysym`/`role` are the BACKEND's raw material, consumed by
-        # `pick_binding`/`parse_accel` before the wire and never read again
-        # downstream -- so they are deliberately absent from the frame rather
-        # than reconstructed into a plausible-looking lie. The refusal lines
-        # spell the chord with `shortcut_overlays.describe`, which builds it
-        # from mods+hid, so nothing user-visible loses anything.
+        # `accel`/`keysym`/`role` are the backend's raw material, used before the
+        # wire and never downstream, so they are left empty. Refusal lines spell the
+        # chord from mods+hid (`shortcut_overlays.describe`).
         out.append(Shortcut(label=label, role="", accel="", mods=mods,
                             keysym="", hid=hid, displayable=True))
     return tuple(out)
@@ -104,17 +87,13 @@ def decode(value) -> tuple[Shortcut, ...]:
 class RelaySource:
     """The forwarder's side: harvest THIS machine's shortcuts, off the poll.
 
-    ⚠️ It lives here rather than in `forwarder.py` because that module imports
-    pywinctl at load time and so cannot be tested in the documented environment
-    -- and the parts worth testing are exactly the ones below: the three-state
-    answer, the in-flight guard, and the privacy gate.
+    ⚠️ Here, not in `forwarder.py` (which imports pywinctl and cannot be
+    tested), so the three-state answer, in-flight guard and privacy gate are
+    testable.
 
-    ⚠️ **`None` and `[]` are different answers and nothing may collapse them.**
-    `None` means "not harvested yet" and starts one; `[]` means the harvest ran
-    and this application exposes no accelerators. The receiver stops asking on
-    either list and keeps asking on neither, so reading `[]` as "no answer"
-    re-walks a proven-empty tree on every report, and reading `None` as "nothing
-    found" records an answer nobody gave.
+    ⚠️ **`None` (not harvested yet; starts one) and `[]` (harvested, nothing
+    exposed) must stay distinct**, or the receiver re-walks empty trees or
+    records answers nobody gave.
     """
 
     def __init__(self, log, *, harvest=None, reason=None, allowed=None,
@@ -142,24 +121,18 @@ class RelaySource:
     def shortcuts_for(self, name):
         """The wire list for `name`, `[]`, or None while there is no answer yet.
 
-        None while a harvest is running, and while a read that did not run
-        (`_run`) waits out its backoff before the next try.
+        None while a harvest runs, and while a read that did not run (`_run`) waits
+        out its backoff.
 
-        ⚠️ Never harvests INLINE. The window poll calls this, and a harvest is a
-        tree walk over another process -- AT-SPI charges a D-Bus round trip per
-        node -- so a synchronous answer here would stall every focus change by
-        seconds. Same contract as `ShortcutIconFetcher` on the other side.
+        ⚠️ Never harvests INLINE: the window poll calls this, and a tree walk takes
+        seconds. Same contract as `ShortcutIconFetcher`.
         """
         key = str(name or "")
         if not key:
             return None
-        # ⚠️ The SWITCH is read before the CACHE, and it used to be the other
-        # way round with the disabled answer cached as []. Turning
-        # `shortcut_icons_enabled` back on then did nothing for every app
-        # visited while it was off -- the cache answered first and nothing on
-        # the forwarder clears it, so it took a restart (Greptile, #240).
-        # Not caching costs nothing: no harvest is spawned either way, and the
-        # receiver gets the same [] it got before.
+        # ⚠️ The SWITCH is read before the CACHE: a cached disabled answer meant
+        # re-enabling `shortcut_icons_enabled` needed a restart (Greptile, #240). The
+        # receiver gets the same [] either way.
         if not self._is_allowed():
             return []
         cached = self._cache.get(key)
@@ -189,19 +162,14 @@ class RelaySource:
     def _run(self, name):
         """The slow half, on its own thread. Every failure costs an empty list.
 
-        Caches the WIRE form, not the `Shortcut` objects: it is what gets sent,
-        it is bounded, and it keeps the backend's raw accelerator strings off
-        both the cache and the frame.
+        Caches the bounded WIRE form, keeping raw accelerator strings out of the
+        cache and the frame.
 
-        ⚠️ **A read that did not run is not cached** (`reason["retry"]`): the
-        helper process died, hung past its timeout or could not start. Cached
-        as [], it would stand for the rest of the forwarder's life, and the
-        helper exists so that a crash in it costs one read, not the app's
-        shortcuts (CodeRabbit on #1179). The next try waits out the same
-        backoff as the keyboard side (`shortcut_fetcher`, 5 s doubling to
-        2 min), so an app that crashes the helper on every read does not
-        restart it on every window report. A read that ran and found nothing
-        is still cached as [].
+        ⚠️ **A read that did not run is not cached** (`reason["retry"]`: the helper
+        died, hung or could not start), or it would stand for the forwarder's life
+        (CodeRabbit on #1179). Retries use the keyboard side's backoff
+        (`shortcut_fetcher`, 5 s doubling to 2 min). A read that found nothing is
+        cached as [].
         """
         wire = []
         why = {}
@@ -211,11 +179,9 @@ class RelaySource:
             if unusable is not None:
                 self.log.info("No shortcuts to relay for %r (%s)", name, unusable)
             else:
-                # ⚠️ `cancel` re-reads the privacy switch when the read is
-                # about to start and while it runs: one helper serves one
-                # read at a time, so this one may wait behind another app's,
-                # and the user may turn shortcut reading off meanwhile
-                # (CodeRabbit on #1179). A cancelled read is "did not run".
+                # ⚠️ `cancel` re-reads the privacy switch before and during the read: it may
+                # wait behind another app's read while the user turns reading off (CodeRabbit
+                # on #1179). A cancelled read is "did not run".
                 wire = encode(harvest(name, reason=why,
                                       cancel=lambda: not self._is_allowed()))
                 if not why.get("retry"):
@@ -262,11 +228,9 @@ class RelaySource:
     def _release_backend(self):
         """Free what the harvest backend built on THIS thread, before it ends.
 
-        ⚠️ Every harvest runs on a fresh thread (`_thread`), and on Windows the
-        backend builds a COM apartment plus an IUIAutomation object on it. Left
-        behind, those outlive their thread -- the lifecycle that crashed the
-        keyboard-side daemon (see `shortcut_source.uia`). An injected
-        `harvest` never touched the real backend, so there is nothing to free.
+        ⚠️ On Windows each harvest thread builds a COM apartment and an
+        IUIAutomation object; left behind they crashed the keyboard-side daemon (see
+        `shortcut_source.uia`). An injected `harvest` needs nothing freed.
         """
         if self._harvest is not None:
             return
@@ -281,10 +245,8 @@ class RelaySource:
     def _backend(self):
         """(unavailable_reason, harvest), imported late.
 
-        ⚠️ Late because importing `shortcut_source` reaches for PyGObject /
-        comtypes, and this module is also imported by the RECEIVER's network
-        listener -- where the backend is irrelevant and a heavy import on the
-        accept path is not wanted.
+        ⚠️ `shortcut_source` pulls in PyGObject / comtypes, and the RECEIVER's
+        network listener also imports this module.
         """
         if self._harvest is not None:
             return (self._reason or (lambda: None)), self._harvest

@@ -1,27 +1,17 @@
 """Shared listener half of the two ``multiprocessing.connection`` servers.
 
-:class:`~polyhost.server.control_server.ControlServer` (local UDS / Windows
-named pipe, the full ``PolyCore`` registry) and
+:class:`~polyhost.server.control_server.ControlServer` (local socket/pipe,
+full ``PolyCore`` registry) and
 :class:`~polyhost.server.window_report_server.WindowReportServer` (opt-in
-``AF_INET``, exactly one method) are deliberately different *surfaces* — that
-separation is the security boundary and must stay. But underneath they are the
-same server: bind a ``Listener``, accept on a daemon thread, hand each
-connection a reader thread, push the opening ``hello`` frame, read framed
-requests, map handler exceptions onto JSON-RPC errors, and tear the whole thing
-down without wedging.
+``AF_INET``, one method) are different *surfaces*; that separation is the
+security boundary. The server mechanics (bind, accept thread, reader thread
+per connection, ``hello``, framing, error mapping, teardown) are shared here;
+only :meth:`MpcListenerServer.dispatch` is abstract.
 
-Only the **dispatch** differs, so only :meth:`MpcListenerServer.dispatch` is
-abstract.
-
-Why this is a base class and not just deduplication: ``stop()`` has to wake a
-thread parked in a blocking ``accept()``, and the *wrong* way to do that —
-opening an authed ``mpc.Client`` — deadlocks whenever the accept loop has
-already noticed ``_running`` is false, because a handshake needs a thread
-*inside* ``accept()`` to answer it and there no longer is one. That hung the
-test suite intermittently across three sessions while the sibling module in
-this same package already carried the bounded-raw-connect remedy *and a comment
-explaining it*. A single implementation is what stops the next fix from landing
-on only one of them.
+``stop()`` must wake a thread parked in ``accept()``; an authed
+``mpc.Client`` deadlocks when the accept loop has already exited. One
+implementation keeps that fix in both servers (the test suite hung across
+three sessions while only one had it).
 """
 import multiprocessing.connection as mpc
 import socket
@@ -76,11 +66,9 @@ class MpcListenerServer:
     def dispatch(self, conn, req_id, method, params):
         """Handle one request; return the message to send back.
 
-        Called on the connection's reader thread with ``req_id`` guaranteed
-        non-None (notifications are dropped before this point) and ``params``
-        guaranteed to be a dict. Return a ``protocol.make_response`` /
-        ``make_error`` mapping. Raising is fine — see :meth:`_dispatch` for how
-        exceptions become JSON-RPC errors.
+        Runs on the reader thread with ``req_id`` non-None (notifications are
+        dropped earlier) and ``params`` a dict. Return a ``protocol.make_response``
+        / ``make_error`` mapping; exceptions become JSON-RPC errors (:meth:`_dispatch`).
         """
         raise NotImplementedError
 
@@ -149,17 +137,11 @@ class MpcListenerServer:
     def _wake_accept(self):
         """Poke the endpoint so a thread parked in ``accept()`` returns.
 
-        A bounded RAW connect, deliberately, rather than an authed
-        ``mpc.Client``: ``Client`` completes a two-way authkey handshake that
-        only a thread already *inside* ``accept()`` can answer. ``stop()`` clears
-        ``_running`` first, so the accept loop may have re-checked the flag and
-        left before we get here — and then the handshake has nobody to answer it
-        and blocks ``stop()`` forever (a hang in ``answer_challenge`` →
-        ``recv_bytes``).
-
-        A raw connect+close wakes the socket and returns within the timeout
-        whatever the accept thread is doing; the server-side handshake on it then
-        fails fast (EOF) and the loop, seeing ``_running`` false, breaks.
+        A bounded RAW connect, not an authed ``mpc.Client``: the authkey handshake
+        needs a thread inside ``accept()``, and ``stop()`` clears ``_running`` first,
+        so the loop may have left and ``stop()`` would hang in ``answer_challenge``
+        → ``recv_bytes``. A raw connect+close returns within the timeout; the
+        server-side handshake fails fast (EOF) and the loop exits.
         """
         address = self.wake_address()
         try:
@@ -196,13 +178,9 @@ class MpcListenerServer:
                 # unless we're shutting down.
                 if not self._running:
                     break
-                # Back off before retrying. A *dead* listener (closed
-                # externally, or erroring) fails accept() instantly, so an
-                # immediate `continue` spins this thread at 100% CPU for as long
-                # as _running stays true — invisibly, since nothing logged it.
-                # The delay is on the error path only, so a legitimate client
-                # never pays it; a rejected-authkey client pays 50 ms, which is
-                # also cheap brute-force friction.
+                # Back off on the error path: a dead listener fails accept() instantly and
+                # would spin at 100% CPU. A rejected-authkey client pays 50 ms (brute-force
+                # friction).
                 failures += 1
                 if failures == 1 or failures % ACCEPT_FAILURE_LOG_EVERY == 0:
                     self.log.warning("%s: accept() failed (%d consecutive) — retrying",

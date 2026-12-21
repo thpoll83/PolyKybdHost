@@ -22,17 +22,9 @@ _LAUNCHER_NAMES = ("start_polyhost.bat", "start_polyhost_hidden.vbs",
 def launcher_dir():
     """Directory holding the generated launcher scripts.
 
-    Deliberately **NOT the checkout**. The launchers used to live in
-    ``polyhost/`` under a ``.gitignore`` entry, so a ``git clean -xdf`` deleted
-    the exact file the registered logon task points at — leaving a task that
-    still reads ``State: Ready`` with ``LastTaskResult: 0`` and silently starts
-    nothing at the next logon (field, 2026-08-05). Nothing detects it either:
-    the only process that could report the breakage regenerates the file on its
-    way up, so the broken window is precisely "cleaned, and not started since".
-
-    The scripts carry absolute paths to the venv and the repo root, so their own
-    location is functionally irrelevant — put them beside ``settings.yaml``,
-    where only we manage them.
+    **NOT the checkout**: a ``git clean -xdf`` there deleted the file the logon
+    task points at, and the task still read ``State: Ready`` but started nothing. The scripts use absolute paths, so they live beside
+    ``settings.yaml``.
     """
     d = Path(user_config_dir(APP_NAME))
     d.mkdir(parents=True, exist_ok=True)
@@ -112,12 +104,9 @@ def _no_window_kwargs():
     """Popen/run kwargs that suppress a console window for a child console
     program (powershell, schtasks) on Windows.
 
-    The tray GUI is launched with ``pythonw.exe``, which has **no console of
-    its own**. When such a process spawns a console program, Windows allocates a
-    brand-new console window for the child — so every PowerShell/schtasks call
-    made during autostart setup flashed a visible terminal (the user-reported
-    "two terminals open and close"). CREATE_NO_WINDOW runs them windowless.
-    No-op off Windows (the flag doesn't exist there)."""
+    The tray runs under ``pythonw.exe`` (no console), so Windows gives each
+    console child a new visible window. CREATE_NO_WINDOW prevents that. No-op
+    off Windows."""
     if sys.platform == "win32":
         return {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
     return {}
@@ -125,10 +114,9 @@ def _no_window_kwargs():
 def _run_powershell(ps_script):
     """Run a PowerShell snippet, returning the CompletedProcess.
 
-    ``-WindowStyle Hidden`` / ``-NonInteractive`` belt-and-suspenders the
-    CREATE_NO_WINDOW creationflag: powershell.exe can still briefly flash a
-    console under a consoleless (pythonw) parent with CREATE_NO_WINDOW alone, so
-    asking it to start hidden closes that gap (matches WindowsInputHelper)."""
+    ``-WindowStyle Hidden`` / ``-NonInteractive`` in addition to
+    CREATE_NO_WINDOW: under a pythonw parent powershell.exe can still flash a
+    console (as WindowsInputHelper)."""
     return subprocess.run(
         ["powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
          "-ExecutionPolicy", "Bypass", "-Command", ps_script],
@@ -160,11 +148,9 @@ def _windows_startmenu_lnk():
 def register_windows_logon_task(execute, arguments, working_dir, task_name=APP_NAME):
     """Register a per-user, non-elevated "at log on" scheduled task.
 
-    Runs in the current user's interactive context at *limited* (non-elevated)
-    privilege, so it needs no admin rights and triggers no UAC prompt. Logon
-    tasks are not subject to Explorer's Startup-folder/Run-key delay, so the
-    app comes up noticeably earlier. Returns True on success, False if task
-    creation was refused (e.g. Task Scheduler locked down by Group Policy).
+    Limited privilege: no admin rights, no UAC prompt. Logon tasks skip
+    Explorer's Startup delay. Returns False if task creation was refused (e.g.
+    Group Policy).
     """
     user = _ps_single_quote(_win_user())
     execute = _ps_single_quote(execute)
@@ -245,15 +231,12 @@ $Shortcut.Save()
     return False
 
 def create_windows_bat_wrapper(venv_path, script_path, args="", wrapper_path=None):
-    """Create the proven venv-activating launcher.
+    """Create the venv-activating launcher.
 
     Activates the venv, cd's to the repo root and runs the app in the
-    foreground. When triggered via autostart this .bat is launched windowless
-    through wscript + a hidden .vbs (see ``create_windows_hidden_vbs``), so
-    ``python`` runs inside that already-hidden console with no flash. (It does
-    *not* spawn its own ``powershell -WindowStyle Hidden`` — that briefly
-    creates a visible conhost window before hiding, which was the residual
-    flash.)
+    foreground. Autostart runs it through wscript + a hidden .vbs
+    (``create_windows_hidden_vbs``), so there is no console flash. It does not
+    use ``powershell -WindowStyle Hidden``, which flashes a conhost window.
     """
     venv_path = Path(venv_path)
     script_path = Path(script_path)
@@ -262,12 +245,9 @@ def create_windows_bat_wrapper(venv_path, script_path, args="", wrapper_path=Non
 
     activate_bat = venv_path / "Scripts" / "activate.bat"
 
-    # Use pythonw (no console subsystem) for the tray GUI so it never opens or
-    # owns a console window — `python.exe` allocates one, and closing that window
-    # kills the app (the user-reported "console opens, closing it drops the
-    # connection"). The `call activate.bat` above keeps the venv Scripts dir on
-    # PATH, so pythonw resolves — the documented "don't call pythonw WITHOUT
-    # activation" regression doesn't apply here (we activate first).
+    # pythonw for the tray GUI: `python.exe` allocates a console, and closing it
+    # kills the app. `call activate.bat` above puts the venv Scripts dir on PATH,
+    # so pythonw resolves.
     interp = "pythonw" if (venv_path / "Scripts" / "pythonw.exe").exists() else "python"
 
     bat_content = f"""@echo off
@@ -288,9 +268,7 @@ def _wscript_path():
 def create_windows_hidden_vbs(bat_path, vbs_path=None):
     """Write a tiny VBScript that launches the .bat with a hidden window.
 
-    Running the launcher via ``wscript.exe`` (which itself has no console)
-    with window style 0 means no console window flashes at logon or on a
-    manual launch, while the proven .bat launcher underneath is unchanged.
+    ``wscript.exe`` has no console and window style 0 hides the .bat's.
     """
     bat_path = Path(bat_path)
     if vbs_path is None:
@@ -307,9 +285,8 @@ def create_windows_hidden_vbs(bat_path, vbs_path=None):
 def _windows_hidden_invocation(execute, arguments):
     """Wrap a .bat launcher so it runs without a console window.
 
-    Returns the (execute, arguments) to actually register. For a .bat this is
-    ``wscript.exe "<vbs>"``; a frozen exe is already windowless and returned
-    unchanged.
+    Returns the (execute, arguments) to register: ``wscript.exe "<vbs>"`` for a
+    .bat; a frozen exe is returned unchanged.
     """
     if str(execute).lower().endswith(".bat"):
         vbs = create_windows_hidden_vbs(execute)
@@ -319,11 +296,8 @@ def _windows_hidden_invocation(execute, arguments):
 def _windows_launch_target(script_path, args):
     """Resolve (executable, arguments, working_dir) for launching on Windows.
 
-    Uses the same proven launcher the app has always used (a venv-activating
-    ``.bat`` wrapper, or the PyInstaller exe when frozen) — what changes vs.
-    before is only *how* it is triggered: a logon scheduled task instead of a
-    throttled Startup-folder shortcut. The launch mechanism itself is
-    unchanged, so this can't regress whether the app actually starts.
+    The venv-activating ``.bat`` wrapper, or the PyInstaller exe when frozen;
+    triggered by a logon scheduled task instead of a Startup-folder shortcut.
     """
     win_args = _win_quote_args(args)
     repo_root = str(script_path.parent.parent)
@@ -370,12 +344,9 @@ def _install_windows_autostart(execute, win_args, working_dir, icon_path):
     create_windows_shortcut_powershell(run_exec, startmenu_lnk, working_dir, icon_path, run_args)
 
     if register_windows_logon_task(run_exec, run_args, working_dir):
-        # Trust, but VERIFY. The returned string is what the startup log prints
-        # ("Autostart registration: scheduled task (at logon)"), and readers take
-        # that as proof a task exists — but a PowerShell exit code only says
-        # Register-ScheduledTask did not raise. Query the task back before
-        # claiming it, so an unregistered-but-"successful" task falls through to
-        # the Startup-folder shortcut instead of leaving no autostart at all.
+        # VERIFY: a PowerShell exit code only says Register-ScheduledTask did not
+        # raise. Query the task back before reporting it; otherwise fall through to
+        # the Startup-folder shortcut.
         if windows_task_exists():
             # Remove any stale Startup-folder shortcut to avoid a double launch.
             if startup_lnk.exists():
@@ -395,18 +366,12 @@ def _install_windows_autostart(execute, win_args, working_dir, icon_path):
 
 def _write_executable_if_changed(path, content):
     """Write `content` to `path` (mode 0755) only if it differs from what's
-    already there. Rewriting the launcher on every startup changes the file a
-    registered macOS LaunchAgent points at, which makes macOS re-fire its
-    "Background Items Added" notification each launch — so leave it untouched
-    when nothing changed.
+    already there: rewriting the file a macOS LaunchAgent points at re-fires
+    "Background Items Added" on each launch.
 
-    ⚠️ THE MODE IS REPAIRED EVEN WHEN THE CONTENT MATCHES. Returning early on
-    identical content used to skip the chmod entirely, so a launcher that kept
-    its bytes but lost its executable bit stayed unlaunchable for good -- and
-    nothing rewrites it, because the content is exactly right. A Time Machine
-    restore, a `cp -r` without `-p`, or a sync tool that drops modes is enough.
-    That costs the macOS `.app` its only executable and Launchpad then opens
-    nothing at all (Sourcery, #250).
+    ⚠️ THE MODE IS REPAIRED EVEN WHEN THE CONTENT MATCHES: a restore or `cp -r`
+    without `-p` can drop the executable bit, and nothing else would rewrite the
+    file; the `.app` would then open nothing (Sourcery, #250).
     """
     path = Path(path)
     try:
@@ -477,32 +442,22 @@ def _macos_app_bundle(app_name=APP_NAME):
     """Path to this app's manual launcher — the thing Launchpad can show."""
     return Path.home() / "Applications" / f"{app_name}.app"
 
-# ⚠️ THE OWNERSHIP STAMP, and it is load-bearing for the teardown below.
-# `~/Applications/PolyHost.app` is a NAME, not a reservation — a packaged
-# PolyHost.app (a .dmg build of this very project would be the likeliest one)
-# or any unrelated app of the same name can already be sitting there. Without a
-# stamp, registration writes our Info.plist and shim into somebody else's
-# bundle and `remove_autostart` then `shutil.rmtree`s the whole directory,
-# destroying an application the user installed — i.e. turning "disable
-# autostart" into "delete an app" (Greptile, #250). So the bundle we write
-# carries a private Info.plist key and BOTH adoption and deletion are gated on
-# it. No migration is needed: this landed in the same PR as the launcher, so no
-# unstamped bundle of ours has ever existed in the field.
+# ⚠️ THE OWNERSHIP STAMP. `~/Applications/PolyHost.app` may already be some
+# other app of that name; without a stamp we would write into it and
+# `remove_autostart` would `shutil.rmtree` it (Greptile, #250). Our bundle
+# carries this private Info.plist key, and adoption and deletion both require
+# it.
 MACOS_LAUNCHER_MARKER = "PolyKybdHostManagedLauncher"
 
 def _macos_bundle_is_foreign(bundle):
     """True when something at `bundle` is not a launcher this app wrote.
 
-    Fails **CLOSED**: anything that cannot be positively identified as ours is
-    foreign, so the cost of an unreadable or unparseable Info.plist is a
-    launcher that stops refreshing — never an `rmtree` of a directory we cannot
-    identify. A path that does not exist is NOT foreign; there is nothing to
-    adopt and creating it is the normal case.
+    Fails **CLOSED**: anything not positively ours is foreign, so an unreadable
+    Info.plist stops refreshes but never causes an `rmtree`. A missing path is
+    NOT foreign.
 
-    ⚠️ Read with `plistlib`, not as text. A real application's Info.plist is
-    usually the **binary** plist format, where `read_text()` raises
-    `UnicodeDecodeError` — which is not an `OSError`, so a text read would
-    propagate out of the one function whose whole job is to be cautious.
+    ⚠️ Read with `plistlib`: real Info.plist files are often binary, and
+    `read_text()` raises `UnicodeDecodeError` (not an `OSError`).
     """
     if not bundle.is_dir():
         return False
@@ -516,24 +471,16 @@ def _macos_bundle_is_foreign(bundle):
 def create_macos_app_bundle(app_name, wrapper_path, icon_path):
     """Write a minimal `.app` so the user can START the app again by hand.
 
-    ⚠️ macOS was the ONLY platform with no manual launcher, and the LaunchAgent
-    is not one: Launchpad indexes `.app` bundles, and a plist is not a bundle.
-    Windows has always written a Start-menu `.lnk` beside its autostart entry
-    and Linux a second `.desktop` under `~/.local/share/applications`; macOS got
-    the plist alone, so a user who quit the app had no way back short of a
-    terminal or a logout (field, 2026-09-21). The tell that this was an
-    oversight rather than a decision is in the plist itself: it sets
-    `CFBundleIconFile`, a BUNDLE key that does nothing in a LaunchAgent.
+    ⚠️ A LaunchAgent plist is not a launcher (Launchpad indexes `.app`
+    bundles), so after quitting there was no way back without a terminal. Windows and Linux already write a Start-menu `.lnk` / a
+    `.desktop` entry.
 
-    A bundle is just a directory, so this needs no packaging tool and no build
-    step -- `pcolor.icns` already ships and `_icon_path()` already returns it on
-    Darwin.
+    A bundle is a directory, so no build step; `_icon_path()` returns the shipped
+    `pcolor.icns` on Darwin.
 
-    ⚠️ `LSUIElement` is true because this is a MENU-BAR app: without it macOS
-    gives the running process a Dock tile and an application menu it has no use
-    for. Launchpad lists installed bundles regardless, so the launcher still
-    appears -- that is the one claim here that cannot be checked off a Mac, and
-    dropping the key is the fallback if it turns out otherwise.
+    ⚠️ `LSUIElement` is true for a MENU-BAR app (no Dock tile or app menu).
+    Launchpad should still list it; that is unverified off a Mac, and dropping
+    the key is the fallback.
     """
     bundle = _macos_app_bundle(app_name)
     macos_dir = bundle / "Contents" / "MacOS"
@@ -585,14 +532,10 @@ def create_macos_app_bundle(app_name, wrapper_path, icon_path):
             stale = True
         if stale:
             info.write_text(plist, encoding="utf-8")
-        # ⚠️ A SHIM, not a copy of the wrapper. The wrapper is regenerated on
-        # upgrade (venv moves, pythonw changes); pointing at it by path means
-        # the bundle never goes stale, and `exec` keeps one process rather than
-        # leaving a shell parked for the life of the app.
-        # ⚠️ shlex.quote, not bare double quotes: a `$`, a backtick or a `"`
-        # anywhere in the path -- all legal in a macOS home directory name --
-        # would otherwise produce a broken shim or run something the user did
-        # not ask for (Sourcery, #250).
+        # ⚠️ A SHIM, not a copy: the wrapper is regenerated on upgrade, so pointing at
+        # it keeps the bundle current, and `exec` keeps one process.
+        # ⚠️ shlex.quote: `$`, a backtick or `"` are legal in a macOS home path
+        # (Sourcery, #250).
         _write_executable_if_changed(
             macos_dir / app_name,
             f'#!/bin/sh\nexec {shlex.quote(str(Path(wrapper_path).resolve()))} "$@"\n')
@@ -624,10 +567,8 @@ def add_to_startup(wrapper_path, app_name, icon_path):
         create_linux_shortcut_desktop(app_name, autostart_dir, wrapper_path, icon_path)
 
     elif system == "Darwin":
-        # ⚠️ BEFORE the plist's early return below, which fires on every launch
-        # where the plist is unchanged -- i.e. almost always. Put this after it
-        # and the launcher is created once and can never self-heal if the user
-        # deletes it or an upgrade moves the wrapper.
+        # ⚠️ BEFORE the plist's early return below (taken on almost every launch), so
+        # the launcher self-heals if deleted or moved.
         create_macos_app_bundle(app_name, wrapper_path, icon_path)
         plist_path = _macos_plist_path(app_name)
         plist_content = f"""<?xml version="1.0" encoding="UTF-8"?>
@@ -648,11 +589,8 @@ def add_to_startup(wrapper_path, app_name, icon_path):
 </dict>
 </plist>
 """
-        # Idempotent: if an identical plist is already installed, do nothing.
-        # Rewriting it on every launch re-registers the login item, which makes
-        # macOS (Ventura+) pop up "Background Items Added" each time. Only touch
-        # it when it's missing or its content actually changed (e.g. the wrapper
-        # path moved).
+        # Idempotent: rewriting an identical plist makes macOS (Ventura+) show
+        # "Background Items Added" every launch.
         try:
             already = plist_path.read_text()
         except OSError:
@@ -665,20 +603,11 @@ def add_to_startup(wrapper_path, app_name, icon_path):
         # FileNotFoundError otherwise (seen in the field on a clean install).
         plist_path.parent.mkdir(parents=True, exist_ok=True)
         plist_path.write_text(plist_content)
-        # NO `launchctl load` HERE, DELIBERATELY. The plist carries RunAtLoad,
-        # and `launchctl load` on a RunAtLoad job starts it *immediately* — but
-        # this function only ever runs from an already-running PolyHost, so the
-        # load started a SECOND copy of the app. On a first-time install that is
-        # exactly what the user sees: two tray icons ~700 ms apart, two core
-        # daemons, and the loser of the daemon race dying on EADDRINUSE with the
-        # keyboard already opened exclusively, which on macOS locked the device
-        # out for the rest of the session (field, macOS 26.6, 2026-09-19).
-        # `launchctl unload` is equally unsafe here: when launchd is the thing
-        # that started us, unloading our own job kills this process.
-        # Writing the plist is enough — launchd loads ~/Library/LaunchAgents at
-        # the next login, which is the only moment autostart is meant to fire,
-        # and backgroundtaskmanagementd registers the item as soon as the file
-        # appears (so it still shows under Login Items right away).
+        # NO `launchctl load` HERE. The plist has RunAtLoad, so loading it from a
+        # running PolyHost started a SECOND copy: two tray icons, two daemons, and the
+        # loser of the daemon race kept the keyboard locked. `launchctl unload` would kill us when launchd started us.
+        # launchd loads ~/Library/LaunchAgents at the next login, and
+        # backgroundtaskmanagementd lists the item as soon as the file appears.
         print(f"Startup plist installed at: {plist_path} (active from next login)")
 
     else:
@@ -770,12 +699,10 @@ def remove_autostart(app_name=APP_NAME):
 def setup_autostart_for_app(script_path, args):
     """Register the app to start automatically at login.
 
-    Windows: a non-elevated "at log on" scheduled task (falling back to a
-    Startup-folder shortcut) that triggers the proven venv-activating launcher
-    earlier than the throttled Startup folder would.
-    Linux/macOS: a venv-activating wrapper script referenced from the
-    autostart directory / launchd. Returns a string describing the mechanism
-    that ended up in place.
+    Windows: a non-elevated "at log on" scheduled task (fallback: Startup-folder
+    shortcut) running the venv-activating launcher.
+    Linux/macOS: a venv-activating wrapper script referenced from the autostart
+    directory / launchd. Returns a string describing the mechanism in place.
     """
     script_path = Path(script_path).resolve()
     args = [a.strip() for a in args]
@@ -787,10 +714,8 @@ def setup_autostart_for_app(script_path, args):
             print(f"Detected PyInstaller bundle: {execute} {win_args}")
         method = _install_windows_autostart(execute, win_args, working_dir, icon_path)
         if method != "none":
-            # Now that the entry points at launcher_dir(), the in-checkout copies
-            # an older version left behind are dead weight a `git clean` would
-            # have deleted anyway — and leaving them invites re-registering the
-            # fragile path later.
+            # The entry points at launcher_dir(); remove old in-checkout copies so they
+            # are not registered again.
             _remove_legacy_launchers(script_path)
         print(f"Autostart in place: {method}")
         return method

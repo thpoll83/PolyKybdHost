@@ -1,22 +1,16 @@
-"""Client-side ``PolyCore`` stand-in backed by the control socket (H4a).
+"""Client-side ``PolyCore`` stand-in backed by the control socket.
 
-``RemoteCore`` mirrors the subset of the :class:`~polyhost.core.poly_core.PolyCore`
-API the Qt GUI consumes, turning each call into a JSON-RPC request over
-:mod:`polyhost.server.protocol` and fanning server-pushed events to the same
-observer seam ``PolyCore`` uses (``subscribe`` / ``emit``). It lets
-``python -m polyhost --connect`` run the tray GUI as a **pure client** of a core
-living in another process (a headless daemon, or another GUI's embedded
-server) — no in-process device ownership.
+Mirrors the :class:`~polyhost.core.poly_core.PolyCore` API the Qt GUI uses,
+as JSON-RPC requests over :mod:`polyhost.server.protocol`, and fans pushed
+events to the same ``subscribe`` / ``emit`` seam. Lets ``python -m polyhost
+--connect`` run the tray as a pure client of a core in another process.
 
-Qt-free by construction: it speaks only the stdlib protocol + threads, exactly
-like ``polyctl``. Connection model: **two** sockets — one for request/response
-(``_rpc``) and one dedicated to the event subscription (``_evt``) — so the
-event-pump thread and method calls never read the same connection concurrently.
+Qt-free. **Two** sockets: ``_rpc`` for request/response and ``_evt`` for the
+event subscription, so the event thread and calls never share a connection.
 
-State (``connected`` / ``device_present`` / …) is cached from the initial
-``status.get`` and kept fresh by ``status_changed`` events; the property getters
-read that cache. Quitting the client closes its sockets and leaves the daemon
-running (it owns the device).
+State (``connected`` / ``device_present`` / …) is cached from ``status.get``
+and updated by ``status_changed`` events. Quitting closes the sockets and
+leaves the daemon running.
 """
 import threading
 
@@ -26,18 +20,16 @@ from polyhost.util.conn_close import close_connection
 from polyhost.util.observable import Observable
 
 
-#: Seconds a call waits for the daemon's reply before it raises RpcError. An RPC without a
-#: limit froze the tray for good when the daemon stalled, because the GUI thread holds the
-#: RPC lock while it waits. 10 s is twice PolyCore.DEVICE_CALL_TIMEOUT: a call that reaches
-#: the keyboard has answered, or reported its own timeout, within that bound. A call that
-#: times out here may still run on the daemon (see RpcClient.call).
+#: Seconds a call waits for the daemon's reply before raising RpcError. Without a
+#: limit a stalled daemon froze the tray (the GUI thread holds the RPC lock). 10 s is
+#: twice PolyCore.DEVICE_CALL_TIMEOUT. A timed-out call may still run on the daemon
+#: (see RpcClient.call).
 RPC_TIMEOUT_S = 10.0
-#: The calls that do network work on the daemon's thread with no device bound: the update
-#: check (a few requests of 5 s each) and the cloud relay calls (HTTP_TIMEOUT_S, 15 s each:
-#: connect, join, disconnect, and forgetting a cloud agent, which deletes its session on
-#: the relay). 20 s is the relay's bound plus 5 s. ⚠️ Remove All Inactive deletes one
-#: session per cloud agent, so with a dead relay it can take longer than this; the daemon
-#: finishes it either way. A new method that waits on the network belongs in this set.
+#: Calls that do network work on the daemon with no device: the update check (requests
+#: of 5 s each) and cloud relay calls (HTTP_TIMEOUT_S, 15 s: connect, join, disconnect,
+#: forgetting a cloud agent). 20 s = relay bound + 5 s. ⚠️ Remove All Inactive deletes one
+#: session per cloud agent and can exceed this with a dead relay; the daemon finishes it.
+#: Add any new network-bound method here.
 RPC_LONG_TIMEOUT_S = 20.0
 LONG_RPC_METHODS = frozenset({p.M_UPDATE_CHECK, p.M_UPDATE_INSTALL,
                               p.M_AGENTS_CLOUD_CONNECT, p.M_AGENTS_CLOUD_JOIN,
@@ -97,13 +89,10 @@ class RemoteCore(Observable):
     def connect_deferred(cls, log, address=None, authkey=None):
         """Return a RemoteCore **immediately**, connecting on a background thread.
 
-        Daemon-by-default (H4b) spawns the core daemon and attaches this GUI as a
-        client; the daemon takes a moment to import its device stack and bind the
-        socket. Connecting in the background lets the tray appear instantly (in a
-        disconnected "Waiting for PolyKybd…" state) and fill in the moment the
-        daemon answers, instead of blocking startup on ``wait_until_live``. Never
-        raises: a still-booting daemon just means the next retry, a version
-        mismatch surfaces as a disconnected status."""
+        The just-spawned daemon needs a moment to bind; the tray appears at once in
+        a "Waiting for PolyKybd…" state and fills in when the daemon answers. Never
+        raises: a booting daemon means a retry, a version mismatch shows as
+        disconnected."""
         return cls(None, None, log, address=address, authkey=authkey)
 
     # ------------------------------------------------------------------
@@ -294,13 +283,9 @@ class RemoteCore(Observable):
             try:
                 return self._rpc.call(method, params, timeout=timeout)
             except (EOFError, OSError) as e:
-                # The request pipe dropped (e.g. a transient Windows named-pipe
-                # break). The daemon may have already executed this call, so we
-                # do NOT retry it — that would double-apply non-idempotent
-                # commands (brightness, language, flash). Rebuild the pipe for
-                # the next call and surface a clean RpcError so every caller's
-                # RpcError handling degrades gracefully instead of crashing the
-                # GUI with a raw EOFError.
+                # The request pipe dropped (e.g. a Windows named-pipe break). The daemon may
+                # have run the call, so do NOT retry (brightness, language, flash are not
+                # idempotent). Rebuild the pipe and raise RpcError instead of a raw EOFError.
                 self.log.warning("RemoteCore: RPC call %r lost connection: %s", method, e)
                 self._reconnect_rpc()
                 raise RpcError(p.ERR_UNAVAILABLE,

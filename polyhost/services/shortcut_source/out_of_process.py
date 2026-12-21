@@ -1,42 +1,31 @@
 """Run the shortcut harvest in a helper process, so it cannot stall or crash the host.
 
-Windows (UIA) since 2026-10-16, Linux (AT-SPI) since 2026-12-17. The Linux
-reason is the crash, not the stall: a forwarder died with a segfault inside
-libatspi on its harvest thread (`shortcut_source._out_of_process`).
+Windows (UIA) and Linux (AT-SPI: a libatspi segfault on the harvest thread;
+see `shortcut_source._out_of_process`).
 
-⚠️ **A background THREAD was not enough.** The harvest already ran on its own
-thread (`ShortcutIconFetcher._loop`), and still froze the whole daemon while it
-read Chrome: on 2026-10-15 a read of a long Claude Code tab took ~2 min 17 s,
-and in that window the window-tracking tick took 63.9 s, 38.4 s and 89.1 s, the
-brightness request 12 s instead of 0.3 s, and the tray menu (an RPC into the
-daemon) took as long to open. Three unrelated threads stalling together is the
-interpreter lock: Python threads in one process share it, so the walk starved
-everything else. A separate process has its own.
+⚠️ **A background THREAD was not enough**: a ~2 min 17 s read of a long
+Chrome tab stalled the window tick (up to 89 s), a brightness
+request and the tray menu RPC. Threads share the interpreter lock; a
+process has its own.
 
-The helper (`shortcut_source.worker`) is started on the first harvest and kept
-for the next ones, because starting Python and importing comtypes costs about
-a second. It talks JSON lines over its stdin/stdout. Two more things only a
-process allows:
+The helper (`shortcut_source.worker`) starts on the first harvest and is
+reused (startup costs about a second). JSON lines over stdin/stdout. A
+process also allows:
 
-* **A read can be abandoned.** `cancel()` is polled while the answer is
-  awaited; when it says so the helper is KILLED (a thread cannot be) and the
-  next harvest starts a fresh one. The fetcher cancels when focus has left the
-  app being read, so a 2-minute walk of a tab already left no longer runs on.
-* **COM leaves the daemon.** The UIA objects and their COM apartment live in the
-  helper, so a native fault in them (the `0x80010108` dumps, the 2026-09-23
-  access violation) can end only the helper.
+* **Abandoning a read**: `cancel()` is polled while waiting; the helper is
+  KILLED and the next harvest starts a new one. The fetcher cancels when focus
+  leaves the app being read.
+* **COM outside the daemon**: a native fault in UIA/COM (`0x80010108`, access
+  violations) ends only the helper.
 
-Nothing here raises; a failure is an empty list plus `reason["why"]`, with
-`reason["retry"]` set because the helper failing says nothing about the app.
+Nothing raises: failure is an empty list plus `reason["why"]`, with
+`reason["retry"]` set.
 
-⚠️ **Every way a read can end is logged, at INFO or above,** because the
-feature runs unattended and a log bundle is all a problem report brings back:
-the helper's start (interpreter and pid), each answer (which window, whose
-process, how many elements, how long), a read skipped or abandoned for focus,
-the helper's exit code, and every line the helper writes to stderr -- its
-tracebacks and its `faulthandler` dumps -- forwarded into the host's log as
-WARNINGs. The helper writes no log file of its own, which would reach nobody
-(`log_bundle.LOG_SOURCES`).
+⚠️ **Every way a read ends is logged at INFO or above** (unattended feature;
+log bundles are all a report brings): helper start (interpreter, pid), each
+answer (window, process, elements, duration), skips and abandons, the exit
+code, and every helper stderr line (tracebacks, `faulthandler` dumps) as a
+WARNING. The helper writes no log file (`log_bundle.LOG_SOURCES`).
 """
 
 from __future__ import annotations
@@ -304,11 +293,9 @@ class HelperClient:
     def _drain_stderr(self):
         """Let the stderr thread forward what the dead helper wrote. Never raises.
 
-        ⚠️ stdout's end and the stderr thread race: without this wait,
-        `_kill()` could close stderr before the thread had read a
-        `faulthandler` dump, and the log would show only the exit code
-        (CodeRabbit on #1179). The helper has exited, so its stderr ends
-        at once; the 2 s bound is `_kill()`'s own wait for the process.
+        ⚠️ Without this wait `_kill()` could close stderr before a `faulthandler`
+        dump was read (CodeRabbit on #1179). The helper has exited, so stderr ends
+        at once; 2 s is `_kill()`'s own process wait.
         """
         thread = getattr(self, "_stderr_thread", None)
         if thread is not None:
