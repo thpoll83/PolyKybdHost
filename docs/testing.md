@@ -139,8 +139,9 @@ and relative links were adjusted to suit a standalone file.
     at the end of a mutation sweep is exactly where this lands.
 
 - **Unit tests in CI**: `.github/workflows/host-tests.yml` runs
-  `scripts/run_tests.py --timeout 600` on every pull request, on every push to
-  `main` and by hand (Actions tab → *Host tests* → *Run workflow*), with Python 3.12
+  `scripts/run_tests.py --timeout 600` on every pull request and every push to
+  `main` that changes more than Markdown or `.claude/` (the `vscode-extension`
+  READMEs still count), and by hand (Actions tab → *Host tests* → *Run workflow*), with Python 3.12
   on Linux, macOS and Windows. `tests/fuzz` is left out on all three because
   `host-fuzz.yml` runs it (see below). **`codeql.yml` analyses every PR** as well.
   - **Linux** runs every other package, under `xvfb-run -a` with
@@ -554,7 +555,8 @@ headless-render recipes, and the `ControlServer.stop()` deadlock post-mortem —
   pynput keystrokes are mocked by necessity. All four field defects of
   2026-09-22 lived in that region while 2949 tests stayed green, so a green
   board says nothing about it: budget a hardware round.
-- **`host-tests.yml` runs the unit suite on every PR**: the whole suite on Linux,
+- **`host-tests.yml` runs the unit suite on every PR that changes more than
+  Markdown or `.claude/`**: the whole suite on Linux,
   and on macOS and Windows without the packages listed under "Unit tests in CI"
   above. It runs without `tests/fuzz` and without the tests that read
   `../qmk_firmware`. `codeql.yml` analyses every PR.
