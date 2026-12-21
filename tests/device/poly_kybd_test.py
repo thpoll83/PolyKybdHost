@@ -11,7 +11,8 @@ downgraded to the retired command.
 import unittest
 from unittest.mock import MagicMock
 
-from polyhost.device.poly_kybd import PolyKybd, PACKED_LANG_LIST_MIN_PROTOCOL, LANG16_MIN_PROTOCOL
+from polyhost.device.poly_kybd import (PolyKybd, PACKED_LANG_LIST_MIN_PROTOCOL, LANG16_MIN_PROTOCOL,
+                                       MAX_LANG_COUNT)
 from polyhost.device.device_settings import DeviceSettings
 from polyhost.settings import PolySettings
 from polyhost.services import iso_lang_country as iso
@@ -105,6 +106,14 @@ class TestEnumerateLangPacked(unittest.TestCase):
         ok, _ = self._read_packed(keeb, _packed_reports_16(codes))
         self.assertTrue(ok)
         self.assertEqual(keeb.get_lang_list(), codes)
+
+    def test_a_count_above_8192_is_refused_before_reading_on(self):
+        keeb = self._make_keeb(LANG16_MIN_PROTOCOL)
+        reports = _packed_reports_16(["enUS"], count=MAX_LANG_COUNT + 1)
+        ok, msg = self._read_packed(keeb, reports)
+        self.assertFalse(ok)
+        self.assertIn("8192", msg)
+        self.assertEqual(keeb.hid.read.call_count, 0)
 
     def test_protocol_48_still_reads_one_count_byte(self):
         keeb = self._make_keeb(LANG16_MIN_PROTOCOL - 1)

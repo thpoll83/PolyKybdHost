@@ -184,6 +184,10 @@ USER_LANG_MIN_PROTOCOL = 48
 # and the slot's language number as 16-bit values at [26..27] and [28..29]. The user
 # slots are 8189..8191 from v49.
 LANG16_MIN_PROTOCOL = 49
+# The most languages a cmd 27 list may hold: the firmware's language keycode range
+# (KCL_ENUS + n, 0xA000..0xBFFF, LANG_KEYCODE_SPAN in base/lang_num.h). A larger count
+# is a faulty reply, refused before any continuation report is read.
+MAX_LANG_COUNT = 8192
 # Minimum firmware PROTOCOL_VERSION for screen effects (cmd 52): an animation over every
 # keycap for a limited time, such as snow. Older firmware NACKs the command.
 SCREEN_FX_MIN_PROTOCOL = 42
@@ -2623,6 +2627,8 @@ class PolyKybd:
         if len(data) < count_bytes:
             return False, "Could not receive packed language list."
         count = int.from_bytes(bytes(data[:count_bytes]), "little")
+        if count > MAX_LANG_COUNT:
+            return False, f"Packed language list reports {count} languages (at most {MAX_LANG_COUNT})."
         total = count_bytes + 2 * count  # count + 2 bytes per language
         while len(data) < total and result:
             result, reply = self.hid.read(100)
