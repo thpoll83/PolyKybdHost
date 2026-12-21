@@ -335,8 +335,17 @@ full wiring, the preview rendering and the label-measurement rules are in
   a change of `regional_flags` or `brightness_allow_online_location_lookup`. Without a
   known location the mask is 0 (national flags only); otherwise a flag is set unless a
   known source names a blocked place. The keyboard stores the mask in EEPROM.
-  `polyctl regional-flags [get|set MASK|apply]`. The tray shows only national and
-  default flags (fr-NC: France), because it does not know the location.
+  `polyctl regional-flags [get|set MASK|apply]`. The tray and the language menu show a
+  language's regional flag while its bit is in the mask the keyboard last confirmed
+  (`PolyCore.regional_mask_sent`, event `regional_mask`, `regional_mask` in the status),
+  and otherwise its national or default flag (fr-NC: France).
+- **Flag icons (`services/flag_icons.py`)** come from the firmware's designs:
+  `services/regional_flag_designs.py` is a byte-identical copy of qmk_firmware
+  `keyboards/polykybd/fonts/regional_flags.py` (`ICONS`). A regional flag without a
+  block list, and Yiddish, ship as `res/flags/regional-<id>.png` and `custom-yi.png`,
+  written by `scripts/build_flag_icons.py` (`--check` compares). A flag with a block
+  list ships as no file: the tray draws it in memory while its bit is set. A flag that
+  reuses a country glyph (Kanak, Taiwan) shows that country's icon.
 - **Location (`services/location_service.py`)** is shared by the daylight brightness
   and the regional flags: the OS region, the time zone (`zone.tab`; `Europe/Simferopol`
   also counts as UA-43) and one online lookup per run (ip-api.com, plain HTTP on its

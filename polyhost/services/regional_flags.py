@@ -96,8 +96,8 @@ def regional_flag_for(lang: str, mask: int, all_flags: list[RegionalFlag] | None
 
 def tray_flag(lang: str, record: dict | None = None):
     """The country flag the tray shows for a 4-char language code when it is not the
-    code's own: the "defaults" of lang_flags.json (fr-NC shows France), else None. The
-    tray never shows a regional flag: it does not know the location."""
+    code's own: the "defaults" of lang_flags.json (fr-NC shows France), else None. A
+    regional flag in the tray comes from services/flag_icons, by the confirmed mask."""
     record = load() if record is None else record
     default = (record.get("defaults") or {}).get(f"{lang[:2]}-{lang[2:]}")
     return ("country", default) if default else None

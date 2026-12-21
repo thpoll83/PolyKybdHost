@@ -192,9 +192,10 @@ class CoreApplyTest(unittest.TestCase):
         import types
         from polyhost.core.poly_core import PolyCore
         keeb = mock.Mock()
-        keeb.set_regional_mask.return_value = (True, 0)
+        keeb.set_regional_mask.return_value = (True, 0x3)
         core = types.SimpleNamespace(keeb=keeb, safe_mode=safe, log=mock.Mock(),
-                                     regional_mask_wanted=lambda: 0x3)
+                                     regional_mask_wanted=lambda: 0x3, emit=mock.Mock(),
+                                     regional_mask_sent=0)
         return core, keeb, threading.Event(), PolyCore._apply_regional_flags
 
     def test_sends_the_mask(self):
@@ -210,6 +211,22 @@ class CoreApplyTest(unittest.TestCase):
         self.assertFalse(apply(core, cancel)[0])
         keeb.set_regional_mask.assert_not_called()
 
+    def test_the_confirmed_mask_is_kept_and_announced_once(self):
+        # The tray shows a regional flag only while its bit is in this mask.
+        core, keeb, cancel, apply = self._core()
+        apply(core, cancel)
+        self.assertEqual(core.regional_mask_sent, 0x3)
+        core.emit.assert_called_once_with("regional_mask", {"mask": 0x3})
+        apply(core, cancel)
+        core.emit.assert_called_once()
+
+    def test_a_refused_mask_is_not_kept(self):
+        core, keeb, cancel, apply = self._core()
+        keeb.set_regional_mask.return_value = (False, "refused")
+        apply(core, cancel)
+        self.assertEqual(core.regional_mask_sent, 0)
+        core.emit.assert_not_called()
+
 
 @unittest.skipUnless(QMK_YAML.is_file(), "needs the ../qmk_firmware checkout")
 class MirrorTest(unittest.TestCase):
@@ -221,6 +238,12 @@ class MirrorTest(unittest.TestCase):
         self.assertEqual([(f["id"], f["bit"], list(f["langs"]), list(f.get("block") or []))
                           for f in src["flags"]],
                          [(f["id"], f["bit"], f["langs"], f["block"]) for f in rec["flags"]])
+
+    def test_the_flag_designs_are_the_firmwares(self):
+        # services/regional_flag_designs.py is a byte-identical copy.
+        fw = QMK_YAML.parents[1] / "fonts" / "regional_flags.py"
+        host = pathlib.Path(__file__).resolve().parents[2] / "polyhost" / "services" / "regional_flag_designs.py"
+        self.assertEqual(fw.read_bytes(), host.read_bytes())
 
 
 if __name__ == "__main__":

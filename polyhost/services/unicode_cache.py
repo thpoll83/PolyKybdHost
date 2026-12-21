@@ -29,6 +29,7 @@ class UnicodeCache:
         self.cache_dir = Path(os.path.join(user_config_dir(self.APP_NAME), "icon_cache"))
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.size = size
+        self._drawn = {}        # flag id -> QIcon drawn in memory (_drawn_icon)
         # Reuse one keep-alive connection across flag downloads instead of a new
         # TLS handshake per icon.
         self._session = requests.Session()
@@ -76,13 +77,23 @@ class UnicodeCache:
         ts = self._failed.get(codepoints)
         return ts is not None and (time.time() - ts) < self._RETRY_AFTER_S
 
-    def get_icon_for_lang(self, lang: str) -> QIcon:
-        """The flag icon for a 4-char language code ("deDE"): the default flag of
-        services/regional_flags.tray_flag (fr-NC shows France), a drawn flag
-        (lang_regions.CUSTOM_FLAG) from res/flags/custom-<id>.png, else the flag of
-        the language's home country. Never a regional flag: the tray does not know
-        the location."""
-        from polyhost.services.regional_flags import tray_flag
+    def get_icon_for_lang(self, lang: str, regional_mask: int = 0) -> QIcon:
+        """The flag icon for a 4-char language code ("deDE"). Its regional flag while
+        the flag's bit is in `regional_mask`, the mask the host sent for this location
+        (services/flag_icons); else the default flag of services/regional_flags.tray_flag
+        (fr-NC shows France), a drawn flag (lang_regions.CUSTOM_FLAG) from
+        res/flags/custom-<id>.png, or the flag of the language's home country."""
+        from polyhost.services import flag_icons
+        from polyhost.services.regional_flags import load, tray_flag
+        if regional_mask:
+            source = flag_icons.regional_icon_source(lang, regional_mask, load())
+            if source is not None:
+                kind, value = source
+                if kind == "file":
+                    return QIcon(str(self.flag_dir / value))
+                if kind == "draw":
+                    return self._drawn_icon(value)
+                return self.get_icon_for(value)
         pick = tray_flag(lang)
         if pick is not None:
             return self.get_icon_for(pick[1])
@@ -90,6 +101,19 @@ class UnicodeCache:
         if drawn:
             return QIcon(str(self.flag_dir / f"custom-{drawn}.png"))
         return self.get_icon_for(home_country(lang))
+
+    def _drawn_icon(self, flag_id: str) -> QIcon:
+        """A flag with a block list, drawn in memory from its design. Runs on the GUI
+        thread; the icon is kept for the run, never written to disk."""
+        cache = self._drawn
+        if flag_id not in cache:
+            from PyQt5.QtGui import QPixmap
+            from polyhost.services import flag_icons
+            data = flag_icons.render_rgba(flag_id)
+            image = QImage(data, flag_icons.SIZE, flag_icons.SIZE,
+                           QImage.Format_RGBA8888).copy()
+            cache[flag_id] = QIcon(QPixmap.fromImage(image))
+        return cache[flag_id]
 
     def get_icon_for(self, flag: str) -> QIcon:
         """Return the flag icon for a 2-letter country code. Never blocks: a flag

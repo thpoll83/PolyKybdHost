@@ -445,6 +445,9 @@ class PolyCore(Observable):
         from polyhost.services.location_service import LocationService
         # A regional mask decided before the online lookup worked is decided again
         # once it does (a brightness tick can be the first to resolve it).
+        # The regional flag mask the keyboard last confirmed (cmd 54), or 0 when none
+        # was sent. The tray shows a language's regional flag only while its bit is set.
+        self.regional_mask_sent = 0
         self.location = LocationService(
             bool(self.poly_settings.get("brightness_allow_online_location_lookup")),
             on_resolved=self.refresh_regional_flags)
@@ -3413,6 +3416,12 @@ class PolyCore(Observable):
         ok, reply = self.keeb.set_regional_mask(mask)
         if ok:
             self.log.info("Regional flags: mask %#x set", mask)
+            # The mask the keyboard confirmed: the tray shows the same regional flags
+            # (services/flag_icons). Recorded only on a confirmed set.
+            in_use = reply if isinstance(reply, int) else mask
+            if in_use != getattr(self, "regional_mask_sent", None):
+                self.regional_mask_sent = in_use
+                self.emit("regional_mask", {"mask": in_use})
         else:
             self.log.warning("Regional flags: %s", reply)
         return ok, reply
@@ -3926,6 +3935,7 @@ class PolyCore(Observable):
             "newer_fw_pending": self.safe_mode and self._newer_fw_policy is None,
             "hw_version": self.keeb.get_hw_version(),
             "current_lang": self.keeb.get_current_lang(),
+            "regional_mask": getattr(self, "regional_mask_sent", 0),
             "host_version": __version__,
             "window_backend": self.window_backend,
             "transport": self.keeb.get_transport(),
