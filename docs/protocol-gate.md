@@ -92,7 +92,7 @@ and relative links were adjusted to suit a standalone file.
   moves. Worst case is a few seconds, not one — the probe skips inside
   `OVERLAY_PROBE_COOLDOWN_S` and `decide_probe_publish` debounces three strikes — which
   is irrelevant for a UI refresh. Full rationale, including why the console and an
-  unsolicited raw report both lose, is in `qmk_firmware/CLAUDE.md` § *Telling the host
+  unsolicited raw report both lose, is in `qmk_firmware/keyboards/polykybd/docs/protocol/protocol-history.md` § *Telling the host
   something changed ON THE BOARD*.
   - ⚠️ **`parse_id_version_block` finds the font-pack block POSITIONALLY** — it requires
     `'V'` at exactly `nul + 1` (`device/hid_fontpack.py`) — so anything the firmware
