@@ -133,7 +133,9 @@ class HalfSizeAltGrTest(HintPairTest):
     """
 
     # in scope, a letter, and above the mark guard -> halves.
-    HALVES = [("ar-SA", "KC_F"), ("ar-SA", "KC_H"), ("ar-AE", "KC_F"),
+    # ar-SA and the other ar-* layouts follow Windows Arabic (101) since firmware
+    # 1.23.1 and have no AltGr letter on the Windows layer; ps-AF and sd-PK do.
+    HALVES = [("ps-AF", "KC_H"), ("ps-AF", "KC_K"), ("sd-PK", "KC_H"),
               ("bn-BD", "KC_D"), ("bn-BD", "KC_H")]
     # Each of the three ways OUT of the gate, one fixture apiece.
     NOT_IN_SCOPE  = [("de-DE", "KC_Q"), ("de-DE", "KC_E"), ("fr-FR", "KC_E")]

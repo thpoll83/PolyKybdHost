@@ -53,6 +53,18 @@ class PickInputSourceTest(unittest.TestCase):
         self.assertIs(pick_input_source([BRITISH, US], "en", "US"), US)
         self.assertIs(pick_input_source([US, BRITISH], "en", "GB"), BRITISH)
 
+    def test_both_polish_layouts_enabled_each_code_gets_its_own(self):
+        """pl-PL is Polish (Programmers), Apple "Polish Pro"; pz-PL is Polish (214),
+        Apple "Polish" (QWERTZ). pz-PL has no source of its own and reaches them
+        only through its fold onto pl-PL, so the fold must keep pz-PL's hint."""
+        pro = src("PolishPro", "Polish Pro", ["pl"])
+        qwertz = src("Polish", "Polish", ["pl"])
+        for order in ([pro, qwertz], [qwertz, pro]):
+            self.assertIs(pick_input_source(order, "pl", "PL"), pro)
+            self.assertIs(pick_input_source(order, "pz", "PL", alternatives=["pl-PL"]), qwertz)
+        # With only one of them enabled, either code still gets a Polish source.
+        self.assertIs(pick_input_source([pro], "pz", "PL", alternatives=["pl-PL"]), pro)
+
     def test_hint_miss_falls_back_to_the_first_language_match(self):
         # No hint entry names Dvorak, and en-AU has no entry at all: the right
         # language still wins rather than the call failing.
@@ -165,11 +177,11 @@ class CompatibleLayoutFallbackTest(unittest.TestCase):
         depth = {"now": 0, "max": 0}
         real = pick_input_source
 
-        def counting(sources, lang, country, alternatives=None):
+        def counting(sources, lang, country, alternatives=None, hint_key=None):
             depth["now"] += 1
             depth["max"] = max(depth["max"], depth["now"])
             try:
-                return real(sources, lang, country, alternatives)
+                return real(sources, lang, country, alternatives, hint_key)
             finally:
                 depth["now"] -= 1
 

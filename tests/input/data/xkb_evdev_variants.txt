@@ -127,6 +127,7 @@ pk urd-crulp
 pk urd-nla
 pl csb
 pl szl
+pl qwertz
 ru ab
 ru bak
 ru chm

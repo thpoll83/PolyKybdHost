@@ -1038,9 +1038,10 @@
   "41197": "KCL_WABE",
   "41198": "KCL_KWGB",
   "41199": "KCL_GVIM",
-  "41200": "KCL_END"
+  "41200": "KCL_PZPL",
+  "41201": "KCL_END"
  },
- "fw_version": "1.23.1",
+ "fw_version": "1.23.2",
  "ime": {
   "families": {
    "en-AU": "RALT",
