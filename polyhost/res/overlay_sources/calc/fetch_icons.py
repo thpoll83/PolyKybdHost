@@ -58,22 +58,12 @@ FLUENT = {
     "backspace": "Backspace",
     "graph":     "Data Line",
     # --- Alt+1..5 mode switches, Alt+Up/Down window actions -----------------
-    # ⚠️ ICONS, not the mode NAMES, and the rendered sheet is what decided it:
-    # "Graph" is five characters and CLIPS the keycap at both 17 px and 14 px,
-    # so a text family would have had its one longest member drawn smaller than
-    # the other four -- the exact DEG/RAD/GRAD complaint two tables below, with
-    # no override able to fix it. These are UI actions rather than mathematical
-    # functions anyway, which is the line this file already draws for
-    # history/copy/paste/graph.
+    # ⚠️ ICONS, not the mode NAMES: "Graph" clips the keycap at 17 and 14 px.
     #
-    # ⚠️ Three picks avoid a COLLISION rather than being the obvious name:
-    #   * Standard is "Math Symbols" (+ - x /), NOT "Calculator" -- that glyph is
-    #     already the ESC program mark above, and the same art on two keys reads
-    #     as one of them being wrong.
-    #   * Graphing is "Data Trending", NOT "Data Line" -- `graph` (Ctrl+Home,
-    #     graph VIEW) has that one, and the two keys sit on the same overlay.
-    #   * Programmer is "Code" </>, NOT "Braces" -- on a CALCULATOR keycap `{ }`
-    #     is a grouping symbol, so the cleaner-looking glyph is the ambiguous one.
+    # ⚠️ Three picks avoid a COLLISION:
+    #   * Standard is "Math Symbols", NOT "Calculator" (the ESC mark).
+    #   * Graphing is "Data Trending", NOT "Data Line" (`graph`, Ctrl+Home).
+    #   * Programmer is "Code" </>, NOT "Braces": `{ }` is a grouping symbol.
     "mode_std":  "Math Symbols",
     "mode_sci":  "Math Formula",
     "mode_gph":  "Data Trending",
@@ -81,40 +71,25 @@ FLUENT = {
     "mode_date": "Calendar",
     "keeptop":   "Pin",
     "fullview":  "Pin Off",
-    # ⚠️ The ESC program mark is BAKED here, unlike the nine overlays that take
-    # the curated generic from `app_icons.yaml`. It has to be: on Windows 11 the
-    # packaged apps run inside `ApplicationFrameHost.exe`, so the app NAME the
-    # window tracker reports is the host, and a slug keyed on "calculator" could
-    # never resolve. `app_icons.yaml` says so in its own note. The overlay gets
-    # here by window TITLE instead, and a baked mark rides along with it.
+    # ⚠️ The ESC mark is BAKED: on Windows 11 the app runs inside
+    # `ApplicationFrameHost.exe`, so the host's runtime lookup
+    # (`app_icons.program_overlay`) sees the wrong process. The overlay matches by
+    # window TITLE.
     "progmark":  "Calculator",
 }
 
 # label -> filename. Drawn as text, white on transparent, so the binding renders
 # them with `mode: alpha`.
 #
-# ⚠️ SIZED BY LENGTH, not fitted per label. Auto-fitting each one would draw
-# `sin` and `cos` at different sizes because one is a pixel wider -- the trap the
-# Paint.NET line-width composites hit. A ladder keeps every member of a family
-# identical (all six `xxxh` hyperbolics agree, all six `axxxh` inverses agree)
-# while still filling the keycap, which a single static size cannot do across
-# labels from one character to five.
+# ⚠️ SIZED BY LENGTH, not fitted per label, so a family (`sin`/`cos`, the six
+# hyperbolics) draws at one size.
 #
-# ⚠️ The ladder is a STARTING size and `_fit` shrinks from it, because length
-# is a proxy for width and an imperfect one: `GRAD` is four all-caps characters
-# and 41 px wide where `sinh` is four lowercase and 31. Without the shrink it was
-# drawn CLIPPED -- the rendered sheet read "GRAL" -- which no amount of reading
-# the table would have caught, and which a per-label fit would have avoided at
-# the cost of the family consistency above. Shrinking keeps both: a label only
-# leaves its class when it physically cannot stay in it.
+# ⚠️ The ladder is a STARTING size and `_fit` shrinks from it: `GRAD` is 41 px
+# wide where `sinh` is 31, and clipped without the shrink.
 TEXT_SIZE_BY_LENGTH = {1: 28, 2: 26, 3: 20, 4: 17, 5: 14}
 
-# ⚠️ One SEMANTIC family the length rule splits, so it is named explicitly.
-# DEG / RAD / GRAD sit on F4 / F5 / F3, adjacent and read as a set of three -- but
-# `GRAD` is four characters and shrinks to 13 while `DEG` and `RAD` stay at 20,
-# and the odd one out reads as a mistake rather than as a longer word. Pinning
-# all three to what the longest can hold is the only way the row looks like one
-# control. Seen on the rendered sheet; invisible from the table.
+# ⚠️ DEG / RAD / GRAD (F4 / F5 / F3) read as one set, so all three are pinned to
+# the size `GRAD` can hold.
 TEXT_SIZE_OVERRIDE = {"grad": 13, "deg": 13, "rad": 13, "degctrl": 13}
 TEXT_FONT = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
 TEXT_CELL = (40, 36)
@@ -127,10 +102,7 @@ TEXT = {
     "ln": "ln", "log": "log",
     "recip": "1/x", "pi": "π", "sqr": "x²", "powy": "xʸ",
     "twopow": "2ˣ", "exp": "Exp", "ftoe": "F-E", "dms": "dms",
-    # ⚠️ `3√x` rather than U+221B CUBE ROOT: Liberation Sans has no such
-    # glyph, and a missing glyph is NOT blank -- it draws `.notdef`, a hollow box,
-    # which is exactly what the first rendered sheet showed. `_check_glyphs`
-    # refuses such a label now instead of shipping one.
+    # ⚠️ `3√x`, not U+221B: Liberation Sans lacks it (see `_check_glyphs`).
     "cbrt": "3√x", "grad": "GRAD", "deg": "DEG", "rad": "RAD",
     "negate": "+/-", "clearentry": "CE", "equals": "=",
     "sqrt": "√", "cube": "x³", "fact": "n!",
@@ -170,13 +142,8 @@ def refresh_shortcuts(out: Path) -> int:
 def _check_glyphs() -> None:
     """Refuse a label the font cannot draw, BEFORE anything is written.
 
-    ⚠️ A missing glyph is not blank -- FreeType draws `.notdef`, a hollow
-    rectangle, which has a perfectly good bounding box and sails through every
-    size and clipping check below. U+221B CUBE ROOT is absent from Liberation
-    Sans and shipped as a box in the first render; U+207B SUPERSCRIPT MINUS is
-    absent too, which is why the inverse functions are spelled `asin` rather than
-    `sin⁻¹`. Reading the table cannot catch this and neither can rendering
-    unless somebody looks; asking the cmap can.
+    ⚠️ A missing glyph draws `.notdef`, a hollow box that passes every size
+    check. Liberation Sans lacks U+221B and U+207B (hence `asin`, not `sin⁻¹`).
     """
     from fontTools.ttLib import TTFont
     with TTFont(TEXT_FONT, lazy=True) as font:

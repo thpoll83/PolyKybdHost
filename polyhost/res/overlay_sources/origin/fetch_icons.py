@@ -69,11 +69,9 @@ FLUENT = {
 # Same action as a MATLAB or LabVIEW key: byte copies of their icons.
 BORROW = {"replace.png": "matlab", "nextwindow.png": "labview"}
 
-# The Origin application icon is a red disc with a line graph, in front of a
-# worksheet (www.originlab.com/favicon.ico, 48 px). A trace of it at 32 px is
-# noise (the graph line is lost in the disc's highlights), so the mark is
-# drawn after it: a worksheet grid at the top right, a lit disc at the bottom
-# left, and the line graph with its points cut out of the disc.
+# Drawn after the Origin icon (www.originlab.com/favicon.ico), whose 32 px trace
+# is noise: a worksheet grid top right, a lit disc bottom left, the line graph
+# cut out of the disc.
 S = 4  # drawn at 4x, then reduced to 32x32 1-bit
 
 
@@ -102,9 +100,7 @@ def draw_mark(dest: Path) -> None:
 
 
 # --- One icon per action (maintainer, 2026-11-15) ----------------------------
-# Two keys of this app share an image only when they do the same thing. The
-# glyphs below give the other keys their own image. The older files stay, because
-# other sets may copy them (icon_fetch.borrow).
+# Older files stay: other sets may copy them (icon_fetch.borrow).
 ACTION_FLUENT = {
     "winswitcher": "Window Multiple",
 }

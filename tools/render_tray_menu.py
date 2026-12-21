@@ -248,8 +248,8 @@ def _render_forwarder(out_dir, log, host="192.168.1.100", theme="light"):
 
 
 def _render_keyboard_settings(app, out_dir, log):
-    """Settings > Keyboard, filled from the fake core: the rows the tray menu's
-    Idle Display, Keycap Script, Keycap Size and Tap-Hold Timing used to be."""
+    """Settings > Keyboard, filled from the fake core (Idle Display, Keycap Script,
+    Keycap Size, Tap-Hold Timing)."""
     from polyhost.gui import keyboard_settings
     from polyhost.gui.settings_dialog import SettingsDialog
     from PyQt5.QtWidgets import QApplication

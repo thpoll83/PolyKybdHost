@@ -5,10 +5,8 @@ All glyphs are Microsoft Fluent UI System Icons (MIT) — the house style across
 every PolyKybd app overlay, and license-clean against the GPL-3.0-or-later host.
 
 ⚠️ NO program mark is baked here. Photos runs as its own `Photos.exe`, so the
-curated generic in `app_icons.yaml` (`photos: mdi:image-multiple`) resolves on
-its own -- confirmed in a field daemon_log.txt (2026-09-14): `Program icon for
-'photos': mdi:image-multiple`. That is the opposite of `calc`, which bakes its
-mark because its process is a host.
+host's runtime lookup (`polyhost/services/app_icons.py`) finds it. `calc` bakes
+its mark because its process is a host.
 
     pip install cairosvg
     python polyhost/res/overlay_sources/photos/fetch_icons.py
@@ -28,12 +26,8 @@ FLUENT = {
     "rotate":   "Arrow Rotate Clockwise",
     "zoomin":   "Zoom In",
     "zoomout":  "Zoom Out",
-    # ⚠️ The BARE magnifier, not "Zoom Fit". Fit renders as four arrows radiating
-    # from a box, which at 40x40 reads as the "Arrow Move" crop glyph three keys
-    # away on this same overlay -- two unrelated actions, one silhouette. The
-    # plain magnifier instead completes the family the two neighbours already
-    # form (magnifier+, magnifier-, magnifier), so the reset reads from its
-    # company. Decided by rendering the candidates side by side, not from names.
+    # ⚠️ The BARE magnifier, not "Zoom Fit", which at 40x40 looks like the
+    # "Arrow Move" crop glyph on this overlay.
     "zoomrst":  "Search",
     "save":     "Save",
     "print":    "Print",

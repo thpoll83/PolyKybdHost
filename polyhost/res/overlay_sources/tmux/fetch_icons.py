@@ -220,11 +220,9 @@ def _tmux_mark(dest: Path, px: int = 32) -> None:
     """The tmux logo as a px*px 1-bit mark: the dark screen (luma 100 or
     darker) is lit where a pixel is at least half covered; the pane split lines
     and the background stay unlit. The green status bar under the screen is
-    lit on a diagonal hatch ((x + y) % 3 == 0). Two fixes after the trace: the
-    horizontal split runs straight to the right edge (the trace rounded its
-    end off), and the screen's last row is full width, so the bar follows it
-    with no notch. The logo is stretched to the square, as the committed mark
-    always was. Drawn at the keycap size so the generator copies it 1:1."""
+    lit on a diagonal hatch ((x + y) % 3 == 0). The horizontal split runs to
+    the right edge and the screen's last row is full width. Stretched to the
+    square; drawn at keycap size so the generator copies it 1:1."""
     if dest.exists():
         print(f"  {dest.name}  <- committed asset (left as-is)")
         return

@@ -50,20 +50,9 @@ FLUENT = {
     "redo":       "Arrow Redo",
     "find":       "Search",
     # --- caret motion ----------------------------------------------------
-    # ⚠️ Double CHEVRONS, not "Arrow Left"/"Arrow Right"/"Arrow Up"/"Arrow Down",
-    # which is what shipped first. A Fluent arrow is a big open chevron head on a
-    # SHAFT TWO PIXELS TALL, and scaling it to fill the 40x36 cell scales the head
-    # to 24 px while the shaft stays 2 -- so the keycap reads as a hairline
-    # shooting out of a chevron, reported from hardware on the sibling Sound
-    # Recorder overlay as "strange pixels jumping out in a straight line". The
-    # stroke does not scale with the shape: invisible in the SVG, obvious in the
-    # 1-bit render.
-    #
-    # ⚠️ The FILLED arrow variant does not fix it and is worse -- the head becomes
-    # solid while the shaft stays a hairline, so it reads as a pin. Measured.
-    #
-    # A double chevron carries the meaning better anyway: these four are all
-    # "move further than one character" (a word, or the whole note).
+    # ⚠️ Double CHEVRONS, not Fluent arrows (filled or not): scaled to 40x36 the
+    # arrow's 2 px shaft reads as a hairline. All four move further than one
+    # character.
     "wordleft":   "Chevron Double Left",
     "wordright":  "Chevron Double Right",
     "notetop":    "Chevron Double Up",
@@ -81,16 +70,9 @@ FLUENT = {
 def _forward_delete(out: Path) -> None:
     """⌦ — the Backspace glyph mirrored, for "delete the NEXT word".
 
-    ⚠️ Not a trash can, which is what the first cut drew. `Ctrl+D` (delete the
-    whole note) is a trash can, so `Ctrl+Delete` (delete one word forward) drew
-    the IDENTICAL picture -- two very different destructive actions, one glyph,
-    on the same overlay. Caught by looking at the rendered sheet, not by reading
-    the table.
+    ⚠️ Not a trash can: that is `Ctrl+D` (delete the note).
 
-    ⌫ and ⌦ are the real key symbols for this pair and Fluent ships only the
-    first, so the second is the first flipped. Deterministic, so a re-run
-    reproduces it byte for byte; the glyph is drawn white-on-transparent, and a
-    mirror moves alpha exactly like colour.
+    Fluent ships only ⌫, so ⌦ is it flipped. Deterministic.
     """
     src = out / "delwordback.png"
     img = Image.open(src).convert("RGBA").transpose(Image.FLIP_LEFT_RIGHT)

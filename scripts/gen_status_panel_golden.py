@@ -29,21 +29,11 @@ OUT = HERE.parent / "tests" / "services" / "status_panel_golden.json"
 #: The cases the fixture covers: both panels, both RGB states, plus one case whose
 #: values do NOT saturate.
 #:
-#: ⚠️ That last pair is not padding — it is the whole difference between a fixture and
-#: a fixture that CHECKS something. The firmware's own defaults are `brightness=50`
-#: (= FULL_BRIGHT, so every gauge segment is lit and no unlit one exists to keep its
-#: 1px foot) and `sat=255` / `val=100` (whose percentages round the same with and
-#: without the `+127`). Measured: three mutations of this port — dropping the unlit
-#: segment's foot, dropping the percent rounding, and swapping the gauge's fill — all
-#: ESCAPED against the saturating cases and are caught by these. Pick fixture values
-#: away from the boundary, or the pin only proves the easy half.
+#: ⚠️ The non-saturating pair is required: the firmware defaults (`brightness=50`,
+#: `sat=255`, `val=100`) saturate, and three mutations of this port escaped them.
 #:
-#: ⚠️ The LAYER is always 0, because that is what `build_panel` hardcodes — it takes
-#: no layer argument. Re-drawing the digit here to cover a hex letter was tried and
-#: dropped: it means subtracting the '0' pixels and adding another glyph's, which is a
-#: transformation of the fixture rather than the tool's own output, and a fixture that
-#: is not verbatim cannot pin anything. The digit is covered host-side instead, by
-#: drawing it through the same face at the same origin.
+#: ⚠️ The LAYER is always 0 (`build_panel` hardcodes it). The digit is covered
+#: host-side.
 RGB_DEFAULT = (128, 255, 100, 80, 5, "Rainbow")
 RGB_MID = (30, 140, 180, 190, 7, "Splash2")     # non-saturating S/V; a "2" name too
 

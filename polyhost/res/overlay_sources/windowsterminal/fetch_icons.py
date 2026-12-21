@@ -43,10 +43,8 @@ from polyhost.res.overlay_sources.tui import variant_glyphs  # noqa: E402
 RENDER_PX = 96
 
 # action filename -> Microsoft Fluent System Icon folder (all MIT).
-# ⚠️ The asset path is derived, not guessed: `ic_fluent_<snake(folder)>_24_regular.svg`.
-# Every name below was probed against raw.githubusercontent.com before use --
-# plausible-looking names 404 often (there is no "Pane Close", no "Text Select",
-# no "Chevron Double Up").
+# ⚠️ Asset path: `ic_fluent_<snake(folder)>_24_regular.svg`. Every name was
+# probed; plausible names often 404 (no "Pane Close").
 MS_ICONS = {
     # tabs & windows
     "newtab":       "Tab Add",

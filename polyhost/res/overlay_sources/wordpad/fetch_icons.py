@@ -75,12 +75,9 @@ FLUENT = {
 def _compose_linespacing(out: Path) -> None:
     """Compose the three line-spacing icons: the VALUE over the shared glyph.
 
-    ⚠️ The same three rules the `word` overlay learned the hard way, because a
-    set of composites is only readable when the shared half is pixel-identical
-    across it: a STATIC font size (auto-fitting per value renders the same digit
-    at different sizes), a COMMON LEFT EDGE centred on the widest value (so the
-    leading "1" is in the exact same spot in "1" and in "1½"), and a fixed
-    baseline. Real Arial is not installed -- Liberation Sans is metric-compatible.
+    ⚠️ The shared half must be pixel-identical: a STATIC font size, a COMMON
+    LEFT EDGE centred on the widest value, a fixed baseline. Liberation Sans
+    stands in for Arial (metric-compatible).
     """
     p = RENDER_PX
     base = Image.open(out / "linespacing.png").convert("RGBA").split()[3]

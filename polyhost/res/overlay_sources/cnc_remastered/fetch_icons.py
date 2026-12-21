@@ -208,10 +208,8 @@ def _font(url: str) -> Path:
     import tempfile
     path = Path(tempfile.gettempdir()) / url.rsplit("/", 1)[1]
     if not path.exists():
-        # Written whole to a file created for this run only, then renamed, so an
-        # interrupted run never leaves a truncated font that the next run would
-        # take as cached, and a name planted in the shared temp dir is never
-        # written through.
+        # Written to a fresh file, then renamed: no truncated cache, and no
+        # write through a name planted in the shared temp dir.
         fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f"{path.name}.", suffix=".part")
         try:
             with os.fdopen(fd, "wb") as f:

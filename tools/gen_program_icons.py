@@ -125,11 +125,8 @@ def terminal_svg() -> str:
 # --------------------------------------------------------------------------
 # notes -- a notebook, rendered at a SMALLER box than the other marks
 # --------------------------------------------------------------------------
-# ⚠️ box 34, not 38, because "less wide AND less tall" is otherwise unreachable
-# (see the README). A smaller box needs FATTER strokes in viewBox units to land
-# on the same pixel count: at 34 the scale is 34/24 = 1.42 against 38/24 = 1.58,
-# so a 1.2-unit rule falls from 1.9 px to 1.7 and antialiasing breaks it into
-# dashes. These are 1.5.
+# ⚠️ box 34, not 38 (see the README). A smaller box needs FATTER strokes: at
+# 34/24 = 1.42 px per unit a 1.2-unit rule breaks into dashes. These are 1.5.
 NOTES_BOX = 34
 
 
@@ -144,11 +141,8 @@ def notes_mask():
         bar(6.8, 13.0, 10.4, 1.5),
         bar(6.8, 16.4, 6.2, 1.5),
     ]))
-    # ⚠️ Rendered through `app_icons.render_overlay` itself rather than a local
-    # copy of its steps. Thresholding the supersampled alpha to a bool BEFORE
-    # the downscale, instead of after, moves 89 px -- the shipped mask has to be
-    # exactly what the renderer would have produced, or the preview that was
-    # signed off is not the file that ships.
+    # ⚠️ Rendered through `app_icons.render_overlay` itself, not a copy of its
+    # steps: thresholding before the downscale moves 89 px.
     from polyhost.services.app_icons import render_overlay
     with tempfile.NamedTemporaryFile("w", suffix=".svg", encoding="utf-8",
                                      delete=False) as handle:
@@ -163,15 +157,10 @@ def notes_mask():
 # --------------------------------------------------------------------------
 # photos -- a pinwheel of tilted, overlapping ellipses, one grey each
 # --------------------------------------------------------------------------
-# ⚠️ Levels are INTERLEAVED, not a monotonic sweep. Painted 16,14,12,... two
-# neighbouring petals differ by one sixteenth and read as the same grey; this
-# pairs every bright petal with a dark one.
+# ⚠️ Levels are INTERLEAVED, so neighbouring petals differ clearly in grey.
 PETAL_LEVELS = [v / 16 for v in (16, 8, 14, 6, 12, 5, 10, 3)]
 
-# ⚠️ OVERLAP IS THE SENSITIVE PARAMETER, not the tilt. At dist 4.8 with a=6.0
-# every petal crosses the hub, eight of them pile onto each other and the flower
-# reads as a crumpled blob. Petals must CLEAR the centre (dist > a) so only
-# their flanks meet.
+# ⚠️ Petals must CLEAR the centre (dist > a), or they pile up into a blob.
 PETAL = dict(a=5.2, b=2.6, dist=6.0, tilt_deg=45.0)
 
 
@@ -230,14 +219,9 @@ def photos_mask(levels=PETAL_LEVELS, box=PROGRAM_ICON_BOX, **kw):
         ink = small > 128
         inner = np.array(Image.fromarray((ink * 255).astype("uint8"))
                          .filter(ImageFilter.MinFilter(3))) > 128
-        # REPLACE rather than OR, so an overlapping petal OCCLUDES the one below
-        # instead of merging greys with it, then a solid 1 px rim on top so the
-        # petal keeps a readable edge at any fill density.
-        # ⚠️ A DARK separator instead of this white rim was tried and REFUTED:
-        # with petals this overlapped each new rim carves into its neighbour,
-        # ink falls 620 -> 310 px and the flower comes apart into scattered
-        # fragments. The merging it was meant to fix is solved by interleaving
-        # the LEVELS instead -- see PETAL_LEVELS.
+        # REPLACE rather than OR, so an overlapping petal OCCLUDES the one below,
+        # then a solid 1 px rim. ⚠️ Not a dark separator: it carves the petals
+        # apart. See PETAL_LEVELS.
         plate[ink] = (field < level)[ink]
         plate[ink & ~inner] = True
     return place(plate, tw, th)
@@ -246,19 +230,13 @@ def photos_mask(levels=PETAL_LEVELS, box=PROGRAM_ICON_BOX, **kw):
 # --------------------------------------------------------------------------
 # finder -- mdi's own mark, every stroke thinned
 # --------------------------------------------------------------------------
-# ⚠️ The mdi Finder is NOT a solid plate with the face knocked out -- it is
-# already line work: a thick ring plus thick eyes and smile. Treating it as a
-# plate (outline it, fill the enclosed interior) produces a solid white square.
-# "Too heavy" here means stroke WIDTH, so the fix is a proportional thinning.
+# ⚠️ The mdi Finder is line work, not a plate: the fix is proportional thinning.
 #
-# ⚠️ Thinning runs at HIGH RESOLUTION and downsamples after. Eroding the
-# finished 38 px mask takes a whole pixel off every stroke at once, which is
-# about a third of an eye and the eyes vanish.
+# ⚠️ Thinning runs at HIGH RESOLUTION and downsamples after; eroding the 38 px
+# mask removes the eyes.
 #
-# 0.75 px per side is the sweet spot, measured: 0.50 -> 538 px of ink (still
-# heavy), 0.75 -> 364 px (level with terminal's 340, nose and split intact),
-# 1.00 -> 273 px but the nose zigzag and the vertical split have broken into
-# dashes, 1.25 -> a bare frame and two dots.
+# 0.75 px per side, measured: 364 px of ink (terminal: 340). 1.00 breaks the
+# nose and split into dashes.
 FINDER_SRC = os.path.join(PROGRAM_ICON_DIR, "src", "mdi-apple-finder.svg")
 FINDER_SHAVE = 0.75
 OVERSAMPLE = 8                  # thin in eighths of a final pixel
@@ -280,45 +258,29 @@ def thinned_mask(svg_path, shave=FINDER_SHAVE, box=PROGRAM_ICON_BOX):
 # --------------------------------------------------------------------------
 # JetBrains IDEs -- Simple Icons' plate, turned into an outline
 # --------------------------------------------------------------------------
-# Simple Icons draws each JetBrains IDE as a filled square with its letters and
-# underline cut out. Rendered as is, that is a 38 x 38 lit block with dark
-# letters: `mark_rank` reads it inside-out (False, ~0.21) and the OS icon beats
-# it, which is how CLion ended up with its dithered colour icon on hardware
-# (2026-09-29). Inverting inside the plate lights the letters and underline,
-# and a frame keeps the square -- the look of the real product logos, white
-# letters in a black square. Ranks 0.66-0.82 against 0.39-0.72 for the other
-# shipped marks. The filename is the slug `candidates()` derives (`clion64` ->
-# poly:clion; "IntelliJ IDEA" -> poly:intellijidea): no table anywhere.
+# Simple Icons' filled plate ranks low in `mark_rank` and loses to the OS icon.
+# Inverting inside the plate lights the letters and underline, and a frame keeps
+# the square. The filename is the slug `candidates()` derives (`clion64` ->
+# poly:clion; "IntelliJ IDEA" -> poly:intellijidea).
 JETBRAINS_IDES = ("clion", "datagrip", "goland", "intellijidea", "phpstorm",
                   "pycharm", "rider", "rubymine", "webstorm")
 PLATE_FRAME = 2                 # px; 1 px ranked 0.42-0.50 and read as a hairline
-# ⚠️ IntelliJ IDEA is the one IDE whose EXECUTABLE is not its product name
-# (`idea`, `idea64`). The display name reaches `poly:intellijidea` only when the
-# OS supplies one, and a Linux install with no desktop entry supplies none, so a
-# forwarded IDEA drew no mark while CLion (exe `clion`) did (field, 2026-09-30).
-# The same mark ships a second time under the exe's slug.
+# ⚠️ IntelliJ IDEA's EXECUTABLE is `idea`/`idea64`, and the display name is
+# missing without a desktop entry, so the mark also ships under the exe's slug.
 JETBRAINS_EXE_SLUGS = {"idea": "intellijidea"}
 
-# Simple Icons' solid `googlechrome`, shipped VERBATIM (see the README). Chrome
-# reports `chrome` as its Windows executable but `google-chrome` / "Google
-# Chrome" on Linux and macOS, which normalise to `googlechrome` -- so a single
-# `chrome.svg` was never offered on Plasma, and mdi's thin-stroke logo won
-# there instead (field, 2026-10-05). Same answer as `idea.png`: one source,
-# written under every slug the browser reports.
+# Simple Icons' solid `googlechrome`, shipped VERBATIM (see the README), under
+# every slug Chrome reports (`chrome` on Windows, `googlechrome` elsewhere).
 CHROME_SRC = "si-googlechrome.svg"
 CHROME_SLUGS = ("chrome", "googlechrome")
 
 # mdi's `palette-outline`, shipped VERBATIM as Windows Paint's mark (see the
-# README). No catalog carries Paint, so the OS icon of `mspaint.exe` was the
-# only candidate and it does not survive 1 bit. The executable is `mspaint` on
-# every Windows version, so one slug reaches it.
+# README): no catalog has Paint and its OS icon does not survive 1 bit.
 MSPAINT_SRC = "mdi-palette-outline.svg"
 
-# mdi's `image-outline`, shipped VERBATIM as WINDOWS Photos' mark. `photos` is
-# Apple Photos on macOS and Microsoft Photos on Windows, and the rosette in
-# `photos.png` read as the Mac's app on a Windows keycap (field, 2026-10-21).
-# The `.windows` qualifier makes `app_icons.candidates` offer this file instead
-# of `photos.png` when the app runs on Windows.
+# mdi's `image-outline`, shipped VERBATIM as WINDOWS Photos' mark (`photos` is
+# also Apple Photos). The `.windows` qualifier makes `app_icons.candidates`
+# offer it instead of `photos.png` on Windows.
 PHOTOS_WINDOWS_SRC = "mdi-image-outline.svg"
 
 
@@ -334,11 +296,9 @@ def plate_outline_mask(svg_path, frame=PLATE_FRAME):
     y0, y1, x0, x1 = rows[0], rows[-1] + 1, cols[0], cols[-1] + 1
     out = np.zeros_like(plate)
     out[y0:y1, x0:x1] = ~plate[y0:y1, x0:x1]
-    # The plate's anti-aliased edges leave single-pixel artefacts at 38 px.
-    # Clear the 1 px gutter inside the frame (a stray there fused GoLand's O to
-    # the frame), then drop spur pixels: a set pixel with exactly one set
-    # 4-neighbour. Strokes here are >= 3 px thick, so only artefacts qualify
-    # (PyCharm's P stem and IntelliJ's underline each carried one).
+    # Remove anti-aliasing artefacts at 38 px: clear the 1 px gutter inside the
+    # frame, then drop spur pixels (exactly one set 4-neighbour). Strokes are
+    # >= 3 px thick, so only artefacts qualify.
     g0, g1 = y0 + frame, y1 - frame - 1
     h0, h1 = x0 + frame, x1 - frame - 1
     out[g0, h0:h1 + 1] = out[g1, h0:h1 + 1] = False

@@ -97,9 +97,7 @@ def esc_mark(dest: Path) -> None:
     moons as round dots (4, 3 and 5 px). The arcs are the top and bottom of
     one 38 px circle: each is the circle minus the same circle moved 5 px
     down (top arc) or up (bottom arc), and both stop two rows short of the
-    word, which runs across the circle as in the logo. Scaled from the 256 px logo, the
-    arcs left loose pixels and the moons came out as uneven blobs, and the
-    word could not be read."""
+    word. Drawn, because the scaled 256 px logo is unreadable."""
     from PIL import Image, ImageChops, ImageDraw, ImageFont
     w, h = 72, 40
 

@@ -72,9 +72,8 @@ MARK = {"lichess": "skoll/chess-knight"}
 # The annotation symbols, in the order lila binds them to the digits 1..8
 # (studyKeyboard.ts: the NAG ids 1-7 and 22; 10, 13-19; 146, 32, 36, 40, 132,
 # 138, 44, 140). "+−" and "−+" use U+2212 MINUS SIGN, as lila's glyph list.
-# A tuple is drawn as separate parts with a gap, side by side, or stacked for
-# ("v", top, bottom): the single characters ⩲ and ⩱ merge into one blob at
-# this size, so they are drawn as "+" over "=" and "=" over "+".
+# A tuple is drawn as separate parts, side by side or stacked for ("v", top,
+# bottom): ⩲ and ⩱ merge into a blob at this size.
 MOVE_GLYPHS = ["!", "?", ("!", "!"), ("?", "?"), ("!", "?"), ("?", "!"), "□", "⨀"]
 POSITION_GLYPHS = ["=", "∞", ("v", "+", "="), ("v", "=", "+"), "±", "∓",
                    ("+", "−"), ("−", "+")]

@@ -31,33 +31,14 @@ FLUENT = {
     "playpause": "Play",
     "goback":    "Arrow Hook Up Left",
     "rename":    "Rename",
-    # ⚠️ The seek family is drawn as THREE DISTINCT PAIRS, because the app binds
-    # three different jump distances to keys that sit next to each other. They
-    # are ordered by SIZE so the picture itself says which is bigger:
+    # ⚠️ Three seek distances, three DISTINCT PAIRS ordered by size:
     #   Left/Right        = one step -> ONE triangle
     #   Shift+Left/Right  = further  -> TWO triangles
     #   Home/End          = the ends -> a triangle against a bar
-    # One glyph for all six would put three different distances behind one
-    # picture on six adjacent keycaps, which is exactly the ambiguity the
-    # overlays exist to remove.
     #
-    # ⚠️ NOT "Skip Back 10"/"Skip Forward 10", which is what the first cut used:
-    # those glyphs have the NUMBER 10 drawn inside them, and the documented jump
-    # is not ten seconds -- one reference says five and the other only says
-    # "further". A glyph that states a wrong number is the "a wrong icon is worse
-    # than no icon, because the user believes it" case, in its most literal form.
-    # Seen on the rendered sheet; invisible from the folder names.
-    # ⚠️ "Triangle", NOT "Arrow Left"/"Arrow Right", which is what shipped first.
-    # A Fluent arrow is a big open chevron head on a SHAFT TWO PIXELS TALL, and
-    # scaling it to fill the 40x36 cell scales the head to 24 px while the shaft
-    # stays 2 -- so the keycap reads as a hairline shooting out of a chevron,
-    # reported from hardware as "strange pixels jumping out in a straight line".
-    # The stroke does not scale with the shape, which is invisible in the SVG and
-    # obvious in the 1-bit render.
-    #
-    # A triangle also makes the family exact: these three pairs are now ONE
-    # triangle, TWO triangles and a triangle-against-a-bar, in the SAME outline
-    # weight, so the six keycaps differ only in the thing that matters.
+    # ⚠️ NOT "Skip Back 10": the documented jump is not ten seconds.
+    # ⚠️ "Triangle", NOT "Arrow Left": scaled to 40x36, a Fluent arrow's 2 px
+    # shaft stays thin and reads as a hairline.
     "seekback":  "Triangle Left",
     "seekfwd":   "Triangle Right",
     "tostart":   "Previous",
@@ -66,36 +47,16 @@ FLUENT = {
 
 
 # How much of its own width the second triangle is pulled back over the first.
-# ⚠️ This is SMALL on purpose, and the obvious larger value is the bug. The
-# triangles are OUTLINES, so any overlap that puts one inside the other draws
-# both outlines through each other: at 0.55 the pair rendered as a tangle of
-# crossing diagonals with 1-px stubs where the strokes met, which is the same
-# complaint the Fluent Rewind glyph drew. At 0.15 they sit side by side, just
-# touching, and read as two of the SAME triangle the single-step key draws.
-# Measured by rendering both at the real 40x36 keycap size, not from the SVG.
+# ⚠️ SMALL on purpose: the triangles are outlines, and at 0.55 they tangle. At
+# 0.15 they just touch (rendered at 40x36).
 _PAIR_OVERLAP = 0.15
 
 
 def _double(out: Path, single: str, name: str) -> None:
     """`name`.png = TWO copies of `single`.png, overlapped.
 
-    ⚠️ Composited rather than fetched, because Fluent's own "Rewind" and "Fast
-    Forward" are two triangles PLUS A BAR -- and the outer triangle's corners
-    flare past that bar, which at 40x36 threshold to four little blocks sticking
-    out of the bar's ends. Reported from hardware as stray pixels on exactly
-    these two keycaps, with the four corners circled.
-
-    ⚠️ A FILLED triangle would also solve it and was rejected: every other glyph
-    in this repo is Fluent `_regular` (outline), so a filled pair sitting between
-    an outline single-step key and an outline Home/End key reads as the odd one
-    out -- the same "a family member at a different weight reads as a mistake"
-    call the calc overlay makes about DEG/RAD/GRAD. Rendered side by side before
-    deciding.
-
-    Compositing the seek triangle also makes the family exact and not merely
-    similar: one step is ONE of this triangle, further is TWO of it, and the ends
-    are the triangle-against-a-bar that Previous/Next already draw. Same source
-    art, so the stroke weight cannot drift between them.
+    ⚠️ Composited, not fetched: Fluent's "Rewind" corners flare past its bar
+    and show as stray pixels at 40x36. Not filled: the family is outline art.
 
     Deterministic -- a re-run reproduces it byte for byte.
     """

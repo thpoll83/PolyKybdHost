@@ -480,10 +480,8 @@ def emit_firmware_geom(r, geom, path):
         lines.append("    " + ", ".join(str(v) for v in sintab[i:i + 16]) + ",")
     lines.append("};")
     lines.append("")
-    # 64x64 white-noise tile so the firmware dither is a table lookup (index by
-    # x&63,y&63) instead of a per-pixel hash — the hot-loop speedup. The 64 px tile
-    # (was 32) makes the repetition much less visible (more "randomized"). Kept as a
-    # const in FLASH (not RAM): flash is abundant here, SRAM is nearly full.
+    # 64x64 white-noise tile: the firmware dither is a table lookup (x&63, y&63),
+    # kept in FLASH because SRAM is nearly full.
     rngn = np.random.default_rng(7)
     noise = rngn.integers(0, 256, 64 * 64).tolist()
     lines.append("#define SA_NOISE_MASK 63")

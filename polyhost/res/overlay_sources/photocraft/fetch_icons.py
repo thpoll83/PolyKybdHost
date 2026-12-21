@@ -231,8 +231,7 @@ BADGED = {
 
 
 # ------------------------------------------------- one icon per action (2026-11-15)
-# Two keys share an image only when they do the same thing (maintainer, 2026-11-15).
-# The variants below are drawn from glyphs this set already has:
+# Variants drawn from glyphs this set already has:
 # * WORDS: the glyph over a short word, 1-bit at 40x40, with the glyph + word code
 #   of ../ghidra/fetch_icons.py (as the Binary Ninja set does); placed 1:1.
 # * SPACE_HAND: the hand with an arrow on each side, the "hold Space" pan hint of

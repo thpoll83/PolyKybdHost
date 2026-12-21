@@ -49,26 +49,19 @@ REJECT_MP = f"{FW_CONFIRM_ROW + RIGHT_ROW_OFFSET},{FW_CONFIRM_COL}"
 CH_ACCEPT, CH_REJECT = "\x01", "\x02"
 
 # --- status OLED, at its real place and size -------------------------------
-# Measured off the PCBs (poly_kybd_split72_{left,right}.kicad_pcb): a unique
-# 24.84 x 14.04 mm Eco2.User rectangle, mirrored between the halves, sitting at
-# each half's top INNER corner. 24.84/128 == 14.04/64 == 0.194 mm/px, i.e. square
-# pixels — which is what identifies it as the active area rather than the module
-# outline. Converted to key units against the socket grid (19.05 mm/U, anchored
-# on the second column and the top row, since the outermost column's gap differs
-# slightly between the KLE artwork and the board).
-# The surrounding bezel is the plate's 27 x 26 mm module opening
-# (poly_kybd_split72_plate_*.kicad_pcb; the plate is drawn mirrored relative to
-# the board, which is why its cutout looks like it sits on the outer edge).
+# Measured off the PCBs (poly_kybd_split72_{left,right}.kicad_pcb): the 24.84 x
+# 14.04 mm Eco2.User active area (0.194 mm/px, square) at each half's top INNER
+# corner. Key units at 19.05 mm/U, anchored on the second column and top row.
+# The bezel is the plate's 27 x 26 mm module opening
+# (poly_kybd_split72_plate_*.kicad_pcb, drawn mirrored relative to the board).
 OLED_ACTIVE_U = {"L": (7.817, 0.360, 9.121, 1.097),
                  "R": (11.879, 0.360, 13.183, 1.097)}
 MODULE_MM = (27.0, 26.0)      # plate cutout
 ACTIVE_TOP_INSET_MM = 2.51    # active-area top below the module top
 MM_PER_U = 19.05
 
-# Unit sizes at which a keycap OLED lands on a WHOLE number of output pixels per
-# logical pixel. kle_render derives the display rect from the key height
-# (disp_w = unit - 7 - 2*(unit//16)), so only these hit 72*k exactly; anything
-# else resamples 72x40 by a fraction and the pixel grid goes visibly uneven.
+# Unit sizes at which a keycap OLED is a WHOLE number of output pixels per
+# logical pixel (kle_render: disp_w = unit - 7 - 2*(unit//16) == 72*k).
 UNIT_FOR_PX = {1: 89, 2: 171, 3: 253}
 
 
@@ -192,10 +185,8 @@ def main():
                                   if args.status_oled else None)
     active = dict(OLED_ACTIVE_U)
     if args.status_oled:
-        # The OLEDs live in the inner gap, so the halves are spaced by what the
-        # two modules need rather than by the key gap: slide the right half (and
-        # its panel rects, which are not part of the key map) until the modules
-        # clear each other by --oled-gap.
+        # The OLEDs are in the inner gap: slide the right half (and its panel
+        # rects) until the modules clear each other by --oled-gap.
         ml, mr = module_rect_bounds(active["L"]), module_rect_bounds(active["R"])
         delta = (mr[0] - ml[2]) - args.oled_gap
         if delta > 0:

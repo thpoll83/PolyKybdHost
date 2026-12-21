@@ -62,11 +62,8 @@ GRID_F = [
 # filename prefix -> the letter its inner keys spell.
 MARKS = {"p": GRID, "f": GRID_F}
 
-# The busy and warning states drop every INNER key, so their glyph sits in real
-# space rather than over a dimmed grid. The letter goes with them -- deliberate:
-# a transient state reads by its glyph, and the ring plus the HOST stamp still
-# says which app it belongs to. It is also why these two need no F twin: with
-# the inner keys gone there is nothing left to tell a P mark from an F one.
+# The busy and warning states drop every INNER key and the letter, so their
+# glyph sits in free space. Hence no F twin for these two.
 RING = [
     "111111",
     "100001",
@@ -132,19 +129,14 @@ def _stamp_path(letter, kx, ky, scale=0.62, fill="#000"):
 def _hourglass(cx, cy, w, h, glass, base=0.36, wall=0.32):
     """An hourglass silhouette: two end caps and one continuous glass body.
 
-    Filled shapes, never strokes -- the icon has to survive being rasterised at
-    16 px, where an outline fills in and reads as a blob. The body is ONE path
-    so the bulbs meet at a real waist; as separate shapes they leave a gap at
-    the neck that reads as broken glass.
+    Filled shapes, never strokes: an outline fills in at 16 px. The body is ONE
+    path so the bulbs meet at a closed waist.
 
     `base` is the straight-sided section under each cap, as a fraction of the
-    body height. Without it the taper starts at the cap and the shape reads as
-    a bare bowtie; the straight run gives each bulb a base to sit on.
+    body height.
 
     `wall` places the curve's control point between the axis (0) and the bulb
-    edge (1). Around 0.53 the wall is straight; below that it bows INWARD
-    (concave, a pinched waist) and above it bows OUTWARD (convex, a rounded
-    bulb).
+    edge (1): about 0.53 is straight, lower bows inward, higher outward.
     """
     cap = h * 0.075                       # the two end caps
     bw = w * 0.88                         # body width, inset from the caps
@@ -187,11 +179,8 @@ def svg(variant="color", style="engraved", diagonal=True, stamp=True, body_r=Non
         g0, g1 = "#8A94A6", "#B9C2CE"
         body, rim = "#1A1D23", "#3A414D"
     elif variant == "hid":
-        # Connected over raw HID only: the keyboard offers no bulk pipe, or the
-        # host could not open it (docs/architecture.md, "Transport probe"). Same
-        # mark, same stamp, a violet sweep instead of the blue one -- at tray
-        # size the hue is the whole signal, so the P and the stamp stay as they
-        # are. Chosen over a purple-magenta sweep, which reads as another product.
+        # Connected over raw HID only: no bulk pipe (docs/architecture.md,
+        # "Transport probe"). Same mark and stamp, a violet sweep instead of blue.
         g0, g1 = "#6D28D9", "#A78BFA"
         body, rim = "#0B1220", None
     else:
@@ -199,11 +188,9 @@ def svg(variant="color", style="engraved", diagonal=True, stamp=True, body_r=Non
         body, rim = "#0B1220", None
 
     a0, a1 = AREA_INSET, S - AREA_INSET
-    # Each entry is ONE SVG element, joined with an explicit `+`. Bare adjacent
-    # literals inside a list are indistinguishable from a forgotten comma --
-    # to a reader and to CodeQL's py/implicit-string-concatenation-in-list --
-    # and here a missing comma would silently merge two <defs> entries into one
-    # string that still renders, just wrongly.
+    # Each entry is ONE SVG element, joined with an explicit `+`: bare adjacent
+    # literals look like a forgotten comma (CodeQL
+    # py/implicit-string-concatenation-in-list).
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {S} {S}" width="{S}" height="{S}">',
         "<defs>",
@@ -352,11 +339,10 @@ def main():
         imgs[1024].save(ICONS / f"{prefix}{v}@1024.png")
         for sz in LADDER_SIZES:
             imgs[sz].save(ICONS / f"{prefix}{v}_{sz}.png")
-        # Each ICO entry is rendered at its own size rather than downscaled from
-        # one image, so the sub-128 entries carry the unstamped mark.
-        # WARNING: Pillow's ICO writer SKIPS any requested size larger than the
-        # base image, with no error -- passing the 16 px one first yields a
-        # single-entry 16x16 .ico. The base must be the LARGEST.
+        # Each ICO entry is rendered at its own size, so the sub-128 entries
+        # carry the unstamped mark.
+        # ⚠️ Pillow's ICO writer silently SKIPS sizes larger than the base image:
+        # the base must be the LARGEST.
         largest, *rest = [imgs[s] for s in sorted(ICO_SIZES, reverse=True)]
         largest.save(
             ICONS / f"{prefix}{v}.ico",

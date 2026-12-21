@@ -141,9 +141,7 @@ def draw_mark(path: Path) -> None:
 
 
 # --- One icon per action (maintainer, 2026-11-15) ----------------------------
-# Two keys of this app share an image only when they do the same thing. The
-# glyphs below give the other keys their own image. The older files stay, because
-# other sets may copy them (icon_fetch.borrow).
+# Older files stay: other sets may copy them (icon_fetch.borrow).
 ACTION_FLUENT = {
     "textwindow": "ms:article",
     "fullscreen": "ms:open_in_full",

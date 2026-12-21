@@ -338,9 +338,8 @@ def _maya_mark(path: Path) -> None:
 
     The two plates are the first two sub-paths of the Simple Icons
     ``autodeskmaya`` path (CC0-1.0), rendered at 256 px and reduced to 32 px.
-    The sub-paths after them are the M and the word MAYA: the word is 3 px tall
-    at this size and the M's diagonals break apart, so both are left out and
-    the M is knocked out of the front plate from ``MAYA_M``."""
+    Its M and MAYA break apart at this size, so the M is knocked out of the
+    front plate from ``MAYA_M``."""
     import io
     import re
     import urllib.request

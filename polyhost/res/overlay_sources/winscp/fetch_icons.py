@@ -142,10 +142,8 @@ def main() -> int:
     # inside the Tab glyph (see number_badge).
     n += number_badge.numbered(out / "tab.png", "1234567890", out, "tab")
 
-    # ⚠️ Fluent has NO terminal glyph -- its "Prompt" is the AI-prompt sparkle,
-    # which is what shipped here first and read as nothing to do with a shell.
-    # `prompt_glyph` draws the `>_` (see that module for why Fluent has none);
-    # frameless, since a frame here would read as a second window.
+    # ⚠️ Fluent has NO terminal glyph ("Prompt" is the AI sparkle). `prompt_glyph`
+    # draws `>_`, frameless so it does not read as a second window.
     prompt_glyph.ensure(out / "terminal.png",
                         what="bare `>_` shell prompt")
     n += 1

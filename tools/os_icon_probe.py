@@ -89,12 +89,8 @@ def main(argv=None) -> int:
     probe_name = args.app or os.path.basename(source)
     print("source: %s (%d bytes)" % (source, len(data)))
     print("names:  %s" % (", ".join(names) or "(none)"))
-    # ⚠️ ONE call, with the names in the NAMES slot -- not one call per name with
-    # each in the app-name slot. That is how `app_icon_fetcher` calls it, and it
-    # is the only form that produces the bare `mdi:microsoft-word`: the hyphen
-    # rule admits a bare mdi name for a DISPLAY name and refuses it for an
-    # executable, so probing name-by-name would silently hide the exact
-    # mechanism this tool exists to verify.
+    # ⚠️ ONE call, with the names in the NAMES slot, as `app_icon_fetcher` calls
+    # it: only display names may produce a bare mdi name (`mdi:microsoft-word`).
     tried = app_icons.candidates(probe_name, names)
     print("catalog order:")
     for name in tried:
@@ -111,11 +107,7 @@ def main(argv=None) -> int:
           % (conversion, score, verdict, icon_binarise.MIN_SCORE))
     print("rank score: %.3f   <- what it COMPETES on" % app_icons.mark_score(mask))
 
-    # ⚠️ The verdict is `program_overlay`'s OWN answer, not a rule restated
-    # here. The restated version went stale the moment the OS icon stopped
-    # winning outright by clearing the floor, and it had been printing
-    # "the keycap would show THIS" for every macOS system icon while the
-    # keyboard did something else.
+    # ⚠️ The verdict is `program_overlay`'s OWN answer, not a rule restated here.
     print()
     print("resolving for real (this is what the keycap shows):")
     chosen_mask, chosen = app_icons.program_overlay(

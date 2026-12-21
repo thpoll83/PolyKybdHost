@@ -4,17 +4,10 @@
 Every overlay set draws its app's mark into one cell (`program_icon:`, default
 ESC) on every modifier layer, so the user can tell which set is loaded.
 
-⚠️ **ALWAYS PREFER THE APP'S OWN LOGO, and check the licence before assuming you
-cannot.** This module used to open by asserting the real logos are "proprietary
-trademarks we may not redistribute" -- true of Adobe, Microsoft's shipped Windows
-apps, Blackmagic and Atlassian, and false of every free-software app in the set.
-WinSCP is GPL-3.0, PuTTY and Windows Terminal are MIT, 7-Zip is LGPL; this host
-is GPL-3.0-or-later, so all four ship their real marks and read better for it.
-`own_icon()` is the preferred path and `letter_mark()` the fallback for when the
-licence genuinely does not allow it.
-
-This mirrors the motif the Office overlays already use, factored out because the
-2026-08 batch added eleven sets at once and each needed one.
+⚠️ **ALWAYS PREFER THE APP'S OWN LOGO, and check the licence first.** Free
+software logos (WinSCP GPL-3.0, PuTTY and Windows Terminal MIT, 7-Zip LGPL) can
+ship in this GPL-3.0-or-later host. `own_icon()` is the preferred path and
+`letter_mark()` the fallback when the licence does not allow it.
 
 Output is **white-on-transparent** at 256x256, so bindings render it with
 `program_icon_mode: alpha` (the alpha *is* the shape).
@@ -132,22 +125,14 @@ def ensure(path: Path, letter: str, motif: str = "none") -> None:
 def own_icon(path: Path, url: str, frame: int = 64, *, credit: str = "") -> None:
     """The app's OWN icon, pulled from its own source repo. PREFER THIS.
 
-    `url` names a multi-frame `.ico`; `frame` SELECTS one of its frames rather
-    than resizing -- `Image.size = (n, n)` on an ICO picks the entry, so asking
-    for a size the file does not carry raises instead of silently resampling the
-    nearest one. That distinction matters: an icon's 32px and 256px entries are
-    usually different artwork, not one image at two scales.
+    `url` names a multi-frame `.ico`; `frame` SELECTS an entry (a missing size
+    raises, never resamples): the entries are often different artwork.
 
-    ⚠️ **Pick the frame and the binding's mode/threshold by RENDERING, not by
-    reasoning** -- the usual guesses are wrong in both directions. Bigger is not
-    better (WinSCP's 64/128/256 frames render within one lit pixel of each
-    other, while its 40 and 48 lose the keyhole), and the conversion mode
-    depends on which way the art is drawn: dark linework on transparent wants
-    `luma`, a dark panel with light glyphs on it wants `bright`, and `alpha`
-    lights the whole silhouette as one blob for anything with a filled
-    background. Each caller's binding file records what its sweep showed.
+    ⚠️ **Pick the frame and the binding's mode/threshold by RENDERING.** Dark
+    linework on transparent wants `luma`, light glyphs on a dark panel `bright`;
+    `alpha` turns a filled background into one blob.
 
-    Guarded like `ensure()`, so a re-run never clobbers a committed asset.
+    Guarded like `ensure()`, so a re-run never overwrites a committed asset.
     """
     if path.exists():
         print(f"  {path.name}  <- committed asset (left as-is)")
@@ -164,13 +149,10 @@ def own_icon(path: Path, url: str, frame: int = 64, *, credit: str = "") -> None
 
 # ---- silhouette marks from an app's own icon ------------------------------------
 #
-# The ArtCraft apps' own icons are engravings of an animal on a coloured tile. Run
-# through the generator's thresholds they come out as dither: the engraving's lines
-# are finer than a 72x40 1-bit panel can carry. `silhouette_mark()` keeps the art
-# but changes how it is reduced: the animal is cut off the tile as one solid shape,
-# scaled to keycap size, and only the darkest lines (eyes, mouth, mane, stripes)
-# are cut back out of it at that size. The result is written 1:1, so the binding
-# places it unscaled (`program_icon_region` equal to the image size).
+# The ArtCraft icons are engravings on a coloured tile, too fine for 1 bit.
+# `silhouette_mark()` cuts the animal off the tile as one solid shape and cuts
+# only the darkest lines back out at keycap size. Written 1:1
+# (`program_icon_region` equal to the image size).
 
 def _neighbours(mask, y, x):
     h, w = mask.shape

@@ -32,7 +32,7 @@ Sourcing the shortcut list and the per-action icon art is the human part; the
 binding file is where that lives. Everything downstream is automated here.
 
 Usage:
-    python scripts/generate_app_overlays.py polyhost/res/overlay_sources/notepadpp.yaml
+    python scripts/generate_app_overlays.py polyhost/res/overlay_sources/notepadpp/bindings.yaml
     python scripts/generate_app_overlays.py <bindings.yaml> --out-dir /tmp/ov --preview /tmp/ov
 """
 from __future__ import annotations
@@ -66,38 +66,24 @@ MOD_BIT = {"CTRL": 1, "CONTROL": 1, "CTL": 1,
 # The OS-relative "command" modifier: Ctrl on Windows/Linux, Cmd (GUI) on macOS.
 # GTK spells it `<Primary>`, Electron `CmdOrCtrl`, Sublime Text `primary`.
 #
-# ⚠️ It is deliberately NOT another bit-8 alias next to CMD/WIN/SUPER, and it is
-# deliberately not called `primary`: in this format "primary" already means the
-# FIRST TIER PNG (`*.mods.png`, PRIMARY_CH above), so `mods: [PRIMARY]` would read
-# as a file, not a modifier.
+# ⚠️ Not called `primary`: here "primary" means the first-tier PNG (PRIMARY_CH).
 #
-# ⚠️ It is also NOT a blanket Ctrl->Cmd swap, which is why a plain `CTRL` binding
-# must stay literal Ctrl on every platform: macOS binds real Ctrl chords of its
-# own (Ctrl+A / Ctrl+E line nav, Ctrl+Space input switch, Ctrl+arrows for Spaces),
-# so an author needs both spellings available in the same file. That per-binding
-# distinction is the whole point of the token -- QMK's equivalent, the CG_SWAP
-# magic keycode, is a global symmetric swap and cannot express it.
+# ⚠️ Not a blanket Ctrl->Cmd swap: a plain `CTRL` stays Ctrl everywhere, because
+# macOS has real Ctrl chords of its own (Ctrl+A / Ctrl+E line nav).
 CMDCTRL_ALIASES = {"CMDCTRL", "CMD_OR_CTRL", "CMDORCTRL"}
 
-# The three platforms a spec can describe. WINDOWS is the DEFAULT artwork set and
-# — unless a binding says otherwise — Linux renders from it too, which is why so
-# much of this file talks about "Windows/Linux" as one thing: they share a PNG.
+# The three platforms a spec can describe. WINDOWS is the DEFAULT artwork set;
+# Linux shares it unless a binding says otherwise.
 PLAT_WINDOWS, PLAT_MACOS, PLAT_LINUX = "windows", "macos", "linux"
-# GNOME and KDE are MEMBERS of the Linux family, not peers of it. The names are
-# the overlay-mapping `os:` keys the matcher tries before `linux` on those
-# desktops, so a spec that never mentions them renders both exactly as Linux and
-# emits nothing extra. They exist because an app can ship a keymap per desktop:
-# JetBrains has "Default for GNOME", "Default for KDE" and, for every other
-# desktop, "Default for XWin" -- which is what a plain `linux` set then means.
+# GNOME and KDE are MEMBERS of the Linux family: `os:` keys the matcher tries
+# before `linux` on those desktops. For apps with a keymap per desktop (JetBrains).
 PLAT_LINUX_GNOME, PLAT_LINUX_KDE = "linux_gnome", "linux_kde"
 PLATFORMS = (PLAT_WINDOWS, PLAT_MACOS, PLAT_LINUX, PLAT_LINUX_GNOME, PLAT_LINUX_KDE)
 # member -> family. A scope list naming the family covers its members too.
 PLATFORM_FAMILY = {PLAT_LINUX_GNOME: PLAT_LINUX, PLAT_LINUX_KDE: PLAT_LINUX}
 
-# Resolved value of CMDCTRL per platform. Linux resolves it exactly as Windows
-# does; the two diverge only where a binding is explicitly scoped (see
-# `binding_applies`), which is what keeps the Linux set from being generated —
-# and the `os: linux:` branch from appearing — for the vast majority of apps.
+# Resolved value of CMDCTRL per platform. Linux and Windows differ only where a
+# binding is explicitly scoped (`binding_applies`).
 CMDCTRL_BIT = {PLAT_WINDOWS: MOD_BIT["CTRL"],
                PLAT_LINUX: MOD_BIT["CTRL"],
                PLAT_LINUX_GNOME: MOD_BIT["CTRL"],
@@ -114,14 +100,8 @@ LINUX_MEMBERS = {PLAT_LINUX_GNOME: ("_gnome", "output_gnome"),
                  PLAT_LINUX_KDE: ("_kde", "output_kde")}
 
 # Per-binding platform scoping keys. `only:` restricts a binding to the listed
-# platforms, `except:` removes it from them.
-#
-# ⚠️ This is deliberately ONE primitive rather than two (an "omit here" flag plus
-# some "re-chord there" override syntax), because scoping alone already expresses
-# both: omit by excluding the platform, re-chord by writing the same icon twice
-# with disjoint `only:` lists. A dedicated override key would have to answer what
-# happens when the override itself collides with another binding's cell, which the
-# ordinary duplicate-cell path already handles for free.
+# platforms, `except:` removes it from them. To re-chord on one platform, write
+# the icon twice with disjoint `only:` lists.
 ONLY_KEY, EXCEPT_KEY = "only", "except"
 
 
@@ -157,14 +137,10 @@ def _names_for(platform: str) -> set[str]:
 def binding_applies(b: dict, platform: str) -> bool:
     """True if this binding should be drawn in `platform`'s artwork set.
 
-    A binding with neither `only:` nor `except:` applies everywhere, so every
-    existing spec keeps rendering exactly as it did.
+    A binding with neither `only:` nor `except:` applies everywhere.
 
-    A family name covers its members: `only: [linux]` includes GNOME and KDE and
-    `except: [linux]` excludes them. To scope to Linux WITHOUT KDE, carve the
-    member out of the family: `only: [linux], except: [linux_kde]`. That is the one case
-    where both keys may be combined; anywhere else they would either contradict
-    each other or make `except` a no-op, so it is refused."""
+    A family name covers its members. Both keys combine only to carve a member
+    out of its family (`only: [linux], except: [linux_kde]`); else refused."""
     only = _platform_list(b, ONLY_KEY)
     excl = _platform_list(b, EXCEPT_KEY)
     if only is not None and excl is not None:
@@ -185,9 +161,7 @@ def binding_applies(b: dict, platform: str) -> bool:
 def spec_needs_linux_set(spec: dict) -> bool:
     """True if any binding makes Linux differ from the default (Windows) set.
 
-    CMDCTRL alone never does — it resolves to Ctrl on both — so this is false for
-    every spec that does not explicitly scope a binding, and no Linux artwork or
-    `os: linux:` branch is produced for them."""
+    CMDCTRL alone never does: it resolves to Ctrl on both."""
     for b in spec.get("bindings", []):
         if binding_applies(b, PLAT_WINDOWS) != binding_applies(b, PLAT_LINUX):
             return True
@@ -198,10 +172,8 @@ def spec_needs_member_set(spec: dict, member: str) -> bool:
     """True if any binding makes a Linux desktop (`linux_gnome`, `linux_kde`)
     differ from the Linux set.
 
-    Without its own set the matcher falls back from the desktop to `linux` (and
-    on to the default), so a desktop only needs artwork where a binding names it.
-    Comparing against Linux is enough: when no Linux set exists, Linux already
-    renders identically to the default."""
+    The matcher falls back from the desktop to `linux`, so a desktop needs
+    artwork only where a binding names it."""
     for b in spec.get("bindings", []):
         if binding_applies(b, PLAT_LINUX) != binding_applies(b, member):
             return True
@@ -212,15 +184,10 @@ def resolve_modifier(mods: list[str], macos: bool | None = None,
                      platform: str | None = None) -> Modifier:
     """Resolve a binding's modifier list to a `Modifier` variant.
 
-    `platform` selects which platform CMDCTRL resolves for; every other token is
-    platform-independent and resolves identically on all three. `macos=True` is
-    the older two-platform spelling and still selects macOS, so existing callers
-    keep working.
+    `platform` selects which platform CMDCTRL resolves for; other tokens are
+    platform-independent. `macos=True` is the older spelling for macOS.
 
-    ⚠️ Passing BOTH is refused rather than settled by precedence: they can
-    disagree outright (`macos=True, platform=PLAT_LINUX`), and honouring one
-    silently would make a call site's meaning depend on a rule the reader has to
-    go and look up. Same reasoning as the CMDCTRL+CTRL refusal below."""
+    ⚠️ Passing BOTH is refused: they can disagree."""
     if macos is not None and platform is not None:
         raise ValueError(
             "pass either macos= or platform=, not both — they can disagree and "
@@ -230,11 +197,8 @@ def resolve_modifier(mods: list[str], macos: bool | None = None,
     if platform not in CMDCTRL_BIT:
         raise ValueError(f"unknown platform {platform!r}; expected one of {', '.join(PLATFORMS)}")
     keys = [str(m).strip().upper() for m in mods or []]
-    # Combining CMDCTRL with the modifier it resolves to would silently collapse
-    # to that one bit on the platform in question (CMDCTRL+CTRL is plain Ctrl off
-    # macOS, CMDCTRL+GUI is plain Cmd on it), so the artwork would land on a
-    # variant the author did not ask for. Reject both spellings on BOTH platforms,
-    # so the error does not depend on which set is generated first.
+    # CMDCTRL plus the modifier it resolves to collapses to one bit on that
+    # platform. Reject on BOTH platforms, independent of generation order.
     if any(k in CMDCTRL_ALIASES for k in keys) and any(
             MOD_BIT.get(k) in CMDCTRL_BIT.values() for k in keys):
         raise ValueError(
@@ -258,42 +222,32 @@ def resolve_modifier(mods: list[str], macos: bool | None = None,
 # --------------------------------------------------------------------------- #
 # rendering a single 72x40 mask
 # --------------------------------------------------------------------------- #
-# Default placement region inside each 72x40 cell. The firmware draws the real
-# key letter in the top-left, so overlays in the existing templates all sit in
-# the bottom-right (measured: x~36..71, y reaching the bottom edge). We mirror
-# that so the icon never overwrites the legend.
+# Default placement region inside each 72x40 cell: bottom-right, because the
+# firmware draws the key letter top-left.
 DEFAULT_REGION_W, DEFAULT_REGION_H = 36, 30
 DEFAULT_ANCHOR = "bottom-right"
 DEFAULT_MARGIN = 2
 
-# How `mode: auto` renders a TRANSPARENT icon. It depends on the file alone, so
-# the same PNG draws the same pixels in every app, whatever the spec's mode or
-# threshold say:
-#  * dark art (the opaque pixels average below DARK_ART_LUMA): luma at
-#    HOUSE_LUMA_THRESHOLD. That is what the `mode: luma` specs always drew, so
-#    their cells -- and the icon library glyphs taken from them -- stay the same.
-#    The `mode: alpha` specs drew the same glyphs at alpha > 127, which broke
-#    antialiased strokes into gaps and stray pixels at 32-36 px.
-#  * light art (white drawings, badges): alpha above ALPHA_CUT. Nearly all of
-#    it has hard 0/255 alpha, so the cut changes nothing visible.
-# An opaque icon still uses luma at the spec's own threshold. Program marks keep
-# the old alpha cut (PROGRAM_ALPHA_CUT), so the reviewed ESC marks do not move.
+# How `mode: auto` renders a TRANSPARENT icon; it depends on the file alone, so a
+# PNG draws the same pixels in every app:
+#  * dark art (opaque pixels average below DARK_ART_LUMA): luma at
+#    HOUSE_LUMA_THRESHOLD. An alpha cut breaks antialiased strokes at 32-36 px.
+#  * light art: alpha above ALPHA_CUT.
+# An opaque icon uses luma at the spec's threshold. Program marks keep
+# PROGRAM_ALPHA_CUT so the reviewed ESC marks do not move.
 HOUSE_LUMA_THRESHOLD = 150
 DARK_ART_LUMA = 128
 ALPHA_CUT = 105
 PROGRAM_ALPHA_CUT = 127
 
 
-# A per-binding placement decision. Any of these opts the binding out of the
-# shared renderer, which owns the geometry and so cannot honour them.
+# Per-binding placement keys. Any of these opts the binding out of the shared
+# renderer, which owns the geometry.
 GEOMETRY_KEYS = ("region", "anchor", "margin", "fit", "threshold", "mode")
 
 
-# Per-process memo for the two lookups every binding makes. `match()` walks the
-# whole localized lexicon per label and `load_codepoints()` reads and parses the
-# catalog's JSON per call. The icon-library build asks for the same few hundred
-# labels and two faces tens of thousands of times. Both inputs are fixed for the
-# run.
+# Per-process memo: the icon-library build repeats the same lookups tens of
+# thousands of times.
 _LABEL_MATCH: dict = {}
 _CODEPOINTS: dict = {}
 
@@ -322,38 +276,23 @@ def concept_to_share(binding: dict) -> str:
     """The concept this binding draws from the SHARED renderer, or "".
 
     Pure and network-free, so the generator and `tests/res/overlay_sharing_test`
-    ask the same question of the same data. Two copies of this rule would drift
-    the moment either moved, and nothing would go red -- the test would simply
-    survey a different set than the generator writes.
+    share one rule.
 
-    `concept: <name>` on the binding shares that concept whatever the label
-    says; see the code below for the contradictions it refuses.
+    `concept: <name>` on the binding shares that concept whatever the label says.
 
-    Three ways a binding declines to share:
+    A binding declines to share with:
 
-    * `shared: false` -- the label folds onto a sibling's concept and the app's
-      own art carries a distinction the concept cannot (Explorer's Delete vs
-      Delete (perm), which `normalize` flattens by dropping the parenthesis).
-    * an explicit GEOMETRY key -- see the call site; the shared renderer owns
-      the placement, so it cannot honour a hand-made one.
-    * the label merely FOLDS to a concept rather than naming it. `match()` is
-      built for the generic path, where any recognisable icon beats a text
-      label, so it folds hard: over the committed templates the fuzzy-free
-      matcher still sends 626 bindings to 43 concepts, collapsing 36 distinct
-      labels onto `new` ("New appt", "New composition", "New folder") and 14
-      onto `delete` ("Clear screen", "Delete char left"). That is right when the
-      alternative is nothing and wrong when the alternative is art somebody
-      drew: it produced 97 same-app collisions, two keys of one app rendering
-      the same picture for different actions. Requiring the label to BE the
-      concept -- or its spelling fold, so a plural still lands -- takes it to
-      252 cells over 29 concepts with no collision at all.
+    * `shared: false` -- the app's art carries a distinction the concept cannot
+      (Explorer's Delete vs Delete (perm)).
+    * an explicit GEOMETRY key -- the shared renderer owns the placement.
+    * a label that only FOLDS to a concept. `match()` folds hard (36 labels onto
+      `new`), which gave 97 same-app collisions. The label must BE the concept
+      or its spelling fold.
     """
     from polyhost.services import shortcut_icons
 
-    # `concept: <name>` names the concept outright, for a label that does not
-    # BE the concept ("Close tab", "Toggle line comment") but whose own art is
-    # the same picture a few pixels off. Contradictions fail loudly rather than
-    # silently keeping one side.
+    # `concept: <name>` names the concept for a label that is not the concept
+    # but has the same picture. Contradictions raise.
     explicit = binding.get("concept")
     if explicit:
         explicit = str(explicit)
@@ -374,14 +313,8 @@ def concept_to_share(binding: dict) -> str:
         return ""
     if any(key in binding for key in GEOMETRY_KEYS):
         return ""
-    # Both guards below are EQUIVALENT MUTANTS on today's data -- measured, and
-    # said so rather than tested, because a test would pin a no-op. `allow_fuzzy`
-    # cannot change the verdict (fuzzy only runs when no literal rule matched, so
-    # its concept can never equal the normalised label), and every LEXICON entry
-    # currently carries an icon name. They are kept because the first guards a
-    # change of default and the second a codepoint-only concept, which would
-    # otherwise have the generator draw the committed icon while this function
-    # claimed the cell was shared -- the one divergence the survey cannot see.
+    # Both guards are no-ops on today's data (untested on purpose). They guard a
+    # change of the fuzzy default and a codepoint-only concept.
     hit = _match_label(label)
     if hit is None or not hit.icon:
         return ""
@@ -397,12 +330,9 @@ _GLYPH_CONCEPT: dict[str, str] | None = None
 def _concept_for_icon(binding: dict, icon_dir: Path) -> str:
     """The concept whose shared glyph IS this binding's icon, or "".
 
-    Identical entries first: a PNG fetched from the same Fluent / Material icon
-    a lexicon concept draws would otherwise be the same picture a pixel or two
-    off (the shared renderer has its own corner margin), and cost a second
-    library slot. Drawn by the shared renderer instead, it is the same bytes.
-    Declined like `concept_to_share` declines: `shared: false`, or a geometry
-    key on the binding."""
+    A PNG fetched from the same Fluent / Material icon as a lexicon concept is
+    drawn by the shared renderer, so it is the same bytes and library slot.
+    Declined as in `concept_to_share`."""
     global _GLYPH_CONCEPT
     icon = binding.get("icon")
     if not icon or not binding.get("shared", True) or binding.get("invert"):
@@ -429,29 +359,14 @@ def _concept_for_icon(binding: dict, icon_dir: Path) -> str:
 def shared_concept_mask(concept: str, cache_dir: str | None = None):
     """The mask the RUNNING APP would draw for this label, or None.
 
-    ⚠️ This is the whole of the template/generic sharing, and it works by using
-    ONE RENDERER rather than by making two agree. Measured first: the same
-    Fluent artwork through cairosvg and through FreeType agrees on 2799 of 2880
-    pixels and differs on 81, all stroke-edge antialiasing landing on opposite
-    sides of the 1-bit threshold. No region, margin or size closes that -- two
-    rasterisers simply do not produce the same bytes. So a binding whose label
-    the lexicon knows is drawn by `icon_catalog.render_overlay`, exactly as the
-    generic path draws it, and `overlay_cache._bytes_to_slot` then collapses the
-    two into one pool slot because they ARE the same bytes.
+    ⚠️ Sharing works by using ONE RENDERER (`icon_catalog.render_overlay`): two
+    rasterisers differ on 81 of 2880 pixels. `overlay_cache._bytes_to_slot` then
+    shares the pool slot.
 
-    WHICH bindings reach here is `concept_to_share`'s decision, not this
-    function's -- it renders whatever concept it is handed.
+    ⚠️ Uses the DEFAULTS, never `icon_height()`/`icon_placement()` (user
+    settings), so output is reproducible. Sharing holds only at default settings.
 
-    ⚠️ The DEFAULTS are used, never `icon_height()`/`icon_placement()`. Those
-    read the user's settings, and a generator whose output depends on the
-    machine it ran on is not reproducible. The consequence is worth knowing: the
-    sharing holds while a user is on the default height and corner. Change
-    either and the generic icons re-render while these committed PNGs do not, so
-    they stop sharing a slot -- correct, but no longer free.
-
-    Raises rather than falling back when the font is unreachable: a silent
-    fall-back would emit the OLD artwork and the diff would look like "nothing
-    changed", which is the worst available outcome for a build-time script.
+    Raises when the font is unreachable, so old artwork is never emitted silently.
     """
     from polyhost.services import icon_catalog, shortcut_icons
 
@@ -478,17 +393,9 @@ def shared_concept_mask(concept: str, cache_dir: str | None = None):
 def _resample_for(src: Image.Image, nw: int, nh: int):
     """The filter that shrinks `src` to `nw` x `nh` with the fewest broken lines.
 
-    A source with anti-aliased edges (any pixel partly transparent) is a vector
-    render: Fluent, Material, game-icons.net, Simple Icons. BOX averages each
-    output pixel over exactly its own area, so a straight stroke lands on the
-    same rows along its length and survives the 1-bit cut as a straight line.
-    LANCZOS rings at the edges, and after the cut that ringing shows as
-    one-pixel steps and dents in lines that should be straight.
-
-    A source with hard alpha (or none) is pixel art: dithered game sprites and
-    the 1-bit drawings the specs place 1:1. It keeps LANCZOS, the filter its
-    thresholds were tuned with. Enlarging always uses LANCZOS: BOX is an area
-    filter and only shrinks.
+    Anti-aliased source (vector render): BOX, because LANCZOS ringing becomes
+    steps after the 1-bit cut. Hard-alpha pixel art keeps LANCZOS, the filter its
+    thresholds were tuned with. Enlarging always uses LANCZOS.
     """
     if nw > src.width or nh > src.height or src.mode != "RGBA":
         return Image.LANCZOS
@@ -628,15 +535,10 @@ def spec_uses_cmdctrl(spec: dict) -> bool:
 def spec_needs_macos_set(spec: dict) -> bool:
     """True if the spec describes a macOS set that differs from the default.
 
-    CMDCTRL is one way; the other is a binding whose `only:` or `except:` NAMES
-    macos. ⚠️ Zoom is the case that needed it: its Mac keymap is a pure remap
-    (Alt+A becomes Cmd+Shift+A), so no binding uses CMDCTRL, and every
-    `only: [macos]` line was silently dropped along with the `os: macos:` branch.
+    CMDCTRL, or a binding whose `only:` or `except:` NAMES macos (Zoom).
 
-    ⚠️ It must NAME macos, not merely differ on it: Sublime's Windows spec scopes
-    a line `only: [windows]` to split it from Linux, and its Mac artwork lives in
-    a separate spec, so treating that as a macOS set would ship a second, wrong
-    one."""
+    ⚠️ It must NAME macos: Sublime's `only: [windows]` must not create a macOS set,
+    its Mac artwork is a separate spec."""
     if spec_uses_cmdctrl(spec):
         return True
     return any(PLAT_MACOS in (_platform_list(b, ONLY_KEY) or []) + (_platform_list(b, EXCEPT_KEY) or [])
@@ -646,12 +548,8 @@ def spec_needs_macos_set(spec: dict) -> bool:
 def macos_output(spec: dict) -> str:
     """Filename stem for the macOS artwork set.
 
-    ⚠️ It must differ from `output`. The default suffix guarantees that, but an
-    explicit `output_macos` can collide — and the collision is silent in the worst
-    way: the macOS set is written *second*, so it overwrites the default artwork,
-    and the mapping stanza then points both branches at the same (Cmd-resolved)
-    files. Every platform would show the Mac shortcuts, with a stanza that reads
-    as though per-OS selection were working."""
+    ⚠️ It must differ from `output`: the macOS set is written second and would
+    silently overwrite the default artwork."""
     name = spec.get("output_macos") or f"{spec['output']}{MACOS_OUTPUT_SUFFIX}"
     if name == spec["output"]:
         raise ValueError(
@@ -663,9 +561,7 @@ def macos_output(spec: dict) -> str:
 def linux_output(spec: dict) -> str:
     """Filename stem for the Linux artwork set.
 
-    Same collision hazard as `macos_output`, and one more: the Linux stem must
-    also differ from the macOS one, or whichever is written second silently
-    becomes both."""
+    Must also differ from the macOS stem (see `macos_output`)."""
     name = spec.get("output_linux") or f"{spec['output']}{LINUX_OUTPUT_SUFFIX}"
     clash = {spec["output"]: "output"}
     try:
@@ -714,11 +610,8 @@ _UNIFIED: dict[str, int] | None = None
 def unified_icon_heights(sources: Path | None = None) -> dict[str, int]:
     """{vector spec: drawn height} -- the LARGEST height any app draws it at.
 
-    The maintainer's rule (2026-12-17): one icon, one size. An icon the regions
-    would draw at 32 px in one app and 36 px in another is drawn at 36 px in
-    both, so the two cells are the same bytes and share one library slot.
-    Read from every committed spec, so the result does not depend on which
-    spec is being generated."""
+    The maintainer's rule (2026-12-17): one icon, one size, so cells share one
+    library slot. Read from every committed spec."""
     global _UNIFIED
     if _UNIFIED is not None and sources is None:
         return _UNIFIED
@@ -797,10 +690,8 @@ def generate(spec: dict, base_dir: Path, macos: bool | None = None,
              platform: str | None = None) -> dict:
     """Render one complete artwork set for `platform`.
 
-    The platform decides how CMDCTRL bindings resolve and which bindings are in
-    scope (`only:` / `except:`); a spec that uses neither renders identically for
-    all three. `macos=True` is the older two-platform spelling, and passing both
-    it and `platform` is refused — see `resolve_modifier`."""
+    The platform decides how CMDCTRL resolves and which bindings are in scope.
+    `macos=True` is the older spelling; see `resolve_modifier`."""
     if macos is not None and platform is not None:
         raise ValueError(
             "pass either macos= or platform=, not both — they can disagree and "
@@ -864,16 +755,9 @@ def generate(spec: dict, base_dir: Path, macos: bool | None = None,
         icon = b.get("icon")
         label = b.get("label") or b["key"]
         src = (icon_dir / icon) if icon else None
-        # A label the lexicon knows is drawn by the SHARED renderer, so this
-        # cell and the generic path's are byte-identical and share one pool
-        # slot. `shared: false` opts a binding out and keeps its own art.
-        #
-        # ⚠️ So does an explicit GEOMETRY tweak, and that is not a shortcut for
-        # the flag -- the shared renderer owns the placement, so honouring the
-        # tweak is impossible and ignoring it would discard a decision somebody
-        # made by hand. Refusing to share is the only reading that keeps both
-        # true. It costs 3 cells of 258 today, all in VS Code's block of lifted
-        # original artwork, which is drawn full-cell centred on purpose.
+        # A label the lexicon knows is drawn by the SHARED renderer, so it shares
+        # the generic path's pool slot. `shared: false` or an explicit GEOMETRY
+        # key opts out (the shared renderer owns the placement).
         shared, qualified = (None, "")
         concept = concept_to_share(b) or _concept_for_icon(b, icon_dir)
         if concept:
@@ -949,12 +833,8 @@ def generate(spec: dict, base_dir: Path, macos: bool | None = None,
                 if spec.get("program_icon_legend", True) is False:
                     for tier, channels in TIER_CHANNELS.items():
                         no_legend[tier].update((m.value, pkc.value) for m in channels)
-                # The program mark alone must NOT bring a layer into existence:
-                # `extra` is the Ctrl+Alt+Shift tier and most apps have no binding
-                # there, so marking it used shipped a third PNG whose only content
-                # was the ESC mark (and printed a mapping stanza listing it). Only
-                # the primary layer is unconditionally real -- it always carries
-                # the mark and the app's no-mod/Ctrl/Shift bindings.
+                # The program mark alone must NOT create a layer; only the
+                # primary layer always exists.
                 used_primary = True
                 placed.append({"key": pkc.name, "mod": "ALL", "ch": "RGBA(x3)",
                                "cell": (row, col), "src": prog, "label": "program icon",
@@ -1011,11 +891,8 @@ def _plane_for(result: dict, mod_name: str):
         return result["primary"], CH[PRIMARY_CH[mod]]
     if mod in COMBO_CH:
         return result["combo"], CH[COMBO_CH[mod]]
-    # The third and fourth tiers were missing here, so every binding on them was
-    # silently dropped from the review sheet -- `write_preview` just skips a
-    # (None, None). That predates the GUI combos (CTRL_ALT_SHIFT was already
-    # invisible); it only became obvious once a whole set was authored on these
-    # tiers. Keep this table exhaustive over PRIMARY/COMBO/EXTRA/GUI_CH.
+    # Keep exhaustive over PRIMARY/COMBO/EXTRA/GUI_CH: `write_preview` silently
+    # skips a (None, None).
     if mod in EXTRA_CH:
         return result["extra"], CH[EXTRA_CH[mod]]
     if mod in GUI_CH:
@@ -1102,9 +979,7 @@ def mapping_stanza(spec: dict, out_dir_label: str) -> str:
         # nothing on a platform without a set.
         return "\n".join(_branch_lines(spec, [f"{','.join(names)}:"], title))
     if not files:
-        # Every binding was skipped (see the `!` lines above), so there is no
-        # artwork to point at — emitting `overlay: []` would look like a valid
-        # stanza to paste.
+        # Every binding was skipped: no artwork, so no stanza.
         return "(no overlay files were produced — nothing to add to the mapping)"
     lines = [f"{','.join(names)}:", f"  overlay: {_overlay_value(files)}"]
     if title:
@@ -1129,9 +1004,7 @@ def _branch_lines(spec: dict, lines: list[str], title) -> list[str]:
     member_files = [(m, overlay_files(member_output(spec, m), spec["_result_" + m]))
                     for m in LINUX_MEMBERS if spec.get("_result_" + m)]
     if mac_files or lnx_files or member_files:
-        # `os:` is the runtime half of CMDCTRL (added in the per-OS selection
-        # work); the token itself is authoring-time sugar that fills this branch
-        # in, so one binding file yields both artwork sets.
+        # `os:` is the runtime half of CMDCTRL.
         lines.append("  os:")
         # The matcher tries `linux_gnome` / `linux_kde` before `linux` on those
         # desktops, so the branch order here is cosmetic.
@@ -1142,11 +1015,8 @@ def _branch_lines(spec: dict, lines: list[str], title) -> list[str]:
             lines.append(f"    {branch}:")
             lines.append(f"      overlay: {_overlay_value(branch_files)}")
             if title:
-                # ⚠️ A matching `os:` branch is returned INSTEAD of the outer
-                # entry, not in addition to it (find_matching_entry recurses and
-                # returns the first match), so a title constraint has to be
-                # repeated inside the branch or the per-OS artwork would match
-                # windows the outer `title:` was written to exclude.
+                # ⚠️ A matching `os:` branch REPLACES the outer entry, so the title
+                # constraint is repeated inside it.
                 lines.append(f"      title: {title}")
     return lines
 
@@ -1169,16 +1039,10 @@ def main() -> int:
     result = generate(spec, base_dir)
     spec["_result"] = result
 
-    # A CMDCTRL binding means "Ctrl here, Cmd on macOS", and a binding scoped on
-    # or off macOS means the same, so the spec describes TWO artwork sets. Render
-    # the second one only then: an app that does neither keeps emitting exactly
-    # the files it did before, with no `os:` branch to keep in sync.
+    # A macOS set only when CMDCTRL or a macOS-scoped binding needs one.
     mac_result = generate(spec, base_dir, platform=PLAT_MACOS) if spec_needs_macos_set(spec) else None
 
-    # The Linux set is rendered only when a binding actually distinguishes Linux
-    # from the default set. CMDCTRL alone does not (it is Ctrl on both), so an app
-    # that never scopes a binding keeps emitting exactly the files it did before,
-    # with no `os: linux:` branch to keep in sync.
+    # A Linux set only when a binding distinguishes Linux from the default.
     lnx_result = generate(spec, base_dir, platform=PLAT_LINUX) if spec_needs_linux_set(spec) else None
 
     # Same rule one level down: a desktop gets its own set only when a binding
@@ -1191,8 +1055,7 @@ def main() -> int:
 
     mac_output = lnx_output = None
     member_outputs = {}
-    # Resolve BOTH stems before anything is written: a colliding `output_macos` /
-    # `output_linux` must abort with the tree untouched, not half-overwritten.
+    # Resolve all stems before writing, so a collision aborts with the tree untouched.
     try:
         if mac_result:
             mac_output = macos_output(spec)
@@ -1204,15 +1067,9 @@ def main() -> int:
         print(f"error: {e}", file=sys.stderr)
         return 2
 
-    # The stems above are checked for every set first, so a colliding name
-    # aborts even for a set that is then dropped.
-    # The DEFAULT set is not written when it holds only the ESC program mark and a
-    # platform set has shortcuts: no binding applies outside those platforms, and
-    # nothing maps it (GarageBand and Logic Pro are macOS-only). A platform set
-    # that holds only the mark is still written: it keeps the default set's
-    # shortcuts off that platform, and the mapping can name it on purpose
-    # (claude_code_web on macOS, WhatsApp on Linux). An app whose every set is
-    # only the mark keeps its default set, as before.
+    # The DEFAULT set is dropped when it holds only the ESC mark and a platform set
+    # has shortcuts (GarageBand). A mark-only platform set is still written: it
+    # keeps the default shortcuts off that platform.
     if only_program_mark(result) and any(
             r is not None and not only_program_mark(r)
             for r in (mac_result, lnx_result, *member_results.values())):

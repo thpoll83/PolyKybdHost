@@ -19,11 +19,8 @@ and the caller asserts the last two are 0.
 
 ⚠️ The page keeps Fluent's NATIVE aspect ratio (page_h 39.6 rasterises to
 exactly 32x40 = 0.800; at 40 the antialiased edge crosses the threshold on one
-side and yields 33px, i.e. 0.825 — visibly wider for no reason). At that ratio the measured
-interior is ~26 px, so "IMPRESS" (25 px in the 3x5 pixel font, plus
-clearance) does not fit and the label is "IMPR". Stretching the page to fit
-it was tried and rejected — a distorted document reads worse than an
-abbreviation.
+side and yields 33px). The interior is then ~26 px, so "IMPRESS" does not fit
+and the label is "IMPR"; a stretched page reads worse than an abbreviation.
 
 Marks are authored 1:1 at 72x40 and placed with `program_icon_region:
 [72, 40]`, so the generator never rescales them and every pixel is

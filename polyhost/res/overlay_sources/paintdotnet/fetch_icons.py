@@ -3,13 +3,11 @@
 
 Style route: **Microsoft Fluent UI System Icons (MIT)** via `icon_fetch`. Two
 tool glyphs Fluent has no match for -- the gradient ramp and the clone stamp --
-are drawn here; both are signature paint.net tools whose nearest Fluent glyph
-would say the wrong thing. The ESC **program mark** is NOT baked here -- it comes
-from the curated generic `mdi:brush-variant` (`polyhost/res/app_icons.yaml`): paint.net's own icon is its
-project artwork, and a bare "P" would collide with the Microsoft Paint overlay.
+are drawn here. The ESC **program mark** is NOT baked here: the host draws it at
+runtime (`polyhost/services/app_icons.py`).
 
-Shortcuts come from paint.net's OWN documentation (Keyboard & Mouse Commands),
-so this is the documented set rather than a third-party summary. See SOURCES.md.
+Shortcuts come from paint.net's OWN documentation (Keyboard & Mouse Commands).
+See SOURCES.md.
 
     pip install cairosvg Pillow
     python polyhost/res/overlay_sources/paintdotnet/fetch_icons.py
@@ -116,11 +114,9 @@ def _canvas(ss: int = 4, px: int = 96):
 def _draw_gradient(path: Path) -> None:
     """Gradient tool: a framed square filled with a coarse light-to-dark ramp.
 
-    ⚠️ Drawn rather than sourced. Fluent's nearest candidates say the wrong
-    thing -- `Circle Half Fill` is a two-tone disc (used here for Black & White)
-    and `Color Fill` is the paint bucket. A gradient is a RAMP, and at 1 bit it
-    has to be a *dither* ramp: a smooth alpha gradient thresholds to a hard edge
-    and reads as two flat blocks. White on transparent -> `mode: alpha`.
+    ⚠️ Drawn: Fluent has no gradient glyph. At 1 bit a ramp must be a *dither*;
+    a smooth gradient thresholds to two blocks. White on transparent ->
+    `mode: alpha`.
     """
     img, d, u = _canvas()
     w = int(u * 0.05)
@@ -168,15 +164,8 @@ def _draw_clonestamp(path: Path) -> None:
     img.resize((96, 96), Image.LANCZOS).save(path)
 
 
-# ⚠️ The four brush-width keys all pointed at Fluent's `Line Horizontal 1` and
-# rendered as the SAME plain bar -- `[` / `]` / Ctrl+`[` / Ctrl+`]` were
-# indistinguishable from each other AND from `O` (line/curve), five cells with
-# one picture. Nothing in the generator can see that: every one of them drew a
-# perfectly good glyph. Only the preview showed it.
-#
-# So the step is drawn: a bar whose THICKNESS states the direction, over the
-# signed step itself. Both halves are needed -- thickness alone does not say
-# which way, and a number alone does not say what it is the width OF.
+# ⚠️ The four brush-width keys need distinct art: a bar whose THICKNESS states
+# the direction, over the signed step.
 _BW_CELL = (40, 36)          # the binding's region; see the kill glyphs in the
 _BW_SS = 8                   # putty overlay for why this is in cell pixels
 _BW_FONT = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
@@ -203,9 +192,7 @@ BORROWED = {"swapcolors.png": "gimp"}
 
 
 # --- One icon per action (maintainer, 2026-11-15) ----------------------------
-# Two keys of this app share an image only when they do the same thing. The
-# glyphs below give the other keys their own image. The older files stay, because
-# other sets may copy them (icon_fetch.borrow).
+# Older files stay: other sets may copy them (icon_fetch.borrow).
 ACTION_FLUENT = {
     "toolswindow": "Toolbox",
     "layerswindow": "ms:stacks",
