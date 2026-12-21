@@ -71,7 +71,6 @@ SECTIONS = (
     )),
     ("brightness", N_("Brightness"), (
         (None, (kbd.BRIGHTNESS, "brightness_set_daylight_dependent",
-                "brightness_allow_online_location_lookup",
                 "brightness_allow_online_irradiance_request")),
         (N_("Daylight curve"), ("irradiance_min", "irradiance_max",
                                 "irradiance_prescaler", "brightness_gamma")),
@@ -116,6 +115,8 @@ SECTIONS = (
         (N_("Installed games"), ("game_*",)),
     )),
     ("privacy", N_("Privacy and diagnostics"), (
+        # The location serves the daylight brightness and the regional flags.
+        (N_("Location"), ("brightness_allow_online_location_lookup",)),
         (N_("Usage report"), ("telemetry_*",)),
         (N_("Problem detection"), ("problem_scan_*",)),
         (N_("Logs"), ("log_detail",)),
