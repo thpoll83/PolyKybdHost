@@ -573,7 +573,7 @@ class LangSet:
     # Protocol v47: 9-byte language tags (services/lang_sets.tag_record).
     OP_TAGS = 2           # request [3..4] first; reply [3..4] first, [5] n, n tags
     OP_TAG_INFO = 3       # as OP_INFO, with the tag CRC32 and 9-byte slot tags
-    # Protocol v51: every user language. Op 0 and op 3 list at most 3 of them.
+    # Protocol v51: every user language. Op 0 and op 3 list user languages 0..2 only.
     OP_USER_LANGS = 4     # request [3..4] first; reply [3] first, [4] count, [5] n, n entries
     USER_LANG_ENTRY_BYTES = 14   # [0] flags, [1..4] code, [5..13] tag; empty: all zero
     USER_LANGS_PER_REPORT = 4

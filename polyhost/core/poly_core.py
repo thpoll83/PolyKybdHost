@@ -4222,19 +4222,28 @@ class PolyCore(Observable):
         return True, out
 
     def _user_lang_count(self) -> int:
-        """The keyboard's user language count (16 from protocol 51, 3 before); 3 while
-        no keyboard is connected."""
+        """The keyboard's user language count from the protocol already read (16 from
+        protocol 51, 3 on 48..50, 0 below). No HID traffic here: while the protocol is
+        not known yet this answers 16, and the device call checks the index again."""
         from polyhost.device.command_ids import UserLang
-        count = getattr(self.keeb, "user_lang_count", UserLang.COUNT_V48)
-        return count if isinstance(count, int) else UserLang.COUNT_V48
+        from polyhost.device.poly_kybd import FEATURE_MIN_PROTOCOL
+        pv = getattr(self.keeb, "protocol_version", None)
+        if not isinstance(pv, int) or isinstance(pv, bool):
+            return UserLang.COUNT_V51
+        if pv >= FEATURE_MIN_PROTOCOL["user_lang16"]:
+            return UserLang.COUNT_V51
+        return UserLang.COUNT_V48 if pv >= FEATURE_MIN_PROTOCOL["user_lang"] else 0
 
     def _user_lang_index_error(self, slot) -> str | None:
         """None when `slot` is a user language index of this keyboard, else the refusal.
-        A keyboard without user languages is refused by the device call instead."""
-        last = max(self._user_lang_count(), 1) - 1
-        if isinstance(slot, int) and not isinstance(slot, bool) and 0 <= slot <= last:
+        A keyboard without user languages is refused by the device call instead, with
+        its firmware-update message."""
+        count = self._user_lang_count()
+        if count == 0:
             return None
-        return f"slot is a user language index from 0 to {last}"
+        if isinstance(slot, int) and not isinstance(slot, bool) and 0 <= slot < count:
+            return None
+        return f"slot is a user language index from 0 to {count - 1}"
 
     def user_language_define(self, slot, tag, keys, override=False):
         """Store a language in user language 0..15 (0..2 before protocol 51) under its language tag ("la-VA", "haw-US"):

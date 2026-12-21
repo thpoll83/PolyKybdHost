@@ -2463,8 +2463,14 @@ class PolyKybd:
         ok, msg = False, ""
         if protocol_supports(self.protocol_version, "lang_set"):
             ok, msg = self._enumerate_lang_set()
+            if not ok and protocol_supports(self.protocol_version, "user_lang16"):
+                # cmd 27 lists user languages 0..2 only: read cmd 53 once more first.
+                logging.warning("Language set (cmd 53) failed (%s); reading it again", msg)
+                ok, msg = self._enumerate_lang_set()
             if not ok:
-                logging.warning("Language set (cmd 53) failed (%s); reading the cmd 27 list", msg)
+                logging.warning("Language set (cmd 53) failed (%s); reading the cmd 27 list%s", msg,
+                                " (it leaves out user languages 3..15)"
+                                if protocol_supports(self.protocol_version, "user_lang16") else "")
         if not ok:
             ok, msg = self._enumerate_lang_packed()
         if ok:
@@ -2600,12 +2606,14 @@ class PolyKybd:
                 self.log.warning("Language tags (cmd 53 ops 2, 3) failed: %s", why)
             elif user_tags is not None:
                 self.lang_tags = dict(zip(builtins, tags[:count]))
-                self.lang_tags.update(user_tags)
             elif len(tags) == len(self.all_languages):
                 self.lang_tags = dict(zip(self.all_languages, tags))
             else:
                 self.log.warning("Language tags: %d tags for %d languages",
                                  len(tags), len(self.all_languages))
+        if user_tags is not None:
+            # Op 4 validated these on its own: they count even when ops 2 and 3 failed.
+            self.lang_tags.update(user_tags)
         return True, "".join(self.all_languages)
 
     def _read_user_langs(self):

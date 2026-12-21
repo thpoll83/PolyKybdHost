@@ -46,6 +46,31 @@ class UserLangGateTest(unittest.TestCase):
         # qmk lib/drivers/fw_staging.h FW_UP_MAX_SIZE: 16 user language sectors from v51.
         self.assertEqual(FW_UP_MAX_SIZE, 0x1E3000)
 
+    def test_core_count_reads_no_device(self):
+        from types import SimpleNamespace
+        from polyhost.core.poly_core import PolyCore
+
+        class NoIO:
+            protocol_version = None
+
+            def supports(self, _f):
+                raise AssertionError("the core count must not query the keyboard")
+        core = SimpleNamespace(keeb=NoIO())
+        count = lambda: PolyCore._user_lang_count(core)          # noqa: E731
+        err = lambda s: PolyCore._user_lang_index_error(core, s)  # noqa: E731
+        core._user_lang_count = count
+        self.assertEqual(count(), 16)       # unknown: the device call checks again
+        core.keeb.protocol_version = 50
+        self.assertEqual(count(), 3)
+        self.assertIsNone(err(2))
+        self.assertIn("0 to 2", err(3))
+        core.keeb.protocol_version = 47
+        self.assertEqual(count(), 0)
+        self.assertIsNone(err(1))           # the device refuses with its update message
+        core.keeb.protocol_version = 51
+        self.assertIsNone(err(15))
+        self.assertIn("0 to 15", err(16))
+
     def test_old_firmware_refuses_without_touching_the_device(self):
         keeb = PolyKybd(DeviceSettings(), PolySettings())
         keeb.protocol_version = USER_LANG_MIN_PROTOCOL - 1
@@ -205,6 +230,36 @@ class UserLangWireTest(unittest.TestCase):
             self.assertIsNone(entries, change.__name__)
             self.assertTrue(why)
         self.keeb.hid.send_and_read_validate = real
+
+    def _break_ops(self, *ops, times=1):
+        """Answer the next `times` requests of each cmd 53 op in `ops` with a NACK."""
+        real = self.keeb.hid.send_and_read_validate
+        left = {op: times for op in ops}
+
+        def send(data, *a, **k):
+            result, reply = real(data, *a, **k)
+            op = data[2] if data[1] == Cmd.LANG_SET.value else None
+            if op in left and left[op] > 0:
+                left[op] -= 1
+                reply = bytearray(reply)
+                reply[2] = ord("!")
+            return result, reply
+        self.keeb.hid.send_and_read_validate = send
+
+    def test_op_4_tags_count_when_the_built_in_tags_fail(self):
+        self.assertTrue(self.keeb.write_user_lang(7, "la-VA", ul.encode({"KC_A": "a"}))[0])
+        self._break_ops(LangSet.OP_TAGS, LangSet.OP_TAG_INFO, times=99)
+        ok, _msg = self.keeb._enumerate_lang_list()
+        self.assertTrue(ok)
+        self.assertIn("laVA", self.keeb.get_lang_list())
+        self.assertEqual(self.keeb.lang_tag("laVA"), "la-VA")
+
+    def test_a_failed_op_4_is_read_again_before_cmd_27(self):
+        self.assertTrue(self.keeb.write_user_lang(7, "la-VA", ul.encode({"KC_A": "a"}))[0])
+        self._break_ops(LangSet.OP_USER_LANGS, times=1)
+        ok, _msg = self.keeb._enumerate_lang_list()
+        self.assertTrue(ok)
+        self.assertIn("laVA", self.keeb.get_lang_list())   # cmd 27 would leave it out
 
     def test_a_wide_override_base_reads_back(self):
         # v49: a built-in at 255 or 300 is a real base, and [19] has no byte form for 300.
