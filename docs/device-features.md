@@ -332,14 +332,17 @@ full wiring, the preview rendering and the label-measurement rules are in
   makes the keyboard draw the regional flag with bit n (`res/fontpack/lang_flags.json`,
   `"regional"`, copied from the firmware's `lang/regional_flags.yaml`) instead of the
   national flag. `services/regional_flags.py` decides the mask on every connect and on
-  a change of `regional_flags` or `regional_flags_allow_online_location_lookup`: a flag
-  with a block list is set only when a location source is known and none names a
-  blocked place. The sources are the OS region, the time zone (`zone.tab`;
-  `Europe/Simferopol` also counts as UA-43) and, only with the user's consent, ip-api.com.
-  The location is never logged. The keyboard stores the mask in EEPROM.
-  `polyctl regional-flags [get|set MASK|apply]`. The tray shows a regional icon
-  (`res/flags/regional-<id>.png`, `scripts/build_regional_flag_icons.py`) only for a
-  flag without a block list, because the GUI does not know the location.
+  a change of `regional_flags` or `brightness_allow_online_location_lookup`. Without a
+  known location the mask is 0 (national flags only); otherwise a flag is set unless a
+  known source names a blocked place. The keyboard stores the mask in EEPROM.
+  `polyctl regional-flags [get|set MASK|apply]`. The tray shows only national and
+  default flags (fr-NC: France), because it does not know the location.
+- **Location (`services/location_service.py`)** is shared by the daylight brightness
+  and the regional flags: the OS region, the time zone (`zone.tab`; `Europe/Simferopol`
+  also counts as UA-43) and one online lookup per run (ip-api.com, plain HTTP on its
+  free tier). The setting `brightness_allow_online_location_lookup` ("Online location
+  lookup") allows the online lookup for both; change the provider there only. The
+  location is logged at DEBUG only.
 - ⚠️ **`expect(Cmd.X)` matches only the two `P<cmd>` bytes, which a NACK carries
   too** — so `send_and_read_validate` returning True says the reply arrived, never
   that the firmware accepted it. On a CLOSED range that is the difference between a

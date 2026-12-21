@@ -47,44 +47,31 @@ def scrub_coords(text: object) -> str:
 
 
 class Sunlight:
-    def __init__(self, allow_location_lookup, allow_online_lookup):
+    def __init__(self, location, allow_online_lookup):
+        """``location``: the shared services/location_service.LocationService, or a
+        bool (the diagnostics tool, tests) that makes a private one with the online
+        lookup allowed or not."""
+        from polyhost.services.location_service import LocationService
         self.longitude = None
         self.latitude = None
         self.log = logging.getLogger('PolyHost')
         self.online_lookup = allow_online_lookup
-        self.location_lookup = allow_location_lookup
+        self.location = location if isinstance(location, LocationService) else LocationService(bool(location))
         self.location_known = False
 
+    @property
+    def location_lookup(self):
+        return self.location.online_allowed
+
     def init_location(self):
-        if self.location_lookup and not self.location_known:
-            try:
-                import requests
-                # Free, no-key IP geolocation. HTTP only on the free tier, which
-                # is fine — coarse city-level location is not sensitive and it's
-                # cached for the process once resolved (location_known).
-                resp = requests.get("http://ip-api.com/json", timeout=5)
-                data = resp.json()
-                if data.get("status") == "success":
-                    self.latitude = float(data["lat"])
-                    self.longitude = float(data["lon"])
-                    self.location_known = True
-                    # Coarse info at INFO; exact coordinates only at DEBUG so
-                    # precise location isn't persisted in routine logs.
-                    self.log.info("Location resolved (timezone %s)",
-                                  data.get("timezone", "?"))
-                    self.log.debug("Location lat %f long %f",
-                                   self.latitude, self.longitude)
-                else:
-                    self.log.warning("IP geolocation returned no fix: %s",
-                                     scrub_coords(data.get("message", data)))
-            except Exception as e:
-                # No test pins this one, and a mutation sweep confirms none can:
-                # the URL above carries no coordinates, so this exception cannot
-                # either. Kept so both exception logs in this module read the
-                # same way, and so adding a query parameter here stays safe.
-                self.log.warning(
-                    "Failed to query location (%s), maybe due to missing "
-                    "internet connection.", scrub_coords(e))
+        """Coordinates from the shared location service (its one online lookup)."""
+        if self.location_known:
+            return
+        rec = self.location.online()
+        if rec is not None:
+            self.latitude = rec["lat"]
+            self.longitude = rec["lon"]
+            self.location_known = True
 
     def get_irradiance_now(self):
         self.init_location()
@@ -201,4 +188,4 @@ class Sunlight:
         self.online_lookup = allow_online_lookup
 
     def allow_location_lookup(self, allow_location_lookup):
-        self.location_lookup = allow_location_lookup
+        self.location.allow_online(allow_location_lookup)
