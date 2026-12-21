@@ -1588,8 +1588,8 @@ class PolyCore(Observable):
         from polyhost.services import assistant_changes
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
-        if not isinstance(slot, int) or isinstance(slot, bool) or not 0 <= slot <= 2:
-            return False, "slot is 0, 1 or 2"
+        if (bad := self._user_lang_index_error(slot)):
+            return False, bad
         with self._assistant_lock, self._user_lang_lock:
             ok, before = self._user_lang_state(slot, restorable=True)
             if not ok:
@@ -4190,7 +4190,6 @@ class PolyCore(Observable):
         "override", "lang_number", "other_half"}, plus "keys" (the legends, as
         services/user_languages.decode() gives them) for a filled slot when
         `with_keys`."""
-        from polyhost.device.command_ids import UserLang
         from polyhost.services import user_languages
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
@@ -4200,10 +4199,10 @@ class PolyCore(Observable):
     def _user_languages_get_locked(self, with_keys):
         """user_languages_get with _user_lang_lock held: a slot's code and legends
         are read without another client's write between them."""
-        from polyhost.device.command_ids import UserLang
         from polyhost.services import user_languages
         out = {"available": False, "slots": []}
-        for slot in range(UserLang.SLOTS):
+        # 0 on firmware without user languages: index 0 still asks, for the refusal
+        for slot in range(self._user_lang_count() or 1):
             ok, info = self._device_call(
                 "user_lang_info", lambda c, s=slot: self.keeb.get_user_lang_info(s))
             if not ok:
@@ -4222,16 +4221,31 @@ class PolyCore(Observable):
             out["slots"].append(entry)
         return True, out
 
+    def _user_lang_count(self) -> int:
+        """The keyboard's user language count (16 from protocol 51, 3 before); 3 while
+        no keyboard is connected."""
+        from polyhost.device.command_ids import UserLang
+        count = getattr(self.keeb, "user_lang_count", UserLang.COUNT_V48)
+        return count if isinstance(count, int) else UserLang.COUNT_V48
+
+    def _user_lang_index_error(self, slot) -> str | None:
+        """None when `slot` is a user language index of this keyboard, else the refusal.
+        A keyboard without user languages is refused by the device call instead."""
+        last = max(self._user_lang_count(), 1) - 1
+        if isinstance(slot, int) and not isinstance(slot, bool) and 0 <= slot <= last:
+            return None
+        return f"slot is a user language index from 0 to {last}"
+
     def user_language_define(self, slot, tag, keys, override=False):
-        """Store a language in slot 0..2 under its language tag ("la-VA", "haw-US"):
+        """Store a language in user language 0..15 (0..2 before protocol 51) under its language tag ("la-VA", "haw-US"):
         `keys` maps key names to legends (services/user_languages.py).
         (ok, {"slot", "tag", "override", "missing"}):
         "missing" lists the characters no resident font or shipped font pack draws."""
         from polyhost.services import user_languages
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
-        if not isinstance(slot, int) or isinstance(slot, bool):
-            return False, "slot is 0, 1 or 2"
+        if (bad := self._user_lang_index_error(slot)):
+            return False, bad
         try:
             cells = user_languages.encode(keys)
             user_languages.check_tag(tag)
@@ -4252,11 +4266,11 @@ class PolyCore(Observable):
         return True, {"slot": slot, "tag": tag, "override": bool(override), "missing": missing}
 
     def user_language_clear(self, slot):
-        """Empty slot 0..2. A slot that overrode a built-in brings it back."""
+        """Empty user language 0..15 (0..2 before protocol 51). A slot that overrode a built-in brings it back."""
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
-        if not isinstance(slot, int) or isinstance(slot, bool):
-            return False, "slot is 0, 1 or 2"
+        if (bad := self._user_lang_index_error(slot)):
+            return False, bad
         with self._user_lang_lock:
             return self._user_lang_clear_locked(slot)
 

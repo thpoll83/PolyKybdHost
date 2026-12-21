@@ -161,12 +161,13 @@ MSG_APPLIED_OK = M_(
 
 FW_UP_CHUNK_SIZE  = 56
 FW_UP_VERSION_LEN = 16
-FW_UP_MAX_SIZE    = 0x1F0000      # ~2 MB hard limit: the staging region minus the 4 KB
-                                  # header, the 32 KB self-apply log, the 4 KB crash archive
+FW_UP_MAX_SIZE    = 0x1E3000      # 1,932 KB hard limit (1,984 KB before protocol 51): the
+                                  # staging region minus the 4 KB header, the 32 KB
+                                  # self-apply log, the 4 KB crash archive
                                   # (FW_CRASH_LOG_OFFSET), the 4 KB handedness stamp
                                   # (FW_HAND_STAMP_OFFSET), the 8 KB combo store
-                                  # (FW_COMBO_STORE_OFFSET) and the 12 KB user language
-                                  # slots (FW_USER_LANG_OFFSET) at its top. Must match
+                                  # (FW_COMBO_STORE_OFFSET) and the 64 KB of 16 user
+                                  # languages (FW_USER_LANG_OFFSET) at its top. Must match
                                   # FW_UP_MAX_SIZE in qmk lib/drivers/fw_staging.h.
 
 # RP2040 memory map constants used for firmware validation

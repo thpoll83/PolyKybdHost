@@ -653,14 +653,30 @@ class MockFirmware:
         self.lang = lang
         return _reply(Cmd.CHANGE_LANG.value, body=lang.encode())
 
+    def _listed_languages(self):
+        """The languages cmd 27 and cmd 53 ops 0 and 3 list: the built-ins, then the user
+        languages with a new language among index 0..2 (hid_com.c user_lang_list_codes
+        with ULANG_USER_LANGS_V49). From v51 the others are in cmd 53 op 4 only."""
+        from polyhost.device.command_ids import UserLang
+        slots = getattr(self, "user_slots", None)
+        if slots is None:
+            return list(self.languages)
+        return list(self.builtin_languages) + [
+            s["code"] for s in slots[:UserLang.COUNT_V48] if s and not s["override"]]
+
+    def _user_lang_count(self) -> int:
+        from polyhost.device.command_ids import UserLang
+        return UserLang.COUNT_V51 if self.protocol >= 51 else UserLang.COUNT_V48
+
     def _lang_list_packed(self, p):
         from polyhost.services import iso_lang_country
+        listed = self._listed_languages()
         if self.protocol >= LANG16_MIN_PROTOCOL:   # a 2-byte count (LE) from v49
             # encode_packed writes a 1-byte count, so encode the pairs one by one.
-            data = len(self.languages).to_bytes(2, "little") + b"".join(
-                iso_lang_country.encode_packed([code])[1:] for code in self.languages)
+            data = len(listed).to_bytes(2, "little") + b"".join(
+                iso_lang_country.encode_packed([code])[1:] for code in listed)
         else:
-            data = iso_lang_country.encode_packed(self.languages)   # count byte included
+            data = iso_lang_country.encode_packed(listed)   # count byte included
         return self._multi_report(Cmd.GET_LANG_LIST_PACKED.value, data)
 
     def _builtin_tags(self):
@@ -691,10 +707,12 @@ class MockFirmware:
         from polyhost.device.command_ids import LangSet
         from polyhost.services import lang_sets
         builtin = list(getattr(self, "builtin_languages", self.languages))
-        slots = list(self.languages[len(builtin):])
+        slots = self._listed_languages()[len(builtin):]
         op = p[2]
         if op in (LangSet.OP_TAG_INFO, LangSet.OP_TAGS) and self.protocol < 47:
             return _reply(Cmd.LANG_SET.value, False)
+        if op == LangSet.OP_USER_LANGS:
+            return self._lang_set_user_langs(p)
         tags = self._builtin_tags()
         if op == LangSet.OP_TAG_INFO:
             sets = lang_sets.load()
@@ -724,6 +742,27 @@ class MockFirmware:
         page = builtin[first:first + LangSet.CODES_PER_REPORT]
         body = first.to_bytes(2, "little") + bytes([len(page)]) + "".join(page).encode()
         return _reply(Cmd.LANG_SET.value, body=body)
+
+    def _lang_set_user_langs(self, p):
+        """cmd 53 op 4 (protocol v51): 4 user languages per report, each [0] flags
+        (bit 0 filled, bit 1 override), [1..4] code, [5..13] tag; empty ones all zero."""
+        from polyhost.device.command_ids import LangSet
+        from polyhost.services import lang_sets
+        count = self._user_lang_count()
+        first = p[3] | (p[4] << 8)
+        if self.protocol < 51 or first >= count:
+            return _reply(Cmd.LANG_SET.value, False)
+        slots = getattr(self, "user_slots", None) or [None] * count
+        n = min(LangSet.USER_LANGS_PER_REPORT, count - first)
+        body = bytearray([first, count, n])
+        for st in slots[first:first + n]:
+            if not st:
+                body += bytes(LangSet.USER_LANG_ENTRY_BYTES)
+                continue
+            body += bytes([LangSet.USER_LANG_FILLED
+                           | (LangSet.USER_LANG_OVERRIDE if st["override"] else 0)])
+            body += st["code"].encode() + lang_sets.tag_record(st["tag"])
+        return _reply(Cmd.LANG_SET.value, body=bytes(body))
 
     @staticmethod
     def _multi_report(cmd: int, data: bytes) -> list[bytes]:
@@ -1061,7 +1100,7 @@ class MockFirmware:
         from polyhost.device.command_ids import UserLang
         from polyhost.services import lang_sets
         if not hasattr(self, "user_slots"):
-            self.user_slots = [None] * UserLang.SLOTS
+            self.user_slots = [None] * self._user_lang_count()
             self.builtin_languages = list(self.languages)
             self.user_upload = None
         op, slot = p[2], p[3]
@@ -1077,12 +1116,12 @@ class MockFirmware:
             tags = self._builtin_tags()
             return next((i for i, t in enumerate(tags) if lang_sets.tag_record(t) == record), None)
 
-        if slot >= UserLang.SLOTS:
+        if slot >= len(self.user_slots):
             return answer(1)
         st = self.user_slots[slot]
         if op == UserLang.OP_INFO:
             flags = UserLang.INFO_AVAILABLE
-            body = bytearray([UserLang.SLOTS, UserLang.KEYS, UserLang.VARIANTS, UserLang.CELL_WORDS, 0])
+            body = bytearray([len(self.user_slots), UserLang.KEYS, UserLang.VARIANTS, UserLang.CELL_WORDS, 0])
             if st:
                 flags |= UserLang.INFO_FILLED | UserLang.INFO_OTHER_HALF
                 flags |= UserLang.INFO_OVERRIDE if st["override"] else 0
@@ -1094,10 +1133,18 @@ class MockFirmware:
             else:
                 body += bytes(UserLang.TAG_BYTES) + bytes([UserLang.NO_BASE]) + bytes(4)
             body[4] = flags
-            body += bytes([UserLang.FIRST_LANG + slot, UserLang.MAX_CHUNK])
+            number = UserLang.lang_number(slot, self.protocol)
+            # [24] the byte form: 252..254 for the numbers 8189..8191 (v49+), else 0xFF
+            if self.protocol < LANG16_MIN_PROTOCOL:
+                byte_form = number
+            elif number >= UserLang.FIRST_LANG16:
+                byte_form = UserLang.FIRST_LANG + number - UserLang.FIRST_LANG16
+            else:
+                byte_form = UserLang.NO_BASE
+            body += bytes([byte_form, UserLang.MAX_CHUNK])
             if self.protocol >= LANG16_MIN_PROTOCOL:   # v49: 16-bit base and number
                 base = st["base"] if st and st["override"] else UserLang.NO_BASE16
-                body += base.to_bytes(2, "little") + (UserLang.FIRST_LANG16 + slot).to_bytes(2, "little")
+                body += base.to_bytes(2, "little") + number.to_bytes(2, "little")
             return answer(UserLang.OK, body)
         if op == UserLang.OP_BEGIN:
             record = bytes(p[5:5 + UserLang.TAG_BYTES])

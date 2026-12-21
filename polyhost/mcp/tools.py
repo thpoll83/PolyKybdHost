@@ -861,10 +861,12 @@ def clear_macro(link, args):
 
 
 # ---------------------------------------------------------------------------
-# User language slots (firmware protocol v41): keycap languages the assistant defines
+# User languages (firmware protocol v41): keycap languages the assistant defines
 # ---------------------------------------------------------------------------
 
-LANG_SLOTS = 3
+# Index 0..15 (UserLang.MAX_COUNT); a keyboard before protocol 51 has 0..2 and the
+# host refuses a higher index with the keyboard's range.
+LANG_SLOTS = 16
 LANG_NOTE = ("Switch the keycaps to it with set_language and its code. The computer's "
              "keyboard layout follows the code; legends left out show the en-US ones.")
 
@@ -1677,12 +1679,14 @@ TOOLS = {
                              "kind": {"type": "string", "enum": ["combo", "tap_dance"],
                                       "default": "combo"}}, ["slot"]), _WRITE),
     "list_language_slots": (list_language_slots,
-                            "The three user language slots: which are filled, their code, "
+                            "The user languages (16, or 3 on firmware before protocol 51): "
+                            "which are filled, their code, "
                             "whether they replace a built-in language, and with with_keys "
                             "their legends.",
                             _schema({"with_keys": {"type": "boolean", "default": False}}), _READ),
     "define_language": (define_language,
-                        "Store a keycap language in user slot 0, 1 or 2. tag is a "
+                        "Store a keycap language in a user language, slot 0 to 15 "
+                        "(0 to 2 on firmware before protocol 51). tag is a "
                         "language tag: language (2 or 3 letters), an optional script, "
                         "country, such as la-VA, haw-US or sr-Latn-RS. It must be a new "
                         "language, or a built-in language's tag with override: true, which "
@@ -1695,7 +1699,7 @@ TOOLS = {
                         "two combining marks). One lower-case letter also sets its "
                         "upper case as the Shift legend. missing lists characters the "
                         "keyboard has no glyph for.",
-                        _schema({"slot": {"type": "integer", "minimum": 0, "maximum": 2},
+                        _schema({"slot": {"type": "integer", "minimum": 0, "maximum": LANG_SLOTS - 1},
                                  "tag": {"type": "string",
                                          "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?-[A-Z]{2}$"},
                                  "keys": {"type": "object", "additionalProperties": {"oneOf": [{"type": "string", "maxLength": 3},
@@ -1705,9 +1709,9 @@ TOOLS = {
                                  "override": {"type": "boolean", "default": False}},
                                 ["slot", "tag", "keys"]), _WRITE),
     "clear_language_slot": (clear_language_slot,
-                            "Empty a user language slot. A slot that replaced a built-in "
+                            "Empty a user language. One that replaced a built-in "
                             "language brings that language back.",
-                            _schema({"slot": {"type": "integer", "minimum": 0, "maximum": 2}},
+                            _schema({"slot": {"type": "integer", "minimum": 0, "maximum": LANG_SLOTS - 1}},
                                     ["slot"]), _WRITE),
     "list_macros": (list_macros,
                     "The macro slots with their labels and whether they are empty. The "

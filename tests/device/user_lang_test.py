@@ -1,15 +1,16 @@
-"""User language slots (cmd 51, protocol v48 form): the gate, the wire bytes and the round
-trip against the emulated keyboard. Firmware: qmk_firmware keyboards/polykybd/
+"""User languages (cmd 51, protocol v48 form; 16 of them and cmd 53 op 4 from v51): the
+gate, the wire bytes and the round trip against the emulated keyboard. Firmware: qmk_firmware keyboards/polykybd/
 keys_com/user_lang.c and base/user_lang_store.h."""
 
 import unittest
 import unittest.mock as mock
 
-from polyhost.device.command_ids import Cmd, UserLang
+from polyhost.device.command_ids import Cmd, LangSet, UserLang
+from polyhost.device.hid_fw_up import FW_UP_MAX_SIZE
 from polyhost.device.device_settings import DeviceSettings
 from polyhost.device.mock_firmware import MockFirmware, MockHidHelper
-from polyhost.device.poly_kybd import (FEATURE_MIN_PROTOCOL, USER_LANG_MIN_PROTOCOL, PolyKybd,
-                                       protocol_supports)
+from polyhost.device.poly_kybd import (FEATURE_MIN_PROTOCOL, USER_LANG16_MIN_PROTOCOL,
+                                       USER_LANG_MIN_PROTOCOL, PolyKybd, protocol_supports)
 from polyhost.services import user_languages as ul
 from polyhost.settings import PolySettings
 from polyhost._version import __protocol__
@@ -21,6 +22,29 @@ class UserLangGateTest(unittest.TestCase):
         self.assertEqual(FEATURE_MIN_PROTOCOL["user_lang"], USER_LANG_MIN_PROTOCOL)
         self.assertFalse(protocol_supports(USER_LANG_MIN_PROTOCOL - 1, "user_lang"))
         self.assertGreaterEqual(__protocol__, USER_LANG_MIN_PROTOCOL)
+
+    def test_sixteen_user_languages_from_protocol_51(self):
+        self.assertEqual(FEATURE_MIN_PROTOCOL["user_lang16"], USER_LANG16_MIN_PROTOCOL)
+        self.assertEqual(USER_LANG16_MIN_PROTOCOL, 51)
+        self.assertGreaterEqual(__protocol__, USER_LANG16_MIN_PROTOCOL)
+        keeb = PolyKybd(DeviceSettings(), PolySettings())
+        for protocol, count in ((47, 0), (48, 3), (50, 3), (51, 16)):
+            keeb.protocol_version = protocol
+            self.assertEqual(keeb.user_lang_count, count, protocol)
+
+    def test_language_numbers_by_protocol(self):
+        self.assertEqual([UserLang.lang_number(i, 48) for i in range(3)], [252, 253, 254])
+        self.assertEqual([UserLang.lang_number(i, 50) for i in range(3)], [8189, 8190, 8191])
+        self.assertEqual([UserLang.lang_number(i, 51) for i in (0, 12, 13, 15)],
+                         [8176, 8188, 8189, 8191])
+        self.assertEqual([UserLang.slot_code(i) for i in (0, 2, 13, 15)],
+                         ["qaZZ", "qcZZ", "qnZZ", "qpZZ"])
+        self.assertTrue(UserLang.is_slot_code("qpZZ"))
+        self.assertFalse(UserLang.is_slot_code("qqZZ"))
+
+    def test_firmware_upload_limit_matches_the_firmware(self):
+        # qmk lib/drivers/fw_staging.h FW_UP_MAX_SIZE: 16 user language sectors from v51.
+        self.assertEqual(FW_UP_MAX_SIZE, 0x1E3000)
 
     def test_old_firmware_refuses_without_touching_the_device(self):
         keeb = PolyKybd(DeviceSettings(), PolySettings())
@@ -76,7 +100,7 @@ class UserLangWireTest(unittest.TestCase):
         ok, info = self.keeb.get_user_lang_info(0)
         self.assertTrue(ok)
         self.assertEqual((info["filled"], info["override"], info["tag"], info["code"],
-                          info["lang_number"]), (True, False, "la-VA", "laVA", UserLang.FIRST_LANG16))
+                          info["lang_number"]), (True, False, "la-VA", "laVA", UserLang.FIRST_LANG_V51))
         self.assertEqual(self.keeb.read_user_lang(0), (True, cells))
         ok, _ = self.keeb.change_language("laVA")              # sent to the keyboard as qaZZ
         self.assertTrue(ok)
@@ -87,10 +111,100 @@ class UserLangWireTest(unittest.TestCase):
         self.assertFalse(self.keeb.get_user_lang_info(0)[1]["filled"])
 
     def test_numbers_are_fixed(self):
-        for slot in range(UserLang.SLOTS):
+        for slot in range(UserLang.COUNT_V51):
             ok, info = self.keeb.get_user_lang_info(slot)
             self.assertTrue(ok)
+            self.assertEqual(info["lang_number"], 8176 + slot)
+
+    def test_protocol_50_has_three_user_languages(self):
+        self.fw.protocol = 50
+        self.keeb.protocol_version = 50
+        for slot in range(UserLang.COUNT_V48):
+            ok, info = self.keeb.get_user_lang_info(slot)
+            self.assertTrue(ok, info)
             self.assertEqual(info["lang_number"], 8189 + slot)
+        self.sent.clear()
+        ok, msg = self.keeb.get_user_lang_info(3)
+        self.assertFalse(ok)
+        self.assertIn("0 to 2", msg)
+        self.assertEqual(self.sent, [])
+        # The v50 list: op 4 is never sent, and a user language comes from op 0.
+        self.assertTrue(self.keeb.write_user_lang(2, "la-VA", ul.encode({"KC_A": "a"}))[0])
+        self.assertIn("laVA", self.keeb.get_lang_list())
+        self.assertFalse(any(s[1] == Cmd.LANG_SET.value and s[2] == LangSet.OP_USER_LANGS
+                             for s in self.sent))
+
+    def test_the_byte_form_is_only_for_the_numbers_of_protocol_49(self):
+        # info [24]: 252..254 for 8189..8191 (index 13..15 from v51), else 0xFF.
+        def info(slot):
+            return self.fw._user_lang(bytes([0, Cmd.USER_LANG.value, UserLang.OP_INFO, slot])
+                                      + bytes(60))
+        self.assertEqual(info(0)[5], UserLang.COUNT_V51)
+        self.assertEqual([info(i)[24] for i in (0, 12, 13, 14, 15)],
+                         [0xFF, 0xFF, 252, 253, 254])
+
+    def test_a_user_language_past_index_2_is_listed_with_op_4(self):
+        cells = ul.encode({"KC_A": "a"})
+        self.assertTrue(self.keeb.write_user_lang(7, "la-VA", cells)[0])
+        self.assertTrue(self.keeb.write_user_lang(15, "fr-FR", cells, override=True)[0])
+        # cmd 27 and cmd 53 op 0 list only index 0..2, as the firmware does
+        self.assertNotIn("qhZZ", self.fw._listed_languages())
+        self.assertTrue(any(s[1] == Cmd.LANG_SET.value and s[2] == LangSet.OP_USER_LANGS
+                            for s in self.sent))
+        langs = self.keeb.get_lang_list()
+        self.assertIn("laVA", langs)
+        self.assertEqual(langs.count("frFR"), 1)            # an override is no new entry
+        self.assertEqual(self.keeb.lang_tag("laVA"), "la-VA")
+        ok, info = self.keeb.get_user_lang_info(7)
+        self.assertEqual((info["code"], info["lang_number"]), ("laVA", 8183))
+        self.assertTrue(self.keeb.change_language("laVA")[0])
+        self.assertEqual(self.fw.lang, "qhZZ")                # the fixed code of index 7
+        self.assertEqual(self.keeb.query_current_lang(), (True, "laVA"))
+        self.assertTrue(self.keeb.clear_user_lang(7)[0])
+        self.assertNotIn("laVA", self.keeb.get_lang_list())
+
+    def test_op_4_pages(self):
+        cells = ul.encode({"KC_A": "a"})
+        self.assertTrue(self.keeb.write_user_lang(4, "chr-US", cells)[0])
+        self.assertTrue(self.keeb.write_user_lang(13, "fr-FR", cells, override=True)[0])
+        self.sent.clear()
+        entries, why = self.keeb._read_user_langs()
+        self.assertIsNone(why)
+        self.assertEqual(entries, [
+            {"index": 4, "code": "qeZZ", "tag": "chr-US", "override": False},
+            {"index": 13, "code": "frFR", "tag": "fr-FR", "override": True}])
+        pages = [s for s in self.sent if s[1] == Cmd.LANG_SET.value]
+        self.assertEqual([s[3] | (s[4] << 8) for s in pages], [0, 4, 8, 12])
+
+    def test_a_bad_op_4_page_is_refused(self):
+        self.assertTrue(self.keeb.write_user_lang(5, "chr-US", ul.encode({"KC_A": "a"}))[0])
+        real = self.keeb.hid.send_and_read_validate
+
+        def bad(change):
+            def send(data, *a, **k):
+                result, reply = real(data, *a, **k)
+                if data[1] == Cmd.LANG_SET.value and data[2] == LangSet.OP_USER_LANGS:
+                    reply = bytearray(reply)
+                    change(reply)
+                return result, reply
+            return send
+
+        def wrong_code(r):     # index 5's entry is the second of the page at 4
+            if r[3] == 4:
+                r[6 + 14 + 1:6 + 14 + 5] = b"qaZZ"
+
+        def wrong_count(r):
+            r[4] = 3
+
+        def data_in_an_empty_entry(r):
+            if r[3] == 0:
+                r[6 + 5] = ord("x")
+        for change in (wrong_code, wrong_count, data_in_an_empty_entry):
+            self.keeb.hid.send_and_read_validate = bad(change)
+            entries, why = self.keeb._read_user_langs()
+            self.assertIsNone(entries, change.__name__)
+            self.assertTrue(why)
+        self.keeb.hid.send_and_read_validate = real
 
     def test_a_wide_override_base_reads_back(self):
         # v49: a built-in at 255 or 300 is a real base, and [19] has no byte form for 300.
@@ -120,7 +234,7 @@ class UserLangWireTest(unittest.TestCase):
         self.keeb.protocol_version = 48
         self.assertTrue(self.keeb.write_user_lang(0, "fr-FR", ul.encode({"KC_A": "a"}),
                                                   override=True)[0])
-        for slot in range(UserLang.SLOTS):
+        for slot in range(UserLang.COUNT_V48):
             ok, info = self.keeb.get_user_lang_info(slot)
             self.assertTrue(ok)
             self.assertEqual(info["lang_number"], 252 + slot)
@@ -259,7 +373,8 @@ class UserLangWireTest(unittest.TestCase):
 
     def test_argument_checks_stay_on_the_host(self):
         self.sent.clear()
-        self.assertFalse(self.keeb.write_user_lang(3, "la-VA", bytes(UserLang.CELLS_BYTES))[0])
+        self.assertFalse(self.keeb.write_user_lang(16, "la-VA", bytes(UserLang.CELLS_BYTES))[0])
+        self.assertFalse(self.keeb.write_user_lang(-1, "la-VA", bytes(UserLang.CELLS_BYTES))[0])
         self.assertFalse(self.keeb.write_user_lang(0, "laVA", bytes(UserLang.CELLS_BYTES))[0])   # a code
         self.assertFalse(self.keeb.write_user_lang(0, "EU-es", bytes(UserLang.CELLS_BYTES))[0])
         self.assertFalse(self.keeb.write_user_lang(0, "la-VA", b"short")[0])

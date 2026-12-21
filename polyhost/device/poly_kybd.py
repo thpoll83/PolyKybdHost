@@ -249,6 +249,12 @@ LANG_TAGS_MIN_PROTOCOL = 47
 # shows a language's regional flag instead of its national flag. Firmware v2..v49
 # NACKs cmd 54 and shows national flags.
 REGIONAL_FLAGS_MIN_PROTOCOL = 50
+
+# Minimum firmware PROTOCOL_VERSION for 16 user languages (cmd 51 index 0..15, language
+# numbers 8176 + index) and cmd 53 op 4, which lists every user language with its code
+# and tag. Ops 0 and 3 and cmd 27 still list at most 3 of them. Firmware v48..v50 has
+# 3 user languages (8189..8191) and NACKs op 4.
+USER_LANG16_MIN_PROTOCOL = 51
 REGIONAL_OP_GET = 0
 REGIONAL_OP_SET = 1
 REGIONAL_MASK_BITS = 64
@@ -335,6 +341,7 @@ FEATURE_MIN_PROTOCOL = {
     "lang_set": LANG_SET_MIN_PROTOCOL,
     "lang_tags": LANG_TAGS_MIN_PROTOCOL,
     "regional_flags": REGIONAL_FLAGS_MIN_PROTOCOL,
+    "user_lang16": USER_LANG16_MIN_PROTOCOL,
 }
 
 def _cmd40_reply_echo(reply) -> int:
@@ -1183,6 +1190,20 @@ class PolyKybd:
 
     # ---- User language slots (cmd 51, v41+) -------------------------------------------
 
+    @property
+    def user_lang_count(self) -> int:
+        """How many user languages the keyboard has: 16 from protocol 51, 3 on v48..v50,
+        0 below (or on the DOOM monolith, whose info says "not available")."""
+        if self.supports("user_lang16"):
+            return UserLang.COUNT_V51
+        return UserLang.COUNT_V48 if self.supports("user_lang") else 0
+
+    def _user_lang_index_error(self, slot) -> str | None:
+        count = self.user_lang_count
+        if isinstance(slot, int) and not isinstance(slot, bool) and 0 <= slot < count:
+            return None
+        return f"No user language {slot}; this keyboard has user languages 0 to {count - 1}"
+
     def _user_lang_too_old(self) -> str | None:
         if self.supports("user_lang"):
             return None
@@ -1206,15 +1227,16 @@ class PolyKybd:
         if reply[2] != ord('.') and reply[3] == UserLang.OK:
             self._user_lang_stale = True
             return None, reply
-        if reply[3] == UserLang.OK and not self._user_lang_reply_fits(op, slot, reply):
+        if reply[3] == UserLang.OK and not self._user_lang_reply_fits(op, slot, reply,
+                                                                      self.user_lang_count):
             self._user_lang_stale = True
             return None, reply
         return reply[3], reply
 
     @staticmethod
-    def _user_lang_reply_fits(op: int, slot: int, reply) -> bool:
+    def _user_lang_reply_fits(op: int, slot: int, reply, count: int = UserLang.COUNT_V48) -> bool:
         """True when an OK reply has the shape of `op`'s reply. INFO starts its payload
-        with the slot count and the key count, which a READ offset (at most
+        with the user language count (`count`) and the key count, which a READ offset (at most
         CELLS_BYTES) never spells; the ops without a payload reply with zeros there,
         where a READ reply has its length and an INFO reply its slot count."""
         if len(reply) < 9 or reply[4] != slot:
@@ -1222,7 +1244,7 @@ class PolyKybd:
         if op == UserLang.OP_INFO:
             # v49 adds the 16-bit base and number at [26..29]; get_user_lang_info
             # checks that the reply holds them.
-            return reply[5] == UserLang.SLOTS and reply[6] == UserLang.KEYS
+            return reply[5] == count and reply[6] == UserLang.KEYS
         if op == UserLang.OP_READ:
             return True                     # read_user_lang checks offset and length
         return reply[5] == 0 and reply[6] == 0 and reply[7] == 0
@@ -1249,8 +1271,8 @@ class PolyKybd:
         once the other half holds the same slot."""
         if (refusal := self._user_lang_too_old()):
             return False, refusal
-        if not (0 <= slot < UserLang.SLOTS):
-            return False, f"No user language slot {slot}; there are {UserLang.SLOTS}"
+        if (bad := self._user_lang_index_error(slot)):
+            return False, bad
         status, reply = self._user_lang_cmd(UserLang.OP_INFO, slot)
         if status is None or len(reply) < 26:
             return False, self._user_lang_error(None, "user language info request")
@@ -1300,8 +1322,8 @@ class PolyKybd:
         from polyhost.services import user_languages
         if (refusal := self._user_lang_too_old()):
             return False, refusal
-        if not (0 <= slot < UserLang.SLOTS):
-            return False, f"No user language slot {slot}; there are {UserLang.SLOTS}"
+        if (bad := self._user_lang_index_error(slot)):
+            return False, bad
         if len(cells) != UserLang.CELLS_BYTES:
             return False, f"A slot holds {UserLang.CELLS_BYTES} legend bytes, not {len(cells)}"
         try:
@@ -1333,8 +1355,8 @@ class PolyKybd:
         """Empty a slot (cmd 51 op 4). The language list is read again."""
         if (refusal := self._user_lang_too_old()):
             return False, refusal
-        if not (0 <= slot < UserLang.SLOTS):
-            return False, f"No user language slot {slot}; there are {UserLang.SLOTS}"
+        if (bad := self._user_lang_index_error(slot)):
+            return False, bad
         status, _ = self._user_lang_cmd(UserLang.OP_CLEAR, slot, timeout_ms=1000)
         if status is None:
             return self._relist_after(False, self._user_lang_error(status, "clear"))
@@ -1346,8 +1368,8 @@ class PolyKybd:
         """The legend bytes of a filled slot (cmd 51 op 5)."""
         if (refusal := self._user_lang_too_old()):
             return False, refusal
-        if not (0 <= slot < UserLang.SLOTS):
-            return False, f"No user language slot {slot}; there are {UserLang.SLOTS}"
+        if (bad := self._user_lang_index_error(slot)):
+            return False, bad
         out = bytearray()
         for off in range(0, UserLang.CELLS_BYTES, UserLang.MAX_CHUNK):
             n = min(UserLang.MAX_CHUNK, UserLang.CELLS_BYTES - off)
@@ -2560,6 +2582,14 @@ class PolyKybd:
                 return False, "language list does not match its CRC"
             self.log.info("Language set %d is not in this host's list; read %d codes "
                           "from the keyboard", version, count)
+        user_tags = None
+        if self.supports("user_lang16"):
+            # Op 0 lists at most 3 user languages; op 4 lists all of them.
+            entries, why = self._read_user_langs()
+            if entries is None:
+                return False, f"user language list (cmd 53 op 4): {why}"
+            slots = [e["code"] for e in entries if not e["override"]]
+            user_tags = {e["code"]: e["tag"] for e in entries if not e["override"]}
         self.all_languages = builtins + slots
         if not self.all_languages:
             return False, "the language set is empty"
@@ -2568,12 +2598,49 @@ class PolyKybd:
             tags, why = self._read_lang_tags(version, count)
             if tags is None:
                 self.log.warning("Language tags (cmd 53 ops 2, 3) failed: %s", why)
+            elif user_tags is not None:
+                self.lang_tags = dict(zip(builtins, tags[:count]))
+                self.lang_tags.update(user_tags)
             elif len(tags) == len(self.all_languages):
                 self.lang_tags = dict(zip(self.all_languages, tags))
             else:
                 self.log.warning("Language tags: %d tags for %d languages",
                                  len(tags), len(self.all_languages))
         return True, "".join(self.all_languages)
+
+    def _read_user_langs(self):
+        """(entries, None) from cmd 53 op 4 (protocol v51), 4 user languages per report:
+        one {"index", "code", "tag", "override"} per filled user language, in index
+        order. A new language has the fixed code of its index (UserLang.slot_code()),
+        an override its built-in's code. (None, why) when a reply is bad."""
+        count = self.user_lang_count
+        entries, first = [], 0
+        while first < count:
+            page = self._lang_set_cmd(LangSet.OP_USER_LANGS, first & 0xFF, first >> 8)
+            if page is None or page[3] != first:
+                return None, f"page at {first} failed"
+            want = min(LangSet.USER_LANGS_PER_REPORT, count - first)
+            size = LangSet.USER_LANG_ENTRY_BYTES
+            if page[4] != count or page[5] != want or len(page) < 6 + want * size:
+                return None, f"bad page at {first}"
+            for i in range(want):
+                raw = bytes(page[6 + i * size:6 + (i + 1) * size])
+                flags = raw[0]
+                if not flags & LangSet.USER_LANG_FILLED:
+                    if any(raw):
+                        return None, f"user language {first + i}: an empty entry with data"
+                    continue
+                override = bool(flags & LangSet.USER_LANG_OVERRIDE)
+                codes = self._codes(raw[1:5], 1)
+                tag = lang_sets.tag_from_record(raw[5:14])
+                if codes is None or tag is None:
+                    return None, f"user language {first + i}: bad code or tag"
+                if not override and codes[0] != UserLang.slot_code(first + i):
+                    return None, f"user language {first + i}: code {codes[0]} is not its own"
+                entries.append({"index": first + i, "code": codes[0], "tag": tag,
+                                "override": override})
+            first += want
+        return entries, None
 
     def lang_tag(self, code: str) -> str:
         """The language tag of a code ("haw-US" for "hwUS"), from the keyboard from
