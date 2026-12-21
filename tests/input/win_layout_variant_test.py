@@ -1,0 +1,96 @@
+"""Polish (Programmers) and Polish (214) on the default Windows switch path.
+
+Both layouts are the culture pl-PL, so cycling with Win+Space until the culture
+matches can stop on the wrong one. For the codes in _LAYOUT_VARIANTS the helper
+also compares the foreground window's KLID. The Win32 calls are faked here; the
+real behaviour is checked with scripts/win_layout_probe.py on Windows.
+"""
+import os
+import sys
+import unittest
+from unittest.mock import patch
+
+if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
+    raise unittest.SkipTest("win_helper import needs pynput/X on Linux (no DISPLAY)")
+
+from polyhost.input import win_helper  # noqa: E402
+
+# Polish (214) is KLID 00010415; its registry "Layout Id" is a small number that
+# shows up in the HKL's high word as 0xF00n.
+IDS = {0x0003: "00010415"}
+PROGRAMMERS = 0x04150415
+POLISH_214 = 0xF0030415
+US = 0x04090409
+
+
+class KlidFromHklTest(unittest.TestCase):
+
+    def test_a_default_layout_is_its_langid(self):
+        self.assertEqual(win_helper.klid_from_hkl(PROGRAMMERS, IDS), "00000415")
+        self.assertEqual(win_helper.klid_from_hkl(US, IDS), "00000409")
+
+    def test_a_variant_layout_is_looked_up_by_its_layout_id(self):
+        self.assertEqual(win_helper.klid_from_hkl(POLISH_214, IDS), "00010415")
+
+    def test_an_unknown_layout_id_is_none(self):
+        self.assertIsNone(win_helper.klid_from_hkl(0xF0070415, IDS))
+
+
+class LayoutVariantSwitchTest(unittest.TestCase):
+    """Win+Space is faked as a step through `order`."""
+
+    def _run(self, code, order, start=0):
+        helper = win_helper.WindowsInputHelper()
+        state = {"i": start, "presses": 0}
+
+        def press(*_a, **_k):
+            state["presses"] += 1
+            state["i"] = (state["i"] + 1) % len(order)
+
+        class Controller:
+            def press(self, key):
+                if key == "space":
+                    press()
+
+            def release(self, key):
+                pass
+
+        with patch.object(win_helper, "read_layout_ids", return_value=IDS), \
+             patch.object(helper, "installed_hkls", return_value=list(order)), \
+             patch.object(helper, "foreground_hkl", side_effect=lambda: order[state["i"]]), \
+             patch.object(helper, "get_current_language", return_value=(True, "pl-PL")), \
+             patch("polyhost.input.input_helper.Controller", Controller), \
+             patch("polyhost.input.input_helper.Key") as key, \
+             patch("polyhost.input.input_helper.time.sleep"):
+            key.cmd, key.space = "cmd", "space"
+            ok, _ = helper.set_language(*code.split("-"))
+        return ok, order[state["i"]], state["presses"]
+
+    def test_pz_PL_does_not_stop_on_programmers(self):
+        ok, now, presses = self._run("pz-PL", [PROGRAMMERS, POLISH_214, US])
+        self.assertTrue(ok)
+        self.assertEqual(now, POLISH_214)
+        self.assertEqual(presses, 1)
+
+    def test_pl_PL_does_not_stop_on_214(self):
+        ok, now, _ = self._run("pl-PL", [POLISH_214, US, PROGRAMMERS])
+        self.assertTrue(ok)
+        self.assertEqual(now, PROGRAMMERS)
+
+    def test_already_on_the_layout_presses_nothing(self):
+        ok, now, presses = self._run("pz-PL", [US, POLISH_214], start=1)
+        self.assertTrue(ok)
+        self.assertEqual(presses, 0)
+
+    def test_a_missing_variant_falls_back_to_the_culture(self):
+        helper = win_helper.WindowsInputHelper()
+        with patch.object(win_helper, "read_layout_ids", return_value=IDS), \
+             patch.object(helper, "installed_hkls", return_value=[PROGRAMMERS, US]), \
+             patch.object(win_helper.InputHelper, "set_language",
+                          return_value=(True, "pl-PL")) as by_culture:
+            self.assertEqual(helper.set_language("pz", "PL"), (True, "pl-PL"))
+        by_culture.assert_called_once_with("pl", "PL")
+
+
+if __name__ == "__main__":
+    unittest.main()

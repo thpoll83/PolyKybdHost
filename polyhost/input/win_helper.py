@@ -19,6 +19,51 @@ _KLF_ACTIVATE = 0x00000001
 #: default one (0415 is Polish (Programmers)); pz-PL is Polish (214), KLID 00010415.
 _KLID_OVERRIDE = {"pz-PL": "00010415"}
 
+#: Languages whose Windows culture has more than one PolyKybd layout: code ->
+#: (culture, KLID). Win+Space stops at the first layout of the culture, so for these
+#: the default path keeps cycling until the foreground window's KLID matches too.
+_LAYOUT_VARIANTS = {
+    "pl-PL": ("pl-PL", "00000415"),   # Polish (Programmers)
+    "pz-PL": ("pl-PL", "00010415"),   # Polish (214)
+}
+
+_KEYBOARD_LAYOUTS_KEY = r"SYSTEM\CurrentControlSet\Control\Keyboard Layouts"
+
+
+def klid_from_hkl(hkl, layout_ids):
+    """The KLID ("00010415") of a keyboard layout handle.
+
+    The high word of an HKL is the layout's device id. For a language's default
+    layout it is the LANGID itself (0x0415 -> "00000415"). For a variant layout it
+    is 0xFnnn, where nnn is the "Layout Id" value under the KLID's registry key;
+    `layout_ids` maps that id (an int) to the KLID. Returns None when the id is not
+    listed."""
+    device = (int(hkl) >> 16) & 0xFFFF
+    if device & 0xF000 == 0xF000:
+        return layout_ids.get(device & 0x0FFF)
+    return f"{device:08x}"
+
+
+def read_layout_ids():
+    """{Layout Id: KLID} from HKLM\\...\\Keyboard Layouts (Windows only)."""
+    import winreg  # noqa: PLC0415 - Windows only
+    out = {}
+    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, _KEYBOARD_LAYOUTS_KEY) as root:
+        i = 0
+        while True:
+            try:
+                klid = winreg.EnumKey(root, i)
+            except OSError:
+                break
+            i += 1
+            try:
+                with winreg.OpenKey(root, klid) as key:
+                    value, _ = winreg.QueryValueEx(key, "Layout Id")
+                out[int(str(value), 16)] = klid.lower()
+            except (OSError, ValueError):
+                continue
+    return out
+
 
 class WindowsInputHelper(InputHelper):
     def __init__(self, poly_settings=None):
@@ -176,7 +221,70 @@ class WindowsInputHelper(InputHelper):
     def set_language(self, lang, country):
         if self.poly_settings and self.poly_settings.get("dev_win_native_set_language"):
             return self._set_language_native(lang, country)
+        variant = _LAYOUT_VARIANTS.get(f"{lang}-{country}")
+        if variant is not None:
+            return self._set_layout_variant(f"{lang}-{country}", *variant)
         return super().set_language(lang, country)
+
+    def foreground_hkl(self):
+        """The keyboard layout handle of the foreground window, or None."""
+        try:
+            user32 = ctypes.windll.user32
+            user32.GetForegroundWindow.restype = ctypes.c_void_p
+            user32.GetWindowThreadProcessId.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+            user32.GetWindowThreadProcessId.restype = ctypes.c_uint32
+            user32.GetKeyboardLayout.argtypes = [ctypes.c_uint32]
+            user32.GetKeyboardLayout.restype = ctypes.c_void_p
+            hwnd = user32.GetForegroundWindow()
+            if not hwnd:
+                return None
+            return user32.GetKeyboardLayout(
+                user32.GetWindowThreadProcessId(ctypes.c_void_p(hwnd), None)) or None
+        except (AttributeError, OSError, ValueError):
+            return None
+
+    @staticmethod
+    def installed_hkls():
+        """Every keyboard layout handle in the user's list (GetKeyboardLayoutList)."""
+        try:
+            user32 = ctypes.windll.user32
+            n = user32.GetKeyboardLayoutList(0, None)
+            arr = (ctypes.c_void_p * n)()
+            n = user32.GetKeyboardLayoutList(n, arr)
+            return [h for h in arr[:n] if h]
+        except (AttributeError, OSError, ValueError):
+            return []
+
+    def _set_layout_variant(self, iso639, culture, klid):
+        """Cycle until the foreground window has this culture AND this KLID.
+
+        Polish (Programmers) and Polish (214) are both the culture pl-PL, so the
+        culture alone cannot tell them apart. Each layout in the user's list is one
+        Win+Space step, so the walk is bounded by the length of that list."""
+        try:
+            layout_ids = read_layout_ids()
+        except (ImportError, OSError) as ex:
+            self.log.warning("Cannot read the keyboard layout registry (%s); "
+                             "switching %s by culture only", ex, iso639)
+            return super().set_language(*culture.split("-"))
+        hkls = self.installed_hkls()
+        installed = {klid_from_hkl(h, layout_ids) for h in hkls}
+        self.log.info("Layout switch %s: want KLID %s; installed %s",
+                      iso639, klid, sorted(k for k in installed if k))
+        if klid not in installed:
+            # The other layout of the culture is still the closest one: switch by
+            # culture, as before, and say why the keycaps may not match.
+            self.log.warning("%s: keyboard layout %s is not installed; switching to "
+                             "the %s culture", iso639, klid, culture)
+            return super().set_language(*culture.split("-"))
+
+        def matches(_current):
+            hkl = self.foreground_hkl()
+            got = klid_from_hkl(hkl, layout_ids) if hkl else None
+            self.log.info("Layout switch %s: foreground HKL=%s KLID=%s",
+                          iso639, hex(hkl) if hkl else None, got)
+            return got == klid
+        return self._cycle_until(iso639, matches, max(len(hkls), 1))
 
     def _set_language_native(self, lang, country):
         """Experimental: switch input language via Win32 LoadKeyboardLayout + PostMessage.
