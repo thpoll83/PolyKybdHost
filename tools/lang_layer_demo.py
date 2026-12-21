@@ -95,8 +95,9 @@ def load_flag_glyphs(fonts_dir: str, n_langs: int) -> list:
 
 
 def load_badges(fonts_dir: str) -> dict:
-    """LANG_BADGE[] from fonts/generated/lang_regional.h: {LANG_* index: (flag_cols,
-    edge_top, edge_bottom, [codepoints])}. The script badge a language key draws with
+    """LANG_BADGE[] from fonts/generated/lang_regional.h: {LANG_* index: (flag_from,
+    flag_to, edge_top, edge_bottom, [codepoints])}. A table from firmware 1.24.1 has
+    flag_cols instead of flag_from and flag_to; it reads as flag_from 0. The script badge a language key draws with
     the flags bundle 9 or later and regional mask 0 (render_lang_badge). A checkout
     from before the regional flags has no table, so no language has a badge."""
     path = os.path.join(fonts_dir, 'generated', 'lang_regional.h')
@@ -108,10 +109,12 @@ def load_badges(fonts_dir: str) -> dict:
     out = {}
     if not m:
         return out
-    for row in re.finditer(r'\{\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+),\s*\{([^}]*)\}\s*\}', m.group(1)):
-        cps = [int(v, 0) for v in re.findall(r'0x[0-9A-Fa-f]+|\d+', row.group(5))]
-        out[int(row.group(1))] = (int(row.group(2)), int(row.group(3)), int(row.group(4)),
-                                  [c for c in cps if c])
+    for row in re.finditer(r'\{\s*((?:\d+,\s*){4,5})\{([^}]*)\}\s*\}', m.group(1)):
+        nums = [int(v) for v in re.findall(r'\d+', row.group(1))]
+        if len(nums) == 4:
+            nums = [nums[0], 0] + nums[1:]
+        cps = [int(v, 0) for v in re.findall(r'0x[0-9A-Fa-f]+|\d+', row.group(2))]
+        out[nums[0]] = (nums[1], nums[2], nums[3], nums[4], [c for c in cps if c])
     return out
 
 
@@ -175,25 +178,33 @@ BADGE_CENTRE_X = 43
 BADGE_CENTRE_X_NOFLAG = 30
 
 
+def badge_shift(badge):
+    """badge_shift: how far left a badge draws its flag glyph, so that glyph column
+    flag_from lands where glyph column 2 of a whole flag lands."""
+    return badge[0] - 2 if badge[0] > 2 else 0
+
+
 def _render_badge(px, renderer, badge):
-    """render_lang_badge: clear the flag right of column flag_cols, draw the cut edge,
-    then centre the letter in the space up to the label."""
-    flag_cols, edge_top, edge_bottom, cps = badge
-    if flag_cols:
-        edge_x = FLAG_LEFT_X + flag_cols
-        for sx in range(edge_x + 1, FLAG_LEFT_X + 57):
+    """render_lang_badge: clear the flag after column flag_to, draw the cut edge where
+    there is one, then centre the letter in the space up to the label."""
+    _flag_from, flag_to, edge_top, edge_bottom, cps = badge
+    if flag_to:
+        shift = badge_shift(badge)
+        edge_x = FLAG_LEFT_X + flag_to - shift
+        for sx in range(edge_x + 1, FLAG_LEFT_X - shift + 57):
             for sy in range(SCREEN_HEIGHT):
                 vx = sx - BUFFER_X
                 if 0 <= vx < OLED_W:
                     px[vx, sy] = 0
-        top = edge_top - (54 - SCREEN_HEIGHT) // 2
-        bot = edge_bottom - (54 - SCREEN_HEIGHT) // 2
-        for sy in range(top, bot + 1):
-            vx = edge_x - BUFFER_X
-            if 0 <= vx < OLED_W and 0 <= sy < OLED_H:
-                px[vx, sy] = 255
+        if edge_bottom:
+            top = edge_top - (54 - SCREEN_HEIGHT) // 2
+            bot = edge_bottom - (54 - SCREEN_HEIGHT) // 2
+            for sy in range(top, bot + 1):
+                vx = edge_x - BUFFER_X
+                if 0 <= vx < OLED_W and 0 <= sy < OLED_H:
+                    px[vx, sy] = 255
     xmin, xmax, ymin, ymax = renderer.bbox(cps)
-    cx = BADGE_CENTRE_X if flag_cols else BADGE_CENTRE_X_NOFLAG
+    cx = BADGE_CENTRE_X if flag_to else BADGE_CENTRE_X_NOFLAG
 
     def setpix(vx, vy):
         if 0 <= vx < OLED_W and 0 <= vy < OLED_H:
@@ -211,15 +222,15 @@ def render_flag_key(g_all_fonts, nano_font, glyph_idx, code, selected,
     img = _blank()
     px = img.load()
     renderer = op.Renderer(g_all_fonts)
-    if badge is not None and any(renderer._font(cp) is None for cp in badge[3]):
+    if badge is not None and any(renderer._font(cp) is None for cp in badge[4]):
         badge = None                        # lang_key_badge: a missing codepoint
     f = renderer._font(FLAG_CP_BASE + glyph_idx)
-    if f is not None and (badge is None or badge[0]):
+    if f is not None and (badge is None or badge[1]):
         g = f.glyphs[FLAG_CP_BASE + glyph_idx - f.first]
         fw, fh = g['width'], g['height']
         # content lands flush at FLAG_LEFT_X, vertically centred (taller-than-keycap
         # flag clips top/bottom). Single-font draw → no baseline-align shift.
-        x0 = FLAG_LEFT_X - BUFFER_X                 # buffer -> viewport
+        x0 = FLAG_LEFT_X - BUFFER_X - (badge_shift(badge) if badge else 0)   # buffer -> viewport
         y0 = (SCREEN_HEIGHT - fh) // 2
         for gy in range(fh):
             for gx in range(fw):
