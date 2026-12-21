@@ -134,10 +134,11 @@ LANG_HOME_COUNTRY = {
 # Languages whose flag is no country's flag. The firmware draws it in
 # fonts/custom_flags.py (mirrored by CUSTOM_FLAG in qmk_firmware
 # .../polykybd/fonts/gen-lang-fonts.sh), and the host shows
-# res/flags/custom-<id>.png, made from the same drawing.
+# res/flags/custom-<id>.png, made from the same drawing. The Amazigh flag of
+# zg-MA is a regional flag (lang_flags.json): the host shows only national flags,
+# so zg-MA shows Morocco and the host ships no Amazigh icon.
 CUSTOM_FLAG = {
     "yiIL": "yi",        # Yiddish: two bars and a menorah
-    "zgMA": "amazigh",   # Tamazight: blue, green and yellow stripes with the yaz ⵣ
 }
 
 
