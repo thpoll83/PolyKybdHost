@@ -68,7 +68,7 @@ class Sunlight:
         if self.location_known:
             return
         rec = self.location.online()
-        if rec is not None:
+        if rec is not None and rec.get("lat") is not None:
             self.latitude = rec["lat"]
             self.longitude = rec["lon"]
             self.location_known = True

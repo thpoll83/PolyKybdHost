@@ -121,10 +121,13 @@ def online_record(response) -> dict | None:
     try:
         lat, lon = float(response["lat"]), float(response["lon"])
     except (KeyError, TypeError, ValueError):
-        return None
+        lat = lon = None          # the country still counts for the regional flags
     code, region, zone = response.get("countryCode"), response.get("region"), response.get("timezone")
+    country = _country(code) if isinstance(code, str) else None
+    if lat is None and country is None:
+        return None
     return {"lat": lat, "lon": lon, "timezone": zone if isinstance(zone, str) else None,
-            "country": _country(code) if isinstance(code, str) else None,
+            "country": country,
             "region": region.strip().upper() or None if isinstance(region, str) else None}
 
 
@@ -190,5 +193,6 @@ class LocationService:
             log.warning("Online location lookup gave no location")
             return None
         log.info("Location resolved (time zone %s)", rec.get("timezone") or "?")
-        log.debug("Location lat %f lon %f", rec["lat"], rec["lon"])
+        if rec["lat"] is not None:
+            log.debug("Location lat %f lon %f", rec["lat"], rec["lon"])
         return rec

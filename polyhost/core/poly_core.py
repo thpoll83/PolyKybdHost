@@ -447,7 +447,7 @@ class PolyCore(Observable):
         # once it does (a brightness tick can be the first to resolve it).
         self.location = LocationService(
             bool(self.poly_settings.get("brightness_allow_online_location_lookup")),
-            on_resolved=lambda: self.refresh_regional_flags())
+            on_resolved=self.refresh_regional_flags)
         self.sunlight = Sunlight(
             self.location,
             self.poly_settings.get("brightness_allow_online_irradiance_request"))
@@ -3400,7 +3400,8 @@ class PolyCore(Observable):
         from polyhost.services import regional_flags
         if not self.poly_settings.get("regional_flags"):
             return 0
-        self.location.allow_online(bool(self.poly_settings.get("brightness_allow_online_location_lookup")))
+        # The online-lookup permission is set by the settings hook only
+        # (refresh_daylight_brightness), never from a worker's own read of it.
         return regional_flags.compute_mask(regional_flags.flags(), self.location.places())
 
     def _apply_regional_flags(self, cancel=None):

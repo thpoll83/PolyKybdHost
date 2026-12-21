@@ -95,8 +95,18 @@ class SourcesTest(unittest.TestCase):
                                            "region": "43", "timezone": "Europe/Kyiv"}),
                          {"lat": 1.0, "lon": 2.0, "timezone": "Europe/Kyiv", "country": "UA", "region": "43"})
         self.assertIsNone(ls.online_record({"status": "fail"}))
-        self.assertIsNone(ls.online_record({"status": "success", "countryCode": "DE"}))
         self.assertIsNone(ls.online_record(None))
+
+    def test_a_country_without_coordinates_still_counts(self):
+        rec = ls.online_record({"status": "success", "countryCode": "TR"})
+        self.assertEqual((rec["country"], rec["lat"]), ("TR", None))
+        from polyhost.services.sunlight_helper import Sunlight
+        loc = ls.LocationService(True)
+        with mock.patch.object(ls.LocationService, "_lookup", return_value=rec):
+            sun = Sunlight(loc, False)
+            sun.init_location()
+            self.assertFalse(sun.location_known)
+            self.assertEqual(loc.places()[2], {"TR"})
 
     def test_malformed_replies_are_unknown(self):
         for bad in ([1], "x", {"status": "success", "lat": 1, "lon": 2, "countryCode": 7},
