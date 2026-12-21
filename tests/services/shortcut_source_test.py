@@ -1,14 +1,9 @@
 """Picking a shortcut backend, and what happens on a platform that has none.
 
-The backends themselves cannot be exercised here — there is no accessibility bus
-in this container and no Windows at all — so what is pinned is the SURROUNDING
-contract: which platform gets which backend, that an unusable one is refused
-rather than returned, and that nothing raises out of any of it.
-
-⚠️ That last one matters more than it looks. `harvest()` runs on a background
-thread for a cosmetic feature, and an escape there reaches
-`threading.excepthook`, which this app routes into crash_log.txt — so a dead
-accessibility bridge would put a spurious crash in every later problem report.
+The backends cannot run here, so this pins the surrounding contract: which
+platform gets which backend, that an unusable one is refused, and that
+nothing raises. ⚠️ `harvest()` runs on a background thread, and an escape
+reaches this app's `threading.excepthook`, which writes crash_log.txt.
 """
 
 import builtins
@@ -28,18 +23,11 @@ class BackendChoiceTest(unittest.TestCase):
                 self.assertEqual(ss.backend_name(), expected)
 
     def test_macOS_now_HAS_a_backend(self):
-        """⚠️ INVERTED. This used to assert the opposite -- `backend_name() == ""`
-        and a `pick()` of None -- and the docstring explaining why ("a third
-        unrelated interface, needing pyobjc plus a consent prompt neither other
-        platform has") was a correct description of the COST, not of an
-        impossibility. The AX backend landed, so the cost is paid and the
-        assertion flips.
+        """macOS has a backend (AX).
 
-        `pick()` is deliberately NOT asserted here: it answers None on this
-        machine because pyobjc is absent, and it would answer a module on a Mac
-        with the permission granted. Asserting either would pin the environment
-        rather than the wiring. `_backend_module` is the wiring, and the macOS
-        test file pins it for all three platforms at once."""
+        `pick()` is not asserted: it depends on pyobjc and the permission on this
+        machine. `_backend_module` is the wiring; the macOS test file pins it for
+        all three platforms."""
         with patch.object(ss.sys, "platform", "darwin"):
             self.assertEqual(ss.backend_name(), "macos")
 
@@ -64,25 +52,17 @@ class UnavailableReasonTest(unittest.TestCase):
     """Three causes that need OPPOSITE fixes, told apart rather than flattened."""
 
     def test_macOS_names_ITS_OWN_cause_rather_than_the_platform(self):
-        """⚠️ INVERTED with the one above, and this is the half that matters.
-
-        It used to require the word "platform" in the reason, because the only
-        true thing to say about macOS was that it had no backend. Now the reason
-        has to name a cause the user can ACT on -- a missing pyobjc or an
-        ungranted permission -- and "this platform has no accessibility backend"
-        would be the flat sentence the whole `unavailable_reason` API exists to
-        replace. So the test is the opposite: the word must be ABSENT."""
+        """The reason must name a cause the user can act on (missing pyobjc,
+        ungranted permission), so the word "platform" must be absent."""
         with patch.object(ss.sys, "platform", "darwin"):
             reason = ss.unavailable_reason()
         self.assertIsNotNone(reason)
         self.assertNotIn("this platform has no accessibility backend", reason)
 
     def test_a_VENV_whose_VERSION_differs_is_told_to_be_REBUILT(self):
-        # ⚠️ Reaching this at all means `_import_gi`'s rescue already failed, and
-        # it can only fail one way: the distro's compiled `_gi` is built for a
-        # different Python minor version. So the old advice -- "set
-        # include-system-site-packages" -- would NOT have helped, and saying it
-        # would send the reader down a path that cannot work.
+        # ⚠️ Reaching this means `_import_gi`'s rescue failed: the distro's `_gi` is
+        # built for another Python minor version, so include-system-site-packages
+        # would not help.
         from polyhost.services.shortcut_source import atspi
         with patch.object(atspi, "_import_gi", side_effect=ImportError("No module named 'gi'")), \
              patch("glob.glob", return_value=["/usr/lib/python3/dist-packages/gi/_gi.cpython-312-x.so"]), \
@@ -115,12 +95,10 @@ class UnavailableReasonTest(unittest.TestCase):
             self.assertIn("not installed", atspi.unavailable_reason())
 
     def test_a_WORKING_backend_gives_no_reason_at_all(self):
-        # ⚠️ Patch the ATTRIBUTE on the package, not `sys.modules`: the function
-        # does `from polyhost.services.shortcut_source import atspi`, and once
-        # the submodule has been imported once that resolves to the package
-        # attribute, so a sys.modules patch silently hands back the real module.
-        # macOS: the one backend still asked in process (AT-SPI moved to the
-        # helper, whose host-side gate is RoutingTest's).
+        # ⚠️ Patch the attribute on the package, not `sys.modules`: the function does
+        # `from polyhost.services.shortcut_source import atspi`, which resolves to the
+        # attribute once imported. macOS is the one backend still asked in process
+        # (AT-SPI moved to the helper; see RoutingTest).
         backend = Mock(unavailable_reason=lambda: None)
         with patch.object(ss, "backend_name", return_value="macos"), \
              patch.object(ss, "macos", backend, create=True):
@@ -162,14 +140,9 @@ class SystemSiteRescueTest(unittest.TestCase):
             self.assertIsNone(self.atspi._system_site_dir())
 
     def test_the_rescue_leaves_sys_path_CLEAN(self):
-        # Leaving the distro's dist-packages on the path would shadow the venv's
-        # own packages for the rest of the process.
-        #
-        # ⚠️ The directory has to be one that is NOT already on `sys.path`, and
-        # the obvious choice is not: this container really does carry
-        # /usr/lib/python3/dist-packages, so the first version of this test
-        # compared a path against itself and PASSED with the removal deleted.
-        # Caught by the mutation sweep, not by the test.
+        # The distro's dist-packages must leave the path, or it shadows the venv.
+        # ⚠️ The directory must not already be on `sys.path`: this container has
+        # /usr/lib/python3/dist-packages, and the test passed with the removal deleted.
         marker = "/nonexistent/rescue-marker-dist-packages"
         self.assertNotIn(marker, sys.path, "the fixture must be able to fail")
         before = list(sys.path)
@@ -217,11 +190,8 @@ class BusProbeTest(unittest.TestCase):
         self.atspi._BUS_OK = None
 
     def test_a_failed_init_is_asked_ONCE_and_remembered(self):
-        # ⚠️ `Atspi.init()` is not idempotent as a probe: the first call returns
-        # 2 when the bus is unreachable, and a SECOND returns 1 ("already
-        # initialised") even though it failed. Re-probing therefore reports
-        # success and the next get_desktop() kills the process with SIGTRAP --
-        # measured, one call after the one that answered correctly.
+        # ⚠️ `Atspi.init()` returns 2 when the bus is unreachable, and 1 ("already
+        # initialised") on a second call, so a re-probe reports success.
         fake = Mock()
         fake.init.side_effect = [2, 1, 1, 1]
         self.assertFalse(self.atspi._bus_ok(fake))
@@ -230,12 +200,8 @@ class BusProbeTest(unittest.TestCase):
         self.assertEqual(fake.init.call_count, 1)
 
     def test_get_desktop_is_NEVER_reached_when_the_bus_is_down(self):
-        # ⚠️ The crash guard, and the reason the whole probe was rewritten.
-        # `Atspi.get_desktop()` does not raise when the bus is unreachable -- it
-        # g_error()s, which calls abort(). SIGTRAP, exit 133, no Python
-        # exception. It runs on the fetcher's background thread inside the tray
-        # app, so reaching it takes the whole application down for a cosmetic
-        # feature. Measured 2026-09-18 in a venv with no system site-packages.
+        # ⚠️ The crash guard: `Atspi.get_desktop()` aborts (SIGTRAP, exit 133) when
+        # the bus is unreachable, which kills the tray app from the fetcher thread.
         fake = Mock()
         fake.init.return_value = 2
         fake.get_desktop.side_effect = AssertionError(
@@ -371,12 +337,8 @@ class ProbeParityTest(unittest.TestCase):
         self.assertIsNone(ss.parse_win_accel("Wibble+S"))
 
     def test_the_system_menu_chord_is_NOT_an_app_shortcut(self):
-        """`Alt+Space 'System'` is the window manager's, on every window.
-
-        Field daemon_log.txt (2026-09-14): Calculator and Photos each reported it
-        as their ONLY harvested shortcut, so the diagnostic claimed "1
-        shortcut(s) harvested" for two apps that expose none.
-        """
+        """`Alt+Space 'System'` belongs to the window manager on every window and
+        must not count as an app's harvested shortcut."""
         accel = ss.parse_win_accel("Alt+Space")
         self.assertTrue(ss.is_window_manager_chord(accel.mods, accel.keysym))
 

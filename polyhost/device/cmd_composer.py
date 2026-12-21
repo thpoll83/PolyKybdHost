@@ -56,11 +56,3 @@ def expect(cmd: Cmd) -> bytearray:
 def expectReq(hid_id: HidId) -> bytearray:
     return bytearray(f"{chr(hid_id.value)}", encoding="utf8")
 
-# class Dummy:
-#     def __init__(self):
-#         self.top =9
-#         self.left = 3
-#         self.bottom = 37
-#         self.right = 71
-# d = Dummy()
-# print(", ".join(hex(b) for b in compose_roi_header(231,2,d,True)))

@@ -226,13 +226,9 @@ class TestHeadlessStartOrder(unittest.TestCase):
 
 
     def test_a_startup_failure_still_tears_the_control_endpoint_down(self):
-        """A failure partway through start() must reach stop().
-
-        The control server binds FIRST, so a worker that fails to start would
-        otherwise leave the endpoint bound and its accept thread running with
-        nothing to tear them down — the same shape as the bug the start()
-        ordering exists to fix (CodeRabbit, #244).
-        """
+        """A failure partway through start() must reach stop(): the control server
+        binds first, and would stay bound with its accept thread running
+        (CodeRabbit, #244)."""
         from polyhost.headless import HeadlessHost
 
         host = HeadlessHost(_quiet())
@@ -247,15 +243,10 @@ class TestHeadlessStartOrder(unittest.TestCase):
 
 
 class TestHeadlessStandsDownWhenTheEndpointIsTaken(unittest.TestCase):
-    """The loser of a daemon race must stand down BEFORE it touches the device.
+    """The loser of a daemon race must stand down before it touches the device.
 
-    `PolyCore.__init__` opens the keyboard, so the old ordering — construct the
-    host, then fail to bind — meant the losing daemon took the device away from
-    the winner on its way out. On macOS the HID open is exclusive, so the winner
-    then got `kIOReturnExclusiveAccess` on every reconnect and the board stayed
-    unreachable until the user replugged it 50 minutes later (field,
-    2026-09-19). It also crashed: `OSError: [Errno 48] Address already in use`,
-    unhandled, in crash_log.txt.
+    `PolyCore.__init__` opens the keyboard; on macOS the HID open is exclusive,
+    so a loser that opened it left the winner with `kIOReturnExclusiveAccess`.
     """
 
     def test_run_headless_never_builds_the_host_when_the_lock_is_held(self):
@@ -465,29 +456,20 @@ class TestHeadlessImportsNoQt(unittest.TestCase):
 class TheDaemonMustOwnNoDockTileOnMacOSTest(unittest.TestCase):
     """`run_headless` sets the macOS accessory activation policy.
 
-    A `python -m polyhost --headless` daemon has no bundle, so the Dock tile it
-    gets for calling the window-server APIs shows the interpreter's generic
-    rocket icon. It calls plenty of them -- pywinctl's AppKit reads, the Quartz
-    window list in `own_process`, the Accessibility reads in
-    `handler.active_window` and in the shortcut harvest -- and it was the one
-    entry point that never declared itself an accessory app (`host.py` and
-    `forwarder.py` both did). Reported from the field on 2026-10-16, right
-    after the real-time accept timer made app switches reach the keyboard
-    again: before that the switches were barely accepted, so the paths that
-    register the process barely ran.
+    A bundle-less daemon calling window-server APIs otherwise gets a Dock tile
+    with the interpreter's rocket icon (`host.py` and `forwarder.py` already set
+    it).
 
-    ⚠️ The ORDER is the half worth pinning. The policy must be in place before
-    any worker thread reaches AppKit, so it is set before `HeadlessHost` is
-    built -- and after the endpoint claim, so a daemon that loses the race
-    exits having created no NSApplication at all.
+    ⚠️ The order is pinned: after the endpoint claim (a loser creates no
+    NSApplication) and before `HeadlessHost` is built (before any worker reaches
+    AppKit).
     """
 
     def _run(self, system):
         """`run_headless` against a stub host, with the given `platform.system`.
 
-        Returns the call order as a list of marks. The logging and cwd dance is
-        the file's existing idiom for driving `run_headless`: it installs root
-        handlers that write `daemon_log.txt` into the working directory.
+        Returns the call order as a list of marks. The logging and cwd setup are
+        needed because it writes `daemon_log.txt` into the working directory.
         """
         from polyhost.headless import run_headless
         from polyhost.util import macos_ui
@@ -549,19 +531,12 @@ class TheDaemonMustOwnNoDockTileOnMacOSTest(unittest.TestCase):
 
 
 class TestRelaunchDropsTheClaim(unittest.TestCase):
-    """The daemon must let go of the endpoint BEFORE it spawns its replacement.
+    """The daemon must release the endpoint before it spawns its replacement.
 
-    `restart_app()` prefers `os.execv`, which drops the claim for free (the lock
-    fd is close-on-exec and the new image re-claims in the same PID). But on
-    Windows it ALWAYS spawns a detached child and exits, and on POSIX it falls
-    back to that same shape whenever execv raises -- `ETXTBSY` right after a
-    `pip install -e .` being the documented case, i.e. the self-update itself.
-    The two processes overlap there, and `claim_instance()` does exactly one
-    `try_lock` and raises: no wait, unlike `claim_gui`. So the replacement is
-    turned away with EndpointBusy and the daemon does not come back.
-
-    `main_app` already releases `gui_claim` before `restart_app()` and carries
-    the reasoning; the daemon had the same hazard and no release.
+    `restart_app()` spawns a child and exits on Windows, and on POSIX when execv
+    raises (ETXTBSY after pip); `claim_instance()` tries the lock once, so the
+    overlapping replacement got EndpointBusy. `main_app` already releases
+    `gui_claim` the same way.
     """
 
     def _host(self, claim):

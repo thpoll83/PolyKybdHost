@@ -59,9 +59,8 @@ UNIT_MM = 19.05
 
 #: How far the case wall stands proud of the board: `case_wall_thickness`
 #: (1.5) + `pcb_clearance` (0.15), from `parts/case/case_polykybd_split72_lr.scad`.
-#: ⚠️ The other case variants are NOT all this number -- `case_polysplit72_right2`
-#: and `right_side` use a 0.25 clearance, i.e. 1.75 -- so this tracks the split72
-#: left+right case specifically, which is the one the shipped SVGs come from.
+#: ⚠️ The split72 left+right case (the shipped SVGs); `case_polysplit72_right2`
+#: and `right_side` use 1.75.
 CASE_OFFSET_MM = 1.65
 
 #: How far a point of the shipped case outline may sit from `CASE_OFFSET_MM`
@@ -84,13 +83,8 @@ LEFT_ROWS = range(0, 5)
 CASE_SVG = {"left": "outline_polykybd_split72_leftt.svg",
             "right": "outline_polykybd_split72_right.svg"}
 
-#: A fit is only believable if it lines the switches up, so these bound it.
-#: Measured on the shipped boards: 31 of 37 switches per half land EXACTLY on
-#: their key, the outer column is out by 0.125U and the outer thumbs by up to
-#: 0.24U -- both the KLE's deliberate stylisation of a shape it draws in whole
-#: key units, not drift. The bounds sit just above that, and the bijection
-#: check below is the stronger signal: a wrong offset pairs two switches with
-#: one key long before it moves the mean.
+#: Bounds on the switch-to-key fit, just above the shipped boards' KLE
+#: stylisation (outer thumbs up to 0.24U). The bijection check is stronger.
 MAX_RESIDUAL_U = 0.30
 MAX_MEAN_RESIDUAL_U = 0.05
 
@@ -207,11 +201,9 @@ def _edge_distance(poly, pt):
 def place_case_outline(case_pts, edge_poly, side):
     """Move the case SVG into the board's frame, and prove it belongs there.
 
-    The SVG is drawn in OpenSCAD's own coordinates, so it needs a translation --
-    fitted from the bounding boxes, since the case is the board grown uniformly
-    by `CASE_OFFSET_MM`. The fit is then CHECKED rather than trusted: every point
-    must sit that far outside `Edge.Cuts`. A wrong translation, a mirrored SVG or
-    the outline of a different board all fail it by millimetres.
+    The translation is fitted from the bounding boxes (the case is the board
+    grown by `CASE_OFFSET_MM`), then CHECKED: every point must sit that far
+    outside `Edge.Cuts`.
     """
     ex = [p[0] for p in edge_poly]
     ey = [p[1] for p in edge_poly]
@@ -239,14 +231,8 @@ def place_case_outline(case_pts, edge_poly, side):
 
 
 #: The bezel the editor draws: ONE key-to-case margin on all four sides.
-#: ⚠️ The real case is not even -- measured W 6.4 / E 3.6 / N 8.8 / S 6.2 mm on the
-#: left half -- so this is a deliberate STYLISATION, and it is the same one the KLE
-#: already applies to the KEYS. The KLE draws the outer column 1.25U wide over a
-#: 1.25U pitch where the board has 1U switches, and it approximates the thumb
-#: clusters, so a photographically exact case around stylised keys reads as a
-#: crooked bezel rather than as accuracy. 0.33U is the mean of the eight true
-#: margins, so the outline barely moves; the shape, its rounded corners and its
-#: provenance check are untouched.
+#: ⚠️ The real case is uneven (W 6.4 / E 3.6 / N 8.8 / S 6.2 mm); this is a
+#: STYLISATION to match the stylised KLE keys. 0.33U is the mean of the margins.
 BEZEL_U = 0.33
 
 #: How far `normalise_bezel` may stretch the case to reach that. It is a fit, not a
@@ -336,11 +322,8 @@ def case_top_over(outline, x0, x1, samples=41):
     case rather than from the search rectangle (whose top is chosen for area, so
     it sits further down wherever the case narrows).
     """
-    # ⚠️ Inset from both ends. A sample landing exactly on the polygon's extreme x
-    # sits on a vertex, where the crossing test degenerates and returns the CORNER
-    # rather than the top edge -- which pushed one half's panel 0.085U below the
-    # other's, on two boards that are mirror images. The inset is 0.4 mm, well
-    # under anything the sloped corner can hide.
+    # ⚠️ Inset 0.02U (~0.4 mm) from both ends: on a vertex the crossing test returns the
+    # CORNER, not the top edge.
     lo, hi = x0 + CASE_TOP_INSET_U, x1 - CASE_TOP_INSET_U
     if hi <= lo:
         lo, hi = (x0 + x1) / 2.0, (x0 + x1) / 2.0
@@ -496,19 +479,12 @@ def exact_span(anchor_x, outline, blockers, y0, y1, samples=41):
 def place_display(anchor, outline, blockers, side):
     """Size and position one status panel in the free corner its FPC sits in.
 
-    The MODULE is scaled to span that corner -- that is what sets the screen's size
-    and where it sits -- and then its SIDE BEZEL IS SIMPLY NOT DRAWN. ⚠️ Removing it
-    changes the GLASS only: the screen keeps the size AND the position the uniform
-    fit gave it, so the panel now stops one module bezel short of the housing rather
-    than meeting it. Two things that both look like the same instruction and are not:
-    widening the screen to fill the glass grows the lit area by the bezel it was
-    meant to delete, and sliding the narrowed panel flush moves a screen that was
-    already placed. Glass survives above and below, in the module's own proportion.
+    The MODULE is scaled to span that corner, then its SIDE BEZEL is not drawn.
+    ⚠️ That changes the GLASS only: the screen keeps its size and position.
 
-    Position comes from the corner too, not from the connector: the FPC is at the
-    BOARD's height, low in the corner, which leaves the panel looking dropped. It
-    says which corner, not where in it. Falls back to the module at the connector
-    when the corner cannot be measured.
+    Position comes from the corner, not the connector (the FPC only says which
+    corner). Falls back to the module at the connector when the corner cannot
+    be measured.
     """
     panel = (PANEL_MM[0] / UNIT_MM, PANEL_MM[1] / UNIT_MM)
     active = (ACTIVE_MM[0] / UNIT_MM, ACTIVE_MM[1] / UNIT_MM)

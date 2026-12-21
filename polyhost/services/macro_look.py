@@ -1,19 +1,15 @@
 """Which face a macro keycap draws with, and where its icon comes from.
 
-A macro owns its whole keycap -- it cannot ride a modifier, because QMK carries the
-wrapped key in the low byte and a macro keycode is 0x7700+ -- so the cell can be more
-than a legend. The firmware's ``render_macro_key()`` offers three styles, and this
-module is the host's model of the two that need a font decision:
+A macro owns its whole keycap (QMK keeps the wrapped key in the low byte and
+macro keycodes are 0x7700+, so it cannot ride a modifier). The firmware's
+``render_macro_key()`` has three styles; two need a font decision:
 
-* ``ICON`` draws a chosen glyph above the caption. The glyph comes from the font packs
-  the keyboard actually has, so the candidates are the bundles this host ships.
-* ``TEXT`` drops the mark and draws the caption at the largest face that fits, walking
-  the same ladder the firmware does: the two ``latinbig`` tiers, then the resident face,
-  then ``_Mid_``.
+* ``ICON``: a glyph above the caption, from the font packs this host ships.
+* ``TEXT``: the caption at the largest face that fits, on the firmware's
+  ladder: the two ``latinbig`` tiers, the resident face, then ``_Mid_``.
 
-Qt-free on purpose: the editor previews through it, and so does
-``tools/macro_label_preview.py --check``, which is what keeps the preview and the
-keycap from disagreeing.
+Qt-free: the editor and ``tools/macro_label_preview.py --check`` both use
+it, keeping preview and keycap in agreement.
 """
 
 from __future__ import annotations
@@ -94,14 +90,11 @@ def find_glyph(fonts, cp: int):
 def bbox(text: str, fonts, base: int = 0):
     """Ink box of `text` drawn through `fonts`, with `base` added to each codepoint.
 
-    `fonts` is a LIST, looked up front-to-back per glyph -- a tier is not one face.
-    The `latinbig` bundle emits twelve sub-fonts per tier (one per latin range), so a
-    caption with an accent spans two of them, and requiring a single font to cover the
-    whole string would reject exactly the captions the tier exists to draw.
+    `fonts` is a LIST tried front-to-back per glyph: `latinbig` has twelve
+    sub-fonts per tier, and an accented caption spans two.
 
-    All-or-nothing, mirroring ``glyph_size_remap()``: one missing glyph rejects the
-    whole tier, because a partial hit would mix two faces in one caption -- and by the
-    baseline-align rule that also means two baselines.
+    All-or-nothing like ``glyph_size_remap()``: one missing glyph rejects the
+    tier, since mixing faces would mix baselines.
 
     Returns (xmin, xmax, ymin, ymax) relative to the pen origin, or None.
     """
@@ -126,12 +119,9 @@ def bbox(text: str, fonts, base: int = 0):
 def caption_ladder(pack_fonts, resident_fonts=None, mid_font=None, nano_font=None):
     """The faces ``render_macro_key()`` tries for STYLE_TEXT, biggest first.
 
-    Each entry is (fonts, base, name) -- a LIST of fonts, because a tier is a set of
-    sub-fonts covering different ranges rather than one face.
-
-    The two big tiers live in a PACK bundle, so they are simply absent on a keyboard
-    with no font pack -- which is why the resident face is ON the list rather than
-    assumed to be the floor.
+    Each entry is (fonts, base, name); a tier is a list of sub-fonts. The big
+    tiers are in a PACK bundle and absent without one, so the resident face is
+    on the list.
     """
     out = []
     for tier in ("L", "M"):
@@ -169,29 +159,18 @@ def plan_caption(text: str, ladder, panel_w: int = ml.PANEL_W, panel_h: int = ml
 def load_render_fonts(font_dir: str | None = None, pack_dir: str | None = None):
     """The best available model of the keyboard's ``g_all_fonts``.
 
-    Two sources, and the difference matters:
+    Two sources:
 
-    * the firmware's committed headers, via ``load_all_fonts()`` -- this IS the
-      ALL_FONTS priority order, resident faces included, so a lookup through it routes
-      a codepoint exactly as the keyboard would. It needs a qmk_firmware checkout
-      beside this repo.
-    * the ``.plyf`` bundles this host ships, which are always present but carry only
-      the PACK half. A resident glyph therefore looks absent, and a codepoint a
-      resident font would have won is attributed to the pack copy instead.
+    * the firmware's committed headers (``load_all_fonts()``): the real
+      ALL_FONTS order including resident faces; needs a qmk_firmware checkout
+      beside this repo;
+    * the ``.plyf`` bundles this host ships: always there, but PACK half only.
 
-    Prefer the first, fall back to the second, and say which came back so a caller can
-    be honest about it rather than quietly previewing the wrong face.
+    Reports which came back.
 
-    ⚠️ The two are UNIONED, not chosen between: the headers come first (so their
-    priority, resident faces included, decides every codepoint they cover) and the
-    shipped bundles are appended behind them. A checkout is a working tree at some
-    branch, and the bundles this host ships can be AHEAD of it -- a glyph added to a
-    bundle on a firmware branch the clone does not have is then absent from the
-    headers while the keyboard draws it perfectly well, because the host flashed that
-    very bundle on connect. Headers-only previewed the stale set and silently fell
-    back to the index (field, 2026-09-08: the Mayan numerals a fresh macro slot draws
-    were missing from the editor). Appending can only ADD hits -- find_glyph returns
-    the first font covering the codepoint -- so nothing the headers resolve changes.
+    ⚠️ UNIONED: headers first (their priority decides what they cover), shipped
+    bundles appended. The shipped bundles can be AHEAD of the checkout. Appending only adds
+    hits; find_glyph returns the first covering font.
     """
     font_dir = font_dir or ml.default_font_dir()
     packs = load_pack_fonts(pack_dir)

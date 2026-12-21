@@ -1,9 +1,7 @@
 """Tests for the on-demand icon catalog.
 
-Every test here runs OFFLINE. The service exists to fetch from the network, but
-a suite that needs the network is one that fails for reasons unrelated to the
-code, so the fetch is exercised through its no-network path and the rest --
-cache keying, format validation, placement geometry -- is checked directly.
+All offline: the fetch runs through its no-network path; cache keying, format
+validation and placement geometry are checked directly.
 """
 
 import os
@@ -25,14 +23,10 @@ class HeightTest(unittest.TestCase):
         self.assertLess(ic.DEFAULT_ICON_HEIGHT, ic.PANEL_H)
 
     def test_the_default_height_KEEPS_ITS_MARGIN_in_the_default_corner(self):
-        """⚠️ Strictly less than PANEL_H is not enough, and the gap between the
-        two is where the silent clip lives.
+        """⚠️ Strictly less than PANEL_H is not enough.
 
-        At `MAX_ICON_HEIGHT` the nominal box IS the panel, so `place()` clamps
-        the top margin to zero rather than reporting anything -- see its own
-        docstring. A default that large draws to the panel edge on one side
-        only, which reads as a rendering fault rather than a size choice. So the
-        default has to leave room in BOTH axes, in the corner it actually uses.
+        At `MAX_ICON_HEIGHT` `place()` clamps the top margin to zero without
+        reporting it, so the default must leave room in both axes.
         """
         h = ic.DEFAULT_ICON_HEIGHT
         x, y = ic.place(h, h, ic.DEFAULT_PLACEMENT)
@@ -51,26 +45,16 @@ class CacheKeyTest(unittest.TestCase):
         self.assertNotEqual(ic.subset_path(["save"]), ic.subset_path(["save", "undo"]))
 
     def test_a_different_WEIGHT_is_a_different_file(self):
-        """Otherwise a weight change reaches only people who never used it.
-
-        The cache is keyed on what the file CONTAINS. `MATERIAL_WEIGHT` decides
-        that as much as the name set does, so leaving it out of the key means
-        every machine that has already fetched a set keeps serving the old
-        weight for good -- visible on a fresh install and nowhere else, which is
-        the worst way for a visual change to half-land.
-        """
+        """The cache key includes `MATERIAL_WEIGHT`, or machines with a cached set
+        keep serving the old weight."""
         before = ic.subset_path(["save", "undo"])
         with mock.patch.object(ic, "MATERIAL_WEIGHT", ic.MATERIAL_WEIGHT + 100):
             after = ic.subset_path(["save", "undo"])
         self.assertNotEqual(before, after)
 
     def test_the_weight_is_READABLE_in_the_cache_filename(self):
-        """A mismatch should be diagnosable by listing the directory.
-
-        Folded into the hash it would still invalidate correctly and be one
-        opaque digest against another, which is no use to somebody asking why
-        an icon looks heavy.
-        """
+        """The weight is in the file name, not hashed, so a mismatch shows in a
+        directory listing."""
         self.assertIn(f"w{ic.MATERIAL_WEIGHT}", ic.subset_path(["save"]))
 
 
@@ -78,13 +62,8 @@ class MaterialWeightTest(unittest.TestCase):
     """The `wght` axis, and the two ways asking for one silently does nothing."""
 
     def test_the_fetched_family_CARRIES_the_weight(self):
-        """Without the axis the endpoint serves 400, which is the heavy default.
-
-        Measured over eight concepts both catalogs carry, at the shipped 36 px
-        1-bit render: Material inks 1.30x Fluent at 400 and 0.85x at 300. The
-        two faces sit side by side on one keycap row, so that reads as a
-        different stroke weight rather than a different icon set.
-        """
+        """Without the axis the endpoint serves 400, which inks 1.30x Fluent and
+        looks like a different stroke weight on the same row."""
         family = f"{ic.FAMILY}:{ic.MATERIAL_AXES.format(opsz=36, wght=ic.MATERIAL_WEIGHT)}"
         self.assertIn(f",{ic.MATERIAL_WEIGHT},", family)
         self.assertTrue(family.startswith(ic.FAMILY + ":"))
@@ -126,12 +105,8 @@ class ChooseSizeTest(unittest.TestCase):
 
 class FormatValidationTest(unittest.TestCase):
     def test_only_truetype_is_accepted(self):
-        """A woff2 or an HTML error page must never reach the cache.
-
-        Google decides TTF vs woff2 from the User-Agent, and Pillow cannot open
-        woff2 -- so without this the failure surfaces much later, at render time,
-        where the cause is invisible.
-        """
+        """A woff2 or an HTML error page must never reach the cache: Pillow cannot
+        open woff2, and the failure would surface only at render time."""
         self.assertTrue(ic._is_ttf(b"\x00\x01\x00\x00rest"))
         self.assertFalse(ic._is_ttf(b"wOF2rest"))
         self.assertFalse(ic._is_ttf(b"<!DOCTYPE html><html>"))
@@ -139,15 +114,9 @@ class FormatValidationTest(unittest.TestCase):
 
 
 class ConcurrentStoreTest(unittest.TestCase):
-    """⚠️ A SHARED temp name, and `generate_app_overlays.py` now renders through
-    this same module (E18) -- so the generator and the running host really can
-    fetch the Fluent font at once.
-
-    `_store_font` wrote `<path>.part` under a FIXED name: two processes then
-    truncate each other's file, and whichever replaces second moves an
-    incomplete TTF into the cache (or finds no `.part` at all and raises). Same
-    defect `PolySettings._save_merged` already records one module over -- "unique
-    per SAVE, not per process" (Greptile P2, #240).
+    """⚠️ The `.part` temp name must be unique per save: the generator and the
+    host can fetch the Fluent font at once, and a fixed name let them truncate
+    each other's file (Greptile P2, #240).
     """
 
     def test_two_stores_do_not_share_a_temp_name(self):
@@ -173,11 +142,8 @@ class ConcurrentStoreTest(unittest.TestCase):
 
 
 class CachedFontIsValidatedTest(unittest.TestCase):
-    """⚠️ The module refuses a non-TTF DOWNLOAD so the failure cannot surface
-    "much later, at render time, where the cause is invisible" -- and then
-    accepted any CACHED file over four bytes. Same reasoning, opposite
-    conclusion, four lines apart. A cache corrupted once stayed broken for good.
-    """
+    """⚠️ A cached file is validated like a download; a cache corrupted once
+    stayed broken for good."""
 
     def test_a_corrupt_cached_font_is_refused_and_refetched(self):
         with tempfile.TemporaryDirectory() as d:
@@ -238,11 +204,8 @@ class PlacementTest(unittest.TestCase):
                 self.assertLessEqual(y + 16, ic.PANEL_H)
 
     def test_there_is_a_margin_at_all(self):
-        """Derived expectations below move with ICON_MARGIN, so pin it here.
-
-        Without this a margin of 0 -- an icon flush against the panel edge --
-        satisfies every other test in this class.
-        """
+        """Pin ICON_MARGIN: the derived expectations below move with it, and a
+        margin of 0 passes them."""
         self.assertGreaterEqual(ic.ICON_MARGIN, 1)
 
     def test_each_corner_is_the_corner_it_names(self):
@@ -262,12 +225,8 @@ class PlacementTest(unittest.TestCase):
         self.assertEqual(y, (ic.PANEL_H - h) // 2)
 
     def test_the_BIGGEST_allowed_icon_still_lands_on_the_panel(self):
-        """The margin does not fit at MAX_ICON_HEIGHT, so it is what gives.
-
-        `PANEL_H - 40 - 1` is -1; PIL draws at a negative y and clips the top
-        row with no error. An icon that fills its box -- an SVG mark rasterised
-        square -- hits that exactly.
-        """
+        """At MAX_ICON_HEIGHT the margin gives way: `PANEL_H - 40 - 1` is -1, and
+        PIL clips the top row with no error."""
         h = ic.MAX_ICON_HEIGHT
         for name in ic.PLACEMENTS:
             with self.subTest(name):
@@ -285,19 +244,8 @@ class PlacementTest(unittest.TestCase):
 class LegendClearanceTest(unittest.TestCase):
     """Which corners share columns with the legend, and which cannot.
 
-    The base legend is left-aligned and its ink ends near x=24 (measured through
-    the shipped renderer -- the table lives in `icon_catalog`). So an icon that
-    grows leftward from the right edge can never reach it, while one in either
-    left corner shares the same columns and the height decides the damage.
-
-    ⚠️ This measurement used to sit under a default that CONTRADICTED it: the
-    default was `lower_left`, i.e. the corner these tests show overlaps the
-    legend on every key, chosen to keep clear of the Shift/AltGr hints instead.
-    It moved after a hardware report, so the geometry and the default now agree
-    -- but the test that matters is the template one, not this one.
-
-    This is geometry, so it is checkable offline; the pixel-against-pixel counts
-    behind it are not, and are recorded in the module comment instead.
+    The left-aligned legend ink ends near x=24 (table in `icon_catalog`), so a
+    right-hand corner never reaches it and a left one does.
     """
 
     LEGEND_RIGHT = 24          # measured: plain S B W M Q @ ink x 0..24
@@ -317,27 +265,15 @@ class LegendClearanceTest(unittest.TestCase):
                 self.assertLessEqual(self._left_edge(name), self.LEGEND_RIGHT)
 
     def test_the_DEFAULT_clears_the_legend_and_matches_the_templates(self):
-        """⚠️ Two independent reasons, and the second is the binding one.
-
-        The measurement above says a right-hand corner clears the legend
-        columns. What DECIDES it is that every hand-made template sets
-        `anchor: bottom-right`, so any other default makes a generic app look
-        different from a templated one on the same keyboard -- the one-key-two-
-        behaviours defect E3 removed for the program mark. Reported from
-        hardware once the relay made the icons visible at all.
-        """
+        """⚠️ Every hand-made template sets `anchor: bottom-right`; any other
+        default makes a generic app look different from a templated one."""
         self.assertEqual(ic.DEFAULT_PLACEMENT, "lower_right")
         self.assertGreater(self._left_edge(ic.DEFAULT_PLACEMENT), self.LEGEND_RIGHT)
 
     def test_the_default_height_fits_the_panel_in_every_corner(self):
-        """The real constraint, now that overlap is not one.
-
-        The firmware clears a courtyard around the overlay, so an icon over the
-        legend reads cleanly rather than muddling -- what a bigger icon costs is
-        legend pixels, which is a judgement (32 keeps about half) rather than a
-        bound. What is NOT a judgement is fitting: an icon taller than the panel
-        would be clipped by the transport, silently.
-        """
+        """An icon taller than the panel would be clipped by the transport
+        silently; overlap with the legend is acceptable (the firmware clears a
+        courtyard)."""
         h = ic.DEFAULT_ICON_HEIGHT
         for name in ic.PLACEMENTS:
             with self.subTest(name):
@@ -369,24 +305,15 @@ class RenderTest(unittest.TestCase):
         return mask
 
     def test_most_of_the_frame_is_blank_so_the_legend_survives(self):
-        """The property the whole design rests on.
-
-        The firmware clears a courtyard around the overlay's ink and draws it, so
-        blank areas leave the legend underneath intact. A full-frame icon would
-        erase the letter; a corner one punches in beside it.
-        """
+        """The firmware clears a courtyard around the overlay's ink, so blank areas
+        keep the legend; a full-frame icon would erase it."""
         mask = self._mask()                     # the SHIPPED height, not a small one
         self.assertTrue(mask.any(), "no ink drawn at all")
         self.assertLess(mask.sum(), ic.PANEL_W * ic.PANEL_H // 2)
 
     def test_the_default_places_it_bottom_RIGHT(self):
-        """Drawn small on purpose: at the shipped height the icon spans more
-        than half the panel, so a quadrant test would say nothing.
-
-        This is the END of the chain the setting only starts -- `place()` can
-        return the right corner while `render()` draws somewhere else, and that
-        is what the user sees.
-        """
+        """Drawn small so a quadrant test means something; checks that `render()`
+        draws where `place()` says."""
         mask = self._mask(height=12)
         rows = mask.any(axis=1).nonzero()[0]
         cols = mask.any(axis=0).nonzero()[0]
@@ -418,20 +345,14 @@ class RenderTest(unittest.TestCase):
                 self.assertFalse(mask[:, 0].any() or mask[:, -1].any(), "side edge")
 
     def test_a_glyph_the_FONT_lacks_is_refused_not_drawn_as_notdef(self):
-        """A missing glyph inks a box, so the bbox guard alone cannot see it.
-
-        This is the shape that reaches a keycap: `icon_names=` is a request, and
-        Google returns whatever it recognised -- one renamed name comes back
-        absent while the rest of the subset is fine. `.notdef` then covers most
-        of the corner, means nothing, and wipes the legend under it.
-        """
+        """A missing glyph inks a `.notdef` box, which the bbox guard cannot see;
+        Google silently omits a renamed name from a subset."""
         font = self._font()
         if font is None:
             self.skipTest("no system TTF to render with")
         missing = 0x10FFFD          # plane-16 noncharacter: in no real font
-        # ⚠️ Establish that INDEPENDENTLY -- gating the skip on `ic.font_covers`
-        # lets a mutation that makes it always return True skip this test rather
-        # than fail it, which is the one result that means "untested".
+        # ⚠️ Established independently: gating the skip on `ic.font_covers` lets a
+        # mutation that always returns True skip this test.
         from fontTools.ttLib import TTFont
         with TTFont(font, lazy=True) as probe:
             if missing in probe.getBestCmap():
@@ -455,12 +376,10 @@ class RenderTest(unittest.TestCase):
 
 
 class FaceTest(unittest.TestCase):
-    """Two catalogs behind one API — and they are NOT interchangeable by name.
+    """Two catalogs behind one API, not interchangeable by name.
 
-    Fluent's vocabulary is systematically its own (`undo` is `arrow_undo`,
-    `close` is `dismiss`), so a concept names its Fluent icon explicitly. What
-    this class pins is the plumbing that keeps the two apart: the qualified
-    name, the per-face parse, and the caches that must not poison each other.
+    Fluent names differ (`undo` is `arrow_undo`); pins the qualified name, the
+    per-face parse and separate caches.
     """
 
     FLUENT_JSON = ('{"ic_fluent_copy_24_regular": 62252,'
@@ -496,20 +415,15 @@ class FaceTest(unittest.TestCase):
                 self.assertEqual(ic._fluent_codepoints(junk), {})
 
     def test_the_two_faces_cache_their_tables_SEPARATELY(self):
-        """⚠️ One shared path would have whichever face ran first answer for
-        both — and the parse differs, so the second face would read the first
-        one's bytes and come back empty rather than wrong-looking."""
+        """⚠️ One shared path would make the second face read the first one's
+        bytes and come back empty."""
         with tempfile.TemporaryDirectory() as d:
             self.assertNotEqual(ic.codepoints_path(d, ic.MATERIAL),
                                 ic.codepoints_path(d, ic.FLUENT))
 
     def test_fluent_ignores_the_NAME_SET_because_it_has_no_subset_endpoint(self):
-        """⚠️ The property that stops a growing lexicon re-downloading 2.8 MB.
-
-        Material is content-keyed because Google serves exactly the icons asked
-        for; Fluent ships one whole font, so keying it on the names would make
-        every new concept a fresh download of the same file.
-        """
+        """⚠️ Fluent ships one whole 2.8 MB font, so it is not keyed on the names;
+        otherwise each new concept re-downloads it."""
         with tempfile.TemporaryDirectory() as d:
             one = ic.subset_path(["copy"], d, ic.FLUENT)
             many = ic.subset_path(["copy", "save", "dismiss"], d, ic.FLUENT)
@@ -538,26 +452,19 @@ class FaceTest(unittest.TestCase):
                                               face=ic.FLUENT))
 
     def test_a_NON_TTF_body_is_refused_rather_than_cached(self):
-        """⚠️ GitHub serves an HTML error page with a 200 on some failures, and
-        caching that leaves a file that fails at RENDER time, once per keycap,
-        forever — the cache makes a transient failure permanent."""
+        """⚠️ GitHub can serve an HTML error page with 200; caching it makes a
+        transient failure permanent."""
         with tempfile.TemporaryDirectory() as d:
             path = ic.subset_path(["copy"], d, ic.FLUENT)
             self.assertIsNone(ic._store_font(path, b"<!DOCTYPE html><html>nope"))
             self.assertFalse(__import__("os").path.exists(path))
 
     def test_fluent_is_PINNED_to_an_immutable_ref_not_a_branch(self):
-        """⚠️ The pin is load-bearing twice, so it gets a test rather than a
-        comment alone.
+        """⚠️ The font is pinned to a commit (a tag can move).
 
-        The hand-made template overlays are generated from this font and
-        COMMITTED as PNGs. If the app fetched `main`, an upstream redraw would
-        move the generic path off the templates and split every shared pool
-        slot -- the byte dedupe is exact, so one pixel is a full miss. It also
-        restores the generator's contract that re-running it reproduces the
-        overlays byte for byte.
-
-        A commit, not a tag: a tag can be moved.
+        The template PNGs are generated from it and committed; fetching `main`
+        would split shared pool slots after an upstream redraw and break
+        byte-for-byte regeneration.
         """
         self.assertRegex(ic.FLUENT_REF, r"^[0-9a-f]{40}$")
         for url in (ic.FLUENT_FONT_URL, ic.FLUENT_CODEPOINTS_URL):
@@ -575,15 +482,10 @@ class FaceTest(unittest.TestCase):
 
 
 class CacheAndFetchTest(unittest.TestCase):
-    """`_cached_text`, `_store_font` and `fetch_subset` — the network seam.
+    """`_cached_text`, `_store_font` and `fetch_subset`: the network seam.
 
-    ⚠️ All three were **0% covered**. Nothing in the suite reaches the network
-    (correctly), so the cache-hit / fetch-and-store / give-up structure around
-    it had never executed, and the two faces' download paths are as different as
-    the code gets: Fluent has no subset endpoint, so it fetches one 2.8 MB font
-    for every name set, while Material asks Google for exactly the names given.
-    Flattening them is silent -- Fluent stems sent to `icon_names=` return a font
-    that renders nothing.
+    Fluent fetches one whole font, Material asks for the given names; Fluent
+    stems sent to `icon_names=` return a font that renders nothing.
     """
 
     def setUp(self):
@@ -596,14 +498,10 @@ class CacheAndFetchTest(unittest.TestCase):
         self.addCleanup(lambda: setattr(ic, "_get", real))
 
     def _forbid_network(self):
-        """A spy that RECORDS a call instead of failing inside the callback.
+        """A spy that records a call instead of failing inside the callback.
 
-        ⚠️ `self.fail()` here does not work, and the way it fails is instructive:
-        both `_cached_text` and `fetch_subset` wrap `_get` in `except Exception`,
-        which swallows the AssertionError and returns the give-up value -- so the
-        test passes while the network was used. Found by mutation (deleting
-        `fetch_subset`'s empty-name guard escaped), which is the only thing that
-        could have found it: every such test was green.
+        ⚠️ `self.fail()` does not work: `except Exception` around `_get` swallows
+        the AssertionError and the test passes.
         """
         used = []
         self._patch_get(lambda url, ua=None: used.append(url) or b"")
@@ -645,9 +543,7 @@ class CacheAndFetchTest(unittest.TestCase):
                             allow_network=True), "")
 
     def test_an_UNCACHEABLE_answer_is_still_RETURNED(self):
-        """⚠️ The rule in the code's own comment. A read-only cache dir must
-        cost the fetch, not the answer -- otherwise a locked-down machine draws
-        no icons at all while the data is sitting in memory."""
+        """⚠️ A read-only cache dir costs the store, not the answer."""
         path = os.path.join(self.tmp, "unwritable", "codepoints.txt")
         self._patch_get(lambda *a, **k: b"save e161")
         real_makedirs = ic.os.makedirs
@@ -661,9 +557,8 @@ class CacheAndFetchTest(unittest.TestCase):
 
     # ---- _store_font --------------------------------------------------
     def test_a_stored_font_is_moved_into_place_ATOMICALLY(self):
-        """⚠️ Never a half file under the real name: `fetch_subset` treats any
-        existing path over 4 bytes as a usable cached font, so a truncated
-        download left under it would be served forever."""
+        """⚠️ Never a half file under the real name: any cached file over 4 bytes
+        is served forever."""
         path = os.path.join(self.tmp, "sub", "symbols.ttf")
         self.assertEqual(ic._store_font(path, b"\x00\x01\x00\x00rest"), path)
         self.assertTrue(os.path.exists(path))
@@ -725,16 +620,8 @@ class CacheAndFetchTest(unittest.TestCase):
 
 
 class WhyTheFontIsUnreachableTest(unittest.TestCase):
-    """⚠️ "neither cached nor reachable" reads the same for FOUR causes.
-
-    Every path to `fetch_subset`'s None was a bare `except: return None` with
-    no logging at any level, so a refused download, an unwritable cache, a
-    proxy page served with a 200 and a stylesheet carrying no font url all
-    produced one sentence — and they need four different remedies.
-
-    Measured on macOS 2026-09-21: both faces failed on a machine where both
-    endpoints answer fine from elsewhere, and the log could not narrow it at
-    all. Same treatment `app_icons.fetch_icon` already got.
+    """⚠️ "neither cached nor reachable" has four causes, each with a
+    different remedy, and each must be logged (as in `app_icons.fetch_icon`).
     """
 
     def _reason(self, face=ic.DEFAULT_FACE, **kw):
@@ -791,9 +678,8 @@ class WhyTheFontIsUnreachableTest(unittest.TestCase):
 def _tiny_font(path, pad_post=0):
     """A one-glyph TTF (U+E000) with a format-2 `post` table, optionally padded.
 
-    `pad_post` appends bytes after the glyph-name strings -- what the pinned
-    Fluent System Icons font does, and what makes fontTools warn
-    "N extra bytes in post.stringData array".
+    `pad_post` appends bytes after the glyph names, as the pinned Fluent font
+    does.
     """
     from fontTools.fontBuilder import FontBuilder
     from fontTools.pens.ttGlyphPen import TTGlyphPen
@@ -825,12 +711,8 @@ def _tiny_font(path, pad_post=0):
 
 
 class PaddedPostTableTest(unittest.TestCase):
-    """The coverage check must not log for a padded glyph-name table.
-
-    The pinned Fluent font pads `post` by 2 bytes. Read with fontTools, every
-    run logged `WARNING 2 extra bytes in post.stringData array` with no hint of
-    which library or font it was about (hardware round, 2026-09-29).
-    """
+    """The coverage check must not log for a padded glyph-name table (the
+    pinned Fluent font made fontTools warn on every run)."""
 
     def setUp(self):
         try:

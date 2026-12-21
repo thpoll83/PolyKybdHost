@@ -1,14 +1,8 @@
-"""MacroStepsDialog — the step table and the keystroke recorder.
+"""MacroStepsDialog: the step table and the keystroke recorder.
 
-Runs under the offscreen Qt platform against the real widget. The recorder is driven
-with synthesised `QKeyEvent`s rather than a robot: what it has to get right is the
-translation and the down/up bookkeeping, both of which a real key press only reaches
-through the same `keyPressEvent`.
-
-⚠️ The offscreen platform prints "does not support grabbing the keyboard" and carries
-on. That is fine here — the grab is what stops the keystrokes reaching another widget
-on a real desktop, and there is no other widget in a unit test — but it does mean these
-tests cannot prove the grab works, only that it is asked for and released.
+Offscreen Qt, real widget; the recorder is driven with synthesised `QKeyEvent`s.
+⚠️ The offscreen platform cannot grab the keyboard, so these tests only show
+the grab is requested and released.
 """
 import os
 import unittest
@@ -79,22 +73,15 @@ class LayoutTest(unittest.TestCase):
         self.assertEqual(MacroStepsDialog().tabs.currentIndex(), VIEW_TABLE)
 
     def test_the_row_buttons_live_INSIDE_the_table_tab(self):
-        """They act on rows, so they belong with the rows -- in the script view they
-        would be five permanently-greyed buttons taking up a footer.
-
-        Asserted on the widget tree rather than on enabled-ness: a button can be
-        disabled and still occupy the layout, which is exactly the arrangement this
-        replaced.
-        """
+        """Row actions belong with the rows, checked on the widget tree: a disabled
+        button still takes layout space."""
         dlg = MacroStepsDialog()
         page = dlg.tabs.widget(VIEW_TABLE)
         for btn in (dlg.add_btn, dlg.text_btn, dlg.remove_btn, dlg.up_btn, dlg.down_btn):
             self.assertTrue(_descends_from(btn, page), btn.text())
 
     def test_record_is_SHARED_not_on_either_tab(self):
-        """It is the one control that means something in both views, so it sits outside
-        them -- moving it onto the Table tab would make it unreachable while writing a
-        script, which is a place people will want to capture a chord."""
+        """Record means the same in both views, so it sits outside them."""
         dlg = MacroStepsDialog()
         for btn in (dlg.record_btn, dlg.timing_box):
             self.assertFalse(_descends_from(btn, dlg.tabs.widget(VIEW_TABLE)), btn)
@@ -108,16 +95,10 @@ class LayoutTest(unittest.TestCase):
         self.assertIn("tap", dlg.script.toolTip())
 
     def test_the_record_button_has_an_icon_set(self):
-        """Guards the icon being dropped, NOT the filename being wrong.
+        """Guards the icon being dropped, not the filename being wrong.
 
-        ⚠️ `QIcon.isNull()` cannot tell you a file is missing: an icon is "null" only
-        when it has neither a pixmap nor a filename, so `QIcon("...does_not_exist")`
-        comes back NON-null purely because a name was recorded. Measured -- a path with
-        no `.svg` suffix (the mistake made here first) reports `isNull() == False` and
-        even yields a pixmap, while the same missing name WITH the suffix engages the
-        SVG engine, fails to open, and does report null. So this assertion is worth
-        exactly what it says and no more; `tests/gui/icon_assets_test.py` is what checks
-        the name resolves to a file on disk, and it is what caught the missing suffix.
+        ⚠️ `QIcon("...does_not_exist")` without `.svg` is non-null;
+        `tests/gui/icon_assets_test.py` checks the file exists.
         """
         dlg = MacroStepsDialog()
         self.assertFalse(dlg.record_btn.icon().isNull())
@@ -130,9 +111,8 @@ class LayoutTest(unittest.TestCase):
         self.assertGreaterEqual(dlg.record_btn.minimumHeight(), RECORD_BUTTON_HEIGHT)
 
     def test_record_does_not_resize_when_it_becomes_stop(self):
-        """"Record" and "Stop" are different lengths, so without a minimum width the
-        button shrinks the moment you start a take -- under the cursor that just
-        clicked it."""
+        """Without a minimum width the button shrinks under the cursor when its
+        text changes from "Record" to "Stop"."""
         dlg = MacroStepsDialog()
         wide = dlg.record_btn.minimumWidth()
         dlg.record_btn.setChecked(True)
@@ -149,13 +129,8 @@ class LayoutTest(unittest.TestCase):
         self.assertEqual((dlg.width(), dlg.height()), DEFAULT_SIZE)
 
     def test_the_table_is_TWO_columns_an_action_and_its_value(self):
-        """One value column, not Key plus ms.
-
-        With two, every row showed the editor its kind cannot use -- and both accepted
-        an entry that was dropped on save, which is exactly the edit that gets reported
-        as "it did not keep what I typed". A third column would have to mean a third
-        thing a step can carry, and there isn't one.
-        """
+        """One value column, not Key plus ms: with two, each row showed an editor
+        its kind cannot use, and the entry was dropped on save."""
         dlg = MacroStepsDialog()
         head = dlg.table.horizontalHeader()
         titles = [dlg.table.horizontalHeaderItem(i).text()
@@ -229,26 +204,16 @@ class RowEditingTest(unittest.TestCase):
         self.assertTrue(dlg.table.item(0, COL_VALUE).flags() & Qt.ItemIsEditable)
 
     def test_a_wait_row_offers_NO_PLACE_to_type_a_keycode(self):
-        """The point of one value column: the editor a Wait cannot use is not merely
-        greyed, it is not there.
-
-        With Key and ms side by side a Wait row still showed an empty Key cell, and it
-        took an entry that the save then dropped -- the reader's complaint that started
-        this. Here the spin box IS the cell, and the item under it is blank.
-        """
+        """A Wait row has no Key editor: the spin box is the cell, the item under
+        it is blank."""
         dlg = MacroStepsDialog([mb.Step("delay", ms=10)])
         self.assertIsNotNone(dlg.table.cellWidget(0, COL_VALUE))     # the spin box
         self.assertEqual(dlg.table.item(0, COL_VALUE).text(), "")
         self.assertFalse(dlg.table.item(0, COL_VALUE).flags() & Qt.ItemIsEditable)
 
     def test_a_keycode_row_offers_NO_PLACE_to_type_a_duration(self):
-        """The same rule the other way round.
-
-        A Tap's spare ms cell used to hold no widget and no item -- and was still
-        editable, because an empty QTableWidget cell opens an editor on a double-click.
-        `steps()` never read it, so the number went nowhere. There is no tap-with-a-
-        duration in the format for it to have gone to.
-        """
+        """A Tap row has no ms editor: an empty QTableWidget cell is still editable
+        and the value went nowhere."""
         dlg = MacroStepsDialog([mb.Step("tap", code=0x04)])
         self.assertIsNone(dlg.table.cellWidget(0, COL_VALUE))
         self.assertTrue(dlg.table.item(0, COL_VALUE).flags() & Qt.ItemIsEditable)
@@ -262,13 +227,8 @@ class RowEditingTest(unittest.TestCase):
         self.assertIsNotNone(dlg.table.cellWidget(1, COL_VALUE))
 
     def test_a_row_that_was_a_WAIT_can_be_typed_into_again(self):
-        """The re-editable flag only matters on the way BACK.
-
-        A fresh `QTableWidgetItem` is editable already, so the `|= ItemIsEditable` in
-        `_sync_row` does nothing on a new row and everything on a row the Wait branch
-        has cleared. Found by mutation: deleting that line left the whole suite green
-        while a row that had once been a Wait could never be given a keycode again.
-        """
+        """The `|= ItemIsEditable` in `_sync_row` matters only when a former Wait row
+        becomes a key row again (found by mutation)."""
         dlg = MacroStepsDialog([mb.Step("tap", code=0x04)])
         _set_kind(dlg, 0, "delay")
         _set_kind(dlg, 0, "tap")
@@ -277,11 +237,8 @@ class RowEditingTest(unittest.TestCase):
         self.assertEqual(dlg.steps(), [mb.Step("tap", code=mk.value_for("KC_ENTER"))])
 
     def test_a_keycode_SURVIVES_a_trip_through_wait(self):
-        """Turning a Tap into a Wait to time something, then back, is a real edit -- and
-        re-typing the keycode afterwards is the annoyance the Tap/Hold case already
-        avoids. The key is parked in the item under the spin box; nothing can read it
-        while the Wait is up, because `_table_steps` reads the spin box for a delay.
-        """
+        """Tap to Wait and back keeps the keycode, parked in the item under the spin
+        box; `_table_steps` does not read it while the row is a Wait."""
         dlg = MacroStepsDialog([mb.Step("tap", code=mk.value_for("KC_ENTER"))])
         _set_kind(dlg, 0, "delay")
         self.assertEqual(dlg.steps(), [mb.Step("delay", ms=0)])   # parked, not used
@@ -289,11 +246,7 @@ class RowEditingTest(unittest.TestCase):
         self.assertEqual(dlg.steps(), [mb.Step("tap", code=mk.value_for("KC_ENTER"))])
 
     def test_the_parked_keycode_survives_a_REORDER_too(self):
-        """The memory is row-local and `_move` rebuilds the table, so it has to be
-        carried across explicitly -- otherwise the key would come back after a straight
-        toggle and vanish after a toggle that happened to follow a drag, which is the
-        half-feature this was nearly shipped as.
-        """
+        """`_move` rebuilds the table, so the parked key must be carried across."""
         dlg = MacroStepsDialog([mb.Step("tap", code=mk.value_for("KC_ENTER")),
                                 mb.Step("tap", code=mk.value_for("KC_B"))])
         _set_kind(dlg, 0, "delay")
@@ -304,11 +257,8 @@ class RowEditingTest(unittest.TestCase):
                                        mb.Step("tap", code=mk.value_for("KC_ENTER"))])
 
     def test_the_SCRIPT_tab_deliberately_forgets_it(self):
-        """`{250}` says a duration and nothing else. Smuggling a keycode through the
-        script would mean inventing syntax VIA does not have, breaking the interchange
-        this view exists for -- so the boundary is honest: convert to text and the text
-        is the macro.
-        """
+        """`{250}` carries only a duration; a parked keycode is not smuggled through
+        the script syntax."""
         dlg = MacroStepsDialog([mb.Step("tap", code=mk.value_for("KC_ENTER"))])
         _set_kind(dlg, 0, "delay")
         dlg.tabs.setCurrentIndex(VIEW_SCRIPT)
@@ -339,9 +289,8 @@ class RowEditingTest(unittest.TestCase):
         self.assertEqual(dlg.table.cellWidget(0, COL_VALUE).toolTip(), "")
 
     def test_a_parked_keycode_never_reaches_the_macro(self):
-        """The whole safety of parking it: while the row is a Wait, what is saved is the
-        duration. If the item could leak into `steps()` the macro would carry a
-        keystroke the user removed."""
+        """While the row is a Wait only the duration is saved; the parked key must
+        not leak into `steps()`."""
         dlg = MacroStepsDialog([mb.Step("tap", code=mk.value_for("KC_ENTER"))])
         _set_kind(dlg, 0, "delay")
         dlg.table.cellWidget(0, COL_VALUE).setValue(120)
@@ -422,10 +371,8 @@ class AddTextTest(unittest.TestCase):
         self.assertEqual(dlg.table.rowCount(), 0)
 
     def test_text_the_keyboard_cannot_type_is_REFUSED_not_partly_added(self):
-        """The refusal has to happen before any row lands, or a rejected word leaves
-        half of itself behind -- which is the silent-truncation failure `encode_text`
-        exists to prevent, reintroduced one layer up.
-        """
+        """Refuse before any row is added, or a rejected word leaves half of itself
+        behind."""
         dlg = MacroStepsDialog()
         self._answer(dlg, "café")
         self.assertEqual(dlg.table.rowCount(), 0)
@@ -449,10 +396,8 @@ class StepTableTest(unittest.TestCase):
         self.assertEqual(MacroStepsDialog().summary.text(), "No steps yet.")
 
     def test_only_a_wait_row_gets_a_ms_box(self):
-        """⚠️ `setVisible(False)` does NOT stop a table drawing a cell widget, so the
-        first cut left a live spin box on every Tap row -- an edit that save discards,
-        which is the shape that gets reported as "it did not keep what I typed".
-        """
+        """⚠️ `setVisible(False)` does not stop a table drawing a cell widget, so the
+        spin box must be removed from Tap rows."""
         dlg = MacroStepsDialog([mb.Step("tap", code=0x04), mb.Step("delay", ms=10)])
         self.assertIsNone(dlg.table.cellWidget(0, COL_VALUE))
         self.assertIsNotNone(dlg.table.cellWidget(1, COL_VALUE))
@@ -465,10 +410,7 @@ class StepTableTest(unittest.TestCase):
         self.assertEqual(dlg.steps(), [mb.Step("delay", ms=0)])
 
     def test_switching_a_wait_row_back_to_tap_takes_the_ms_box_away(self):
-        """The other direction of the same rule, and the one a fresh row can never
-        reach -- so without it the removal was untested and a mutation that never
-        removed the box passed the whole suite.
-        """
+        """The removal direction, which a fresh row never reaches."""
         dlg = MacroStepsDialog([mb.Step("delay", ms=10)])
         box = dlg.table.cellWidget(0, COL_KIND)
         box.setCurrentIndex([box.itemData(i) for i in range(box.count())].index("tap"))
@@ -514,15 +456,10 @@ class StepTableTest(unittest.TestCase):
         self.assertEqual(dlg.result_steps, CHORD)
 
     def test_the_longest_expressible_delay_survives(self):
-        """65535 ms is the top of the wire format's range, so it is the value most
-        likely to be lost to an off-by-one somewhere between the spin box and the bytes.
+        """65535 ms is the top of the wire range, where an off-by-one is likeliest.
 
-        Note what this does NOT test: `_on_accept` also re-runs `encode_steps` and
-        refuses on `MacroError`, but every widget here bounds its own range (the spin to
-        0..0xFFFF, `value_for` to one byte), so the table cannot currently build a body
-        that fails. That guard is deliberate belt-and-braces against a future editable
-        field, not a reachable path -- claiming a test for it would be claiming coverage
-        of a branch nothing can enter.
+        The `MacroError` guard in `_on_accept` is not reachable from the table and is
+        not claimed as tested.
         """
         dlg = MacroStepsDialog([mb.Step("delay", ms=10)])
         dlg.table.cellWidget(0, COL_VALUE).setValue(0xFFFF)
@@ -561,10 +498,8 @@ class ScriptViewTest(unittest.TestCase):
         self.assertEqual(mk.describe(dlg.steps()), 'Ctrl+A  ·  50 ms  ·  "hi"')
 
     def test_a_broken_script_KEEPS_THE_TEXT_and_stays_put(self):
-        """The moment the user most wants to see what they typed is the moment it does
-        not parse. Converting "as far as it got" would discard the rest and clearing it
-        would discard all of it, so the switch is refused and the box is put back.
-        """
+        """An unparseable script refuses the switch and keeps the text; converting
+        part or clearing would lose input."""
         dlg = MacroStepsDialog()
         dlg.tabs.setCurrentIndex(VIEW_SCRIPT)
         dlg.script.setPlainText("{KC_WAT}")
@@ -667,10 +602,8 @@ class RecorderTest(unittest.TestCase):
         dlg.record_btn.setChecked(False)
 
     def test_recording_appends_to_the_SCRIPT_view_when_that_is_showing(self):
-        """Capturing a chord and then hand-editing it as text is a normal thing to
-        want, so Record works in both views -- and routing it through one append is
-        what stops the two views disagreeing about what was just captured.
-        """
+        """Record works in both views through one append, so they agree on what was
+        captured."""
         dlg = MacroStepsDialog()
         dlg.tabs.setCurrentIndex(VIEW_SCRIPT)
         self._record(dlg, [(Qt.Key_Control, "", True), (Qt.Key_X, "x", True),
@@ -722,11 +655,8 @@ class RecorderTest(unittest.TestCase):
         self.assertFalse(dlg._recording)
 
     def test_stopping_releases_the_keyboard(self):
-        """Asserted as the CALL, because the offscreen platform has no grab to observe.
-        That is the most these tests can prove -- but it is the half that goes wrong:
-        a grab that is taken and never released leaves the whole app looking like it
-        has stopped responding to the keyboard.
-        """
+        """Asserted as the call (offscreen has no grab); a grab never released makes
+        the app ignore the keyboard."""
         dlg = MacroStepsDialog()
         released = []
         dlg.releaseKeyboard = lambda: released.append(True)
@@ -812,9 +742,8 @@ class ScriptEditingTest(unittest.TestCase):
 class RecorderTimingTest(unittest.TestCase):
     """The `with timing` option, driven through a scripted clock.
 
-    `QElapsedTimer.restart()` is what `_capture` measures gaps with, so replacing it is
-    the only way to test the threshold without sleeping -- and a test that sleeps for
-    real is a test that is flaky on a loaded machine.
+    `QElapsedTimer.restart()` is replaced so the threshold is tested without
+    sleeping.
     """
 
     class FakeClock:
@@ -847,9 +776,7 @@ class RecorderTimingTest(unittest.TestCase):
         self.assertEqual(delay.ms, 500)
 
     def test_a_short_gap_does_NOT(self):
-        """Below the threshold the gap is the user typing, not a pause they meant -- and
-        a Wait per keystroke is both noise in the list and bytes out of a shared store.
-        """
+        """Below the threshold a gap is typing, not a meant pause; no Wait step."""
         dlg = MacroStepsDialog()
         dlg.timing_box.setCurrentIndex(1)
         self._record(dlg, [0, MIN_RECORDED_GAP_MS - 1, 0], [
@@ -885,13 +812,8 @@ class RecorderTimingTest(unittest.TestCase):
         self.assertEqual(delay.ms, 0xFFFF)
 
     def test_the_clamp_is_what_keeps_a_long_pause_out_of_the_SCRIPT_view(self):
-        """⚠️ The table cannot show this: its spin box is bounded 0..0xFFFF, so it
-        clamps an over-long gap whether or not `_capture` does — and a test that only
-        records into the table passes with the clamp deleted.
-
-        In the script view the step is formatted straight to text, so an unclamped gap
-        writes `{200000}` — which the parser then refuses, turning a recording into a
-        script the dialog will not accept.
+        """⚠️ Only the script view shows the clamp: the table's spin box clamps on
+        its own, and an unclamped `{200000}` would be refused by the parser.
         """
         dlg = MacroStepsDialog()
         dlg.tabs.setCurrentIndex(VIEW_SCRIPT)

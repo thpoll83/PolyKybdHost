@@ -222,9 +222,7 @@ def _max_mark(path: Path, px: int = 32) -> None:
 
 
 # --- One icon per action (maintainer, 2026-11-15) ----------------------------
-# Two keys of this app share an image only when they do the same thing. The
-# glyphs below give the other keys their own image. The older files stay, because
-# other sets may copy them (icon_fetch.borrow).
+# Older files stay: other sets may copy them (icon_fetch.borrow).
 ACTION_FLUENT = {
     "_quad": "ms:grid_view",
     "_toggle": "ms:toggle_on",

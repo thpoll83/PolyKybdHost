@@ -165,10 +165,8 @@ VARIANTS = {
     "gotodef.png": ("tag", "function.png", "DEF"),
     "gotodecl.png": ("tag", "function.png", "DCL"),
 }
-# Mirrored left to right at the same size and place as the source, so a pair
-# (find next / find previous, delete left / right) has one size on the keycap.
-# action_variants.mirrored() refits the ink to the whole canvas, which drew the
-# mirror larger than its partner.
+# Mirrored at the same size and place as the source, so a pair has one size.
+# action_variants.mirrored() refits the ink and draws the mirror larger.
 MIRRORED = {
     "findprev.png": "searchsquare.png",
     "delwordright.png": "delwordleft.png",

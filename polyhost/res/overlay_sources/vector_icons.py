@@ -265,14 +265,11 @@ def _scaled_drawing(svg: bytes, w: int, h: int, how: str) -> bytes:
     1. ``round`` / ``thin``: rendered SUPERSAMPLE times larger, the typical
        stroke width is measured as 2 x area / perimeter and the drawing is
        eroded (or, for ``round``, dilated) by a disk until that width is a
-       whole number of pixels. A stroke exactly n px wide covers n pixels at
-       50 % wherever it lies, so frames get one thickness; a 24 px Fluent design
-       drawn at 36 px has 2.25 px strokes, which came out 2 or 3 px.
-    2. Every method: the drawing is moved by a fraction of a pixel (steps of
-       1/8 px) to where the fewest pixels are half covered -- what font hinting
-       does. Lines of equal width then land on equal numbers of pixels, and a
-       symmetric arrow head, + or x stays symmetric (maintainer's review,
-       2026-12-18: most remaining faults were such asymmetries).
+       whole number of pixels, so frames get one thickness (2.25 px strokes
+       came out 2 or 3 px).
+    2. Every method: the drawing is moved in 1/8 px steps to where the fewest
+       pixels are half covered (like font hinting), so symmetric shapes stay
+       symmetric.
     3. A pixel is lit when at least half of it is covered."""
     import cairosvg
     from PIL import Image
@@ -322,10 +319,8 @@ def render(spec: str, region: tuple[int, int, int, int], fit: str = "contain",
     drawing larger than the region stays centred on it and is moved, never cut,
     to stay inside the cell.
 
-    `anchor` (the region's, e.g. "bottom-right") puts the drawing in that corner
-    of the region instead of its centre. Regions of different sizes share the
-    corner, so one icon lands on the same pixels in every app and the cells are
-    one library entry."""
+    `anchor` (e.g. "bottom-right") puts the drawing in that corner of the
+    region, so one icon lands on the same pixels in every app."""
     import cairosvg
     from PIL import Image
 

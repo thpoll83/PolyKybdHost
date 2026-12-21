@@ -1,10 +1,7 @@
-"""The forwarder-resolved app identity, and why the RECEIVER decides.
+"""The forwarder-resolved app identity, and why the receiver decides.
 
-The application runs on the forwarder's machine, so its `.desktop` entry, its PE
-resources and its pid all live there. Only the forwarder can ask the OS that is
-actually running it — a keyboard machine on Windows has no desktop entries at
-all. So the identity travels over `window.report`, and the icon travels only
-when this side says it needs it.
+The app runs on the forwarder's machine, so only that OS can resolve it. The
+identity travels over `window.report`; the icon only when this side asks.
 """
 import base64
 import unittest
@@ -28,14 +25,9 @@ def _handler():
 
 
 class _ShortcutsOff:
-    """Pin ONE ask per class.
-
-    The reply now carries two independent asks, so a class asserting the whole
-    dict is otherwise coupled to whether the OTHER feature happens to be on --
-    and `shortcut_icons_enabled` defaults True, so every icon test would have to
-    spell out a shortcut expectation it does not care about. Turning it off here
-    keeps the icon contract readable; `WantShortcutsTest` pins the other ask and
-    `test_both_asks_can_ride_ONE_reply` pins that they compose.
+    """Pin one ask per class: turns `shortcut_icons_enabled` (default True) off.
+    `WantShortcutsTest` pins the other ask and
+    `test_both_asks_can_ride_ONE_reply` that they compose.
     """
 
     def setUp(self):
@@ -77,13 +69,9 @@ class WantIconTest(_ShortcutsOff, unittest.TestCase):
         self.assertIsNone(h.report_window(1, "nosuchapp", "T", icon_key=None))
 
     def test_an_app_that_LOSES_its_icon_is_not_asked_forever(self):
-        # ⚠️ Found by a mutation sweep, which is the only reason this case
-        # exists. Removing the `icon_key is None` guard is INERT for an app that
-        # never had art — None != None is already False — so the obvious test
-        # passes either way. The guard earns its keep on the TRANSITION: once a
-        # key is stored, a later report carrying none would compare "abc" != None
-        # and ask on every single report, for an icon the forwarder just said it
-        # does not have.
+        # ⚠️ The `icon_key is None` guard matters on the transition: once a key is
+        # stored, a report with none would compare "abc" != None and ask every time
+        # (found by mutation).
         h = _handler()
         h.report_window(1, "gimp", "GIMP", icon_key="abc123", icon=ICON)
         self.assertIsNone(h.report_window(1, "gimp", "GIMP", icon_key=None))
@@ -171,13 +159,8 @@ class IconDecodeTest(unittest.TestCase):
 
 
 class WantShortcutsTest(unittest.TestCase):
-    """The same receiver-decides contract, for the app's SHORTCUTS.
-
-    Its accelerators come out of an accessibility tree in a process on the
-    forwarder's machine, so this side cannot read them at all — asking the local
-    backend walks the wrong tree, finds nothing, and reports "exposes no
-    accelerators" for an app that exposes sixteen.
-    """
+    """The same receiver-decides contract, for the app's shortcuts: the local
+    backend would walk the wrong tree and report "exposes no accelerators"."""
 
     def setUp(self):
         on = patch.object(shortcut_fetcher, "enabled", return_value=True)
@@ -242,14 +225,9 @@ class WantShortcutsTest(unittest.TestCase):
         self.assertLessEqual(len(h._forwarded_shortcuts), MAX_FORWARDED_APPS)
 
     def test_shortcuts_do_NOT_make_an_empty_record_read_as_an_IDENTITY(self):
-        """⚠️ Why they live in their own dict rather than beside the identity.
-
-        `forwarded_identity` answers `known or None` precisely so an empty
-        record does not read as "the identity arrived" — a caller that latched
-        one would never look again, and the real identity 300 ms later would be
-        ignored for the life of the process. Putting a shortcut list in that
-        record would make every record non-empty and re-open exactly that bug.
-        """
+        """⚠️ Shortcuts live in their own dict: `forwarded_identity` answers `known
+        or None`, and a shortcut list in that record would make it non-empty and
+        latch an empty identity."""
         h = _handler()
         h.report_window(1, "gimp", "GIMP", shortcuts=SHORTCUTS)
         self.assertIsNone(h.forwarded_identity("gimp"))
@@ -287,11 +265,8 @@ class NameKeyTest(_ShortcutsOff, unittest.TestCase):
     """The cache key and the lookup key must be the SAME normalisation."""
 
     def test_a_windows_exe_name_round_trips(self):
-        # ⚠️ The regression: `report_window` filed the identity under the raw
-        # "Code.exe" while `RemoteHandler.name` — what the matcher and
-        # `focused_app()` use — is "code". The forwarded identity was then
-        # invisible for every app whose name has a dot or a capital, which is
-        # every Windows app. It agreed by luck for "gnome-text-edit".
+        # ⚠️ The identity was filed under the raw "Code.exe" while
+        # `RemoteHandler.name` is "code", so every Windows app lost it.
         h = _handler()
         h.report_window(1, "Code.exe", "main.py", names=("Visual Studio Code",),
                         icon_key="k1", icon=ICON)
@@ -306,20 +281,11 @@ class NameKeyTest(_ShortcutsOff, unittest.TestCase):
 
 
 class EmptyRecordIsNotAnIdentityTest(_ShortcutsOff, unittest.TestCase):
-    """The first report arrives BEFORE the forwarder has resolved anything.
+    """The first report arrives before the forwarder has resolved anything.
 
-    ⚠️ `_note_identity` creates the record on that first report, so
-    `forwarded_identity` used to answer `{}` -- which is not None, so a caller
-    testing `identity is not None` latched it as "the identity arrived" and
-    never looked again. The real one, 300 ms later, was ignored for the life of
-    the process.
-
-    Measured 2026-09-17: GNOME Text Editor, Nautilus and Calculator all logged
-    `OS names: <none>` this way, while VS Code and Chrome worked -- because
-    those two ALSO run locally on the keyboard machine, so their first lookup
-    came from the local window with a genuinely None identity and the remote one
-    was still the first real one. Same code, and the apps that happened to exist
-    on both machines were the ones that worked.
+    ⚠️ `_note_identity` creates the record on that report, so
+    `forwarded_identity` answered `{}`; a caller testing `is not None` latched it
+    and ignored the real identity that followed.
     """
 
     def test_a_report_with_nothing_resolved_yields_NO_identity(self):
@@ -334,12 +300,9 @@ class EmptyRecordIsNotAnIdentityTest(_ShortcutsOff, unittest.TestCase):
                          ("Text Editor",))
 
     def test_an_icon_key_ALONE_is_deliberately_not_recorded(self):
-        # ⚠️ Not an oversight, and I asserted the opposite first. The key names
-        # the icon we HOLD, so recording it before the art arrives would make
-        # `want_icon` false forever and the icon would never be requested at
-        # all. A key with no names and no icon therefore leaves nothing to
-        # report -- and the report that carries it always carries the names too,
-        # because the forwarder resolves both in one lookup.
+        # ⚠️ The key names the icon we hold, so it is not recorded before the art
+        # arrives, or `want_icon` would stay false. The forwarder sends key and names
+        # together.
         h = _handler()
         h.report_window(1, "gimp", "t", icon_key="abc123")
         self.assertIsNone(h.forwarded_identity("gimp"))

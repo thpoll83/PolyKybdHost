@@ -40,10 +40,8 @@ from pathlib import Path
 
 import cairosvg
 
-# Per-icon SVGs live in the google/material-design-icons repo under symbols/web/.
-# Pinned to one commit of google/material-design-icons (master on 2026-11-15), so
-# a later fetch returns the same drawing. To take newer glyphs, change the commit
-# and run the fetch script of every set that uses a Material Symbols icon.
+# google/material-design-icons symbols/web/, pinned (master on 2026-11-15). To take
+# newer glyphs, change the commit and re-run every set that uses Material Symbols.
 COMMIT = "10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7"
 RAW = ("https://raw.githubusercontent.com/google/material-design-icons/" + COMMIT + "/"
        "symbols/web/{name}/materialsymbols{style}/{file}")

@@ -1152,7 +1152,7 @@ class SettingsDialog(QDialog):
         body.addWidget(self.scroll, 1)
 
         # No device actions here: this dialog edits settings. The glyph-script
-        # reset button was removed (2026-10-16) because the tray's Keycap Script
+        # reset button was removed because the tray's Keycap Script
         # menu has "Standard" as its first entry; the Eden replay lives in
         # `polyctl replay-anim`.
         footer = QHBoxLayout()

@@ -87,13 +87,11 @@ def render(dest: Path, letters: str, serif: bool = False, shade: int = 0,
     """Draw `letters` inside a 2px rectangle, 1:1 at the cell region.
 
     `serif` picks the serif face (a brand whose letter *is* a serif). `shade`
-    extrudes the frame by that many px — a 1-bit stand-in for a drop shadow,
-    drawn as TWO adjacent edges only (`shade_dir` "br" = right+bottom, "tl" =
-    left+top) so it reads as depth rather than as a second box. `size` pins the
-    point size instead of fitting it, so a family can share one.
+    extrudes the frame by that many px on TWO adjacent edges (`shade_dir` "br"
+    or "tl"), a 1-bit drop shadow. `size` pins the point size so a family can
+    share one.
 
-    Returns (used_width, used_height) of the text so a caller can assert it
-    actually cleared the frame.
+    Returns (used_width, used_height) of the text.
     """
     img = Image.new("L", (CELL_W, CELL_H), 0)
     d = ImageDraw.Draw(img)

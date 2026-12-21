@@ -1,29 +1,18 @@
 """The one Fusion theme both QApplications wear — dark or light, per the OS.
 
-``PolyHost`` (the tray app) and ``PolyForwarder`` (the remote window reporter)
-are separate ``QApplication`` subclasses that must look identical — a user
-running the forwarder on a second machine sees the same dialogs. They each
-carried a byte-identical 22-line ``set_style``; this is that code, once.
+``PolyHost`` (tray) and ``PolyForwarder`` must look identical.
 
-Kept as an explicit palette rather than a stylesheet because Fusion's palette
-is what propagates into the stock dialogs (``QMessageBox``,
-``QProgressDialog``, the file pickers) that neither app styles by hand — and
-that is also why the light theme is a second explicit palette here rather than
-``standardPalette()``: both are then readable, testable and symmetric.
+An explicit palette, not a stylesheet: Fusion's palette reaches the stock
+dialogs (``QMessageBox``, ``QProgressDialog``, file pickers). Light is a second
+explicit palette rather than ``standardPalette()``, so both are testable.
 
 ⚠️ **The STYLE stays Fusion in both themes; only the palette changes.** Qt 5's
-native Windows style has no dark mode, so dark has to be Fusion — and switching
-style by theme would mean the app looked like two different programs depending
-on a system setting, with the widgets that carry a Fusion-shaped stylesheet
-(`cmd_menu`'s proxy style, the inspectors) only ever checked in one of them.
-So this follows the OS's light/dark *choice*, not the platform's native
-chrome.
+Windows style has no dark mode, and widgets with Fusion-shaped styling
+(`cmd_menu`'s proxy style, the inspectors) are checked only under Fusion.
 
-⚠️ **Some developer dialogs hardcode dark colours** (`mru_inspector_dialog`,
-`fontpack_inspector_dialog`, `fontpack_extend_dialog`) — mostly around OLED
-previews, where a black ground is the content rather than chrome. They are
-behind developer mode and are deliberately left alone; every surface a normal
-user sees draws from the palette.
+⚠️ Some developer dialogs hardcode dark colours (`mru_inspector_dialog`,
+`fontpack_inspector_dialog`, `fontpack_extend_dialog`), mostly OLED previews.
+Left alone on purpose; every normal-user surface uses the palette.
 """
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QColor, QPalette

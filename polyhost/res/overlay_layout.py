@@ -23,13 +23,11 @@ CH = {"R": 0, "G": 1, "B": 2, "A": 3}
 PRIMARY_CH = {Modifier.NO_MOD: "A", Modifier.CTRL: "R", Modifier.ALT: "G", Modifier.SHIFT: "B"}
 COMBO_CH = {Modifier.CTRL_SHIFT: "R", Modifier.CTRL_ALT: "G", Modifier.ALT_SHIFT: "B",
             Modifier.GUI_KEY: "A"}
-# Third and fourth tiers (protocol v12+). Before v12 the firmware folded every
-# GUI+x chord onto the bare-GUI variant, so extra's G/B/A sat reserved and empty;
-# the variant is now just the L/R-folded modifier bitmask, giving all 16.
-# ⚠️ Channel assignment MUST mirror polyhost/device/im_converter.py exactly -- the
-# loader reads these positions by name, so a mismatch here silently addresses the
-# wrong variant rather than failing. In particular the least-important variant of
-# each tier goes in A, because a 3-channel PNG drops alpha entirely.
+# Third and fourth tiers (protocol v12+): the variant is the L/R-folded modifier
+# bitmask, giving all 16.
+# ⚠️ Channel assignment MUST mirror polyhost/device/im_converter.py exactly; a
+# mismatch silently addresses the wrong variant. The least-important variant of
+# each tier goes in A, because a 3-channel PNG drops alpha.
 EXTRA_CH = {Modifier.CTRL_ALT_SHIFT: "R", Modifier.GUI_SHIFT: "G",
             Modifier.GUI_ALT: "B", Modifier.GUI_CTRL: "A"}
 GUI_CH = {Modifier.GUI_CTRL_SHIFT: "R", Modifier.GUI_ALT_SHIFT: "G",

@@ -1,15 +1,9 @@
 """UI Automation discovery — the Windows backend.
 
-Extracted from `tools/shortcut_probe.py` unchanged; see `model.py`.
+Extracted from `tools/shortcut_probe.py`; see `model.py`.
 
-⚠️ UNMEASURED ON REAL HARDWARE. It was written without a Windows machine, so the
-PURE parsers it leans on are selftested (54 cases, real localized strings) while
-the COM code below has never run against a live application. Expect to debug it
-on first contact, and read a first success as one sample rather than as coverage.
-
-Two reasons to expect it to beat the Linux ceiling, both expectations rather than
-measurements: classic menubars are far more common, and UIA exposes
-AcceleratorKey on toolbar and ribbon controls, not only on menus.
+⚠️ UNMEASURED ON REAL HARDWARE: the pure parsers are selftested (54 cases,
+real localized strings); the COM code has not run against a live app.
 """
 
 from __future__ import annotations
@@ -26,25 +20,17 @@ from polyhost.services.shortcut_source.model import (
     pick_win_binding)
 
 
-# ⚠️ PER THREAD, never module-global. The harvest thread
-# (`ShortcutIconFetcher._loop`) exits after 30 s idle and the next window change
-# starts a new one. A module-global cache handed the FIRST thread's COM object to
-# every later thread, and comtypes initializes COM only on the thread that first
-# imports it -- so each later thread called into an object whose apartment had
-# died with its thread, from a thread with COM not initialized at all. On
-# Windows 11 / 1.1.7 that raised RPC_E_DISCONNECTED (0x80010108) every few
-# minutes and, after 92 minutes, an access violation that took the headless
-# daemon down with no log line (field, 2026-09-23). Each thread now initializes
-# COM itself, builds its own IUIAutomation, and releases both through
-# `release_thread()` before it exits.
+# ⚠️ PER THREAD, never module-global. Harvest threads end after 30 s idle. A
+# global cache handed the first thread's COM object (apartment gone) to later
+# threads without COM initialized: RPC_E_DISCONNECTED (0x80010108) every few
+# minutes, then an access violation that killed the daemon without a log line.
+# Each thread initializes COM, builds its own
+# IUIAutomation, and frees both via `release_thread()` before exiting.
 _local = threading.local()
 
-# Serializes the "is comtypes imported yet" check with the import itself. The
-# forwarder's relay starts one harvest thread per application, so two can
-# reach a FIRST import together: both would see comtypes missing, one import
-# would initialize COM on its own thread only, and the other would get the
-# cached module back with COM never initialized, yet record that it owns an
-# apartment (CodeRabbit, #264).
+# Serializes the "is comtypes imported yet" check with the import: two relay
+# harvest threads can import first together, and the second would get the
+# module with COM never initialized on its thread (CodeRabbit, #264).
 _IMPORT_LOCK = threading.Lock()
 
 # COINIT_APARTMENTTHREADED: what comtypes itself uses at import, so the first
@@ -118,11 +104,9 @@ def _uia():
 def release_thread() -> None:
     """Drop this thread's COM objects, then leave its apartment.
 
-    Call it on the thread that used the backend, before that thread exits.
-    The order matters: a COM pointer released AFTER CoUninitialize calls into a
-    torn-down apartment, which is the crash this exists to prevent. Hence the
-    `gc.collect()` between the two, for any pointer a reference cycle still
-    holds. Never raises.
+    Call on the thread that used the backend, before it exits. Order matters: a
+    pointer released AFTER CoUninitialize calls into a dead apartment, hence the
+    `gc.collect()` between them. Never raises.
     """
     try:
         if getattr(_local, "uia", None) is not None:
@@ -210,22 +194,16 @@ def shortcuts_for_app(name: str = "", reason: dict | None = None,
                       hwnd: int | None = None) -> list[Shortcut]:
     """Every shortcut the caller's top-level window exposes.
 
-    ⚠️ `hwnd` is the window to read, and the walk starts there whenever the
-    caller has one. Without it the walk starts from whatever has focus when it
-    RUNS, which is not the app the read was queued for once focus has moved:
-    a read queued for Zoom ran seven minutes later on Chrome and filed
-    Chrome's "Address and search bar" under Zoom (2026-10-15). `name` is
-    accepted and ignored, so the backends share one signature.
+    ⚠️ `hwnd` is the window to read. Without it the walk starts at whatever has
+    focus when it RUNS, which may be another app. `name` is ignored (shared signature).
 
-    ⚠️ `pid`, when given, must own the window that was read: a closed window's
-    handle can be reused, and the focused-element fallback can land anywhere.
-    A mismatch reads as "did not look" (`reason["retry"]`), never as an app
-    with no shortcuts.
+    ⚠️ `pid`, when given, must own the window read (handles are reused, the
+    focus fallback can land anywhere). A mismatch is "did not look"
+    (`reason["retry"]`).
 
-    Returns [] on any failure, for the reason the AT-SPI side does. `reason`,
-    when given, gets `elements` (how many UI elements the walk read: a long
-    chat page in Chrome is tens of thousands), `root_pid` and `root_class`
-    (which window was read), and `why` when the walk refused or failed.
+    Returns [] on any failure. `reason` gets `elements` (nodes read; a long
+    Chrome page has tens of thousands), `root_pid`, `root_class`, and `why` on
+    refusal or failure.
     """
     reason = reason if reason is not None else {}
     try:

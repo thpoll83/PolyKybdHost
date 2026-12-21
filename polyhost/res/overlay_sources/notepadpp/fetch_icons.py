@@ -67,10 +67,8 @@ MS_ICONS = {
     "nextword": "Arrow Right/SVG/ic_fluent_arrow_right_24_regular.svg",
 }
 
-# Program icon = the Notepad++ chameleon mascot logo, committed as icons/npp.png
-# (a provided black-on-white line-art asset). It is NOT downloaded here so a
-# re-run never clobbers it; the generator renders it via `program_icon` in
-# bindings.yaml (mode: luma lights the black outlines).
+# Program icon = the Notepad++ chameleon logo, committed as icons/npp.png (not
+# downloaded, so a re-run never overwrites it). Rendered with mode: luma.
 
 
 def _get(url: str) -> bytes:

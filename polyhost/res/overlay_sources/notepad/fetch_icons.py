@@ -3,10 +3,8 @@
 
 Style route: **all shortcut icons come from Microsoft Fluent UI System Icons
 (MIT)** — the house style across every PolyKybd app overlay, and license-clean
-against the GPL-3.0-or-later host. The ESC **program mark** is NOT baked here -- it
-comes from the curated generic `mdi:note-text` (`polyhost/res/app_icons.yaml`);
-Notepad's own product icon is Microsoft trademark art and neither catalog draws
-it, so the generic says what the app IS instead of naming a brand.
+against the GPL-3.0-or-later host. The ESC **program mark** is NOT baked here: the
+host draws it at runtime (`polyhost/services/app_icons.py`).
 
 ⚠️ Notepad is closed source, so unlike Windows Terminal there is no `defaults.json`
 to read. Every binding in `bindings.yaml` is one that TWO independent references

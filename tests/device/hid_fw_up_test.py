@@ -1,19 +1,10 @@
-"""Tests for polyhost.device.hid_fw_up.
+"""Tests for polyhost.device.hid_fw_up, against a mock HID object.
 
-All tests use a lightweight mock HID object; no real hardware is required.
-
-Firmware fixture
-----------------
-Every valid RP2040 .bin starts with a 256-byte boot2 block whose last 4
-bytes are the CRC32 of the preceding 252 bytes, followed by an ARM
-Cortex-M0+ vector table (initial SP at offset 256, reset vector at 260).
-The helper _make_fw() builds the smallest binary that passes
-validate_rp2040_firmware() -- 264 bytes.
-
-For flash_firmware() tests, _make_polykybd_fw() is used instead:
-it appends the UTF-16LE encoding of "PolyKybd" so the binary also passes
-validate_polykybd_firmware().  _make_polykybd_fw() without extra args is
-280 bytes (264 + 16), which is exactly 5 HID firmware-update chunks of 56 B.
+An RP2040 .bin starts with a 256-byte boot2 block ending in the CRC32 of its
+first 252 bytes, then a Cortex-M0+ vector table (SP at 256, reset at 260).
+_make_fw() builds the smallest valid binary (264 bytes). _make_polykybd_fw()
+appends "PolyKybd" in UTF-16LE for validate_polykybd_firmware(): 280 bytes,
+exactly 5 chunks of 56 B.
 """
 import binascii
 import struct
@@ -255,10 +246,9 @@ class TestValidateRp2040Firmware(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 class TestValidatePolykybdFirmware(unittest.TestCase):
-    """Two separate signature entries, each tested independently:
-      - "PolyKybd" UTF-16LE  covers the USB product string "PolyKybd Split72"
-      - "Poly" UTF-16LE      covers the USB manufacturer prefix "PolyTasten"
-    Either match is sufficient; tests verify each path independently.
+    """Two signatures, each tested on its own; either is sufficient:
+    - "PolyKybd" UTF-16LE  covers the USB product string "PolyKybd Split72"
+    - "Poly" UTF-16LE      covers the USB manufacturer prefix "PolyTasten"
     """
 
     def test_product_string_detected(self):
@@ -580,9 +570,7 @@ class TestFlashFirmwareBegin(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 class TestFlashFirmwareChunks(unittest.TestCase):
-    """_make_polykybd_fw() without extra args is 280 bytes = exactly 5 chunks.
-    Chunk layout: all 5 chunks are full (56 B each) -- no padding on last chunk.
-    """
+    """280 bytes = exactly 5 full 56 B chunks, no padding."""
 
     def test_minimal_firmware_sends_correct_chunk_count(self):
         fw   = _make_polykybd_fw()     # 280 bytes = 5 chunks
@@ -958,20 +946,14 @@ class TestCrc32(unittest.TestCase):
 _FIXTURE_BIN = os.path.join(os.path.dirname(__file__),
                              'fixtures', 'polykybd_split72_default.bin')
 
-# Known-good values computed from the shipped binary at the time it was added
-# as a test fixture.  Update these constants when a new firmware build is
-# committed as the fixture.
+# Values from the shipped fixture binary; update them with a new fixture.
 _FIXTURE_SIZE    = 248160
 _FIXTURE_FW_CRC  = 0x3D4BB6A1   # binascii.crc32(fw) & 0xFFFFFFFF  (HID firmware update protocol)
 
 
 @unittest.skipUnless(os.path.exists(_FIXTURE_BIN), 'fixture binary not present')
 class TestRealFirmwareBinary(unittest.TestCase):
-    """Integration tests against the real polykybd/split72 firmware.
-
-    These tests load the actual .bin produced by 'make polykybd/split72:default'
-    and confirm that all validation passes and expected metadata is stable.
-    """
+    """Integration tests against the real polykybd/split72 .bin."""
 
     @classmethod
     def setUpClass(cls):
@@ -1038,9 +1020,8 @@ class TestApplyStagedFirmware(unittest.TestCase):
         hid.wait_for_reconnect.assert_not_called()
 
     def test_the_other_keyboards_are_snapshotted_before_apply_goes_out(self):
-        # Taken after APPLY, the snapshot could hold the flashed keyboard's new
-        # path (a reboot during the lost-reply wait) and the wait would never
-        # reopen it.
+        # Taken after APPLY, the snapshot could hold the rebooted keyboard's new path
+        # and the wait would never reopen it.
         hid = _make_hid([(True, _ack_reply(CMD_FW_UP_APPLY))], reconnect=True)
         hid.other_raw_paths.return_value = {b"other"}
         apply_staged_firmware(hid)

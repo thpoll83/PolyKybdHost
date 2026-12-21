@@ -152,12 +152,9 @@ def _arrow(d, x0, y0, x1, y1, w=3.0, head=7.0):
     """A thick arrow from (x0, y0) to its tip (x1, y1), in output pixels.
 
     Every arrow is horizontal or vertical."""
-    # Drawn in whole output pixels: a 3 px shaft on the centre pixel, and a
-    # head whose row k (from the tip) spans the centre +-k, up to `hh`. Any
-    # sub-pixel edge, even a symmetric one, came out one pixel wider on one
-    # side after the downscale and threshold. Coordinates are pixel EDGES
-    # along the arrow (the tip pixel is x1, or x1 - 1 when pointing to +x)
-    # and the pixel the centre line runs through across it.
+    # Drawn in whole output pixels (a sub-pixel edge comes out lopsided): a 3 px
+    # shaft, head row k spans centre +-k up to `hh`. Coordinates are pixel EDGES
+    # along the arrow (tip pixel x1, or x1 - 1 pointing to +x).
     del w                               # every arrow has the same 3 px shaft
     hh = int(head * 0.8)
     if y0 == y1:                        # horizontal

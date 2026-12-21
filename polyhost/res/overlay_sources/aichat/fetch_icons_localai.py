@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
 """Fetch + render the icons for the local-model chat apps: LM Studio and Jan.
 
-Companion of `fetch_icons.py` (which builds the Claude / ChatGPT / Codex
-icons). Kept separate only so it could be added without touching that script;
-both write into the same `icons/` folder and reuse each other's glyphs by NAME,
-so `newchat.png`, `search.png`, `sidebar.png`, `settings.png` and `model.png`
-come from `fetch_icons.py` and are not rebuilt here. Run that one first.
+Companion of `fetch_icons.py`: both write into the same `icons/` folder, and
+`newchat.png`, `search.png`, `sidebar.png`, `settings.png` and `model.png` come
+from `fetch_icons.py`. Run that one first.
 
 Style route: Microsoft Fluent UI System Icons (MIT), as for the rest of the
 folder. Program marks:
@@ -14,8 +12,7 @@ folder. Program marks:
   Apache-2.0, GPLv3-compatible), pinned to a commit.
 * LM Studio -- closed source, and in neither Simple Icons nor MDI, so it gets
   a drawn generic mark: a rounded box holding five bars offset along one
-  period of a vertical sine wave (`_lmstudio_mark`). Picked by the maintainer
-  over the earlier `LM` letter frame.
+  period of a vertical sine wave (`_lmstudio_mark`).
 
 Both marks are guarded: a committed file is never overwritten by a re-run.
 

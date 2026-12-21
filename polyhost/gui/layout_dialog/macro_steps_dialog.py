@@ -1,25 +1,18 @@
 """The step editor -- build a macro out of chords, delays and text, or record one.
 
-Why a modal rather than another row on the Macros tab: **recording needs the keyboard
-to itself.** While it is armed every keystroke belongs to the macro, so it cannot share
-a window with a label field that also wants them. Everything else here follows from
-that -- once there is a window, the step table may as well live in it too.
+A modal, because recording needs the keyboard to itself: while armed, every
+keystroke belongs to the macro.
 
-Two TABS over ONE macro, which is the shape VIA settled on and the reason its two tabs
-work: **Table** builds it a row at a time, **Script** is the same thing as VIA-compatible
-text (`{+KC_LSFT}{KC_P}{-KC_LSFT}`). Switching converts through `macro_script`, so
-whichever you prefer, the other stays true -- and text you paste from VIA lands here.
+Two TABS over ONE macro, as in VIA: **Table** builds it a row at a time,
+**Script** is VIA-compatible text (`{+KC_LSFT}{KC_P}{-KC_LSFT}`). Switching
+converts through `macro_script`.
 
-The row buttons (add / remove / reorder) belong to the **Table tab**, with the rows they
-act on; only **Record** is shared, because it is the one control that means something in
-both. Record appends through `_append_step`, which writes to whichever tab is up.
+The row buttons belong to the Table tab; only **Record** is shared, and appends
+through `_append_step` to whichever tab is up. The summary line is read-only.
 
-The summary line under them is a view of the steps and is never editable: a third
-editable representation would be a third thing to keep in agreement.
-
-⚠️ Recording reads the character a key produced, not the physical key -- see
-`polyhost/services/macro_keys.py` for what that costs and why. Each captured step names
-the keycode it stored, so a wrong one is visible and editable rather than silent.
+⚠️ Recording reads the character a key produced, not the physical key (see
+`polyhost/services/macro_keys.py`). Each captured step shows the keycode it
+stored, so a wrong one can be seen and edited.
 """
 
 from __future__ import annotations
@@ -51,16 +44,11 @@ KIND_LABEL = dict(KINDS)
 # is just noise in the list and bytes on the keyboard.
 MIN_RECORDED_GAP_MS = 40
 
-# ONE value column, not a Key column plus an ms column. EVERY step kind carries exactly
-# one value -- a keycode for Tap/Hold/Release, a character for Type, a duration for Wait
-# (there is no tap-with-a-duration: `Step("tap", code=X, ms=N)` encodes byte-identically
-# to the same tap without the ms) -- so a second column can only ever be the empty one.
+# ONE value column: every step kind has exactly one value (keycode, character
+# or duration; `Step("tap", code=X, ms=N)` encodes the same as without ms).
 #
-# ⚠️ Empty did NOT mean inert, which is the bug this closed. A Tap row's ms cell held no
-# widget and no item, but the table's edit triggers are DoubleClicked|EditKeyPressed|
-# AnyKeyPressed, so double-clicking it CREATED an item and took "4 ms" quite happily --
-# and `steps()` never reads ms for a non-delay kind, so it went nowhere. An editor that
-# accepts what it will discard is the shape that gets reported as confusing.
+# ⚠️ With two columns, double-clicking a Tap row's empty ms cell created an
+# editable item whose value `steps()` then discarded.
 COL_KIND, COL_VALUE = 0, 1
 
 # Opening size. Wide enough that a keycode and a long legend are readable without a
@@ -130,14 +118,8 @@ class MacroStepsDialog(QDialog):
         # summary described something other than what was on screen.
         self.script.textChanged.connect(self._refresh)
 
-        # The row buttons live INSIDE the Table tab, with the rows they act on. They
-        # have no meaning in the script view -- "Remove" removes a table row, and the
-        # equivalent gesture in a text box is the Delete key -- so a shared footer would
-        # be five permanently-greyed buttons whenever the Script tab is up.
-        # Spread across the width rather than bunched at the left with a trailing
-        # stretch: they are the Table tab's whole toolbar, so the row reads as one band
-        # of controls instead of a cramped cluster. Each gets an equal stretch and
-        # `addStretch` is gone -- a stretch at the end is what pushed them together.
+        # The row buttons are INSIDE the Table tab: they mean nothing in the
+        # script view. Each gets an equal stretch so they span the width.
         row = QHBoxLayout()
         row.setContentsMargins(0, ROW_BUTTON_GAP, 0, 0)
         row.setSpacing(ROW_BUTTON_GAP)
@@ -228,13 +210,10 @@ class MacroStepsDialog(QDialog):
     def steps(self) -> list[mb.Step]:
         """Read the LIVE view back as steps. The widgets ARE the model.
 
-        A parallel list would be a second copy to keep in step, which is the shape this
-        repo keeps getting caught by -- and each view already holds everything a step
-        is. Which one is asked follows the toggle, so there is never a stale second
-        copy to prefer by mistake.
+        No parallel list to keep in sync; the current tab is read.
 
-        Raises `ScriptError` from the script view, which is the one view whose contents
-        can be nonsense; every caller either catches it or is called from one that does.
+        Raises `ScriptError` from the script view; every caller catches it or is
+        called from one that does.
         """
         if self.tabs.currentIndex() == VIEW_SCRIPT:
             return msc.parse(self.script.toPlainText())
@@ -274,15 +253,11 @@ class MacroStepsDialog(QDialog):
     def _on_view_changed(self, index: int):
         """Fill the tab that has just become current from the other one.
 
-        ⚠️ `QTabWidget.currentChanged` fires AFTER the switch, so this converts INTO the
-        new tab rather than deciding whether to move -- and a refusal has to move the
-        tab bar BACK. That inversion is the whole difference from driving a stack from a
-        combo, and getting it backwards silently shows an empty tab.
+        ⚠️ `QTabWidget.currentChanged` fires AFTER the switch, so this converts
+        INTO the new tab, and a refusal must move the tab bar BACK.
 
-        ⚠️ A script that does not parse must NOT lose the text. Reverting the tab is the
-        only honest option: converting "as far as it got" would silently discard the
-        rest and clearing it would discard all of it -- both at the moment the user most
-        wants to see what they typed.
+        ⚠️ A script that does not parse must NOT lose the text: the tab is
+        reverted rather than converting partly or clearing.
         """
         if index == VIEW_SCRIPT:
             self.script.setPlainText(msc.format(self._table_steps()))
@@ -336,19 +311,11 @@ class MacroStepsDialog(QDialog):
     def _sync_row(self, r: int, ms: int = 0):
         """Give the row the ONE editor its kind uses, in the value cell.
 
-        A Wait step's value is a duration and a Tap step's is a key; they are the same
-        column because they are the same thing -- what this action acts on, and no kind
-        carries two.
+        The spin box is a cell WIDGET over the item, so a Wait row cannot take a
+        keycode and a Tap row cannot take a duration.
 
-        The spin box is a cell WIDGET over the item, so a Wait row cannot be given a
-        keycode and a Tap row cannot be given a duration -- the cell that would take it
-        is occupied by the one editor that kind uses. Under two columns the spare cell
-        was merely EMPTY, and an empty QTableWidget cell is still editable on a
-        double-click (see the COL_VALUE note); what you typed there was then dropped.
-
-        ⚠️ It is ADDED and REMOVED, not shown and hidden: `setVisible(False)` on a cell
-        widget does not stop the table drawing it, so hiding left a live spin box
-        floating over the keycode of every Tap row.
+        ⚠️ ADDED and REMOVED, not shown and hidden: `setVisible(False)` on a cell
+        widget does not stop the table drawing it.
         """
         kind = self.table.cellWidget(r, COL_KIND).currentData()
         spin = self.table.cellWidget(r, COL_VALUE)
@@ -365,17 +332,13 @@ class MacroStepsDialog(QDialog):
 
         item = self.table.item(r, COL_VALUE)
         if kind == "delay":
-            # PARKED, not cleared: the keycode stays in the item under the spin box, so
-            # turning a Tap into a Wait and back gives the key back rather than KC_A.
-            # It is invisible while the Wait is up (the widget covers the cell) and
-            # `_table_steps` reads the spin box for a delay, so it cannot reach the
-            # macro -- it is only ever a UI memory.
+            # PARKED, not cleared: the keycode stays in the item under the spin
+            # box, so Tap -> Wait -> Tap gives the key back. `_table_steps` reads
+            # the spin box for a delay, so it never reaches the macro.
             #
-            # ⚠️ That memory is ROW-LOCAL, and a rebuild destroys rows. `_move` carries
-            # it across explicitly (`_remembered_keys`); the SCRIPT tab deliberately
-            # does not, because there the text is the macro -- `{250}` says a duration
-            # and nothing else, and inventing syntax to smuggle a keycode through it
-            # would break VIA interchange for a convenience.
+            # ⚠️ ROW-LOCAL: `_move` carries it across a rebuild
+            # (`_remembered_keys`); the Script tab does not (`{250}` is only a
+            # duration, and extra syntax would break VIA interchange).
             item.setFlags(item.flags() & ~Qt.ItemIsEditable)
             # Say so, or the memory is invisible magic: the parked key is under the spin
             # box and nothing on screen admits it exists. The tooltip goes on the SPIN

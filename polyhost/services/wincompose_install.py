@@ -1,19 +1,14 @@
 """Fetch and launch the PolyKybd build of WinCompose (Windows only).
 
-WinCompose is what lets the keyboard type arbitrary unicode on Windows: with it
-running, ``get_input_method()`` reports :class:`InputMethod.WinCompose` and the
-host tells the keyboard to emit compose sequences instead of the far more
-limited native Windows path. It is a separate application, so a fresh Windows
-box has PolyKybdHost but no WinCompose — hence the tray offering to install it
-when :func:`polyhost.input.unicode_input.wincompose_running` is False.
+With WinCompose running, ``get_input_method()`` reports
+:class:`InputMethod.WinCompose` and the keyboard emits compose sequences
+(full unicode). The tray offers the install while
+:func:`polyhost.input.unicode_input.wincompose_running` is False.
 
-The download deliberately reuses the updater's **web** (non-API) release
-lookup: ``github.com/<repo>/releases/latest`` + the ``expanded_assets``
-fragment are not subject to api.github.com's 60-requests/hour anonymous limit,
-which the firmware/host update checks already share.
+Uses the updater's **web** release lookup (``releases/latest`` +
+``expanded_assets``), which avoids api.github.com's 60/hour anonymous limit.
 
-Qt-free by design (like every other ``services/`` module) so the resolution and
-download logic is unit-testable and the GUI only wires callbacks to it.
+Qt-free so it is unit-testable.
 """
 import hashlib
 import logging
@@ -129,23 +124,19 @@ def open_releases_page() -> None:
 class InstallerDownloader(threading.Thread):
     """Resolve (if needed) and download the WinCompose installer to a temp .exe.
 
-    Mirrors :class:`polyhost.services.updater.FwUpDownloader` — callbacks fire on
-    this thread:
+    Callbacks fire on this thread (like
+    :class:`polyhost.services.updater.FwUpDownloader`):
 
-    - ``on_progress(int, str)`` — percent (0 when the size is unknown) + message
-    - ``on_finished(bool, str, str)`` — (ok, error_or_empty, path_or_empty);
+    - ``on_progress(int, str)``: percent (0 when the size is unknown) + message
+    - ``on_finished(bool, str, str)``: (ok, error_or_empty, path_or_empty);
       ``error == NO_INSTALLER`` means nothing was found to download.
 
-    The downloaded bytes are compared with the SHA-256 GitHub publishes for the
-    asset, and with the announced length. On a mismatch the file is deleted and
-    ``on_finished`` reports the failure, so nothing is started. A release whose
-    asset has no published digest is used without the comparison
-    (docs/update-integrity.md).
+    Checked against GitHub's published SHA-256 and the announced length; on a
+    mismatch the file is deleted and nothing starts. Assets without a digest are
+    used unchecked (docs/update-integrity.md).
 
-    ``info`` may be None, in which case :func:`find_installer` runs **here**
-    rather than on the caller's thread — it makes two HTTP requests, so on a slow
-    or unreachable network doing it inline would freeze the tray for up to two
-    request timeouts.
+    ``info=None`` runs :func:`find_installer` **here**: two HTTP requests would
+    freeze the tray if run inline.
     """
 
     def __init__(self, info: Optional[InstallerInfo] = None, *,

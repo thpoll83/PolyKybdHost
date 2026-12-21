@@ -403,13 +403,9 @@ def main():
             push(held(nxt, next_pos), "Page", "▶", FLASH)
             push(nxt, "Intl + Ctrl —", note, args.settle, f"page {page + 1}/{pages}")
             sel = nxt
-        # Pick one at random from the page we have just paged to — the last one.
-        # Picking the final slot every single time read as a rule rather than a choice.
-        # ⚠️ Exclude the variation already on the keycap, or the payoff frame shows no
-        # change at all: on a SINGLE-page letter the last page is the only page, so the
-        # range includes the current pick (index 0 for a fresh letter) and roughly one
-        # letter in twelve silently "changed" to what it already was.  Seeded, so a
-        # regenerated GIF is reproducible.
+        # Pick at random from the last page (seeded, so the GIF is reproducible).
+        # ⚠️ Exclude the variation already on the keycap: on a single-page letter it
+        # is in the range.
         lo = (pages - 1) * args.slots
         shown_idx = picks.get((ch, upper), 0)
         choices = [i for i in range(lo, len(row)) if i != shown_idx] or [lo]
@@ -430,10 +426,8 @@ def main():
         if did_lower:
             letter_pass(ch, False, via_shift=False)
         if shift_ok and has_choice(ch, True) and did_lower:
-            # Re-arm in LOWER case and hold the lower-case row for a beat, so the Shift
-            # press that follows visibly turns that exact row into capitals. Tapping Ctrl
-            # with Shift already down (what this used to do) folded both events into one
-            # 110 ms blink and the whole board just appeared to change by itself.
+            # Re-arm in LOWER case and hold the row for a beat, so the following Shift
+            # press visibly turns it into capitals.
             push(held(base_view(False, False), ctrl_pos), "Tap", "Ctrl", FLASH)
             low = row_for(ch, False)
             if low:
@@ -443,10 +437,8 @@ def main():
             # …and a matching beat after Shift comes back up.
             push(base_view(False, False), "Shift", "released", args.case_pause)
         elif shift_ok and has_choice(ch, True):
-            # Upper case has a choice but lower case does not, so there is no open
-            # picker to flip: press the letter with Shift already held.  No letter is
-            # in this position today (only upper J is single-valued, and its lower
-            # case has two), but the loop must not silently skip half a letter.
+            # Upper case has a choice but lower case does not: press the letter with
+            # Shift held. No letter needs this today.
             letter_pass(ch, True, via_shift=False)
             push(base_view(False, False), "Shift", "released", args.case_pause)
         # Re-arm for the NEXT letter (the pick above closed the picker). Skipped after
@@ -469,13 +461,8 @@ def main():
     pal = imgs[0].quantize(colors=args.colors, method=Image.MEDIANCUT)
     pimgs = [im.quantize(palette=pal, dither=Image.NONE) for im in imgs]
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-    # disposal=1 ("leave the previous frame in place"), NOT the 2 the other demos use.
-    # Every frame here is fully opaque and the same size, so nothing needs restoring to
-    # background — and 1 lets Pillow emit just the changed rectangle. Consecutive frames
-    # differ by a press blink or one picker row, so that is a ~10x file saving: 4.2 MB
-    # -> 0.4 MB at 75 frames. Verified frame-for-frame pixel-identical against the
-    # disposal=2 encode before adopting it (a smaller GIF that renders wrong is worse
-    # than a big one).
+    # disposal=1, NOT 2: every frame is opaque and the same size, so Pillow emits
+    # only the changed rectangle (~10x smaller; pixel-identical to disposal=2).
     pimgs[0].save(args.out, save_all=True, append_images=pimgs[1:],
                   duration=durations, loop=0, optimize=True, disposal=1)
     print(f"  wrote {args.out}  ({len(pimgs)} frames, "

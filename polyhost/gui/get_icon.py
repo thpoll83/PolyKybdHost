@@ -4,8 +4,7 @@ from PyQt5.QtGui import QIcon
 
 # Every .svg in res/icons is a Google Material Symbol (Apache 2.0, weight 400,
 # viewBox "0 -960 960 960") with a single `fill` on the <svg> element. The fill
-# is not decorative — it groups the menu by meaning, so keep new icons on this
-# palette:
+# groups the menu by meaning, so keep new icons on this palette:
 #
 #   #5985E1  blue    object / configuration      (keyboard, language, settings)
 #   #78A75A  green   enabled / ok                (toggle_on, sync, check)
@@ -13,19 +12,12 @@ from PyQt5.QtGui import QIcon
 #   #DA954B  amber   caution, staged; dim light  (usb, bug_report, build)
 #   #D16D6A  red     destructive, reboots        (power, delete)
 #   #8B7DBE  purple  overlay domain              (overlays, layers_clear)
-#   #B59D24  gold    brightness                  (no icon since the brightness menu
-#                                                 moved to Settings; kept for one)
+#   #B59D24  gold    brightness                  (no icon uses it now)
 #
-# One glyph should mean one thing: before reusing an icon for a second action,
-# check it is not already spoken for elsewhere in the tray menu.
+# One glyph means one thing: check an icon is not already used in the tray menu.
 #
-# ⚠️ A tint is drawn on BOTH theme grounds — the apps follow the OS light/dark
-# setting — so it has to read on the dark chrome (#505050) and on the light one
-# (#F0F0F0) alike. Every colour above sits between 2.2:1 and 3.2:1 on both;
-# `IconContrastTest` holds a 2.0 floor. The brightness family was `#FFFF55`
-# until 2026-09-07, which is 7.6:1 on dark and **1.07:1 on light**, i.e. yellow
-# on white: a colour chosen against one ground can vanish against the other, and
-# the glyph (not the tint) is what carries a ramp.
+# ⚠️ A tint must read on the dark (#505050) and light (#F0F0F0) chrome. Every
+# colour above is 2.2:1 to 3.2:1 on both; `IconContrastTest` holds a 2.0 floor.
 _ICON_DIR = pathlib.Path(__file__).parent.parent.resolve() / "res" / "icons"
 
 # Icons are immutable on disk, so cache the QIcon per name. Without this,

@@ -1,9 +1,7 @@
 """Tests for the label -> keycap glyph lexicon.
 
-The load-bearing one is test_every_codepoint_resolves: a glyph the keyboard
-cannot draw renders as a blank keycap with nothing to explain it, so the lexicon
-is only trustworthy if every entry is checked against the fonts this host
-actually ships.
+test_every_codepoint_resolves is the key one: a glyph the keyboard cannot
+draw renders as an unexplained blank keycap.
 """
 
 import unittest
@@ -54,21 +52,13 @@ class MatchTest(unittest.TestCase):
         self.assertEqual((m.concept, m.rule), ("save", "keyword"))
 
     def test_multi_word_labels_do_not_fuzzy_match(self):
-        """The regression that motivated restricting fuzzy to single words.
-
-        "Autosave Document" scored 0.774 against "close document" -- clearing any
-        useful threshold and putting a door icon on a save shortcut.
-        """
+        """Fuzzy matching is limited to single words: "Autosave Document" scored
+        0.774 against "close document"."""
         self.assertIsNone(si.match("Autosave Document"))
 
     def test_spelling_folds_are_exact_not_fuzzy(self):
-        """The small orthographic variants resolve by RULE, with no scoring.
-
-        Plural s, British -our/-ise, and the singular/plural mismatch between a
-        label and the lexicon. Each returns the "spelling" rule, which means a
-        deterministic fold landed on a real entry -- not a similarity score that
-        happened to clear a threshold.
-        """
+        """Plural s, British -our/-ise and singular/plural resolve by rule (the
+        "spelling" rule), not by a similarity score."""
         for label, concept in (("Saves", "save"), ("Bookmarks", "bookmark"),
                                ("Favourites", "bookmark"), ("Option", "settings"),
                                ("Setting", "settings"), ("Preference", "settings")):
@@ -78,12 +68,8 @@ class MatchTest(unittest.TestCase):
             self.assertIn(m.rule, ("exact", "spelling"), label)
 
     def test_folding_is_symmetric(self):
-        """Both sides are folded, or the rules only work in one direction.
-
-        The lexicon stores "preferences"; a label reading "Preference" folds to
-        itself, so without folding the TABLE too the two never meet and only a
-        similarity score could join them.
-        """
+        """Both the label and the table are folded, or the rules work in one
+        direction only."""
         self.assertEqual(si.fold_spelling("preferences"),
                          si.fold_spelling("preference"))
         self.assertIsNotNone(si.match("Preference"))
@@ -103,9 +89,8 @@ class MatchTest(unittest.TestCase):
         self.assertIsNone(si.match("News"))
 
     def test_translation_is_not_reachable_by_any_english_rule(self):
-        # No spelling fold or similarity score bridges a translation. Only the
-        # localized phrase files do (shortcut_lexicon_test.py); with them empty
-        # these must stay unmatched rather than take a fuzzy guess.
+        # Only the localized phrase files bridge a translation
+        # (shortcut_lexicon_test.py); without them these stay unmatched.
         saved = si._LEXICON_CACHE
         si._LEXICON_CACHE = []
         try:
@@ -128,9 +113,8 @@ class MatchTest(unittest.TestCase):
     def test_the_fuzzy_floor_sits_in_a_measured_gap(self):
         """FUZZY_FLOOR must keep real morphology and reject near-miss words.
 
-        Re-derives the separation rather than asserting the constant, so a new
-        word landing inside the gap fails here instead of silently mis-icon-ing
-        a keycap. Both false-friend pairs below were real mousepad menu labels.
+        Re-derives the separation, so a new word inside the gap fails here. Both
+        false-friend pairs were real mousepad menu labels.
         """
         import difflib
         ratio = lambda a, b: difflib.SequenceMatcher(None, a, b).ratio()
@@ -144,25 +128,15 @@ class MatchTest(unittest.TestCase):
             self.assertLess(ratio(a, b), si.FUZZY_FLOOR, f"{a}~{b}")
 
     def test_short_near_miss_words_do_not_match(self):
-        # The two that shipped wrong at the old 0.72 floor, plus News, which the
-        # fuzzy rule still caught at 0.857 after the plural guard stopped the fold.
-        #
-        # `hints={}` on purpose: this pins the RULES, and "Edit" is now answered
-        # by the shipped hints file as a menu-bar title. Reading the default
-        # hints here would make the test pass for a reason that has nothing to do
-        # with the fuzzy floor it exists to guard -- and would stop failing the
-        # day somebody lowered that floor back to 0.72.
+        # The two that shipped wrong at the old 0.72 floor, plus News (0.857).
+        # `hints={}`: the shipped hints answer "Edit", which would hide a lowered floor.
         for label in ("Edit", "Document", "News"):
             self.assertIsNone(si.match(label, hints={}), label)
             self.assertIsNone(si.match(label, hints={}, allow_fuzzy=True), label)
 
     def test_fuzzy_is_opt_in(self):
-        """Off by default: measured, it produced 0 correct and 3 wrong matches.
-
-        The cases it was carrying -- plural s, -our/-ise -- are handled by the
-        spelling folds now, exactly and without a threshold. What is left is a
-        typo net, which the caller can switch on if it wants one.
-        """
+        """Off by default: it gave 0 correct and 3 wrong matches; the spelling folds
+        cover its old cases."""
         self.assertIsNone(si.match("Maximiz", allow_fuzzy=False))
         self.assertIsNotNone(si.match("Maximiz", allow_fuzzy=True))
         self.assertIsNone(si.match("Maximiz", min_confidence=0.99, allow_fuzzy=True))
@@ -176,12 +150,8 @@ class HintTest(unittest.TestCase):
         self.assertEqual((m.concept, m.rule, m.confidence), ("quit", "hint", 1.0))
 
     def test_text_hint_suppresses_without_looking_like_a_miss(self):
-        """match() returns None either way, so suppressed() is what separates them.
-
-        Only an unknown label belongs in the review queue. A label somebody has
-        already decided is text must leave the queue, or it resurfaces every run
-        and the queue stops being read.
-        """
+        """suppressed() separates a label decided as text from an unknown one; only
+        the unknown belongs in the review queue."""
         self.assertIsNone(si.match("System"))
         self.assertTrue(si.suppressed("System"))
         self.assertIsNone(si.match("Transpose"))
@@ -199,12 +169,8 @@ class HintTest(unittest.TestCase):
         self.assertEqual(si.load_hints("/nonexistent/shortcut_hints.yaml"), {})
 
     def test_the_shipped_hints_file_is_valid(self):
-        """Lint the data file -- a typo there fails silently, as a wrong icon.
-
-        `resolve_hint` returns None for an unknown concept name exactly as it does
-        for `text`, so a misspelled concept would quietly suppress the label
-        instead of mapping it. This is the only thing that would catch that.
-        """
+        """Lint the data file: `resolve_hint` returns None for an unknown concept as
+        for `text`, so a typo would silently suppress the label."""
         hints = si.load_hints()
         self.assertTrue(hints, "shipped hints file failed to load")
         for key, value in hints.items():
@@ -216,26 +182,16 @@ class HintTest(unittest.TestCase):
                 f"parseable U+XXXX codepoint, or an icon:<name>")
 
     def test_every_menu_bar_TITLE_draws_something(self):
-        """A desktop menu bar arrives as six shortcuts, and every one must draw.
-
-        This is the set a user sees first -- Alt+F/E/V/T/H and Favorites are one
-        keycap row -- so a single refusal in it is the most visible gap the
-        feature has. The hints file previously claimed Edit "already resolves on
-        its own"; it did not, and a field log on 7-Zip is what caught it. Pin the
-        whole bar rather than the two labels that happened to be added last.
-        """
+        """A desktop menu bar arrives as six shortcuts, and every one must draw (a
+        7-Zip log showed Edit did not resolve)."""
         for label in ("File", "Edit", "View", "Favorites", "Tools", "Help"):
             with self.subTest(label=label):
                 self.assertIsNotNone(si.match(label),
                                      f"{label} is a menu-bar title with no icon")
 
     def test_a_menu_TITLE_hint_does_not_reach_a_longer_label(self):
-        """A hint answers one label exactly, which is what makes it safe here.
-
-        "Tools" is the menu; "Developer Tools" and "Tool" are not it, and a
-        keyword rule would have taken all three. The mnemonic marker and the
-        trailing ellipsis normalise away, so only the real spellings hit.
-        """
+        """A hint answers one label exactly: "Tools", not "Developer Tools" or
+        "Tool". Mnemonic markers and trailing ellipses normalise away."""
         self.assertIsNotNone(si.match("&Tools..."))
         for label in ("Developer Tools", "Tool", "Editor", "Edit Mode"):
             with self.subTest(label=label):
@@ -244,24 +200,15 @@ class HintTest(unittest.TestCase):
 
 class CatalogIconTest(unittest.TestCase):
     def test_every_concept_names_a_catalog_icon(self):
-        """A concept without an icon name can only ever draw from a bundle.
-
-        The catalog is what makes the feature generic -- 4277 icons, no reship --
-        so an entry that names none is a concept the on-demand path cannot serve.
-        """
+        """A concept without an icon name can only draw from a bundle, which the
+        on-demand catalog path cannot serve."""
         for concept, (_, icon, _) in si.LEXICON.items():
             self.assertTrue(icon, f"{concept} has no catalog icon name")
             self.assertRegex(icon, r"^[a-z0-9_]+$", concept)
 
     def test_the_formerly_impossible_concepts_are_catalog_only(self):
-        """Bold and friends have no bundle glyph, and need none.
-
-        Each was `text` while the font pack was the only route: the shipped fonts
-        carry no bold, italic or paintbrush glyph among their 7242 codepoints,
-        and adding one meant fontconvert plus a bundle reship. This pins that
-        they now resolve, and that they resolve WITHOUT a codepoint -- so a
-        regression that quietly gave them one would be visible.
-        """
+        """Bold and friends resolve without a codepoint: the shipped fonts have no
+        such glyph and they come from the catalog."""
         for label, icon in (("Bold", "format_bold"), ("Italic", "format_italic"),
                             ("Underline", "format_underlined"),
                             ("Superscript", "superscript"),
@@ -278,12 +225,7 @@ class CatalogIconTest(unittest.TestCase):
         self.assertIsNone(m.codepoint)
 
     def test_the_lint_accepts_icon_values_and_rejects_typos(self):
-        """`icon:` is explicit so a misspelled CONCEPT still fails the lint.
-
-        Treating any unrecognised bare word as a catalog name would make the lint
-        accept everything, and a typo would then fail as a missing icon -- the
-        shape nobody investigates.
-        """
+        """`icon:` is explicit so a misspelled concept still fails the lint."""
         self.assertTrue(si.hint_is_valid("icon:rocket_launch"))
         self.assertTrue(si.hint_is_valid("save"))
         self.assertTrue(si.hint_is_valid("U+1F4BE"))
@@ -303,13 +245,9 @@ class GlyphAvailabilityTest(unittest.TestCase):
         if not fonts:
             self.skipTest("no fonts available")
         if source != "headers":
-            # The shipped .plyf bundles are the PACK half only, so every resident
-            # glyph reads as absent and this cannot distinguish a bad entry from a
-            # missing font source. Hand-listing the resident ones as exemptions was
-            # tried and is the guard shape that goes stale: it covered the four
-            # arrows, passed on an interpreter that could load the headers, and
-            # failed on one that could not. Needs a qmk_firmware checkout and
-            # Pillow (tools/gfx_font parses the committed headers with it).
+            # The shipped .plyf bundles are the pack half only, so resident glyphs read as
+            # absent; hand-listed exemptions went stale. Needs a qmk_firmware checkout and
+            # Pillow (tools/gfx_font parses the committed headers).
             self.skipTest("headers unavailable (need a qmk_firmware checkout + "
                           "Pillow); a packs-only load cannot see resident glyphs")
         missing = []
@@ -359,12 +297,8 @@ class FluentPreferenceTest(unittest.TestCase):
         self.assertEqual(sorted(set(si.FLUENT_ICONS) - set(si.LEXICON)), [])
 
     def test_the_five_MATERIAL_OVERRIDES_are_deliberate_and_named(self):
-        """⚠️ Pinned so a later bulk edit cannot quietly hand them to Fluent.
-
-        Each lost the render at 36 px 1-bit, which is a judgement made by
-        looking — see the reasons on FLUENT_ICONS. Changing this set is fine;
-        changing it without re-rendering is not.
-        """
+        """⚠️ Pinned so a bulk edit cannot hand them to Fluent: each lost the 36 px
+        1-bit render (reasons on FLUENT_ICONS). Re-render before changing it."""
         self.assertEqual(sorted(set(si.LEXICON) - set(si.FLUENT_ICONS)),
                          ["copy", "paste", "select all", "subscript",
                           "superscript"])
@@ -373,18 +307,8 @@ class FluentPreferenceTest(unittest.TestCase):
 
 
 class CloseFamilyTest(unittest.TestCase):
-    """⚠️ Found by READING THE LOG on a real harvest, not by reading the table.
-
-    "Close Window" resolved to the `window` concept — a window frame on Ctrl+W,
-    where the action is CLOSE and the object is incidental. Its two siblings
-    "Close Tab" and "Close Document" already drew an X, so one entry made three
-    identically-shaped labels disagree, and the keycap could not be told from
-    "New Window".
-
-    This is the shortcut-icon report earning its keep: the defect is invisible
-    from the lexicon (both entries read fine on their own) and obvious the moment
-    one line prints `Ctrl+W=window` beside `Ctrl+N=new`.
-    """
+    """⚠️ "Close Window" must draw an X like "Close Tab": it resolved to
+    `window`, on Ctrl+W, and looked like "New Window"."""
 
     def test_every_CLOSE_something_label_draws_the_close_icon(self):
         for label in ("Close", "Close Tab", "Close Document", "Close Window"):
@@ -408,13 +332,10 @@ class CloseFamilyTest(unittest.TestCase):
 
 
 class HideIsTheVerbNotTheApp(unittest.TestCase):
-    """⚠️ Field, 2026-09-21. Every macOS app puts "Hide <AppName>" on Cmd+H.
+    """⚠️ Every macOS app puts "Hide <AppName>" on Cmd+H.
 
-    With no `hide` concept the LEXICON missed, `derive_names` fell through to
-    the TAIL word, and the app's own name is very often a catalog icon -- so
-    Terminal drew a terminal, Notes a note and Chess a chess piece on a key
-    whose entire meaning is the verb. A WRONG keycap rather than a missing one,
-    and it repeated the program mark already sitting on ESC.
+    With no `hide` concept the tail word, the app name, was drawn (Terminal drew
+    a terminal), repeating the ESC mark on a key that means the verb.
     """
 
     def test_hide_APPNAME_resolves_to_hide_on_every_app_that_regressed(self):
@@ -426,15 +347,8 @@ class HideIsTheVerbNotTheApp(unittest.TestCase):
             self.assertEqual(hit.concept, "hide", label)
 
     def test_the_TAIL_WORD_no_longer_answers_for_these_labels(self):
-        """INVERTED 2026-09-21, and its own guard is what asked for it.
-
-        It used to assert the derivation still produced the app name, because
-        the first fix left `derive_names` alone and made the LEXICON answer
-        first in the planner. That planner change was reverted (it cost the
-        board ten distinct icons -- see `TheTailIsTheObjectNotTheCommand`), so
-        the tail is now suppressed at the source and the derivation offers
-        nothing. The old assertion carried a message saying to re-read it if
-        the derivation ever changed; it fired, so here is the re-read."""
+        """`derive_names` drops every candidate naming the focused app (see
+        `app_words`), so the tail word no longer answers with the app name."""
         known = {"terminal", "notes", "chess"}
         for label, app in (("Hide Terminal", "Terminal"),
                            ("Hide Notes", "Notes"),
@@ -467,13 +381,10 @@ class HideIsTheVerbNotTheApp(unittest.TestCase):
 
 
 class TheKeywordRuleTakesTheLEADINGWord(unittest.TestCase):
-    """⚠️ Among several one-word phrases in one label, the EARLIEST wins.
+    """⚠️ Among several one-word phrases in one label, the earliest is used.
 
-    A menu label is imperative -- the verb leads and the rest is its object --
-    so the leading word is the one carrying the command. The table is sorted
-    longest-phrase-first, and that made "Hide App Store" match `store` -> SAVE,
-    because "store" is one character longer than "hide". That is exactly as
-    arbitrary a decider as the table order the sort comment exists to remove.
+    The verb leads a menu label; longest-first made "Hide App Store" match
+    `store` -> SAVE.
     """
 
     def test_hide_app_store_is_a_HIDE_and_not_a_SAVE(self):
@@ -481,9 +392,8 @@ class TheKeywordRuleTakesTheLEADINGWord(unittest.TestCase):
                          "hide")
 
     def test_both_words_really_are_phrases_so_the_test_pins_a_CHOICE(self):
-        """⚠️ Without this the test above passes for the wrong reason -- if
-        "store" ever stops being a phrase there is nothing left to choose
-        between and the rule is no longer under test."""
+        """⚠️ Guards the premise: if "store" stops being a phrase, the test above
+        tests nothing."""
         singles = {phrase: concept for phrase, concept in si._PHRASES
                    if " " not in phrase}
         self.assertEqual(singles.get("store"), "save")
@@ -497,24 +407,12 @@ class TheKeywordRuleTakesTheLEADINGWord(unittest.TestCase):
 
 
 class ADerivationMustNotNameTheAppOrTheFile(unittest.TestCase):
-    """⚠️ Field, 2026-09-21, and the THIRD attempt at the "Hide <AppName>" bug.
+    """⚠️ The "Hide <AppName>" fix: the planner is told which app is focused.
 
-    Attempt one reordered the PLANNER so a sub-threshold lexicon hit beat a
-    derivation. Measured on one app that turned 35 distinct icons into 25
-    repeated generics and pushed three keys off the then 48-icon cap. Reverted.
-
-    Attempt two suppressed the label's TAIL whenever its head was a lexicon
-    concept. That blocked the app name, and also cost `Show Previous Tab` its
-    `tab` and `Mark as Bookmark` its `bookmark` -- the head was a concept with
-    no catalog name, so nothing was left. Withdrawn; its two casualties are
-    asserted below.
-
-    What was wrong is narrow, and it needed the one fact the planner was never
-    given: WHICH APP is focused. The ESC mark already carries that icon, so a
-    letter key repeating it says nothing -- and on macOS the label's object IS
-    the app, on every Cmd+H on the machine. The sibling case is a QUOTED run,
-    where macOS puts the selected file: `Quick Look "Chess"` drew a chess piece
-    because a folder happened to be called Chess.
+    The ESC mark already shows that app, so a key repeating it says nothing.
+    Earlier attempts cost distinct icons (`Show Previous Tab`'s `tab`, `Mark as
+    Bookmark`'s `bookmark`, asserted below). A quoted run (`Quick Look "Chess"`)
+    is the selected file and is dropped too.
     """
 
     def test_a_derivation_never_names_the_focused_app(self):
@@ -569,12 +467,9 @@ class ADerivationMustNotNameTheAppOrTheFile(unittest.TestCase):
         self.assertEqual(
             si.normalize(si._QUOTED_OBJECT.sub(" ", label)),
             "don t save isn t ready")
-        # ⚠️ Measured, not asserted by eye: a regex that also OPENED on the
-        # curly apostrophe reduces this label to "don t ready" -- it swallows
-        # "Save, isn" between the two contractions. So the line above is what
-        # separates the two, and a behavioural check cannot replace it:
-        # `derive_names` offers only the HEAD and TAIL words, never a middle
-        # one, so "save" is not a candidate either way.
+        # ⚠️ A regex that also opened on the curly apostrophe reduced this label to
+        # "don t ready"; `derive_names` offers only head and tail, so no behavioural
+        # check can see it.
 
     # --- what attempt two cost, restored ------------------------------------
 

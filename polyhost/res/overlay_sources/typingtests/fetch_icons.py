@@ -43,10 +43,7 @@ MONKEYTYPE_LUMA = 128
 MONKEYTYPE_DARK_LIT = True
 
 # keybr's favicon (AGPL-3.0, aradzie/keybr.com): a tilted photo of keycaps.
-# At luma 128 neither polarity shows a key (one polarity is a blob, the other
-# the gaps). Light pixels above 215 are lit (the white keycaps); pixels in
-# (170, 215] are the grey keys (Backspace, Enter, Shift, Ctrl) and get a
-# checkerboard, so they read as a second shade.
+# Luma above 215 is lit (white keys); (170, 215] (grey keys) gets a checkerboard.
 KEYBR_LOGO_URL = ("https://raw.githubusercontent.com/aradzie/keybr.com/"
                   "05a37bc5265f65ff538c59c613db29442f345d51/"
                   "packages/keybr-pages-server/assets/favicon-96x96.png")

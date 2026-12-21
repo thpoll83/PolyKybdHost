@@ -48,7 +48,7 @@ FW_APPLY_DONE = "fw_apply_done"          # {"ok": bool, "msg": str}
 # (.whx) and executable engine pack (.plyx), so these two events are emitted by
 # three different payloads. "kind" says which — FLASH_KIND_* below; absent means
 # a font pack (older cores). UIs MUST label from "kind", not from the event name,
-# or a .plyx install reads as "updating fonts" (field 2026-08).
+# or a .plyx install reads as "updating fonts".
 FONTPACK_FLASH_PROGRESS = "fontpack_flash_progress"  # {"pct": int (-1 = indeterminate), "msg": str, "kind": str}
 FONTPACK_FLASH_DONE = "fontpack_flash_done"          # {"ok": bool, "msg": str, "kind": str}
 # Emitted on connect only while fontpack_auto_flash is off and bundles are stale.

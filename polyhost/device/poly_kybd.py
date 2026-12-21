@@ -395,15 +395,9 @@ def decode_layer_names(payload: bytes) -> list[str] | None:
     Returns None while the payload is still INCOMPLETE, so a multi-report read
     knows to keep going.
 
-    ⚠️ The TOTAL is what makes this decodable, and it is why the length is not in
-    the records. It is read from the first report, so termination is arithmetic
-    rather than a scan and the report's zero fill is never examined. The two
-    encodings tried before it are both worse: fixed-width 8-byte records give the
-    same arithmetic length but cost a second report, and terminated records with
-    no total force the decoder to find the end by scanning -- where the only way
-    to tell a real terminator from the zero fill is "an empty name means padding",
-    which makes an UNNAMED layer (a bare terminator) indistinguishable from the
-    fill and silently truncates the list.
+    ⚠️ The TOTAL (from the first report) ends the read by arithmetic, so the
+    zero fill is never scanned. Without it an UNNAMED layer (a bare terminator)
+    could not be told from the fill and would truncate the list.
     """
     if len(payload) < LAYER_NAMES_HEADER:
         return None
@@ -432,7 +426,7 @@ CONSOLE_REOPEN_MIN_INTERVAL_S = 5.0
 # back until its newline arrives, so the log file shows one line with one
 # timestamp. A piece with no newline is released after this many seconds, so a
 # line the firmware never finishes still reaches the log. Every split seen in a
-# field console log (2026-11-05) closed on the next poll, 250-260 ms later.
+# field console log closed on the next poll, 250-260 ms later.
 CONSOLE_PARTIAL_LINE_HOLD_S = 1.0
 
 
@@ -533,13 +527,11 @@ class PolyKybd:
         """(Re-)open the HID and serial interfaces.
 
         Returns True on success. On failure the HID handle becomes a
-        DisconnectedHid (every call answers "No Interface") and the serial one
-        None, so the device is left in a clean, fully-disconnected state, a job
-        that still runs gets a failure instead of an AttributeError, and the
-        next reconnect attempt starts from scratch. HidHelper re-raises
-        hid.HIDException when the device shows up in enumeration but can't be
-        opened yet — a race that happens while the firmware comes back up after
-        a flash — so this must never propagate out of connect()."""
+        DisconnectedHid (every call answers "No Interface") and serial None, so
+        jobs get a failure instead of an AttributeError. ⚠️ HidHelper re-raises
+        hid.HIDException when the device enumerates but cannot be opened yet
+        (firmware coming back after a flash), so this must never propagate out
+        of connect()."""
         self._end_console_partial_line()
         try:
             self.hid = HidHelper(self.device_settings)
@@ -635,7 +627,7 @@ class PolyKybd:
                 # The reconnect rebuild can race the device's re-enumeration
                 # (post firmware apply) and come up with raw HID working but
                 # no console interface listed yet — self-heal instead of
-                # staying silent until a replug (field 2026-07-05).
+                # staying silent until a replug.
                 self._maybe_reopen_console()
             last_line = self.hid.get_console_output()
             while len(last_line) > 0:
@@ -647,7 +639,7 @@ class PolyKybd:
             # KEYBOARD had printed it. hidapi's hid_error() on Windows is
             # famously "Success" for a failed read, so a device that is busy /
             # rebooting (e.g. mid firmware flash) flooded the log with one bare
-            # "Success" line per 250 ms console poll (field 2026-07-04).
+            # "Success" line per 250 ms console poll.
             self.log.debug("console read failed: %s", e)
             self._console_fail_count += 1
             if self._console_fail_count >= CONSOLE_FAIL_REOPEN_THRESHOLD:
@@ -819,11 +811,9 @@ class PolyKybd:
     def set_mirror_overlays(self, enable: bool) -> tuple[bool, Any]:
         """Toggle the firmware's MIRROR_OVERLAYS state flag (bit 2 = 0x04).
 
-        With it on, every overlay upload is stored on both halves regardless
-        of the upload's keycode side — required for MRU mappings that can
-        redirect a display position on either half to any pool slot. With it
-        off, uploads use the legacy side-conditional storage path (image goes
-        only to the half whose matrix the upload's keycode resides on).
+        On: every upload is stored on both halves, as MRU mappings require (a
+        position on either half may point at any pool slot). Off: legacy
+        storage on the half that owns the upload's keycode.
         """
         cmd = Cmd.OVERLAY_FLAGS_ON if enable else Cmd.OVERLAY_FLAGS_OFF
         self.log.info("Mirror Overlays: %s", enable)
@@ -870,12 +860,10 @@ class PolyKybd:
                          persist: bool = True) -> tuple[bool, Any]:
         """Set the keyboard's unicode input method (cmd 20).
 
-        ``persist=False`` sets it in RAM only (protocol 17+, the VOLATILE flag in
-        data[3]) — for a reading the host is not yet sure of, so a transient value
-        is never written to EEPROM. A zero-padded report means data[3] == 0 on an
-        older host, i.e. persist, so the flag is backwards-compatible on the wire;
-        it is still gated, because an older FIRMWARE would silently PERSIST a mode
-        the caller explicitly asked not to store."""
+        ``persist=False`` sets it in RAM only (protocol 17+, VOLATILE flag in
+        data[3]) for a reading the host is not yet sure of. Zero padding means
+        persist, so the wire format is compatible, but it is still gated: older
+        FIRMWARE would PERSIST a mode the caller asked not to store."""
         if not persist and not self.supports("unicode_mode_volatile"):
             return False, ("The keyboard firmware is too old for a volatile unicode "
                            "mode (needs protocol "
@@ -1026,14 +1014,12 @@ class PolyKybd:
     def set_idle_timeout(self, value: IdleTimeout | int) -> tuple[bool, Any]:
         """Select how long the keyboard waits before going idle (cmd 40, v18+).
 
-        The firmware persists it to EEPROM (flushed at the next suspend/store), so
-        it survives reboots. The range is CLOSED — an unknown preset is NACKed, not
-        ignored — so an out-of-enum value is refused HERE rather than sent; see the
-        enum's docstring for why this differs from GlyphScript.
+        Persisted to EEPROM by the firmware. The range is CLOSED (an unknown
+        preset is NACKed), so an out-of-enum value is refused here; see the
+        enum's docstring.
 
-        ⚠️ The ACK marker is checked, not just the reply prefix. `expect()` matches
-        only the two `P<cmd>` bytes, which a NACK carries too, so
-        `send_and_read_validate` alone reports the firmware's refusal as success."""
+        ⚠️ The ACK marker is checked: `expect()` matches only the two `P<cmd>`
+        bytes, which a NACK carries too."""
         try:
             v = IdleTimeout(value.value if isinstance(value, IdleTimeout)
                             else int(value)).value
@@ -2089,16 +2075,13 @@ class PolyKybd:
     def get_layer_names(self) -> tuple[bool, list[str]]:
         """Ask the keyboard what its host-remappable layers are called (cmd 35, v14+).
 
-        Returns one name per layer, in layer order, at most 8 chars each — the labels
-        the layout editor puts on its tabs. The count matches what
-        get_dynamic_layer_count() reports, because the firmware answers both from the
-        same constant.
+        One name per layer, in layer order, at most 8 chars each (the editor's tab
+        labels). The count matches get_dynamic_layer_count() (same firmware
+        constant).
 
-        Prefer this over the shipped LAYER_TAGS fallback: that map is a constant in
-        this repo, so it describes the firmware this host was released against rather
-        than the board in front of it — and it carries enum tags (`FL`, `NL`) where
-        this answers with what the layer IS (`Fn`, `Numpad`). A name the keyboard
-        states itself cannot drift from the keyboard.
+        Prefer this over the shipped LAYER_TAGS fallback, which describes the
+        firmware this host was released against and uses enum tags (`FL`, `NL`)
+        instead of names (`Fn`, `Numpad`).
         """
         if not self.supports("layer_names"):
             return False, []
@@ -2139,14 +2122,11 @@ class PolyKybd:
     def get_macro_info(self) -> tuple[bool, Any]:
         """Header the editor needs before it can lay anything out (cmd 36).
 
-        Returns {count, label_len, capacity, used, styles}. `capacity` and `used` are
-        what make the shared-storage bar honest: the bodies share one buffer, so a long
-        macro takes room from the others and that has to be visible before a save fails.
+        Returns {count, label_len, capacity, used, styles}. The bodies share one
+        buffer, so `capacity` and `used` drive the shared-storage bar.
 
-        `styles` is how many keycap styles the firmware can actually DRAW. Offering more
-        is safe (an unknown style degrades to the index), but a menu listing only what
-        the board renders is the honest one. Firmware that predates the field reports a
-        zero byte, which reads as "just the index" -- the truth for such a build.
+        `styles` is how many keycap styles the firmware can DRAW (an unknown style
+        degrades to the index). Older firmware reports 0: "just the index".
         """
         if not self._macros_supported():
             return self._macro_unsupported()
@@ -2198,20 +2178,13 @@ class PolyKybd:
         """Write the whole shared body buffer, marking it in-progress while we do.
 
         ⚠️ The firmware refuses to play a buffer whose LAST byte is not NUL
-        (`poly_macro_buffer_intact`), which is what stops a half-streamed upload from
-        typing a splice of the new text and whatever was there before. That guard only
-        works if the last byte is actually non-zero mid-write -- and it is not by
-        itself: `join_buffer()` zero-fills to capacity, so the byte reads 0 before the
-        write, during it and after it, and the guard could never fire. An interrupted
-        upload therefore left a *playable* mix of new prefix and old suffix, which can
-        promote a fragment of a previous macro (a password, say) into a macro of its
-        own.
+        (`poly_macro_buffer_intact`). `join_buffer()` zero-fills to capacity, so
+        that byte is 0 throughout and an interrupted upload would leave a playable
+        mix of new and old text (possibly a fragment of a password macro).
 
-        So the marker is raised deliberately: write a non-zero byte at the end FIRST,
-        then stream from offset 0. The final window carries the real trailing NUL, so
-        a completed write clears the marker as its last act and an interrupted one
-        leaves it standing. Fail-closed: the macros stay unplayable until a write
-        finishes, which is the right way round.
+        So write a non-zero byte at the end FIRST, then stream from offset 0. The
+        final window carries the real NUL, so only a completed write clears the
+        marker. Fail-closed.
         """
         if not self._macros_supported():
             return self._macro_unsupported()
@@ -2260,13 +2233,11 @@ class PolyKybd:
                        style: int = 0, icon: int = 0) -> tuple[bool, Any]:
         """Set one macro's whole keycap look (cmd 38).
 
-        The firmware drops anything outside 0x20..0x7E from the caption, because the
-        _Nano_ face cannot draw it and a keycap silently showing less than you typed
-        reads as a bug. Doing the same here means the reply can be compared against what
-        was asked for.
+        Like the firmware, drop anything outside 0x20..0x7E from the caption (the
+        _Nano_ face cannot draw it), so the reply can be compared with the request.
 
-        The style and the icon travel WITH the caption, so a macro's appearance can
-        never be half-applied -- see the firmware's poly_macro_look_t.
+        Style and icon travel WITH the caption, so the look is never half-applied
+        (firmware poly_macro_look_t).
         """
         if not self._macros_supported():
             return self._macro_unsupported()
@@ -2345,24 +2316,19 @@ class PolyKybd:
                        split_vbus: bool | None = None) -> tuple[bool, Any]:
         """Fix which half is the left side and which is the right side.
 
-        Master/slave is decided by which half holds the USB cable (VBUS), and is
-        independent of left/right (handedness lives in each half's EEPROM via
-        EE_HANDS). A HID command only reaches the master (USB) half, so the
-        assignment is expressed relative to it:
+        Master/slave follows the USB cable (VBUS); handedness is in each half's
+        EEPROM (EE_HANDS). HID reaches only the master, so:
 
           master_is_left=True  -> the connected (master) half = LEFT,  other = RIGHT
           master_is_left=False -> the connected (master) half = RIGHT, other = LEFT
 
-        The master persists its handedness, pushes the opposite to the slave over
-        the split link, then both halves reboot onto the corrected assignment
-        (about 10 s, no replug needed). The keyboard resets right after receiving
-        this command and does not send a reliable reply, so we only send (like
-        activate_bootloader) — there is no ACK to wait for.
+        The master persists its side, pushes the opposite to the slave, and both
+        reboot (about 10 s, no replug). The keyboard resets right away and sends
+        no reliable reply, so this only sends (like activate_bootloader).
 
-        ``split_vbus`` (protocol 24) also sets (True) or clears (False) the Rev.2
-        board flag in the CONNECTED half's stamp only; ``None`` keeps it and sends
-        the legacy one-byte payload. Mark each Rev.2 half on its own, plugged in
-        alone.
+        ``split_vbus`` (protocol 24) sets (True) or clears (False) the Rev.2 board
+        flag in the CONNECTED half's stamp only; ``None`` keeps it and sends the
+        legacy one-byte payload. Mark each Rev.2 half on its own, plugged in alone.
         """
         side = 0 if master_is_left else 1
         if split_vbus is None:
@@ -2605,15 +2571,12 @@ class PolyKybd:
     def _enumerate_lang_packed(self) -> tuple[bool, str]:
         """Read the language list as packed (lang_idx, country_idx) byte pairs.
 
-        Wire format mirrors the ASCII list: every HID report is prefixed with the
-        "P<cmd>." response header; the payload across reports is a count byte
-        followed by two index bytes per language. The count makes the total length
-        known after the first report, so termination is deterministic (no reliance
-        on a read timeout). Payload is binary, so it must not be decoded/stripped.
+        Each HID report starts with the "P<cmd>." header; the payload is a count
+        byte, then two index bytes per language. The count ends the read
+        deterministically (no read timeout). Binary: do not decode or strip.
         """
         # 100 ms timeouts: Windows delivers HID input reports on a ~16 ms timer
-        # tick, so 15 ms reads intermittently miss the multi-report list there
-        # (seen in the field 2026-06-11 as a startup enumeration failure).
+        # tick, so 15 ms reads intermittently miss the multi-report list there.
         result, reply = self.hid.send_and_read_validate(
             compose_cmd(Cmd.GET_LANG_LIST_PACKED), 100,
             expect(Cmd.GET_LANG_LIST_PACKED))
@@ -2692,30 +2655,23 @@ class PolyKybd:
                              no_legend=frozenset()) -> tuple[bool, str]:
         """Program the display-position -> pool-slot table on the keyboard.
 
-        Protocol v12+ uses SEND_OVERLAY_MAPPING_W (cmd 33), which carries the
-        value width per report. Mapping pairs are order-independent, so they are
-        partitioned by the width they NEED — max(bits(from), bits(to)) — and each
-        group travels at its own width: 8 bits = 30 pairs/report, 9 = 27,
-        10 = 24, 11 = 22. Variants 0..10 all fit in 10 bits, so the common case
-        keeps the dense form and only the high GUI combos pay for 11.
+        Protocol v12+: SEND_OVERLAY_MAPPING_W (cmd 33) with the value width per
+        report. Pairs are grouped by the width they NEED, max(bits(from),
+        bits(to)): 8 bits = 30 pairs/report, 9 = 27, 10 = 24, 11 = 22. Variants
+        0..10 fit in 10 bits; only high GUI combos need 11.
 
-        Older firmware gets the fixed-10-bit SEND_OVERLAY_MAPPING (cmd 21) it has
-        always understood, with the GUI-combo positions dropped (it cannot
-        address them at all — see GUI_COMBO_MODIFIERS_MIN_PROTOCOL).
+        Older firmware: fixed-10-bit SEND_OVERLAY_MAPPING (cmd 21), GUI-combo
+        positions dropped (GUI_COMBO_MODIFIERS_MIN_PROTOCOL).
 
-        ``reset`` / ``show`` (protocol v21+, the "mapping_flags" gate) set the
-        width byte's flag bits: reset on the first report runs the prepare step
-        before its pairs, show on the last runs the enable step after.
+        ``reset`` / ``show`` (v21+, "mapping_flags"): flag bits in the width byte;
+        reset on the first report runs prepare first, show on the last enables.
 
-        ``dim`` (protocol v23+, the "mapping_dim" gate) is the set of display
-        positions whose icon the keyboard draws dimmed. The flag covers a whole
-        report, so dimmed and plain pairs travel in separate reports. Below v23
-        the set is ignored and every pair goes out plain.
+        ``dim`` (v23+, "mapping_dim"): positions drawn dimmed. The flag covers a
+        whole report, so dimmed and plain pairs go in separate reports.
 
-        ``no_legend`` (protocol v25+, the "mapping_no_legend" gate) is the set of
-        display positions the keyboard draws without the key legend. Their `to`
-        goes out offset by the pool capacity, in the same reports as the plain
-        pairs. Below v25 the set is ignored and they go out plain.
+        ``no_legend`` (v25+, "mapping_no_legend"): positions drawn without the
+        key legend; their `to` is offset by the pool capacity, in the plain
+        reports. Below each gate the set is ignored and pairs go out plain.
         """
         if (reset or show) and not (self.supports("mapping_flags") and from_to):
             return False, "mapping flags need protocol v21 and at least one pair"
@@ -2797,17 +2753,13 @@ class PolyKybd:
     def send_overlays(self, filenames: list, cancel: threading.Event | None = None) -> bool:
         """Send an overlay set with no reuse from previous sends.
 
-        Kept for the manual paths (the tray's "send shortcuts" file picker and the
-        ``overlay send`` debug command); the window-tracking pipeline goes straight
-        to :meth:`send_overlays_mru` with the device's persistent cache.
+        For the manual paths (tray "send shortcuts", ``overlay send``); window
+        tracking uses :meth:`send_overlays_mru` with the persistent cache.
 
-        This is now a thin wrapper over the MRU send with a THROWAWAY cache, which
-        is exactly the old semantic ("nothing is reused"). It can no longer be a
-        separate direct-upload path: firmware routes both reads and writes through
-        overlay_map[], whose identity default now covers only the first
-        NUM_OVERLAY_SLOTS (600) of the 810 flat (slot, variant) indices — so a send
-        that does not program the mapping would fold every high modifier variant
-        onto pool slot 0.
+        A wrapper over the MRU send with a THROWAWAY cache. It cannot skip the
+        mapping: the firmware's identity default covers only the first
+        NUM_OVERLAY_SLOTS (600) of the 810 (slot, variant) indices, so high
+        modifier variants would fold onto pool slot 0.
         """
         # Validate before delegating so a cancelled or unreadable request touches
         # the device zero times, as this entry point always has. send_overlays_mru
@@ -2939,9 +2891,8 @@ class PolyKybd:
         its report and every later report go back to the caller as uploads."""
         data_bytes = self.device_settings.OVERLAY_MAPPING_W_DATA_BYTES
         # ⚠️ Icon ids are not bounded by the pool: the shipped library has ids
-        # up to 3426 (content v9), which need 12 bits. The key mapping's 11-bit limit made
-        # every switch that filled one such icon raise and abort (field log
-        # 2026-11-09, `pair (31, 2324) needs 12 bits`). The firmware accepts
+        # up to 3426 (content v9), which need 12 bits; the key mapping's 11-bit
+        # limit would abort the switch. The firmware accepts
         # 8..16 (OVERLAY_MAP_WIDTH_MAX, both halves, since cmd 42 exists).
         reports = plan_mapping_reports(pairs, data_bytes, max_width=ICON_FILL_MAX_WIDTH)
         sent = 0
@@ -3003,18 +2954,12 @@ class PolyKybd:
         msg_cnt = 0
         max_msgs = self.device_settings.OVERLAY_PLAIN_DATA_REPORT_COUNT
         for msg_num in range(0, max_msgs):
-            # The plain-overlay header is version-dependent (the one core command
-            # whose wire format changed), so we encode it for the DEVICE's protocol
-            # rather than always sending the newest form — this is what lets the
-            # host connect to a keyboard on an older protocol without corrupting
-            # overlays. Protocol 11+: modifier (low nibble, 0..8) and segment index
-            # (high nibble, 0..5) share one header byte, so the 4-byte header leaves
-            # a full 60-byte segment fitting the 64-byte report. Pre-v11: modifier
-            # and segment are two separate header bytes (the last data byte then
-            # overran the report — see the firmware v11 note; reproduced faithfully
-            # here for genuinely old firmware). For a protocol NEWER than we know we
-            # send our newest (packed) form, accepting that a future breaking change
-            # to this command is unknown to us (the newer-firmware trade-off).
+            # The plain-overlay header is encoded for the DEVICE's protocol (the
+            # one core command whose format changed). Protocol 11+: modifier (low
+            # nibble, 0..8) and segment (high nibble, 0..5) share one byte, so a
+            # 60-byte segment fits the 64-byte report. Pre-v11: two header bytes
+            # (the last data byte overran the report, reproduced for old firmware).
+            # A NEWER protocol gets our newest form.
             if (self.protocol_version or 0) >= OVERLAY_PACKED_HEADER_MIN_PROTOCOL:
                 cmd = compose_cmd(Cmd.SEND_OVERLAY, keycode,
                                   (msg_num << 4) | modifier.value)
@@ -3066,14 +3011,10 @@ class PolyKybd:
         Does NOT call reset_overlays_and_usage (cached images must be preserved).
 
         `synthetic` maps a pseudo-filename in `filenames` to an already-built
-        converter (see device/synthetic_overlay.py) — an overlay source with no
-        file behind it, used for the generic icon fall-back. It is resolved by
-        the CALLER, on the caller's thread, because building one may fetch over
-        the network and this method runs on the HID worker.
+        converter (device/synthetic_overlay.py). The CALLER builds it on its own
+        thread: building may use the network, and this runs on the HID worker.
 
-        Every device call of the switch is timed (HidHelper.measure) and the
-        summary line splits the wall time into pauses, device calls and host
-        work; see _log_switch_stats.
+        Every device call is timed (HidHelper.measure); see _log_switch_stats.
         """
         t_start = time.perf_counter()
         measure = getattr(self.hid, "measure", None)
@@ -3272,16 +3213,12 @@ class PolyKybd:
             return sent
 
         with cache.batch():
-            # zip, not `for converter in converters`: the cache key below names
-            # the file an image came from, and a bare loop leaves `filename` at
-            # the LAST entry of the decode loop above for every converter. The
-            # two lists are parallel by construction (a failed open() returns
-            # early), so this is the only pairing that can be right.
-            # Which (modifier, keycode) pairs a source has already claimed. A
-            # SYNTHETIC source skips a pair a real template already draws, so
-            # the hand-made design always wins and no upload is wasted on an
-            # image the mapping would immediately overwrite. Real sources keep
-            # their existing last-one-wins behaviour.
+            # zip, not `for converter in converters`: a bare loop leaves
+            # `filename` at the LAST decoded entry, and the cache key names the
+            # file. The lists are parallel (a failed open() returns early).
+            # Pairs already claimed. A SYNTHETIC source skips a pair a real
+            # template draws, so the template takes priority and no upload is
+            # wasted. Real sources keep last-one-wins.
             covered: set[tuple[int, int]] = set()
             # What each source ended up drawing, for the summary below, and what
             # it OFFERED and lost -- a source that draws nothing is otherwise
@@ -3468,14 +3405,10 @@ class PolyKybd:
                 self.log.debug("MRU: %d image(s) PRC-coded in %d report(s)",
                                packer.images, packer.reports)
 
-        # hid_msg_counter counts HID MESSAGES, and only those carrying image
-        # data (cache misses) — one image is several. A full cache hit is 0 here
-        # even though the mapping send (logged separately below) and
-        # enable_overlays still go over HID; that 0 is the MRU win, not a
-        # "nothing was sent". ⚠️ Say "message(s)": the summary a few lines down
-        # counts KEYCAPS uploaded, so two adjacent lines both reading
-        # "N upload(s)" over different units read as a contradiction (measured
-        # on a real send: 4 here against 2 there).
+        # Counts HID MESSAGES carrying image data (cache misses); a full cache
+        # hit is 0 although the mapping and enable still go over HID. ⚠️ Say
+        # "message(s)": the summary below counts KEYCAPS, and two lines both
+        # reading "N upload(s)" looked contradictory.
         self.log.info("MRU: %d HID message(s) of image data (rest served from "
                       "cache), %d display positions to map",
                       hid_msg_counter, len(display_to_pool))
@@ -3530,23 +3463,17 @@ class PolyKybd:
         """One INFO line per overlay send, with every report it cost and
         where the time went.
 
-        control = the separate cmd 11 reports this send made: prepare
-        (OVERLAY_FLAGS_ON mirror+reset) and enable, two before protocol v21 and
-        none on a warm v21 switch, where both ride on the mapping. "if plain" is what the
-        same images would have cost as uncompressed cmd 10 overlays.
+        control = the separate cmd 11 reports (prepare and enable): two before
+        protocol v21, none on a warm v21 switch. "if plain" is the cost as
+        uncompressed cmd 10 overlays.
 
-        The time split: wall = pauses + device + host. "pauses" is the
-        rate-limit sleep (docs/FUTURE_WORK.md). "device" is the time inside
-        the HID write and read calls, one call per report, split by kind
-        (see IoMeter): "write-only" are the image reports and the mapping
-        reports, the part a faster link could speed up; "with reply" are the
-        reports that wait for the keyboard's answer (icon fills, cmd 42, and
-        prepare/enable), whose time is mostly the keyboard's own work. Only
-        the write-only median says something about the link, and only on a
-        switch long enough to fill the keyboard's receive queue. "host" is
-        the rest: decoding the images, the MRU claim pass, encoding and
-        packing; "before the first report" is the part of it spent before any
-        report went out."""
+        wall = pauses + device + host. "pauses" is the rate-limit sleep
+        (docs/FUTURE_WORK.md). "device" is time in HID write/read calls (see
+        IoMeter): "write-only" (image and mapping reports; only its median says
+        something about the link, on a long switch) and "with reply" (icon
+        fills, cmd 42, prepare/enable; mostly keyboard work). "host" is decoding,
+        the MRU claim pass, encoding and packing; "before the first report" is
+        the host part before any report went out."""
         plain0, comp0, roi0, croi0, best0, chosen0 = before
         chosen = {k: self.stat_chosen[k] - chosen0.get(k, 0) for k in self.stat_chosen}
         mapping = self._last_mapping_msgs
@@ -3596,36 +3523,20 @@ class PolyKybd:
                              deferred: dict | None = None):
         """TWO lines saying what a send put on the keyboard, and what it did not.
 
-        The window tick logs which app was matched; this says what that turned
-        into on the keycaps, which is otherwise only visible by looking at them.
+        ⚠️ Two lines, not one per source, so drawn and deferred read left to
+        right.
 
-        ⚠️ **Two lines, not one per source.** A gap-filled app routinely has a
-        template plus five or six synthetic sources, and a line each buried the
-        one thing a reader wants -- which generic icons were TAKEN and which
-        were not -- under a paragraph they have to reassemble by eye. Both
-        halves go on one line so the comparison is left-to-right instead of
-        top-to-bottom.
-
-        ⚠️ **`deferred` is printed even when it is EMPTY.** "Which were not
-        taken" is the question, and an omitted clause answers it only if the
-        reader knows the clause exists. `none` is one word and says it.
+        ⚠️ `deferred` is printed even when EMPTY (`none`).
         """
         if not per_source and not deferred:
             return
         self.log.info("Overlays: %d keycap(s) from %d source(s), %d uploaded, %d cached",
                       mapped, len(per_source), uploaded, mapped - uploaded)
-        # ⚠️ A source that drew NOTHING still appears, in the deferred half, and
-        # that is the whole reason it is reported: the program mark stands down
-        # on any key a hand-made template already draws, and every shipped
-        # template draws ESC -- so on an app that HAS a template the mark is
-        # correctly invisible, and its silent absence reads as "the icon was
-        # never fetched" (field, 2026-09-10).
-        #
-        # ⚠️ And a source is reported as deferred even when it ALSO drew, which
-        # the first version got wrong. Since E3 the mark offers every modifier
-        # variant of ESC, so on a template-covered app it draws 15 and loses 1 --
-        # and "it lost the bare ESC to the template" is exactly the question a
-        # reader has when that keycap shows the hand-made design.
+        # ⚠️ A source that drew NOTHING still appears in the deferred half: the
+        # mark stands down on ESC under every shipped template, and its absence
+        # read as "never fetched". A source that drew some
+        # variants AND lost others (the mark draws 15 ESC variants, loses the
+        # bare one) is reported as deferred too.
         deferred = deferred or {}
         self.log.info("  drawn: %s | deferred to the template: %s",
                       self._describe_sources(per_source, deferred),
@@ -3661,13 +3572,9 @@ class PolyKybd:
     def _describe_split(self, keys: list, rest: list, is_deferred: bool) -> str:
         """One key whose modifier variants are shared between drawn and deferred.
 
-        ⚠️ Both halves used to read `ESC on 8 modifier variant(s)`, which looks
-        like the same 8 twice (hardware round, 2026-09-29, Chrome and Edge). It
-        is 8 + 8 = 16: the template draws ESC on eight variants and the mark
-        takes the other eight. So exactly ONE side names its variants -- the
-        smaller one, and on a tie the one holding the bare key, which is what
-        the keycap shows with no modifier held (then the deferred side) -- and
-        the other gives its share of the total.
+        ⚠️ Only ONE side names its variants (the smaller; on a tie the one with
+        the bare key), the other gives its share of the total. Both reading
+        `ESC on 8 modifier variant(s)` looked like the same 8 twice.
         """
         def bare(ks):
             return any(not getattr(m, "value", m) for _, m in ks)
@@ -3689,17 +3596,11 @@ class PolyKybd:
     def _short_source(filename: str) -> str:
         """The readable half of a source name.
 
-        ⚠️ The GEOMETRY segment is dropped, not the face. `source_name()` builds
-        `@sc:<face>:<concept>:<height><placement>`, and the height and corner are
-        user settings that are identical for every source in one send -- so
-        repeating them six times on one line is noise, while the face is what
-        says whether a concept came from Fluent or from the Material fall-back.
-        The concept itself may contain `:` (`icon:description`), which is why
-        this takes the LAST segment off rather than splitting from the front.
+        ⚠️ Drops the GEOMETRY segment of `@sc:<face>:<concept>:<height><placement>`
+        (same for every source in a send), keeps the face. The concept may contain
+        `:`, so the LAST segment is removed.
 
-        `mark ` rather than the bare slug for a program mark: `@prog:` is what
-        distinguishes the icon fall-back from a hand-made template, and it is
-        the source most likely to be the one that lost a key.
+        A program mark shows as `mark <slug>` to tell it from a template.
         """
         if filename.startswith(PROGRAM_PREFIX):
             return "mark " + filename[len(PROGRAM_PREFIX):]
@@ -3707,15 +3608,10 @@ class PolyKybd:
             body = filename[len(SHORTCUT_PREFIX):]
             head, sep, _geometry = body.rpartition(":")
             return head if sep else body
-        # A real file: the basename without the channel-pack suffix, which is
-        # the same on every template and therefore carries nothing.
+        # A real file: the basename without the channel-pack suffix.
         #
-        # ⚠️ Split on BOTH separators rather than `os.path.basename`. These
-        # paths are built on the machine that owns the keyboard, but the log is
-        # read (and these lines are tested) elsewhere, and `posixpath.basename`
-        # does not split a Windows path -- it hands back the whole
-        # `C:\...\sevenzip_template.mods.png`, which is precisely the noise
-        # this line exists to remove.
+        # ⚠️ Split on BOTH separators, not `os.path.basename`: the log is read
+        # and tested on other OSes, where a Windows path would not be split.
         name = re.split(r"[\\/]", filename)[-1]
         for suffix in (".combo.mods.png", ".mods.png"):
             if name.endswith(suffix):
@@ -3725,12 +3621,8 @@ class PolyKybd:
     def _describe_keys(self, keys: list) -> str:
         """`ESC, S` / `ESC on 15 modifier variants` / `31 keycap(s)`.
 
-        ⚠️ The MIDDLE form exists because of E3 and a bare count is useless for
-        it. The program mark is ONE key on up to 16 variants, so the old
-        threshold turned it into "15 keycap(s)" -- which a reader cannot tell
-        apart from fifteen DIFFERENT keys, and the difference is the whole
-        behaviour of the feature. Spelling out "ESC, Ctrl+ESC, Shift+ESC, ..."
-        is no better; naming the key once and counting the variants is.
+        ⚠️ The middle form is for the program mark (ONE key on up to 16
+        variants): "15 keycap(s)" would read as fifteen different keys.
         """
         if not keys:
             return "nothing"

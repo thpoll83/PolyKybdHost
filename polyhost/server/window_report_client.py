@@ -1,12 +1,9 @@
-"""Network client for the window-report endpoint (headless-core H4d).
+"""Network client for the window-report endpoint.
 
-stdlib-only and Qt-free — the forwarder uses it to push the active window to a
-remote PolyKybdHost daemon's :class:`WindowReportServer` over an authenticated,
-version-gated control connection, replacing the plaintext TCP relay.
-
-The connect is bounded by a socket timeout (the forwarder polls on the Qt main
-thread, so a stuck connect must not freeze the tray), and the request/response
-wait is bounded with ``conn.poll``.
+stdlib-only and Qt-free: the forwarder pushes the active window to a remote
+daemon's :class:`WindowReportServer` over an authenticated, version-gated
+connection. The connect has a socket timeout (the forwarder polls on the Qt
+main thread) and the reply wait uses ``conn.poll``.
 """
 import base64
 import socket
@@ -41,33 +38,19 @@ class WindowReportClient:
                names=None, icon_key=None, icon=None, shortcuts=None, machine=None):
         """Send one window report; raise WindowReportError on failure/timeout.
 
-        ``machine`` names this computer, so the reply can carry a raise for one of
-        its agents (services/agents/remote.py). Omitted when None.
+        ``machine`` names this computer, so the reply can raise one of its agents
+        (services/agents/remote.py). ``os`` is an OsType int. Both omitted when None.
 
-        ``os`` (optional, an OsType value int) lets the forwarder forward its host
-        OS; omitted from the params when None so the field is simply absent for
-        forwarders that do not forward their OS.
+        ``names`` / ``icon_key`` / ``icon``: the forwarder's LOCAL answer to "what
+        app is this?" (OS display names, a stable icon identity, and the icon bytes
+        only when the receiver asked). ⚠️ Only resolvable here: the `.desktop` entry,
+        PE resources and pid are on this machine.
 
-        ``names`` / ``icon_key`` / ``icon`` carry the forwarder's LOCAL answer to
-        "what application is this?" -- the display names the OS gave it, a stable
-        identity for the icon it found, and (only when the receiver asked) the
-        icon bytes themselves.
+        ``shortcuts``: ``[mods, hid, label]`` triples from this machine's
+        accessibility tree (see `services.shortcut_relay`).
 
-        ⚠️ They exist because the receiver CANNOT work any of this out. The app
-        runs on the forwarder's machine, so its `.desktop` entry / PE resources
-        and its pid live there; a keyboard machine running Windows has no
-        `.desktop` files at all. Resolving on the receiving side reads the wrong
-        computer's OS.
-
-        ``shortcuts`` is the same story for the app's KEYBOARD SHORTCUTS: they
-        come out of the accessibility tree of a process on the forwarder's
-        machine, so the keyboard machine cannot read them at all. It is a list
-        of ``[mods, hid, label]`` triples -- see `services.shortcut_relay` for
-        why the wire carries text and not rendered masks.
-
-        Returns the response result dict, whose ``want_icon`` / ``want_shortcuts``
-        tell the caller whether to attach ``icon`` / ``shortcuts`` next time
-        round."""
+        Returns the result dict; ``want_icon`` / ``want_shortcuts`` say whether to
+        attach ``icon`` / ``shortcuts`` next time."""
         req_id = self._next_id
         self._next_id += 1
         # A window without a title is None in pywinctl; str() would send the
@@ -128,13 +111,10 @@ class WindowReportClient:
 class WindowReportSession:
     """A reconnecting window-report connection whose target may move.
 
-    The forwarder re-resolves its target for *every* report — with
-    ``--host-file`` the file is read each time and may be rewritten mid-session
-    — so a cached connection is only reusable while it still points at the host
-    that was just resolved. Remembering the connected host here is what makes a
-    changed address take effect on the next report instead of whenever the old
-    connection happens to break: the caller cannot notice on its own, because a
-    connection to the *previous* host keeps accepting reports quite happily.
+    The forwarder re-resolves its target for every report (``--host-file`` may be
+    rewritten mid-session), and a connection to the previous host keeps
+    accepting reports, so the connected host is remembered and a change
+    reconnects on the next report.
 
     A failed report closes the connection, so the next one reconnects.
     """

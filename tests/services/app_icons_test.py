@@ -1,40 +1,30 @@
-"""Offline tests for the program-icon service — no network, no device.
+"""Offline tests for the program-icon service: no network, no device.
 
-The geometry claim these exist to hold is arithmetic, and a regression in it
-would be SILENT: the mark would simply start a column or two further left, the
-firmware's courtyard clear would eat into the ESC glyph, and the keycap would
-look slightly wrong on hardware with nothing failing anywhere.
+A geometry regression is silent: the courtyard clear eats into the ESC glyph
+and nothing fails.
 """
 import os
 import sys
 import tempfile
 import urllib.error
 import unittest
-# ⚠️ Mock is reached by a plain import, not by the repo's prevailing
-# import-from idiom (28 test files use that). Mixing the two forms for one
-# module trips CodeQL's py/import-and-import-from, which reports on changed
-# files -- so it is a new alert on a new file, not on the 28 that predate it.
+# ⚠️ Plain import: mixing import forms for one module trips CodeQL's
+# py/import-and-import-from.
 import unittest.mock as mock
 
 from polyhost.services import app_icons as ai
 from polyhost.services import icon_binarise
 from polyhost.services import os_app_icon
 
-# The ESC glyph (U+238B) inks x 2..27 on the 72x40 panel, and
-# `copy_overlay_to_buffer` clears a Chebyshev-3 courtyard around the overlay's
-# ink before drawing it. So a mark whose ink starts at x >= 31 clears from 28,
-# one column past the glyph. Both numbers are the firmware's, not this module's:
-# ESC_INK_RIGHT is re-derived from the shipped preview data below so it cannot
-# go stale in silence, and COURTYARD is KDISP_CY_DEFAULT.
+# The ESC glyph (U+238B) inks x 2..27, and `copy_overlay_to_buffer` clears a
+# Chebyshev-3 courtyard around the overlay's ink, so a mark starting at x >= 31
+# clears from 28. ESC_INK_RIGHT is re-derived from the preview data below;
+# COURTYARD is KDISP_CY_DEFAULT.
 ESC_INK_RIGHT = 27
 COURTYARD = 3
 
-# ⚠️ `<path>`, NOT `<rect>`. `svg_raster` is the PRIMARY rasteriser and parses
-# path elements only -- it is deliberately narrow, because Simple Icons and mdi
-# are single-path icons and nothing else has to work. These fixtures were drawn
-# as `<rect>`, so they rendered under cairosvg and produced an EMPTY mask under
-# the rasteriser that actually ships on Windows. Nobody saw it because
-# `_needs_render` skipped the lot when cairosvg was missing.
+# ⚠️ `<path>`, not `<rect>`: `svg_raster`, the primary rasteriser, parses path
+# elements only, so `<rect>` fixtures gave an empty mask there.
 def _rect_path(x, y, w, h):
     return f"M{x} {y} H{x + w} V{y + h} H{x} Z"
 
@@ -48,23 +38,16 @@ SQUARE = _fixture(_rect_path(0, 0, 24, 24))
 WIDE = _fixture(_rect_path(0, 10, 24, 4))
 TALL = _fixture(_rect_path(10, 0, 4, 24))
 PADDED = _fixture(_rect_path(6, 6, 12, 12))
-# A ring: outer square plus a counter-wound inner one, which the NONZERO fill
-# rule turns into a hole. Scores well above a filled square, so it is what the
-# ranking tests lean on.
+# A ring: the NONZERO fill rule turns the counter-wound inner square into a hole.
 FRAME = _fixture(_rect_path(0, 0, 24, 24) +
                  " M4 4 V20 H20 V4 Z")
-# ⚠️ Both of these RENDER and score POSITIVE -- 0.235 against FRAME's 0.496.
-# That matters for the ranking tests: a solid shape scores -1.00 (fitted to its
-# ink it is 100% lit, over MAX_LIT, with no enclosed hole to invert), so pitting
-# SQUARE against FRAME would only prove "unusable loses", not that the better of
-# two usable marks wins.
+# ⚠️ Both render and rank positive (`mark_rank`: BARS 0.235, THIN_RING 0.634,
+# FRAME 0.496), so the ranking tests compare usable marks; a solid shape is -1.00.
 BARS = _fixture(" ".join((_rect_path(0, 2, 24, 4), _rect_path(0, 10, 24, 4),
                           _rect_path(0, 18, 24, 4))))
 THIN_RING = _fixture(_rect_path(0, 0, 24, 24) + " M2 2 V22 H22 V2 Z")
-# A filled disc with a small counter-wound hole -- `si:safari` in miniature.
-# `score()` reads it INVERTED (rating its holes) and rates it 0.479, ABOVE
-# BARS' 0.235 read the right way up. That inversion is what the keycap shows
-# as a big solid blob.
+# A filled disc with a small hole (`si:safari` in miniature): `score()` reads it
+# inverted and rates it 0.479, above BARS' 0.235, yet the keycap shows a blob.
 DISC_HOLE = _fixture("M0 12 A12 12 0 0 1 24 12 A12 12 0 0 1 0 12 Z "
                      "M10 7 A2 2 0 0 0 14 7 A2 2 0 0 0 10 7 Z")
 
@@ -77,13 +60,10 @@ def _svg(tmpdir, text, name="m.svg"):
 
 
 def _needs_render(case):
-    """⚠️ Gated on EITHER rasteriser, not on cairosvg alone.
+    """⚠️ Gated on either rasteriser, not on cairosvg alone.
 
-    `app_icons._alpha` makes `svg_raster` PRIMARY and keeps cairosvg only as a
-    fallback -- cairosvg publishes no Windows wheel, which is the whole reason
-    svg_raster exists. Requiring it here skipped 24 of this module's 62 tests on
-    any machine without it, i.e. on the platform most of these users are on, and
-    a skip reads exactly like a pass in the summary line.
+    cairosvg has no Windows wheel, so `svg_raster` is primary; requiring cairosvg
+    skipped 24 of 62 tests on most users' platform.
     """
     _needs_pil(case)
     from polyhost.services import svg_raster
@@ -96,11 +76,8 @@ def _needs_render(case):
 
 
 def _needs_pil(case):
-    """What the PNG path of `render_os_overlay` needs, and nothing more.
-
-    A test that feeds a PNG and draws no SVG must not also wait for an SVG
-    rasteriser: `_needs_render` would skip it on a machine that lacks one.
-    """
+    """What the PNG path of `render_os_overlay` needs: no SVG rasteriser, so
+    `_needs_render` does not skip it."""
     try:
         import numpy             # noqa: F401
         from PIL import Image    # noqa: F401
@@ -109,9 +86,8 @@ def _needs_pil(case):
 
 
 def _identity(icon=None, icon_path="", names=()):
-    """An `os_app_icon.AppIdentity` the way a real platform read would hand it
-    over -- the icon and the display names from ONE resolution, so a test cannot
-    accidentally describe two different applications either."""
+    """An `os_app_icon.AppIdentity` with icon and display names from one
+    resolution, as a real platform read gives it."""
     return os_app_icon.AppIdentity(icon=icon, icon_path=icon_path, names=names)
 
 
@@ -138,9 +114,8 @@ def _png(shape, size=128):
 class NormaliseTest(unittest.TestCase):
 
     def test_a_reverse_dns_id_keeps_its_LAST_component(self):
-        # As themselves these reduce to `orggimpgimp` / `orginkscapeinkscape`,
-        # which are nothing in the catalog — so without this rule every Linux
-        # desktop/flatpak id resolves to no icon at all.
+        # Without this rule these reduce to `orggimpgimp`, so every Linux desktop or
+        # flatpak id resolves to no icon.
         self.assertEqual(ai.normalise("org.gimp.GIMP"), "gimp")
         self.assertEqual(ai.normalise("org.inkscape.Inkscape"), "inkscape")
 
@@ -154,9 +129,8 @@ class NormaliseTest(unittest.TestCase):
         self.assertEqual(ai.normalise("Discord.exe"), "discord")
 
     def test_punctuation_goes_the_way_the_catalog_drops_it(self):
-        # Simple Icons derives its slug by lowercasing the brand title and
-        # dropping every non-alphanumeric, so the same reduction is what makes
-        # an executable name land on a slug at all.
+        # Simple Icons lowercases the title and drops non-alphanumerics; the same
+        # reduction maps an executable name to a slug.
         self.assertEqual(ai.normalise("Sublime_Text"), "sublimetext")
         self.assertEqual(ai.normalise("Google Chrome"), "googlechrome")
 
@@ -169,31 +143,22 @@ class CandidatesTest(unittest.TestCase):
     """Which names an app is tried under, in which order."""
 
     def test_the_DISPLAY_name_is_tried_before_the_executable_name(self):
-        # The whole of B.2. An executable name is what the process happens to be
-        # called; the display name is what the vendor calls the product, which
-        # is what a catalog is indexed by.
+        # The catalog is indexed by the vendor's product name, not the process name.
         tried = ai.candidates("WINWORD.EXE", ("Microsoft Word",))
         self.assertLess(tried.index("mdi:microsoft-word"),
                         min(i for i, n in enumerate(tried) if "winword" in n))
 
     def test_a_display_name_reaches_mdi_s_OWN_SPELLING(self):
-        # `kebab("Microsoft Word")` IS mdi's slug. That is the mechanism the
-        # whole no-config approach rests on, and `winword` can never reach it:
-        # no amount of fuzziness bridges an abbreviation to a brand.
+        # `kebab("Microsoft Word")` is mdi's slug; `winword` can never reach it.
         self.assertIn("mdi:microsoft-word",
                       ai.candidates("WINWORD.EXE", ("Microsoft Word",)))
         self.assertIn("mdi:visual-studio-code",
                       ai.candidates("code", ("Visual Studio Code",)))
 
     def test_a_bare_mdi_name_needs_a_HYPHEN(self):
-        # ⚠️ The safety rule for the display name, and it is load-bearing. mdi
-        # is 7400 icons of which most are generic UI symbols, so a bare hit is
-        # not evidence of a brand -- and a display name fails in exactly that
-        # direction: measured on a stock container, `yelp` reports "Help" and
-        # `xdg-desktop-portal-gtk` reports "Portal", while `mdi:help` and
-        # `mdi:settings` both return 200. Requiring a hyphen keeps
-        # `microsoft-word` and refuses those; measured, 13/14 real names still
-        # resolve and 1/10 generic ones leak.
+        # ⚠️ Safety rule for the display name: most mdi icons are generic UI symbols
+        # (`yelp` reports "Help", `mdi:help` exists). Requiring a hyphen keeps
+        # `microsoft-word` and refuses those.
         self.assertNotIn("mdi:help", ai.candidates("yelp", ("Help",)))
         self.assertNotIn("mdi:settings", ai.candidates("gnome-control-center",
                                                        ("Settings",)))
@@ -201,10 +166,8 @@ class CandidatesTest(unittest.TestCase):
                       ai.candidates("winword", ("Microsoft Word",)))
 
     def test_an_OS_QUALIFIED_shipped_mark_REPLACES_the_plain_one_on_that_OS(self):
-        # `photos` is Apple Photos on macOS and Microsoft Photos on Windows. The
-        # rosette in `photos.png` drawn on Windows read as the Mac's app (field,
-        # 2026-10-21), so Windows gets `photos.windows.svg` and must not be
-        # offered the rosette beside it, where the score could pick either.
+        # `photos` is a different app on macOS and Windows; Windows gets
+        # `photos.windows.svg` and must not be offered the Mac rosette.
         windows = ai.candidates("photos", ("Photos",), ("windows",))
         self.assertIn("poly:photos.windows", windows)
         self.assertNotIn("poly:photos", windows)
@@ -233,9 +196,7 @@ class CandidatesTest(unittest.TestCase):
                          "si:visualstudiocode")
 
     def test_the_names_are_tried_in_the_ORDER_GIVEN(self):
-        # `display_names()` returns them best first -- on Windows
-        # `FileDescription` ("Microsoft Word") before `ProductName` ("Microsoft
-        # Office"), which names the suite rather than the app.
+        # Best first: on Windows `FileDescription` before `ProductName` (the suite).
         tried = ai.candidates("winword", ("Microsoft Word", "Microsoft Office"))
         self.assertLess(tried.index("si:microsoftword"),
                         tried.index("si:microsoftoffice"))
@@ -247,17 +208,14 @@ class CandidatesTest(unittest.TestCase):
         self.assertEqual(len(tried), len(set(tried)))
 
     def test_the_BARE_mdi_name_is_never_tried_for_an_EXECUTABLE(self):
-        # ⚠️ Stricter than the display-name rule above, and deliberately: an
-        # executable name has none of the display name's multi-word structure to
-        # lean on. `code` resolves to a generic `</>` glyph, which on VS Code is
-        # a wrong icon by this module's own rule.
+        # ⚠️ Stricter than the display-name rule: `code` resolves to a generic `</>`
+        # glyph, a wrong icon for VS Code.
         self.assertNotIn("mdi:code", ai.candidates("code"))
         self.assertNotIn("mdi:terminal", ai.candidates("terminal"))
 
     def test_the_PREFIXED_mdi_names_are_tried(self):
-        # These are what reach Office from the executable alone -- the fallback
-        # for when the OS gave us no display name at all. Safe because every mdi
-        # `microsoft-*` stem is a genuine product name (measured over all 50).
+        # Fallback when the OS gave no display name; every mdi `microsoft-*` stem is a
+        # real product name.
         self.assertIn("mdi:microsoft-word", ai.candidates("word"))
         self.assertIn("mdi:adobe-acrobat", ai.candidates("acrobat"))
 
@@ -294,9 +252,7 @@ class FormatValidationTest(unittest.TestCase):
 class UserAgentTest(unittest.TestCase):
 
     def test_a_user_agent_is_SENT(self):
-        # ⚠️ Load-bearing, not politeness: the Iconify API answers 403 to
-        # `Python-urllib/<v>` and 200 to anything else, so without a UA the whole
-        # second catalog is unreachable and every Office app reads as "no icon".
+        # ⚠️ Required: the Iconify API answers 403 to `Python-urllib/<v>`.
         seen = {}
 
         class FakeResponse:
@@ -305,13 +261,9 @@ class UserAgentTest(unittest.TestCase):
             def __exit__(self, *a): return False
 
         def fake_open(request, timeout=None, context=None):
-            # ⚠️ `context` is not padding: the fetch passes a trust store built
-            # from BOTH the platform store and certifi, because a python.org
-            # macOS build gives urllib neither and every mark died with
-            # CERTIFICATE_VERIFY_FAILED. A fake without the parameter raises a
-            # TypeError that `fetch_icon` swallows, so the whole test passes
-            # over its own subject -- which is how this failed when the trust
-            # store landed.
+            # ⚠️ `context` is required: the fetch passes a trust store (platform plus
+            # certifi). A fake without it raises a TypeError that `fetch_icon` swallows,
+            # and the test passes without testing anything.
             seen["context"] = context
             seen["ua"] = request.get_header("User-agent")
             seen["url"] = request.full_url
@@ -338,20 +290,16 @@ class OfflineTest(unittest.TestCase):
             self.assertEqual(ai.fetch_icon("gimp", tmp, allow_network=False), path)
 
     def test_the_cache_filename_carries_the_SOURCE(self):
-        # The catalogs share names — `mdi:slack` and `si:slack` are different
-        # drawings of the same brand — so a bare filename would let whichever was
-        # fetched first answer for both.
+        # The catalogs share names (`mdi:slack`, `si:slack`), so the file name must
+        # include the catalog.
         with tempfile.TemporaryDirectory() as tmp:
             _svg(tmp, SQUARE, "mdi-slack.svg")
             self.assertIsNone(ai.fetch_icon("si:slack", tmp, allow_network=False))
             self.assertTrue(ai.fetch_icon("mdi:slack", tmp, allow_network=False))
 
     def test_an_unknown_source_is_refused_rather_than_fetched(self):
-        # ⚠️ A temp cache dir, not the default one. With the real dir this test
-        # wrote `nosuchcatalog-gimp.svg` into the user cache during a mutation
-        # sweep and then PASSED FOR THE WRONG REASON on every later run — the
-        # file existed, so the cache short-circuit returned it. Same shape as the
-        # default_log_dir trap: a green test pinning the environment's accident.
+        # ⚠️ A temp cache dir: with the real dir a leftover `nosuchcatalog-gimp.svg`
+        # made later runs pass for the wrong reason.
         with tempfile.TemporaryDirectory() as tmp:
             self.assertIsNone(ai.fetch_icon("nosuchcatalog:gimp", tmp,
                                             allow_network=True))
@@ -373,25 +321,17 @@ class GeometryTest(unittest.TestCase):
     """The arithmetic that keeps the mark off the ESC glyph."""
 
     def test_the_BOX_clears_the_esc_glyph_and_its_courtyard(self):
-        # Flush right, a box of B starts at 72 - B, and the courtyard clears
-        # three columns further left again. 44 reads as a safe compromise and is
-        # not — it clears from 25 against ink reaching 27, so 40 is the ceiling.
+        # Flush right, a box of B starts at 72 - B; 44 clears from 25 against ink at
+        # 27, so 40 is the ceiling.
         for box in (ai.PROGRAM_ICON_BOX, ai.PROGRAM_ICON_BOX_MAX):
             left = ai.PANEL_W - box
             self.assertGreater(left - COURTYARD, ESC_INK_RIGHT,
                                f"a box of {box} would eat into the ESC legend")
 
     def test_the_SHIPPED_box_leaves_a_border_inside_that_ceiling(self):
-        """⚠️ Two different constraints, and only one of them is arithmetic.
-
-        The CEILING (40) is the courtyard: past it the clear eats the ESC glyph.
-        The SHIPPED box (38) is a look: at the ceiling a mark that is square in
-        its viewBox inks the panel edge to edge — measured, 10 of 15 shipped
-        marks did — and a keycap reads as a cropped picture rather than an icon
-        sitting on it. Reported from hardware as "a bit too big".
-
-        So this pins the border, not the number: raising the box back to the
-        ceiling passes the courtyard test above and fails this one.
+        """⚠️ Two constraints: the ceiling (40) is the courtyard; the shipped box
+        (38) is a look, because at 40 a square mark fills the panel edge to edge.
+        Raising the box to the ceiling passes the test above and fails this one.
         """
         self.assertLess(ai.PROGRAM_ICON_BOX, ai.PANEL_H,
                         "a full-height mark leaves no border top or bottom")
@@ -401,9 +341,8 @@ class GeometryTest(unittest.TestCase):
         self.assertGreaterEqual(ai.PROGRAM_ICON_BOX, ai.PANEL_H - 6)
 
     def test_the_ESC_INK_yardstick_still_matches_the_shipped_legend(self):
-        # ESC_INK_RIGHT above is a firmware fact, and a firmware fact written
-        # into a test goes stale in silence. Re-derive it from the same data the
-        # layout editor previews from, so a changed glyph fails here instead.
+        # Re-derive ESC_INK_RIGHT from the layout-editor preview data so a changed
+        # glyph fails here.
         try:
             import numpy as np
             from polyhost.services import preview_data as pdata
@@ -413,10 +352,8 @@ class GeometryTest(unittest.TestCase):
                     os.path.abspath(__file__)))), "tools"))
             import oled_preview
         except Exception as exc:
-            # RAISE rather than self.skipTest(): skipTest raises SkipTest too,
-            # but a static analyser cannot see that it never returns, so every
-            # name bound in the try above reads as possibly-uninitialised on the
-            # lines below (CodeQL py/uninitialized-local-variable, 3 errors).
+            # Raise, not self.skipTest(): CodeQL cannot see skipTest never returns
+            # (py/uninitialized-local-variable).
             raise unittest.SkipTest(
                 f"preview data / renderer unavailable: {exc}") from exc
         data = pdata.PreviewData()
@@ -468,9 +405,7 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(len(cols), ai.PROGRAM_ICON_BOX)
 
     def test_a_PADDED_mark_is_scaled_up_to_fill_the_box_too(self):
-        # Marks are not all drawn edge to edge in their 24x24 viewBox. Rendering
-        # straight into the box would leave those visibly small on a panel that
-        # has 40 pixels to give; measuring the INK and scaling that is what makes
+        # Marks do not all fill their 24x24 viewBox; scaling the measured ink gives
         # every mark the same visual size.
         mask = self.render(PADDED)
         self.assertEqual(len(mask.any(0).nonzero()[0]), ai.PROGRAM_ICON_BOX)
@@ -542,21 +477,12 @@ class ProgramOverlayTest(unittest.TestCase):
             self.assertIsNotNone(mask)
 
     def test_the_MOST_LEGIBLE_candidate_wins_not_the_first_source(self):
-        """⚠️ This REPLACED a test that pinned first-match-wins ("Simple Icons
-        is the real brand mark; mdi's is an interpretation of it").
+        """⚠️ The best-scoring mark is chosen, not the first catalog's.
 
-        A fixed source preference cannot express the case that motivated the
-        change: `si:gnometerminal` is a heavy white plate, 1134 px of ink and a
-        tight-bbox score of 0.362, while the shipped `poly:terminal` is 340 px
-        at 0.415 -- and Simple Icons being asked first shipped the worse one.
-        The per-app table that COULD express it is exactly what
-        `docs/generic-icons-plan.md` exists to refuse, so the tie-break is the
-        legibility measure instead.
-
-        Driven through a DISPLAY name because that is the only route on which a
-        bare mdi name is offered at all (the hyphen rule above), and with a
-        FRAME against a filled SQUARE because that is a real score gap rather
-        than a mocked one.
+        `si:gnometerminal` (0.362) beat the shipped `poly:terminal` (0.415) under a
+        fixed order, and a per-app table is what `docs/generic-icons-plan.md`
+        refuses. Driven through a display name, the only route offering a bare mdi
+        name.
         """
         _needs_render(self)
         with tempfile.TemporaryDirectory() as tmp:
@@ -572,13 +498,8 @@ class ProgramOverlayTest(unittest.TestCase):
             self.assertEqual(name, "mdi:visual-studio-code")
 
     def test_TWO_APPS_WITH_THE_SAME_ICON_FILENAME_get_DIFFERENT_slugs(self):
-        """⚠️ THE SLUG IS THE MRU CACHE KEY, and on macOS nearly every system
-        app ships its icon as literally `AppIcon.icns` — Maps, Photos, Notes,
-        Safari, Freeform. Keyed on the basename they all collapsed to
-        `os:AppIcon.icns`, so the MRU filed Maps' mark under it and then served
-        Maps' icon to every app that followed: an MRU HIT, no upload, nothing
-        in the log to notice. Reported from the field as "the maps icon kept
-        showing for every following app" (2026-09-21).
+        """⚠️ The slug is the MRU cache key, and on macOS most system apps ship
+        `AppIcon.icns`; keyed on the basename, every app was served Maps' mark.
         """
         _needs_render(self)
         icns = "/System/Applications/%s.app/Contents/Resources/AppIcon.icns"
@@ -586,11 +507,8 @@ class ProgramOverlayTest(unittest.TestCase):
             maps = ai.program_overlay("Maps", _identity(
                 icon=_png(_ring), icon_path=icns % "Maps"),
                 tmp, allow_network=False)[1]
-            # ⚠️ Another SCOREABLE shape, not just different bytes: a mark
-            # that fails the 1-bit gate falls through to the catalog and
-            # returns `si:freeform`, so the test would assert nothing about the
-            # slug. A ring at a different size is both. (Not Photos: its
-            # shipped `poly:photos` now outranks any OS icon.)
+            # ⚠️ Another scoreable shape: a mark failing the 1-bit gate falls through to
+            # the catalog and the test would assert nothing about the slug.
             photos = ai.program_overlay("Freeform", _identity(
                 icon=_png(_ring, 96), icon_path=icns % "Freeform"),
                 tmp, allow_network=False)[1]
@@ -599,11 +517,8 @@ class ProgramOverlayTest(unittest.TestCase):
             self.assertNotEqual(maps, photos)
 
     def test_THE_SAME_ICON_from_two_paths_SHARES_a_slug(self):
-        """⚠️ The better half of the fix, not a side effect: the digest is of
-        the ICON BYTES, so two apps that genuinely ship the same icon still
-        share one pool slot — and an icon that CHANGES under a fixed path (a
-        theme switch) gets a new slug and is redrawn instead of being served
-        stale."""
+        """⚠️ The digest is of the icon bytes: identical icons share a slot, and an
+        icon changed under a fixed path gets a new slug."""
         _needs_render(self)
         with tempfile.TemporaryDirectory() as tmp:
             a = ai.program_overlay("One", _identity(
@@ -615,10 +530,8 @@ class ProgramOverlayTest(unittest.TestCase):
             self.assertEqual(a, b)
 
     def test_the_OS_ICON_IS_ASKED_BEFORE_THE_CATALOG(self):
-        # ⚠️ The E2 reversal, and the whole point of it: the OS's own icon is
-        # exact by construction -- no name matching, no network, nothing to
-        # guess wrong -- so a catalog mark that WOULD have resolved must not
-        # win over it.
+        # ⚠️ The OS's own icon is exact, so a catalog mark that would resolve must not
+        # take priority over it.
         _needs_render(self)
         with tempfile.TemporaryDirectory() as tmp:
             _svg(tmp, SQUARE, "si-inkscape.svg")
@@ -630,11 +543,8 @@ class ProgramOverlayTest(unittest.TestCase):
             self.assertTrue(mask.any())
 
     def test_an_OS_icon_that_does_not_survive_1_BIT_falls_through(self):
-        # ⚠️ `MIN_SCORE` is the ONLY thing that makes OS-first safe. Catalog art
-        # is one path drawn for small monochrome use and cannot be unreadable;
-        # an OS icon is full-colour art that has to survive thresholding, and
-        # measurably not all of it does. A flat filled disc scores 0.06 -- it
-        # would draw a blob over the ESC keycap, so the catalog gets it instead.
+        # ⚠️ `MIN_SCORE` makes OS-first safe: a flat filled disc scores 0.06 and would
+        # draw a blob, so the catalog gets it.
         _needs_render(self)
         blob = _png(_disc)
         _, _, score = ai.render_os_overlay(blob)
@@ -660,9 +570,8 @@ class ProgramOverlayTest(unittest.TestCase):
             self.assertEqual(name, "si:inkscape")
 
     def test_the_identity_s_DISPLAY_NAMES_are_what_the_catalog_is_keyed_on(self):
-        # The identity carries both halves, so an app whose icon is unreadable
-        # still gets the better catalog key. `winword` alone never reaches
-        # `microsoft-word` by the display route.
+        # An app whose icon is unreadable still gets the catalog key from the display
+        # name; `winword` alone never reaches `microsoft-word`.
         _needs_render(self)
         with tempfile.TemporaryDirectory() as tmp:
             _svg(tmp, SQUARE, "mdi-microsoft-word.svg")
@@ -686,28 +595,13 @@ class ProgramOverlayTest(unittest.TestCase):
 class SvgOsIconIsReadAsColourArtTest(unittest.TestCase):
     """An OS SVG icon must not be reduced to its silhouette.
 
-    Reported from a live forwarder (2026-09-17): gnome-terminal and PolyHost's
-    own log window drew marks while GNOME Text Editor drew nothing. `_alpha`
-    gives coverage, which is exactly right for a catalog mark -- one monochrome
-    path whose alpha IS the drawing -- and throws away everything inside a
-    modern desktop icon, a filled plate with art on top.
-
-    ⚠️ **The numbers that motivated this come from the REAL
-    `org.gnome.TextEditor.svg`, measured, and are deliberately not asserted
-    here**: silhouette 71.8% lit scoring **0.10** against `MIN_SCORE` 0.30, the
-    same file read as colour scoring **0.48** and drawing a recognisable pen.
-    Four synthetic plate icons were tried as a stand-in and none of them clears
-    the gate in colour either (0.15-0.25) -- they are flat fills where the real
-    one has gradients and shading. Tuning a fixture until it agreed would have
-    been the suite measuring itself, so what is pinned below is the MECHANISM,
-    which holds for every one of them: on a plate icon the colour reading beats
-    the silhouette. Whether a given icon then clears `MIN_SCORE` is a property
-    of that icon, not of this change.
+    `_alpha` suits a one-path catalog mark but discards the art on a modern
+    plate icon (GNOME Text Editor drew nothing). ⚠️ The real icon's scores are
+    not asserted; the mechanism is: on a plate icon the colour reading beats
+    the silhouette.
     """
 
-    # A plate drawn as a PATH -- `svg_raster` renders `<path>` only, so a
-    # `<rect>` plate is silently skipped and the fixture stops being a plate at
-    # all. That cost a round here.
+    # A plate drawn as a path: `svg_raster` skips `<rect>`.
     PLATE = (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">'
         '<path d="M32 8h64a24 24 0 0 1 24 24v64a24 24 0 0 1-24 24H32'
@@ -760,17 +654,9 @@ class SvgOsIconIsReadAsColourArtTest(unittest.TestCase):
                             "the silhouette must not win on a plate icon")
 
     def test_a_monochrome_svg_reads_THE_SAME_either_way(self):
-        # The safety property: for a single-path mark, whose alpha IS the
-        # drawing, competing the colour reading against the silhouette cannot
-        # change what a catalog-style icon draws.
-        #
-        # ⚠️ It used to assert ZERO differing pixels, and that became too strict
-        # when `choose()` started PREFERRING a dither: the winner here is now
-        # `dither-hi`, which reproduces the shape exactly in its interior (a flat
-        # mark has no midtones to diffuse) and differs on 20 ANTI-ALIASED EDGE
-        # pixels of 1444. Rendered side by side the two are indistinguishable.
-        # So the property is intact and the measurement of it had to widen; a
-        # tolerance this tight still fails if a real dither field appears.
+        # For a single-path mark the colour reading cannot change what is drawn.
+        # ⚠️ Not zero differing pixels: `choose()` prefers a dither, which differs on
+        # 20 anti-aliased edge pixels of 1444.
         self._cairo()
         silhouette = self._silhouette(self.MONO)
         colour, _, _ = ai._svg_colour_candidate(self.MONO, ai.PROGRAM_ICON_BOX)
@@ -780,9 +666,7 @@ class SvgOsIconIsReadAsColourArtTest(unittest.TestCase):
                         "a flat mark must not come back textured")
 
     def test_the_conversion_WITHOUT_diffusion_still_matches_exactly(self):
-        # The half of the old assertion that is still exact, kept so the claim
-        # above ("a flat mark has no midtones to diffuse") is pinned rather than
-        # asserted in a comment.
+        # Pins "a flat mark has no midtones to diffuse".
         self._cairo()
         import io
         from PIL import Image
@@ -795,9 +679,8 @@ class SvgOsIconIsReadAsColourArtTest(unittest.TestCase):
         self.assertEqual(int((alpha != plain).sum()), 0)
 
     def test_without_cairosvg_the_silhouette_is_still_used(self):
-        # Windows has no cairosvg wheel, and `svg_raster` fills paths into a
-        # coverage mask by construction, so it cannot answer this. The
-        # degradation has to be today's behaviour, not a blank keycap.
+        # No cairosvg wheel on Windows and `svg_raster` gives coverage only, so the
+        # fallback is the silhouette, not a blank keycap.
         with mock.patch.dict(sys.modules, {"cairosvg": None}):
             mask, conversion, _ = ai.render_os_overlay(self.MONO)
         self.assertIsNotNone(mask)
@@ -809,18 +692,10 @@ class SvgOsIconIsReadAsColourArtTest(unittest.TestCase):
 
 
 class WhyTheCatalogMissedTest(unittest.TestCase):
-    """⚠️ A MISS must say which KIND of miss it was.
+    """⚠️ A miss must say which kind of miss it was.
 
-    Every failure path in `fetch_icon` was `log.debug` or nothing at all, so at
-    the default level the only thing a user saw was the aggregate "the catalog
-    carries none of ...". That line reads the same for a 404 (this brand is not
-    in the catalog -- nothing to do), a refused download (network, proxy, an
-    unwritable cache -- fix your machine) and auto-fetch being switched off
-    (flip the setting). Three different actions behind one sentence.
-
-    Measured on macOS 2026-09-21: `si:googlechrome` is a real slug that answers
-    200, and the log still said only "carries none of" -- so the reason could
-    not be worked out from the field log at all.
+    A 404, a refused download and auto-fetch switched off each need a different
+    action, and at the default level all three logged the same line.
     """
 
     def _reason(self, slug, **kw):
@@ -944,9 +819,8 @@ class ShippedMarkTest(unittest.TestCase):
                 self.assertTrue(mask.any(), slug)
 
     def test_a_finished_mask_is_read_VERBATIM_not_re_binarised(self):
-        """⚠️ The reason `photos.png` is a mask and not an SVG: it carries a
-        per-petal DITHER, and re-thresholding a halftone is what turns it back
-        into mush. Asserted as pixel equality against the file itself."""
+        """⚠️ `photos.png` is a mask, not an SVG: it has a dither that
+        re-thresholding destroys. Asserted as pixel equality with the file."""
         _needs_render(self)
         import numpy as np
         from PIL import Image
@@ -988,9 +862,8 @@ class AppleFamilyTest(unittest.TestCase):
 
 
 def _plate(draw, size):
-    """A rounded plate with two knocked-out holes — the shape of most desktop
-    app icons, and the one that clears `MIN_SCORE` while still reading as mush
-    (gate 0.117 against a floor of 0.08)."""
+    """A rounded plate with two holes: clears `MIN_SCORE` but reads as mush
+    (gate 0.117 vs floor 0.08)."""
     draw.rounded_rectangle([2, 2, size - 2, size - 2], radius=size // 6,
                            fill=(40, 40, 40, 255))
     draw.ellipse([size * 0.25, size * 0.3, size * 0.4, size * 0.45],
@@ -1000,12 +873,9 @@ def _plate(draw, size):
 
 
 class OsIconCompetesRatherThanWinsTest(unittest.TestCase):
-    """⚠️ Reported from hardware (2026-09-23): on macOS EVERY system `.icns`
-    cleared `MIN_SCORE`, so the catalog and the shipped marks were never
-    reached and adding them changed nothing on the keyboard at all.
-
-    `MIN_SCORE` answers "may we draw this when there is nothing else". It must
-    not also decide a contest against something better.
+    """⚠️ On macOS every system `.icns` cleared `MIN_SCORE`, so the catalog and
+    shipped marks were never reached. `MIN_SCORE` gates drawing when nothing
+    else exists; it must not decide a contest against something better.
     """
 
     def test_an_OS_icon_that_clears_the_floor_still_LOSES_to_a_better_mark(self):
@@ -1059,12 +929,8 @@ class OsIconCompetesRatherThanWinsTest(unittest.TestCase):
 
 
 class OsIconLogLineTest(unittest.TestCase):
-    """Exactly one verdict line per OS icon, and it matches the gate.
-
-    The "does not survive 1-bit" line used to print for EVERY icon, right after
-    the CANDIDATE line for one that passed: "gate 0.215 >= 0.080" and then
-    "score 0.215 < 0.080" (hardware round, 2026-09-29).
-    """
+    """Exactly one verdict line per OS icon, and it matches the gate (the
+    "does not survive 1-bit" line used to print for passing icons too)."""
 
     # ⚠️ `_needs_pil`, not `_needs_render`: the icon is a PNG, the cache dir is
     # empty and the network is off, so no SVG is drawn on either path.
@@ -1093,10 +959,8 @@ class OsIconLogLineTest(unittest.TestCase):
 class JetBrainsOutlineMarksTest(unittest.TestCase):
     """The shipped JetBrains IDE marks: the Simple Icons plate, hollowed out.
 
-    Simple Icons draws each IDE as a filled square with the letters cut out,
-    which `mark_rank` reads inside-out; CLion's dithered OS icon beat it on
-    hardware (2026-09-29). The shipped outline must read the right way up, beat
-    the plate it came from, and be what the resolver picks by EXE name.
+    `mark_rank` reads the plate inside-out. The outline must read the right way
+    up, beat the plate, and be picked by EXE name.
     """
 
     IDES = ("clion", "datagrip", "goland", "intellijidea", "phpstorm",
@@ -1116,10 +980,8 @@ class JetBrainsOutlineMarksTest(unittest.TestCase):
                 self.assertFalse(mark[:, :34].any(), "ink would reach the ESC legend")
 
     def test_no_stray_pixels_inside_the_frame(self):
-        """Hardware preview (2026-09-29): GoLand's O touched the frame through
-        one stray gutter pixel, and PyCharm's P and IntelliJ's underline each
-        carried a one-pixel spur. Letters must clear the frame by 1 px, and no
-        set pixel may have exactly one set 4-neighbour."""
+        """Letters must clear the frame by 1 px, and no set pixel may have exactly
+        one set 4-neighbour (spurs seen on hardware)."""
         _needs_render(self)
         import numpy as np
         for ide in self.IDES:
@@ -1150,9 +1012,8 @@ class JetBrainsOutlineMarksTest(unittest.TestCase):
 
 
     def test_the_resolver_picks_them_by_exe_name_ALONE(self):
-        """A forwarded IDE from a Linux install with no desktop entry arrives
-        with its executable name and no display name (field, 2026-09-30):
-        CLion drew its mark, IntelliJ (`idea`) drew nothing."""
+        """A forwarded IDE with no desktop entry arrives with only its executable
+        name; `idea` must still resolve."""
         _needs_render(self)
         with tempfile.TemporaryDirectory() as tmp:
             for exe, want in (("clion", "poly:clion"), ("idea", "poly:idea"),
@@ -1183,10 +1044,8 @@ except Exception:          # PIL absent: the test that needs it errors loudly
 
 
 class RasteriserMissingTest(unittest.TestCase):
-    """Without svg_raster's dependencies EVERY SVG mark is lost, and the log
-    used to blame `cairosvg` -- merely the last fallback tried (Plasma,
-    2026-10-05: Chrome drew its OS icon over the shipped logo, VS Code drew
-    nothing)."""
+    """Without svg_raster's dependencies every SVG mark is lost; the log must
+    name them, not `cairosvg`, the last fallback tried."""
 
     def setUp(self):
         ai._warn_rasteriser_missing.cache_clear()
@@ -1234,11 +1093,8 @@ class RasteriserMissingTest(unittest.TestCase):
 
 
 class ShippedMarkOutranksCatalogTest(unittest.TestCase):
-    """A `poly:` mark someone shipped beats a higher-SCORING catalog mark.
-
-    Chrome, 2026-09-29: the solid Simple Icons logo reads best on the keycap but
-    scores 0.24 against `mdi:google-chrome`'s 0.61, because `score()` rewards
-    thin line art. Shipping it as `poly:chrome` must be enough to get it drawn.
+    """A shipped `poly:` mark beats a higher-scoring catalog mark: `score()`
+    rewards thin line art, so the solid Chrome logo lost to `mdi:google-chrome`.
     """
 
     def test_a_shipped_mark_beats_a_higher_scoring_catalog_mark(self):
@@ -1259,10 +1115,8 @@ class ShippedMarkOutranksCatalogTest(unittest.TestCase):
                            ai.contest_key((True, 0.5), "si:a"))
 
     def test_EVERY_name_chrome_reports_reaches_the_shipped_mark(self):
-        """Windows reports the exe `chrome`; Linux and macOS report
-        `google-chrome` / "Google Chrome", which normalise to `googlechrome`.
-        With only `chrome.svg` shipped, Plasma never offered the mark and drew
-        mdi's thin logo (field, 2026-10-05)."""
+        """Windows reports `chrome`; Linux and macOS report `google-chrome`, which
+        normalises to `googlechrome`. Both must find the shipped mark."""
         for app, names in [("chrome", ()), ("google-chrome", ()),
                            ("Google Chrome", ()),
                            ("google-chrome", ("Google Chrome",))]:
@@ -1291,13 +1145,9 @@ class ShippedMarkOutranksCatalogTest(unittest.TestCase):
 
 
 class PolarityOutranksScoreTest(unittest.TestCase):
-    """⚠️ Reported from hardware (2026-09-23): Safari still drew the solid
-    disc after the OS icon stopped winning outright, because ranking on score
-    alone PREFERS it -- `si:safari` scores 0.610 read inside-out against
-    `mdi:apple-safari`'s 0.532 compass read normally.
-
-    An inverted reading means the art is mostly ink and `score()` is rating its
-    holes, which on a white-on-black keycap is the blob itself.
+    """⚠️ Ranking on score alone prefers `si:safari` (0.610, read inside-out)
+    over `mdi:apple-safari` (0.532). An inverted reading rates the holes, which
+    on the keycap is a blob.
     """
 
     def test_a_NORMAL_reading_beats_an_inverted_one_that_scores_HIGHER(self):

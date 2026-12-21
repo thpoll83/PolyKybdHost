@@ -1,43 +1,33 @@
 """Repair python-xlib's RandR error handling, which can freeze the app.
 
-python-xlib 0.33 has two bugs in `Xlib/ext/randr.py`, and together they turn an
-ordinary X error into a hang:
+python-xlib 0.33 has two bugs in `Xlib/ext/randr.py` that together turn an X
+error into a hang:
 
-1. **The RandR errors are registered at the wrong codes.** `init()` calls
-   `extension_add_error(BadRRMode, BadRRModeError)` with the raw codes 0, 1
-   and 2 instead of `info.first_error + 0..2`. Codes 1 and 2 are the core
-   errors `BadRequest` and `BadValue`, so on a RandR 1.5 server (the only
-   version that registers them) every core `BadValue` is parsed as
-   `BadRRModeError` and every `BadRequest` as `BadRRCrtcError`.
-2. **The three RandR errors are plain `Exception`s**
-   (`class BadRRModeError(Exception): pass`), not `Xlib.error.XError`, so they
-   do not parse the error packet. `parse_error_response` then reads
-   `e.sequence_number` and raises `AttributeError` in the middle of
-   `send_and_recv`, which clears its "a thread is receiving" flag
-   (`recv_active`) only at its end, with no `finally`. The flag stays set,
-   and every later request on that X connection loops in
-   `ReplyRequest.reply()` without ever reading the socket.
+1. **RandR errors are registered at the wrong codes**: `init()` uses the raw
+   codes 0, 1 and 2 instead of `info.first_error + 0..2`. On a RandR 1.5
+   server every core `BadValue` then parses as `BadRRModeError` and every
+   `BadRequest` as `BadRRCrtcError`.
+2. **The RandR errors are plain `Exception`s**, not `Xlib.error.XError`, so
+   `parse_error_response` raises `AttributeError` (`e.sequence_number`) inside
+   `send_and_recv`, which resets `recv_active` only at its end (no
+   `finally`). Every later request on that connection then loops in
+   `ReplyRequest.reply()` without reading the socket.
 
-Seen 2026-12-17 on an XFCE forwarder (v1.30.3, NoMachine, X11): one
-`'BadRRModeError' object has no attribute 'sequence_number'` warning, then not
-one more line for 16 hours. py-spy put the Qt main thread in
-`ReplyRequest.reply()` under `pwc.getActiveWindow()`, spinning, so the tray
-menu opened (the panel draws it) and no click did anything. Reproduced under
-Xvfb with a core `BadValue` (a window of width 0).
+Symptom: one `'BadRRModeError' object has no attribute 'sequence_number'`
+warning, then the Qt main thread spins under `pwc.getActiveWindow()`.
+Reproducible under Xvfb with a core `BadValue` (window width 0).
 
-`install()` fixes both: the three classes become `XError` subclasses, and the
-RandR `init()` is wrapped so that, after it ran, codes 1 and 2 map to the core
-classes again and the RandR errors sit at `first_error + 0..2`.
+`install()` makes the three classes `XError` subclasses and wraps the RandR
+`init()` so codes 1 and 2 map to the core classes and the RandR errors sit at
+`first_error + 0..2`.
 
-⚠️ **It must run before pywinctl is imported.** `ewmhlib` opens its X
-connection at import time, and `Xlib.display.Display()` runs the RandR
-`init()` as it opens. So every `import pywinctl` in this package follows an
-`install()` call (pinned by `tests/util/xlib_randr_errors_test.py`), and
-`install()` also gives the core codes back on the connections `ewmhlib`
-already opened, in case some other import reached pywinctl first.
+⚠️ **It must run before pywinctl is imported**: `ewmhlib` opens its X
+connection at import, running RandR `init()`. Every `import pywinctl` here
+follows an `install()` call (`tests/util/xlib_randr_errors_test.py`), and
+`install()` also repairs the core codes on connections `ewmhlib` already
+opened.
 
-Never raises, and does nothing where python-xlib is not installed (Windows,
-macOS). Safe to call any number of times.
+Never raises; no-op without python-xlib (Windows, macOS). Idempotent.
 """
 
 from __future__ import annotations
@@ -134,14 +124,10 @@ def _open_displays():
 def _repair_display(display, randr, error) -> int:
     """Correct one connection that was opened before `install()`.
 
-    ⚠️ **No request is sent on the connection.** Finding RandR's own error
-    base would need `query_extension()`, a round trip, and a round trip on a
-    connection with the broken table can itself freeze: it parses any error
-    already queued (CodeRabbit on #1192), and a connection that an earlier
-    error already froze never answers (J-Bot on #1192). So only the core
-    codes are given back. The RandR errors on such a connection then parse
-    as plain `XError`s at their real codes, which python-xlib's default
-    handles without breaking the connection.
+    ⚠️ **No request is sent**: `query_extension()` is a round trip, which on the
+    broken table can parse a queued error (CodeRabbit on #1192) or never return on
+    a frozen connection (J-Bot on #1192). Only the core codes are restored; RandR
+    errors then parse as plain `XError`s, which do not break the connection.
     """
     table = getattr(getattr(display, "display", None), "error_classes", None)
     if not isinstance(table, dict):

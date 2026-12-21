@@ -1,42 +1,31 @@
 """The PolyKybd firmware's side of the raw-HID channel, in Python.
 
-`MockFirmware` stands in for the ``hid.Device`` underneath a REAL `HidHelper`:
-it takes the 65-byte reports the host writes and queues the replies the
-firmware would send. `MockHidHelper` is that helper with USB enumeration taken
-out, so the unmodified device code -- `PolyKybd`, `hid_fontpack`, `hid_fw_up`
--- runs against it exactly as it runs against a keyboard.
+`MockFirmware` replaces the ``hid.Device`` under a REAL `HidHelper`: it takes
+the 65-byte reports and queues the firmware's replies. `MockHidHelper` is that
+helper without USB enumeration, so `PolyKybd`, `hid_fontpack` and `hid_fw_up`
+run unmodified against it.
 
-Three things use it:
+Used by:
 
-* `PolyKybdMock` sends overlays through the real `PolyKybd.send_overlays_mru`
-  over this emulator, so the mock's keycaps hold what the wire carried: every
-  encoding, the v21 mapping flags and the icon fills are decoded here, the way
-  `fill_overlay.c` decodes them, rather than imitated a second time.
-* The protocol sweep (tests/device/protocol_gate_sweep_test.py) runs every
-  `PolyKybd` command against an emulated OLD keyboard and asserts nothing in
-  `refused` -- a command the firmware of that protocol would have NACKed is a
-  missing gate in the host.
-* Fault injection (`FaultPlan`) for the recovery paths the suite otherwise only
-  reaches with a real keyboard misbehaving: a lost COMMIT ack, a split-link
-  'L', the unsigned-firmware prompt, a chunk resync, a keyboard gone deaf after
-  a big transfer.
+* `PolyKybdMock`: overlays go through the real `PolyKybd.send_overlays_mru` and
+  are decoded here the way `fill_overlay.c` decodes them.
+* The protocol sweep (tests/device/protocol_gate_sweep_test.py): every command
+  against an OLD keyboard must leave `refused` empty, else a host gate is missing.
+* Fault injection (`FaultPlan`) for recovery paths.
 
-What it copies from the firmware, and from where (qmk_firmware,
-keyboards/polykybd/): the command set per PROTOCOL_VERSION (keyboards/polykybd/docs/protocol/protocol-history.md
-and the git history of hid_com.c), the unknown-command NACK (hid_com.c
-default), the overlay write paths (fill_overlay.c, base/overlay.c), the mapping
-decoder (set_packed_overlay_mapping), the overlay flag actions
-(apply_overlay_action_flags) and the GET_ID blocks. ⚠️ It copies the firmware's
-quirks too, on purpose: a ROI upload writes only its rectangle and a plain
-upload skips all-zero segments, so a REUSED pool slot keeps whatever the
-previous image left outside them -- exactly what the keyboard does.
+Copied from qmk_firmware keyboards/polykybd/: the command set per
+PROTOCOL_VERSION (keyboards/polykybd/docs/protocol/protocol-history.md, the git
+history of hid_com.c), the unknown-command NACK, the overlay write paths
+(fill_overlay.c, base/overlay.c), set_packed_overlay_mapping,
+apply_overlay_action_flags and the GET_ID blocks. ⚠️ Firmware quirks are copied
+on purpose: a ROI upload writes only its rectangle and a plain upload skips
+all-zero segments, so a REUSED pool slot keeps old pixels outside them.
 
-The bulk pipe is ``self.pipe``, a `MockPipe` (mock_pipe.py): the firmware's
-second USB interface, present from protocol 23 like on the keyboard. Its
-FW_CHUNK frames go through `stage_block`, the writer the HID chunks use.
+``self.pipe`` is a `MockPipe` (mock_pipe.py), the bulk interface from protocol
+23. Its FW_CHUNK frames go through `stage_block`, like the HID chunks.
 
-What it does not model: the split link (one half, no bridge), timing beyond
-the deaf window and the pipe's modelled rate, EEPROM, and the console.
+Not modelled: the split link, timing beyond the deaf window and the pipe rate,
+EEPROM, the console.
 """
 from __future__ import annotations
 
@@ -79,17 +68,15 @@ USAGE_RESET = 0x40
 MAPPING_RESET = 0x80
 ACTION_FLAGS = RESET_BUFFERS | USAGE_RESET | MAPPING_RESET | MAPPING_ALLSET
 
-# The first PROTOCOL_VERSION whose firmware answers each command. A command
-# below its version gets the firmware's unknown-command NACK and lands in
-# MockFirmware.refused. 0 = older than protocol numbering (no host that can
-# connect at all is older). Sources: keyboards/polykybd/docs/protocol/protocol-history.md, and for the commands
-# it does not name, the PROTOCOL_VERSION in config.h at the commit that added
-# the case to hid_com.c (REPLAY_ANIM: d367ad154a, v11; FW_UP_SIGNATURE:
-# 99df4db19e, v11; the font-pack transport: 27fc888276, v5, gated by the host
-# at 6 together with the GET_ID version block it depends on).
+# The first PROTOCOL_VERSION whose firmware answers each command; below it the
+# command gets the unknown-command NACK and lands in MockFirmware.refused.
+# 0 = older than protocol numbering. Sources:
+# keyboards/polykybd/docs/protocol/protocol-history.md, else PROTOCOL_VERSION in
+# config.h at the commit that added the hid_com.c case (REPLAY_ANIM: d367ad154a,
+# v11; FW_UP_SIGNATURE: 99df4db19e, v11; font-pack transport: 27fc888276, v5,
+# gated by the host at 6 with the GET_ID version block it needs).
 #
-# ⚠️ Every Cmd must appear here or in RETIRED_CMDS -- a test enforces it, so a
-# new command cannot reach the sweep unclassified.
+# ⚠️ Every Cmd must appear here or in RETIRED_CMDS (a test enforces it).
 CMD_MIN_PROTOCOL: dict[int, int] = {
     Cmd.GET_ID.value: 0,
     Cmd.GET_LANG.value: 0,
@@ -359,11 +346,9 @@ class MockFirmware:
         self.languages = list(languages or ["enUS", "deAT", "koKR", "frFR", "itIT", "esES"])
         self.lang = lang
         # translate_a_to_z(): the firmware re-addresses A..Z by the active
-        # language on the overlay WRITE paths, for letter-addressed uploads only:
-        # under MIRROR_OVERLAYS (MRU mode) the address is a pool slot and
-        # upload_keycode() leaves it alone (qmk_firmware#327). Identity for enUS.
-        # mru_letter_translate=True reproduces the firmware before that fix,
-        # which translated MRU uploads too and swapped letter-address slots.
+        # language on letter-addressed uploads only; under MIRROR_OVERLAYS the
+        # address is a pool slot (qmk_firmware#327). Identity for enUS.
+        # mru_letter_translate=True reproduces the firmware before that fix.
         self.letter_map = dict(letter_map or {})
         self.mru_letter_translate = mru_letter_translate
         self.clock = clock
@@ -1535,13 +1520,11 @@ class MockFirmware:
 
     def stage_block(self, offset: int, data: bytes) -> tuple[bool, int]:
         """Write one chunk into the transfer the last BEGIN selected, by the rules
-        of ``fw_staging_write_chunk()``: a chunk at the cursor is written, one that
-        ends at or before it is a duplicate (ACKed, not rewritten), one that starts
-        behind the cursor and reaches past it has the part past the cursor written,
-        and anything ahead of the cursor or past the end is refused. Returns
-        ``(ok, cursor)``. HID chunks (56 bytes) and pipe FW_CHUNK frames (up to
-        236) both come here, so a transfer can start on one and finish on the
-        other, as on the keyboard."""
+        of ``fw_staging_write_chunk()``: at the cursor it is written; ending at or
+        before it, a duplicate (ACKed, not rewritten); straddling it, the part
+        past the cursor is written; ahead of the cursor or past the end, refused.
+        Returns ``(ok, cursor)``. HID chunks (56 bytes) and pipe FW_CHUNK frames
+        (up to 236) both come here."""
         st = self._active
         if st is None:
             return False, 0
@@ -1718,9 +1701,7 @@ class MockFirmware:
 class MockHidHelper(HidHelper):
     """A real HidHelper over a MockFirmware, with USB enumeration taken out.
 
-    Everything the device code calls -- send_and_read_validate's stale-reply
-    drain, send_multiple, drain_replies -- is HidHelper's own code. Only the
-    two methods that enumerate USB are replaced: a reconnect re-attaches the
+    Only the two enumeration methods are replaced: a reconnect re-attaches the
     same emulated keyboard (rebooting it when an APPLY is pending)."""
 
     def _enumerate(self, vid):

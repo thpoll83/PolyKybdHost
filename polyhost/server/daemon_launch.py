@@ -1,24 +1,17 @@
-"""Spawn-or-attach a headless daemon for daemon-by-default mode (headless-core H4b).
+"""Spawn-or-attach a headless daemon for daemon-by-default mode.
 
-Qt-free by construction — imported from the Qt-free ``main_app`` decision path
-and from tests, never from Qt code. Provides three small pieces:
+Qt-free (used from ``main_app``'s decision path and tests):
 
-  - :func:`decide_startup_mode` — a **pure** mapping from a
-    :func:`polyhost.server.instance.probe_existing` outcome + the ``daemon_mode``
-    flag to one of the startup actions (``CLIENT`` / ``SPAWN_CLIENT`` /
-    ``IN_PROCESS`` / ``DEFER``). All the branching logic lives here so it can be
-    unit-tested without spawning anything.
-  - :func:`spawn_headless_daemon` — launch ``python -m polyhost --headless``
-    **detached** so the daemon outlives the GUI that spawned it (the daemon owns
-    the device; quitting the GUI must not take it down).
-  - :func:`wait_until_live` — poll the control endpoint until the freshly
-    spawned daemon answers ``hello``.
+  - :func:`decide_startup_mode`: **pure** mapping from a
+    :func:`polyhost.server.instance.probe_existing` outcome + ``daemon_mode``
+    to ``CLIENT`` / ``SPAWN_CLIENT`` / ``IN_PROCESS`` / ``DEFER``.
+  - :func:`spawn_headless_daemon`: launch ``python -m polyhost --headless``
+    **detached**, so it outlives the GUI.
+  - :func:`wait_until_live`: poll until the new daemon answers ``hello``.
 
-The GUI spawns the daemon as a child of its **own already-venv-activated**
-process, so the daemon inherits ``PATH``/the venv. That sidesteps the autostart
-PATH-activation landmine documented in CLAUDE.md — that one bites a cold
-``pythonw -m polyhost`` launched by the Windows scheduler, not a child of a
-running interpreter.
+The daemon is a child of the venv-activated GUI process, so it inherits
+``PATH`` and the venv (unlike a cold ``pythonw -m polyhost`` from the
+Windows scheduler; see docs/autostart.md).
 """
 import subprocess
 import sys
@@ -42,16 +35,13 @@ FALLBACK_EXIT = "fallback_exit"              # a real owner we cannot talk to �
 def decide_spawn_failure_fallback(busy_outcome):
     """Pure decision: what a GUI does when its deferred daemon spawn FAILED.
 
-    That path skipped the startup claim (``daemon_handled_instance``), so it has
-    to claim the endpoint before owning the device — a bare probe-then-clear is
-    the check-then-act two GUIs would both win. ``busy_outcome`` is None when
-    :func:`~polyhost.server.instance.claim_instance` succeeded, otherwise the
-    ``EndpointBusy.outcome`` it raised.
+    That path skipped the startup claim, so it must claim the endpoint before
+    owning the device. ``busy_outcome`` is None when
+    :func:`~polyhost.server.instance.claim_instance` succeeded, else the
+    ``EndpointBusy.outcome``.
 
-    LIVE is the one refusal that is good news: a core came up while we were
-    failing to spawn one, so attaching to it beats fighting for the device.
-    Everything else means a real process owns the endpoint and we cannot speak
-    to it, which is never worth a second host."""
+    LIVE means a core came up meanwhile: attach to it. Anything else is a real
+    process we cannot talk to: never start a second host."""
     if busy_outcome is None:
         return FALLBACK_IN_PROCESS
     if busy_outcome == inst.LIVE:
@@ -62,13 +52,11 @@ def decide_spawn_failure_fallback(busy_outcome):
 def decide_startup_mode(outcome, daemon_mode):
     """Pure decision: a ``probe_existing`` outcome + ``daemon_mode`` -> action.
 
-    ``daemon_mode`` **off** reproduces today's single-instance behavior exactly:
-    a LIVE endpoint means "already running" (defer/exit); STALE means "become
-    the in-process host"; anything else (incompatible / auth mismatch) defers.
+    ``daemon_mode`` **off**: LIVE defers/exits, STALE becomes the in-process
+    host, anything else defers.
 
-    ``daemon_mode`` **on** makes this GUI a *client* of a daemon: attach to a
-    LIVE one, spawn + attach when the endpoint is STALE, and defer when a real
-    but incompatible process owns it (never fight over the HID device)."""
+    ``daemon_mode`` **on**: attach to LIVE, spawn + attach on STALE, defer when
+    an incompatible process owns the endpoint."""
     if not daemon_mode:
         if outcome == inst.STALE:
             return IN_PROCESS
@@ -102,17 +90,12 @@ def spawn_headless_daemon(extra_args=None, log=None):
         "stderr": subprocess.DEVNULL,
     }
     if sys.platform == "win32":
-        # DETACHED_PROCESS: the daemon gets no console (so no flash and it can't
-        # die with the GUI's console). CREATE_NEW_PROCESS_GROUP keeps it from
-        # receiving Ctrl+C/Ctrl+Break sent to the GUI's group.
+        # DETACHED_PROCESS: no console (no flash, no death with the GUI's console).
+        # CREATE_NEW_PROCESS_GROUP: no Ctrl+C/Ctrl+Break from the GUI's group.
         #
-        # Do NOT also OR in CREATE_NO_WINDOW: DETACHED_PROCESS and
-        # CREATE_NO_WINDOW are mutually exclusive console-disposition flags, and
-        # combining them makes CreateProcess fail with ERROR_INVALID_PARAMETER
-        # (87). That failure was swallowed here (spawn returns None), so on
-        # Windows the daemon *never* spawned and daemon-by-default silently fell
-        # back to in-process on every launch. DETACHED_PROCESS alone already
-        # guarantees no console window for both python.exe and pythonw.exe.
+        # Do NOT add CREATE_NO_WINDOW: combined with DETACHED_PROCESS, CreateProcess
+        # fails with ERROR_INVALID_PARAMETER (87), which made daemon-by-default
+        # silently fall back to in-process on Windows.
         kwargs["creationflags"] = (
             subprocess.DETACHED_PROCESS
             | subprocess.CREATE_NEW_PROCESS_GROUP)

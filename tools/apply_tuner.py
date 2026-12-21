@@ -52,9 +52,7 @@ ROW.update({k: k for k in ("KC_MINUS", "KC_EQUAL", "KC_LBRC", "KC_RBRC",
                            "KC_SLASH", "KC_NONUS_BACKSLASH")})
 SET = {c: (f"{{{c}.voffset}}", f"{{{c}.hoffset}}") for c in ("letter", "num", "sym")}
 # {letter|num|sym.heldhoffset|heldvoffset} -- the DELTA from the AltGr hint's
-# position used when AltGr is HELD. Its own rows rather than a fourth sub-column,
-# because the four are lower/upper/caps/ALT Gr and none of them means "held";
-# the value is read from the VAR_ALTGR sub-column of these rows.
+# position used when AltGr is HELD, read from the VAR_ALTGR sub-column.
 HELD = {c: (f"{{{c}.heldvoffset}}", f"{{{c}.heldhoffset}}") for c in ("letter", "num", "sym")}
 # {letter|num|sym.altgrhalf}, read from the VAR_ALTGR sub-column. Same category split
 # as SET above, so a layout can halve its letters and leave its digits alone.

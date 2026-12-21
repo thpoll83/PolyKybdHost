@@ -224,10 +224,8 @@ def main() -> int:
     faulthandler.enable(all_threads=False)
     _WatchdogResult.current_file = args.current_file
     if args.timeout > 0:
-        # exit=True so a wedged run fails the command instead of hanging forever.
-        # The dump names the blocking call in EVERY thread, which is what a plain
-        # `timeout` kill throws away.
-        # The first window covers discovery (the imports); each test re-arms it.
+        # exit=True: a wedged run fails instead of hanging, with every thread's
+        # stack dumped. The first window covers discovery; each test re-arms it.
         faulthandler.dump_traceback_later(args.timeout, exit=True)
     _WatchdogResult.timeout = args.timeout
 

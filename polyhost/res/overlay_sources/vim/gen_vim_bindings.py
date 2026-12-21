@@ -99,10 +99,8 @@ def bindings_for(keys: dict, mode: str) -> list[dict]:
         e = {"key": b["key"]}
         if b.get("mods"):
             e["mods"] = list(b["mods"])
-        # shared: false -- every key draws this folder's own 40x40 art, so a
-        # picture used in two modes is the same bytes (one pool slot) and the
-        # concept renderer cannot swap in its own arrow or trash can for some
-        # labels and not others ("Delete (operator)" folds to a trash can).
+        # shared: false -- every key draws this folder's own 40x40 art, never
+        # the concept renderer's for some labels only.
         e.update({"icon": f"{b['icon']}.png", "label": b["label"], "shared": False,
                   "source": f":help {b['tag']}"})
         out.append(e)

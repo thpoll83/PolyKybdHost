@@ -1,26 +1,20 @@
 """The split72 status OLED, as the editor's board plate draws it.
 
-A PORT of the firmware's own preview tool —
-`qmk_firmware/keyboards/polykybd/dev/tools/status_oled_preview.py`, which is itself a
-mirror of `split72/status_oled.c` `oled_update_buffer()`. Same coordinates, same
-helpers, same names, so the two files diff against each other line for line. Only
-two things change: the glyph access (host `PackFont` objects rather than the tool's
-parsed-header tuples) and the fact that the layer and the layout name are arguments
-rather than fixtures.
+A PORT of the firmware's preview tool
+(`qmk_firmware/keyboards/polykybd/dev/tools/status_oled_preview.py`, itself a
+mirror of `split72/status_oled.c` `oled_update_buffer()`): same coordinates,
+helpers and names, so the files diff line for line. Differences: glyphs come
+from host `PackFont`s, and layer and layout name are arguments.
 
-⚠️ **A port drifts, and nothing here can see the firmware move.** So it is pinned to
-a GOLDEN FIXTURE — `tests/services/status_panel_golden.json`, generated from the
-firmware tool by `scripts/gen_status_panel_golden.py` and compared pixel for pixel by
-`tests/services/status_screen_test.py`. That test runs with no checkout, so the port
-cannot drift from what the firmware drew when the fixture was taken; a second,
-checkout-gated test re-derives the fixture live, so a firmware change is caught on the
-machine that made it. Regenerate the fixture whenever `status_oled.c` moves a row.
+⚠️ **A port drifts**, so it is pinned to a GOLDEN FIXTURE
+(`tests/services/status_panel_golden.json`, from
+`scripts/gen_status_panel_golden.py`, compared pixel for pixel by
+`tests/services/status_screen_test.py`); a checkout-gated test re-derives it
+live. Regenerate it whenever `status_oled.c` moves a row.
 
-⚠️ **Everything except the layer and the layout name is a REPRESENTATIVE VALUE.** The
-RGB effect, WPM, brightness and language are live device state the editor does not
-have; the panel shows the firmware's own placeholders so the picture reads as the
-screen it is, rather than as a mostly-dark subset. They are not measurements of
-anything — do not wire a UI readout to them.
+⚠️ **Everything except the layer and layout name is a PLACEHOLDER** (RGB
+effect, WPM, brightness, language), as the firmware shows them. Do not wire a
+UI readout to them.
 """
 
 from __future__ import annotations
@@ -265,12 +259,9 @@ def val_to_percent(v):
 def brightness_to_level(contrast):
     """Segments lit, 0..GAUGE_SEGMENTS.
 
-    ⚠️ The outer `min` can never bind — `contrast` is clamped to `FULL_BRIGHT` on the
-    line above, so the division tops out at GAUGE_SEGMENTS already. It is kept because
-    the firmware's expression is the same, and a port that "tidies" a redundancy stops
-    diffing line for line against the thing it mirrors. Measured: deleting it is the
-    one mutation of this module the suite does not catch, and it cannot be caught —
-    there is no input that reaches it.
+    ⚠️ The outer `min` can never bind (`contrast` is clamped above) but mirrors
+    the firmware's expression, so the port keeps diffing line for line. It is the
+    one mutation the suite cannot catch.
     """
     contrast = min(contrast, FULL_BRIGHT)
     return min((contrast * GAUGE_SEGMENTS + FULL_BRIGHT // 2) // FULL_BRIGHT,
@@ -319,14 +310,13 @@ def render(side, faces, layer=0, layout="Qwerty", brightness=DEFAULT_BRIGHTNESS,
            rgb=DEFAULT_RGB, lang=DEFAULT_LANG, wpm=DEFAULT_WPM):
     """The lit pixels of one panel, as a set of (x, y).
 
-    `side` is "left" (the USB host, which carries the layout panel) or "right" (the
-    bridge, which carries the RGB panel) — the roles `is_usb_host_side()` decides on
-    hardware. `rgb=None` models RGB switched off, which re-flows BOTH panels.
+    `side`: "left" (USB host, layout panel) or "right" (bridge, RGB panel), as
+    `is_usb_host_side()` decides on hardware. `rgb=None` models RGB off, which
+    re-flows BOTH panels.
 
-    `faces` wants `mid` (`_Mid_` 19px), `small` (`_Small_` 15px), `icons` (IconsFont)
-    and `tiny` (`_Nano_` 10px); `globe` is needed only on the RGB-off path. A face
-    that is missing drops what it draws rather than failing — the panel is decoration,
-    and a partial screen still says which layer is selected.
+    `faces`: `mid` (`_Mid_` 19px), `small` (`_Small_` 15px), `icons` (IconsFont),
+    `tiny` (`_Nano_` 10px); `globe` only on the RGB-off path. A missing face
+    drops what it draws.
     """
     disp, small = faces.get("mid"), faces.get("small")
     icons, tiny, globe = faces.get("icons"), faces.get("tiny"), faces.get("globe")

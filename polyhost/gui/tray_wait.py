@@ -1,27 +1,18 @@
 """Wait for the system tray before showing the tray icon.
 
-The bug this exists for (field, 2026-08-18): the Windows logon scheduled task
-starts the app before Explorer's notification area is ready. ``Shell_NotifyIcon``
-then fails, and because Qt only re-adds the icon when Explorer broadcasts
-``TaskbarCreated`` — which it sends when it RESTARTS, not when it finishes
-starting — losing that race is permanent. The app runs perfectly for the whole
-session with no icon: the daemon keeps driving the keyboard, so nothing looks
-broken except that the menu is unreachable. It read as a crash, and it took a
-process list to disprove.
+The Windows logon task can start the app before Explorer's notification area
+is ready. ``Shell_NotifyIcon`` then fails, and Qt re-adds
+the icon only on ``TaskbarCreated`` (sent when Explorer RESTARTS), so the icon
+was missing for the whole session. So ask
+``QSystemTrayIcon.isSystemTrayAvailable()`` on a backoff until it says yes.
 
-``QSystemTrayIcon.isSystemTrayAvailable()`` answers whether the notification
-area exists, so the fix is to ask, and to keep asking on a backoff until it does.
+⚠️ Residual risk: on Windows that check only looks for the tray window, so the
+add can still fail silently. If a missing icon is seen WITH "icon shown" in the
+log, add a forced re-add (``hide()`` then ``show()``); not done now because it
+blinks the icon for everyone.
 
-⚠️ Residual risk, deliberately not papered over: on Windows that check only looks
-for the shell's tray window, so it can report available while ``Shell_NotifyIcon``
-still refuses the add — and Qt reports no error either way, so we cannot tell.
-If a missing icon is ever seen again WITH "icon shown" in the log, the next step
-is a forced re-add (``hide()`` then ``show()``); that is not done pre-emptively
-because it blinks the icon for everyone to cover a case we have not observed.
-
-Qt-free by construction (PyQt5 is imported lazily, only by the default
-scheduler), so the retry state machine is unit-testable without a display —
-which matters here, because the failure only reproduces during a real logon.
+Qt-free (PyQt5 is imported lazily by the default scheduler), so the retry state
+machine is unit-testable without a display.
 """
 import time
 

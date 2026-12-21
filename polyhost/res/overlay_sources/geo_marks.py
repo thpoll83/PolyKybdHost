@@ -99,20 +99,12 @@ def ensure_resolve(dest: Path, **kw) -> None:
 # --------------------------------------------------------------------------- #
 # Confluence: two rotated hooks
 # --------------------------------------------------------------------------- #
-# The J's hook decides the whole mark, and the candidate faces span a real
-# range. Measured on a 200px J (hook overhang past the stem, box width/height),
-# over ten sans faces rendered as the finished mark and compared side by side:
+# The J's hook decides the mark; Lato (hook overhang 0.60 on a 200px J) was
+# picked over nine other sans faces.
 #
-#     Rubik         w/h 0.82  overhang 0.07   barely hooks -> two thick slabs
-#     DejaVu Sans   w/h 0.37  overhang 0.43   straight stem -> reads as a BAR
-#     Lato          w/h 0.48  overhang 0.60   <- the pick
-#     FreeSans      w/h 0.62  overhang 0.67   hook curls right over -> too curvy
-#
-# Lato is **not** a system font, so it is fetched (OFL, from google/fonts) the
-# same way brand_marks fetches its SVGs. That is only needed to *regenerate* the
-# mark: `ensure_confluence` leaves a committed PNG alone, so a normal run of the
-# fetch script touches no network for it. `_SANS` is the offline fallback, in
-# preference order — it changes the mark, so it is a last resort, not an equal.
+# Lato is fetched (OFL, google/fonts) only to regenerate the mark:
+# `ensure_confluence` leaves a committed PNG alone. `_SANS` is the offline
+# fallback; it changes the mark.
 _HOOK_TTF = ("https://raw.githubusercontent.com/google/fonts/main/"
              "ofl/lato/Lato-Bold.ttf")
 _SANS = (
@@ -151,10 +143,7 @@ def _hook(px: int, dilate: int, trim: int) -> Image.Image:
     the stem shortens and the hook keeps its full curl. It is in **final output
     pixels** (scaled by `SS` here), not rows of this drawing.
 
-    ⚠️ The trim happens **before** `ImageOps.flip`, and that ordering is the
-    whole point: after the flip the hook sits at the top, so trimming there cuts
-    the hook instead of the stem — the opposite end. Do not fold this step into
-    the post-flip crop.
+    ⚠️ Trim **before** `ImageOps.flip`: after the flip the top is the hook.
     """
     font = _hook_font(px)
     probe = ImageDraw.Draw(Image.new("L", (px * 3, px * 3)))
@@ -176,34 +165,19 @@ def render_confluence(dest: Path, px: int = 180, dilate: int = 8,
                       converge: int = 2, drop: int = 2) -> None:
     """Two mirrored J's, rotated 70 and 250 degrees counter-clockwise.
 
-    `trim` cuts rows off the top of each J — the free end of its stem —
-    **before** it is mirrored and rotated, so the stem shortens and the hook
-    keeps its curl. It is counted in **final output pixels**, not in the glyph's
-    own rows: the mark is drawn `SS`x supersampled, so a row of the drawing is
-    an eighth of an output pixel and trimming three of those would be invisible.
+    `trim` cuts rows off each J's stem end **before** mirror and rotation, in
+    **final output pixels** (the drawing is `SS`x supersampled).
 
-    `converge` then nudges each hook back towards the centre in **x only**, in
-    the same final-pixel unit, tightening the pair horizontally without
-    disturbing the diagonal the gap runs along. `drop` lowers whichever hook
-    sits **above** the centre by that many pixels, closing the pair vertically
-    from one side only.
+    `converge` moves each hook towards the centre in **x only**. `drop` lowers
+    the hook **above** the centre by that many pixels.
 
-    ⚠️ `drop` is at its ceiling at 2: at 3 the two hooks touch and flood into a
-    single blob, losing the two-element reading entirely. Re-check with a
-    connected-component count (it must stay 2), not by eye — the merge costs
-    only a pixel or so of ink, so it does not show up as a size change.
+    ⚠️ `drop` max is 2: at 3 the hooks merge. Check with a connected-component
+    count (must stay 2), not by eye.
 
-    Each hook is displaced from the centre **along its own rotation axis**, and
-    `gap` is SIGNED: the sign is what chooses which side of the pair the space
-    falls on. It is the equivalent of padding the glyph box on the left rather
-    than the right before rotating — the rotation turns that padding into a
-    displacement along the rotated x-axis, so the two paddings differ by 180
-    degrees.
+    Each hook is displaced along its own rotation axis; `gap` is SIGNED and
+    picks which side the space falls on.
 
-    ⚠️ The two signs are genuinely different images (verified by hash), even
-    though each one is *individually* 180-degree symmetric. Do not assume the
-    symmetry collapses them — it does not, because the 180 rotation swaps the
-    two hooks as well as the two positions.
+    ⚠️ The two signs give different images (verified by hash).
     """
     W, H = CELL_W * SS, CELL_H * SS
     img = Image.new("L", (W, H), 0)
@@ -213,10 +187,8 @@ def render_confluence(dest: Path, px: int = 180, dilate: int = 8,
         r = hook.rotate(ang, resample=Image.BICUBIC, expand=True)
         a = math.radians(ang)
         dx, dy = d * math.cos(a), -d * math.sin(a)
-        # Pull each hook back towards the centre in x only, AFTER it is placed.
-        # Sign-driven rather than a fixed +/-, so it stays "inwards" for either
-        # `gap` sign; it closes the pair horizontally without touching the
-        # diagonal the gap runs along.
+        # Pull each hook towards the centre in x only, after placing; sign-driven
+        # so it works for either `gap` sign.
         dx -= math.copysign(converge * SS, dx) if dx else 0
         # Nudge whichever hook sits above the centre downwards. Selected by the
         # sign of its own y offset (negative = higher up the canvas), so it
@@ -239,10 +211,8 @@ def ensure_confluence(dest: Path, **kw) -> None:
 # --------------------------------------------------------------------------- #
 # Obsidian: an irregular faceted stone
 # --------------------------------------------------------------------------- #
-# The seed IS the design. Every stone in the family is generated by the same
-# code and differs only by `seed`, so recording the number reproduces the chosen
-# mark byte-for-byte — there is nothing hand-placed to preserve. 97 was picked
-# from a rendered contact sheet of the family.
+# The seed IS the design: it reproduces the mark byte-for-byte. 97 was picked
+# from a contact sheet.
 OBSIDIAN_SEED = 97
 
 
@@ -250,14 +220,9 @@ def _stone_facets(seed: int, nb: int, k: int, jitter: float, base: float,
                   swell: float, xs: float, ys: float, cy: float):
     """Facets of an irregular drop, in 0..1 cell coordinates.
 
-    Every source of symmetry is deliberately broken: the apex is off-centre,
-    each boundary point carries its own radial jitter, the interior seed points
-    are scattered, and the boundary ring is cut into arcs of UNEQUAL length. An
-    earlier revision jittered only the facet lines and kept a mirrored
-    silhouette — it still read as symmetrical, which is the trap here.
-
-    The radius swells with `sin(t)`, which peaks at the BOTTOM of the ring, and
-    that is what tapers the shape into a drop rather than an egg.
+    Every symmetry is broken on purpose (off-centre apex, radial jitter,
+    scattered seeds, arcs of UNEQUAL length): a mirrored silhouette reads as
+    symmetrical. The radius swells with `sin(t)`, peaking at the bottom: a drop.
     """
     rnd = random.Random(seed)
     pts = [(0.50 + rnd.uniform(-.06, .06), 0.03)]              # apex, off-centre
@@ -286,15 +251,11 @@ def render_obsidian(dest: Path, seed: int = OBSIDIAN_SEED, nb: int = 9, k: int =
                     seam: int = 1) -> None:
     """An irregular faceted stone, roughly drop-shaped.
 
-    Facets are **filled** and then each polygon's own outline is stroked in
-    BLACK, so shared edges erase themselves and every face reads as a separate
-    lit panel. Two values are load-bearing at 37x32:
+    Facets are **filled**, then each outline is stroked in BLACK, so every face
+    reads as a separate panel. Required at 37x32:
 
-    * `seam` must be **1**. At 2 the seams eat the facets and the stone reads as
-      a blob rather than a cut surface — that was the first filled attempt.
-    * the scale (`base`/`swell`) is set so the mark lands at ~250-300 lit
-      pixels, matching the rest of the program-icon set. The first version of
-      this ran 526-621 and would have shone as a bright blob beside its peers.
+    * `seam` must be **1**; at 2 the seams eat the facets.
+    * `base`/`swell` give ~250-300 lit pixels, like the other program marks.
     """
     img = Image.new("L", (CELL_W * SS, CELL_H * SS), 0)
     d = ImageDraw.Draw(img)

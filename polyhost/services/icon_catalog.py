@@ -1,29 +1,18 @@
 """Fetch UI icons from an online catalog on demand, cache them, render keycaps.
 
-The generic half of the shortcut-icon feature. `shortcut_icons` decides that a
-label called "Save" means the concept `save`; this turns a concept into pixels
-the keyboard can draw, for ANY icon in the catalog, without shipping a font.
+`shortcut_icons` maps a label ("Save") to a concept (`save`); this turns a
+concept into pixels for ANY catalog icon, without shipping a font. A `.plyf`
+glyph must be chosen, built and reshipped in advance; this needs no firmware
+change, since the result is an ordinary overlay.
 
-Why this rather than the font pack: a glyph in a `.plyf` bundle has to be chosen
-in advance, built with the pinned fontconvert, and reshipped with a
-content_version bump. That is the wall the Bold/Italic/Underline case hit --
-the letterforms existed, just not in a bundle. Fetching on demand removes the
-wall entirely, and needs NO firmware change at all: the result is an ordinary
-overlay, which the existing transport already carries.
+⚠️ THE ICON OCCUPIES ONE CORNER AND THE REST OF THE FRAME IS BLANK: the
+firmware's `copy_overlay_to_buffer` clears a courtyard around the overlay ink
+only, so the legend stays beside the icon. A full-frame icon would erase it.
 
-⚠️ THE ICON OCCUPIES ONE CORNER AND THE REST OF THE FRAME IS BLANK, deliberately.
-The firmware's `copy_overlay_to_buffer` clears a courtyard around the overlay's
-ink and then draws it, so blank areas leave the legend underneath intact -- the
-legend survives and the icon punches in beside it. The host therefore never needs
-to know what the legend says. A full-frame icon would erase it.
+Catalog: Google Material Symbols (Apache-2.0), as used for the tray icons.
 
-Catalog: Google Material Symbols (Apache-2.0), which this repo already uses for
-its tray icons, so the naming vocabulary is one the project has committed to.
-
-⚠️ Requested as a SERVER-SIDE SUBSET, not the whole font. Measured: the full
-variable font is 10.6 MB, while `icon_names=` returns 4.8 KB for twelve icons --
-a ratio that decides it, since a user mapping eight icons in Word should not pay
-ten megabytes. Both render pixel-identically.
+⚠️ Requested as a SERVER-SIDE SUBSET: the full variable font is 10.6 MB,
+`icon_names=` returns 4.8 KB for twelve icons, rendering identically.
 """
 
 from __future__ import annotations
@@ -40,31 +29,22 @@ from polyhost.util.https import ssl_context
 CSS_ENDPOINT = "https://fonts.googleapis.com/css2"
 FAMILY = "Material Symbols Outlined"
 
-#: The `wght` axis Material Symbols is fetched at. The default is 400 and it is
-#: visibly heavier than Fluent beside it: measured over eight concepts both
-#: catalogs carry, at the shipped 36 px 1-bit render, Material inks **1.30x**
-#: Fluent at 400 and **0.85x** at 300. The two faces are mixed on one keycap row
-#: -- a menu bar draws four side by side -- so that difference reads as a
-#: different stroke weight rather than as a different icon set.
+#: The `wght` axis Material Symbols is fetched at. At 400 Material inks 1.30x
+#: Fluent at 36 px 1-bit, at 300 0.85x; both faces share a keycap row.
 #:
-#: WARNING: THE ENDPOINT QUANTISES to the named instances, so this is not a free
-#: dial. Measured: 200 and 250 return a BYTE-IDENTICAL font, as do 300 and 350.
-#: Only 200 / 300 / 400 are reachable here. That matters because the overlay
-#: generator prescribes "250-300" for Material
-#: (`res/overlay_sources/material_symbols.py`, which renders the variable font
-#: locally and really can hit 250) -- asking for 250 through THIS path silently
-#: gets you 200, which that same note calls "too thin to survive the 1-bit/40 px
-#: downscale". 300 is the only served instance between the two.
+#: WARNING: THE ENDPOINT QUANTISES: only 200 / 300 / 400 are served (250 returns
+#: the 200 font). `res/overlay_sources/material_symbols.py` renders locally at
+#: 250, which this path cannot; 200 is "too thin to survive the 1-bit/40 px
+#: downscale", so 300.
 MATERIAL_WEIGHT = 300
 
 #: `opsz,wght,FILL,GRAD` in that order -- the CSS2 API wants registered (lower
 #: case) axes first, then custom ones, each alphabetically, and rejects any
 #: other ordering.
 MATERIAL_AXES = "opsz,wght,FILL,GRAD@{opsz},{wght},0,0"
-#: The optical size is the drawing height (clamped to the axis): Material draws
-#: thinner, more open strokes for a larger size, so a 36 px keycap icon gets the
-#: design made for that size instead of the 24 px one scaled up. The endpoint
-#: serves fixed instances (measured: 36 and 40 return the same font).
+#: The optical size is the drawing height (clamped to the axis), so a 36 px icon
+#: gets the design for that size. The endpoint serves fixed instances (36 and 40
+#: return the same font).
 MATERIAL_OPSZ_MIN, MATERIAL_OPSZ_MAX = 20, 48
 
 
@@ -77,48 +57,29 @@ CODEPOINTS_URL = (
 
 # --- faces -----------------------------------------------------------------
 #
-# Two catalogs, named like `app_icons`'s `si:`/`mdi:` for the same reason: a
-# qualified `face:name` is one string a lexicon entry can carry, so the choice
-# travels with the concept instead of living in a parallel table.
+# Two catalogs, qualified `face:name` like `app_icons`'s `si:`/`mdi:`, so a
+# lexicon entry carries its face.
 #
-# ⚠️ THE TWO ARE NOT INTERCHANGEABLE BY NAME. Fluent's vocabulary is
-# systematically its own -- `undo` is `arrow_undo`, `close` is `dismiss`, `paste`
-# is `clipboard_paste`, `bold` is `text_bold`, `fullscreen` is `arrow_maximize`,
-# `quit` is `sign_out`. Measured over the 48 lexicon concepts, only 20 derive
-# from the Material spelling, and a substring search invents false friends:
-# `fireplace` for "replace", `briefcase` for "change case", `arrow_clockwise`
-# for "lock". So each concept names its Fluent icon explicitly; there is no
-# derivation to be clever with.
+# ⚠️ NOT INTERCHANGEABLE BY NAME: Fluent's names are its own (`undo` is
+# `arrow_undo`, `close` is `dismiss`, `quit` is `sign_out`), and substring
+# search finds false friends (`fireplace` for "replace"). Each concept names
+# its Fluent icon explicitly.
 #
-# ⚠️ FLUENT HAS NO SERVER-SIDE SUBSET. Google serves `icon_names=` and returns
-# 4.8 KB for twelve icons; Fluent ships one 2.8 MB TTF on GitHub and nothing
-# else, so the whole font is fetched once and cached. That is 3.8x smaller than
-# the 10.6 MB full Material font this module already rejected for the same
-# reason, and it is paid once per machine rather than per icon set -- but it is
-# the cost, and it is why `fetch_subset` branches per face rather than
-# pretending the two behave alike.
+# ⚠️ FLUENT HAS NO SERVER-SIDE SUBSET: one 2.8 MB TTF from GitHub, fetched once
+# and cached. Hence `fetch_subset` branches per face.
 MATERIAL, FLUENT = "material", "fluent"
 FACES = (FLUENT, MATERIAL)
 DEFAULT_FACE = MATERIAL
 
-# ⚠️ PINNED TO A COMMIT, not to `main`, and that pin is load-bearing twice over.
+# ⚠️ PINNED TO A COMMIT, not `main`. The hand-made template overlays are
+# generated from this font and committed as PNGs; an upstream redraw fetched by
+# the app would make generic and template icons differ, and the exact byte
+# dedupe would split every shared pool slot. It also keeps the generator
+# reproducible from `bindings.yaml`.
 #
-# The hand-made template overlays are generated from this same font and
-# COMMITTED as PNGs, so their pixels are frozen at whatever Fluent shipped the
-# day they were generated. If the app fetched `main`, an upstream redraw would
-# silently move the generic path off the templates and every shared pool slot
-# would split in two -- the byte dedupe is exact, so a one-pixel change is a
-# full miss. The two halves have to read the same bytes or they are not one
-# icon set.
-#
-# It also restores the generator's contract, which is that re-running it on the
-# committed `bindings.yaml` reproduces the overlays byte for byte. A moving
-# branch makes that depend on the day.
-#
-# A commit rather than a tag because a tag can be moved and this one cannot.
-# Bumping it is a deliberate act: change the pin, re-run
-# `generate_app_overlays.py` for every template, and check what moved -- the
-# same shape as `app_icons.CDN_VERSION` and as the font pack's content_version.
+# A commit, not a tag, because a tag can move. To bump: change the pin, re-run
+# `generate_app_overlays.py` for every template and check what moved (like
+# `app_icons.CDN_VERSION`).
 FLUENT_REF = "9cf8af0f95a555918a60b8147a2f33a6a1248442"
 FLUENT_RAW = ("https://raw.githubusercontent.com/microsoft/fluentui-system-icons/"
               f"{FLUENT_REF}/fonts/FluentSystemIcons-Regular")
@@ -141,47 +102,31 @@ def split_face(name: str) -> tuple[str, str]:
         return face, rest
     return DEFAULT_FACE, text
 
-# ⚠️ The User-Agent decides the FORMAT Google serves. A modern browser UA gets
-# woff2, which Pillow cannot open; an absent or old one gets plain TTF. Asking
-# for TTF is the whole reason this needs no rasteriser dependency, so the UA is
-# load-bearing rather than politeness -- and `_is_ttf` below refuses anything
-# else rather than caching a file that will fail at render time.
+# ⚠️ The User-Agent decides the FORMAT Google serves: a modern browser UA gets
+# woff2, which Pillow cannot open; an old one gets TTF. `_is_ttf` refuses
+# anything else.
 TTF_USER_AGENT = "Mozilla/5.0"
 
 HTTP_TIMEOUT = 15
 
-# Where the icon sits in the 72x40 keycap. LOWER_RIGHT is the default, because
-# that is the CONVENTION EVERY HAND-MADE TEMPLATE ALREADY FOLLOWS -- all twelve
-# `overlay_sources/*/bindings.yaml` set `anchor: bottom-right`, so any other
-# corner makes a generic app look different from a templated one on the same
-# board. That inconsistency is the same defect E3 removed for the program mark,
-# where one keycap behaved two ways depending on whether somebody had drawn
-# overlays for that application.
+# Where the icon sits in the 72x40 keycap. LOWER_RIGHT by default, the corner
+# every hand-made template uses (`anchor: bottom-right` in all
+# `overlay_sources/*/bindings.yaml`), so generic and templated apps match.
 #
-# ⚠️ It was LOWER_LEFT until a hardware report, on the reasoning that the two
-# right-hand corners are "already spoken for" -- the firmware draws the Shift
-# preview upper-right and the AltGr hint lower-right. That is true and it is the
-# weaker half of the trade, for two reasons this file can measure:
-#   * the BASE LEGEND inks columns 0..24 (pinned as `LEGEND_RIGHT` in the
-#     tests), so a left-hand icon covers the legend on EVERY key while the
-#     right-hand one clears it entirely;
-#   * the AltGr hint exists only on the keys and layouts that bind one, and only
-#     in the unshifted view, where the legend is always there.
-# The courtyard means neither can merge with what is underneath (see below), so
-# what is being traded is which pixels get covered, not legibility.
+# The right-hand corners also hold the firmware's Shift preview (upper right)
+# and AltGr hint (lower right), but the base legend inks columns 0..24
+# (`LEGEND_RIGHT` in the tests), so a left-hand icon covers it on every key,
+# while the AltGr hint exists only on some keys. The courtyard (below) keeps
+# any overlap legible.
 PLACEMENTS = ("lower_left", "lower_right", "upper_left", "upper_right", "right")
 DEFAULT_PLACEMENT = "lower_right"
 
-# ⚠️ AN OVERLAP IS NOT A COLLISION -- the firmware CLEARS A COURTYARD around the
-# overlay's ink before drawing it, so the icon always lands on cleared black and
-# can never merge with the letter underneath. `copy_overlay_to_buffer` calls
-# `kdisp_clear_rowmajor_courtyard(..., KDISP_CY_DEFAULT)`, a Chebyshev-3 dilation
-# of the overlay mask (per horizontal run: +-3 rows, +-3 columns).
+# ⚠️ AN OVERLAP IS NOT A COLLISION: `copy_overlay_to_buffer` calls
+# `kdisp_clear_rowmajor_courtyard(..., KDISP_CY_DEFAULT)`, a Chebyshev-3
+# dilation of the overlay mask, so the icon always lands on cleared black.
 #
-# So the cost of a bigger icon is not muddle, it is legend PIXELS EATEN -- and it
-# starts before any ink overlaps, because the 3 px halo is cleared regardless.
-# Measured over all 47 lexicon icons x 17 letters, lower-left, with the courtyard
-# modelled (legend pixels still lit after the clear):
+# The cost of a bigger icon is legend PIXELS EATEN, including the 3 px halo.
+# Over 47 lexicon icons x 17 letters, lower-left, courtyard modelled:
 #
 #   height   legend kept (median)   worst   icon ink
 #     16            100 %            68 %      55 px
@@ -191,29 +136,13 @@ DEFAULT_PLACEMENT = "lower_right"
 #     36             33 %             0 %     293 px
 #     40             35 %             0 %     339 px
 #
-# 32 ships: the icon is unambiguous at a glance (four times the ink of 16) and
-# about half the legend survives beside it. Losing the rest is the intended
-# trade, not damage -- the overlay is only on screen while a modifier is HELD,
-# where the shortcut is what the eye is on and the letter is already known. Set a
-# smaller height for a legend-first keycap; 16 leaves it untouched.
-#
-# For reference, raw ink-on-ink overlap in the lower-left corner (what a reader
-# might expect to matter, and what the courtyard makes cosmetic): 0 / 282 pairs
-# against a plain legend at 12 and 14 px, 8 at 16, 153 at 20. The legend itself
-# inks x 0..24, y 1..25 (S B W M Q @) and y 0..27 with a descender (g y j p q),
-# measured through tools/oled_preview.py against res/preview/.
-#
-# The three RIGHT-hand placements never touch the legend at any size -- it ends
-# near x=24 and they grow leftward from x=70 -- but they are where the firmware
-# draws the Shift preview (upper right) and the AltGr hint (lower right).
-# upper_left has no case at all: it lands on the legend's own cap height.
-# 36, not 40, and the four px are the whole point: at 40 the nominal box IS the
-# panel height, so `place()` clamps and the top margin disappears -- the silent
-# clip its own docstring warns about. Measured over eight shipped concepts at
-# 36: real ink 26-30 px tall, left edge at column 37, margins intact on every
-# side. 32 was the earlier default and reads small beside the firmware legend.
-# 38 and 40 stay reachable through `shortcut_icon_height` for anyone who wants
-# them.
+# Losing legend is accepted: the overlay shows only while a modifier is HELD.
+# The legend inks x 0..24, y 1..25 (y 0..27 with a descender), measured with
+# tools/oled_preview.py. The right-hand placements never touch it (they grow
+# leftward from x=70); upper_left lands on the legend's cap height.
+# 36, not 40: at 40 the box IS the panel height, so `place()` clamps and the
+# top margin is lost. At 36 real ink is 26-30 px tall with margins intact.
+# 38 and 40 stay reachable through `shortcut_icon_height`.
 DEFAULT_ICON_HEIGHT = 36
 MIN_ICON_HEIGHT, MAX_ICON_HEIGHT = 8, 40
 
@@ -249,13 +178,9 @@ def place(width: int, height: int, placement: str,
 
     Pure, so the geometry is testable without a font or a network.
 
-    ⚠️ CLAMPED, because the margin does not fit at every size: an icon inking
-    the full MAX_ICON_HEIGHT of 40 leaves `PANEL_H - 40 - 1` = -1, and PIL then
-    draws at a negative y and clips the top row in silence. Material glyphs ink
-    a row or two under their nominal size so they only graze it, but an icon
-    that fills its box -- an SVG mark rasterised to a square -- hits it exactly.
-    Losing the margin on one side is the right answer there; losing a row of the
-    artwork is not.
+    ⚠️ CLAMPED: an icon inking the full MAX_ICON_HEIGHT of 40 gives
+    `PANEL_H - 40 - 1` = -1, and PIL silently clips the top row. Losing the
+    margin on one side is better than losing a row of artwork.
     """
     right = PANEL_W - width - margin
     bottom = PANEL_H - height - margin
@@ -266,11 +191,8 @@ def place(width: int, height: int, placement: str,
         "upper_right": (right, margin),
         "right": (right, (PANEL_H - height) // 2),
     }
-    # ⚠️ The fall-back is DERIVED from DEFAULT_PLACEMENT, never written out
-    # again. It was a second copy of the same corner, which agreed by luck until
-    # the default moved and then quietly disagreed with `icon_placement()` --
-    # so an unknown value landed in one corner and a missing setting in another.
-    # A test pins them equal; this is what makes that test unable to go stale.
+    # ⚠️ Fall-back DERIVED from DEFAULT_PLACEMENT, never a second copy, so it
+    # always agrees with `icon_placement()`.
     x, y = corners.get(placement, corners[DEFAULT_PLACEMENT])
     return max(0, min(x, PANEL_W - width)), max(0, min(y, PANEL_H - height))
 
@@ -288,10 +210,8 @@ def default_cache_dir() -> str:
 def _is_ttf(data: bytes) -> bool:
     """Refuse anything that is not a TrueType file.
 
-    Same discipline as font_downloader's sfnt check, and for the same reason: a
-    proxy error page, or Google deciding to serve woff2, would otherwise be
-    cached under the font's name and fail much later at render time, where the
-    cause is invisible.
+    A proxy error page or a woff2 would otherwise be cached under the font's name
+    and fail at render time (as font_downloader's sfnt check).
     """
     return len(data) > 4 and data[:4] in _TTF_MAGIC
 
@@ -299,10 +219,8 @@ def _is_ttf(data: bytes) -> bool:
 def _get(url: str, user_agent: str | None = None) -> bytes:
     """Fetch `url`. ⚠️ Through `util.https`, never a bare `urlopen`.
 
-    A python.org macOS build gives `urllib` no certificate store, so every
-    fetch here died with `CERTIFICATE_VERIFY_FAILED` while `requests` worked in
-    the same process -- which is what made both icon faces unreachable on a
-    machine with a perfectly good network. See that module.
+    A python.org macOS build gives `urllib` no certificate store
+    (`CERTIFICATE_VERIFY_FAILED`). See that module.
     """
     request = urllib.request.Request(url)
     if user_agent:
@@ -353,18 +271,15 @@ def choose_size(available, target: int, one_to_one: bool = True) -> tuple[int, i
     """(design size, drawn size) for an icon `target` px high.
 
     `one_to_one` (Fluent): the largest design not above the target, drawn at its
-    own size, so every stroke stays on whole pixels. Never scaled: a 24 px
-    design drawn at 36 px (or a 48 px one at 36) gets frames of uneven
-    thickness and round-looking corners -- the maintainer's review of 2026-12-17
-    found that on every scaled Fluent icon. Only when every design is larger
-    than the target is the smallest one drawn at the target.
+    own size so strokes stay on whole pixels; a scaled design gets uneven
+    frames. Only when every design is larger
+    is the smallest drawn at the target.
 
-    Otherwise (Material, whose SVGs come in 20/24/40/48 only): a design up to
-    NATIVE_SLACK px below the target is drawn 1:1, else the smallest larger
-    design is drawn at the target, else the largest one is.
+    Otherwise (Material: SVGs in 20/24/40/48): a design up to NATIVE_SLACK px
+    below the target is drawn 1:1, else the smallest larger design at the
+    target, else the largest one.
 
-    Shared with the overlay generator (`overlay_sources/vector_icons.py`), so
-    both draw the same size.
+    Shared with `overlay_sources/vector_icons.py`, so both draw the same size.
     """
     available = sorted(set(available))
     if not available:
@@ -386,9 +301,8 @@ def choose_size(available, target: int, one_to_one: bool = True) -> tuple[int, i
 def _fluent_codepoints(text: str) -> dict[str, int]:
     """Fluent's table -> {stem: codepoint} for the 24px regular set.
 
-    ⚠️ Keyed on the STEM (`copy`), not the full `ic_fluent_copy_24_regular`, so a
-    lexicon entry names the icon the way a person would and the size/weight this
-    module draws stays one decision in one place.
+    ⚠️ Keyed on the STEM (`copy`), not `ic_fluent_copy_24_regular`, so size and
+    weight stay one decision here.
     """
     import json
     try:
@@ -421,9 +335,7 @@ def load_codepoints(cache_dir: str | None = None,
                     face: str = DEFAULT_FACE) -> dict[str, int]:
     """name -> codepoint for every icon in the catalog, cached on disk.
 
-    Rendering goes by codepoint rather than by the font's name ligatures,
-    because ligature substitution needs Raqm in Pillow and is not guaranteed to
-    be compiled in. A codepoint always draws.
+    Rendering uses codepoints, not ligatures: ligatures need Raqm in Pillow.
     """
     url = CODEPOINTS_URL if face == MATERIAL else FLUENT_CODEPOINTS_URL
     text = _cached_text(codepoints_path(cache_dir, face), url, allow_network)
@@ -444,25 +356,19 @@ def subset_path(names, cache_dir: str | None = None,
                 face: str = DEFAULT_FACE, opsz: int | None = None) -> str:
     """Cache file for one SET of icon names.
 
-    Keyed on the sorted set, so growing the lexicon fetches a new subset and
-    leaves the old one cached rather than invalidating anything.
+    Keyed on the sorted set: a grown lexicon fetches a new subset and keeps the
+    old one.
 
-    ⚠️ Fluent ignores `names`: there is no subset endpoint, so one whole-font
-    file serves every set. The path is therefore stable rather than content-
-    keyed, which is also what stops a growing lexicon re-downloading 2.8 MB.
+    ⚠️ Fluent ignores `names` (no subset endpoint): one stable whole-font path,
+    so a growing lexicon does not re-download 2.8 MB.
     """
     if face == FLUENT:
         return os.path.join(cache_dir or default_cache_dir(), FLUENT_FONT_FILE)
     key = hashlib.sha256(",".join(sorted(set(names))).encode()).hexdigest()[:16]
-    # WARNING: THE WEIGHT IS IN THE FILENAME, and it has to be: the cache is
-    # keyed on what the file CONTAINS, not on what was asked for. Leave it out
-    # and every machine that has already fetched a set keeps serving the old
-    # weight for good -- a change to MATERIAL_WEIGHT would then be invisible to
-    # exactly the users who have been running the feature, and visible only on a
-    # fresh install. In the name rather than folded into the hash so a mismatch
-    # is readable in the cache dir instead of being one opaque digest against
-    # another.
-    # The optical size is in the name for the same reason as the weight.
+    # WARNING: WEIGHT and optical size are IN THE FILENAME: the cache is keyed on
+    # what the file contains, so without them a changed MATERIAL_WEIGHT would never
+    # reach machines with a cached set. In the name, not the hash, so it is
+    # readable.
     opsz = material_opsz(icon_height() if opsz is None else opsz)
     return os.path.join(cache_dir or default_cache_dir(),
                         f"symbols-w{MATERIAL_WEIGHT}-o{opsz}-{key}.ttf")
@@ -471,14 +377,9 @@ def subset_path(names, cache_dir: str | None = None,
 def _store_font(path: str, data: bytes) -> str | None:
     """Write a fetched font, refusing anything that is not a TTF.
 
-    ⚠️ **The temp name is unique per CALL, not `path + ".part"`.** Since E18 the
-    overlay generator renders through this module too, so the generator and the
-    running host really can fetch the Fluent font at the same moment -- and a
-    shared name means each truncates the other's file, the second `os.replace`
-    moves an incomplete TTF into the cache, and the first raises
-    FileNotFoundError because its `.part` is already gone. Exactly what
-    `PolySettings._save_merged` records one module over: "unique per SAVE, not
-    per process".
+    ⚠️ **The temp name is unique per CALL, not `path + ".part"`**: the overlay
+    generator and the running host can fetch the Fluent font at the same time,
+    and a shared name lets one move the other's incomplete TTF into the cache.
     """
     if not _is_ttf(data):
         return None
@@ -496,11 +397,7 @@ def _store_font(path: str, data: bytes) -> str | None:
         try:
             os.unlink(tmp)
         except OSError:
-            # Already gone, or the directory is unwritable -- either way there
-            # is nothing left to clean up and nothing a caller could do. The
-            # ORIGINAL failure is what matters and it is reported by the None
-            # below; raising this one instead would replace a "could not write
-            # the font" with a "could not delete a temp file".
+            # Nothing to clean up; the original failure is reported by the None below.
             pass
         return None
     return path
@@ -509,14 +406,9 @@ def _store_font(path: str, data: bytes) -> str | None:
 def _cached_ttf(path: str) -> str | None:
     """`path` if it holds a real TTF, else None.
 
-    ⚠️ **The MAGIC, not just the size.** `_is_ttf` exists so a proxy error page
-    or a woff2 cannot be cached under the font's name and "fail much later at
-    render time, where the cause is invisible" -- and the cache check next door
-    accepted anything over four bytes, which is the same reasoning with the
-    opposite conclusion four lines apart. A cache corrupted once stayed broken
-    for good, because nothing ever re-examined it. Refusing it here also
-    self-heals a file an older build left behind: the caller falls through to
-    the download.
+    ⚠️ **Checks the MAGIC, not just the size**: a corrupted cache file would stay
+    broken forever. Refusing it here makes the caller download again, which also
+    heals files older builds left.
     """
     try:
         with open(path, "rb") as fh:
@@ -532,17 +424,12 @@ def fetch_subset(names, cache_dir: str | None = None,
                  opsz: int | None = None) -> str | None:
     """Path to a TTF that can draw `names`, downloading it once if needed.
 
-    Returns None when it is neither cached nor reachable -- the caller then draws
-    the label text, which is why nothing here raises.
+    Returns None when neither cached nor reachable; the caller then draws the
+    label text. Never raises.
 
-    ⚠️ `reasons` is how that None becomes diagnosable, and every path to it used
-    to be a bare `except: return None` with no logging at all. The caller can
-    only say "the <face> icons are neither cached nor reachable", which reads
-    the same for a refused download, an unwritable cache, a proxy page served
-    with a 200, and a CSS reply that carried no font url -- four causes with
-    four different remedies. Measured on macOS 2026-09-21: both faces failed on
-    a machine where both endpoints answer fine from elsewhere, and the log could
-    not narrow it at all. Same treatment as `app_icons.fetch_icon`.
+    ⚠️ `reasons` makes that None diagnosable: a refused download, an unwritable
+    cache, a proxy page with 200 and a CSS reply without a font url need
+    different fixes. Same as `app_icons.fetch_icon`.
     """
     def why(text):
         if reasons is not None:
@@ -596,36 +483,22 @@ _COVERAGE: dict[str, frozenset] = {}
 def font_covers(font_path: str, codepoint: int) -> bool:
     """Is this codepoint really in the font, or would it draw `.notdef`?
 
-    ⚠️ A MISSING GLYPH IS NOT BLANK -- it renders as `.notdef`, a filled box
-    with a diagonal cross, which is worse than drawing nothing: it inks most of
-    the corner, means nothing, and (unlike a blank frame) wipes the legend
-    underneath it. The bbox test below cannot catch it, because `.notdef` has a
-    perfectly good non-zero bounding box; the comment there used to claim it
-    could. Found by rendering a contact sheet -- six of nine icons in it were
-    boxes -- not by reading the code.
+    ⚠️ A MISSING GLYPH IS NOT BLANK: `.notdef` is a crossed box that inks the
+    corner and wipes the legend, and has a non-zero bbox, so the bbox test cannot
+    catch it. Reachable: `icon_names=` silently drops a renamed or mistyped name.
 
-    Reachable in normal use: `icon_names=` is a request, and Google returns a
-    subset of whatever it recognised, so one renamed or mistyped name comes back
-    silently absent while every other icon in the same file is fine.
-
-    The map is read with FreeType, the engine Pillow renders with, so "covered"
-    means what the draw below will actually find. It was fontTools until
-    2026-09-29, and fontTools resolves every glyph NAME to build its cmap: the
-    pinned Fluent System Icons font pads its glyph-name (`post`) table by 2
-    bytes, so each run logged a bare `WARNING 2 extra bytes in post.stringData
-    array` that named neither the library nor the font, and read as a fault
-    during a hardware round. FreeType does not read glyph names for this. Both
-    give the same set -- measured on Fluent (9754 codepoints) and DejaVu Sans.
-    The result is cached per file: one read per font, not one per keycap.
+    The cmap is read with FreeType (Pillow's engine). fontTools was replaced
+    because it parses glyph names and logged a bare `WARNING 2 extra
+    bytes in post.stringData array` for the pinned Fluent font; both give the
+    same set. Cached per file.
     """
     try:
         have = _COVERAGE.get(font_path)
         if have is None:
             import freetype
-            # A stream, not the path: FreeType opens a path with the C
-            # library's narrow `fopen`, which cannot reach a Windows cache dir
-            # under a non-ASCII user name -- and a failed read here answers
-            # "covered", switching the `.notdef` guard off without a word.
+            # A stream, not the path: FreeType's narrow `fopen` cannot open a Windows path
+            # with a non-ASCII user name, and a failed read answers "covered", disabling
+            # the `.notdef` guard.
             with open(font_path, "rb") as fh:
                 face = freetype.Face(fh)
             # `get_chars()` ends with a (0, 0) pair that only marks the end;
@@ -642,9 +515,8 @@ def render_overlay(name: str, font_path: str, codepoints: dict[str, int],
                    placement: str | None = None):
     """A 40x72 boolean array with the icon in ONE CORNER, everything else blank.
 
-    That shape is what OverlayData consumes, so the result goes straight down the
-    existing overlay transport -- and because most of the frame is blank, its ROI
-    is small and the compressed payload is far under the 360-byte full frame.
+    OverlayData's shape; the blank frame keeps the ROI and payload far under the
+    360-byte full frame.
     """
     from PIL import Image, ImageDraw, ImageFont
     import numpy as np

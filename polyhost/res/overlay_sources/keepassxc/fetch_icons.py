@@ -192,10 +192,8 @@ def main() -> int:
     badge(out / "kp_terminal.png", out / "kp_agentadd.png", "+")
     badge(out / "kp_terminal.png", out / "kp_agentremove.png", "-")
     n += 2
-    # Ctrl+1..9 selects database tab N (9 is the last tab): the number is the
-    # information, so it is drawn inside the database glyph.
-    # Smaller and lower than the number_badge default, so the digit clears the
-    # cylinder's top rim.
+    # Ctrl+1..9 selects database tab N: the digit inside the database glyph,
+    # smaller and lower than the default so it clears the top rim.
     n += number_badge.numbered(out / "kp_database.png", "123456789", out, "kp_db",
                                size=44 / 96, centre=(0.50, 0.64))
     close_db(out / "kp_database.png", out / "kp_closedb.png")

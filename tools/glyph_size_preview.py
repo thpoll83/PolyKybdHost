@@ -162,12 +162,8 @@ def check(board: Board) -> int:
             r0, r1, c0, c1 = ext
             tag = "" if ok else " fallback->S"
             flag = f" CLIP {clipped}" if clipped else ""
-            # Only the BIGGER tiers are gated. Size S is the placement the firmware
-            # has always used — a fixed baseline with no clamp — and it does put a
-            # pixel or two outside the visible window for a glyph with a negative
-            # left side-bearing ('j' hangs 1 px left of the origin at h_offset 0).
-            # That is pre-existing and horizontal, not a fault of the size feature;
-            # failing on it here would make the check unusable from day one.
+            # Only the BIGGER tiers are gated: size S has no clamp and 'j' hangs
+            # 1 px left of the origin at h_offset 0.
             if clipped and size != "S":
                 bad += 1
             cells.append(f"{r0:2d}..{r1:2d} ({r1-r0+1:2d})  {c0:2d}..{c1:2d}{flag}{tag}"[:26].ljust(26))

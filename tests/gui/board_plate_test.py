@@ -1,8 +1,7 @@
-"""board_plate — the board the layout editor draws its keys on.
+"""board_plate: the board the layout editor draws its keys on.
 
-The plate is decoration, so what matters is that it cannot get in the way: it
-must sit BEHIND every key, take no input, and disappear rather than raise when
-the shipped description is missing.
+The plate is decoration: it must sit behind every key, take no input, and
+disappear rather than raise when the shipped description is missing.
 """
 import os
 import unittest
@@ -26,10 +25,8 @@ else:
 def setUpModule():
     """Pin the QApplication reference for the life of the module.
 
-    `_APP` looks unused -- it is not. Qt requires exactly one QApplication and it
-    must outlive every widget; letting it be garbage-collected takes the Qt runtime
-    with it and the next widget construction segfaults. Asserting it here is what
-    says so, to a reader and to a static analyser alike.
+    ⚠️ `_APP` is used: if the QApplication is garbage-collected, the next widget
+    construction segfaults.
     """
     if _IMPORT_ERR is None:
         assert _APP is not None
@@ -65,16 +62,12 @@ class AddBoardTest(unittest.TestCase):
                          sorted(h.side for h in board.halves for _ in h.displays))
 
     def test_a_screen_image_FILLS_the_lit_rectangle_but_for_the_stroke(self):
-        """The pixmap stays at its native 128x64 and the ITEM scales, so zooming in
-        resolves more panel; the check is that what lands on screen is the lit
-        rectangle, less the frame's stroke, and centred in it.
+        """The pixmap stays at 128x64 and the item scales; what lands on screen is
+        the lit rectangle less the frame's stroke, centred in it.
 
-        ⚠️ This used to assert the picture filled the rectangle EXACTLY, which is the
-        defect it now guards: the frame's pen is centred on the edge, so half of it
-        lies inside, and a picture that reaches the edge covers that half and reads as
-        bleeding over the bezel. The near-miss is what makes it worth pinning both
-        ways -- an inset that grew to swallow the picture would be just as wrong, so
-        the width is bounded above AND below.
+        ⚠️ Bounded above and below: the frame's pen is centred on the edge, so a
+        picture that fills the rectangle covers half of it, and an inset that grew
+        would be just as wrong.
         """
         board = bo.load()
         if board is None:
@@ -96,11 +89,8 @@ class AddBoardTest(unittest.TestCase):
             with self.subTest(side=side):
                 self.assertLessEqual(got.width(), lit_w - bp.ACTIVE_PEN + 0.01,
                                      "the picture reaches the frame")
-                # 2 px of slack, not 0: the lit rectangle's aspect (2.002) is a
-                # hair wider than the panel's (2.000), so HEIGHT binds and the
-                # width comes out a fraction under the inset one. Tight enough to
-                # catch an inset that ran away, loose enough not to encode which
-                # axis happens to bind for today's geometry.
+                # 2 px of slack: the lit rectangle's aspect (2.002) is a hair over the panel's
+                # (2.000), so height binds and the width is a fraction under.
                 self.assertGreater(got.width(), lit_w - bp.ACTIVE_PEN - 2.0,
                                    "the picture no longer fills the screen")
                 self.assertAlmostEqual(got.left() - lit_x,
@@ -176,14 +166,9 @@ class AddBoardTest(unittest.TestCase):
                            % (bp.LIGHT["plate_top"], bp.LIGHT["scene"]))
 
     def test_the_board_and_its_outlines_are_NEUTRAL(self):
-        """Every colour but the light theme's GROUND is grey.
-
-        The board wore the brand's blue -> cyan sweep -- plate, screen bezel and all
-        three strokes -- which on a picture of a keyboard reads as a lit edge rather
-        than as a case. Pinned as a channel-spread bound rather than as literals, so a
-        re-tint is caught while a lightness tweak is not; `scene` is exempt because
-        the blue deliberately lives there and one test above requires it.
-        """
+        """Every colour but the light theme's ground is grey; pinned as a
+        channel-spread bound so a re-tint fails and a lightness tweak does not.
+        `scene` is exempt: the blue is deliberate there."""
         for name, ink in (("DARK", bp.DARK), ("LIGHT", bp.LIGHT)):
             for key, value in ink.items():
                 if key == "scene" or value is None:
@@ -196,14 +181,10 @@ class AddBoardTest(unittest.TestCase):
                         "%s[%r] = %s is not neutral" % (name, key, value))
 
     def test_every_OUTLINE_is_DARK(self):
-        """"Dark grey or black", which is what was asked for and what the cyan
-        strokes were not.
+        """The strokes are dark grey or black.
 
-        ⚠️ Bounded, NOT stated as "darker than its fill" -- that rule was written
-        first and is wrong for the screen: the bezel is the darkest thing on the
-        board, so a stroke darker than it would be invisible and `glass_edge` is
-        deliberately the lighter of the two, separating the bezel from the plate. The
-        property that holds for all three is simply that none of them is bright.
+        ⚠️ Bounded, not "darker than its fill": the bezel is the darkest thing on the
+        board, and `glass_edge` is deliberately lighter to separate it from the plate.
         """
         for name, ink in (("DARK", bp.DARK), ("LIGHT", bp.LIGHT)):
             for stroke in ("edge", "glass_edge", "active_edge"):
@@ -219,17 +200,11 @@ class AddBoardTest(unittest.TestCase):
                                 "%s: the plate edge does not separate it" % name)
 
     def test_the_screen_picture_stays_INSIDE_the_lit_rectangle(self):
-        """The reported defect: the panel drew over its own bezel.
+        """The panel must not draw over its own bezel.
 
-        Two independent causes, so this asserts CONTAINMENT rather than either fix --
-        the picture is 2:1 while the lit rectangle need not be (dropping the side
-        bezel already reshaped it), and the frame's pen is centred on the edge, so a
-        picture that exactly fills the rectangle covers the half of the stroke that
-        lies inside it.
-
-        ⚠️ A tall image is fed deliberately. With the shipped geometry the aspects
-        very nearly agree, so a width-only scale overflows by a fraction of a pixel
-        and a test using only the real panel passes against the bug.
+        Asserts containment: the picture is 2:1 while the lit rectangle need not be,
+        and the frame's pen is centred on the edge. ⚠️ A tall image is fed because
+        with the shipped geometry the overflow is a fraction of a pixel.
         """
         board = bo.load()
         if board is None:
@@ -237,12 +212,9 @@ class AddBoardTest(unittest.TestCase):
         items = bp.add_board(self.scene, 80.0, dark=True)
         screens = [i for i in items if i.data(bp.SCREEN_SIDE) is not None]
         self.assertTrue(screens)
-        # ⚠️ The rectangle is derived from the DESCRIPTION, never read back off the
-        # item. Taking it from `SCREEN_BOX` makes the check self-consistent with
-        # whatever the item cached, so a wrong box passes: measured, substituting
-        # `width/2` for the real height escaped exactly that way, because the lit
-        # rectangle's aspect (2.002) is a hair off the panel's 2.000 and the error is
-        # a fraction of a pixel. So the cache is asserted against the description too.
+        # ⚠️ The rectangle is derived from the description, never read off the item:
+        # taken from `SCREEN_BOX` it agrees with whatever the item cached, and a wrong
+        # box passed. So the cache is asserted against the description too.
         want = {h.side: h.displays[0].active_rect for h in board.halves if h.displays}
         for item in screens:
             x, y, w, h = [v * 80.0 for v in want[item.data(bp.SCREEN_SIDE)]]
@@ -284,12 +256,8 @@ class AddBoardTest(unittest.TestCase):
 
 
 class _Absent:
-    """Stands in for "no board description" without touching the shipped file.
-
-    `add_board(board=None)` means "load the shipped one", so a sentinel is the
-    only way to exercise the empty path; the loader's own None return is
-    covered in the service tests.
-    """
+    """Stands in for "no board description": `add_board(board=None)` loads the
+    shipped one, so a sentinel is the only way to reach the empty path."""
     halves = ()
 
 

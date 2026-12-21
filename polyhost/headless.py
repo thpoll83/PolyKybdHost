@@ -1,20 +1,16 @@
-"""Headless mode (headless-core plan, H3 / M2).
+"""Headless mode.
 
-``python -m polyhost --headless`` runs the operational core + the control
-socket with **no Qt import anywhere** in the process — for machines without
-a display, or SSH/service use. Drive it with ``polyctl`` (or any client
-speaking ``polyhost.server.protocol``).
+``python -m polyhost --headless`` runs the core + control socket with **no
+Qt import** (no display, SSH, services). Drive it with ``polyctl``.
 
-This module must never import PyQt5 (guarded by
-``tests/core/import_guard_test.py`` and ``tests/headless/*``). It owns the
-same operational pieces as the GUI client, minus the GUI:
+Must never import PyQt5 (``tests/core/import_guard_test.py``,
+``tests/headless/*``). Owns:
 
 - a :class:`~polyhost.core.poly_core.PolyCore` (device stack, worker,
   periodics, reconnect),
 - a :class:`~polyhost.server.control_server.ControlServer` on the same
-  control socket the tray app uses (so ``polyctl`` is identical either way),
-- the active-window tick on the **core's own thread** (the GUI uses a
-  main-thread QTimer instead; here there is no main loop).
+  socket the tray app uses,
+- the active-window tick on the **core's own thread** (no main loop here).
 """
 import logging
 import threading
@@ -58,11 +54,9 @@ class HeadlessHost:
         self.core.subscribe(self._on_console_event)
         self.control_server = ControlServer(
             self.core, __version__, log, on_shutdown=self.request_stop)
-        # Optional network window-report listener (H4d) — opt-in, off by
-        # default. Serves ONLY `window.report` (auth + version gated) so a
-        # remote forwarder can push the active window over an authenticated
-        # connection instead of the plaintext TCP relay. Built in start() so a
-        # bind failure can't break construction; never exposes device control.
+        # Optional network window-report listener, off by default: serves ONLY
+        # `window.report` (auth + version gated). Built in start() so a bind failure
+        # cannot break construction.
         self._winreport_server = None
 
     def _on_console_event(self, name, payload):
@@ -92,14 +86,10 @@ class HeadlessHost:
     def start(self):
         """Bind the control endpoint, then bring the device stack up.
 
-        The control endpoint is the single-instance lock, so it is claimed
-        FIRST and a daemon that loses the race stands down having touched no
-        hardware (``instance.EndpointBusy``, handled by :func:`run_headless`).
-        With the worker started first, the loser had already opened the
-        keyboard — and on macOS the HID open is exclusive, so the winner then
-        got ``kIOReturnExclusiveAccess`` on every reconnect attempt and the
-        board stayed unreachable until the user replugged it 50 minutes later
-        (field, macOS 26.6, 2026-09-19)."""
+        The endpoint is the single-instance lock, so it is claimed FIRST: a daemon
+        that loses (``instance.EndpointBusy``, see :func:`run_headless`) has touched
+        no hardware: on macOS the HID open is exclusive, and the winner would get
+        ``kIOReturnExclusiveAccess`` until a replug."""
         self.control_server.start()
         self.core.worker.start()
         self.core.start_telemetry()
@@ -154,13 +144,9 @@ class HeadlessHost:
     def run(self):
         """Start and block until a shutdown is requested (or KeyboardInterrupt).
 
-        ``start()`` is INSIDE the try, not before it: it brings up several
-        services in sequence, and a failure partway through must still reach
-        ``stop()``. That matters more since the control server binds first — a
-        worker that fails to start would otherwise leave the endpoint bound and
-        its accept thread running with no teardown, which is the same shape as
-        the bug this file's start() ordering exists to fix. ``stop()`` is
-        idempotent and every piece it touches tolerates never having started.
+        ``start()`` is INSIDE the try so a partial start still reaches ``stop()``
+        (else a bound endpoint and accept thread are left running). ``stop()`` is
+        idempotent and tolerates unstarted pieces.
         """
         try:
             self.start()
@@ -179,32 +165,20 @@ class HeadlessHost:
         if not self._restart_after_stop:
             return
         from polyhost.services import updater
-        # ⚠️ DROP THE ENDPOINT CLAIM BEFORE THE REPLACEMENT STARTS, exactly as
-        # `main_app` does for the tray's. `restart_app()` prefers `os.execv`,
-        # which drops it for free -- the lock fd is close-on-exec and the new
-        # image re-claims it in the same PID -- but on Windows it ALWAYS spawns
-        # a detached child and exits, and on POSIX it falls back to that same
-        # shape whenever execv raises (`ETXTBSY` right after a `pip install -e
-        # .`, i.e. the self-update itself). The two processes overlap there,
-        # and `claim_instance()` does exactly ONE `try_lock` and raises -- it
-        # does not wait, unlike `claim_gui`. So a still-held claim turns the
-        # replacement away with EndpointBusy and the daemon never comes back:
-        # "it doesn't start up again after the update", the precise failure the
-        # detached spawn exists to prevent.
+        # ⚠️ DROP THE ENDPOINT CLAIM BEFORE THE REPLACEMENT STARTS (as `main_app`
+        # does). `os.execv` releases it (close-on-exec), but Windows always spawns a
+        # detached child, and POSIX does when execv raises (`ETXTBSY` after
+        # `pip install -e .`). `claim_instance()` tries once and raises, so a held
+        # claim would stop the new daemon.
         #
-        # Only on the relaunch path. `run_headless`'s own `finally` handles an
-        # ordinary shutdown, and releasing here unconditionally would drop the
-        # endpoint early on every clean stop. `release()` is idempotent, so the
-        # two cannot conflict.
+        # Only on the relaunch path; `run_headless`'s `finally` handles normal
+        # shutdown. `release()` is idempotent.
         if self._claim is not None:
             self._claim.release()
         if self._relay_path:
-            # The relay waits for this process to exit, copies the locked files,
-            # then relaunches — so we just spawn it and let run() return.
-            # Detached: this daemon itself normally runs with no console, and a
-            # plain Popen would make Windows allocate a *new console window* for
-            # the relay — which the restarted daemon then inherits and dies with
-            # when someone closes it (see updater.detached_creationflags).
+            # The relay waits for this process to exit, copies the locked files and
+            # relaunches. Detached, or Windows gives it a new console window that the
+            # restarted daemon inherits (see updater.detached_creationflags).
             updater.spawn_detached([updater.relaunch_executable(), self._relay_path])
             return
         # restart_app() re-execs and never returns, so main_app's clean-exit
@@ -218,14 +192,10 @@ class HeadlessHost:
 def run_headless(log_level=logging.INFO, ignore_version=False, developer=None, claim=None):
     """Entry point for ``--headless`` (see polyhost/main_app.py).
 
-    Logs to a rotating ``daemon_log.txt`` **and** to the stream. The file
-    matters because a GUI-spawned daemon (daemon-by-default, H4b) runs detached
-    with its stdio sent to DEVNULL — without a file its logs would be lost. The
-    stream handler keeps a manual ``--headless`` run in a terminal readable. The
-    daemon uses its own filename (the GUI writes ``host_log.txt``) so a
-    co-located daemon + ``--connect`` GUI never write the same log file. Both
-    handlers get the repeat-collapse wrapper so the reconnect-probe spam while
-    the keyboard is in the bootloader doesn't flood the file."""
+    Logs to a rotating ``daemon_log.txt`` (a GUI-spawned daemon's stdio goes to
+    DEVNULL) **and** to the stream (manual terminal runs). Its own filename so a
+    co-located ``--connect`` GUI never shares a file. Both handlers collapse
+    repeats (reconnect spam while the keyboard is in the bootloader)."""
     from logging.handlers import RotatingFileHandler
     from polyhost.util.log_util import (
         make_stream_handler, make_collapse_handler, MultiLineFormatter)
@@ -240,11 +210,9 @@ def run_headless(log_level=logging.INFO, ignore_version=False, developer=None, c
         make_collapse_handler(make_stream_handler(fmt)),
     ])
 
-    # The keyboard console gets its own file (matching the GUI's
-    # polykybd_console.txt), fed by HeadlessHost's `console` subscription. The
-    # daemon is the device owner, so it's the writer; a co-located --connect GUI
-    # only reads this file in its log viewer (its own console handler is a
-    # NullHandler — see host.py).
+    # Keyboard console file (as the GUI's polykybd_console.txt). The daemon owns
+    # the device, so it writes; a co-located --connect GUI only reads it (see
+    # host.py).
     keeb_log = logging.getLogger("PolyKybdConsole")
     keeb_log.setLevel(logging.INFO)
     keeb_handler = RotatingFileHandler(
@@ -274,15 +242,10 @@ def run_headless(log_level=logging.INFO, ignore_version=False, developer=None, c
     if developer is None:
         developer = log_level <= logging.DEBUG
     log.info("Developer mode: %s", developer)
-    # The endpoint must be claimed BEFORE the host is constructed:
-    # PolyCore.__init__ opens the keyboard, and on macOS that open is exclusive
-    # — a daemon that goes on to lose the bind race has by then already taken
-    # the device away from the winner. main_app normally hands the claim in,
-    # having taken it before any device code could run; a direct call (tests, an
-    # embedder) takes one here. Two GUIs spawning a daemon at the same moment is
-    # an ordinary race, so the loser exits quietly: it used to surface as an
-    # unhandled `OSError: [Errno 48] Address already in use` in crash_log.txt,
-    # which reads as a crash on every first install.
+    # Claim the endpoint BEFORE the host is built: PolyCore.__init__ opens the
+    # keyboard, and on macOS that open is exclusive. main_app normally passes the
+    # claim in; direct calls (tests) take one here. Losing the race is normal
+    # (two GUIs spawning daemons), so exit quietly.
     owned = claim is None
     if owned:
         try:
@@ -296,27 +259,15 @@ def run_headless(log_level=logging.INFO, ignore_version=False, developer=None, c
     # daemon that stands down never pays for them.
     from polyhost.util import preload
     preload.start(log)
-    # The daemon declares itself a macOS ACCESSORY app here, as `host.py` and
-    # `forwarder.py` already do -- this was the one entry point without it, and
-    # the only one with no window of its own to need the regular policy back.
+    # Declare a macOS ACCESSORY app, as `host.py` and `forwarder.py` do.
     #
-    # ⚠️ **A non-bundled Python process that calls the window-server APIs gets a
-    # Dock tile**, and the daemon calls plenty of them: pywinctl's AppKit reads,
-    # the Quartz window list in `own_process`, and the Accessibility reads in
-    # `handler.active_window` and the shortcut harvest. The tile shows the
-    # interpreter's generic rocket icon, because a `python -m polyhost` daemon
-    # has no bundle and no icon of its own (same root cause as the tray balloons
-    # that reach nobody). Reported from the field on 2026-10-16, right after the
-    # real-time accept timer made app switches reach the keyboard again: the
-    # switches had barely been accepted before, so the code paths that register
-    # the process had barely run.
+    # ⚠️ **A non-bundled Python process that calls window-server APIs gets a Dock
+    # tile** (pywinctl, the Quartz window list in `own_process`, Accessibility
+    # reads), showing the generic Python rocket.
     #
-    # ⚠️ Which call registers it is NOT established, and this does not depend on
-    # knowing: the activation policy suppresses the tile whichever one does, and
-    # it is set BEFORE the host is built, so it is in place before any worker
-    # thread reaches AppKit. It is set after the endpoint claim for the opposite
-    # reason -- a daemon that loses the race must exit having created no
-    # NSApplication at all.
+    # ⚠️ Which call registers it is unknown; the policy suppresses the tile
+    # either way. Set BEFORE the host is built (before any worker reaches AppKit)
+    # and AFTER the endpoint claim (a losing daemon creates no NSApplication).
     if _platform.system() == "Darwin":
         from polyhost.util.macos_ui import hide_dock_icon
         if not hide_dock_icon():

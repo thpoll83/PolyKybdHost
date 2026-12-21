@@ -1,19 +1,12 @@
 """Pre-flight dependency installer.
 
-Runs from `polyhost/__main__.py` before any heavy imports. If the active
-interpreter is missing packages declared in `requirements.txt` (because the
-user just updated the source tree manually or because an in-app update only
-applied partially), install them so the GUI doesn't crash on launch with an
-ImportError.
+Runs from `polyhost/__main__.py` before heavy imports: installs packages from
+`requirements.txt` the interpreter lacks (manual source update, partial
+in-app update), so the GUI does not die on an ImportError. Stdlib only.
 
-Uses only the standard library so it can run before the project's
-dependencies are present.
-
-importlib.metadata / re / subprocess are imported lazily inside the functions
-that need them: importing importlib.metadata cold-pulls a heavy stdlib chain
-(~3s on Windows under antivirus), and on the common path — requirements.txt
-unchanged, scan skipped via the marker — we must not pay that just to read a
-one-line marker file.
+importlib.metadata / re / subprocess are imported lazily: importlib.metadata
+costs ~3 s cold on Windows under antivirus, and the common path only reads
+the marker file.
 """
 import logging
 import os
@@ -139,13 +132,10 @@ def _req_signature(req_file: str):
 def bootstrap_dependencies(project_root: str) -> None:
     """Install `requirements.txt` from `project_root` if anything is missing.
 
-    The importlib.metadata scan is surprisingly costly on Windows under
-    antivirus (~1.3 s, measured on the GUI's startup path), so skip it entirely
-    when requirements.txt is unchanged since the last successful check — a normal
-    launch then pays nothing. A manual source update that rewrites
-    requirements.txt changes its mtime/size and re-triggers the check. (Trade-off:
-    manually uninstalling a dep without touching requirements.txt won't be
-    re-detected until the file changes — acceptable for a startup safety net.)"""
+    The importlib.metadata scan costs ~1.3 s on Windows under antivirus, so it is
+    skipped while requirements.txt is unchanged (mtime/size) since the last
+    successful check. A dependency uninstalled by hand is not re-detected until
+    the file changes."""
     req_file = os.path.join(project_root, "requirements.txt")
     if not os.path.isfile(req_file):
         return

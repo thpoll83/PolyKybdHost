@@ -1,11 +1,8 @@
 """The board the layout editor draws its keys on.
 
-Two kinds of check here. The cheap ones cover the loader's fail-soft contract.
-The one that earns its keep is `KeysSitOnTheBoardTest`: it walks every key of
-the shipped KLE and asserts the key is inside its half's outline polygon. That
-is the only thing that can catch a wrong mm -> key-unit offset, and a wrong
-offset is exactly what a regenerated export could introduce -- the picture
-would still draw, just with the board somewhere else.
+Covers the loader's fail-soft contract, and `KeysSitOnTheBoardTest`, which
+checks every shipped KLE key lies inside its half's outline: the only check
+for a wrong mm -> key-unit offset from a regenerated export.
 """
 import json
 import math
@@ -133,13 +130,8 @@ class KeysSitOnTheBoardTest(unittest.TestCase):
                             % (name, centre[0], centre[1], side))
 
     def test_NO_key_hangs_over_the_edge_at_all(self):
-        """Zero, not a tolerance -- and the history is why that is now sayable.
-
-        It was 0.10U (1.9 mm) against the bare PCB edge, and 0.014U once the CASE
-        replaced it. Evening the bezel lifted the last two thumb corners inside, so
-        the bound is the real one. The visible symptom of losing this is keycaps
-        overhanging the plate at the thumbs, which they do not do on the keyboard.
-        """
+        """Zero, not a tolerance: with the evened case bezel every key is inside.
+        Losing it shows as keycaps overhanging the plate at the thumbs."""
         for name, k in self.keys.items():
             side = "left" if k["row"] in LEFT_ROWS else "right"
             for corner in key_corners(k):
@@ -149,17 +141,12 @@ class KeysSitOnTheBoardTest(unittest.TestCase):
                                    edge_distance(self.poly[side], corner), side))
 
     def test_the_bezel_is_the_SAME_on_all_four_sides(self):
-        """The contract the outline is fitted to, and the check a containment
-        test cannot make on its own.
+        """The margin the outline is fitted to.
 
-        A board that is merely BIG enough contains every key however it is
-        translated -- measured, shifting both outlines 0.25U inward still passes
-        containment, because the inner edge has that much slack. Pinning the
-        margin instead catches a translation on the first edge it moves.
-
-        The case's OWN margins are uneven (W 6.4 / E 3.6 / N 8.8 / S 6.2 mm on the
-        left half), so this is the exporter's deliberate fit, not a measurement of
-        the hardware -- see `normalise_bezel`.
+        A big enough board contains every key however it is translated (a 0.25U
+        inward shift still passes containment); pinning the margin catches a
+        translation. The margin is the exporter's fit (`normalise_bezel`), not the
+        uneven hardware case.
         """
         for half in self.board.halves:
             rows = LEFT_ROWS if half.side == "left" else range(5, 10)
@@ -178,16 +165,11 @@ class KeysSitOnTheBoardTest(unittest.TestCase):
                         % (half.side, margin, side, self.board.bezel_u))
 
     def test_the_outline_is_the_CASE_not_the_bare_board(self):
-        """Pins the one number that separates the two.
+        """`Edge.Cuts` is 182.0 x 129.0 mm; `case_polykybd_split72_lr.scad` grows
+        it by `case_wall_thickness + pcb_clearance` per side to 185.3 x 132.3.
 
-        `Edge.Cuts` measures 182.0 x 129.0 mm; the case that
-        `case_polykybd_split72_lr.scad` extrudes is that grown by
-        `case_wall_thickness + pcb_clearance` on every side, so 185.3 x 132.3.
-
-        ⚠️ It is read from the recorded `fit.case_mm` and NOT from the drawn
-        outline, because the drawn one is fitted to an even bezel -- so a revert
-        to the bare PCB edge would be evened out too and would measure the same.
-        The size before that fit is the only place the two still differ.
+        ⚠️ Read from `fit.case_mm`, not the drawn outline: the even-bezel fit would
+        make a revert to the bare PCB edge measure the same.
         """
         raw = json.loads(bo.BOARD_FILE.read_text(encoding="utf-8"))
         for half in raw["halves"]:
@@ -221,11 +203,8 @@ class StatusDisplayTest(unittest.TestCase):
             self.assertEqual(1, len(half.displays), "%s half" % side)
 
     def test_the_two_panels_are_mirrored_about_the_layout_centre(self):
-        """⚠️ A delta, not `places=3`: the panel is sized from the free corner it
-        sits in, and the two boards are not exact mirrors (their Edge.Cuts differ by
-        ~0.1 mm) while the corner search is on a 0.05U grid. 0.03U is a tenth of the
-        bezel -- far below anything visible, and far below a real placement error.
-        """
+        """⚠️ A delta, not `places=3`: the two boards' Edge.Cuts differ by ~0.1 mm and
+        the corner search is on a 0.05U grid. 0.03U is a tenth of the bezel."""
         left = self.by_side["left"].displays[0]
         right = self.by_side["right"].displays[0]
         self.assertAlmostEqual(left.cy, right.cy, delta=0.03)
@@ -239,14 +218,11 @@ class StatusDisplayTest(unittest.TestCase):
         self.assertAlmostEqual(centre - left.cx, right.cx - centre, delta=0.03)
 
     def test_the_screen_has_NO_side_bezel_but_keeps_its_vertical_one(self):
-        """The screen runs the full width of the glass and meets the housing; glass
-        shows only above and below.
+        """The screen runs the full width of the glass; glass shows only above and
+        below.
 
-        ⚠️ That drops the screen's 2:1 aspect, deliberately -- it is the ONE thing
-        here that is not the module's own proportion. The vertical glass is checked
-        as a RATIO rather than in mm, because the panel is scaled to its corner and
-        everything except the side bezel is left as the uniform fit put it: 8.4 of
-        the module's 19.26 mm, whatever the scale.
+        ⚠️ This drops the screen's 2:1 aspect. The vertical glass is checked as a
+        ratio (8.4 of the module's 19.26 mm) because the panel is scaled to its corner.
         """
         want = (PANEL_H_MM - ACTIVE_H_MM) / PANEL_H_MM
         for side, half in self.by_side.items():
@@ -259,13 +235,10 @@ class StatusDisplayTest(unittest.TestCase):
                         % (side, (d.h - d.ah) / d.h * 100.0, want * 100.0))
 
     def test_dropping_the_side_bezel_did_NOT_enlarge_the_screen(self):
-        """The screen keeps the size the uniform fit gave it; the GLASS narrows to
-        meet it.
+        """The screen keeps its fitted size; the glass narrows to meet it.
 
-        ⚠️ `w == aw` above is true of both readings, so it cannot pin this. The
-        aspect can: the panel is `active_w x panel_h`, so w/h is 21.74/19.26 =
-        1.129. Widening the screen to fill the glass instead gives 26.70/19.26 =
-        1.386 -- a 23% larger screen, which is the mistake this pins.
+        ⚠️ `w == aw` holds for both readings; the aspect separates them: 21.74/19.26
+        = 1.129, versus 1.386 for a screen widened to fill the glass.
         """
         narrowed = ACTIVE_W_MM / PANEL_H_MM
         widened = PANEL_W_MM / PANEL_H_MM
@@ -279,16 +252,8 @@ class StatusDisplayTest(unittest.TestCase):
                         % (side, got, narrowed, widened))
 
     def test_a_panel_STOPS_ONE_MODULE_BEZEL_SHORT_of_the_case(self):
-        """It does NOT touch the housing -- dropping the side bezel from the picture
-        must not move what is left of it.
-
-        The MODULE spans the corner, and its side bezel is symmetric, so the screen
-        sits half a bezel in from each end of that span. Not drawing the bezel leaves
-        exactly that gap. Sliding the narrowed panel flush instead is the third wrong
-        reading of "remove the bezel" (the other two are in the aspect test above):
-        it satisfies "no bezel" by moving a screen that was already placed, and it is
-        what this pins against -- a flush panel measures 0.
-        """
+        """Dropping the side bezel must not move the screen: it stays half a bezel
+        in from each end of the module span. A flush panel measures 0."""
         want = (PANEL_W_MM - ACTIVE_W_MM) / 2.0 / self.board.unit_mm   # half a bezel, in U
         for side, half in self.by_side.items():
             for d in half.displays:
@@ -307,15 +272,11 @@ class StatusDisplayTest(unittest.TestCase):
                         % (side, min(gaps), want * scale, scale))
 
     def test_a_panel_HANGS_from_the_top_of_its_corner(self):
-        """Not centred in it -- the corner runs all the way down to the thumb
-        cluster, so centring drops the panel below the top key row and it reads as
-        having slipped.
+        """Top-hung in the corner, not centred: the corner runs down to the thumbs,
+        so centring drops the panel below the top key row.
 
-        Measured as the case above the panel at its TIGHTEST point across the width,
-        because the case top slopes: 0.28U at the corner end, 0.51U at the centre.
-        Top-hung gives 0.28-0.36U and centred gives 0.52U, so one bound separates
-        them, and the lower bound is a real clearance rather than a restatement of
-        the exporter's own sampling.
+        Measured at the tightest point because the case top slopes: top-hung gives
+        0.28-0.36U, centred 0.52U.
         """
         for side, half in self.by_side.items():
             for d in half.displays:
@@ -367,13 +328,9 @@ class StatusDisplayTest(unittest.TestCase):
 class ExportIsCurrentTest(unittest.TestCase):
     """The shipped JSON still matches what the boards say.
 
-    ⚠️ This repo has been bitten by a generator whose input path died and whose
-    output then rotted for months with nothing failing (`layer_names.yaml`).
-    The remedy there was to stop generating; here the input is a separate
-    hardware repo, so instead the generator carries `--check` and this runs it.
-    It SKIPS without a `PolyKybd` checkout, which is the normal case on a host
-    install -- so it guards the developer who edits the boards, which is the
-    only person who can make it stale.
+    ⚠️ The input is the separate hardware repo, so this runs the generator's
+    `--check`; a generator with a dead input fails silently. Skips without a
+    `PolyKybd` checkout.
     """
 
     def test_the_shipped_outline_matches_the_boards(self):

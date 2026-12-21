@@ -1,26 +1,22 @@
 """The rendered top view of the board, behind the editor's keys in Real mode.
 
-`polyhost/res/real_view/board.jpg` is an orthographic Blender render straight
-down on both halves (PolyKybd `render/topview.py`, brought in with
-`scripts/import_real_view.py`), and `board.json` gives, per key display, the
-72x40 active area as four image pixels in the OLED's own order (top-left,
-top-right, bottom-right, bottom-left), keyed by the KLE `"row,col"` label, plus
-each status display's box.
+`polyhost/res/real_view/board.jpg` is an orthographic Blender render (PolyKybd
+`render/topview.py`, imported with `scripts/import_real_view.py`). `board.json`
+gives, per KLE `"row,col"` label, the 72x40 active area as four image pixels
+(top-left, top-right, bottom-right, bottom-left), plus each status display's
+box.
 
-In Real mode the editor shows that picture instead of the drawn case plate, and
-moves every key so that its display rect (`RenderableKey.display_rect`) lands
-exactly on its photographed OLED: the key then paints only the simulated panel,
-and the photo supplies the cap, switch, plate and case around it. The keys sit
-where the PCB puts them, not where the KLE does; the two disagree by up to
-~4.5 mm, which on a photo would show as every legend sliding off its screen.
+In Real mode every key is moved so its display rect
+(`RenderableKey.display_rect`) lands on its photographed OLED, and the key
+paints only the simulated panel. Keys sit where the PCB puts them; the KLE is
+off by up to ~4.5 mm.
 
-The two keys with no display sit on the expansion ports: each one's label is
-centred on its half's photographed lid and turned to the lid's angle. Without
-lid data they fall back to a per-half affine fit from their KLE position to
-the photo, from the 36 keys that do have one.
+The two keys with no display are centred on their half's photographed lid and
+turned to its angle; without lid data, a per-half affine fit from the 36 keys
+with displays places them.
 
-Fails soft like the plate: no files, or a file that does not parse, and `load`
-returns None, so Real mode keeps its drawn board.
+Fails soft: missing or unparsable files make `load` return None, and Real mode
+keeps its drawn board.
 """
 import json
 import math

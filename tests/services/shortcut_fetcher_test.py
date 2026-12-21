@@ -1,9 +1,6 @@
 """The harvest queue: never block the caller, never re-walk a proven-empty app.
 
-The properties worth pinning are the ones whose failure only shows up under a
-real workload — a lookup that blocks the window tick, a duplicate harvest per
-poll, a negative result that is not cached — so every test drives the real
-queue with the slow half stubbed out.
+Each test drives the real queue with the slow half stubbed.
 """
 
 import threading
@@ -33,13 +30,8 @@ def _plan():
 def settled(fetcher, app, timeout=2.0, **kw):
     """Poll `overlays_for` until the thread has answered, or give up.
 
-    ⚠️ RE-READS after seeing the cache filled, rather than returning the `out`
-    from the top of the loop. Those are two different instants: the worker
-    routinely finishes in between, and the stale `out` is then `{}` while the
-    real answer sits in the cache -- which reads as "the fetcher returned
-    nothing" and fails the test for a reason that is entirely the helper's.
-    Measured at ~1 run in 5, and recorded as an unexplained flake for a while
-    before the two reads were noticed.
+    ⚠️ Re-reads after seeing the cache filled: the worker often finishes between
+    the two reads, and the first `out` is then a stale `{}` (a ~1-in-5 flake).
     """
     end = time.monotonic() + timeout
     while time.monotonic() < end:
@@ -142,15 +134,9 @@ class QueueTest(unittest.TestCase):
                 resolve.assert_not_called()
 
     def test_a_raising_on_ready_never_reaches_the_EXCEPTHOOK(self):
-        """⚠️ This is the property, and it is NOT "the queue keeps working" —
-        `_ensure_thread` restarts a dead thread on the next lookup, so a suite
-        that only re-queries passes with the `except` deleted. Measured: that
-        mutation escaped until this test watched the hook instead.
-
-        What the `except` is really for: an escape reaches
-        `threading.excepthook`, and this app installs one that writes
-        crash_log.txt — so a failing observer would put a spurious crash in
-        every later problem report.
+        """⚠️ Watches the hook, not "the queue keeps working": `_ensure_thread`
+        restarts a dead thread, so re-querying passes with the `except` deleted. An
+        escape reaches this app's `threading.excepthook`, which writes crash_log.txt.
         """
         seen = []
         previous = threading.excepthook
@@ -186,23 +172,16 @@ class QueueTest(unittest.TestCase):
 
 
 class RelayedHarvestTest(unittest.TestCase):
-    """A forwarded app's shortcuts are harvested on the OTHER machine.
-
-    Only the harvest moves. Which concept a label means, which catalog subset to
-    fetch and what height and corner to raster at are all knowable only here,
-    so everything after the harvest runs unchanged.
-    """
+    """A forwarded app's shortcuts are harvested on the other machine; only the
+    harvest moves, everything after it runs here unchanged."""
 
     def setUp(self):
         self.fetcher = ShortcutIconFetcher()
         self.addCleanup(self.fetcher.stop)
 
     def test_a_RELAYED_harvest_never_touches_the_local_backend(self):
-        """⚠️ The whole point. The local backend would walk THIS machine's tree,
-        never find the app, and report "exposes no accelerators" — which is
-        indistinguishable from an app that genuinely has none. Measured from a
-        real log: a Windows daemon reported 0 icons for a gnome-terminal whose
-        own machine exposes 16."""
+        """⚠️ The local backend would walk this machine's tree and report "exposes
+        no accelerators", like an app that has none."""
         relayed = [_sc()]
         with patch.object(shortcut_fetcher.shortcut_source, "harvest") as harvest, \
              patch.object(shortcut_fetcher.shortcut_source, "unavailable_reason") as why, \
@@ -288,10 +267,8 @@ class BackendReasonTest(unittest.TestCase):
 class EmptyHarvestReasonTest(unittest.TestCase):
     """What the backend said about an empty harvest, and what is cached.
 
-    ⚠️ *"The app exposes no accelerators"* is true of exactly ONE of the six
-    ways the macOS backend returns [], and reads as settled fact for the other
-    five. Four macOS apps reported it on a machine where Chrome harvested 65 in
-    the same session (field, 2026-09-21).
+    ⚠️ "The app exposes no accelerators" is true of only one of the six ways
+    the macOS backend returns [].
     """
 
     def resolve(self, harvested=(), reason=None):
@@ -342,12 +319,8 @@ class EmptyHarvestReasonTest(unittest.TestCase):
 
 
 class PidPassThroughTest(unittest.TestCase):
-    """⚠️ The pid must reach the backend, or macOS harvests the wrong app.
-
-    Without it the macOS backend falls back to `NSWorkspace.frontmostApplication`,
-    which is frozen on this fetcher's worker thread — measured in the field as
-    every app but one reporting a focus race that had not happened.
-    """
+    """⚠️ The pid must reach the backend, or macOS harvests the stale
+    `NSWorkspace.frontmostApplication` of the worker thread."""
 
     def resolve(self, pid=None):
         f = ShortcutIconFetcher()
@@ -398,9 +371,8 @@ class LoopCacheTest(unittest.TestCase):
     def _one_pass(self, f, answer):
         """Run `_loop` for exactly one queued item.
 
-        ⚠️ Setting `_stop` BEFORE the call runs zero passes, not one -- the
-        `while` tests it first -- so the flag is set from inside `_resolve`,
-        after the body has done its work.
+        ⚠️ `_stop` is set from inside `_resolve`: set before the call, the `while`
+        runs zero passes.
         """
         def resolve(*_a, **_k):
             f._stop.set()
@@ -609,15 +581,8 @@ class TheSubsetRequestIsStableAcrossApps(unittest.TestCase):
         self.assertIn("rocket_launch", asked["material"])
 
 class UnreachableFontReasonTest(unittest.TestCase):
-    """⚠️ "the <face> icons are neither cached nor reachable" is FOUR causes.
-
-    A refused download, an unwritable cache, a proxy page served with a 200 and
-    a stylesheet carrying no font url all produced that one sentence, and they
-    need four different remedies. Nothing below INFO said anything at all.
-    Measured on macOS 2026-09-21: 65 shortcuts harvested, 20 matched a concept,
-    and NOTHING was drawn because both faces failed — with the log unable to
-    narrow it.
-    """
+    """⚠️ "the <face> icons are neither cached nor reachable" has four causes
+    with four remedies; each must be logged above DEBUG."""
 
     def _said(self, font=None, table=None, reason=None):
         f = ShortcutIconFetcher()
@@ -726,10 +691,8 @@ DOCUMENT = {"@sc:a": {(1, 0x16): "MASK"}, "@sc:b": {(1, 0x06): "MASK"}}
 
 
 class TitleReharvestTest(unittest.TestCase):
-    """A title change re-harvests, so Kate's menus are re-read once a document
-    opens (its welcome page has no Save/Undo/Copy). The cost guards are the
-    point of most of these: Kate retitles an unsaved document on every
-    keystroke, and a clock or a progress counter can retitle every second.
+    """A title change re-harvests (Kate's welcome page has no Save/Undo/Copy),
+    with cost guards: Kate retitles on every keystroke, a clock every second.
 
     The clock is `shortcut_fetcher._now`, moved by hand; `_resolve` answers
     from `self.answers` in order, repeating the last one.

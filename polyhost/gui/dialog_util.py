@@ -9,12 +9,9 @@ from PyQt5.QtWidgets import QApplication, QWidget
 def position_near_tray(widget, tray_icon, margin: int = 12):
     """Move ``widget`` to the screen corner nearest the system-tray icon.
 
-    Picks the screen that contains the tray icon (falling back to primary) and
-    snaps the widget to whichever corner of that screen's available area the
-    tray icon sits in. With no usable tray geometry it lands bottom-right.
-
-    Call after the widget is shown so its frame size is finalised (defer one
-    event-loop tick via ``QTimer.singleShot(0, ...)`` if needed).
+    Uses the screen holding the tray icon (else primary); with no tray geometry
+    it goes bottom-right. Call after the widget is shown, so its frame size is
+    final (``QTimer.singleShot(0, ...)`` if needed).
     """
     tray_geom = tray_icon.geometry() if tray_icon else None
 
@@ -66,19 +63,11 @@ def wants_front(widget) -> bool:
 def bring_to_front(widget):
     """Put `widget` in front of whatever the user is looking at.
 
-    ⚠️ **On macOS `raise_()` + `activateWindow()` is NOT enough, and that is the
-    whole reason this exists.** A tray app is an ACCESSORY application — it owns
-    no Dock tile, and the `.app` launcher says so outright with `LSUIElement` —
-    and macOS does not make an accessory the ACTIVE application just because it
-    opened a window. Qt then raises the window correctly *within our own
-    process* while the process itself is still behind, so the window lands under
-    whatever the user was in. Reported from the field for "Log file...", and it
-    was never specific to that window: every window the tray opens does it
-    (2026-09-21).
-
-    `activateIgnoringOtherApps_(True)` is what promotes the process, and it runs
-    BEFORE the Qt raise so the window ordering settles once the app is already
-    frontmost.
+    ⚠️ **On macOS `raise_()` + `activateWindow()` is NOT enough.** A tray app is
+    an ACCESSORY application (`LSUIElement`), and macOS does not activate it
+    for opening a window, so the window lands behind the current app.
+    `activateIgnoringOtherApps_(True)` promotes the process, and
+    runs BEFORE the Qt raise.
     """
     if _no_window_system():
         return
@@ -92,11 +81,8 @@ def _no_window_system() -> bool:
     """True on Qt's `offscreen` and `minimal` platforms, which the test suite
     uses: there is no window to bring forward.
 
-    ⚠️ The call crashed the unit suite with a segmentation fault there: Linux
-    CI in `split_link_dialog_test` (#1201, 2026-12-18; the crashing frame was
-    `show_split_link_help` -> `bring_to_front`), and a macOS run in the same
-    test inside `activate_app` (#1151). The platform prints "This plugin does
-    not support raise()" right before. Users never run these platforms."""
+    ⚠️ The call segfaults on these platforms (#1201, #1151). Users never run
+    them."""
     return QApplication.platformName() in ("offscreen", "minimal")
 
 
@@ -109,12 +95,9 @@ class _FrontOnShow(QObject):
     """Brings the app forward when a real window is shown, and gives it a Dock
     icon for as long as one is open.
 
-    ⚠️ The Dock icon is not decoration. An ACCESSORY app is never reported as
-    the frontmost application, so the window tracker saw the app behind our
-    window instead (Terminal, measured 2026-09-23) and PolyHost's own windows
-    could never get their ESC mark. As a REGULAR app the process is frontmost
-    like any other, and `handler.own_process` names it. See
-    `macos_ui.show_dock_icon`.
+    ⚠️ The Dock icon is required: an ACCESSORY app is never the frontmost
+    application, so the window tracker saw the app behind our window
+    and PolyHost's windows got no ESC mark. See `macos_ui.show_dock_icon`.
     """
 
     def __init__(self, parent=None):
@@ -150,20 +133,13 @@ class _FrontOnShow(QObject):
 def install_front_on_show(app):
     """macOS: make every window the tray opens come to the front.
 
-    ⚠️ **A FILTER, not a call at each `show()`.** There are a dozen window-
-    opening sites across the two tray apps and `.exec_()` modals among them, so
-    a per-site fix is the enumerating-guard shape this repo keeps getting caught
-    by -- the thirteenth window would be added without it and nobody would
-    notice until a user reported the same bug again. One filter covers every
-    window, including the ones nobody has written yet.
+    ⚠️ **A FILTER, not a call at each `show()`**: it also covers `.exec_()`
+    modals and windows added later.
 
-    ⚠️ Installed on macOS ONLY. Windows and Linux already raise these windows
-    correctly, and calling `activateWindow()` on every show there would be a
-    behaviour change nobody asked for.
+    ⚠️ macOS ONLY: Windows and Linux already raise these windows.
 
-    ⚠️ The filter is kept alive on `app`: a `QObject` that only Qt references is
-    garbage-collected, and an event filter that has been collected silently
-    stops filtering.
+    ⚠️ The filter is kept alive on `app`: a `QObject` only Qt references is
+    garbage-collected and silently stops filtering.
     """
     if sys.platform != "darwin" or app is None:
         return None

@@ -1,11 +1,9 @@
-"""Wire protocol + transport for the PolyKybd control socket (headless-core H2).
+"""Wire protocol + transport for the PolyKybd control socket.
 
-Transport is stdlib ``multiprocessing.connection`` (Unix domain socket on
-POSIX, a real Windows named pipe on win32) with HMAC ``authkey``
-authentication and length-prefixed framing — zero third-party deps. We
-deliberately use **only** ``send_bytes``/``recv_bytes`` carrying UTF-8 JSON
-(never the pickling ``send``/``recv``), so the protocol stays language-
-agnostic and safe.
+Transport: stdlib ``multiprocessing.connection`` (Unix socket on POSIX, named
+pipe on win32) with HMAC ``authkey`` and length-prefixed framing. **Only**
+``send_bytes``/``recv_bytes`` with UTF-8 JSON, never pickling
+``send``/``recv``.
 
 Message shape is JSON-RPC 2.0-flavoured:
   request:      {"jsonrpc":"2.0","id":N,"method":str,"params":{...}}
@@ -13,13 +11,11 @@ Message shape is JSON-RPC 2.0-flavoured:
   error:        {"jsonrpc":"2.0","id":N,"error":{"code":int,"message":str}}
   notification: {"jsonrpc":"2.0","method":str,"params":{...}}   (no id)
 
-Server-push events are notifications sent after the client calls
-``events.subscribe`` (their ``method`` is ``"event"`` and params carry the
-core event ``name``/``payload`` — names defined in ``polyhost.core.events``).
+After ``events.subscribe`` the server pushes notifications with method
+``"event"`` and params ``name``/``payload`` (``polyhost.core.events``).
 
-The first exchange must be ``hello`` carrying the control-protocol version +
-host version; a client refuses on major mismatch (mirrors the firmware
-protocol gate).
+The first exchange must be ``hello`` with the control-protocol and host
+versions; a client refuses on major mismatch.
 """
 import json
 import os
@@ -216,23 +212,18 @@ M_DOOM_INSTALL = "doom.install"        # {"path": str} -> {"queued": bool}; inst
 M_DOOM_INSTALL_PACK = "doom.install_pack"  # {"path": str} -> {"queued": bool}; installs the easter
                                        #   egg's executable engine pack (.plyx, same event stream)
 M_HOST_SHUTDOWN = "host.shutdown"      # {} -> {"shutting_down": True}
-# Inject an external active-window report into remote window tracking (H4c).
-# {"handle": str|int, "name": str, "title": str} -> (ok, payload). Same data the
-# cross-machine TCP relay carries, but over the control socket (a local client /
-# polyctl). The matcher/transport unification is a follow-up; this just feeds the
-# existing remote path.
+# Inject an external active-window report into remote window tracking.
+# {"handle": str|int, "name": str, "title": str} -> (ok, payload). Same data
+# as the cross-machine TCP relay, over the control socket.
 M_WINDOW_REPORT = "window.report"
 
-# Anonymous usage census (polyhost/services/telemetry.py). Status/preview are
-# reads; enabling is just the settings key, exposed separately so `polyctl
-# telemetry` reads as one feature rather than three settings pokes.
-# The MCP server for AI assistants (polyhost/mcp, docs/mcp-server-plan.md) names
-# its connection with this first. From then on the control server answers that
-# connection only while the `mcp_enabled` setting is on (ERR_MCP_DISABLED), and
-# only the methods polyhost.mcp.tools.ALLOWED_METHODS lists. It is a gate for an
-# honest client: a process that can read the authkey can skip it.
-# The user's overlay sets (services/user_overlays, docs/mcp-server-plan.md v2). No
-# device I/O except the preview, which reads layer 0 of the keymap.
+# Anonymous usage census (polyhost/services/telemetry.py).
+# The MCP server (polyhost/mcp, docs/mcp-server-plan.md) names its connection
+# with this first. Then the server answers it only while `mcp_enabled` is on
+# (ERR_MCP_DISABLED), and only polyhost.mcp.tools.ALLOWED_METHODS. A gate for
+# an honest client: a process that can read the authkey can skip it.
+# The user's overlay sets (services/user_overlays). No device I/O except the
+# preview, which reads layer 0 of the keymap.
 M_USER_OVERLAY_LIST = "user_overlay.list"        # {} -> [{app, keys}]
 M_USER_OVERLAY_GET = "user_overlay.get"          # {"app"} -> [binding] | None
 M_USER_OVERLAY_SET = "user_overlay.set"          # {"app", "bindings", "merge"?} -> {placed, files}
@@ -250,12 +241,10 @@ M_TELEMETRY_SEND = "telemetry.send"        # {} -> (ok, msg); ignores the daily 
 # Endpoint location + authkey (filesystem-permission gated, local only)
 # ---------------------------------------------------------------------------
 
-# Network window-report endpoint (H4d). A *separate* AF_INET listener that
-# serves ONLY `window.report` (see polyhost/server/window_report_server.py),
-# distinct from the local device-control socket above. Its own port + its own
-# authkey keep it isolated from the full control registry. The legacy plaintext
-# relay (polyhost/handler/remote_window.py) still uses TCP_PORT 50162; this uses
-# a different port so the two can coexist during the transition.
+# Network window-report endpoint: a separate AF_INET listener serving ONLY
+# `window.report` (polyhost/server/window_report_server.py), with its own port
+# and authkey. The legacy plaintext relay (polyhost/handler/remote_window.py)
+# uses TCP_PORT 50162.
 WINDOW_REPORT_PORT = 50163
 
 def _config_dir() -> str:
@@ -282,15 +271,12 @@ def instance_lock_path(address=None) -> str:
     """Path of the file lock that makes the control endpoint a real instance lock.
 
     ``probe_existing`` -> ``clear_stale_endpoint`` -> ``Listener()`` is a
-    check-then-act, and two daemons starting in the same millisecond both read
-    STALE, both unlink and one loses the bind (field, 2026-09-19: an
-    ``OSError: [Errno 48] Address already in use`` traceback in crash_log.txt).
-    The lock makes that sequence atomic; see
+    check-then-act: two daemons starting together both read STALE and one loses
+    the bind. See
     :func:`polyhost.server.instance.claim_instance`.
 
-    Lives beside the endpoint so two different endpoints never share one lock —
-    except on Windows, where a named pipe has no filesystem path at all and the
-    lock goes in the config dir, namespaced by the pipe name."""
+    Beside the endpoint, except on Windows (a pipe has no path): there in the
+    config dir, named after the pipe."""
     address = address or endpoint_address()
     if sys.platform == "win32":
         return os.path.join(_config_dir(), address.rsplit("\\", 1)[-1] + ".instance.lock")
@@ -300,13 +286,8 @@ def instance_lock_path(address=None) -> str:
 def gui_lock_path() -> str:
     """Path of the file lock that keeps a plain GUI launch to ONE tray icon.
 
-    Separate from the endpoint's own lock on purpose: under daemon-by-default
-    the tray and the core daemon are different processes, and the tray holds
-    this one while the daemon holds the endpoint. Sharing one file would have
-    the tray's claim block the daemon it just spawned.
-
-    In the config dir rather than beside the socket: it is per user, and unlike
-    the endpoint lock it guards no address."""
+    Separate from the endpoint lock: the tray holds this one while the daemon it
+    spawned holds the endpoint's. In the config dir: it is per user."""
     return os.path.join(_config_dir(), "polykybd.gui.lock")
 
 
@@ -339,11 +320,10 @@ def cloud_relay_path() -> str:
 
 
 def window_report_authkey_path() -> str:
-    """Authkey for the network window-report endpoint (H4d).
+    """Authkey for the network window-report endpoint.
 
-    Deliberately a *separate* key from the local control socket's: the network
-    listener serves only `window.report`, so leaking/sharing this key (which the
-    forwarder on another machine needs) never grants the device-control surface.
+    A *separate* key from the local control socket's: the forwarder's machine
+    needs it, and it never grants device control.
     """
     return os.path.join(_config_dir(), "polykybd-winreport.authkey")
 
@@ -351,17 +331,14 @@ def window_report_authkey_path() -> str:
 def load_or_create_authkey(path=None) -> bytes:
     """Return the shared HMAC secret, creating a 0600 file on first use.
 
-    With no argument this is the local control socket's key (``authkey_path``);
-    pass ``window_report_authkey_path()`` for the separate network
-    window-report key. On POSIX the 0600 file is defense-in-depth (the socket is
-    already perm-gated); on Windows it is the primary gate for the named pipe."""
+    No argument: the local control socket's key (``authkey_path``); pass
+    ``window_report_authkey_path()`` for the network window-report key. The 0600
+    file is defence in depth on POSIX and the primary gate on Windows."""
     if path is None:
         path = authkey_path()
-    # Create atomically with O_EXCL so two near-simultaneous first launches
-    # can't each generate a different key and have the later writer overwrite
-    # the key the earlier server already bound with (which would then fail
-    # every probe_existing/polyctl auth until restart). The loser of the race
-    # gets FileExistsError and rereads the winner's key.
+    # O_EXCL, so two simultaneous first launches cannot write different keys (the
+    # server would then fail every auth). The loser gets FileExistsError and
+    # rereads the winner's key.
     for _ in range(5):
         try:
             with open(path, "rb") as f:
@@ -411,15 +388,10 @@ def secure_endpoint(address: str) -> None:
 def _json_default(obj):
     """Last-resort encoder for values JSON can't represent natively.
 
-    Device-call results ride the ``(ok, payload)`` contract as opaque
-    payloads, and the payload is frequently the **raw HID reply** — a
-    ``bytes``/``bytearray`` like the ACK ``b"P\\x0d."``. The client only logs
-    it, but ``json.dumps`` can't encode bytes, so without this the whole frame
-    failed to serialize and the server dropped the connection mid-reply (the
-    client saw a bare EOF after the device had already applied the change —
-    e.g. brightness.set turned the displays bright yet reported a lost
-    connection). Decode such payloads to a string so the reply goes out
-    cleanly. Genuinely unexpected types still raise, surfacing real bugs."""
+    Device-call payloads are often the raw HID reply (``bytes`` like
+    ``b"P\\x0d."``); ``json.dumps`` cannot encode bytes, and the server dropped
+    the connection mid-reply after the device had applied the change. Decode
+    them to a string. Other unexpected types still raise."""
     if isinstance(obj, (bytes, bytearray)):
         return bytes(obj).decode("latin-1")
     raise TypeError(

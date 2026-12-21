@@ -107,19 +107,12 @@ def _fetch_svg(spec: str) -> tuple[bytes, str, str]:
     Fluent (MIT) is the house style and is tried first. Two ways to reach
     Material Symbols (Apache-2.0) when it has no match:
 
-    * **`"ms:content_cut"`** -- explicit, and the one to prefer. Material's
-      vocabulary is its own (`undo`, not `Arrow Undo`; `groups`, not
-      `People Team`), so naming the glyph is how you get the RIGHT one.
-    * **automatically**, as a last resort: the Fluent folder name is snake-cased
-      and tried in Material before giving up.
+    * **`"ms:content_cut"`** -- explicit, preferred: Material's names differ
+      (`undo`, not `Arrow Undo`).
+    * **automatically**, as a last resort: the snake-cased Fluent folder name.
 
-    ⚠️ The automatic pass is a courtesy, not a substitute for the explicit form.
-    It can only succeed where the two sets happen to agree on a name, which for
-    a multi-word Fluent folder is essentially never -- `full_screen_maximize`
-    and `people_team` do not exist in Material, so the miss is still a miss and
-    the error names both sources. Where a bare name DOES resolve in both
-    (`search`, `settings`, `calendar`), the concept agrees too, which is what
-    makes the attempt safe rather than a coin flip on meaning.
+    ⚠️ The automatic pass rarely matches a multi-word Fluent name; use the
+    explicit form.
     """
     if spec.startswith(MS_PREFIX):
         svg, asset = _fetch_material_svg(spec[len(MS_PREFIX):])
