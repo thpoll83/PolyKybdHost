@@ -1359,7 +1359,12 @@ class PolyHost(QApplication):
         # Home-country flag plus the layout code where it differs ("ja 🇯🇵 US"). A
         # drawn flag (Yiddish) has no emoji: show the code as text.
         note = layout_note(lang)
-        flag = lang[2:].upper() if custom_flag(lang) else cls.langcode_to_flag(home_country(lang))
+        from polyhost.services.regional_flags import load
+        default = (load().get("defaults") or {}).get(f"{lang[:2]}-{lang[2:]}")
+        if default:
+            flag = cls.langcode_to_flag(default)
+        else:
+            flag = lang[2:].upper() if custom_flag(lang) else cls.langcode_to_flag(home_country(lang))
         return f"{flag} {note}" if note else flag
 
     def add_supported_lang(self, menu, lang_list, current_lang):
@@ -1404,7 +1409,8 @@ class PolyHost(QApplication):
                         text = f"{text} {chr(0x2714)}"
                     item = sub.addAction(text, self.change_keeb_language)
                     item.setData(lang)
-                    item.setIcon(self.unicode_cache.get_icon_for_lang(lang))
+                    item.setIcon(self.unicode_cache.get_icon_for_lang(
+                        lang, bool(self.poly_settings.get("regional_flags"))))
         else:
             self.log.warning("Enumerating PolyKybd languages failed")
 

@@ -46,11 +46,11 @@
       "id": "flags",
       "index": 4,
       "file": "flags.plyf",
-      "content_version": 8,
-      "size": 63760,
+      "content_version": 9,
+      "size": 76500,
       "slot_offset": 561152,
       "slot_size": 131072,
-      "sha256": "241649fb3622f00a"
+      "sha256": "d88f27bd1c4176ef"
     },
     {
       "id": "emoji",

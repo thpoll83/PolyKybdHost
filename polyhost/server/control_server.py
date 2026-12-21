@@ -306,6 +306,9 @@ class ControlServer(MpcListenerServer):
             p.M_TURN_OFF_SET: lambda conn, params: _unwrap(c.set_turn_off(params["value"])),
             p.M_TURN_OFF_GET: lambda conn, params: _unwrap(c.get_turn_off()),
             p.M_TURN_OFF_NOW: lambda conn, params: _unwrap(c.turn_off_now()),
+            p.M_REGIONAL_GET: lambda conn, params: _unwrap(c.get_regional_mask()),
+            p.M_REGIONAL_SET: lambda conn, params: _unwrap(c.set_regional_mask(params["mask"])),
+            p.M_REGIONAL_APPLY: lambda conn, params: _unwrap(c.refresh_regional_flags()),
             p.M_TAP_TERMS_SET: lambda conn, params: _unwrap(c.set_tap_terms(
                 params.get("tapping_term"), params.get("flow_tap_term"),
                 params.get("auto_shift"), params.get("auto_shift_ms"))),

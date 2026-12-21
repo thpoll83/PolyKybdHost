@@ -645,6 +645,20 @@ class PolyKybdMock:
             return False, 0
         return True, getattr(self, "_glyph_size", 0)
 
+    def set_regional_mask(self, mask: int) -> tuple[bool, Any]:
+        self._log_call("set_regional_mask", int(mask))
+        if (refusal := self._too_old("regional_flags")):
+            return False, refusal
+        self._forward("set_regional_mask", int(mask))
+        self._regional_mask = int(mask)
+        return True, int(mask)
+
+    def get_regional_mask(self) -> tuple[bool, Any]:
+        self._log_call("get_regional_mask")
+        if (refusal := self._too_old("regional_flags")):
+            return False, refusal
+        return True, getattr(self, "_regional_mask", 0)
+
     # --- dynamic macros ---------------------------------------------------
     # Backed by a real byte buffer, not a dict of strings: the whole point of the
     # host-side encoding is the NUL-delimited packing, and a mock that stored macros

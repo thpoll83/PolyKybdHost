@@ -140,6 +140,11 @@ class Cmd(Enum):
     # then 4 bytes per slot code. Op 1 takes [3..4] a first index and replies [3..4] that
     # index, [5] n, then n codes. Little-endian. Firmware lib/hid/hid_com.c hid_cmd_53.
     LANG_SET = 53
+    # Regional flags (protocol v50+): data[2] 0 reads, 1 sets the 64-bit mask in
+    # [3..10], little-endian. Every ACK carries the mask in use at [3..10]. Bit n shows
+    # the regional flag with bit n in res/fontpack/lang_flags.json ("regional").
+    # Firmware keys_com/regional_flags.c.
+    REGIONAL_FLAGS = 54
 
 
 

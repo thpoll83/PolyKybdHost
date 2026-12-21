@@ -818,5 +818,63 @@ class TestHwIds(unittest.TestCase):
         self.assertFalse(ok)
 
 
+
+class TestRegionalFlagsGate(unittest.TestCase):
+    """cmd 54 (protocol v50): the regional flag mask."""
+
+    def _keeb(self, protocol):
+        keeb = PolyKybd(DeviceSettings(), PolySettings())
+        keeb.protocol_version = protocol
+        keeb.hid = MagicMock()
+        return keeb
+
+    def test_feature_threshold(self):
+        from polyhost.device.poly_kybd import REGIONAL_FLAGS_MIN_PROTOCOL
+        self.assertEqual(REGIONAL_FLAGS_MIN_PROTOCOL, 50)
+        self.assertFalse(protocol_supports(49, "regional_flags"))
+        self.assertTrue(protocol_supports(50, "regional_flags"))
+
+    def test_old_firmware_refuses_without_touching_the_device(self):
+        keeb = self._keeb(49)
+        ok, msg = keeb.set_regional_mask(1)
+        self.assertFalse(ok)
+        self.assertIn("too old", msg)
+        ok, msg = keeb.get_regional_mask()
+        self.assertFalse(ok)
+        keeb.hid.send_and_read_validate.assert_not_called()
+
+    def test_set_sends_the_mask_little_endian_and_reads_it_back(self):
+        keeb = self._keeb(50)
+        mask = 0x0102030405060708
+        keeb.hid.send_and_read_validate.return_value = (True, b"P\x36." + mask.to_bytes(8, "little"))
+        ok, got = keeb.set_regional_mask(mask)
+        self.assertTrue(ok)
+        self.assertEqual(got, mask)
+        sent = keeb.hid.send_and_read_validate.call_args[0][0]
+        self.assertEqual(bytes(sent[:11]), bytes([HidId.ID_POLYKYBD.value, 54, 1,
+                                                  8, 7, 6, 5, 4, 3, 2, 1]))
+
+    def test_get_sends_op_0(self):
+        keeb = self._keeb(50)
+        keeb.hid.send_and_read_validate.return_value = (True, b"P\x36." + bytes(8))
+        self.assertEqual(keeb.get_regional_mask(), (True, 0))
+        sent = keeb.hid.send_and_read_validate.call_args[0][0]
+        self.assertEqual(bytes(sent[:3]), bytes([HidId.ID_POLYKYBD.value, 54, 0]))
+
+    def test_a_nack_or_a_short_reply_is_a_failure(self):
+        keeb = self._keeb(50)
+        for reply in (b"P\x36!" + bytes(8), b"P\x36."):
+            keeb.hid.send_and_read_validate.return_value = (True, reply)
+            ok, _ = keeb.set_regional_mask(3)
+            self.assertFalse(ok)
+
+    def test_a_mask_wider_than_64_bits_is_refused(self):
+        keeb = self._keeb(50)
+        ok, _ = keeb.set_regional_mask(1 << 64)
+        self.assertFalse(ok)
+        keeb.hid.send_and_read_validate.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
+

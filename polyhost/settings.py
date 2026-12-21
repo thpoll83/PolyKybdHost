@@ -100,6 +100,12 @@ DEFAULT_SETTINGS = {
         "brightness_set_daylight_dependent": True,
         "brightness_allow_online_irradiance_request": True,
         "brightness_allow_online_location_lookup": True,
+        # Regional flags on the language keys (cmd 54, services/regional_flags.py).
+        # A flag with a block list (Kurdistan, Taiwan, ...) is shown only where the
+        # location is known and not blocked. The IP lookup is off unless the user
+        # allows it; the OS region and the time zone are read locally.
+        "regional_flags": True,
+        "regional_flags_allow_online_location_lookup": False,
         # Maps solar irradiance (W/m^2) to keycap brightness:
         # perceived = ln(1+irr)*prescaler, clamped to [min, max], scaled to 2..50.
         # irradiance_min=1.8: dimmest below ~10 W/m^2 (twilight/night).
