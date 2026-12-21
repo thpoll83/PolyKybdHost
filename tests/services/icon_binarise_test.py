@@ -1,10 +1,5 @@
 """The 1-bit reading of a colour icon: the conversion set, the gate, and the
-one weakness in the scorer that is KNOWN and not yet fixed.
-
-⚠️ This module had no suite at all, while carrying the heuristic that decides
-whether an app gets a keycap mark. The gap was invisible in the ordinary way: a
-missing test module contributes one ERROR and zero tests, so the run still looks
-substantial.
+one known, unfixed weakness in the scorer.
 """
 import unittest
 
@@ -64,12 +59,8 @@ def _fragments(size=38):
 class ConversionSetTest(unittest.TestCase):
 
     def test_the_SIX_conversions_are_three_thresholds_then_three_dithers(self):
-        # ⚠️ Still a guard against re-adding Floyd-Steinberg over BLACK, which is
-        # a different proposal from the three GAMMAS here. It was implemented,
-        # scored and rendered against every real icon on the dev container and is
-        # measurably WORSE: it takes the top score on six of twelve and on five of
-        # those replaces clean `adaptive` line art with a halftone field, while
-        # not moving the mousepad regression it was proposed for. See
+        # ⚠️ Guards against re-adding Floyd-Steinberg over black: measured worse on
+        # real icons (it replaced clean `adaptive` line art with halftone). See
         # docs/generic-icons-plan.md § E5 and docs/images/binarise.png.
         self.assertEqual([name for name, _ in ib.CONVERSIONS],
                          ["alpha", "luma", "adaptive",
@@ -129,11 +120,8 @@ class FidelityTest(unittest.TestCase):
                                ib.fidelity(~mask, image), places=6)
 
     def test_a_BLANK_render_scores_NOTHING_not_almost_everything(self):
-        # ⚠️ The refutation of the obvious form. `1 - mean|render - source|` looks
-        # right and is degenerate: an icon source is mostly light, so an EMPTY
-        # render matches its mean and scores ~0.9 — measured, it picked a blank
-        # mask for baobab, empathy, engrampa and eog. A correlation has no
-        # variance to correlate and returns nothing at all.
+        # ⚠️ `1 - mean|render - source|` is degenerate: icon sources are mostly light,
+        # so an empty render scores ~0.9.
         image = _source(self._plate)
         blank = np.zeros((38, 38), dtype=bool)
         self.assertEqual(ib.fidelity(blank, image), -1.0)
@@ -146,12 +134,9 @@ class FidelityTest(unittest.TestCase):
         self.assertEqual(ib.FIDELITY_BLOCK, 4)
 
     def test_the_SOURCE_is_cropped_to_its_INK_before_comparing(self):
-        # ⚠️ A render is cropped to its own ink and scaled to the box, so the
-        # reference has to be cropped the same way or the two are compared at
-        # different scales and offsets. Measured on a small shape in a large
-        # transparent canvas: cropped 0.87, uncropped 0.10 — the change is
-        # invisible on an icon that fills its frame, which is most of them, and
-        # that is why it needs a fixture that does not.
+        # ⚠️ A render is cropped to its ink and scaled, so the reference must be
+        # cropped the same way; only a small shape in a large canvas shows it
+        # (cropped 0.87, uncropped 0.10).
         image = _source(lambda d, s: d.ellipse(
             [s * 0.06, s * 0.06, s * 0.34, s * 0.34], fill=(20, 20, 20, 255)))
         grid = np.mgrid[0:38, 0:38]
@@ -159,12 +144,8 @@ class FidelityTest(unittest.TestCase):
         self.assertGreater(ib.fidelity(disc, image), 0.8)
 
     def test_a_SATURATED_COLOUR_is_ink_and_not_blank_paper(self):
-        # ⚠️ The reference was `1 - luma`, which weights green x0.72 and blue
-        # x0.07 — so a saturated yellow on white read as very nearly nothing.
-        # GNOME Calculator is two panels, grey and yellow; the yellow half
-        # measured 0.234 against the grey half's 0.623, i.e. the reference said
-        # it was almost blank, so the render that DROPPED it scored 0.983 and
-        # shipped. Reported from hardware as "the right side became invisible".
+        # ⚠️ The reference was `1 - luma`, which nearly ignores saturated yellow, so
+        # GNOME Calculator's yellow half was dropped and the render still scored 0.983.
         image = _source(lambda d, s: (
             d.rectangle([0, 0, s // 2, s], fill=(70, 70, 70, 255)),
             d.rectangle([s // 2, 0, s, s], fill=(255, 222, 0, 255))))
@@ -174,13 +155,8 @@ class FidelityTest(unittest.TestCase):
                            "a bright colour is ink, not paper")
 
     def test_a_render_that_DROPS_A_PANEL_is_not_perfectly_faithful(self):
-        # ⚠️ Correlation alone CANNOT see this — it is invariant to scale, so a
-        # render that blanks a whole region still correlates ~1 as long as what
-        # it does draw lines up. That is exactly how Calculator's `adaptive`
-        # reading, with the yellow half completely empty, scored higher than
-        # every render that drew both halves. `coverage` asks the question
-        # correlation cannot: of the blocks the source fills, how many did the
-        # render put anything at all into.
+        # ⚠️ Correlation is scale-invariant, so a render that blanks a region still
+        # correlates ~1. `coverage` asks how many source-filled blocks got any ink.
         image = _source(lambda d, s: (
             d.rectangle([4, 4, s // 2 - 2, s - 4], fill=(40, 40, 40, 255)),
             d.rectangle([s // 2 + 2, 4, s - 4, s - 4], fill=(255, 210, 0, 255))))
@@ -231,11 +207,8 @@ class PolarityTest(unittest.TestCase):
         return np.sqrt((grid[0] - centre) ** 2 + (grid[1] - centre) ** 2) <= size * 0.47
 
     def test_a_knocked_out_GLYPH_is_read_rather_than_refused(self):
-        # ⚠️ Every term in `score()` reads ink as the minority, so a majority-lit
-        # render was refused outright by `MAX_LIT` however much picture it
-        # carried. Measured over the 87 distinct Yaru arts, that cost 9 icons
-        # their best reading: bash and the root terminal shipped a bare `>`
-        # fragment of their own lit background instead of the plate.
+        # ⚠️ `MAX_LIT` refused every majority-lit render, so plate icons (bash, the
+        # root terminal) shipped a bare `>` fragment instead of the plate.
         plate = self._plate()
         self.assertGreater(plate.mean(), ib.MAX_LIT, "the fixture must be majority-lit")
         self.assertGreater(ib.score(plate), ib.MIN_SCORE)
@@ -250,11 +223,8 @@ class PolarityTest(unittest.TestCase):
         self.assertEqual(ib.score(disc), -1.0)
 
     def test_what_separates_them_is_an_ENCLOSED_HOLE_and_nothing_else(self):
-        # Neither lit fraction nor bounding-box fill tells the two apart — both
-        # are majority-lit and neither fills its own box. Measured at 38x38: all
-        # 13 silhouettes tried enclose EXACTLY 0.000 of their unlit pixels and
-        # all 20 real plate renders enclose 0.098 to 0.555, so the data separates
-        # at zero with a wide empty band above it.
+        # Lit fraction and box fill cannot separate a silhouette from a plate;
+        # enclosed unlit pixels can (silhouettes 0.000, plates 0.098 to 0.555 at 38x38).
         self.assertEqual(ib._enclosed_share(self._silhouette()), 0.0)
         self.assertGreater(ib._enclosed_share(self._plate()), ib.ENCLOSED_MIN)
         self.assertLess(ib.ENCLOSED_MIN, 0.098, "below the smallest real case")
@@ -290,15 +260,9 @@ class ChooseTest(unittest.TestCase):
             ib.CONVERSIONS = real
 
     def test_the_MOST_FAITHFUL_usable_render_wins_not_the_HIGHEST_SCORING(self):
-        # ⚠️ This replaced a hardcoded `DITHER_PREFERENCE` thumb, and pinning the
-        # ORDER is what stops it being rebuilt: a dither was being forced to the
-        # front with a tuned constant because the owner kept preferring it, when
-        # the real defect was that `score()` ranks crispness and a human ranks
-        # recognisability.
-        #
-        # The pair is the whole argument in miniature — the source is a solid
-        # disc, so a crisp RING is the better-scoring render and the wrong
-        # picture, while a halftoned disc scores lower and is the right one.
+        # ⚠️ Pins the order so the old `DITHER_PREFERENCE` constant is not rebuilt:
+        # `score()` ranks crispness and a human ranks recognisability. For a solid
+        # disc, the crisp ring scores higher but the halftoned disc is right.
         image = _source(lambda d, s: d.ellipse(
             [s * 0.18, s * 0.18, s * 0.82, s * 0.82], fill=(45, 45, 45, 255)))
         radius = np.sqrt((np.mgrid[0:38, 0:38][0] - 18.5) ** 2
@@ -314,13 +278,9 @@ class ChooseTest(unittest.TestCase):
         self.assertEqual(name, "disc")
 
     def test_a_render_BELOW_THE_GATE_never_wins_however_faithful(self):
-        # ⚠️ The gate is not advisory, and the fixture has to make it BITE: the
-        # sub-gate render must be the MORE faithful one or the test passes with
-        # the gate deleted. A mutation sweep caught exactly that.
-        #
-        # The source is two thin bands with an empty middle — the shape the
-        # `_fragments` fixture exists to refuse. It correlates with the source
-        # far better than anything usable does, and it is still grain on a keycap.
+        # ⚠️ The sub-gate render must be the more faithful one, or the test passes
+        # with the gate deleted (caught by mutation). Two thin bands with an empty
+        # middle correlate well and are still grain on a keycap.
         image = _source(lambda d, s: (
             d.rectangle([s * 0.10, s * 0.05, s * 0.90, s * 0.13], fill=(30, 30, 30, 255)),
             d.rectangle([s * 0.10, s * 0.92, s * 0.90, s * 0.95], fill=(30, 30, 30, 255))))
@@ -356,21 +316,15 @@ class ChooseTest(unittest.TestCase):
         self.assertEqual(self._with((("dead", lambda i, b: _blob()),), image),
                          (None, None, -1.0))
 
-
 class RefutedRepairsTest(unittest.TestCase):
-    """Repairs that were implemented, measured against real icons, and DROPPED.
+    """Repairs implemented, measured against real icons, and dropped.
 
-    ⚠️ Each is the obvious next idea, which is exactly why it is pinned: the cost
-    of re-proposing one is a full corpus run. The cohesion case lives in
-    `HalftoneTest` because it is specifically about the halftone.
+    ⚠️ Pinned because each is the obvious next idea and costs a full corpus run.
     """
 
     def test_a_DETAIL_CEILING_would_destroy_the_corpus_BEST_render(self):
-        # The intuitive fix for "detail rewards thinness": make it peak at a
-        # moderate value and fall off toward 1.0. Refuted by the data — the
-        # highest-scoring render of the 235-icon Yaru set is Power Statistics'
-        # dithered waveform at detail 0.996, and 33 of the 235 winners sit above
-        # 0.95. Detail near 1.0 is not a defect signal.
+        # A detail score peaking at a moderate value is refuted: 33 of 235 Yaru
+        # winners sit above 0.95.
         waveform = np.zeros((38, 38), dtype=bool)
         for x in range(2, 36):
             waveform[19 + int(8 * np.sin(x / 3.0)), x] = True
@@ -381,12 +335,8 @@ class RefutedRepairsTest(unittest.TestCase):
         self.assertGreater(detail, 0.95)          # a legitimate high-detail mark
 
     def test_a_STROKE_NEIGHBOURHOOD_term_does_not_separate_them_either(self):
-        # "A halftone is isolated pixels, line art is not", measured on the share
-        # of lit pixels having a lit 4-neighbour. Same wall cohesion hit: over the
-        # Yaru set real `dither` renders read 0.85-0.99, indistinguishable from
-        # line art, because Floyd-Steinberg at real densities is clumpy. Only a
-        # PERFECT checkerboard reads 0 — so a synthetic test of the idea would
-        # have said it works.
+        # Neighbour share does not separate a real dither (0.85-0.99) from line art;
+        # only a perfect checkerboard reads 0.
         def stroke(mask):
             p = np.pad(mask, 1)
             neigh = p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]
@@ -398,11 +348,8 @@ class RefutedRepairsTest(unittest.TestCase):
         self.assertGreater(stroke(_line_art()), 0.9)
 
     def test_BBOX_FILL_is_a_REJECTION_and_not_a_scoring_term(self):
-        # Multiplying the score by (1 - fill) was tried and moved agreement with
-        # 22 hand-judged icons DOWN (13 of 22 against 16). It is a good yes/no —
-        # a rectangle is never a mark — and a bad dial, because a compact solid
-        # mark legitimately fills three quarters of its box (GNOME Extensions'
-        # puzzle piece, 0.783).
+        # Multiplying by (1 - fill) lowered agreement with hand judgement (13 of 22
+        # against 16): a compact solid mark can fill three quarters of its box.
         self.assertEqual(ib.score(_blob()), -1.0)
         puzzle = np.zeros((38, 38), dtype=bool)
         puzzle[8:30, 8:30] = True
@@ -427,14 +374,8 @@ class GateTest(unittest.TestCase):
 
 
 class MinScoreFloorTest(unittest.TestCase):
-    """What MIN_SCORE must stay above, whatever it is set to.
-
-    ⚠️ The value has moved TWICE -- 0.30 -> 0.25 when the corpus grew from seven
-    icons to 130, and 0.25 -> 0.08 when `score()` was rewritten (2026-09-18) and
-    the scale moved under it. Both times the number was taken from where the data
-    separates. These are the bounds that make any such move safe, so they are
-    asserted rather than left to the comment beside the constant.
-    """
+    """What MIN_SCORE must stay above, whatever it is set to: the bounds that
+    make a move of the constant safe."""
 
     def test_it_still_refuses_the_two_measured_failures(self):
         # On the current scale, over 116 deduplicated real icons plus these

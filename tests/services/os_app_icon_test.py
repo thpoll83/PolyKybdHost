@@ -1,10 +1,7 @@
 """What the OS can tell us about a running application.
 
-⚠️ The module had NO tests at all before this file, on any branch, while carrying
-a hand-written PE resource walker and three platform backends of which two have
-never run against a live application. The VERSIONINFO parse is exercised against
-a synthetic blob laid out the way a linker lays one out, which is the only way
-any of it is checkable off Windows.
+The VERSIONINFO parse runs against a synthetic blob laid out as a linker does,
+the only way to check it off Windows.
 """
 import struct
 import unittest
@@ -90,12 +87,9 @@ class VersionResourceTest(unittest.TestCase):
         self.assertEqual(dict(osi._vs_walk(blob, 0, len(blob))), {"ProductName": "Krita"})
 
     def test_an_UNTERMINATED_value_cannot_read_into_the_next_node(self):
-        # ⚠️ This is the only case where clamping the value to its node changes
-        # the answer, and it took a mutation sweep to find: a well-formed value
-        # ends in NUL, so the split trims any over-read and the clamp is
-        # invisible. Strip the terminator -- which a truncated or hostile
-        # resource does -- and an over-long `wValueLength` walks straight into
-        # the following node's bytes.
+        # ⚠️ Only a value without its NUL terminator (truncated or hostile) shows the
+        # clamp: an over-long `wValueLength` then reads into the next node (found by
+        # mutation).
         raw = "AB".encode("utf-16-le")                   # deliberately no NUL
         first = _node("ProductName", raw, value_len=8, value_type=1)
         second = _string("FileDescription", "Second")
@@ -184,11 +178,8 @@ class WindowsExeTest(unittest.TestCase):
         self.assertEqual(osi._windows_exe(1), "")
 
     def test_the_handle_is_bound_as_a_HANDLE_not_an_int(self):
-        # ⚠️ The bug this pins is invisible in practice: with no explicit
-        # restype ctypes returns OpenProcess's HANDLE as c_int and truncates it
-        # on 64-bit, so CloseHandle closes the wrong thing. Windows hands out
-        # small handles, so it looks fine until it does not -- and this path has
-        # never run on Windows at all.
+        # ⚠️ Without an explicit restype ctypes truncates OpenProcess's HANDLE to c_int
+        # on 64-bit, and CloseHandle closes the wrong handle.
         recorded = {}
 
         class FakeFunc:
@@ -217,16 +208,9 @@ class WindowsExeTest(unittest.TestCase):
         self.assertIsNotNone(fake._f["OpenProcess"].argtypes)
 
     def test_a_process_it_cannot_OPEN_says_so_instead_of_going_quiet(self):
-        """⚠️ This returned "" silently, which becomes an empty AppIdentity and
-        renders as `OS names: <none>` -- "this OS has nothing to say about the
-        app", when the truth is "I could not open the process".
-
-        Measured 2026-09-21: 7zFM reported no names and no icon on a live
-        Windows host while `os_icon_probe.py` on the same binary read
-        `FileDescription: 7-Zip File Manager` and drew the icon. The E13 defect
-        again, one module over -- a message naming the wrong cause. The real
-        one is already in hand, since the DLL is loaded `use_last_error=True`.
-        """
+        """⚠️ A failed OpenProcess must be logged with its cause, not return ""
+        silently, which reads as `OS names: <none>`. The DLL is loaded
+        `use_last_error=True`, so the cause is available."""
         import ctypes
         logged = []
 
@@ -291,9 +275,7 @@ class DbusActivatedEntryTest(unittest.TestCase):
 
     The files are the ones the Ubuntu package ships (gnome-terminal
     3.52.0-1ubuntu2): the window belongs to /usr/libexec/gnome-terminal-server,
-    and the launcher says `Exec=gnome-terminal`, so ranks 1-4 find nothing.
-    Field: the forwarder logged "names=<none>" for gnome-terminal-server and the
-    terminal's ESC mark was gone (2026-11-05)."""
+    and the launcher says `Exec=gnome-terminal`, so ranks 1-4 find nothing."""
 
     SERVICE = ("[D-BUS Service]\nName=org.gnome.Terminal\n"
                "SystemdService=gnome-terminal-server.service\n"
@@ -370,18 +352,11 @@ class DbusActivatedEntryTest(unittest.TestCase):
 
 
 class MatchRankIsReportedTest(unittest.TestCase):
-    """The log line that says WHICH of the four matches fired.
+    """The log line that says which of the matches fired.
 
-    ⚠️ It exists because "no mark appeared" and "no desktop entry matched" look
-    identical from outside, and telling them apart decides whether to look at
-    the lookup or at the 1-bit score. A session was spent building a fixture to
-    answer it for one app.
-
-    ⚠️ And it is pinned because the first version LIED. It re-walked
-    `_desktop_entries()` and matched the winner by identity -- which can never
-    hit, since that generator re-parses every file and yields fresh dicts -- so
-    ranks 2 and 3 were both reported as "4/Exec-vs-exe". A wrong diagnostic
-    sends the next round the wrong way, which is worse than no diagnostic.
+    ⚠️ It separates "no desktop entry matched" from a low 1-bit score. Pinned
+    because the first version matched the winner by identity against freshly
+    parsed dicts and reported ranks 2 and 3 as "4/Exec-vs-exe".
     """
 
     def _entries(self, mapping):
@@ -419,18 +394,12 @@ class MatchRankIsReportedTest(unittest.TestCase):
         self.assertIn("2/stem", self._rank(entries, "/usr/bin/thing", "thing"))
 
 class ResourceReaderCallersAgreeTest(unittest.TestCase):
-    """⚠️ `_pe_resource_reader` returns (to_offset, root) and BOTH callers must
-    unpack it that way round.
+    """⚠️ `_pe_resource_reader` returns (to_offset, root), and both callers must
+    unpack it in that order (Greptile, #240).
 
-    `version_strings` had it backwards, so `_resource_blob` received a function
-    where it wants an int, raised, and `app_identity` caught the error and
-    returned an EMPTY identity — losing every Windows display name and the icon
-    that had already been parsed. Green everywhere off Windows, because the path
-    needs a real PE to reach (Greptile, #240).
-
-    Tested as a CONTRACT between the two callers rather than against a synthetic
-    PE: the bug is an argument order, and a fixture elaborate enough to reach it
-    would be testing the linker's layout instead."""
+    `version_strings` had it reversed; `app_identity` caught the error and
+    returned an empty identity. Tested as a contract between the callers, not
+    against a synthetic PE."""
 
     def _spy(self, fn):
         """Run `fn` with the reader stubbed, returning what `_resource_blob` got."""

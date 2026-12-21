@@ -1,11 +1,8 @@
 """The file-only `read_setting` helper.
 
-main_app needs `developer_mode` before it knows which launch path it is taking,
-and long before any logging is configured — so it must be readable WITHOUT
-constructing PolySettings (which creates the config dir, merges + re-saves the
-defaults and log-dumps every key). It must also never raise: a missing, empty,
-malformed or unreadable config is a normal first-run/edited-by-hand state, and
-the app has to launch anyway.
+main_app reads `developer_mode` before logging and without constructing
+PolySettings, and it must never raise: a missing, empty or malformed config is
+a normal state.
 """
 import os
 import tempfile
@@ -81,15 +78,9 @@ class DeveloperModeDefaultTest(unittest.TestCase):
 
 
 class ConcurrentWriterTest(unittest.TestCase):
-    """Two processes hold settings at once under daemon-by-default — the core
-    daemon and the tray client — so a whole-file rewrite from a stale in-memory
-    copy silently reverts the other one's work.
-
-    That is not hypothetical. The GUI generated and saved the telemetry install
-    id at 11:44:47; the daemon still held the empty value it had loaded at
-    11:44:45; the daemon's next save at 11:53:16 wiped it, so the following run
-    generated a fresh id and the machine counted as two installs (field,
-    2026-09-19).
+    """The core daemon and the tray client hold settings at once, so a
+    whole-file rewrite from a stale copy reverts the other's work (the
+    telemetry install id was wiped and one machine counted as two installs).
     """
 
     def setUp(self):
@@ -186,10 +177,8 @@ class ConcurrentWriterTest(unittest.TestCase):
         self.assertEqual(settings.read_setting("hid_reconnect_retries"), 5)
 
     def test_an_unreadable_file_does_not_RESET_the_other_settings(self):
-        """`None` and `{}` from _read_file mean different things, and the
-        difference is destructive: merging against `{}` fills every key this
-        process did not change with a DEFAULT, so one transient read error
-        would silently reset the user's other settings (Greptile, #245)."""
+        """`None` and `{}` from _read_file differ: merging against `{}` resets every
+        unchanged key to its default after one read error (Greptile, #245)."""
         a = settings.PolySettings()
         a.collection["hid_reconnect_retries"] = 9
         a.collection["browser_report_port"] = 10000
@@ -210,10 +199,8 @@ class ConcurrentWriterTest(unittest.TestCase):
         self.assertNotEqual(a.defaults["hid_reconnect_retries"], 9)   # a real contrast
 
     def test_startup_on_an_unreadable_file_preserves_it(self):
-        """Starting up used to RAISE on a corrupt settings.yaml; degrading to
-        defaults is kinder, but the constructor saves straight afterwards — so
-        without preserving it, the first launch after a bad write destroys the
-        only copy (Greptile, #246)."""
+        """Startup degrades to defaults on a corrupt settings.yaml and saves at
+        once, so the file must be preserved first (Greptile, #246)."""
         a = settings.PolySettings()
         a.collection["hid_reconnect_retries"] = 9
         a.save()
@@ -232,15 +219,9 @@ class ConcurrentWriterTest(unittest.TestCase):
                          a.defaults["hid_reconnect_retries"])
 
     def test_a_SAVE_over_an_unreadable_file_preserves_it_too(self):
-        """⚠️ Startup preserves a corrupt settings.yaml and a SAVE destroyed it
-        -- same file, same condition, opposite treatment, because the save path
-        cannot tell "there is nothing there" from "there is something I cannot
-        read". `_read_file()` answers `None` to both, so `_save_merged` wrote
-        what it held straight over the top and the only copy was gone.
-
-        The content a save cannot read is exactly the content worth keeping:
-        another process's newer values, or the user's whole file after a bad
-        write (Greptile, #240)."""
+        """⚠️ A save must also preserve an unreadable file: `_read_file()` answers
+        `None` both for "nothing there" and "cannot read", and the save wrote over
+        the only copy (Greptile, #240)."""
         a = settings.PolySettings()
         a.collection["hid_reconnect_retries"] = 9
         a.save()
@@ -273,21 +254,12 @@ class ConcurrentWriterTest(unittest.TestCase):
             self.assertEqual(f.read(), corrupt)
 
     def test_a_SECOND_corruption_does_not_DESTROY_the_first_copy(self):
-        """⚠️ The kept name was `…unreadable-{strftime("%Y%m%d-%H%M%S")}`, i.e.
-        one-second resolution, and `os.replace` overwrites silently. Two
-        corruptions inside the same second therefore preserved the first copy
-        and then destroyed it with the second — the one outcome this whole
-        function exists to prevent (Greptile, #248, raised against the merge
-        commit rather than that PR's diff).
+        """⚠️ The kept name had one-second resolution and `os.replace` overwrites,
+        so two corruptions in one second destroyed the first copy (Greptile, #248).
 
-        The stamp is pinned here rather than raced for: the collision is a
-        property of the NAME, and a test that hopes two constructions land in
-        the same wall-clock second is a test that passes for the wrong reason
-        most of the time.
-
-        Note the concurrent case was already safe and is not what this pins —
-        the loser's `os.replace` raises FileNotFoundError once the winner has
-        moved the file. This is two SEQUENTIAL corruptions."""
+        The stamp is pinned rather than raced for. Two sequential corruptions; the
+        concurrent case was already safe.
+        """
         a = settings.PolySettings()
         a.collection["hid_reconnect_retries"] = 9
         a.save()
@@ -313,16 +285,10 @@ class ConcurrentWriterTest(unittest.TestCase):
         self.assertEqual(bodies, {first, second})
 
     def test_an_ABSENT_file_is_not_treated_as_unreadable(self):
-        """The ordinary first save. Nothing is there to preserve, so preserving
-        would leave a stray `.unreadable-` file on every clean first run --
-        which is what conflating the two states buys you in the other
-        direction.
+        """The ordinary first save leaves no stray `.unreadable-` file.
 
-        ⚠️ Asserted on the CALL, not on the absence of a `.unreadable-` file.
-        `_preserve_unreadable` is `os.replace(path, kept)`, which on a missing
-        path raises OSError, is caught, logs an error and leaves no file -- so
-        an "is the directory clean" assertion passes whether or not the branch
-        fired, and two mutations sailed through it."""
+        ⚠️ Asserted on the call: on a missing path `os.replace` fails, is caught and
+        leaves no file, so a clean directory proves nothing."""
         from unittest import mock
         a = settings.PolySettings()
         os.unlink(a.path)
@@ -335,9 +301,8 @@ class ConcurrentWriterTest(unittest.TestCase):
         self.assertEqual(settings.read_setting("hid_reconnect_retries"), 7)
 
     def test_VALID_yaml_of_the_wrong_shape_is_unreadable_not_absent(self):
-        """A file holding a list, or a bare string, parses fine and is useless
-        -- but there ARE bytes there, so it is the case worth preserving. The
-        parse succeeding is what makes this miss an exception-shaped test."""
+        """A file holding a list or a bare string parses but is useless; it has
+        bytes, so it is preserved."""
         from unittest import mock
         a = settings.PolySettings()
         a.save()
@@ -356,9 +321,8 @@ class ConcurrentWriterTest(unittest.TestCase):
         self.assertEqual(settings.read_setting("hid_reconnect_retries"), 6)
 
     def test_the_file_is_preserved_ONCE_not_on_every_save(self):
-        """After the first save the file is readable again, so a second save
-        must find nothing to preserve -- otherwise a corrupt file turns into a
-        directory full of dated copies."""
+        """A second save finds nothing to preserve, or a corrupt file becomes a
+        directory of dated copies."""
         a = settings.PolySettings()
         a.save()
         with open(a.path, "w", encoding="utf-8") as f:
@@ -372,16 +336,9 @@ class ConcurrentWriterTest(unittest.TestCase):
         self.assertEqual(settings.read_setting("hid_reconnect_retries"), 4)
 
     def test_INVALID_UTF8_is_unreadable_rather_than_an_exception(self):
-        """⚠️ `UnicodeDecodeError` is a ValueError, not an OSError, so it was
-        caught by neither arm and escaped `_read_file` entirely -- taking the
-        CONSTRUCTOR down on a corrupt file, which is the #246 defect through a
-        door that fix did not close, and raising out of `save()`.
-
-        Pre-existing on `main` (measured: `PolySettings()` and `save()` both
-        raise there), but it is the commonest way a settings file becomes
-        unreadable -- a write truncated mid multi-byte character -- so a change
-        whose whole subject is the unreadable file cannot leave it open
-        (Greptile P1, #249)."""
+        """⚠️ `UnicodeDecodeError` is a ValueError, not an OSError, and escaped
+        `_read_file`, crashing the constructor and `save()`. A truncated multi-byte
+        write is the commonest corruption (Greptile P1, #249)."""
         a = settings.PolySettings()
         a.collection["hid_reconnect_retries"] = 9
         a.save()
@@ -402,26 +359,14 @@ class ConcurrentWriterTest(unittest.TestCase):
 
     @staticmethod
     def _preservation_cannot_reserve_a_name():
-        """Obstruct ONLY `_preserve_unreadable`'s own `mkstemp` reservation.
+        """Obstruct only `_preserve_unreadable`'s own `mkstemp` reservation.
 
-        ⚠️ Shared by both callers on purpose. Two tests obstructed the
-        preservation by squatting a DIRECTORY on the exact name it would pick,
-        and that worked only while the name was predictable; when it stopped
-        being, one of them was fixed and the other silently went vacuous
-        (Sourcery, #253). One helper means the next change to the mechanism
-        cannot fix half the callers.
+        ⚠️ Shared by both callers so a mechanism change cannot fix only one
+        (Sourcery, #253). Scoped to that call so `_save_merged`'s temp write still
+        works. A read-only dir is no obstruction for root.
 
-        Scoped to the preservation's own call, so `_save_merged`'s temp-file
-        write still works -- a blanket failure makes the save abort on its own
-        writer, and then the save-abort test passes without the stand-down it
-        exists to pin. (A read-only config dir would be the real-collision
-        equivalent, but this suite runs as root, where it is no obstruction at
-        all -- measured, not assumed.)
-
-        Returns ``(patcher, refused)``. ⚠️ **Assert `refused` is truthy.**
-        "No backup file appeared" does NOT prove the failure path ran -- it is
-        equally true when `_preserve_unreadable` is never CALLED, which is the
-        other half of what these tests cannot see on their own.
+        Returns ``(patcher, refused)``. ⚠️ Assert `refused` is truthy: "no backup
+        file appeared" is also true when preservation is never called.
         """
         real_mkstemp = tempfile.mkstemp
         refused = []
@@ -436,16 +381,11 @@ class ConcurrentWriterTest(unittest.TestCase):
                                   side_effect=side_effect), refused)
 
     def test_a_save_ABORTS_when_the_original_cannot_be_preserved(self):
-        """⚠️ `_preserve_unreadable` swallows its OSError, so the save used to
-        carry on and `os.replace` destroyed the very file the preservation
-        exists to keep (Greptile P1, #249).
+        """⚠️ `_preserve_unreadable` swallows its OSError, so the save carried on
+        and destroyed the file (Greptile P1, #249).
 
-        The trade is deliberate and it is not symmetric: the file is
-        unparseable, so its ONLY value is hand-recovery, and overwriting it
-        removes the last copy for good. A save that does not land costs the
-        user one setting change they can make again. So the overwrite stands
-        down -- loudly -- and the in-memory value stays pending for the next
-        save once the obstruction is gone."""
+        The save stands down, loudly, and the value stays pending: an unparseable
+        file can only be recovered by hand, while a lost save can be redone."""
         a = settings.PolySettings()
         a.collection["hid_reconnect_retries"] = 9
         a.save()
@@ -453,18 +393,8 @@ class ConcurrentWriterTest(unittest.TestCase):
         with open(a.path, "w", encoding="utf-8") as f:
             f.write(corrupt)
 
-        # ⚠️ This used to squat a DIRECTORY on the exact name
-        # `_preserve_unreadable` would pick. That worked only while the name
-        # was PREDICTABLE, and it is not any more -- it is reserved with
-        # `mkstemp` so two corruptions in one second cannot collide. The
-        # obstruction has to be the syscall now. (A read-only config dir would
-        # be the real-collision equivalent, but the suite runs as root here,
-        # where it is not an obstruction at all -- measured, not assumed.)
-        #
-        # It is scoped to the PRESERVATION's own call, so `_save_merged`'s
-        # temp-file write still works: with a blanket failure the save would
-        # abort on its own writer and this test would pass without the
-        # stand-down it exists to pin.
+        # ⚠️ The kept name is random (`mkstemp`), so the obstruction is the syscall,
+        # scoped to the preservation so the save does not abort on its own writer.
         obstruction, refused = self._preservation_cannot_reserve_a_name()
         with obstruction:
             a.collection["browser_report_port"] = 10004
@@ -476,9 +406,8 @@ class ConcurrentWriterTest(unittest.TestCase):
         self.assertEqual(a.collection["browser_report_port"], 10004)  # still pending
 
     def test_the_CONSTRUCTOR_still_comes_up_when_preservation_fails(self):
-        """Startup cannot abort -- it has to hand back a usable PolySettings --
-        so only the SAVE path gates on the preserve result. Same helper, two
-        callers, opposite obligations."""
+        """Startup must return a usable PolySettings, so only the save path gates
+        on the preserve result."""
         a = settings.PolySettings()
         a.save()
         with open(a.path, "w", encoding="utf-8") as f:
@@ -488,20 +417,9 @@ class ConcurrentWriterTest(unittest.TestCase):
             b = settings.PolySettings()      # must not raise
         self.assertEqual(b.get("hid_reconnect_retries"),
                          b.defaults["hid_reconnect_retries"])
-        # ⚠️ Without this the test is VACUOUS, which is exactly what it became
-        # when the kept name stopped being predictable: it used to obstruct by
-        # squatting a DIRECTORY on `{path}.unreadable-{stamp}`, `mkstemp` then
-        # picked a different random suffix, preservation SUCCEEDED, and "the
-        # constructor did not raise" held for a reason that had nothing to do
-        # with a failure it was no longer producing (Sourcery, #253). Assert
-        # the failure path was really taken, not just that startup survived.
-        # ⚠️ TWO, and counting them is the whole point: the constructor
-        # preserves, and then its own save preserves again (the corrupt file is
-        # still there, because startup does NOT stand down). A bare "at least
-        # one" is satisfied by the SAVE's call alone, so it passes even when the
-        # constructor skips preservation entirely -- the other half of what
-        # Sourcery flagged, and it is not visible from "no backup appeared"
-        # either. Mutation-checked: dropping the constructor's call makes this 1.
+        # ⚠️ Without this the test is vacuous: preservation can succeed and startup
+        # survives anyway (Sourcery, #253). Two calls: the constructor and its save;
+        # "at least one" passes with the constructor skipping preservation.
         self.assertEqual(len(refused), 2,
                          "expected the CONSTRUCTOR and its save to each attempt "
                          f"preservation; got {len(refused)}")
@@ -510,9 +428,8 @@ class ConcurrentWriterTest(unittest.TestCase):
                          "preservation SUCCEEDED -- this test proves nothing")
 
     def test_an_unknown_key_never_reaches_the_file(self):
-        """`mine` is applied after _normalize, so without a re-filter a key
-        absent from `defaults` rides into the file on the delta and is never
-        dropped again (Greptile, #246)."""
+        """`mine` is applied after _normalize, so it must be re-filtered or an
+        unknown key is written and never dropped (Greptile, #246)."""
         a = settings.PolySettings()
         a.collection["not_a_real_setting"] = "x"
         a.save()
@@ -540,9 +457,8 @@ class ConcurrentWriterTest(unittest.TestCase):
         self.assertEqual(settings.read_setting("hid_reconnect_retries"), 4)
 
     def test_a_save_holds_the_settings_lock(self):
-        """read -> merge -> replace is itself a read-modify-write: without a
-        cross-process lock two hosts saving at once both read the same base and
-        the second replace discards the first's update (Greptile, #245)."""
+        """read -> merge -> replace needs a cross-process lock, or two saves read
+        the same base and the second discards the first (Greptile, #245)."""
         from polyhost.util import filelock
 
         a = settings.PolySettings()
@@ -575,9 +491,8 @@ class ConcurrentWriterTest(unittest.TestCase):
 
 
 class ChosenValuesOnlyTest(unittest.TestCase):
-    """The file holds only the values someone CHOSE, so a changed default
-    reaches everyone who never set that key (2026-10-15: the old format wrote
-    every default into the file and pinned it there)."""
+    """The file holds only chosen values, so a changed default reaches
+    everyone who never set that key."""
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -676,10 +591,8 @@ class ChosenValuesOnlyTest(unittest.TestCase):
 
 
 class ReplaceRetryTest(unittest.TestCase):
-    """Windows refuses to replace a file another process has open, and the
-    daemon, a virus scanner or the indexer can hold settings.yaml for a moment.
-    That surfaced as `PermissionError: [WinError 5]` from the constructor's save
-    and killed the tray at startup twice in a row (field, 2026-09-25)."""
+    """Windows refuses to replace a file another process has open (daemon,
+    virus scanner); `PermissionError: [WinError 5]` killed the tray at startup."""
 
     def test_windows_retries_until_the_holder_lets_go(self):
         calls = []
@@ -774,9 +687,8 @@ class SaveFailureTest(_TempConfigDirCase):
 
 
 class SaveReportsFailureTest(_TempConfigDirCase):
-    """save() never raises, so it must SAY when it did not write: a privacy
-    switch turned off in the dialog is read back from the FILE by other
-    components, and an unsaved change there is not in effect (CodeRabbit, #278)."""
+    """save() never raises, so it must report a failed write: other components
+    read privacy switches from the file (CodeRabbit, #278)."""
 
     def test_save_and_set_all_report_whether_they_wrote(self):
         a = settings.PolySettings()

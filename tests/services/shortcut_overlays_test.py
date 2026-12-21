@@ -1,9 +1,7 @@
 """The Phase-2 planner: harvested shortcuts in, keycap masks out.
 
-Offline by construction — no device, no network, no accessibility bridge. The
-half that cannot be tested here is the harvest itself, which is also the half
-that yields nothing in this container, so everything the planner decides is
-pinned rather than argued.
+Offline: no device, network or accessibility bridge; the harvest itself is not
+tested here.
 """
 
 import unittest
@@ -22,14 +20,11 @@ def sc(label, mods=CTRL, hid=KC_S):
 
 
 class TheNibbleIsShared(unittest.TestCase):
-    """⚠️ `Shortcut.mods` is used AS a `Modifier` value with no mapping between.
+    """⚠️ `Shortcut.mods` is used as a `Modifier` value with no mapping between.
 
-    The two were written independently — `shortcut_source.model` against the
-    GTK/UIA accelerator formats, `device.keys` against the firmware's
-    `overlay_mod_variant()` — and both landed on the same L/R-folded nibble. The
-    planner and `shortcut_converter` both rely on that, silently, so it is pinned
-    here: if either side is ever renumbered, an icon would appear under the wrong
-    modifier rather than not at all.
+    `shortcut_source.model` and `device.keys` were written independently and use
+    the same L/R-folded nibble; renumbering either would put icons under the wrong
+    modifier.
     """
 
     def test_every_harvested_bit_is_the_same_bit_the_device_uses(self):
@@ -65,16 +60,11 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(slot.modifier, 0)
 
     def test_a_concept_with_only_a_CODEPOINT_is_dropped(self):
-        """This path renders pixels from the CATALOG, so a concept that has only
-        a font-pack glyph cannot be drawn by it — the glyph route needs a bundle
-        this module cannot flash.
+        """This path renders from the catalog, so a concept with only a font-pack
+        glyph cannot be drawn by it.
 
-        ⚠️ Driven through a stubbed `match` because NO SHIPPED LEXICON ENTRY has
-        this shape: measured, all 47 carry an icon name. So the guard is
-        unreachable from the data today and this test says what it is for rather
-        than pretending to exercise it from outside. The first attempt used a
-        `0x1F4BE` hint and passed for the wrong reason — that string is not a
-        valid hint at all, so `match()` refused it before the guard was reached.
+        ⚠️ Driven through a stubbed `match`: no shipped lexicon entry has this shape,
+        so the guard is unreachable from the data.
         """
         real = so.shortcut_icons.match
         so.shortcut_icons.match = lambda *a, **k: so.shortcut_icons.IconMatch(
@@ -203,16 +193,9 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(set(keys), {(CTRL, KC_S), (CTRL, KC_B)})
 
     def test_icon_names_by_face_SPLITS_the_two_catalogs(self):
-        """⚠️ What stops one catalog being asked for the other's names.
-
-        The fetcher turns this into one subset request per face. Flattened, it
-        would send Fluent stems (`arrow_undo`, `dismiss`) to Google's
-        `icon_names=` endpoint, which answers with a font that simply lacks
-        them — every Fluent concept then renders nothing, with no error.
-
-        Mutation-checked: this test is the only thing that fails when the
-        grouping collapses to a single bucket.
-        """
+        """⚠️ One subset request per face: Fluent stems sent to Google's
+        `icon_names=` return a font without them and render nothing. Only this test
+        fails when the grouping collapses."""
         plan = so.plan([sc("Save"), sc("Copy", hid=KC_B)])
         by_face = so.icon_names_by_face(plan)
         self.assertGreater(len(by_face), 1, "the fixture must span both faces")
@@ -266,23 +249,16 @@ class RenderTest(unittest.TestCase):
 class TestDerivedNameFallback(unittest.TestCase):
     """The no-config half: a label the lexicon never heard of still gets an icon.
 
-    ⚠️ The table here is SYNTHETIC, not `icon_catalog.load_codepoints()`. The
-    real one is a fetched cache, so a test against it passes or fails on whether
-    this machine has downloaded a font -- which is not what these pin. What they
-    pin is the ORDER (curated beats derived), the REJECT (a derivation the
-    catalog does not carry draws nothing) and the DEGRADATION (no table, no
-    fall-back).
+    ⚠️ The table is synthetic: the real one is a fetched cache. Pins the order
+    (curated beats derived), the reject (not in the catalog draws nothing) and
+    the degradation (no table, no fallback).
     """
 
     # Just enough of Material Symbols to answer the labels below.
     TABLE = {"save": 1, "file_export": 2, "rotate_right": 3, "search": 4}
 
     def test_the_lexicon_still_wins_where_it_has_an_opinion(self):
-        """Derivation is RECALL; the lexicon is precision, and precision leads.
-
-        Both resolve "Save". The curated answer must be the one that ships, and
-        must outrank a derived one when two shortcuts contend for a key.
-        """
+        """The curated lexicon answer leads and outranks a derived one for a key."""
         slots = so.plan([sc("Save")], known_names=self.TABLE)
         self.assertEqual(slots[0].icon, so.shortcut_icons.icon_for("save"))
         self.assertGreater(slots[0].confidence, so.DERIVED_CONFIDENCE)
@@ -314,12 +290,8 @@ class TestDerivedNameFallback(unittest.TestCase):
 
     APP_TABLE = {"terminal": 5, "file_export": 2}
 
-    # ⚠️ "Reveal Terminal", NOT "Hide Terminal". `hide` is itself a catalog name
-    # and the HEAD is offered before the tail, so on a Hide label the planner
-    # answers `hide` whether or not it passed the app -- the test would pass
-    # against the unwired planner and pin nothing. The label has to be one whose
-    # ONLY viable candidate is the app's name. Found by the mutation sweep,
-    # which is exactly the escape it exists to catch.
+    # ⚠️ "Reveal Terminal", not "Hide Terminal": `hide` is a catalog name offered
+    # before the tail, so the test would pass against an unwired planner.
     def test_a_derivation_in_the_PLANNER_never_names_the_app(self):
         """⚠️ The WIRING, not the rule -- `derive_names` is tested directly in
         shortcut_icons_test. What this pins is that `plan_report` actually HANDS
@@ -349,13 +321,8 @@ class TestDerivedNameFallback(unittest.TestCase):
 
 
 class PlanReportTest(unittest.TestCase):
-    """What the log prints, and why each refusal is named separately.
-
-    ⚠️ A single "no icon" count cannot be acted on. "The keyboard has no keycap
-    for that key" is nothing anyone can fix; "no icon concept matched the label"
-    is a curation entry; "the concept has no catalog icon" is a lexicon gap. The
-    report exists so a user can say which of the three they are looking at.
-    """
+    """What the log prints: each refusal is named separately, because each
+    needs a different fix (keyboard, curation, lexicon)."""
 
     def test_each_refusal_is_reported_under_its_OWN_reason(self):
         report = so.plan_report([
@@ -402,12 +369,8 @@ class PlanReportTest(unittest.TestCase):
 class BareKeypressTest(unittest.TestCase):
     """⚠️ A bare-key "shortcut" on a letter is always wrong on this keyboard.
 
-    The overlay for an unmodified chord is drawn on the UNMODIFIED layer — over
-    the letter the key actually types. Reported from the field (macOS Safari,
-    2026-09-21): `D`, `E` and `F` each drew an icon, and in a browser those keys
-    just type `d`, `e`, `f`. The menu items are real; their bindings need a
-    modifier this backend cannot see (fn/globe is absent from the Carbon mask,
-    so it decodes as no modifiers at all).
+    It draws over the letter the key types. macOS fn/globe bindings decode as no
+    modifiers (absent from the Carbon mask).
     """
 
     def test_the_FIELD_CASE_is_refused(self):
@@ -521,11 +484,8 @@ class LexiconNamesByFace(unittest.TestCase):
                 self.assertNotIn(":", name, "%s carries a face prefix" % name)
 
     def test_TWO_APPS_that_need_only_lexicon_icons_ask_for_the_SAME_SET(self):
-        """The property the whole thing exists for. `subset_path` keys its
-        cache on the set requested, so two apps asking for different sets are
-        two files and two HTTPS round-trips. Measured against Google's
-        endpoint: one app subset is 4,428 bytes and a fetch is 300-450 ms, paid
-        again on first sight of every application, forever."""
+        """`subset_path` keys its cache on the requested set, so per-app sets cost a
+        file and an HTTPS round trip per app."""
         floor = so.lexicon_names_by_face()
         material = floor["material"]
         one = sorted(set(material[:1]) | set(material))
@@ -544,12 +504,9 @@ class LexiconNamesByFace(unittest.TestCase):
 
 
 class TestKateHarvest(unittest.TestCase):
-    """Kate on Plasma (2026-10-05): 59 shortcuts harvested, 19 drew nothing.
-
-    Each fix is word-level, so these pin the FAMILY each closes rather than
-    one label. The table is synthetic for the reason TestDerivedNameFallback
-    gives; it holds exactly the Material names the synonyms point at.
-    """
+    """Kate on Plasma: 19 of 59 shortcuts drew nothing. Pins each word-level
+    family; the synthetic table holds the Material names the synonyms use (see
+    TestDerivedNameFallback)."""
 
     TABLE = {n: i for i, n in enumerate((
         "navigate_before", "navigate_next", "side_navigation", "search",

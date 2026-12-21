@@ -56,12 +56,8 @@ class WindowsAutostartFallbackTest(unittest.TestCase):
         self.assertEqual(method, "none")
 
     def test_falls_back_when_registered_task_does_not_exist(self):
-        """A PowerShell exit code is not proof the task is there.
-
-        The returned string lands in the startup log, where it reads as evidence
-        the logon task exists — so it must be a queried fact. If the task can't
-        be found, install the Startup-folder shortcut rather than reporting an
-        autostart that would never fire.
+        """A PowerShell exit code is not proof the task is there: the logged result
+        must be queried, and a missing task falls back to the Startup-folder shortcut.
         """
         with mock.patch.object(add_to_startup, "register_windows_logon_task", return_value=True), \
              mock.patch.object(add_to_startup, "windows_task_exists", return_value=False), \
@@ -91,12 +87,8 @@ class WindowsAutostartFallbackTest(unittest.TestCase):
 
 
 class LauncherLocationTest(unittest.TestCase):
-    """The generated launchers must live OUTSIDE the checkout.
-
-    They used to sit in ``polyhost/`` behind a .gitignore entry, so a
-    `git clean -xdf` deleted the very file the registered logon task points at:
-    a task that still reads State: Ready and silently starts nothing.
-    """
+    """The generated launchers must live outside the checkout: `git clean -xdf`
+    deleted the file the logon task points at, and the task still read Ready."""
 
     def test_bat_defaults_into_launcher_dir(self):
         import tempfile
@@ -268,14 +260,8 @@ class RemoveAutostartTest(unittest.TestCase):
 
 
 class MacAppLauncherTest(unittest.TestCase):
-    """macOS was the only platform with no MANUAL launcher.
-
-    Windows writes a Start-menu `.lnk` beside its autostart entry and Linux a
-    second `.desktop` under `~/.local/share/applications`; macOS got the
-    LaunchAgent alone. Launchpad indexes `.app` bundles and a plist is not one,
-    so a user who quit the app had no way to start it again short of a terminal
-    or a logout (field, 2026-09-21).
-    """
+    """macOS gets a manual launcher too (`.app` in Applications): Launchpad does
+    not index a plist, so a quit app could not be restarted."""
 
     def _run(self, tmp, wrapper="/Users/x/.venv/wrap.sh", icon=None):
         tmp = Path(tmp)
@@ -316,14 +302,8 @@ class MacAppLauncherTest(unittest.TestCase):
                              ["exec", "/Users/x/.venv/wrap.sh", "$@"])
 
     def test_the_bundle_is_created_even_when_the_PLIST_is_UNCHANGED(self):
-        """⚠️ The regression this ordering exists to prevent.
-
-        The Darwin branch returns early when the plist matches what is already
-        installed -- which is every launch after the first. Creating the bundle
-        after that return means it is written once and can never self-heal, so
-        a user who deletes it, or an upgrade that moves the wrapper, leaves it
-        broken forever.
-        """
+        """⚠️ The bundle is written before the Darwin branch's early return for an
+        unchanged plist, so a deleted or moved bundle self-heals."""
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             bundle = self._run(tmp)                      # first: registers
@@ -342,11 +322,8 @@ class MacAppLauncherTest(unittest.TestCase):
             self.assertNotIn("old.sh", body)
 
     def test_an_UNWRITABLE_location_does_not_stop_autostart(self):
-        """The launcher is a convenience; the plist is the job.
-
-        A raise here would leave the user with neither, which is strictly worse
-        than the state being fixed.
-        """
+        """The launcher is a convenience; the plist is the job, so a launcher
+        failure must not raise."""
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             plist = Path(tmp) / "LaunchAgents" / "com.PolyHost.plist"
@@ -371,15 +348,8 @@ class MacAppLauncherTest(unittest.TestCase):
             self.assertTrue(plist.exists())
 
     def test_a_lost_EXECUTABLE_BIT_is_repaired_without_rewriting(self):
-        """Sourcery, #250. The bytes can be perfect and the bundle still dead.
-
-        `_write_executable_if_changed` returned early on identical content,
-        skipping the chmod -- so a shim that kept its bytes but lost its +x
-        (a Time Machine restore, a `cp -r` without `-p`, a sync tool that drops
-        modes) stayed unlaunchable for good, because nothing ever rewrites a
-        file whose contents are already right. Reproduced before fixing: the
-        mode went 755 -> 644 -> 644.
-        """
+        """Identical content must still restore a lost +x (Sourcery, #250):
+        `_write_executable_if_changed` skipped the chmod on unchanged bytes."""
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             shim = self._run(tmp) / "Contents" / "MacOS" / "PolyHost"
@@ -391,13 +361,8 @@ class MacAppLauncherTest(unittest.TestCase):
             self.assertEqual(shim.read_text(), body)   # repaired, not rewritten
 
     def test_the_shim_QUOTES_a_path_with_shell_metacharacters(self):
-        """Sourcery, #250, and it really did execute.
-
-        The shim interpolated the wrapper path into bare double quotes, so a
-        `$`, a backtick or a `"` -- all legal in a macOS home directory name --
-        produced broken syntax or ran something nobody asked for. Measured on
-        the old form: `sh` executed the command substitution.
-        """
+        """The shim must quote the wrapper path safely (Sourcery, #250): `$`, a
+        backtick or `"` in a home directory broke or ran commands."""
         import subprocess
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
@@ -516,19 +481,14 @@ class MacAppLauncherTest(unittest.TestCase):
 
 
 class MacAutostartIdempotencyTest(unittest.TestCase):
-    """macOS must not re-register the LaunchAgent on every launch — doing so
-    re-triggers the "Background Items Added" notification (Ventura+). The plist
-    is only (re)written when missing or its content changed, and registering
-    never runs launchctl: the job is RunAtLoad, so loading it would start a
-    second copy of the app that is already running."""
+    """macOS writes the plist only when missing or changed (re-registering
+    re-triggers "Background Items Added"), and registering never runs launchctl
+    (RunAtLoad would start a second copy)."""
 
     def _run(self, tmp, wrapper="/Users/x/.venv/wrap.sh"):
         plist = Path(tmp) / "LaunchAgents" / "com.PolyHost.plist"
-        # ⚠️ `_macos_app_bundle` is patched into the temp dir even though this
-        # class is about the PLIST. Registering now also writes the launcher,
-        # and without this the test wrote a real `~/Applications/PolyHost.app`
-        # on whatever machine ran the suite -- caught by the bundle landing in
-        # this container's /root/Applications.
+        # ⚠️ `_macos_app_bundle` is patched into the temp dir: registering also writes
+        # the launcher, which otherwise lands in the real `~/Applications`.
         with mock.patch.object(add_to_startup.platform, "system", return_value="Darwin"), \
              mock.patch.object(add_to_startup, "_macos_plist_path", return_value=plist), \
              mock.patch.object(add_to_startup, "_macos_app_bundle",
@@ -538,14 +498,9 @@ class MacAutostartIdempotencyTest(unittest.TestCase):
         return plist, run
 
     def test_first_launch_writes_plist_without_starting_a_second_copy(self):
-        """The registering run must NOT `launchctl load`.
-
-        The plist carries RunAtLoad, so loading it starts the job immediately —
-        and this code only ever runs from an already-running PolyHost. On a
-        first-time macOS install that produced two tray icons 691 ms apart, two
-        core daemons, and an EADDRINUSE crash from the daemon that lost the bind
-        after it had already opened the keyboard (field, 2026-09-19).
-        """
+        """The registering run must not `launchctl load`: RunAtLoad starts the job
+        at once, and this code runs from an already-running PolyHost (two trays, two
+        daemons, EADDRINUSE)."""
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             plist, run = self._run(tmp)

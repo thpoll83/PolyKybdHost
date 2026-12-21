@@ -262,10 +262,9 @@ class LayerRangeTest(unittest.TestCase):
 class LayerTagSourceTest(unittest.TestCase):
     """Where the layer tags come from, and what happens when that source is stale.
 
-    ⚠️ They come from the firmware CHECKOUT's `keys_com/layers.h`, not from the shipped
-    `LAYER_TAGS` -- because the token they build has to match the spelling the SAME
-    tree's `keycode_helper.c` switches on. Hardcoding was tried for one commit and
-    broke every layer key on an older checkout, which has no `case MO(_FL)` at all.
+    ⚠️ From the firmware checkout's `keys_com/layers.h`, not the shipped
+    `LAYER_TAGS`: the token must match the spelling that tree's
+    `keycode_helper.c` switches on (older checkouts have no `case MO(_FL)`).
     """
 
     # The enum from before the Fn merge (2026-08-26): two function layers, so every
@@ -306,23 +305,12 @@ class LayerTagSourceTest(unittest.TestCase):
             qh.parse_layers_h(pathlib.Path(fw_file(pk, "keys_com/layers.h"))))
 
     def test_a_checkout_out_of_step_with_the_host_is_REPORTED(self):
-        """⚠️ The part that was missing, and it cost three rounds of guessing.
-
-        An old checkout cannot be made to preview correctly -- its legends are old
-        too -- but the preview must not present that as its own failure. Reported
-        from the field as "L5 is gone", "the brightness icons are the old ones" and
-        "is it related to fontpacks", none of which points at the checkout.
-        """
+        """⚠️ An old checkout cannot preview correctly, but the preview must say the
+        checkout is the cause, not look like its own failure."""
         self._fw()
-        # ⚠️ BOTH mocks are required, and the second one is the whole reason this
-        # test broke once. source="checkout" makes the checkout the source at all.
-        # But the drift warning is deliberately SUPPRESSED for a checkout that won
-        # by being NEWER (a firmware developer's tree disagreeing with LAYER_TAGS is
-        # expected), and `authoritative` is computed from the AMBIENT checkout's
-        # FW_VERSION against the shipped export's. So this test's outcome tracked
-        # whichever branch ../qmk_firmware happened to be on: green all morning at
-        # 0.16.21, red the moment merges took it to 0.16.23 past the export. Pin the
-        # version too, or the test measures the environment instead of the contract.
+        # ⚠️ Both mocks are required: the drift warning is suppressed for a checkout
+        # newer than the shipped export, and `authoritative` compares the ambient
+        # checkout's FW_VERSION. Pin the version or the result follows ../qmk_firmware.
         with unittest.mock.patch.object(qh, "parse_layers_h", return_value=self.OLD), \
              unittest.mock.patch.object(kp, "_checkout_version", return_value="0.0.1"):
             p = KeycapPreview(source="checkout")
@@ -395,21 +383,13 @@ class LayerTagFoldTest(unittest.TestCase):
 
 
 class PreviewSourceTest(unittest.TestCase):
-    """WHICH data the previews draw from -- the fix for the whole field report.
-
-    Until 2026-09-01 the only source was a firmware clone beside the install, so
-    the feature was unavailable to anyone who is not a firmware developer and
-    silently WRONG for anyone whose clone had drifted: a blank Fn key, blank
-    emoji/Intl keys and retired moon brightness icons, all one stale clone.
-    """
+    """Which data the previews draw from: a stale firmware clone beside the
+    install drew blank Fn and emoji/Intl keys and old brightness icons."""
 
     def test_the_shipped_data_alone_previews_the_whole_board(self):
-        """The deliverable: no firmware checkout, no openpyxl, previews anyway.
+        """No firmware checkout, no openpyxl, previews anyway.
 
-        ⚠️ Forced to "shipped" rather than hiding the checkout, because the point
-        is what the shipped data can do ON ITS OWN. A test that merely let the
-        version comparison pick would pass on a machine with no clone and prove
-        nothing on the one that has one.
+        ⚠️ Forced to "shipped" so a machine with a clone still tests the shipped data.
         """
         p = KeycapPreview(source="shipped")
         if not p._load():
@@ -442,16 +422,10 @@ class PreviewSourceTest(unittest.TestCase):
         self.assertIn(p._fw_version, info)
 
     def test_the_automatic_pick_IS_the_version_comparison(self):
-        """⚠️ THE regression test for the field bug: a clone that is not newer must
-        not be read. Reading it unconditionally is what produced a blank Fn key,
-        blank emoji/Intl keys and moon brightness icons off one stale clone.
+        """⚠️ A clone that is not newer must not be read.
 
-        ⚠️ The expected source is DERIVED here from the two versions rather than
-        skipped past. An earlier version of this test skipped whenever the source
-        was not "shipped" -- so a mutation pinning the pick to "checkout" made it
-        SKIP instead of fail, i.e. the one test guarding the bug passed against the
-        bug (mutation-checked, 2026-09-01). A skip that the code under test can
-        cause is not a gate.
+        ⚠️ The expected source is derived from the two versions, not skipped past: a
+        skip let a mutation pinning "checkout" pass (mutation-checked).
         """
         p = KeycapPreview()
         if not p._load():
@@ -471,12 +445,8 @@ class PreviewSourceTest(unittest.TestCase):
             self.assertIn("not newer", p.source_info())
 
     def test_the_two_sources_draw_the_SAME_keycaps(self):
-        """⚠️ Checked by DRAWING, over every keycode the editor can show.
-
-        The export resolves legends with the same code the checkout path does, so
-        a comparison of the two data structures would agree by construction. The
-        pixels are the only claim worth making, and they are what a user sees.
-        """
+        """⚠️ Checked by drawing every keycode the editor can show: the export and
+        the checkout path share the legend code, so comparing data proves nothing."""
         pk = checkout_dir()
         if not os.path.exists(fw_file(pk, "keys_com/keycode_helper.c")):
             self.skipTest("no firmware checkout beside this repo")
@@ -509,13 +479,9 @@ class PreviewSourceTest(unittest.TestCase):
 
 
 class DrawableFailsClosedTest(unittest.TestCase):
-    """⚠️ The op check must refuse what it could not verify, not keep it.
-
-    It was `except Exception: pass`, so a raising `unsupported_ops` KEPT the
-    legend -- the one check whose job is to refuse what would render wrong let it
-    through silently, which is the outcome the check exists to prevent (CodeQL,
-    #207). A refused keycap falls back to keycode text, which is honest.
-    """
+    """⚠️ The op check must refuse what it could not verify (CodeQL, #207): a
+    raising `unsupported_ops` used to keep the legend. A refused keycap falls
+    back to keycode text."""
 
     class _Raises:
         def unsupported_ops(self, cps):
@@ -545,13 +511,8 @@ class DrawableFailsClosedTest(unittest.TestCase):
 
 
 class ReportedKeycapsRenderTest(unittest.TestCase):
-    """The three keycaps the truncated glyph loader broke (field, 2026-09-01).
-
-    Two were reported — the Context-menu key drew NOTHING and Scroll Lock drew
-    "Scr" with its lock badge missing. Pause was broken the same way and nobody
-    had noticed. All three are pinned against the SHIPPED data, because that is
-    what an ordinary install draws from.
-    """
+    """The Context-menu, Scroll Lock and Pause keycaps the truncated glyph loader
+    broke, pinned against the shipped data an install draws from."""
 
     KEYS = (("KC_APP", 0x0065, "context menu"),
             ("KC_SCROLL_LOCK", 0x0047, "scroll lock"),
