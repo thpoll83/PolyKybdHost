@@ -555,7 +555,8 @@ headless-render recipes, and the `ControlServer.stop()` deadlock post-mortem —
   pynput keystrokes are mocked by necessity. All four field defects of
   2026-09-22 lived in that region while 2949 tests stayed green, so a green
   board says nothing about it: budget a hardware round.
-- **`host-tests.yml` runs the unit suite on every PR**: the whole suite on Linux,
+- **`host-tests.yml` runs the unit suite on every PR that changes more than
+  Markdown or `.claude/`**: the whole suite on Linux,
   and on macOS and Windows without the packages listed under "Unit tests in CI"
   above. It runs without `tests/fuzz` and without the tests that read
   `../qmk_firmware`. `codeql.yml` analyses every PR.
