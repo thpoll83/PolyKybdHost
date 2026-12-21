@@ -501,6 +501,32 @@ def _cmd_turn_off(client, args):
     return 0
 
 
+def _cmd_regional_flags(client, args):
+    from polyhost.services import regional_flags
+    if args.action == "apply":
+        client.call(protocol.M_REGIONAL_APPLY, {})
+        print("regional flags: sending the mask your settings and location allow")
+        return 0
+    if args.action == "set":
+        if args.mask is None:
+            print("regional flags: 'set' needs a mask, for example 0x1fffffff")
+            return 2
+        try:
+            value = int(args.mask, 0)
+        except ValueError:
+            print(f"regional flags: {args.mask!r} is not a number (use 0x... or decimal)")
+            return 2
+        if not 0 <= value < (1 << 64):
+            print("regional flags: the mask must fit 64 bits")
+            return 2
+        mask = client.call(protocol.M_REGIONAL_SET, {"mask": value})
+    else:
+        mask = client.call(protocol.M_REGIONAL_GET, {})
+    shown = [f.id for f in regional_flags.flags() if (int(mask) >> f.bit) & 1]
+    print(f"regional flag mask {int(mask):#x}: {', '.join(shown) if shown else 'national flags only'}")
+    return 0
+
+
 def _print_tap_terms(prefix, terms):
     flow = terms["flow_tap_term"]
     flow_text = "off" if flow == 0 else f"{flow} ms"
@@ -2132,6 +2158,17 @@ def build_parser():
         help="omit to print the current turn-off time; one of the fixed presets "
              "(counted from the last key press); or 'now'")
     p_turn_off.set_defaults(func=_cmd_turn_off)
+
+    p_regional = sub.add_parser(
+        "regional-flags",
+        help="read or set which regional flags the language keys show (firmware v50+)")
+    p_regional.add_argument(
+        "action", nargs="?", choices=["get", "set", "apply"], default="get",
+        help="get: print the mask; set MASK: set it by hand until the next connect; "
+             "apply: send the mask the settings and the location allow")
+    p_regional.add_argument("mask", nargs="?", default=None,
+                            help="for set: the 64-bit mask, for example 0x1fffffff")
+    p_regional.set_defaults(func=_cmd_regional_flags)
 
     p_fwd = sub.add_parser(
         "forwarder", help="pair a forwarder with the keyboard computer (local, no host needed)")

@@ -328,6 +328,18 @@ full wiring, the preview rendering and the label-measurement rules are in
   failure here keeps the language list. From v47 the language keycodes are
   `0xA000 + language number`; the layout editor names an unnamed one `LANG(n)`, and
   `UM(n)` below it.
+- **Regional flags (cmd 54, v50+), gated on `"regional_flags"`.** A 64-bit mask: bit n
+  makes the keyboard draw the regional flag with bit n (`res/fontpack/lang_flags.json`,
+  `"regional"`, copied from the firmware's `lang/regional_flags.yaml`) instead of the
+  national flag. `services/regional_flags.py` decides the mask on every connect and on
+  a change of `regional_flags` or `regional_flags_allow_online_location_lookup`: a flag
+  with a block list is set only when a location source is known and none names a
+  blocked place. The sources are the OS region, the time zone (`zone.tab`;
+  `Europe/Simferopol` also counts as UA-43) and, only with the user's consent, ip-api.com.
+  The location is never logged. The keyboard stores the mask in EEPROM.
+  `polyctl regional-flags [get|set MASK|apply]`. The tray shows a regional icon
+  (`res/flags/regional-<id>.png`, `scripts/build_regional_flag_icons.py`) only for a
+  flag without a block list, because the GUI does not know the location.
 - ⚠️ **`expect(Cmd.X)` matches only the two `P<cmd>` bytes, which a NACK carries
   too** — so `send_and_read_validate` returning True says the reply arrived, never
   that the firmware accepted it. On a CLOSED range that is the difference between a

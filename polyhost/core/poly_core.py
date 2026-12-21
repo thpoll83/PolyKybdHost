@@ -3021,6 +3021,8 @@ class PolyCore(Observable):
                 # engage daylight-auto + push the current value, or send AUTO_OFF
                 # so it uses its stored manual brightness. Queued on the worker.
                 self.refresh_daylight_brightness()
+                # The regional flags the location allows (cmd 54, v50+).
+                self.refresh_regional_flags()
                 # Auto-flash the bundled font pack if the keyboard's is missing
                 # or older (queued on the worker; self-terminating — see below).
                 # Gated on the font-pack capability (v6+ reports bundle versions in
@@ -3369,6 +3371,58 @@ class PolyCore(Observable):
         "brightness_allow_online_irradiance_request",
         "brightness_allow_online_location_lookup",
     })
+
+    _REGIONAL_SETTING_KEYS = frozenset({
+        "regional_flags", "regional_flags_allow_online_location_lookup",
+    })
+
+    def refresh_regional_flags(self):
+        """Send the regional flag mask the settings and the location allow (cmd 54).
+        Queued on the worker: the location read can include an IP lookup."""
+        if getattr(self, "safe_mode", False):
+            return False, SAFE_MODE_REFUSAL
+        if not protocol_supports(getattr(self.keeb, "protocol_version", None), "regional_flags"):
+            return True, "not supported"
+        self.worker.submit("regional_flags", self._apply_regional_flags,
+                           coalesce_key="regional_flags")
+        return True, "queued"
+
+    def regional_mask_wanted(self) -> int:
+        from polyhost.services import regional_flags
+        if getattr(self, "_regional_location", None) is None:
+            self._regional_location = regional_flags.RegionalLocation()
+        sources = self._regional_location.sources(
+            bool(self.poly_settings.get("regional_flags_allow_online_location_lookup")))
+        return regional_flags.compute_mask(regional_flags.flags(), sources,
+                                           bool(self.poly_settings.get("regional_flags")))
+
+    def _apply_regional_flags(self, cancel=None):
+        mask = self.regional_mask_wanted()
+        # The IP lookup can take seconds: a pause (suspend) or safe mode that came in
+        # meanwhile wins, and nothing is sent.
+        if (cancel is not None and cancel.is_set()) or getattr(self, "safe_mode", False):
+            return False, "cancelled"
+        ok, reply = self.keeb.set_regional_mask(mask)
+        if ok:
+            self.log.info("Regional flags: mask %#x set", mask)
+        else:
+            self.log.warning("Regional flags: %s", reply)
+        return ok, reply
+
+    def get_regional_mask(self):
+        """(ok, mask) as the keyboard reports it (cmd 54)."""
+        return self._device_call("regional_get", lambda c: self.keeb.get_regional_mask())
+
+    def set_regional_mask(self, mask):
+        """Set the mask by hand (polyctl). The next connect or settings change sends
+        the mask the location allows again."""
+        if self.safe_mode:
+            return False, SAFE_MODE_REFUSAL
+        try:
+            m = int(mask, 0) if isinstance(mask, str) else int(mask)
+        except (TypeError, ValueError):
+            return False, f"Invalid regional flag mask: {mask!r}"
+        return self._device_call("regional_set", lambda c, m=m: self.keeb.set_regional_mask(m))
 
     def refresh_daylight_brightness(self):
         """(Re-)assert the host brightness mode on the device now, instead of
@@ -5196,6 +5250,9 @@ class PolyCore(Observable):
         if keys is None or self._BRIGHTNESS_SETTING_KEYS.intersection(keys):
             # Takes effect now instead of on the next 10-min cycle.
             self.refresh_daylight_brightness()
+        if ((keys is None or PolyCore._REGIONAL_SETTING_KEYS.intersection(keys))
+                and getattr(self, "worker", None) is not None and getattr(self, "keeb", None) is not None):
+            PolyCore.refresh_regional_flags(self)
         if keys is None or "unicode_send_composition_mode" in keys:
             self._refresh_unicode_watch()
         if keys is None or self._GENERIC_ICON_SETTING_KEYS.intersection(keys):

@@ -124,6 +124,7 @@ CMD_MIN_PROTOCOL: dict[int, int] = {
     Cmd.USER_LANG.value: 41,
     Cmd.SCREEN_FX.value: 42,
     Cmd.LANG_SET.value: 46,
+    Cmd.REGIONAL_FLAGS.value: 50,
     fw.CMD_FW_UP_BEGIN: 0,
     fw.CMD_FW_UP_CHUNK: 0,
     fw.CMD_FW_UP_COMMIT: 0,
@@ -671,6 +672,17 @@ class MockFirmware:
         all_codes = lang_sets.codes_of(lang_sets.load(), max(known)) if known else []
         real = dict(zip(all_codes, known[max(known)])) if known else {}
         return [real.get(c, f"{c[:2]}-{c[2:]}") for c in builtin]
+
+    def _regional_flags(self, p):
+        """cmd 54 (protocol v50+), firmware lib/hid/hid_com.c hid_cmd_54: op 0 reads,
+        op 1 sets the 64-bit mask in [3..10]; every ACK carries the mask in use."""
+        op = p[2]
+        if op == 1:
+            self.regional_mask = int.from_bytes(bytes(p[3:11]), "little")
+        elif op != 0:
+            return _reply(Cmd.REGIONAL_FLAGS.value, False)
+        return _reply(Cmd.REGIONAL_FLAGS.value,
+                      body=getattr(self, "regional_mask", 0).to_bytes(8, "little"))
 
     def _lang_set(self, p):
         """cmd 53 (protocol v46+), firmware lib/hid/hid_com.c hid_cmd_53. The set version
@@ -1651,6 +1663,7 @@ class MockFirmware:
         Cmd.CHANGE_LANG.value: _change_lang,
         Cmd.GET_LANG_LIST_PACKED.value: _lang_list_packed,
         Cmd.LANG_SET.value: _lang_set,
+        Cmd.REGIONAL_FLAGS.value: _regional_flags,
         Cmd.SET_BRIGHTNESS.value: _brightness,
         Cmd.SET_UNICODE_MODE.value: _unicode_mode,
         Cmd.IDLE_STYLE.value: _get_or_set,

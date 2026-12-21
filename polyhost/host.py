@@ -1359,7 +1359,16 @@ class PolyHost(QApplication):
         # Home-country flag plus the layout code where it differs ("ja 🇯🇵 US"). A
         # drawn flag (Yiddish) has no emoji: show the code as text.
         note = layout_note(lang)
-        flag = lang[2:].upper() if custom_flag(lang) else cls.langcode_to_flag(home_country(lang))
+        from polyhost.services.regional_flags import load
+        default = (load().get("defaults") or {}).get(f"{lang[:2]}-{lang[2:]}")
+        if default:
+            flag = cls.langcode_to_flag(default)
+            # The flag is another country's (fr-NC shows France): keep the code's
+            # country as the note, so fr-NC and fr-FR stay tellable apart.
+            if lang[2:].upper() != default.upper():
+                note = lang[2:].upper()
+        else:
+            flag = lang[2:].upper() if custom_flag(lang) else cls.langcode_to_flag(home_country(lang))
         return f"{flag} {note}" if note else flag
 
     def add_supported_lang(self, menu, lang_list, current_lang):
@@ -1404,9 +1413,28 @@ class PolyHost(QApplication):
                         text = f"{text} {chr(0x2714)}"
                     item = sub.addAction(text, self.change_keeb_language)
                     item.setData(lang)
-                    item.setIcon(self.unicode_cache.get_icon_for_lang(lang))
+                    item.setIcon(self.unicode_cache.get_icon_for_lang(lang, self._regional_icons()))
         else:
             self.log.warning("Enumerating PolyKybd languages failed")
+
+    def _regional_icons(self) -> bool:
+        """Whether the language menu shows regional flag icons: the live setting, from
+        the daemon in client mode (the tray's own copy is read once at start)."""
+        cached = getattr(self, "_regional_icons_on", None)
+        if cached is None:
+            try:
+                value = (self.core.settings_get("regional_flags") if self.client_mode
+                         else self.poly_settings.get("regional_flags"))
+            except Exception:  # noqa: BLE001 - a daemon that does not answer: the default
+                value = True
+            cached = self._regional_icons_on = bool(value)
+        return cached
+
+    def _refresh_lang_icons(self):
+        """Redraw the language menu icons after the regional flags setting changed."""
+        self._regional_icons_on = None
+        for action in self._lang_actions():
+            action.setIcon(self.unicode_cache.get_icon_for_lang(action.data(), self._regional_icons()))
 
     def _lang_actions(self):
         """Iterate every language QAction across all region submenus."""
@@ -1505,6 +1533,8 @@ class PolyHost(QApplication):
                 # it owns their side effects on the live device.
                 self.core.note_settings_changed(
                     [k for k, v in updated.items() if current.get(k) != v])
+            if current.get("regional_flags") != updated.get("regional_flags", current.get("regional_flags")):
+                self._refresh_lang_icons()
             # `ui_theme` may be among them — apply it now rather than at the
             # next restart.
             self._refresh_theme()

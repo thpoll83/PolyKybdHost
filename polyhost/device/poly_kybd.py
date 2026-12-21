@@ -244,6 +244,14 @@ LANG_SET_MIN_PROTOCOL = 46
 # tag per language ("haw-US" for the code hwUS). It also moved the language keycodes
 # to 0xA000 + language number. Firmware v46 NACKs ops 2 and 3.
 LANG_TAGS_MIN_PROTOCOL = 47
+
+# Minimum firmware PROTOCOL_VERSION for regional flags (cmd 54): a 64-bit mask that
+# shows a language's regional flag instead of its national flag. Firmware v2..v49
+# NACKs cmd 54 and shows national flags.
+REGIONAL_FLAGS_MIN_PROTOCOL = 50
+REGIONAL_OP_GET = 0
+REGIONAL_OP_SET = 1
+REGIONAL_MASK_BITS = 64
 # turn_off_now()'s answer when the keyboard refused (a prompt or a game owns the
 # displays). Not a failure to retry: the keyboard decided.
 TURN_OFF_REFUSED = "The keyboard refused to turn its displays off (a prompt or a game is showing)"
@@ -326,6 +334,7 @@ FEATURE_MIN_PROTOCOL = {
     "turn_off": TURN_OFF_MIN_PROTOCOL,
     "lang_set": LANG_SET_MIN_PROTOCOL,
     "lang_tags": LANG_TAGS_MIN_PROTOCOL,
+    "regional_flags": REGIONAL_FLAGS_MIN_PROTOCOL,
 }
 
 def _cmd40_reply_echo(reply) -> int:
@@ -1871,6 +1880,45 @@ class PolyKybd:
         except Exception:
             pass
         return False, 0
+
+    # --- regional flags (cmd 54, protocol v50+) ------------------------------
+    def _regional_reply_mask(self, reply) -> int | None:
+        if len(reply) < 11 or reply[2:3] != b'.':
+            return None
+        return int.from_bytes(bytes(reply[3:11]), "little")
+
+    def get_regional_mask(self) -> tuple[bool, Any]:
+        """Read the regional flag mask (cmd 54): (True, mask) or (False, message)."""
+        if not self.supports("regional_flags"):
+            return False, (
+                f"Firmware protocol too old for regional flags "
+                f"(need v{REGIONAL_FLAGS_MIN_PROTOCOL}+). Please update the PolyKybd firmware.")
+        result, reply = self.hid.send_and_read_validate(
+            compose_cmd(Cmd.REGIONAL_FLAGS, REGIONAL_OP_GET), 100, expect(Cmd.REGIONAL_FLAGS))
+        mask = self._regional_reply_mask(reply) if result else None
+        if mask is None:
+            return False, "The keyboard did not report its regional flags"
+        return True, mask
+
+    def set_regional_mask(self, mask: int) -> tuple[bool, Any]:
+        """Set the regional flag mask (cmd 54). Bit n shows the regional flag with bit n
+        in lang_flags.json. The keyboard stores it in EEPROM. (True, mask in use) or
+        (False, message)."""
+        if not 0 <= int(mask) < (1 << REGIONAL_MASK_BITS):
+            return False, f"Regional flag mask {mask:#x} does not fit {REGIONAL_MASK_BITS} bits"
+        if not self.supports("regional_flags"):
+            return False, (
+                f"Firmware protocol too old for regional flags "
+                f"(need v{REGIONAL_FLAGS_MIN_PROTOCOL}+). Please update the PolyKybd firmware.")
+        self.log.info("Setting regional flag mask to %#x...", int(mask))
+        payload = int(mask).to_bytes(8, "little")
+        result, reply = self.hid.send_and_read_validate(
+            compose_cmd(Cmd.REGIONAL_FLAGS, REGIONAL_OP_SET, *payload), 100,
+            expect(Cmd.REGIONAL_FLAGS))
+        got = self._regional_reply_mask(reply) if result else None
+        if got is None:
+            return False, "The keyboard refused the regional flag mask"
+        return True, got
 
     # --- crash record (cmd 39, protocol v16+) --------------------------------
     def get_crash_record(self, which: int = 0) -> tuple[bool, Any]:

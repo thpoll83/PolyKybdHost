@@ -306,7 +306,11 @@ class ExtendDialogTest(unittest.TestCase):
             self.skipTest("no shipped lang_flags.json")
         base = int(rec["seq_first"])
         self.assertIsNotNone(dlg._flags_record_for(base))            # first flag cp
-        self.assertIsNotNone(dlg._flags_record_for(base + rec["count"] - 1))  # last
+        drawn = set((rec.get("custom") or {}).get("glyphs") or ())
+        last_emoji = max(i for i in range(rec["count"]) if i not in drawn)
+        self.assertIsNotNone(dlg._flags_record_for(base + last_emoji))   # last emoji flag
+        if drawn:
+            self.assertIsNone(dlg._flags_record_for(base + max(drawn)))  # a drawn flag
         self.assertIsNone(dlg._flags_record_for(base + rec["count"]))         # past end
         self.assertIsNone(dlg._flags_record_for(0x41))               # not a flag cp
 

@@ -43,6 +43,7 @@ CORE_CALLS = {
     "get_idle_style": (), "set_idle_style": (0,),
     "get_idle_timeout": (), "set_idle_timeout": (IdleTimeout.MIN_2.value,),
     "get_turn_off": (), "set_turn_off": (TurnOffTime.MIN_10.value,), "turn_off_now": (),
+    "get_regional_mask": (), "set_regional_mask": (0x1FFFFFFF,), "refresh_regional_flags": (),
     "get_tap_terms": (), "set_tap_terms": (250, 120),
     "user_languages_get": (), "user_language_define": (1, "laVA", {"KC_A": "a"}),
     "user_language_clear": (2,),

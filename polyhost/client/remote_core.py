@@ -352,6 +352,15 @@ class RemoteCore(Observable):
     def turn_off_now(self):
         return self._device(p.M_TURN_OFF_NOW)
 
+    def get_regional_mask(self):
+        return self._device(p.M_REGIONAL_GET)
+
+    def set_regional_mask(self, mask):
+        return self._device(p.M_REGIONAL_SET, {"mask": int(mask)})
+
+    def refresh_regional_flags(self):
+        return self._device(p.M_REGIONAL_APPLY)
+
     def set_tap_terms(self, tapping_term=None, flow_tap_term=None,
                       auto_shift=None, auto_shift_ms=None):
         return self._device(p.M_TAP_TERMS_SET, {"tapping_term": tapping_term,

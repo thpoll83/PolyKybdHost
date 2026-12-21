@@ -100,6 +100,7 @@ CALLS = {
     "set_idle_style": [(list(IdleStyle)[0],)], "get_idle_style": [()],
     "set_idle_timeout": [(IdleTimeout.MIN_2,)], "get_idle_timeout": [()],
     "set_turn_off": [(TurnOffTime.MIN_5,), (TurnOffTime.MIN_60,)], "get_turn_off": [()],
+    "set_regional_mask": [(0,), (0x1FFFFFFF,), ((1 << 64) - 1,)], "get_regional_mask": [()],
     "turn_off_now": [()],
     "get_tap_terms": [()],
     "get_combo_info": [()],

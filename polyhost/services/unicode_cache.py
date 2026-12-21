@@ -76,10 +76,18 @@ class UnicodeCache:
         ts = self._failed.get(codepoints)
         return ts is not None and (time.time() - ts) < self._RETRY_AFTER_S
 
-    def get_icon_for_lang(self, lang: str) -> QIcon:
-        """The flag icon for a 4-char language code ("deDE"): a drawn flag
-        (lang_regions.CUSTOM_FLAG) from res/flags/custom-<id>.png, else the flag
-        of the language's home country."""
+    def get_icon_for_lang(self, lang: str, regional: bool = True) -> QIcon:
+        """The flag icon for a 4-char language code ("deDE"): a regional flag without
+        a block list while `regional` is on (services/regional_flags.tray_flag), a
+        drawn flag (lang_regions.CUSTOM_FLAG) from res/flags/custom-<id>.png, else
+        the flag of the language's home country."""
+        from polyhost.services.regional_flags import tray_flag
+        pick = tray_flag(lang, regional)
+        if pick is not None:
+            kind, value = pick
+            if kind == "icon":
+                return QIcon(str(self.flag_dir / f"{value}.png"))
+            return self.get_icon_for(value)
         drawn = custom_flag(lang)
         if drawn:
             return QIcon(str(self.flag_dir / f"custom-{drawn}.png"))
