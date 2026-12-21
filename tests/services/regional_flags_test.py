@@ -91,6 +91,13 @@ class SourcesTest(unittest.TestCase):
         self.assertIsNone(rf.ip_places({"status": "fail"}))
         self.assertIsNone(rf.ip_places(None))
 
+    def test_local_sources_are_read_on_every_call(self):
+        loc = rf.RegionalLocation()
+        with mock.patch.object(rf, "os_region", side_effect=[{"DE"}, {"TR"}]), \
+                mock.patch.object(rf, "time_zone_places", return_value=None):
+            self.assertEqual(loc.sources(False)[0], {"DE"})
+            self.assertEqual(loc.sources(False)[0], {"TR"})
+
     def test_no_ip_lookup_without_consent(self):
         loc = rf.RegionalLocation()
         with mock.patch.object(rf, "os_region", return_value=None), \
@@ -123,6 +130,33 @@ class TrayTest(unittest.TestCase):
             if f.block or pick is None or pick[0] != "icon":
                 continue
             self.assertTrue((res / f"{pick[1]}.png").is_file(), pick[1])
+
+
+class CoreApplyTest(unittest.TestCase):
+    """PolyCore._apply_regional_flags: nothing is sent after a cancel or in safe mode."""
+
+    def _core(self, safe=False):
+        import threading
+        import types
+        from polyhost.core.poly_core import PolyCore
+        keeb = mock.Mock()
+        keeb.set_regional_mask.return_value = (True, 0)
+        core = types.SimpleNamespace(keeb=keeb, safe_mode=safe, log=mock.Mock(),
+                                     regional_mask_wanted=lambda: 0x3)
+        return core, keeb, threading.Event(), PolyCore._apply_regional_flags
+
+    def test_sends_the_mask(self):
+        core, keeb, cancel, apply = self._core()
+        self.assertTrue(apply(core, cancel)[0])
+        keeb.set_regional_mask.assert_called_once_with(0x3)
+
+    def test_a_cancel_or_safe_mode_sends_nothing(self):
+        core, keeb, cancel, apply = self._core()
+        cancel.set()
+        self.assertFalse(apply(core, cancel)[0])
+        core, keeb, cancel, apply = self._core(safe=True)
+        self.assertFalse(apply(core, cancel)[0])
+        keeb.set_regional_mask.assert_not_called()
 
 
 @unittest.skipUnless(QMK_YAML.is_file(), "needs the ../qmk_firmware checkout")

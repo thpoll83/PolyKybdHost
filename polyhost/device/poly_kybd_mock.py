@@ -646,18 +646,13 @@ class PolyKybdMock:
         return True, getattr(self, "_glyph_size", 0)
 
     def set_regional_mask(self, mask: int) -> tuple[bool, Any]:
+        """Answered by the emulated keyboard, so bounds checks and NACKs match the device."""
         self._log_call("set_regional_mask", int(mask))
-        if (refusal := self._too_old("regional_flags")):
-            return False, refusal
-        self._forward("set_regional_mask", int(mask))
-        self._regional_mask = int(mask)
-        return True, int(mask)
+        return self._wire.set_regional_mask(int(mask))
 
     def get_regional_mask(self) -> tuple[bool, Any]:
         self._log_call("get_regional_mask")
-        if (refusal := self._too_old("regional_flags")):
-            return False, refusal
-        return True, getattr(self, "_regional_mask", 0)
+        return self._wire.get_regional_mask()
 
     # --- dynamic macros ---------------------------------------------------
     # Backed by a real byte buffer, not a dict of strings: the whole point of the

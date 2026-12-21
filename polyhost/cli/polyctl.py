@@ -511,7 +511,15 @@ def _cmd_regional_flags(client, args):
         if args.mask is None:
             print("regional flags: 'set' needs a mask, for example 0x1fffffff")
             return 2
-        mask = client.call(protocol.M_REGIONAL_SET, {"mask": int(args.mask, 0)})
+        try:
+            value = int(args.mask, 0)
+        except ValueError:
+            print(f"regional flags: {args.mask!r} is not a number (use 0x... or decimal)")
+            return 2
+        if not 0 <= value < (1 << 64):
+            print("regional flags: the mask must fit 64 bits")
+            return 2
+        mask = client.call(protocol.M_REGIONAL_SET, {"mask": value})
     else:
         mask = client.call(protocol.M_REGIONAL_GET, {})
     shown = [f.id for f in regional_flags.flags() if (int(mask) >> f.bit) & 1]

@@ -233,21 +233,17 @@ def ip_places(response: dict | None) -> set[str] | None:
 
 
 class RegionalLocation:
-    """The location sources, read once per run (the IP lookup only with consent)."""
+    """The location sources. The OS region and the time zone are read on every call;
+    the IP lookup runs once per run, and only with consent."""
 
     def __init__(self):
-        self._os = None
-        self._zone = None
         self._ip = None
-        self._read = False
         self._ip_done = False
 
     def sources(self, allow_ip_lookup: bool) -> list[set[str] | None]:
-        if not self._read:
-            self._os, self._zone, self._read = os_region(), time_zone_places(), True
         if allow_ip_lookup and not self._ip_done:
             self._ip, self._ip_done = self._lookup(), True
-        return [self._os, self._zone, self._ip if allow_ip_lookup else None]
+        return [os_region(), time_zone_places(), self._ip if allow_ip_lookup else None]
 
     @staticmethod
     def _lookup() -> set[str] | None:

@@ -3379,6 +3379,8 @@ class PolyCore(Observable):
     def refresh_regional_flags(self):
         """Send the regional flag mask the settings and the location allow (cmd 54).
         Queued on the worker: the location read can include an IP lookup."""
+        if getattr(self, "safe_mode", False):
+            return False, SAFE_MODE_REFUSAL
         if not protocol_supports(getattr(self.keeb, "protocol_version", None), "regional_flags"):
             return True, "not supported"
         self.worker.submit("regional_flags", self._apply_regional_flags,
@@ -3394,8 +3396,12 @@ class PolyCore(Observable):
         return regional_flags.compute_mask(regional_flags.flags(), sources,
                                            bool(self.poly_settings.get("regional_flags")))
 
-    def _apply_regional_flags(self, _ctx=None):
+    def _apply_regional_flags(self, cancel=None):
         mask = self.regional_mask_wanted()
+        # The IP lookup can take seconds: a pause (suspend) or safe mode that came in
+        # meanwhile wins, and nothing is sent.
+        if (cancel is not None and cancel.is_set()) or getattr(self, "safe_mode", False):
+            return False, "cancelled"
         ok, reply = self.keeb.set_regional_mask(mask)
         if ok:
             self.log.info("Regional flags: mask %#x set", mask)
