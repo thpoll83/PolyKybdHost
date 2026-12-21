@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-21 16:46+0000\n"
+"POT-Creation-Date: 2026-12-21 18:51+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: id\n"
@@ -559,7 +559,7 @@ msgstr ""
 "(komputer ini)"
 
 #: polyhost/gui/about_dialog.py:200 polyhost/gui/settings_dialog.py:81
-#: polyhost/host.py:1944
+#: polyhost/host.py:1947
 msgid "Keyboard"
 msgstr "Keyboard"
 
@@ -1144,7 +1144,7 @@ msgid "ok"
 msgstr "ok"
 
 #. TRANSLATORS: font-pack bundle state in a status table
-#: polyhost/gui/cmd_menu.py:474 polyhost/host.py:2142
+#: polyhost/gui/cmd_menu.py:474 polyhost/host.py:2145
 msgid "stale"
 msgstr "usang"
 
@@ -1164,7 +1164,7 @@ msgstr "bawaan"
 msgid "PolyKybd commands (*.poly.cmd)"
 msgstr "Perintah PolyKybd (*.poly.cmd)"
 
-#: polyhost/gui/cmd_menu.py:485 polyhost/host.py:2273
+#: polyhost/gui/cmd_menu.py:485 polyhost/host.py:2276
 msgid "Open file"
 msgstr "Buka file"
 
@@ -1375,8 +1375,8 @@ msgid "pick one from Source fonts below, or Browse…"
 msgstr "pilih salah satu dari Font sumber di bawah, atau Telusuri…"
 
 #: polyhost/gui/fontpack_extend_dialog.py:120
-#: polyhost/gui/keycap_tuner_dialog.py:70 polyhost/gui/settings_dialog.py:1449
-#: polyhost/gui/settings_dialog.py:1450
+#: polyhost/gui/keycap_tuner_dialog.py:70 polyhost/gui/settings_dialog.py:1447
+#: polyhost/gui/settings_dialog.py:1448
 msgid "Browse…"
 msgstr "Telusuri…"
 
@@ -2183,8 +2183,8 @@ msgstr "Logout lalu login kembali untuk menjalankan ekstensi."
 msgid "Log out and back in: GNOME starts a new extension only at login."
 msgstr "Logout lalu login kembali: GNOME menjalankan ekstensi baru hanya saat login."
 
-#: polyhost/gui/hid_fw_up_dialog.py:167 polyhost/host.py:2808
-#: polyhost/host.py:2847 polyhost/host.py:2887
+#: polyhost/gui/hid_fw_up_dialog.py:167 polyhost/host.py:2811
+#: polyhost/host.py:2850 polyhost/host.py:2890
 msgid "Firmware Update"
 msgstr "Pembaruan Firmware"
 
@@ -2219,7 +2219,7 @@ msgstr "Menerapkan — mengaktifkan firmware yang ditahap…"
 msgid "Cancelling — waiting for current chunk to finish…"
 msgstr "Membatalkan — menunggu potongan saat ini selesai…"
 
-#: polyhost/gui/i18n_qt.py:89 polyhost/gui/settings_dialog.py:183
+#: polyhost/gui/i18n_qt.py:89 polyhost/gui/settings_dialog.py:182
 msgid "Language"
 msgstr "Bahasa"
 
@@ -2430,7 +2430,7 @@ msgid "Eden"
 msgstr "Eden"
 
 #. TRANSLATORS: shown in the Flow Tap spin box when its value is 0.
-#: polyhost/gui/keyboard_settings.py:79 polyhost/gui/settings_dialog.py:1264
+#: polyhost/gui/keyboard_settings.py:79 polyhost/gui/settings_dialog.py:1262
 msgid "Off"
 msgstr "Mati"
 
@@ -2795,7 +2795,7 @@ msgstr "tidak ada data pratinjau (bawaan atau checkout)"
 msgid "the shipped language table is missing"
 msgstr "tabel bahasa bawaan tidak ada"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:532 polyhost/host.py:2823
+#: polyhost/gui/layout_dialog/keycap_preview.py:532 polyhost/host.py:2826
 msgid "unknown"
 msgstr "tidak diketahui"
 
@@ -3452,7 +3452,7 @@ msgstr "Tidak ada yang cocok"
 msgid "{index} of {total}"
 msgstr "{index} dari {total}"
 
-#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:1836
+#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:1839
 msgid "Mock keyboard"
 msgstr "Keyboard tiruan"
 
@@ -3753,11 +3753,11 @@ msgstr "Keycap"
 msgid "Language flags"
 msgstr "Bendera bahasa"
 
-#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1594
+#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1597
 msgid "Tap-Hold Timing"
 msgstr "Waktu Ketuk-Tahan"
 
-#: polyhost/gui/settings_dialog.py:86 polyhost/host.py:1590
+#: polyhost/gui/settings_dialog.py:86 polyhost/host.py:1593
 msgid "Key lighting"
 msgstr "Lampu tombol"
 
@@ -3838,7 +3838,7 @@ msgstr "Lainnya"
 msgid "Send Unicode input mode"
 msgstr "Kirim mode input Unicode"
 
-#: polyhost/gui/settings_dialog.py:146 polyhost/host.py:1586
+#: polyhost/gui/settings_dialog.py:146 polyhost/host.py:1589
 msgid "Keycap brightness"
 msgstr "Kecerahan Keycap"
 
@@ -3846,23 +3846,23 @@ msgstr "Kecerahan Keycap"
 msgid "Idle animation"
 msgstr "Animasi diam"
 
-#: polyhost/gui/settings_dialog.py:148 polyhost/host.py:1549
+#: polyhost/gui/settings_dialog.py:148 polyhost/host.py:1552
 msgid "Idle After"
 msgstr "Diam Setelah"
 
-#: polyhost/gui/settings_dialog.py:149 polyhost/host.py:1550
+#: polyhost/gui/settings_dialog.py:149 polyhost/host.py:1553
 msgid "Displays off after"
 msgstr "Layar mati setelah"
 
-#: polyhost/gui/settings_dialog.py:150 polyhost/host.py:1551
+#: polyhost/gui/settings_dialog.py:150 polyhost/host.py:1554
 msgid "Keycap Script"
 msgstr "Skrip Keycap"
 
-#: polyhost/gui/settings_dialog.py:151 polyhost/host.py:1552
+#: polyhost/gui/settings_dialog.py:151 polyhost/host.py:1555
 msgid "Script placement"
 msgstr "Posisi skrip"
 
-#: polyhost/gui/settings_dialog.py:152 polyhost/host.py:1553
+#: polyhost/gui/settings_dialog.py:152 polyhost/host.py:1556
 msgid "Keycap Size"
 msgstr "Ukuran Keycap"
 
@@ -3928,579 +3928,571 @@ msgid "Regional flags"
 msgstr "Bendera regional"
 
 #: polyhost/gui/settings_dialog.py:168
-msgid "Check location online"
-msgstr "Periksa lokasi online"
-
-#: polyhost/gui/settings_dialog.py:169
 msgid "Sunlight at dimmest"
 msgstr "Sinar matahari saat paling redup"
 
-#: polyhost/gui/settings_dialog.py:170
+#: polyhost/gui/settings_dialog.py:169
 msgid "Sunlight at brightest"
 msgstr "Sinar matahari saat paling terang"
 
-#: polyhost/gui/settings_dialog.py:171
+#: polyhost/gui/settings_dialog.py:170
 msgid "Sunlight scale"
 msgstr "Skala sinar matahari"
 
-#: polyhost/gui/settings_dialog.py:172
+#: polyhost/gui/settings_dialog.py:171
 msgid "Curve gamma"
 msgstr "Gamma kurva"
 
-#: polyhost/gui/settings_dialog.py:173
+#: polyhost/gui/settings_dialog.py:172
 msgid "Icons for apps without an overlay"
 msgstr "Ikon untuk aplikasi tanpa overlay"
 
-#: polyhost/gui/settings_dialog.py:174
+#: polyhost/gui/settings_dialog.py:173
 msgid "Add the Escape mark"
 msgstr "Tambahkan tanda Escape"
 
-#: polyhost/gui/settings_dialog.py:175
+#: polyhost/gui/settings_dialog.py:174
 msgid "Fill blank keys from the app's menus"
 msgstr "Isi tombol kosong dari menu aplikasi"
 
-#: polyhost/gui/settings_dialog.py:176
+#: polyhost/gui/settings_dialog.py:175
 msgid "Read shortcuts from app menus"
 msgstr "Baca pintasan dari menu aplikasi"
 
-#: polyhost/gui/settings_dialog.py:177
+#: polyhost/gui/settings_dialog.py:176
 msgid "Download icons from the internet"
 msgstr "Unduh ikon dari internet"
 
-#: polyhost/gui/settings_dialog.py:178
+#: polyhost/gui/settings_dialog.py:177
 msgid "Turn on accessibility"
 msgstr "Aktifkan aksesibilitas"
 
-#: polyhost/gui/settings_dialog.py:179
+#: polyhost/gui/settings_dialog.py:178
 msgid "Messages before a pause"
 msgstr "Pesan sebelum jeda"
 
-#: polyhost/gui/settings_dialog.py:180
+#: polyhost/gui/settings_dialog.py:179
 msgid "Pause length (s)"
 msgstr "Lama jeda (detik)"
 
-#: polyhost/gui/settings_dialog.py:181
+#: polyhost/gui/settings_dialog.py:180
 msgid "ID requests before reconnect"
 msgstr "Permintaan ID sebelum sambung ulang"
 
-#: polyhost/gui/settings_dialog.py:182
+#: polyhost/gui/settings_dialog.py:181
 msgid "Theme"
 msgstr "Tema"
 
-#: polyhost/gui/settings_dialog.py:184
+#: polyhost/gui/settings_dialog.py:183
 msgid "Developer mode"
 msgstr "Mode pengembang"
 
-#: polyhost/gui/settings_dialog.py:185
+#: polyhost/gui/settings_dialog.py:184
 msgid "Log detail"
 msgstr "Detail log"
 
-#: polyhost/gui/settings_dialog.py:186
+#: polyhost/gui/settings_dialog.py:185
 msgid "Add a simulated keyboard"
 msgstr "Tambahkan keyboard tiruan"
 
-#: polyhost/gui/settings_dialog.py:187
+#: polyhost/gui/settings_dialog.py:186
 msgid "Keycap tuner: qmk_firmware folder"
 msgstr "Penyetel keycap: folder qmk_firmware"
 
-#: polyhost/gui/settings_dialog.py:188
+#: polyhost/gui/settings_dialog.py:187
 msgid "Keycap tuner: remote link"
 msgstr "Penyetel keycap: tautan jarak jauh"
 
-#: polyhost/gui/settings_dialog.py:189
+#: polyhost/gui/settings_dialog.py:188
 msgid "Simulated keyboard only"
 msgstr "Hanya keyboard tiruan"
 
-#: polyhost/gui/settings_dialog.py:190
+#: polyhost/gui/settings_dialog.py:189
 msgid "Simulated protocol version"
 msgstr "Versi protokol tiruan"
 
-#: polyhost/gui/settings_dialog.py:191
+#: polyhost/gui/settings_dialog.py:190
 msgid "Track windows without a keyboard"
 msgstr "Lacak jendela tanpa keyboard"
 
-#: polyhost/gui/settings_dialog.py:192
+#: polyhost/gui/settings_dialog.py:191
 msgid "Native Windows language switch"
 msgstr "Ganti bahasa native Windows"
 
-#: polyhost/gui/settings_dialog.py:193
+#: polyhost/gui/settings_dialog.py:192
 msgid "Legacy plaintext relay"
 msgstr "Relai teks biasa lama"
 
-#: polyhost/gui/settings_dialog.py:194
+#: polyhost/gui/settings_dialog.py:193
 msgid "Force the HID link"
 msgstr "Paksa tautan HID"
 
-#: polyhost/gui/settings_dialog.py:195
+#: polyhost/gui/settings_dialog.py:194
 msgid "Background service"
 msgstr "Layanan latar belakang"
 
-#: polyhost/gui/settings_dialog.py:196
+#: polyhost/gui/settings_dialog.py:195
 msgid "Accept forwarders"
 msgstr "Terima forwarder"
 
-#: polyhost/gui/settings_dialog.py:197
+#: polyhost/gui/settings_dialog.py:196
 msgid "Allow AI assistants (MCP)"
 msgstr "Izinkan asisten AI (MCP)"
 
-#: polyhost/gui/settings_dialog.py:198
+#: polyhost/gui/settings_dialog.py:197
 msgid "Find the keyboard computer from the connection"
 msgstr "Temukan komputer keyboard dari koneksi"
 
-#: polyhost/gui/settings_dialog.py:199
+#: polyhost/gui/settings_dialog.py:198
 msgid "Start as a forwarder"
 msgstr "Mulai sebagai forwarder"
 
-#: polyhost/gui/settings_dialog.py:200
+#: polyhost/gui/settings_dialog.py:199
 msgid "Send font packs on connect"
 msgstr "Kirim paket font saat terhubung"
 
-#: polyhost/gui/settings_dialog.py:201
+#: polyhost/gui/settings_dialog.py:200
 msgid "Search language"
 msgstr "Bahasa pencarian"
 
-#: polyhost/gui/settings_dialog.py:202
+#: polyhost/gui/settings_dialog.py:201
 msgid "Own dictionary file"
 msgstr "Berkas kamus sendiri"
 
-#: polyhost/gui/settings_dialog.py:203
+#: polyhost/gui/settings_dialog.py:202
 msgid "Font pack file"
 msgstr "Berkas paket font"
 
-#: polyhost/gui/settings_dialog.py:204
+#: polyhost/gui/settings_dialog.py:203
 msgid "Match the website in the browser"
 msgstr "Cocokkan situs web di browser"
 
-#: polyhost/gui/settings_dialog.py:205
+#: polyhost/gui/settings_dialog.py:204
 msgid "Receive browser reports"
 msgstr "Terima laporan browser"
 
-#: polyhost/gui/settings_dialog.py:206
+#: polyhost/gui/settings_dialog.py:205
 msgid "Receiver port"
 msgstr "Port penerima"
 
-#: polyhost/gui/settings_dialog.py:207
+#: polyhost/gui/settings_dialog.py:206
 msgid "Receiver token"
 msgstr "Token penerima"
 
-#: polyhost/gui/settings_dialog.py:208
+#: polyhost/gui/settings_dialog.py:207
 msgid "Send usage report"
 msgstr "Kirim laporan penggunaan"
 
-#: polyhost/gui/settings_dialog.py:209
+#: polyhost/gui/settings_dialog.py:208
 msgid "Report address"
 msgstr "Alamat laporan"
 
-#: polyhost/gui/settings_dialog.py:210
+#: polyhost/gui/settings_dialog.py:209
 msgid "Installation ID"
 msgstr "ID instalasi"
 
-#: polyhost/gui/settings_dialog.py:211
+#: polyhost/gui/settings_dialog.py:210
 msgid "Watch the keyboard's messages"
 msgstr "Pantau pesan keyboard"
 
-#: polyhost/gui/settings_dialog.py:212
+#: polyhost/gui/settings_dialog.py:211
 msgid "Watch this app's log"
 msgstr "Pantau log aplikasi ini"
 
-#: polyhost/gui/settings_dialog.py:213
+#: polyhost/gui/settings_dialog.py:212
 msgid "What counts as a problem"
 msgstr "Yang dianggap masalah"
 
-#: polyhost/gui/settings_dialog.py:214
+#: polyhost/gui/settings_dialog.py:213
 msgid "Art from installed games"
 msgstr "Gambar dari game terpasang"
 
-#: polyhost/gui/settings_dialog.py:215
+#: polyhost/gui/settings_dialog.py:214
 msgid "Show on the number row"
 msgstr "Tampilkan di baris angka"
 
-#: polyhost/gui/settings_dialog.py:216
+#: polyhost/gui/settings_dialog.py:215
 msgid "Find by window title"
 msgstr "Cari berdasarkan judul jendela"
 
-#: polyhost/gui/settings_dialog.py:217
+#: polyhost/gui/settings_dialog.py:216
 msgid "Download fonts for agent titles"
 msgstr "Unduh font untuk judul agen"
 
-#: polyhost/gui/settings_dialog.py:218
+#: polyhost/gui/settings_dialog.py:217
 msgid "Dictation shortcut"
 msgstr "Pintasan dikte"
 
-#: polyhost/gui/settings_dialog.py:219
+#: polyhost/gui/settings_dialog.py:218
 msgid "Agents from other computers"
 msgstr "Agen dari komputer lain"
 
-#: polyhost/gui/settings_dialog.py:220
+#: polyhost/gui/settings_dialog.py:219
 msgid "Raise agent windows on this computer"
 msgstr "Munculkan jendela agen di komputer ini"
 
-#: polyhost/gui/settings_dialog.py:221
+#: polyhost/gui/settings_dialog.py:220
 msgid "Hide agent titles and folders"
 msgstr "Sembunyikan judul dan folder agen"
 
-#: polyhost/gui/settings_dialog.py:222
+#: polyhost/gui/settings_dialog.py:221
 msgid "Stale after (minutes)"
 msgstr "Usang setelah (menit)"
 
-#: polyhost/gui/settings_dialog.py:223
+#: polyhost/gui/settings_dialog.py:222
 msgid "Remove idle agents after (minutes)"
 msgstr "Hapus agen diam setelah (menit)"
 
-#: polyhost/gui/settings_dialog.py:232
+#: polyhost/gui/settings_dialog.py:231
 msgid "Sets the brightness of the keycaps when you click OK. A level stays until you choose Automatic, which follows the daylight when Follow daylight is on, and otherwise returns to the keyboard's own stored level. The keyboard does not report its level, so no picture is selected when this dialog opens."
 msgstr "Mengatur kecerahan keycap saat Anda mengklik OK. Tingkat yang dipilih tetap berlaku sampai Anda memilih Otomatis, yang mengikuti cahaya siang jika Ikuti cahaya siang aktif, dan jika tidak, kembali ke tingkat yang tersimpan di keyboard. Keyboard tidak melaporkan tingkatnya, jadi tidak ada gambar yang dipilih saat dialog ini dibuka."
 
-#: polyhost/gui/settings_dialog.py:237
+#: polyhost/gui/settings_dialog.py:236
 msgid "What the keycaps show when you have not typed for a while. A moving picture protects the displays from burn-in."
 msgstr "Yang ditampilkan keycap saat Anda tidak mengetik selama beberapa waktu. Gambar bergerak melindungi layar dari burn-in (bekas gambar yang tertinggal permanen)."
 
-#: polyhost/gui/settings_dialog.py:239
+#: polyhost/gui/settings_dialog.py:238
 msgid "How long the keyboard waits before the idle display starts."
 msgstr "Berapa lama keyboard menunggu sebelum tampilan diam dimulai."
 
-#: polyhost/gui/settings_dialog.py:241
+#: polyhost/gui/settings_dialog.py:240
 msgid "How long after the last key press the keycap displays turn off. A key press turns them on again."
 msgstr "Berapa lama setelah tombol terakhir ditekan layar keycap mati. Menekan tombol menyalakannya kembali."
 
-#: polyhost/gui/settings_dialog.py:244
+#: polyhost/gui/settings_dialog.py:243
 msgid "Draws the letters and digits on the keycaps in another script, for example runes or a retro computer font. The keys still type the same characters. Standard shows the normal legends of your language."
 msgstr "Menggambar huruf dan angka pada keycap dengan skrip lain, misalnya rune atau font komputer retro. Tombol tetap mengetik karakter yang sama. Standar menampilkan legenda normal bahasa Anda."
 
-#: polyhost/gui/settings_dialog.py:248
+#: polyhost/gui/settings_dialog.py:247
 msgid "Where the script's letters sit on the keycap. The top-left corner leaves room for an app icon."
 msgstr "Letak huruf skrip pada keycap. Sudut kiri atas menyisakan ruang untuk ikon aplikasi."
 
-#: polyhost/gui/settings_dialog.py:251
+#: polyhost/gui/settings_dialog.py:250
 msgid "The size of the large letter or digit in the middle of each keycap. Medium and Large apply to Latin letters and digits; other scripts, such as Arabic or Chinese, stay Small."
 msgstr "Ukuran huruf atau angka besar di tengah setiap keycap. Sedang dan Besar berlaku untuk huruf Latin dan angka; skrip lain, seperti Arab atau Tionghoa, tetap Kecil."
 
-#: polyhost/gui/settings_dialog.py:255
+#: polyhost/gui/settings_dialog.py:254
 msgid "A key with a tap and a hold action types its tap action when you release it before this time, and acts as its hold action when you hold it longer."
 msgstr "Tombol dengan aksi ketuk dan aksi tahan mengetikkan aksi ketuknya jika Anda melepasnya sebelum waktu ini, dan bertindak sebagai aksi tahannya jika Anda menahannya lebih lama."
 
-#: polyhost/gui/settings_dialog.py:258
+#: polyhost/gui/settings_dialog.py:257
 msgid "A tap-hold key pressed within this time after the previous key always types its tap action, so fast typing does not trigger a modifier. 0 turns Flow Tap off."
 msgstr "Tombol ketuk-tahan yang ditekan dalam waktu ini setelah tombol sebelumnya selalu mengetikkan aksi ketuknya, sehingga mengetik cepat tidak memicu modifier. 0 mematikan Flow Tap."
 
-#: polyhost/gui/settings_dialog.py:261
+#: polyhost/gui/settings_dialog.py:260
 msgid "With Auto Shift on, holding a letter, digit or symbol key longer than the Auto Shift timeout types its shifted character."
 msgstr "Dengan Auto Shift aktif, menahan tombol huruf, angka, atau simbol lebih lama dari waktu Auto Shift mengetik karakter Shift-nya."
 
-#: polyhost/gui/settings_dialog.py:263
+#: polyhost/gui/settings_dialog.py:262
 msgid "How long you hold a key before Auto Shift types its shifted character."
 msgstr "Berapa lama Anda menahan tombol sebelum Auto Shift mengetikkan karakter dengan Shift."
 
-#: polyhost/gui/settings_dialog.py:266
+#: polyhost/gui/settings_dialog.py:265
 msgid "Switches the LEDs under the keys on or off. The keyboard keeps the change until it restarts, then uses its stored setting again. Needs keyboard firmware with protocol 39."
 msgstr "Menyalakan atau mematikan LED di bawah tombol. Keyboard menyimpan perubahan ini sampai dimulai ulang, lalu kembali memakai pengaturan tersimpannya. Memerlukan firmware keyboard dengan protokol 39."
 
-#: polyhost/gui/settings_dialog.py:270
+#: polyhost/gui/settings_dialog.py:269
 msgid "How bright the LEDs under the keys are, from 0 to 255. The keyboard keeps the change until it restarts."
 msgstr "Seberapa terang LED di bawah tombol, dari 0 sampai 255. Keyboard menyimpan perubahan ini sampai dimulai ulang."
 
-#: polyhost/gui/settings_dialog.py:273
+#: polyhost/gui/settings_dialog.py:272
 msgid "The number of the lighting animation, from 1. The keyboard uses the nearest one it has. It keeps the change until it restarts."
 msgstr "Nomor animasi lampu, mulai dari 1. Keyboard memakai animasi terdekat yang dimilikinya. Perubahan ini disimpan sampai keyboard dimulai ulang."
 
-#: polyhost/gui/settings_dialog.py:276
+#: polyhost/gui/settings_dialog.py:275
 msgid "How fast the lighting animation runs, from 0 to 255. The keyboard keeps the change until it restarts."
 msgstr "Seberapa cepat animasi lampu berjalan, dari 0 sampai 255. Keyboard menyimpan perubahan ini sampai dimulai ulang."
 
-#: polyhost/gui/settings_dialog.py:279
+#: polyhost/gui/settings_dialog.py:278
 msgid "The colour of the lighting, from 0 to 255 around the colour wheel. The keyboard keeps the change until it restarts."
 msgstr "Warna lampu, dari 0 sampai 255 mengelilingi roda warna. Keyboard menyimpan perubahan ini sampai dimulai ulang."
 
-#: polyhost/gui/settings_dialog.py:282
+#: polyhost/gui/settings_dialog.py:281
 msgid "How strong the lighting colour is, from 0 (white) to 255. The keyboard keeps the change until it restarts."
 msgstr "Seberapa kuat warna lampu, dari 0 (putih) sampai 255. Keyboard menyimpan perubahan ini sampai dimulai ulang."
 
-#: polyhost/gui/settings_dialog.py:285
+#: polyhost/gui/settings_dialog.py:284
 msgid "Blinks the LEDs under the keys three times, so you can see which keyboard this dialog changes."
 msgstr "Mengedipkan LED di bawah tombol tiga kali, agar Anda dapat melihat keyboard mana yang diubah oleh dialog ini."
 
-#: polyhost/gui/settings_dialog.py:288
+#: polyhost/gui/settings_dialog.py:287
 msgid "Shows the state of AI coding agents on the number row and, while the AI key is pressed, one card per agent. Needs keyboard firmware with protocol 31. Takes effect at the next keyboard connect."
 msgstr "Menampilkan status agen AI pemrograman di baris angka dan, selama tombol AI ditekan, satu kartu per agen. Memerlukan firmware keyboard dengan protokol 31. Berlaku saat keyboard terhubung berikutnya."
 
-#: polyhost/gui/settings_dialog.py:292
+#: polyhost/gui/settings_dialog.py:291
 msgid "Also finds agents that run in a terminal from the window title, without a hook. Not on macOS."
 msgstr "Juga menemukan agen yang berjalan di terminal dari judul jendela, tanpa hook. Tidak tersedia di macOS."
 
-#: polyhost/gui/settings_dialog.py:295
+#: polyhost/gui/settings_dialog.py:294
 msgid "Downloads a font the first time an agent title needs one: Chinese, Hindi, Thai, Armenian, Hebrew or Arabic. The fonts come from GitHub and www.polykybd.org. Off: nothing is downloaded; fonts downloaded before are still used, and a title in a script without a font shows boxes."
 msgstr "Mengunduh font saat judul agen pertama kali membutuhkannya: Tionghoa, Hindi, Thai, Armenia, Ibrani, atau Arab. Font berasal dari GitHub dan www.polykybd.org. Nonaktif: tidak ada yang diunduh; font yang sudah diunduh tetap dipakai, dan judul dalam aksara tanpa font tampil sebagai kotak."
 
-#: polyhost/gui/settings_dialog.py:300
+#: polyhost/gui/settings_dialog.py:299
 msgid "Also shows agents that run on a computer with the forwarder. A key press brings forward the remote-desktop viewer that shows that computer (NoMachine, Remote Desktop, VNC). They report over the network endpoint for forwarders, which must be on too. Off: only this computer's agents."
 msgstr "Juga menampilkan agen yang berjalan di komputer dengan forwarder. Menekan tombol memunculkan penampil desktop jarak jauh yang menampilkan komputer tersebut (NoMachine, Remote Desktop, VNC). Agen ini melapor melalui endpoint jaringan untuk forwarder, yang juga harus dinyalakan. Jika mati: hanya agen komputer ini."
 
-#: polyhost/gui/settings_dialog.py:305
+#: polyhost/gui/settings_dialog.py:304
 msgid "On a computer with the forwarder: a key press on one of this computer's agents also brings the agent's own window forward here. Off: only the viewer on the keyboard's computer comes forward."
 msgstr "Di komputer dengan forwarder: menekan tombol salah satu agen komputer ini juga memunculkan jendela agen itu sendiri di sini. Jika mati: hanya penampil di komputer keyboard yang dimunculkan."
 
-#: polyhost/gui/settings_dialog.py:309
+#: polyhost/gui/settings_dialog.py:308
 msgid "On a computer with the forwarder: this computer's agents send no title, no folder name and no path to the keyboard's computer, so their keys show only the agent's name. The computer's name still goes with the report. Applies to agents that start after the change."
 msgstr "Di komputer dengan forwarder: agen di komputer ini tidak mengirim judul, nama folder, atau path ke komputer keyboard, sehingga tombolnya hanya menampilkan nama agen. Nama komputer tetap dikirim bersama laporan. Berlaku untuk agen yang dimulai setelah perubahan."
 
-#: polyhost/gui/settings_dialog.py:314
+#: polyhost/gui/settings_dialog.py:313
 msgid "A working agent that reports nothing for this many minutes shows as stale (dim white). 0: never."
 msgstr "Agen yang sedang bekerja dan tidak melaporkan apa pun selama sekian menit ini ditampilkan sebagai usang (putih redup). 0: tidak pernah."
 
-#: polyhost/gui/settings_dialog.py:317
+#: polyhost/gui/settings_dialog.py:316
 msgid "An idle or stale agent that reports nothing for this many minutes is removed and frees its key. An agent whose process ends is removed at once. 0: never."
 msgstr "Agen yang diam atau usang dan tidak melaporkan apa pun selama sekian menit ini dihapus dan tombolnya dibebaskan. Agen yang prosesnya berakhir langsung dihapus. 0: tidak pernah."
 
-#: polyhost/gui/settings_dialog.py:320
+#: polyhost/gui/settings_dialog.py:319
 msgid "The shortcut the minus key sends in AI mode to start dictation, for example <cmd>+h or <ctrl>+<alt>+d. Empty: Win+H on Windows, nothing on macOS and Linux."
 msgstr "Pintasan yang dikirim tombol minus dalam mode AI untuk memulai dikte, misalnya <cmd>+h atau <ctrl>+<alt>+d. Kosong: Win+H di Windows, tidak ada di macOS dan Linux."
 
-#: polyhost/gui/settings_dialog.py:324
+#: polyhost/gui/settings_dialog.py:323
 msgid "Tells the keyboard which Unicode input method this computer uses (for example WinCompose on Windows), when it connects and whenever the method changes. The keyboard needs it to type characters that are not on your layout, such as emoji. Off: the keyboard keeps the method it has stored."
 msgstr "Memberi tahu keyboard metode input Unicode yang digunakan komputer ini (misalnya WinCompose di Windows), saat keyboard terhubung dan setiap kali metodenya berubah. Keyboard memerlukannya untuk mengetik karakter yang tidak ada di tata letak Anda, seperti emoji. Jika mati: keyboard tetap memakai metode yang sudah tersimpan."
 
-#: polyhost/gui/settings_dialog.py:329
+#: polyhost/gui/settings_dialog.py:328
 msgid "Sets the keycap brightness from the daylight at your location, every ten minutes."
 msgstr "Mengatur kecerahan keycap berdasarkan cahaya siang di lokasi Anda, setiap sepuluh menit."
 
-#: polyhost/gui/settings_dialog.py:332
+#: polyhost/gui/settings_dialog.py:331
 msgid "Asks open-meteo.com for this hour's sunlight at your location, including clouds. Off: the host computes a cloudless-sky value from the location and time."
 msgstr "Meminta open-meteo.com untuk data sinar matahari jam ini di lokasi Anda, termasuk awan. Jika mati: host menghitung nilai langit tanpa awan dari lokasi dan waktu."
 
-#: polyhost/gui/settings_dialog.py:336
-msgid "Looks up your approximate location from your IP address (ip-api.com), once per run. Off: the brightness follows the hour of the day."
-msgstr "Mencari perkiraan lokasi Anda dari alamat IP Anda (ip-api.com), sekali setiap kali dijalankan. Jika mati: kecerahan mengikuti jam dalam sehari."
+#: polyhost/gui/settings_dialog.py:335
+msgid "Looks up your approximate location from your IP address (ip-api.com), once per run, for the daylight brightness and the regional flags. Off: the brightness follows the hour of the day, and the regional flags use only the region and time zone of this computer."
+msgstr "Mencari perkiraan lokasi Anda dari alamat IP Anda (ip-api.com), sekali setiap kali dijalankan, untuk kecerahan menurut cahaya siang dan bendera regional. Jika mati: kecerahan mengikuti jam dalam sehari, dan bendera regional hanya memakai wilayah dan zona waktu komputer ini."
 
-#: polyhost/gui/settings_dialog.py:339
+#: polyhost/gui/settings_dialog.py:340
 msgid "Language keys show a regional flag where one exists. A flag that may not be allowed in your country is not shown. Off: national flags only. Needs firmware 1.24 or later."
 msgstr "Tombol bahasa menampilkan bendera regional jika ada. Bendera yang mungkin tidak diizinkan di negara Anda tidak ditampilkan. Mati: hanya bendera nasional. Memerlukan firmware 1.24 atau lebih baru."
 
-#: polyhost/gui/settings_dialog.py:343
-msgid "Also looks up your country from your IP address (ip-api.com), once per run. Off: the host uses only the region and time zone of this computer."
-msgstr "Juga mencari negara Anda dari alamat IP (ip-api.com), sekali per jalankan. Mati: host hanya memakai wilayah dan zona waktu komputer ini."
-
-#: polyhost/gui/settings_dialog.py:346
+#: polyhost/gui/settings_dialog.py:344
 msgid "The sunlight value at which the keycaps are at their dimmest. Less sunlight keeps them at the dimmest level."
 msgstr "Nilai sinar matahari saat keycap berada pada tingkat paling redup. Dengan sinar matahari yang lebih sedikit, keycap tetap pada tingkat paling redup."
 
-#: polyhost/gui/settings_dialog.py:349
+#: polyhost/gui/settings_dialog.py:347
 msgid "The sunlight value at which the keycaps are at their brightest. Lower it to reach full brightness on a cloudy day."
 msgstr "Nilai sinar matahari saat keycap berada pada tingkat paling terang. Turunkan nilai ini agar kecerahan penuh tercapai pada hari berawan."
 
-#: polyhost/gui/settings_dialog.py:352
+#: polyhost/gui/settings_dialog.py:350
 msgid "Multiplies the sunlight value before it is compared with Sunlight at dimmest and Sunlight at brightest. Below 1 makes the keycaps dimmer for the same daylight."
 msgstr "Mengalikan nilai sinar matahari sebelum dibandingkan dengan \"Sinar matahari saat paling redup\" dan \"Sinar matahari saat paling terang\". Nilai di bawah 1 membuat keycap lebih redup untuk cahaya siang yang sama."
 
-#: polyhost/gui/settings_dialog.py:356
+#: polyhost/gui/settings_dialog.py:354
 msgid "Shapes the daylight curve. Above 1 the middle of the day gets dimmer, below 1 brighter. The dimmest and brightest levels do not change."
 msgstr "Membentuk kurva cahaya siang. Di atas 1, tengah hari menjadi lebih redup; di bawah 1, lebih terang. Tingkat paling redup dan paling terang tidak berubah."
 
-#: polyhost/gui/settings_dialog.py:359
+#: polyhost/gui/settings_dialog.py:357
 msgid "Draws icons for apps that have no overlay of their own: the app's logo on the Escape key and an icon on each shortcut key. Off: these apps get no icons. Apps with their own overlay are not affected."
 msgstr "Menggambar ikon untuk aplikasi yang tidak memiliki overlay sendiri: logo aplikasi di tombol Escape dan ikon di setiap tombol pintasan. Jika mati: aplikasi ini tidak mendapat ikon. Aplikasi dengan overlay sendiri tidak terpengaruh."
 
-#: polyhost/gui/settings_dialog.py:363
+#: polyhost/gui/settings_dialog.py:361
 msgid "An app with its own overlay also gets its logo on the Escape key, when its overlay leaves Escape blank."
 msgstr "Aplikasi dengan overlay sendiri juga mendapat logonya di tombol Escape, jika overlay-nya membiarkan Escape kosong."
 
-#: polyhost/gui/settings_dialog.py:366
+#: polyhost/gui/settings_dialog.py:364
 msgid "Only for an app that comes with its own overlay: the keys its overlay leaves blank also get icons from the app's menus. Off: such an app shows only its overlay. Needs Read shortcuts from app menus."
 msgstr "Hanya untuk aplikasi yang membawa overlay sendiri: tombol yang dibiarkan kosong oleh overlay-nya juga mendapat ikon dari menu aplikasi. Jika mati: aplikasi seperti itu hanya menampilkan overlay-nya. Memerlukan pengaturan \"Baca pintasan dari menu aplikasi\"."
 
-#: polyhost/gui/settings_dialog.py:370
+#: polyhost/gui/settings_dialog.py:368
 msgid "The main switch for shortcut icons. On: an app without its own overlay also gets icons on its shortcut keys, when its menus can be read. PolyKybdHost reads the shortcuts listed in the focused app's menus, through the accessibility interface of the operating system. The reading runs in the background, one app at a time, so the other keycaps do not wait for it. It stops after 3 minutes on Windows, and after 4,000 parts of the app's window on Linux (3,000 on macOS). The shortcuts stay on this computer. Off: no app's menus are read, and an app that comes with its own overlay still shows it."
 msgstr "Sakelar utama untuk ikon pintasan. Jika menyala: aplikasi tanpa overlay sendiri juga mendapat ikon di tombol pintasannya, jika menunya dapat dibaca. PolyKybdHost membaca pintasan yang tercantum di menu aplikasi yang aktif, melalui antarmuka aksesibilitas sistem operasi. Pembacaan berjalan di latar belakang, satu aplikasi setiap kali, sehingga keycap lain tidak perlu menunggunya. Pembacaan berhenti setelah 3 menit di Windows, dan setelah 4.000 bagian jendela aplikasi di Linux (3.000 di macOS). Pintasan tetap berada di komputer ini. Jika mati: tidak ada menu aplikasi yang dibaca, dan aplikasi yang membawa overlay sendiri tetap menampilkannya."
 
-#: polyhost/gui/settings_dialog.py:380
+#: polyhost/gui/settings_dialog.py:378
 msgid "Downloads app logos and shortcut icons that this computer does not have yet from the internet (simple-icons and Iconify). They are stored on this computer. Off: icons already downloaded keep working, and an app without a stored icon gets none."
 msgstr "Mengunduh logo aplikasi dan ikon pintasan yang belum ada di komputer ini dari internet (simple-icons dan Iconify). Ikon disimpan di komputer ini. Jika mati: ikon yang sudah diunduh tetap berfungsi, dan aplikasi tanpa ikon tersimpan tidak mendapat ikon."
 
-#: polyhost/gui/settings_dialog.py:385
+#: polyhost/gui/settings_dialog.py:383
 msgid "Linux only. Turns on the desktop's accessibility switch, so Qt and KDE apps list their shortcuts for Read shortcuts from app menus. Off: only apps that list them anyway (GTK) are read."
 msgstr "Hanya Linux. Menyalakan sakelar aksesibilitas desktop, agar aplikasi Qt dan KDE mencantumkan pintasannya untuk \"Baca pintasan dari menu aplikasi\". Jika mati: hanya aplikasi yang memang sudah mencantumkannya (GTK) yang dibaca."
 
-#: polyhost/gui/settings_dialog.py:389
+#: polyhost/gui/settings_dialog.py:387
 msgid "USB transport: how many image messages are sent before a short pause, so the keyboard keeps reacting to typing. Change it only when asked to while reporting a problem."
 msgstr "Transport USB: berapa banyak pesan gambar yang dikirim sebelum jeda singkat, agar keyboard tetap merespons pengetikan. Ubah hanya jika diminta saat melaporkan masalah."
 
-#: polyhost/gui/settings_dialog.py:393
+#: polyhost/gui/settings_dialog.py:391
 msgid "USB transport: the length of that pause, in seconds. Change it only when asked to while reporting a problem."
 msgstr "Transport USB: lamanya jeda tersebut, dalam detik. Ubah hanya jika diminta saat melaporkan masalah."
 
-#: polyhost/gui/settings_dialog.py:396
+#: polyhost/gui/settings_dialog.py:394
 msgid "How many times the app asks the keyboard for its ID without an answer before it closes and reopens the USB connection. Change it only when asked to while reporting a problem."
 msgstr "Berapa kali aplikasi meminta ID keyboard tanpa mendapat jawaban sebelum menutup dan membuka kembali koneksi USB. Ubah hanya jika Anda diminta saat melaporkan masalah."
 
-#: polyhost/gui/settings_dialog.py:400
+#: polyhost/gui/settings_dialog.py:398
 msgid "The look of the tray menu and dialogs. Automatic follows the desktop's light or dark setting."
 msgstr "Tampilan menu baki sistem dan dialog. Otomatis mengikuti pengaturan terang atau gelap desktop."
 
-#: polyhost/gui/settings_dialog.py:403
+#: polyhost/gui/settings_dialog.py:401
 msgid "The language of the menus and dialogs. Applies when the tray app restarts."
 msgstr "Bahasa menu dan dialog. Berlaku saat aplikasi baki sistem dimulai ulang."
 
-#: polyhost/gui/settings_dialog.py:405
+#: polyhost/gui/settings_dialog.py:403
 msgid "Shows the developer settings in this dialog, and the Developer submenu in the tray menu after a restart."
 msgstr "Menampilkan pengaturan pengembang di dialog ini, dan submenu Pengembang di menu baki sistem setelah aplikasi dimulai ulang."
 
-#: polyhost/gui/settings_dialog.py:408
+#: polyhost/gui/settings_dialog.py:406
 msgid "How much the app writes to its log. Debug and Detailed help when you report a problem, and make the log grow faster. Applies after a restart."
 msgstr "Seberapa banyak aplikasi menulis ke log-nya. Debug dan Rinci membantu saat Anda melaporkan masalah, dan membuat log bertambah lebih cepat. Berlaku setelah aplikasi dimulai ulang."
 
-#: polyhost/gui/settings_dialog.py:410
+#: polyhost/gui/settings_dialog.py:408
 msgid "Adds a simulated keyboard next to the real one."
 msgstr "Menambahkan keyboard tiruan di samping keyboard asli."
 
-#: polyhost/gui/settings_dialog.py:412
+#: polyhost/gui/settings_dialog.py:410
 msgid "The qmk_firmware checkout that Developer > Keycap tuner builds the local copy from. Empty: a qmk_firmware folder next to this app's folder."
 msgstr "Checkout qmk_firmware yang dipakai Pengembang > Penyetel keycap untuk membangun salinan lokal. Kosong: folder qmk_firmware di samping folder aplikasi ini."
 
-#: polyhost/gui/settings_dialog.py:415
+#: polyhost/gui/settings_dialog.py:413
 msgid "The https link in the Remote field of Developer > Keycap tuner."
 msgstr "Tautan https di kolom Jarak jauh pada Pengembang > Penyetel keycap."
 
-#: polyhost/gui/settings_dialog.py:417
+#: polyhost/gui/settings_dialog.py:415
 msgid "Uses a simulated keyboard instead of a real one, so the app runs without hardware."
 msgstr "Menggunakan keyboard tiruan sebagai pengganti keyboard asli, sehingga aplikasi berjalan tanpa perangkat keras."
 
-#: polyhost/gui/settings_dialog.py:420
+#: polyhost/gui/settings_dialog.py:418
 msgid "The protocol version the simulated keyboard reports. 0 uses the newest version this host knows."
 msgstr "Versi protokol yang dilaporkan keyboard tiruan. 0 menggunakan versi terbaru yang dikenal host ini."
 
-#: polyhost/gui/settings_dialog.py:423
+#: polyhost/gui/settings_dialog.py:421
 msgid "Tracks the active window even when no keyboard is connected."
 msgstr "Melacak jendela aktif meskipun tidak ada keyboard yang terhubung."
 
-#: polyhost/gui/settings_dialog.py:425
+#: polyhost/gui/settings_dialog.py:423
 msgid "Windows only, experimental. Switches the input language with Win32 calls instead of the standard method, and falls back to it on a failure."
 msgstr "Hanya Windows, eksperimental. Mengganti bahasa input dengan panggilan Win32 alih-alih metode standar, dan kembali ke metode standar jika gagal."
 
-#: polyhost/gui/settings_dialog.py:428
+#: polyhost/gui/settings_dialog.py:426
 msgid "Uses the USB HID channel only, as if the keyboard had no fast link: firmware updates go over HID. For testing the HID path by hand."
 msgstr "Hanya memakai kanal USB HID, seolah keyboard tidak punya tautan cepat: pembaruan firmware lewat HID. Untuk menguji jalur HID secara manual."
 
-#: polyhost/gui/settings_dialog.py:431
+#: polyhost/gui/settings_dialog.py:429
 msgid "Accepts window reports from old forwarders over unencrypted, unauthenticated TCP (port 50162) on every network interface. Turn it on only for an old forwarder."
 msgstr "Menerima laporan jendela dari forwarder lama melalui TCP tanpa enkripsi dan tanpa autentikasi (port 50162) di semua antarmuka jaringan. Nyalakan hanya untuk forwarder lama."
 
-#: polyhost/gui/settings_dialog.py:435
+#: polyhost/gui/settings_dialog.py:433
 msgid "Runs the keyboard connection in a background process that the tray app connects to, so the connection stays up when the tray app restarts."
 msgstr "Menjalankan koneksi keyboard di proses latar belakang yang dihubungi aplikasi baki sistem, sehingga koneksi tetap tersambung saat aplikasi baki sistem dimulai ulang."
 
-#: polyhost/gui/settings_dialog.py:438
+#: polyhost/gui/settings_dialog.py:436
 msgid "Lets an AI assistant such as Claude or ChatGPT change the keyboard's language, brightness, idle style, glyph script, overlays and single keys when you ask it to, through the MCP server (polyctl mcp) that you add to the assistant. It cannot update the firmware or turn on network features. Applies at once."
 msgstr "Mengizinkan asisten AI seperti Claude atau ChatGPT mengubah bahasa, kecerahan, gaya diam, aksara glif, overlay, dan tombol tunggal keyboard saat Anda memintanya, melalui server MCP (polyctl mcp) yang Anda tambahkan ke asisten. Asisten tidak dapat memperbarui firmware atau menyalakan fitur jaringan. Berlaku langsung."
 
-#: polyhost/gui/settings_dialog.py:444
+#: polyhost/gui/settings_dialog.py:442
 msgid "Accepts reports of the focused window from the forwarder app on another computer, for example one you use through remote desktop, so the keyboard shows the icons of that computer's apps. Opens a network port. Applies after a restart."
 msgstr "Menerima laporan jendela aktif dari aplikasi forwarder di komputer lain, misalnya komputer yang Anda gunakan melalui desktop jarak jauh, agar keyboard menampilkan ikon aplikasi komputer tersebut. Membuka port jaringan. Berlaku setelah aplikasi dimulai ulang."
 
-#: polyhost/gui/settings_dialog.py:449
+#: polyhost/gui/settings_dialog.py:447
 msgid "On a computer with the forwarder that you reach through NoMachine or Remote Desktop: the forwarder reports to the computer that is connected to this one, found from the connection on port 4000 or 3389. It is used when no host or host file names an address, and only over the paired connection (or --report-rpc). Applies within a few seconds."
 msgstr "Di komputer dengan forwarder yang Anda akses lewat NoMachine atau Remote Desktop: forwarder melapor ke komputer yang terhubung ke komputer ini, yang ditemukan dari koneksi di port 4000 atau 3389. Dipakai bila tidak ada host atau file host yang menyebut alamat, dan hanya lewat koneksi yang dipasangkan (atau --report-rpc). Berlaku dalam beberapa detik."
 
-#: polyhost/gui/settings_dialog.py:455
+#: polyhost/gui/settings_dialog.py:453
 msgid "Start this computer as a forwarder instead of the tray app for a keyboard: it reports its windows to the keyboard computer, found from the NoMachine or Remote Desktop connection. The tray's Switch to Forwarder and Switch to Keyboard Mode set it and restart. A start option such as --host or --headless wins over it. Applies after a restart."
 msgstr "Mulai komputer ini sebagai forwarder, bukan sebagai aplikasi baki sistem untuk sebuah keyboard: komputer ini melaporkan jendelanya ke komputer keyboard, yang ditemukan dari koneksi NoMachine atau Remote Desktop. Beralih ke Forwarder dan Beralih ke Mode Keyboard di baki sistem mengaturnya lalu memulai ulang. Opsi awal seperti --host atau --headless diprioritaskan. Berlaku setelah dimulai ulang."
 
-#: polyhost/gui/settings_dialog.py:461
+#: polyhost/gui/settings_dialog.py:459
 msgid "The language of the words the keyboard's emoji search matches. The dictionary is sent to the keyboard when you click OK, and when it connects if Send font packs on connect is on. Own dictionary file, when set, is used instead."
 msgstr "Bahasa kata-kata yang dicocokkan oleh pencarian emoji keyboard. Kamus dikirim ke keyboard saat Anda mengklik OK, dan saat keyboard terhubung jika \"Kirim paket font saat terhubung\" menyala. Jika \"Berkas kamus sendiri\" diatur, berkas itu yang digunakan."
 
-#: polyhost/gui/settings_dialog.py:466
+#: polyhost/gui/settings_dialog.py:464
 msgid "A dictionary file you built yourself (.plyd), sent to the keyboard instead of the Search language dictionary. Empty: the dictionary for the Search language is used."
 msgstr "Berkas kamus yang Anda buat sendiri (.plyd), dikirim ke keyboard sebagai pengganti kamus \"Bahasa pencarian\". Kosong: kamus untuk \"Bahasa pencarian\" yang digunakan."
 
-#: polyhost/gui/settings_dialog.py:470
+#: polyhost/gui/settings_dialog.py:468
 msgid "When the keyboard connects, sends it the font packs it is missing or has in an older version. Font packs hold the characters for languages, symbols and emoji."
 msgstr "Saat keyboard terhubung, mengirimkan paket font yang belum dimiliki keyboard atau yang dimilikinya dalam versi lebih lama. Paket font berisi karakter untuk bahasa, simbol, dan emoji."
 
-#: polyhost/gui/settings_dialog.py:474
+#: polyhost/gui/settings_dialog.py:472
 msgid "A font-pack file (.plyf) to send to the keyboard instead of the one that comes with this app. Empty: the font pack that comes with this app is used."
 msgstr "Berkas paket font (.plyf) yang dikirim ke keyboard sebagai pengganti paket bawaan aplikasi ini. Kosong: paket font bawaan aplikasi ini yang digunakan."
 
-#: polyhost/gui/settings_dialog.py:477
+#: polyhost/gui/settings_dialog.py:475
 msgid "Chooses a website's overlay from the address of the focused browser tab. The address comes from the PolyKybd browser extension; on macOS, Safari and Chromium browsers such as Chrome also give it without the extension. Off: a website's overlay is chosen from the window title only."
 msgstr "Memilih overlay situs web dari alamat tab browser yang aktif. Alamat ini berasal dari ekstensi browser PolyKybd; di macOS, Safari dan browser Chromium seperti Chrome juga memberikannya tanpa ekstensi. Jika mati: overlay situs web dipilih dari judul jendela saja."
 
-#: polyhost/gui/settings_dialog.py:482
+#: polyhost/gui/settings_dialog.py:480
 msgid "Runs the receiver that the PolyKybd browser extension sends the address of the focused tab to. It accepts connections from this computer only (127.0.0.1)."
 msgstr "Menjalankan penerima yang menjadi tujuan ekstensi browser PolyKybd mengirim alamat tab yang aktif. Penerima hanya menerima koneksi dari komputer ini (127.0.0.1)."
 
-#: polyhost/gui/settings_dialog.py:486
+#: polyhost/gui/settings_dialog.py:484
 msgid "The receiver's port. It must match the Host port in the browser extension."
 msgstr "Port penerima. Harus sama dengan Host port di ekstensi browser."
 
-#: polyhost/gui/settings_dialog.py:488
+#: polyhost/gui/settings_dialog.py:486
 msgid "A shared secret. When set, the browser extension must send the same token."
 msgstr "Rahasia bersama. Jika diisi, ekstensi browser harus mengirim token yang sama."
 
-#: polyhost/gui/settings_dialog.py:490
+#: polyhost/gui/settings_dialog.py:488
 msgid "Sends one anonymous usage report per day: versions, operating system and a few counters. Never window titles or app names."
 msgstr "Mengirim satu laporan penggunaan anonim per hari: versi, sistem operasi, dan beberapa penghitung. Tidak pernah judul jendela atau nama aplikasi."
 
-#: polyhost/gui/settings_dialog.py:493
+#: polyhost/gui/settings_dialog.py:491
 msgid "The web address the usage report is sent to. Empty: no report is sent."
 msgstr "Alamat web tujuan pengiriman laporan penggunaan. Kosong: tidak ada laporan yang dikirim."
 
-#: polyhost/gui/settings_dialog.py:495
+#: polyhost/gui/settings_dialog.py:493
 msgid "The random ID of this installation, created with the first report. Delete it to count as a new installation."
 msgstr "ID acak instalasi ini, dibuat bersama laporan pertama. Hapus untuk dihitung sebagai instalasi baru."
 
-#: polyhost/gui/settings_dialog.py:498
+#: polyhost/gui/settings_dialog.py:496
 msgid "Watches the messages the keyboard sends over USB for known failures, and offers to report a problem."
 msgstr "Memantau pesan yang dikirim keyboard melalui USB untuk mencari kegagalan yang sudah dikenal, dan menawarkan untuk melaporkan masalah."
 
-#: polyhost/gui/settings_dialog.py:501
+#: polyhost/gui/settings_dialog.py:499
 msgid "Watches this app's own log for known failure messages, and offers to report a problem."
 msgstr "Memantau log aplikasi ini sendiri untuk mencari pesan kegagalan yang sudah dikenal, dan menawarkan untuk melaporkan masalah."
 
-#: polyhost/gui/settings_dialog.py:503
+#: polyhost/gui/settings_dialog.py:501
 msgid "What counts as a problem: errors only, or errors and warnings."
 msgstr "Apa yang dianggap masalah: hanya kesalahan, atau kesalahan dan peringatan."
 
-#: polyhost/gui/settings_dialog.py:505
+#: polyhost/gui/settings_dialog.py:503
 msgid "Draws some game overlays from the game's own files when the game is installed on this computer. The images stay on this computer. Off: the shipped overlays are used."
 msgstr "Menggambar beberapa overlay game dari berkas game itu sendiri saat game terpasang di komputer ini. Gambar tetap di komputer ini. Mati: overlay bawaan yang dipakai."
 
-#: polyhost/gui/settings_dialog.py:982
+#: polyhost/gui/settings_dialog.py:980
 msgid "Advanced"
 msgstr "Lanjutan"
 
-#: polyhost/gui/settings_dialog.py:991
+#: polyhost/gui/settings_dialog.py:989
 msgid "Shows the settings that most people never change."
 msgstr "Menampilkan pengaturan yang tidak pernah diubah oleh kebanyakan orang."
 
-#: polyhost/gui/settings_dialog.py:1026 polyhost/host.py:1567
+#: polyhost/gui/settings_dialog.py:1024 polyhost/host.py:1570
 msgid "PolyKybd Settings"
 msgstr "Pengaturan PolyKybd"
 
-#: polyhost/gui/settings_dialog.py:1095
+#: polyhost/gui/settings_dialog.py:1093
 msgid "Search settings"
 msgstr "Cari pengaturan"
 
-#: polyhost/gui/settings_dialog.py:1147
+#: polyhost/gui/settings_dialog.py:1145
 msgid "An overlay is a set of icons for one app. Help & About, Basics shows an example."
 msgstr "Overlay adalah sekumpulan ikon untuk satu aplikasi. Bantuan & Tentang, Dasar-dasar menampilkan contohnya."
 
-#: polyhost/gui/settings_dialog.py:1151
+#: polyhost/gui/settings_dialog.py:1149
 msgid "Reading the settings stored on the keyboard…"
 msgstr "Membaca pengaturan yang tersimpan di keyboard…"
 
-#: polyhost/gui/settings_dialog.py:1155
+#: polyhost/gui/settings_dialog.py:1153
 msgid "No setting matches the search."
 msgstr "Tidak ada pengaturan yang cocok dengan pencarian."
 
-#: polyhost/gui/settings_dialog.py:1170
+#: polyhost/gui/settings_dialog.py:1168
 msgid "Some settings might need a restart to take effect."
 msgstr "Beberapa pengaturan mungkin memerlukan mulai ulang agar berlaku."
 
-#: polyhost/gui/settings_dialog.py:1205
+#: polyhost/gui/settings_dialog.py:1203
 #, python-brace-format
 msgid "Set by {flag} for this run. This setting applies when the app starts without it."
 msgstr "Diatur oleh {flag} untuk sesi ini. Pengaturan ini berlaku saat aplikasi dimulai tanpanya."
 
-#: polyhost/gui/settings_dialog.py:1226
+#: polyhost/gui/settings_dialog.py:1224
 msgid "Blink"
 msgstr "Kedipkan"
 
@@ -4508,35 +4500,35 @@ msgstr "Kedipkan"
 #. TRANSLATORS: unit suffix of a duration spin box (milliseconds).
 #: polyhost/gui/layout_dialog/combo_tab.py:371
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:326
-#: polyhost/gui/settings_dialog.py:1261
+#: polyhost/gui/settings_dialog.py:1259
 msgid " ms"
 msgstr " ms"
 
-#: polyhost/gui/settings_dialog.py:1314
+#: polyhost/gui/settings_dialog.py:1312
 msgid "This keyboard's firmware does not have this setting."
 msgstr "Firmware keyboard ini tidak memiliki pengaturan ini."
 
-#: polyhost/gui/settings_dialog.py:1316
+#: polyhost/gui/settings_dialog.py:1314
 msgid "Could not read this setting from the keyboard."
 msgstr "Tidak dapat membaca pengaturan ini dari keyboard."
 
-#: polyhost/gui/settings_dialog.py:1330
+#: polyhost/gui/settings_dialog.py:1328
 msgid "Connect the keyboard to change the settings stored on it."
 msgstr "Hubungkan keyboard untuk mengubah pengaturan yang tersimpan di dalamnya."
 
-#: polyhost/gui/settings_dialog.py:1332
+#: polyhost/gui/settings_dialog.py:1330
 msgid "Some settings could not be read from the keyboard. Update the keyboard firmware to change them here."
 msgstr "Beberapa pengaturan tidak dapat dibaca dari keyboard. Perbarui firmware keyboard untuk mengubahnya di sini."
 
-#: polyhost/gui/settings_dialog.py:1387
+#: polyhost/gui/settings_dialog.py:1385
 msgid "These developer settings are not at their default, so they stay in effect while developer mode is off."
 msgstr "Pengaturan pengembang ini tidak bernilai bawaan, jadi tetap berlaku saat mode pengembang mati."
 
-#: polyhost/gui/settings_dialog.py:1457
+#: polyhost/gui/settings_dialog.py:1455
 msgid "Generate"
 msgstr "Buat"
 
-#: polyhost/gui/settings_dialog.py:1458
+#: polyhost/gui/settings_dialog.py:1456
 msgid "Fills in a new random token and copies it. Paste it into the browser extension's Options and save both."
 msgstr "Mengisi token acak baru dan menyalinnya. Tempelkan ke Opsi ekstensi browser, lalu simpan keduanya."
 
@@ -5230,8 +5222,8 @@ msgstr "Tutorial…"
 msgid "Check for host update..."
 msgstr "Periksa pembaruan host..."
 
-#: polyhost/host.py:531 polyhost/host.py:2342 polyhost/host.py:2820
-#: polyhost/host.py:2992
+#: polyhost/host.py:531 polyhost/host.py:2345 polyhost/host.py:2823
+#: polyhost/host.py:2995
 msgid "Check for firmware update…"
 msgstr "Periksa pembaruan firmware…"
 
@@ -5386,50 +5378,50 @@ msgstr "Penerapan firmware gagal"
 msgid "Firmware flash failed"
 msgstr "Flash firmware gagal"
 
-#: polyhost/host.py:1376 polyhost/host.py:1428
+#: polyhost/host.py:1380 polyhost/host.py:1431
 #, python-brace-format
 msgid "Selected Language: {language} {country}"
 msgstr "Bahasa Terpilih: {language} {country}"
 
-#: polyhost/host.py:1523
+#: polyhost/host.py:1526
 msgid "PolyHost settings"
 msgstr "Pengaturan PolyHost"
 
-#: polyhost/host.py:1524
+#: polyhost/host.py:1527
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "Pengaturan diterapkan, tetapi tidak dapat disimpan ke file pengaturan. Mungkin ada program lain yang sedang membukanya. Ubah pengaturan lagi nanti untuk mencoba ulang, atau lihat log."
 
-#: polyhost/host.py:1548
+#: polyhost/host.py:1551
 msgid "Idle Display"
 msgstr "Tampilan Diam"
 
-#: polyhost/host.py:1568
+#: polyhost/host.py:1571
 #, python-brace-format
 msgid "The keyboard did not accept this setting: {setting}"
 msgstr "Keyboard tidak menerima pengaturan ini: {setting}"
 
-#: polyhost/host.py:1604 polyhost/host.py:1613
+#: polyhost/host.py:1607 polyhost/host.py:1616
 msgid "Switch to Forwarder"
 msgstr "Beralih ke Forwarder"
 
-#: polyhost/host.py:1605
+#: polyhost/host.py:1608
 msgid "Use this computer as a forwarder? It will stop controlling a keyboard, and report its windows to the keyboard computer instead. This is for a computer with no keyboard, reached through NoMachine or Remote Desktop. Restart now?"
 msgstr "Gunakan komputer ini sebagai forwarder? Komputer ini akan berhenti mengendalikan keyboard, dan melaporkan jendelanya ke komputer keyboard. Ini untuk komputer tanpa keyboard, yang diakses melalui NoMachine atau Remote Desktop. Mulai ulang sekarang?"
 
-#: polyhost/forwarder.py:923 polyhost/forwarder.py:963 polyhost/host.py:1614
+#: polyhost/forwarder.py:923 polyhost/forwarder.py:963 polyhost/host.py:1617
 msgid "The settings could not be saved to the settings file, so they will not take effect. Another program may be holding it open. Try again, or see the log."
 msgstr "Pengaturan tidak dapat disimpan ke file pengaturan, jadi tidak akan berlaku. Mungkin ada program lain yang sedang membukanya. Coba lagi, atau lihat log."
 
-#: polyhost/host.py:1716
+#: polyhost/host.py:1719
 #, python-brace-format
 msgid "{side}: unreadable record {record}"
 msgstr "{side}: catatan {record} tidak terbaca"
 
-#: polyhost/host.py:1719
+#: polyhost/host.py:1722
 msgid "Neither keyboard half holds a crash record."
 msgstr "Tidak ada belahan keyboard yang menyimpan catatan crash."
 
-#: polyhost/host.py:1721
+#: polyhost/host.py:1724
 #, python-brace-format
 msgid ""
 "Could not read the crash record.\n"
@@ -5440,117 +5432,117 @@ msgstr ""
 "\n"
 "{errors}"
 
-#: polyhost/host.py:1723
+#: polyhost/host.py:1726
 msgid "Keyboard crash record"
 msgstr "Catatan crash keyboard"
 
-#: polyhost/host.py:1732
+#: polyhost/host.py:1735
 #, python-brace-format
 msgid "Copied to the clipboard. Not read: {errors}"
 msgstr "Disalin ke papan klip. Tidak terbaca: {errors}"
 
-#: polyhost/host.py:1815
+#: polyhost/host.py:1818
 msgid "MRU Cache"
 msgstr "Cache MRU"
 
-#: polyhost/host.py:1815
+#: polyhost/host.py:1818
 msgid "MRU cache is not active (device not connected or MRU mode disabled)."
 msgstr "Cache MRU tidak aktif (perangkat tidak terhubung atau mode MRU dinonaktifkan)."
 
-#: polyhost/host.py:1878
+#: polyhost/host.py:1881
 msgid "daemon client"
 msgstr "klien daemon"
 
-#: polyhost/host.py:1878
+#: polyhost/host.py:1881
 msgid "standalone"
 msgstr "mandiri"
 
 #. TRANSLATORS: keyboard connection state (adjective).
 #. TRANSLATORS: the forwarder's relay state, shown in brackets after its target
-#: polyhost/forwarder.py:995 polyhost/host.py:1934
+#: polyhost/forwarder.py:995 polyhost/host.py:1937
 msgid "paused"
 msgstr "dijeda"
 
-#: polyhost/host.py:1936
+#: polyhost/host.py:1939
 msgid "connected"
 msgstr "terhubung"
 
-#: polyhost/host.py:1937
+#: polyhost/host.py:1940
 msgid "present — not connected (protocol/version)"
 msgstr "ada — tidak terhubung (protokol/versi)"
 
-#: polyhost/host.py:1945
+#: polyhost/host.py:1948
 msgid "No keyboard connected."
 msgstr "Tidak ada keyboard yang terhubung."
 
-#: polyhost/host.py:1949
+#: polyhost/host.py:1952
 msgid "⚠ mismatch"
 msgstr "⚠ tidak cocok"
 
-#: polyhost/host.py:1951
+#: polyhost/host.py:1954
 #, python-brace-format
 msgid "{n} languages loaded"
 msgid_plural "{n} languages loaded"
 msgstr[0] "{n} bahasa dimuat"
 msgstr[1] "{n} bahasa dimuat"
 
-#: polyhost/host.py:1954
+#: polyhost/host.py:1957
 #, python-brace-format
 msgid "<b>Connected keyboard:</b> {name} {state}"
 msgstr "<b>Keyboard terhubung:</b> {name} {state}"
 
-#: polyhost/host.py:1956
+#: polyhost/host.py:1959
 #, python-brace-format
 msgid "<b>Firmware:</b> {firmware} &nbsp;·&nbsp; protocol {protocol}"
 msgstr "<b>Firmware:</b> {firmware} &nbsp;·&nbsp; protokol {protocol}"
 
-#: polyhost/host.py:1958
+#: polyhost/host.py:1961
 #, python-brace-format
 msgid "<b>Hardware:</b> {hardware}"
 msgstr "<b>Perangkat keras:</b> {hardware}"
 
-#: polyhost/host.py:1959
+#: polyhost/host.py:1962
 #, python-brace-format
 msgid "<b>Language:</b> {language}"
 msgstr "<b>Bahasa:</b> {language}"
 
-#: polyhost/host.py:1962
+#: polyhost/host.py:1965
 #, python-brace-format
 msgid "<b>Link:</b> {link}"
 msgstr "<b>Tautan:</b> {link}"
 
-#: polyhost/host.py:1969
+#: polyhost/host.py:1972
 #, python-brace-format
 msgid "<b>Uptime:</b> {uptime}"
 msgstr "<b>Waktu aktif:</b> {uptime}"
 
-#: polyhost/host.py:1971
+#: polyhost/host.py:1974
 #, python-brace-format
 msgid "<b>Overlay mappings:</b> {n} apps"
 msgid_plural "<b>Overlay mappings:</b> {n} apps"
 msgstr[0] "<b>Pemetaan overlay:</b> {n} aplikasi"
 msgstr[1] "<b>Pemetaan overlay:</b> {n} aplikasi"
 
-#: polyhost/forwarder.py:1015 polyhost/host.py:1973
+#: polyhost/forwarder.py:1015 polyhost/host.py:1976
 #, python-brace-format
 msgid "<b>Config:</b> {path}"
 msgstr "<b>Konfigurasi:</b> {path}"
 
-#: polyhost/forwarder.py:1016 polyhost/host.py:1974
+#: polyhost/forwarder.py:1016 polyhost/host.py:1977
 #, python-brace-format
 msgid "<b>Logs:</b> {path}"
 msgstr "<b>Log:</b> {path}"
 
-#: polyhost/forwarder.py:1029 polyhost/host.py:2022
+#: polyhost/forwarder.py:1029 polyhost/host.py:2025
 #, python-brace-format
 msgid "HID protocol P{protocol}"
 msgstr "Protokol HID P{protocol}"
 
-#: polyhost/host.py:2027
+#: polyhost/host.py:2030
 msgid "Host software for the PolyKybd split keyboard with per-keycap OLED displays — tracks the active window and pushes overlays, language and keymap updates to the keyboard."
 msgstr "Perangkat lunak host untuk keyboard split PolyKybd dengan layar OLED di setiap keycap — melacak jendela aktif dan mengirim overlay, bahasa, serta pembaruan keymap ke keyboard."
 
-#: polyhost/host.py:2051
+#: polyhost/host.py:2054
 #, python-brace-format
 msgid ""
 "Changing input language to '{language}' failed with:\n"
@@ -5559,124 +5551,124 @@ msgstr ""
 "Mengubah bahasa input ke '{language}' gagal dengan:\n"
 "\"{error}\""
 
-#: polyhost/host.py:2070 polyhost/host.py:2087
+#: polyhost/host.py:2073 polyhost/host.py:2090
 #, python-brace-format
 msgid "Could not set {language}: {error}"
 msgstr "Tidak dapat menyetel {language}: {error}"
 
-#: polyhost/host.py:2100
+#: polyhost/host.py:2103
 msgid "Show on the Number Row"
 msgstr "Tampilkan di Baris Angka"
 
-#: polyhost/host.py:2109
+#: polyhost/host.py:2112
 msgid "Remove Agent"
 msgstr "Hapus Agen"
 
-#: polyhost/host.py:2114
+#: polyhost/host.py:2117
 msgid "Set Up Hooks…"
 msgstr "Atur Hook…"
 
-#: polyhost/host.py:2119
+#: polyhost/host.py:2122
 msgid "Pair a Forwarder…"
 msgstr "Pasangkan Forwarder…"
 
-#: polyhost/host.py:2123
+#: polyhost/host.py:2126
 msgid "Connect Cloud Sessions…"
 msgstr "Hubungkan Sesi Cloud…"
 
-#: polyhost/host.py:2138
+#: polyhost/host.py:2141
 msgid "No agents reported"
 msgstr "Tidak ada agen yang melapor"
 
-#: polyhost/host.py:2141
+#: polyhost/host.py:2144
 msgid "working"
 msgstr "bekerja"
 
-#: polyhost/host.py:2141
+#: polyhost/host.py:2144
 msgid "waiting"
 msgstr "menunggu"
 
-#: polyhost/host.py:2141
+#: polyhost/host.py:2144
 msgid "done"
 msgstr "selesai"
 
-#: polyhost/host.py:2142
+#: polyhost/host.py:2145
 msgid "idle"
 msgstr "diam"
 
-#: polyhost/host.py:2145
+#: polyhost/host.py:2148
 #, python-brace-format
 msgid "Key {key}: {name}, {state}, {title}"
 msgstr "Tombol {key}: {name}, {state}, {title}"
 
-#: polyhost/host.py:2150
+#: polyhost/host.py:2153
 #, python-brace-format
 msgid "Page {page}, {text}"
 msgstr "Halaman {page}, {text}"
 
-#: polyhost/host.py:2173
+#: polyhost/host.py:2176
 msgid "Remove All Inactive"
 msgstr "Hapus Semua yang Tidak Aktif"
 
-#: polyhost/host.py:2234
+#: polyhost/host.py:2237
 msgid "Open Cloud Session"
 msgstr "Buka Sesi Cloud"
 
-#: polyhost/host.py:2235
+#: polyhost/host.py:2238
 #, python-brace-format
 msgid "No browser tab or Claude app window shows the cloud session \"{title}\". Open it in the browser?"
 msgstr "Tidak ada tab browser atau jendela aplikasi Claude yang menampilkan sesi cloud “{title}”. Buka di browser?"
 
-#: polyhost/host.py:2242
+#: polyhost/host.py:2245
 msgid "Open in Browser"
 msgstr "Buka di Browser"
 
 #. TRANSLATORS: file-dialog filter; keep "(*.poly.yaml)" unchanged.
-#: polyhost/host.py:2272
+#: polyhost/host.py:2275
 msgid "PolyKybd overlay mapping (*.poly.yaml)"
 msgstr "Pemetaan overlay PolyKybd (*.poly.yaml)"
 
-#: polyhost/host.py:2340 polyhost/host.py:2780 polyhost/host.py:2931
+#: polyhost/host.py:2343 polyhost/host.py:2783 polyhost/host.py:2934
 #, python-brace-format
 msgid "Update firmware to v{version}…"
 msgstr "Perbarui firmware ke v{version}…"
 
 #: polyhost/forwarder.py:1066 polyhost/forwarder.py:1077
-#: polyhost/forwarder.py:1083 polyhost/host.py:2357 polyhost/host.py:2469
-#: polyhost/host.py:2473
+#: polyhost/forwarder.py:1083 polyhost/host.py:2360 polyhost/host.py:2472
+#: polyhost/host.py:2476
 msgid "Check for updates..."
 msgstr "Periksa pembaruan..."
 
-#: polyhost/host.py:2422
+#: polyhost/host.py:2425
 #, python-brace-format
 msgid "Update to v{version} available"
 msgstr "Pembaruan ke v{version} tersedia"
 
 #: polyhost/forwarder.py:1079 polyhost/forwarder.py:1085
-#: polyhost/forwarder.py:1096 polyhost/host.py:2433 polyhost/host.py:2467
-#: polyhost/host.py:2474 polyhost/host.py:2497
+#: polyhost/forwarder.py:1096 polyhost/host.py:2436 polyhost/host.py:2470
+#: polyhost/host.py:2477 polyhost/host.py:2500
 msgid "PolyKybdHost Update"
 msgstr "Pembaruan PolyKybdHost"
 
-#: polyhost/host.py:2434
+#: polyhost/host.py:2437
 #, python-brace-format
 msgid "Version {version} is available. Click the tray icon to update."
 msgstr "Versi {version} tersedia. Klik ikon baki sistem untuk memperbarui."
 
-#: polyhost/forwarder.py:1053 polyhost/host.py:2456
+#: polyhost/forwarder.py:1053 polyhost/host.py:2459
 msgid "Checking for updates..."
 msgstr "Memeriksa pembaruan..."
 
-#: polyhost/host.py:2466
+#: polyhost/host.py:2469
 msgid "No updates available"
 msgstr "Tidak ada pembaruan"
 
-#: polyhost/forwarder.py:1080 polyhost/host.py:2468
+#: polyhost/forwarder.py:1080 polyhost/host.py:2471
 #, python-brace-format
 msgid "You are running the latest version (v{version})."
 msgstr "Anda menjalankan versi terbaru (v{version})."
 
-#: polyhost/forwarder.py:1086 polyhost/host.py:2475
+#: polyhost/forwarder.py:1086 polyhost/host.py:2478
 #, python-brace-format
 msgid ""
 "Could not check for updates:\n"
@@ -5691,70 +5683,70 @@ msgstr ""
 "\n"
 "Jalankan dengan --dev 1 untuk detailnya."
 
-#: polyhost/host.py:2480 polyhost/host.py:2851
+#: polyhost/host.py:2483 polyhost/host.py:2854
 #, python-brace-format
 msgid "Released: {date}"
 msgstr "Dirilis: {date}"
 
-#: polyhost/forwarder.py:1067 polyhost/host.py:2481
+#: polyhost/forwarder.py:1067 polyhost/host.py:2484
 #, python-brace-format
 msgid "Version {version} is available."
 msgstr "Versi {version} tersedia."
 
-#: polyhost/forwarder.py:1068 polyhost/host.py:2482
+#: polyhost/forwarder.py:1068 polyhost/host.py:2485
 msgid "Update PolyKybdHost"
 msgstr "Perbarui PolyKybdHost"
 
-#: polyhost/host.py:2486
+#: polyhost/host.py:2489
 msgid "Download, install, and restart now?"
 msgstr "Unduh, instal, dan mulai ulang sekarang?"
 
-#: polyhost/forwarder.py:1095 polyhost/host.py:2497
+#: polyhost/forwarder.py:1095 polyhost/host.py:2500
 #, python-brace-format
 msgid "Downloading v{version}…"
 msgstr "Mengunduh v{version}…"
 
-#: polyhost/forwarder.py:1137 polyhost/host.py:2603
+#: polyhost/forwarder.py:1137 polyhost/host.py:2606
 msgid "Could not start the update relay; the update is incomplete. See the log for details."
 msgstr "Tidak dapat memulai relai pembaruan; pembaruan belum selesai. Lihat log untuk detailnya."
 
-#: polyhost/forwarder.py:1149 polyhost/host.py:2618
+#: polyhost/forwarder.py:1149 polyhost/host.py:2621
 msgid "Update failed"
 msgstr "Pembaruan gagal"
 
-#: polyhost/forwarder.py:1149 polyhost/host.py:2618
+#: polyhost/forwarder.py:1149 polyhost/host.py:2621
 msgid "The update did not finish."
 msgstr "Pembaruan tidak selesai."
 
-#: polyhost/host.py:2742
+#: polyhost/host.py:2745
 #, python-brace-format
 msgid "{n} keyboard font bundle is out of date, and Auto Flash is off. Use Updates → Update keyboard fonts."
 msgid_plural "{n} keyboard font bundles are out of date, and Auto Flash is off. Use Updates → Update keyboard fonts."
 msgstr[0] "{n} paket font keyboard sudah usang, dan Flash Otomatis nonaktif. Gunakan Pembaruan → Perbarui font keyboard."
 msgstr[1] "{n} paket font keyboard sudah usang, dan Flash Otomatis nonaktif. Gunakan Pembaruan → Perbarui font keyboard."
 
-#: polyhost/host.py:2791
+#: polyhost/host.py:2794
 msgid "PolyKybd Firmware Update"
 msgstr "Pembaruan Firmware PolyKybd"
 
-#: polyhost/host.py:2792
+#: polyhost/host.py:2795
 #, python-brace-format
 msgid "New firmware v{version} is available. Click the tray icon to update."
 msgstr "Firmware baru v{version} tersedia. Klik ikon baki sistem untuk memperbarui."
 
-#: polyhost/host.py:2809 polyhost/host.py:2848
+#: polyhost/host.py:2812 polyhost/host.py:2851
 msgid "The keyboard must be connected to update the firmware."
 msgstr "Keyboard harus terhubung untuk memperbarui firmware."
 
-#: polyhost/host.py:2814
+#: polyhost/host.py:2817
 msgid "Checking for firmware update…"
 msgstr "Memeriksa pembaruan firmware…"
 
-#: polyhost/host.py:2827 polyhost/host.py:2837 polyhost/host.py:2840
+#: polyhost/host.py:2830 polyhost/host.py:2840 polyhost/host.py:2843
 msgid "PolyKybd Firmware"
 msgstr "Firmware PolyKybd"
 
-#: polyhost/host.py:2828
+#: polyhost/host.py:2831
 #, python-brace-format
 msgid ""
 "Firmware v{version} has been released, but it does not include a downloadable firmware file, so it cannot be installed yet.\n"
@@ -5765,68 +5757,68 @@ msgstr ""
 "\n"
 "Keyboard Anda menggunakan v{current}. Biasanya ini berarti build rilis gagal — halaman rilis akan mendapatkan firmware-nya setelah masalah itu diperbaiki."
 
-#: polyhost/host.py:2838
+#: polyhost/host.py:2841
 msgid "No firmware release could be found."
 msgstr "Rilis firmware tidak ditemukan."
 
-#: polyhost/host.py:2841
+#: polyhost/host.py:2844
 #, python-brace-format
 msgid "You are running the latest firmware (v{version})."
 msgstr "Anda menjalankan firmware terbaru (v{version})."
 
-#: polyhost/host.py:2853
+#: polyhost/host.py:2856
 #, python-brace-format
 msgid "Installed: v{version}"
 msgstr "Terpasang: v{version}"
 
-#: polyhost/host.py:2854
+#: polyhost/host.py:2857
 msgid "Installed: unknown (the keyboard did not report its version)"
 msgstr "Terpasang: tidak diketahui (keyboard tidak melaporkan versinya)"
 
-#: polyhost/host.py:2855
+#: polyhost/host.py:2858
 #, python-brace-format
 msgid "Firmware {version} is available."
 msgstr "Firmware {version} tersedia."
 
-#: polyhost/host.py:2857
+#: polyhost/host.py:2860
 msgid "Both halves update over HID and reboot automatically."
 msgstr "Kedua belahan diperbarui melalui HID dan boot ulang secara otomatis."
 
-#: polyhost/host.py:2862
+#: polyhost/host.py:2865
 #, python-brace-format
 msgid "Firmware v{newer} has been released without a firmware file, so this offers v{version}, the newest release that has one."
 msgstr "Firmware v{newer} telah dirilis tanpa file firmware, jadi yang ditawarkan adalah v{version}, rilis terbaru yang memilikinya."
 
-#: polyhost/host.py:2868
+#: polyhost/host.py:2871
 msgid "This update changes your stored keymap once:"
 msgstr "Pembaruan ini mengubah keymap tersimpan Anda satu kali:"
 
-#: polyhost/host.py:2870
+#: polyhost/host.py:2873
 msgid "Keys you remapped and your macros stay as they are."
 msgstr "Tombol yang Anda petakan ulang dan makro Anda tetap seperti semula."
 
-#: polyhost/host.py:2871
+#: polyhost/host.py:2874
 msgid "Update PolyKybd Firmware"
 msgstr "Perbarui Firmware PolyKybd"
 
-#: polyhost/host.py:2875
+#: polyhost/host.py:2878
 msgid "Download and flash now?"
 msgstr "Unduh dan flash sekarang?"
 
-#: polyhost/host.py:2886
+#: polyhost/host.py:2889
 #, python-brace-format
 msgid "Downloading firmware v{version}…"
 msgstr "Mengunduh firmware v{version}…"
 
-#: polyhost/host.py:2907 polyhost/host.py:3170
+#: polyhost/host.py:2910 polyhost/host.py:3173
 msgid "Cancelling…"
 msgstr "Membatalkan…"
 
-#: polyhost/host.py:2942
+#: polyhost/host.py:2945
 msgid "Firmware Update Failed"
 msgstr "Pembaruan Firmware Gagal"
 
-#: polyhost/host.py:2943
+#: polyhost/host.py:2946
 #, python-brace-format
 msgid ""
 "Could not download the firmware:\n"
@@ -5837,11 +5829,11 @@ msgstr ""
 "\n"
 "{error}"
 
-#: polyhost/host.py:3034 polyhost/host.py:3073 polyhost/host.py:3081
+#: polyhost/host.py:3037 polyhost/host.py:3076 polyhost/host.py:3084
 msgid "Allow access to the keyboard"
 msgstr "Izinkan akses ke keyboard"
 
-#: polyhost/host.py:3035
+#: polyhost/host.py:3038
 msgid ""
 "On Linux a udev rule lets this app open the keyboard without root: its HID interface, and its serial port for faster firmware and font-pack updates. The rule file is /etc/udev/rules.d/99-hid.rules.\n"
 "\n"
@@ -5851,7 +5843,7 @@ msgstr ""
 "\n"
 "Sistem akan meminta kata sandi Anda (PolicyKit). Setelah itu, cabut keyboard lalu pasang kembali."
 
-#: polyhost/host.py:3074
+#: polyhost/host.py:3077
 msgid ""
 "The udev rule is installed.\n"
 "\n"
@@ -5861,11 +5853,11 @@ msgstr ""
 "\n"
 "Cabut keyboard lalu pasang kembali agar izin yang baru berlaku."
 
-#: polyhost/host.py:3082
+#: polyhost/host.py:3085
 msgid "The udev rule was not installed."
 msgstr "Aturan udev tidak terpasang."
 
-#: polyhost/host.py:3083
+#: polyhost/host.py:3086
 #, python-brace-format
 msgid ""
 "{error}\n"
@@ -5878,12 +5870,12 @@ msgstr ""
 "Anda juga dapat menjalankan perintah berikut di terminal:\n"
 "{commands}"
 
-#: polyhost/host.py:3136 polyhost/host.py:3150 polyhost/host.py:3194
-#: polyhost/host.py:3203 polyhost/host.py:3209
+#: polyhost/host.py:3139 polyhost/host.py:3153 polyhost/host.py:3197
+#: polyhost/host.py:3206 polyhost/host.py:3212
 msgid "Install WinCompose"
 msgstr "Instal WinCompose"
 
-#: polyhost/host.py:3137
+#: polyhost/host.py:3140
 msgid ""
 "WinCompose lets your PolyKybd type any unicode character on Windows — emoji, accents and the language layers all go through it. Without it the keyboard falls back to the far more limited native Windows input.\n"
 "\n"
@@ -5893,11 +5885,11 @@ msgstr ""
 "\n"
 "Build WinCompose dari PolyKybd akan diunduh dari GitHub dan penginstalnya dijalankan (Windows akan meminta Anda mengonfirmasi)."
 
-#: polyhost/host.py:3150
+#: polyhost/host.py:3153
 msgid "Looking for the latest WinCompose release…"
 msgstr "Mencari rilis WinCompose terbaru…"
 
-#: polyhost/host.py:3195
+#: polyhost/host.py:3198
 msgid ""
 "No ready-made installer was found for download.\n"
 "\n"
@@ -5907,7 +5899,7 @@ msgstr ""
 "\n"
 "Halaman rilis akan terbuka di browser Anda — unduh dan jalankan setup dari sana."
 
-#: polyhost/host.py:3204
+#: polyhost/host.py:3207
 #, python-brace-format
 msgid ""
 "The download failed:\n"
@@ -5918,7 +5910,7 @@ msgstr ""
 "\n"
 "{error}"
 
-#: polyhost/host.py:3210
+#: polyhost/host.py:3213
 #, python-brace-format
 msgid ""
 "The installer could not be started:\n"
@@ -5935,7 +5927,7 @@ msgstr ""
 "File disimpan di:\n"
 "{path}"
 
-#: polyhost/host.py:3217
+#: polyhost/host.py:3220
 msgid "The WinCompose installer has started. Once it finishes and WinCompose is running, PolyKybd will switch to it automatically."
 msgstr "Penginstal WinCompose telah dijalankan. Setelah selesai dan WinCompose berjalan, PolyKybd akan beralih menggunakannya secara otomatis."
 

@@ -81,7 +81,7 @@ SECTIONS = (
     ("keyboard", N_("Keyboard"), (
         (N_("Idle display"), (kbd.IDLE_STYLE, kbd.IDLE_TIMEOUT, kbd.TURN_OFF)),
         (N_("Keycaps"), (kbd.GLYPH_SCRIPT, kbd.GLYPH_PLACEMENT, kbd.GLYPH_SIZE)),
-        (N_("Language flags"), ("regional_flags", "regional_flags_allow_online_location_lookup")),
+        (N_("Language flags"), ("regional_flags",)),
         (N_("Tap-Hold Timing"), kbd.TAP_KEYS),
         (N_("Key lighting"), kbd.RGB_KEYS),
         (N_("Unicode input"), ("unicode_send_composition_mode",)),
@@ -165,7 +165,6 @@ SETTING_LABELS = {
     "brightness_allow_online_irradiance_request": N_("Online sunlight data"),
     "brightness_allow_online_location_lookup": N_("Online location lookup"),
     "regional_flags": N_("Regional flags"),
-    "regional_flags_allow_online_location_lookup": N_("Check location online"),
     "irradiance_min": N_("Sunlight at dimmest"),
     "irradiance_max": N_("Sunlight at brightest"),
     "irradiance_prescaler": N_("Sunlight scale"),
@@ -334,14 +333,13 @@ SETTING_DESCRIPTIONS = {
         "and time."),
     "brightness_allow_online_location_lookup": N_(
         "Looks up your approximate location from your IP address (ip-api.com), "
-        "once per run. Off: the brightness follows the hour of the day."),
+        "once per run, for the daylight brightness and the regional flags. Off: the "
+        "brightness follows the hour of the day, and the regional flags use only the "
+        "region and time zone of this computer."),
     "regional_flags": N_(
         "Language keys show a regional flag where one exists. A flag that may not be "
         "allowed in your country is not shown. Off: national flags only. Needs "
         "firmware 1.24 or later."),
-    "regional_flags_allow_online_location_lookup": N_(
-        "Also looks up your country from your IP address (ip-api.com), once per run. "
-        "Off: the host uses only the region and time zone of this computer."),
     "irradiance_min": N_(
         "The sunlight value at which the keycaps are at their dimmest. Less sunlight "
         "keeps them at the dimmest level."),

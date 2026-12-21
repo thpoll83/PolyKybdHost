@@ -440,8 +440,16 @@ class PolyCore(Observable):
         self._pending_mapping = None     # the handler was just built with it
         self.browser_url_source.start()
 
+        # One location source for the daylight brightness and the regional flags; the
+        # "Online location lookup" setting allows its online lookup for both.
+        from polyhost.services.location_service import LocationService
+        # A regional mask decided before the online lookup worked is decided again
+        # once it does (a brightness tick can be the first to resolve it).
+        self.location = LocationService(
+            bool(self.poly_settings.get("brightness_allow_online_location_lookup")),
+            on_resolved=self.refresh_regional_flags)
         self.sunlight = Sunlight(
-            self.poly_settings.get("brightness_allow_online_location_lookup"),
+            self.location,
             self.poly_settings.get("brightness_allow_online_irradiance_request"))
 
         self.worker = HidWorker(log=self.log)
@@ -3373,7 +3381,7 @@ class PolyCore(Observable):
     })
 
     _REGIONAL_SETTING_KEYS = frozenset({
-        "regional_flags", "regional_flags_allow_online_location_lookup",
+        "regional_flags", "brightness_allow_online_location_lookup",
     })
 
     def refresh_regional_flags(self):
@@ -3388,13 +3396,13 @@ class PolyCore(Observable):
         return True, "queued"
 
     def regional_mask_wanted(self) -> int:
+        """The mask the settings and the location allow; 0 without a known location."""
         from polyhost.services import regional_flags
-        if getattr(self, "_regional_location", None) is None:
-            self._regional_location = regional_flags.RegionalLocation()
-        sources = self._regional_location.sources(
-            bool(self.poly_settings.get("regional_flags_allow_online_location_lookup")))
-        return regional_flags.compute_mask(regional_flags.flags(), sources,
-                                           bool(self.poly_settings.get("regional_flags")))
+        if not self.poly_settings.get("regional_flags"):
+            return 0
+        # The online-lookup permission is set by the settings hook only
+        # (refresh_daylight_brightness), never from a worker's own read of it.
+        return regional_flags.compute_mask(regional_flags.flags(), self.location.places())
 
     def _apply_regional_flags(self, cancel=None):
         mask = self.regional_mask_wanted()

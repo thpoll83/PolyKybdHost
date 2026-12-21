@@ -5,6 +5,7 @@ import tempfile
 import unittest
 import unittest.mock as mock
 
+from polyhost.services import location_service as ls
 from polyhost.services import regional_flags as rf
 
 FLAGS_JSON = pathlib.Path(rf.__file__).resolve().parent.parent / "res" / "fontpack" / "lang_flags.json"
@@ -27,10 +28,14 @@ class MaskTest(unittest.TestCase):
         self.assertIn("kurdistan", ids)
         self.assertEqual(len({f.bit for f in self.flags}), len(self.flags))
 
-    def test_unknown_location_shows_only_flags_without_a_block_list(self):
-        mask = rf.compute_mask(self.flags, [None, None, None])
+    def test_unknown_location_shows_no_regional_flag(self):
+        self.assertEqual(rf.compute_mask(self.flags, [None, None, None]), 0)
+        self.assertEqual(rf.compute_mask(self.flags, [set(), None]), 0)
+
+    def test_a_known_location_shows_every_unblocked_flag(self):
+        mask = rf.compute_mask(self.flags, [{"DE"}, None, None])
         for f in self.flags:
-            self.assertEqual(bool(mask >> f.bit & 1), not f.block, f.id)
+            self.assertTrue(mask >> f.bit & 1, f.id)
 
     def test_off_shows_national_flags_only(self):
         self.assertEqual(rf.compute_mask(self.flags, [{"DE"}], enabled=False), 0)
@@ -59,77 +64,124 @@ class MaskTest(unittest.TestCase):
 
 
 class SourcesTest(unittest.TestCase):
+    """services/location_service.py: the sources both features share."""
 
     def test_locale_tags(self):
-        self.assertEqual(rf._region_of_locale("de_AT.UTF-8"), "AT")
-        self.assertEqual(rf._region_of_locale("en-GB"), "GB")
-        self.assertIsNone(rf._region_of_locale("C"))
-        self.assertIsNone(rf._region_of_locale("C.UTF-8"))
-        self.assertIsNone(rf._region_of_locale(""))
+        self.assertEqual(ls._region_of_locale("de_AT.UTF-8"), "AT")
+        self.assertEqual(ls._region_of_locale("en-GB"), "GB")
+        self.assertIsNone(ls._region_of_locale("C"))
+        self.assertIsNone(ls._region_of_locale("C.UTF-8"))
+        self.assertIsNone(ls._region_of_locale(""))
 
     def test_linux_region_from_the_environment(self):
-        with mock.patch.object(rf.sys, "platform", "linux"), \
-                mock.patch.dict(rf.os.environ, {"LC_ALL": "", "LC_MESSAGES": "", "LANG": "tr_TR.UTF-8"}):
-            self.assertEqual(rf.os_region(), {"TR"})
-        with mock.patch.object(rf.sys, "platform", "linux"), \
-                mock.patch.dict(rf.os.environ, {"LC_ALL": "C", "LC_MESSAGES": "", "LANG": ""}):
-            self.assertIsNone(rf.os_region())
+        with mock.patch.object(ls.sys, "platform", "linux"), \
+                mock.patch.dict(ls.os.environ, {"LC_ALL": "", "LC_MESSAGES": "", "LANG": "tr_TR.UTF-8"}):
+            self.assertEqual(ls.os_region(), {"TR"})
+        with mock.patch.object(ls.sys, "platform", "linux"), \
+                mock.patch.dict(ls.os.environ, {"LC_ALL": "C", "LC_MESSAGES": "", "LANG": ""}):
+            self.assertIsNone(ls.os_region())
 
     def test_time_zone_to_country_and_crimea(self):
         with tempfile.NamedTemporaryFile("w", suffix=".tab", delete=False) as f:
             f.write("# comment\nUA\t+4457+03406\tEurope/Simferopol\tCrimea\n"
                     "TR\t+4101+02858\tEurope/Istanbul\n")
-        self.assertEqual(rf.time_zone_places("Europe/Simferopol", f.name), {"UA", "UA-43"})
-        self.assertEqual(rf.time_zone_places("Europe/Istanbul", f.name), {"TR"})
-        self.assertIsNone(rf.time_zone_places("Mars/Base", f.name))
+        self.assertEqual(ls.time_zone_places("Europe/Simferopol", f.name), {"UA", "UA-43"})
+        self.assertEqual(ls.time_zone_places("Europe/Istanbul", f.name), {"TR"})
+        self.assertIsNone(ls.time_zone_places("Mars/Base", f.name))
         pathlib.Path(f.name).unlink()
 
-    def test_ip_answers(self):
-        self.assertEqual(rf.ip_places({"status": "success", "countryCode": "UA", "region": "43"}),
-                         {"UA", "UA-43"})
-        self.assertEqual(rf.ip_places({"status": "success", "countryCode": "de", "region": ""}), {"DE"})
-        self.assertIsNone(rf.ip_places({"status": "fail"}))
-        self.assertIsNone(rf.ip_places(None))
+    def test_online_records(self):
+        self.assertEqual(ls.online_record({"status": "success", "lat": 1, "lon": 2, "countryCode": "ua",
+                                           "region": "43", "timezone": "Europe/Kyiv"}),
+                         {"lat": 1.0, "lon": 2.0, "timezone": "Europe/Kyiv", "country": "UA", "region": "43"})
+        self.assertIsNone(ls.online_record({"status": "fail"}))
+        self.assertIsNone(ls.online_record(None))
+
+    def test_a_country_without_coordinates_still_counts(self):
+        rec = ls.online_record({"status": "success", "countryCode": "TR"})
+        self.assertEqual((rec["country"], rec["lat"]), ("TR", None))
+        from polyhost.services.sunlight_helper import Sunlight
+        loc = ls.LocationService(True)
+        with mock.patch.object(ls.LocationService, "_lookup", return_value=rec):
+            sun = Sunlight(loc, False)
+            sun.init_location()
+            self.assertFalse(sun.location_known)
+            self.assertEqual(loc.places()[2], {"TR"})
+
+    def test_malformed_replies_are_unknown(self):
+        for bad in ([1], "x", {"status": "success", "lat": 1, "lon": 2, "countryCode": 7},
+                    {"status": "success", "lat": "a", "lon": 2}):
+            rec = ls.online_record(bad)
+            self.assertTrue(rec is None or rec["country"] is None, bad)
+        fake = mock.Mock()
+        fake.json.return_value = [1]
+        with mock.patch("requests.get", return_value=fake):
+            self.assertIsNone(ls.LocationService._lookup())
+
+    def test_the_first_success_notifies_once(self):
+        calls = []
+        loc = ls.LocationService(True, on_resolved=lambda: calls.append(1))
+        with mock.patch.object(ls.LocationService, "_lookup",
+                               side_effect=[None, {"lat": 0.0, "lon": 0.0, "country": "TR", "region": None}]):
+            loc.online()
+            self.assertEqual(calls, [])
+            loc.online()
+            loc.online()
+        self.assertEqual(calls, [1])
+
+    def test_places_from_the_online_record(self):
+        loc = ls.LocationService(True)
+        with mock.patch.object(ls, "os_region", return_value=None), \
+                mock.patch.object(ls, "time_zone_places", return_value=None), \
+                mock.patch.object(ls.LocationService, "_lookup",
+                                  return_value={"lat": 0.0, "lon": 0.0, "timezone": None,
+                                                "country": "UA", "region": "43"}):
+            self.assertEqual(loc.places(), [None, None, {"UA", "UA-43"}])
 
     def test_local_sources_are_read_on_every_call(self):
-        loc = rf.RegionalLocation()
-        with mock.patch.object(rf, "os_region", side_effect=[{"DE"}, {"TR"}]), \
-                mock.patch.object(rf, "time_zone_places", return_value=None):
-            self.assertEqual(loc.sources(False)[0], {"DE"})
-            self.assertEqual(loc.sources(False)[0], {"TR"})
+        loc = ls.LocationService(False)
+        with mock.patch.object(ls, "os_region", side_effect=[{"DE"}, {"TR"}]), \
+                mock.patch.object(ls, "time_zone_places", return_value=None):
+            self.assertEqual(loc.places()[0], {"DE"})
+            self.assertEqual(loc.places()[0], {"TR"})
 
-    def test_no_ip_lookup_without_consent(self):
-        loc = rf.RegionalLocation()
-        with mock.patch.object(rf, "os_region", return_value=None), \
-                mock.patch.object(rf, "time_zone_places", return_value=None), \
-                mock.patch.object(rf.RegionalLocation, "_lookup") as lookup:
-            self.assertEqual(loc.sources(False), [None, None, None])
+    def test_the_lookup_runs_once_only_when_allowed_and_again_after_a_failure(self):
+        loc = ls.LocationService(False)
+        with mock.patch.object(ls.LocationService, "_lookup") as lookup:
+            self.assertIsNone(loc.online())
             lookup.assert_not_called()
-            lookup.return_value = {"FR"}
-            self.assertEqual(loc.sources(True), [None, None, {"FR"}])
-            loc.sources(True)
-            lookup.assert_called_once()
+            loc.allow_online(True)
+            lookup.return_value = None
+            self.assertIsNone(loc.online())
+            lookup.return_value = {"lat": 1.0, "lon": 2.0, "country": "FR", "region": None}
+            self.assertEqual(loc.online()["country"], "FR")
+            loc.online()
+            self.assertEqual(lookup.call_count, 2)
+            loc.allow_online(False)
+            self.assertIsNone(loc.online())
+
+
+class SunlightSharesTheServiceTest(unittest.TestCase):
+
+    def test_sunlight_takes_its_coordinates_from_the_service(self):
+        from polyhost.services.sunlight_helper import Sunlight
+        loc = ls.LocationService(True)
+        with mock.patch.object(ls.LocationService, "_lookup",
+                               return_value={"lat": 48.2, "lon": 16.4, "country": "AT", "region": "9"}) as lookup:
+            sun = Sunlight(loc, False)
+            sun.init_location()
+            self.assertEqual((sun.latitude, sun.longitude), (48.2, 16.4))
+            loc.places()                      # the flags ask the same service
+            self.assertEqual(lookup.call_count, 1)
 
 
 class TrayTest(unittest.TestCase):
 
-    def test_unblocked_regional_flag_and_defaults(self):
-        self.assertEqual(rf.tray_flag("caES"), ("icon", "regional-senyera"))
-        self.assertEqual(rf.tray_flag("frNC"), ("country", "NC"))
-        self.assertIsNone(rf.tray_flag("caES", enabled=False))
-        self.assertEqual(rf.tray_flag("frNC", enabled=False), ("country", "FR"))
-        # A flag with a block list never shows in the tray, which knows no location.
+    def test_the_tray_shows_defaults_never_regional_flags(self):
+        self.assertEqual(rf.tray_flag("frNC"), ("country", "FR"))
         self.assertEqual(rf.tray_flag("zgMA"), ("country", "MA"))
-        self.assertIsNone(rf.tray_flag("kuTR"))
+        self.assertIsNone(rf.tray_flag("caES"))
         self.assertIsNone(rf.tray_flag("deDE"))
-
-    def test_every_drawn_regional_flag_has_an_icon(self):
-        res = FLAGS_JSON.parent.parent / "flags"
-        for f in rf.flags():
-            pick = rf.tray_flag(f.langs[0].replace("-", ""))
-            if f.block or pick is None or pick[0] != "icon":
-                continue
-            self.assertTrue((res / f"{pick[1]}.png").is_file(), pick[1])
 
 
 class CoreApplyTest(unittest.TestCase):
