@@ -196,6 +196,7 @@ class CoreApplyTest(unittest.TestCase):
         core = types.SimpleNamespace(keeb=keeb, safe_mode=safe, log=mock.Mock(),
                                      regional_mask_wanted=lambda: 0x3, emit=mock.Mock(),
                                      regional_mask_sent=0)
+        core._send_regional_mask = lambda m: PolyCore._send_regional_mask(core, m)
         return core, keeb, threading.Event(), PolyCore._apply_regional_flags
 
     def test_sends_the_mask(self):
@@ -219,6 +220,20 @@ class CoreApplyTest(unittest.TestCase):
         core.emit.assert_called_once_with("regional_mask", {"mask": 0x3})
         apply(core, cancel)
         core.emit.assert_called_once()
+
+    def test_a_mask_set_by_hand_is_kept_too(self):
+        # polyctl regional-flags set MASK: the tray follows the keyboard.
+        import types
+        from polyhost.core.poly_core import PolyCore
+        keeb = mock.Mock()
+        keeb.set_regional_mask.return_value = (True, 0x5)
+        core = types.SimpleNamespace(keeb=keeb, safe_mode=False, emit=mock.Mock(),
+                                     regional_mask_sent=0)
+        core._send_regional_mask = lambda m: PolyCore._send_regional_mask(core, m)
+        core._device_call = lambda name, fn: fn(None)
+        self.assertEqual(PolyCore.set_regional_mask(core, "0x5"), (True, 0x5))
+        self.assertEqual(core.regional_mask_sent, 0x5)
+        core.emit.assert_called_once_with("regional_mask", {"mask": 0x5})
 
     def test_a_refused_mask_is_not_kept(self):
         core, keeb, cancel, apply = self._core()

@@ -3413,15 +3413,9 @@ class PolyCore(Observable):
         # meanwhile wins, and nothing is sent.
         if (cancel is not None and cancel.is_set()) or getattr(self, "safe_mode", False):
             return False, "cancelled"
-        ok, reply = self.keeb.set_regional_mask(mask)
+        ok, reply = PolyCore._send_regional_mask(self, mask)
         if ok:
             self.log.info("Regional flags: mask %#x set", mask)
-            # The mask the keyboard confirmed: the tray shows the same regional flags
-            # (services/flag_icons). Recorded only on a confirmed set.
-            in_use = reply if isinstance(reply, int) else mask
-            if in_use != getattr(self, "regional_mask_sent", None):
-                self.regional_mask_sent = in_use
-                self.emit("regional_mask", {"mask": in_use})
         else:
             self.log.warning("Regional flags: %s", reply)
         return ok, reply
@@ -3439,7 +3433,19 @@ class PolyCore(Observable):
             m = int(mask, 0) if isinstance(mask, str) else int(mask)
         except (TypeError, ValueError):
             return False, f"Invalid regional flag mask: {mask!r}"
-        return self._device_call("regional_set", lambda c, m=m: self.keeb.set_regional_mask(m))
+        return self._device_call("regional_set", lambda c, m=m: self._send_regional_mask(m))
+
+    def _send_regional_mask(self, mask):
+        """Send the mask (cmd 54) and keep the one the keyboard confirmed: the tray shows
+        the same regional flags (services/flag_icons), whether the mask came from the
+        location or from polyctl. Recorded only on a confirmed set."""
+        ok, reply = self.keeb.set_regional_mask(mask)
+        if ok:
+            in_use = reply if isinstance(reply, int) else mask
+            if in_use != getattr(self, "regional_mask_sent", None):
+                self.regional_mask_sent = in_use
+                self.emit("regional_mask", {"mask": in_use})
+        return ok, reply
 
     def refresh_daylight_brightness(self):
         """(Re-)assert the host brightness mode on the device now, instead of
