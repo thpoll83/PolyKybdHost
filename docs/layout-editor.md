@@ -137,7 +137,7 @@ tab by prefix. A name that matches no rule lands in "Additional", the second tab
     CANCELS and reads as ESCAPED.** The first harness here re-read the file it had
     just mutated, so mutation 2 landed on top of mutation 1 and reported the tests
     as worthless when they were fine. Same family as the ANSI-escape and
-    never-applied traps in `qmk_firmware/CLAUDE.md`: every one of them fails toward
+    never-applied traps in `polykybd-claude/docs/repos/qmk_firmware.md`: every one of them fails toward
     "your tests caught nothing", which is the reading that makes you stop trusting a
     suite that works.
   - **The status panels are ANCHORED on `J39`** — the 30-pin FPC each half carries
@@ -231,7 +231,7 @@ tab by prefix. A name that matches no rule lands in "Additional", the second tab
         three mutations of the port (drop the foot, drop the percent rounding, swap the
         gauge fill) **all ESCAPED** against the four default cases and are caught by
         the two non-saturating ones added beside them. Same family as the status-OLED
-        layout rule in `qmk_firmware/CLAUDE.md`: check the worst case, not the default
+        layout rule in `polykybd-claude/docs/repos/qmk_firmware.md`: check the worst case, not the default
         fixture. Nine of ten mutations are caught; the tenth (deleting
         `brightness_to_level`'s outer `min`) is **inert by construction** — `contrast`
         is clamped a line above, so no input reaches it — and is kept because the

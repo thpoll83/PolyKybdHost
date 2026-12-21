@@ -379,7 +379,7 @@ and relative links were adjusted to suit a standalone file.
   emoji) for the rest of the session. Nothing corrected it: the tray probe needs
   the user to open the menu and deliberately skipped its FIRST look, and a
   headless daemon has no tray at all. Field report 2026-09-08, and the firmware
-  half of the same bug is in `qmk_firmware/CLAUDE.md` (cmd 20 called QMK's
+  half of the same bug is in `polykybd-claude/docs/repos/qmk_firmware.md` (cmd 20 called QMK's
   notification callback rather than the setter, so the legend moved and the mode
   did not). What is load-bearing:
   - ⚠️ **A plain-`Windows` reading is an ABSENCE, not an observation.** Every other

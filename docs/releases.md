@@ -195,7 +195,7 @@ skill to draft the notes and drive the flow. Mechanics (learned 2026-07):
     only ask for it in the body.** #212 (2026-09-04) asked for `bump:minor` in its
     body, was merged without it, and the label applied as the merge was happening
     landed 12 s too late — host went to **0.14.17**, not 0.15.0. Full note in
-    `qmk_firmware/CLAUDE.md` § Releases ("Before the merge means AT OPEN").
+    `polykybd-claude/docs/repos/qmk_firmware.md` § Releases ("Before the merge means AT OPEN").
 - ⚠️ **From Claude Code on the web you can neither push tags (git proxy 403 on
   `refs/tags/*`) nor create a release (no `gh`, no create-release MCP tool)** — stage the
   notes on the branch and hand the user `python scripts/publish_release.py`.

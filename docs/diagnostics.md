@@ -322,7 +322,7 @@ daemon client.
       dies before unittest prints anything, so a `grep '^(FAIL|ERROR): '` finds
       nothing and the harness reports an empty "caught-by" — the result that means
       *your tests are worthless*. Same family as the ANSI-escape and
-      mutation-never-applied traps in `qmk_firmware/CLAUDE.md`, and the same
+      mutation-never-applied traps in `polykybd-claude/docs/repos/qmk_firmware.md`, and the same
       remedy applies one level up: **judge the run by the `Ran N tests` summary
       line existing**, not by the absence of failures.
 
