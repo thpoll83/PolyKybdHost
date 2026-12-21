@@ -70,6 +70,11 @@ _ID_HINTS = {
     ("sv", "SE"): ("Swedish-Pro", "Swedish"),
     ("nb", "NO"): ("Norwegian",),
     ("no", "NO"): ("Norwegian",),
+    # Polish (Programmers) is Apple "Polish Pro"; Polish (214) is Apple "Polish",
+    # the QWERTZ one. pz-PL reaches the Polish sources through its fold onto pl-PL,
+    # so its hint is looked up under the REQUESTED tag (see step 4).
+    ("pl", "PL"): ("PolishPro",),
+    ("pz", "PL"): ("Polish",),
 }
 
 
@@ -95,7 +100,7 @@ def _source_id_suffix(source_id):
     return (source_id or "").rsplit(".", 1)[-1]
 
 
-def pick_input_source(sources, lang, country, alternatives=None):
+def pick_input_source(sources, lang, country, alternatives=None, hint_key=None):
     """Choose the enabled input source that best matches ``lang``/``country``.
 
     ``sources`` is a list of dicts as `list_input_sources` returns them
@@ -146,7 +151,7 @@ def pick_input_source(sources, lang, country, alternatives=None):
     primary = [s for s in usable
                if ((s.get("languages") or [""])[0] or "")[:2].lower() == lang]
     if primary:
-        for suffix in _ID_HINTS.get((lang, country), ()):
+        for suffix in _ID_HINTS.get(hint_key or (lang, country), ()):
             for src in primary:
                 if _source_id_suffix(src.get("id")) == suffix:
                     return src
@@ -171,7 +176,10 @@ def pick_input_source(sources, lang, country, alternatives=None):
         if not alt_lang or (alt_lang.lower() == lang
                             and alt_country.upper() == country):
             continue
-        found = pick_input_source(usable, alt_lang, alt_country)
+        # A layout that exists only as a fold (pz-PL on the Polish sources) keeps
+        # its own hint, so the fold picks its variant rather than the first one.
+        own = (lang, country) if (lang, country) in _ID_HINTS else None
+        found = pick_input_source(usable, alt_lang, alt_country, hint_key=own)
         if found is not None:
             return found
     return None
