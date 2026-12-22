@@ -117,7 +117,7 @@ class UserLayoutCard(QWidget):
         self.others = QWidget()
         row = QHBoxLayout(self.others)
         row.setContentsMargins(0, 0, 0, 0)
-        row.addWidget(QLabel(_("Installed, but not on this keyboard:")))
+        row.addWidget(QLabel(_("Other installed layouts:")))
         self.other_box = QComboBox()
         row.addWidget(self.other_box)
         self.other_button = set_button_icon(QPushButton(_("Remove")), "delete")

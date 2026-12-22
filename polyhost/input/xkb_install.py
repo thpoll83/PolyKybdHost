@@ -1,6 +1,7 @@
-"""Install a user language as a keyboard layout on Linux (Wayland), without root.
+"""Install a user language, or a built-in one that the system has no layout for, as a keyboard
+layout on Linux (Wayland), without root.
 
-⚠️ Only the user's own click in the PolyHost window installs a layout. No MCP tool and no
+⚠️ Only the user's own click in a PolyHost window installs a layout. No MCP tool and no
 control-socket method calls this module (maintainer's decision, 2026-12-22).
 
 install() writes two files, both in ~/.config/xkb, where libxkbcommon looks first:
@@ -34,7 +35,7 @@ from xml.sax.saxutils import escape
 
 from polyhost.i18n import M_
 from polyhost.input.os_layouts import LayoutError
-from polyhost.services import xkb_layout
+from polyhost.services import builtin_layout, xkb_layout
 from polyhost.services.xkb_layout import XkbError
 
 log = logging.getLogger("PolyHost")
@@ -62,7 +63,9 @@ _KDE_FULL = M_("KDE uses at most {n} layouts at a time; remove one in System Set
 _LOGIN = M_("the layout is in the list of KDE; log out and in once to use it")
 
 
-NEEDS_LOGIN = "the layout is installed; log out and in once to use it"
+#: The names input_helper.InputHelper uses; the module of another system has them too.
+ERROR = XkbError
+generate = xkb_layout.generate
 
 
 def config_home() -> str:
@@ -168,7 +171,7 @@ def rules_with(text, name, tag):
     added = _added(text, name) or int(time.time())
     text = rules_without(text, name) if text else _EMPTY_XML
     others = _layout_names(text)
-    language = tag.split("-")[0]
+    language = builtin_layout.language_tag(tag).split("-")[0]
     codes = f"\n        <languageList><iso639Id>{language}</iso639Id></languageList>" \
         if len(language) == 3 else ""
     entry = (f"    <layout>\n      <configItem>\n        <name>{name}</name>\n"

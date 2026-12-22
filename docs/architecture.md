@@ -79,6 +79,11 @@ Per-platform implementations:
   (`turn_on_layout` of each helper). Only the user's click does it, no MCP tool. The
   second choice of that window lets the keyboard type the language itself
   (`core/language_typing.py`, keyboard protocol 52).
+  Where the system has no layout (Linux: bn-BD, ck-US, ne-NP, ur-PK), the window offers to
+  install one instead. `services/builtin_layout.py` makes it of the keycap legends, in the
+  form of a user language. Its tag is `builtin-<tag>`, so it does not collide with a user
+  language of the same tag, and the language switch takes it before a related system layout
+  (`set_generated_language`). `INSTALLER` of a helper is the module that installs it.
   ⚠️ On Windows add only a layout, never a language: a language downloads its files. The
   added layout reports the language it was added to, so `foreign_klid` reads its KLID.
 - `win_helper.py` — Windows (pynput for the switch, Win32 for the read)

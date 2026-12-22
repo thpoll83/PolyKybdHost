@@ -4,14 +4,16 @@ import time
 
 from pynput.keyboard import Key, Controller
 
-from polyhost.input.input_helper import InputHelper, _SWITCH_SETTLE_S
+from polyhost.input.input_helper import NEEDS_LOGIN, InputHelper, _SWITCH_SETTLE_S
 from polyhost.input.xkb_variants import gnome_source_id
 from polyhost.input import xkb_install
-from polyhost.input.xkb_install import NEEDS_LOGIN, needs_login
+from polyhost.input.xkb_install import needs_login
 from polyhost.services.xkb_layout import layout_name
 
 
 class LinuxGnomeInputHelper(InputHelper):
+    INSTALLER = xkb_install
+
     def __init__(self):
         super().__init__("linux")
         self.list = None

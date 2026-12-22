@@ -1242,7 +1242,9 @@ class PolyHost(QApplication):
         elif user_tag:
             ok, msg = self.helper.set_user_language(user_tag)
         else:
-            ok, msg = self.helper.set_language(*language)
+            ok, msg = self.helper.set_generated_language(*language)
+            if not ok:
+                ok, msg = self.helper.set_language(*language)
         typed, us = ok, False
         if not ok and (chosen or user_tag):
             self.log.info("Language %s: %s", user_tag or code, msg)

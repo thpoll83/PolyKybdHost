@@ -25,7 +25,7 @@ import unicodedata
 from dataclasses import dataclass, field
 
 from polyhost.device.command_ids import UserLang
-from polyhost.services import user_lang_outputs, user_languages
+from polyhost.services import builtin_layout, user_lang_outputs, user_languages
 from polyhost.services.user_lang_outputs import DEAD, MODS, REMAP
 
 PREFIX = "polykybd_"
@@ -73,8 +73,9 @@ class Layout:
 
 
 def layout_name(tag: str) -> str:
-    """The xkb layout of a language tag: "haw-US" -> "polykybd_haw_us"."""
-    user_languages.check_tag(tag)       # the tag becomes part of a file name
+    """The xkb layout of a language tag: "haw-US" -> "polykybd_haw_us", and of a built-in
+    language "builtin-bn-BD" -> "polykybd_builtin_bn_bd"."""
+    user_languages.check_tag(builtin_layout.language_tag(tag))   # it becomes part of a file name
     return PREFIX + tag.lower().replace("-", "_")
 
 
@@ -270,7 +271,8 @@ def tag_of(text: str) -> str:
 
 def description(tag: str) -> str:
     """The name the desktop's keyboard settings show."""
-    return f"PolyKybd {tag}"
+    return f"PolyKybd {builtin_layout.language_tag(tag)}" + \
+        (" (built-in)" if tag.startswith(builtin_layout.PREFIX) else "")
 
 
 def _cell_syms(keymap, kind, payload, legend):
@@ -287,8 +289,10 @@ def _cell_syms(keymap, kind, payload, legend):
         name = _DEAD_KEYS.get(ord(mark)) if mark else None
         sym = lib.xkb_keysym_from_name(f"dead_{name}".encode(), 0) if name else 0
         return ((sym,), None) if sym else ((), NO_DEAD_KEY)
-    # "e" + acute is one character, é, in its composed form.
-    text = unicodedata.normalize("NFC", payload or user_lang_outputs.typed_text(legend) or "")
+    text = payload or user_lang_outputs.typed_text(legend) or ""
+    if len(text) != 1:
+        # "e" + acute is one character, é, in its composed form. (U+095F has two there.)
+        text = unicodedata.normalize("NFC", text)
     if len(text) != 1:
         return (), SEVERAL_CHARACTERS
     # The named keysym where one exists: the compose tables know those.

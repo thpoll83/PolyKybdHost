@@ -12,13 +12,18 @@ import time
 
 from pynput.keyboard import Key, Controller
 
-from polyhost.input.os_layouts import layout_of
+from polyhost.i18n import M_
+from polyhost.input.os_layouts import LayoutError, layout_of
 from polyhost.lang.lang_compat import LangComp
+from polyhost.services import builtin_layout
+from polyhost.services.user_languages import UserLanguageError
 
 #: How long to let the OS apply a switch before re-reading the current language.
 #: ⚠️ Required: the Win32 foreground-layout read returns instantly and can beat the
 #: switch it observes. GNOME's gsettings read benefits the same way.
 _SWITCH_SETTLE_S = 0.15
+
+NEEDS_LOGIN = M_("the layout is installed; log out and in once to use it")
 
 def get_country_from_iso639(iso639string : str):
     return iso639string[:2]
@@ -86,6 +91,42 @@ class InputHelper:
         """Add a layout of os_layout() to the user's active layouts. Raises LayoutError.
         ⚠️ Only for the user's own click."""
         raise NotImplementedError
+
+    #: The module that installs a generated layout (xkb_install), None on a system without one.
+    INSTALLER = None
+
+    def can_install(self, lang, country):
+        """Can PolyHost install a layout for this built-in language, which the system has none
+        for? The layout is made of the keycap legends (services/builtin_layout.py)."""
+        from polyhost.core.language_typing import can_type
+        return (self.INSTALLER is not None and can_type(f"{lang}{country}")
+                and self.os_layout(lang, country) is None and not self.INSTALLER.unsupported()
+                and self.INSTALLER.desktop() is not None)
+
+    def layout_installed(self, lang, country):
+        """Is the generated layout of this built-in language on this computer?"""
+        return (self.INSTALLER is not None and
+                self.INSTALLER.installed(builtin_layout.tag(lang, country)) is not None)
+
+    def install_layout(self, lang, country):
+        """Install the generated layout of a built-in language. Returns "" or what the user
+        has to do before it works. Raises LayoutError. ⚠️ Only for the user's own click."""
+        tag = builtin_layout.tag(lang, country)
+        try:
+            left = self.INSTALLER.install(
+                self.INSTALLER.generate(tag, builtin_layout.keys(lang, country)))
+        except (self.INSTALLER.ERROR, UserLanguageError, OSError) as e:
+            self.log.warning("Installing the layout %s: %s", tag, e)
+            raise LayoutError(str(e)) from None
+        self.list = None
+        return left or (NEEDS_LOGIN if self.INSTALLER.needs_login(tag) else "")
+
+    def set_generated_language(self, lang, country):
+        """Switch to the generated layout of a built-in language. It takes priority over a
+        related layout of the system, which types other characters than the keycaps show."""
+        if not self.layout_installed(lang, country):
+            return False, f"No layout is installed for {lang}-{country}"
+        return self.set_user_language(builtin_layout.tag(lang, country))
 
     def set_user_language(self, tag):
         """Switch to the layout installed for a user language ("haw-US"), see

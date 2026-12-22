@@ -1,9 +1,12 @@
 """The offer to make this computer type the keyboard's language.
 
 It opens when the keyboard switches to a language that no active layout of this computer
-types. The choices: turn on the system's layout, when it has one (input/os_layouts.py), or
-let the keyboard type the characters itself (core/language_typing.py). The window does not take
-the focus: the user can be typing in another program, and a click is required anyway.
+types. The choices: turn on the system's layout, when it has one (input/os_layouts.py), else
+install a layout made of the keycap legends (services/builtin_layout.py), or let the keyboard
+type the characters itself (core/language_typing.py). The window does not take the focus: the
+user can be typing in another program, and a click is required anyway.
+
+⚠️ That click is the only thing that installs a layout. No MCP tool does it.
 """
 import logging
 import threading
@@ -33,7 +36,7 @@ class OsLayoutOffer(QObject):
     The setting is read and written through the core: in client mode the daemon has the
     live copy, and the Settings dialog changes that one."""
 
-    _done = pyqtSignal(str, object)
+    _done = pyqtSignal(str, object, str)     # language, error or None, the step that is left
 
     def __init__(self, helper, core, switch, parent=None):
         super().__init__(parent)
@@ -49,14 +52,19 @@ class OsLayoutOffer(QObject):
         """Ask about the language `code` ("deDE"), unless there is nothing to offer or the
         user answered already. `from_keyboard`: the keyboard can type it on this computer."""
         layout = self._helper.os_layout(code[:2], code[2:]) if self._helper.can_turn_on() else None
+        install = not layout and self._helper.can_install(code[:2], code[2:])
         self.close()                     # the question about the language before this one
-        if not (layout or from_keyboard) or code in self._not_now or code in declined(self._core):
+        if not (layout or install or from_keyboard) or code in self._not_now or code in declined(self._core):
             return
         text = []
         if layout:
             text.append(_f("The system has a layout for it: {layout}. Turn it on? It is added "
                            "to your keyboard layouts, and you can remove it in the settings "
                            "of the system.", layout=self._helper.layout_title(layout)))
+        if install:
+            text.append(_("The system has no layout for it. PolyHost can install one that types "
+                          "what the keycaps show. You can remove it in the User languages "
+                          "window."))
         if from_keyboard:
             text.append(_("The keyboard can type the characters itself, as Unicode. That "
                           "installs nothing, but some programs do not accept it. You can "
@@ -67,7 +75,9 @@ class OsLayoutOffer(QObject):
                "computer types it.", language=label(f"{code[:2]}-{code[2:]}")),
             QMessageBox.NoButton,
             informative="\n\n".join(text))
-        on = box.add_button(_("Turn on"), QMessageBox.AcceptRole, "accept") if layout else None
+        on = box.add_button(_("Turn on"), QMessageBox.AcceptRole, "accept") if layout \
+            else box.add_button(_("Install"), QMessageBox.AcceptRole, "install") if install \
+            else None
         keyboard = box.add_button(_("Type from the keyboard"), QMessageBox.AcceptRole, "accept") \
             if from_keyboard else None
         later = box.add_button(_("Not now"), QMessageBox.RejectRole, "cancel")
@@ -120,25 +130,36 @@ class OsLayoutOffer(QObject):
         self._finished(code, None)
 
     def _turn_on(self, code, layout):
+        """Turn on `layout`, or install the generated one when it is None."""
         def work():
+            left = ""
             try:
                 with self._one_at_a_time:
-                    self._helper.turn_on_layout(layout)
+                    if layout:
+                        self._helper.turn_on_layout(layout)
+                    else:
+                        left = self._helper.install_layout(code[:2], code[2:])
                 error = None
             except LayoutError as e:
                 error = str(e)
             except Exception as e:  # noqa: BLE001 - the user must see that it failed
-                self._log.exception("Turning on layout %s", layout)
+                self._log.exception("Turning on layout %s for %s", layout, code)
                 error = f"{type(e).__name__}: {e}"
-            self._done.emit(code, error)
+            self._done.emit(code, error, left)
 
-        self._log.info("Turning on the layout %s for %s (the user's click)", layout, code)
+        self._log.info("Turning on the layout %s for %s (the user's click)",
+                       layout or "PolyHost makes", code)
         if self._helper.TURN_ON_IN_THREAD:
             threading.Thread(target=work, name="turn-on-layout", daemon=True).start()
         else:
             work()
 
-    def _finished(self, code, error):
+    def _finished(self, code, error, left=""):
+        if left:
+            self._not_now.add(code)      # installed: the same question again would not help
+            self._tell(QMessageBox.Information,
+                       _f("One step is left: {step}", step=translate_message(left)))
+            return
         if error is None:
             QTimer.singleShot(_FOCUS_BACK_MS, lambda: self._switch(code))
             return
@@ -147,6 +168,9 @@ class OsLayoutOffer(QObject):
                       error=translate_message(error)))
 
     def _warn(self, text):
+        self._tell(QMessageBox.Warning, text)
+
+    def _tell(self, icon, text):
         # Not modal: a modal window would run the tray's queued events inside this one.
-        self.failure = message_box.MessageBox(QMessageBox.Warning, _("Keyboard layout"), text)
+        self.failure = message_box.MessageBox(icon, _("Keyboard layout"), text)
         self.failure.show()
