@@ -94,7 +94,8 @@ def generate(tag: str, keys: dict, override: bool = False, read=us_keys) -> Layo
     system = {code: tuple(levels) for code, levels in read(base).items()}
     layout = Layout(description(tag), tag, base, "")
     typed, layout.expected, layout.skipped = layout_levels.levels(
-        keys, system, CODES, {hid: _FIXED[code] for hid, code in _FIXED_HID.items()}, SAME_KEY)
+        keys, system, CODES | {hid: _FIXED_HID[hid] for hid in range(0x28, 0x2C)},
+        {hid: _FIXED[code] for hid, code in _FIXED_HID.items()}, SAME_KEY)
     layout.text = _xml(layout, typed, system)
     return layout
 
@@ -134,8 +135,11 @@ def _xml(layout, typed, system):
 
     maps = []
     for level in range(7):
-        rows = [f'<key code="{code}" output="{_esc(text)}"/>' for code, text in _FIXED.items()]
+        rows = [f'<key code="{code}" output="{_esc(text)}"/>' for code, text in _FIXED.items()
+                if code not in typed or level in (COMMAND, CONTROL)]
         for code, levels in sorted(typed.items()):
+            if code in _FIXED and level in (COMMAND, CONTROL):
+                continue
             if level == COMMAND:
                 own = levels[BASE]
                 text = own if isinstance(own, str) and own.isascii() and own \

@@ -27,10 +27,11 @@ class InstallTest(unittest.TestCase):
 
     def setUp(self):
         self.entries, self.user = dict(FOREIGN), {"00000409"}
-        self.scripts, self.files, self.code = [], [], 0
+        self.scripts, self.files, self.code, self.shared = [], [], 0, False
         for name, new in (("_entries", lambda: self.entries), ("_user_klids", lambda: self.user),
                           ("_elevated", self._elevated), ("_change_list", self._change_list),
-                          ("machine", lambda: "x64"), ("loaded", lambda: [])):
+                          ("machine", lambda: "x64"), ("loaded", lambda: []),
+                          ("_shared", lambda: self.shared)):
             patch = mock.patch.object(win_install, name, new)
             patch.start()
             self.addCleanup(patch.stop)
@@ -76,6 +77,30 @@ class InstallTest(unittest.TestCase):
         self.assertIsNone(win_install.installed("la-VA"))
         win_install.install(layout)
         self.assertEqual((self.scripts, win_install.installed("la-VA")), ([], layout.text))
+
+    def test_an_update_keeps_the_version_of_another_account(self):
+        self.shared = True
+        win_install.install(win_install.generate("la-VA", LA))
+        old, = win_install.klids("la-VA")
+        newer = win_install.generate("la-VA", {"KC_W": {"normal": "ə", "output": "legend"}})
+        win_install.install(newer)
+        self.assertIn(old, self.entries)
+        self.assertNotIn(old, self.user)
+        self.assertEqual(win_install.installed("la-VA"), newer.text)
+        win_install.remove("la-VA")
+        self.assertEqual((self.entries, self.user), (FOREIGN, {"00000409"}))
+
+    def test_a_refused_removal_changes_nothing(self):
+        win_install.install(win_install.generate("la-VA", LA))
+        user, self.code = set(self.user), 1
+        with self.assertRaises(WinLayoutError):
+            win_install.remove("la-VA")
+        self.assertEqual((self.user, win_install.installed_tags()), (user, ["la-VA"]))
+
+    def test_a_32_bit_program_is_refused(self):
+        with mock.patch.object(win_install.ctypes, "sizeof", lambda _t: 4), \
+                mock.patch.object(win_install, "machine", lambda: "x86"):
+            self.assertIn("32-bit", win_install.unsupported())
 
     def test_a_refused_step_leaves_the_language_list(self):
         self.code = 1
@@ -153,6 +178,10 @@ class WindowsTest(unittest.TestCase):
                 text += out[:max(n, 0)]
             return text
         self.assertEqual([press(0x28, c) for c in (0x12, 0x39, 0x28, 0x10)], ["é", "´", "´´", "´ŧ"])
+        self.assertEqual([user32.MapVirtualKeyExW(c, 3, hkl) for c in (0x64, 0xE022)], [0x7C, 0xB3])
+        shift, out = bytearray(256), ctypes.create_unicode_buffer(16)
+        shift[0x10] = 0x80
+        self.assertEqual((user32.ToUnicodeEx(0x0D, 0x1C, bytes(shift), out, 16, 4, hkl), out[0]), (1, "\r"))
         name = ctypes.create_unicode_buffer(40)
         user32.GetKeyNameTextW(0x3B << 16, name, 40)
         self.assertEqual(name.value, "F1")

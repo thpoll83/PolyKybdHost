@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 21:29+0000\n"
+"POT-Creation-Date: 2026-12-22 21:50+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3562,7 +3562,7 @@ msgstr ""
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr ""
 
-#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:244
+#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:253
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr ""
@@ -5212,11 +5212,11 @@ msgstr ""
 msgid "Keyboard layout of this computer"
 msgstr ""
 
-#: polyhost/gui/user_layout_card.py:113 polyhost/gui/user_layout_card.py:175
+#: polyhost/gui/user_layout_card.py:113 polyhost/gui/user_layout_card.py:179
 msgid "Install as keyboard layout"
 msgstr ""
 
-#: polyhost/gui/user_layout_card.py:116 polyhost/gui/user_layout_card.py:232
+#: polyhost/gui/user_layout_card.py:116 polyhost/gui/user_layout_card.py:238
 msgid "Remove the layout"
 msgstr ""
 
@@ -5224,70 +5224,70 @@ msgstr ""
 msgid "Other installed layouts:"
 msgstr ""
 
-#: polyhost/gui/user_layout_card.py:176
+#: polyhost/gui/user_layout_card.py:180
 msgid "Install again"
 msgstr ""
 
-#: polyhost/gui/user_layout_card.py:176
+#: polyhost/gui/user_layout_card.py:180
 msgid "Update the layout"
 msgstr ""
 
-#: polyhost/gui/user_layout_card.py:192
+#: polyhost/gui/user_layout_card.py:198
 msgid "Linux loads such a layout only in a Wayland session. This is an X11 session."
 msgstr ""
 
-#: polyhost/gui/user_layout_card.py:194
+#: polyhost/gui/user_layout_card.py:200
 msgid "Save a user language first. It can then be installed as a keyboard layout."
 msgstr ""
 
-#: polyhost/gui/user_layout_card.py:197
+#: polyhost/gui/user_layout_card.py:203
 #, python-brace-format
 msgid "There is no layout for this language: {error}"
 msgstr ""
 
-#: polyhost/gui/user_layout_card.py:199
+#: polyhost/gui/user_layout_card.py:205
 msgid "No key types anything of its own yet. Choose what the keys type, then save."
 msgstr ""
 
-#: polyhost/gui/user_layout_card.py:202
+#: polyhost/gui/user_layout_card.py:208
 msgid "Not installed. After the installation the keys type what you chose, in every application."
 msgstr ""
 
-#: polyhost/gui/user_layout_card.py:205
+#: polyhost/gui/user_layout_card.py:211
 msgid "The language has changed since the installation. Update the layout."
 msgstr ""
 
-#: polyhost/gui/user_layout_card.py:207
+#: polyhost/gui/user_layout_card.py:213
 msgid "Installed."
 msgstr ""
 
-#: polyhost/gui/user_layout_card.py:209
+#: polyhost/gui/user_layout_card.py:215
 msgid "Log out and in once to use the layout."
 msgstr ""
 
-#: polyhost/gui/user_layout_card.py:213
+#: polyhost/gui/user_layout_card.py:219
 msgid "Save your changes before you install the layout."
 msgstr ""
 
-#: polyhost/gui/user_layout_card.py:220
+#: polyhost/gui/user_layout_card.py:226
 msgid "Installing the keyboard layout…"
 msgstr ""
 
-#: polyhost/gui/user_layout_card.py:222
+#: polyhost/gui/user_layout_card.py:228
 #, python-brace-format
 msgid "Could not install the keyboard layout: {error}"
 msgstr ""
 
-#: polyhost/gui/user_layout_card.py:226
+#: polyhost/gui/user_layout_card.py:232
 msgid "Removing the keyboard layout…"
 msgstr ""
 
-#: polyhost/gui/user_layout_card.py:227
+#: polyhost/gui/user_layout_card.py:233
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr ""
 
-#: polyhost/gui/user_layout_card.py:233
+#: polyhost/gui/user_layout_card.py:239
 #, python-brace-format
 msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
 msgstr ""

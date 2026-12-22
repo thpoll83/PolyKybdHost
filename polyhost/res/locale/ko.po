@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 21:29+0000\n"
+"POT-Creation-Date: 2026-12-22 21:50+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ko\n"
@@ -3633,7 +3633,7 @@ msgstr "다시 묻지 않기"
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "설정은 적용되었지만 설정 파일에 저장할 수 없습니다. 다른 프로그램이 파일을 열고 있을 수 있습니다. 나중에 설정을 다시 변경하여 재시도하거나 로그를 확인하십시오."
 
-#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:244
+#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:253
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "한 단계가 남음: {step}"
@@ -5286,11 +5286,11 @@ msgstr "Windows에서 Caps Lock으로 입력할 수 없음: {keys}"
 msgid "Keyboard layout of this computer"
 msgstr "이 컴퓨터의 키보드 레이아웃"
 
-#: polyhost/gui/user_layout_card.py:113 polyhost/gui/user_layout_card.py:175
+#: polyhost/gui/user_layout_card.py:113 polyhost/gui/user_layout_card.py:179
 msgid "Install as keyboard layout"
 msgstr "키보드 레이아웃으로 설치"
 
-#: polyhost/gui/user_layout_card.py:116 polyhost/gui/user_layout_card.py:232
+#: polyhost/gui/user_layout_card.py:116 polyhost/gui/user_layout_card.py:238
 msgid "Remove the layout"
 msgstr "레이아웃 제거"
 
@@ -5298,70 +5298,70 @@ msgstr "레이아웃 제거"
 msgid "Other installed layouts:"
 msgstr "설치된 다른 레이아웃:"
 
-#: polyhost/gui/user_layout_card.py:176
+#: polyhost/gui/user_layout_card.py:180
 msgid "Install again"
 msgstr "다시 설치"
 
-#: polyhost/gui/user_layout_card.py:176
+#: polyhost/gui/user_layout_card.py:180
 msgid "Update the layout"
 msgstr "레이아웃 업데이트"
 
-#: polyhost/gui/user_layout_card.py:192
+#: polyhost/gui/user_layout_card.py:198
 msgid "Linux loads such a layout only in a Wayland session. This is an X11 session."
 msgstr "Linux는 이러한 레이아웃을 Wayland 세션에서만 불러옵니다. 현재 세션은 X11입니다."
 
-#: polyhost/gui/user_layout_card.py:194
+#: polyhost/gui/user_layout_card.py:200
 msgid "Save a user language first. It can then be installed as a keyboard layout."
 msgstr "먼저 사용자 정의 언어를 저장하세요. 그런 다음 키보드 레이아웃으로 설치할 수 있습니다."
 
-#: polyhost/gui/user_layout_card.py:197
+#: polyhost/gui/user_layout_card.py:203
 #, python-brace-format
 msgid "There is no layout for this language: {error}"
 msgstr "이 언어의 레이아웃이 없음: {error}"
 
-#: polyhost/gui/user_layout_card.py:199
+#: polyhost/gui/user_layout_card.py:205
 msgid "No key types anything of its own yet. Choose what the keys type, then save."
 msgstr "아직 고유한 입력 내용이 있는 키가 없습니다. 키의 입력 내용을 선택한 다음 저장하세요."
 
-#: polyhost/gui/user_layout_card.py:202
+#: polyhost/gui/user_layout_card.py:208
 msgid "Not installed. After the installation the keys type what you chose, in every application."
 msgstr "설치되지 않았습니다. 설치하면 모든 애플리케이션에서 선택한 내용이 키로 입력됩니다."
 
-#: polyhost/gui/user_layout_card.py:205
+#: polyhost/gui/user_layout_card.py:211
 msgid "The language has changed since the installation. Update the layout."
 msgstr "설치 후 언어가 변경되었습니다. 레이아웃을 업데이트하세요."
 
-#: polyhost/gui/user_layout_card.py:207
+#: polyhost/gui/user_layout_card.py:213
 msgid "Installed."
 msgstr "설치되었습니다."
 
-#: polyhost/gui/user_layout_card.py:209
+#: polyhost/gui/user_layout_card.py:215
 msgid "Log out and in once to use the layout."
 msgstr "레이아웃을 사용하려면 한 번 로그아웃한 후 다시 로그인하세요."
 
-#: polyhost/gui/user_layout_card.py:213
+#: polyhost/gui/user_layout_card.py:219
 msgid "Save your changes before you install the layout."
 msgstr "레이아웃을 설치하기 전에 변경 내용을 저장하세요."
 
-#: polyhost/gui/user_layout_card.py:220
+#: polyhost/gui/user_layout_card.py:226
 msgid "Installing the keyboard layout…"
 msgstr "키보드 레이아웃을 설치하는 중…"
 
-#: polyhost/gui/user_layout_card.py:222
+#: polyhost/gui/user_layout_card.py:228
 #, python-brace-format
 msgid "Could not install the keyboard layout: {error}"
 msgstr "키보드 레이아웃을 설치할 수 없음: {error}"
 
-#: polyhost/gui/user_layout_card.py:226
+#: polyhost/gui/user_layout_card.py:232
 msgid "Removing the keyboard layout…"
 msgstr "키보드 레이아웃을 제거하는 중…"
 
-#: polyhost/gui/user_layout_card.py:227
+#: polyhost/gui/user_layout_card.py:233
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "키보드 레이아웃을 제거할 수 없음: {error}"
 
-#: polyhost/gui/user_layout_card.py:233
+#: polyhost/gui/user_layout_card.py:239
 #, python-brace-format
 msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
 msgstr "데스크톱의 키보드 설정에서 레이아웃 {name}을(를) 제거했습니까? 그곳에서 아직 사용 중인 레이아웃을 제거하면 데스크톱이 어떤 레이아웃도 불러오지 못할 수 있습니다."

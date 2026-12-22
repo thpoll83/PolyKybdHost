@@ -40,7 +40,8 @@ def levels(keys: dict, system: dict, codes: dict, fixed: dict, same_key: str):
     """(typed, expected, skipped) of a user language description.
 
     `system`: {code: the five levels of the base layout}. `codes`: HID usage -> code.
-    `fixed`: {HID usage: text} for a remap to a key like Return. `typed` is `system` with
+    `fixed`: {HID usage: text} of Return, Escape and so on, for a remap to one and for the
+    other levels of one that has an output. `typed` is `system` with
     the changed keys, `expected` {(code, level): what a changed key types}, `skipped`
     [(key name, variant, reason)], with `same_key` for a second key that has one code with
     the first. UserLanguageError for a bad description."""
@@ -64,7 +65,8 @@ def levels(keys: dict, system: dict, codes: dict, fixed: dict, same_key: str):
                 mine[v] = text
             else:
                 skipped.append((names[row], variant, NOTHING_THERE))
-        old = system.get(code, ("",) * 5)
+        hid = user_lang_outputs._keycode(names[row], names[row])
+        old = system.get(code, (fixed[hid],) * 3 + ("", "") if hid in fixed else ("",) * 5)
         low, up = mine.get(0, old[BASE]), mine.get(1, old[SHIFT])
         typed[code] = [low, up, _caps(mine, legend, low, up, old[CAPS]),
                        mine.get(3, old[OPTION]), old[SHIFT_OPTION]]

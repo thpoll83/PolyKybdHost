@@ -147,6 +147,8 @@ class UserLayoutCard(QWidget):
 
     def _read(self):
         self.state = None
+        if installer() is None:
+            return self._show(*self._shown)
         self._asked += 1
         asked, language = self._asked, self.language
 
@@ -162,12 +164,14 @@ class UserLayoutCard(QWidget):
 
     def _show(self, enabled, unsaved):
         self._shown = (enabled, unsaved)
-        if self.state is None:                 # being read: keep the text, allow no click
+        # Being read, or Windows with the setting turned off since the window was opened:
+        # keep the text, allow no click.
+        if self.state is None or installer() is None:
             for b in (self.install_button, self.remove_button, self.other_button):
                 b.setEnabled(False)
             return
         state = self.state
-        refused = bool(installer().unsupported())
+        refused = installer().unsupported()
         types = bool(state.tag) and types_something(self.language[1])
         self.install_button.setEnabled(enabled and types and not unsaved and not refused
                                        and not state.error)
@@ -188,6 +192,8 @@ class UserLayoutCard(QWidget):
 
     @staticmethod
     def _describe(state, types, unsaved, refused):
+        if refused and "x11" not in refused.lower():
+            return translate_message(refused)
         if refused:
             return _("Linux loads such a layout only in a Wayland session. This is an X11 session.")
         if not state.tag:
@@ -236,6 +242,9 @@ class UserLayoutCard(QWidget):
             default=QMessageBox.No) == QMessageBox.Yes
 
     def _change(self, busy, fn, failed):
+        if installer() is None:
+            return self._show(*self._shown)
+
         def done(ok, result):
             self.state = None                  # no button of the old state comes back
             self._set_busy(None)

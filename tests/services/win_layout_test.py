@@ -80,8 +80,12 @@ class Windows:
         self.dll, t = dll, dll.tables
         flags, longest, size = dll.read("<IBB", t + 80)
         self.altgr, version = flags & 0xFFFF, flags >> 16
-        assert version == 1 and dll.read("<B", t + 56) == (0x59,)
-        self.vk = [v & 0xFF for v in dll.read("<89H", dll.pointer(t + 48))]
+        assert version == 1 and dll.read("<B", t + 56) == (0x77,)
+        self.vk = [v & 0xFF for v in dll.read("<119H", dll.pointer(t + 48))]
+        self.extended, at = {}, dll.pointer(t + 64)
+        while (r := dll.read("<BxH", at))[0]:
+            self.extended[r[0]] = r[1] & 0xFF
+            at += 4
         self.keys, at = {}, dll.pointer(t + 8)
         while (table := dll.pointer(at)) is not None:
             columns, row = dll.read("<BB", at + 8)
@@ -206,6 +210,25 @@ class WinLayoutTest(unittest.TestCase):
         letters = [keys.vk[k] for k in win_layout._US]
         self.assertEqual(len(letters), len(set(letters)))
         self.assertEqual(keys.press((0x1A, CONTROL)), "\x1b")
+
+    def test_the_other_keys_keep_their_function(self):
+        keys, _ = self._keys({"KC_Q": {"normal": "ŧ", "output": "legend"}})
+        enter, escape, backspace, tab, plus = 0x1C, 0x01, 0x0E, 0x0F, 0x4E
+        for key, char, control in ((enter, "\r", "\n"), (escape, "\x1b", "\x1b"),
+                                   (backspace, "\b", "\x7f"), (tab, "\t", ""), (plus, "+", "")):
+            with self.subTest(key):
+                self.assertEqual([keys.press((key, lv)) for lv in (BASE, SHIFT, CAPS, CONTROL)],
+                                 [char, char, char, control])
+        self.assertEqual((keys.vk[0x64], keys.vk[0x6E], keys.vk[0x76]), (0x7C, 0x86, 0x87))
+        self.assertEqual({k: keys.extended[k] for k in (0x20, 0x22, 0x30, 0x48)},
+                         {0x20: 0xAD, 0x22: 0xB3, 0x30: 0xAF, 0x48: 0x26})
+
+    def test_an_output_on_enter_or_tab(self):
+        keys, layout = self._keys({"KC_ENTER": {"output": {"normal": {"remap": "KC_A"}}},
+                                   "KC_TAB": {"output": {"altgr": {"unicode": "x"}}}})
+        self.assertEqual([keys.press((0x1C, lv)) for lv in (BASE, SHIFT, CONTROL)], ["a", "\r", "\n"])
+        self.assertEqual([keys.press((0x0F, lv)) for lv in (BASE, SHIFT, OPTION)], ["\t", "\t", "x"])
+        self.assertEqual((keys.vk[0x1C], keys.vk[A], layout.skipped), (0x0D, ord("A"), []))
 
     def test_the_text_names_the_contents(self):
         one, two = ({"KC_Q": {"normal": c, "output": "legend"}} for c in "ŧ@")
