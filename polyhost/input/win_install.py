@@ -243,8 +243,11 @@ def _quote(text):
 
 def _script(files, new, old, old_files) -> str:
     """The PowerShell command. `files`: [(source, SHA-256, folder, name)]. `new`: (KLID,
-    {value: text}) or None. `old`: KLIDs to delete, `old_files`: their files."""
-    lines = ["$ErrorActionPreference='Stop'", "$step=1", "try{",
+    {value: text}) or None. `old`: KLIDs to delete, `old_files`: their files.
+
+    Exit codes: 2 a file, 3 the new layout, 4 the old one. PowerShell itself exits with 1
+    when it cannot read the command."""
+    lines = ["$ErrorActionPreference='Stop'", "$step=2", "try{",
              "$sha=[Security.Cryptography.SHA256]::Create()",
              "$lm=[Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine','Registry64')",
              "$sys=[Environment]::GetFolderPath('System')",
@@ -254,16 +257,16 @@ def _script(files, new, old, old_files) -> str:
         lines += [f"$b=[IO.File]::ReadAllBytes({_quote(source)})",
                   f"if([BitConverter]::ToString($sha.ComputeHash($b)).Replace('-','') -ne "
                   f"{_quote(digest.upper())}){{throw 'changed'}}", to,
-                  "if(-not [IO.File]::Exists($to)){[IO.File]::WriteAllBytes($to,$b)}",
+                  "if(-not [IO.File]::Exists($to)){[IO.File]::WriteAllBytes($to,$b)}"
                   "elseif([Convert]::ToBase64String([IO.File]::ReadAllBytes($to)) -cne "
                   "[Convert]::ToBase64String($b)){throw 'exists'}"]
-    lines.append("$step=2")
+    lines.append("$step=3")
     if new:
         klid, values = new
         lines.append(f"$k=$lm.CreateSubKey({_quote(_KEY + chr(92) + klid)})")
         lines += [f"$k.SetValue({_quote(n)},{_quote(v)})" for n, v in values.items()]
         lines.append("$k.Close()")
-    lines += ["$step=3", f"$left=$lm.CreateSubKey({_quote(_LEFT)})"]
+    lines += ["$step=4", f"$left=$lm.CreateSubKey({_quote(_LEFT)})"]
     lines += [f"$lm.DeleteSubKeyTree({_quote(_KEY + chr(92) + k)},$false)" for k in old]
     lines += [f"$left.SetValue({_quote(n)},'')" for n in old_files]
     lines += [f"$left.DeleteValue({_quote(name)},$false)" for *_, name in files]

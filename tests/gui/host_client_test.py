@@ -791,6 +791,7 @@ def _smoke_client():
             inst.get_languages.return_value = []
             inst.get_current_language.return_value = (False, "n/a")
             inst.set_language.return_value = (True, "")
+            inst.set_generated_language.return_value = (False, "")
             from polyhost.host import PolyHost
             app = PolyHost(logging.CRITICAL, 0, client_mode=True, endpoint=addr)
             print("CORE_TYPE", type(app.core).__name__)
