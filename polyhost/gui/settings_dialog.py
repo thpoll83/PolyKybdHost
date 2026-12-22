@@ -194,6 +194,7 @@ SETTING_LABELS = {
     "dev_mock_protocol": N_("Simulated protocol version"),
     "dev_run_window_detection_if_not_connected_to_poly_kybd": N_("Track windows without a keyboard"),
     "dev_win_native_set_language": N_("Native Windows language switch"),
+    "dev_win_layout_install": N_("Install keyboard layouts on Windows"),
     "dev_legacy_plaintext_relay": N_("Legacy plaintext relay"),
     "dev_force_hid_link": N_("Force the HID link"),
     "daemon_mode": N_("Background service"),
@@ -437,6 +438,10 @@ SETTING_DESCRIPTIONS = {
     "dev_win_native_set_language": N_(
         "Windows only, experimental. Switches the input language with Win32 calls "
         "instead of the standard method, and falls back to it on a failure."),
+    "dev_win_layout_install": N_(
+        "Windows only, experimental. Offers to install a keyboard layout for a user "
+        "language, or for a language that Windows has no layout for. Windows asks for an "
+        "administrator. Not tested on every version of Windows."),
     "dev_force_hid_link": N_(
         "Uses the USB HID channel only, as if the keyboard had no fast link: "
         "firmware updates go over HID. For testing the HID path by hand."),

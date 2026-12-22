@@ -192,6 +192,29 @@ class UserLayoutCardTest(unittest.TestCase):
         self.assertFalse(card.install_button.isEnabled())
         self.assertIn("X11", card.text.text())
 
+    def test_another_refusal_says_why(self):
+        self.installer.refused = "the 32-bit version of PolyHost cannot do it"
+        _, card = self.open(("la-VA", LA))
+        self.assertEqual(card.text.text(), self.installer.refused)
+
+    def test_remove_after_the_setting_was_turned_off(self):
+        self.installer.layouts["la-VA"] = "old"
+        _, card = self.open(("la-VA", LA))
+        with mock.patch.object(ulc, "installer", lambda: None):
+            card._remove("la-VA")
+        self.assertFalse(card.remove_button.isEnabled())
+        self.assertEqual(self.installer.layouts, {"la-VA": "old"})
+
+    def test_the_setting_turned_off_while_the_window_is_open(self):
+        _, card = self.open(("la-VA", LA))
+        self.assertTrue(card.install_button.isEnabled())
+        with mock.patch.object(ulc, "installer", lambda: None):
+            card.install_button.click()
+            card.update_enabled(True, True)
+            card.set_language("la-VA", LA, False, ())
+        self.assertFalse(card.install_button.isEnabled())
+        self.assertEqual(self.installer.layouts, {})
+
     def test_the_window_is_locked_during_a_change(self):
         dialog, card = self.open(("la-VA", LA))
         self.waiting = []

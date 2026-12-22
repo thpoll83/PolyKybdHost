@@ -1,4 +1,4 @@
-"""The "Keyboard layout" part of the User languages window (Linux, macOS): install what a user
+"""The "Keyboard layout" part of the User languages window (Linux, macOS, Windows): install what a user
 language types as a keyboard layout of this computer, update it, remove it.
 
 ⚠️ These buttons are the only place that installs a layout. No MCP tool does it
@@ -14,7 +14,7 @@ from polyhost.gui import message_box
 from polyhost.gui.ui_kit import WrapLabel, card, set_button_icon
 from polyhost.i18n import N_, _, _f, translate_message
 from polyhost.input.layout_installer import installer
-from polyhost.services import mac_layout, xkb_layout
+from polyhost.services import mac_layout, win_layout, xkb_layout
 from polyhost.services.user_languages import UserLanguageError
 
 LEVELS = {"normal": N_("Normal"), "shift": N_("Shift"), "caps": N_("Caps Lock"),
@@ -25,6 +25,9 @@ REASONS = {
     xkb_layout.NOTHING_THERE: N_("The other key types nothing: {keys}"),
     xkb_layout.SAME_KEY: N_("Linux cannot tell this key from the one next to it: {keys}"),
     mac_layout.SAME_KEY: N_("macOS cannot tell this key from the one next to it: {keys}"),
+    win_layout.SAME_KEY: N_("Windows cannot tell this key from the one next to it: {keys}"),
+    win_layout.TOO_LONG: N_("Too many characters for one key on Windows: {keys}"),
+    win_layout.NO_CAPS: N_("Windows cannot type this with Caps Lock: {keys}"),
 }
 
 
@@ -144,6 +147,8 @@ class UserLayoutCard(QWidget):
 
     def _read(self):
         self.state = None
+        if installer() is None:
+            return self._show(*self._shown)
         self._asked += 1
         asked, language = self._asked, self.language
 
@@ -159,12 +164,14 @@ class UserLayoutCard(QWidget):
 
     def _show(self, enabled, unsaved):
         self._shown = (enabled, unsaved)
-        if self.state is None:                 # being read: keep the text, allow no click
+        # Being read, or Windows with the setting turned off since the window was opened:
+        # keep the text, allow no click.
+        if self.state is None or installer() is None:
             for b in (self.install_button, self.remove_button, self.other_button):
                 b.setEnabled(False)
             return
         state = self.state
-        refused = bool(installer().unsupported())
+        refused = installer().unsupported()
         types = bool(state.tag) and types_something(self.language[1])
         self.install_button.setEnabled(enabled and types and not unsaved and not refused
                                        and not state.error)
@@ -185,6 +192,8 @@ class UserLayoutCard(QWidget):
 
     @staticmethod
     def _describe(state, types, unsaved, refused):
+        if refused and "x11" not in refused.lower():
+            return translate_message(refused)
         if refused:
             return _("Linux loads such a layout only in a Wayland session. This is an X11 session.")
         if not state.tag:
@@ -219,6 +228,9 @@ class UserLayoutCard(QWidget):
                      N_("Could not install the keyboard layout: {error}"))
 
     def _remove(self, tag):
+        if installer() is None:
+            return self._show(*self._shown)
+
         if tag and (installer().desktop() is not None or self._taken_out(tag)):
             self._change(_("Removing the keyboard layout…"), lambda: installer().remove(tag),
                          N_("Could not remove the keyboard layout: {error}"))
@@ -233,6 +245,9 @@ class UserLayoutCard(QWidget):
             default=QMessageBox.No) == QMessageBox.Yes
 
     def _change(self, busy, fn, failed):
+        if installer() is None:
+            return self._show(*self._shown)
+
         def done(ok, result):
             self.state = None                  # no button of the old state comes back
             self._set_busy(None)

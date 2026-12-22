@@ -218,6 +218,9 @@ DEFAULT_SETTINGS = {
         "dev_mock_protocol": 0,
         "dev_run_window_detection_if_not_connected_to_poly_kybd": False,
         "dev_win_native_set_language": False,
+        # Off until the generated layout DLL is tested on a real Windows 11 x64 computer:
+        # the Windows kernel reads it (input/win_install.py).
+        "dev_win_layout_install": False,
         # Legacy window relay (remote_window.receive_from_forwarder, plaintext TCP
         # 50162). UNAUTHENTICATED and binds all interfaces, so OFF by default;
         # superseded by window.report (`window_report_network_enabled` + a forwarder

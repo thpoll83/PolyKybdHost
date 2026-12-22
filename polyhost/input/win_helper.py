@@ -3,8 +3,11 @@ import locale
 import subprocess
 import sys
 from polyhost.i18n import M_
+from polyhost.input import layout_installer, win_install
 from polyhost.input.input_helper import InputHelper
 from polyhost.input.os_layouts import LayoutError
+from polyhost.input.win_keyboards import (KEYBOARD_LAYOUTS_KEY, foreign_klid, klid_from_hkl,
+                                          loaded_hkls, read_layout_ids)
 
 # Under pythonw.exe (and any consoleless parent) Windows allocates a fresh
 # console window for every child process unless CREATE_NO_WINDOW is passed.
@@ -29,7 +32,6 @@ _LAYOUT_VARIANTS = {
     "pz-PL": ("pl-PL", "00010415"),   # Polish (214)
 }
 
-_KEYBOARD_LAYOUTS_KEY = r"SYSTEM\CurrentControlSet\Control\Keyboard Layouts"
 
 
 _FAILED = M_("Windows did not add the layout ({error})")
@@ -46,68 +48,13 @@ $now = (Get-WinUserLanguageList).InputMethodTips
 if ($now -notcontains $tip) { throw 'the layout is not in the list afterwards' }"""
 
 
-def klid_from_hkl(hkl, layout_ids):
-    """The KLID ("00010415") of a keyboard layout handle.
-
-    The high word of an HKL is the layout's device id. For a language's default
-    layout it is the LANGID itself (0x0415 -> "00000415"). For a variant layout it
-    is 0xFnnn, where nnn is the "Layout Id" value under the KLID's registry key;
-    `layout_ids` maps that id (an int) to the KLID. Returns None when the id is not
-    listed."""
-    device = (int(hkl) >> 16) & 0xFFFF
-    if device & 0xF000 == 0xF000:
-        return layout_ids.get(device & 0x0FFF)
-    return f"{device:08x}"
-
-
-def foreign_klid(hkl, hkls, layout_ids):
-    """The KLID of `hkl` when it is a layout of another language than the one it was added
-    to, None otherwise.
-
-    turn_on_layout() adds German to English, and Windows then reports English while German
-    is active. A language can also have only a layout of another one (Swahili types on US):
-    that is not foreign, so the language must have a layout of its own in `hkls` too."""
-    def primary(langid):
-        return langid & 0x3FF
-
-    def own(h):
-        if (h >> 28) & 0xF == 0xE:
-            return True                  # an input method
-        klid = klid_from_hkl(h, layout_ids)
-        return klid is None or primary(int(klid, 16) & 0xFFFF) == primary(h & 0xFFFF)
-
-    if own(hkl) or not any(own(h) for h in hkls if h & 0xFFFF == hkl & 0xFFFF):
-        return None
-    return klid_from_hkl(hkl, layout_ids)
-
-
-def read_layout_ids():
-    """{Layout Id: KLID} from HKLM\\...\\Keyboard Layouts (Windows only)."""
-    import winreg  # noqa: PLC0415 - Windows only
-    out = {}
-    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, _KEYBOARD_LAYOUTS_KEY) as root:
-        i = 0
-        while True:
-            try:
-                klid = winreg.EnumKey(root, i)
-            except OSError:
-                break
-            i += 1
-            try:
-                with winreg.OpenKey(root, klid) as key:
-                    value, _ = winreg.QueryValueEx(key, "Layout Id")
-                out[int(str(value), 16)] = klid.lower()
-            except (OSError, ValueError):
-                continue
-    return out
-
-
 class WindowsInputHelper(InputHelper):
     def __init__(self, poly_settings=None):
         super().__init__("windows")
         self.poly_settings = poly_settings
         self.list = None
         self._layout_ids = None
+        layout_installer.windows_allowed = self._may_install
         # Query the input language inline (Start-Job would spawn a grandchild
         # powershell.exe whose console CREATE_NO_WINDOW cannot hide). Print an
         # explicit "Culture: <name>" line: the default format is a TABLE whose header
@@ -198,6 +145,9 @@ class WindowsInputHelper(InputHelper):
         # `locale.windows_locale` is keyed by — the same table
         # `_set_language_native` uses in the opposite direction.
         langid = hkl & 0xFFFF
+        klid = klid_from_hkl(hkl, self._ids())
+        if klid and self.INSTALLER is not None and win_install.is_ours(klid):
+            return True, klid            # one of ours is not the US English it is listed as
         klid = foreign_klid(hkl, self.installed_hkls(), self._ids())
         if klid:
             langid = int(klid, 16) & 0xFFFF
@@ -278,6 +228,26 @@ class WindowsInputHelper(InputHelper):
         hkl = self.foreground_hkl()
         return bool(hkl) and klid_from_hkl(hkl, self._ids()) == "00000409"
 
+    def _may_install(self):
+        """⚠️ Off by default until the layouts are tested on a real Windows 11 computer."""
+        return bool(self.poly_settings and self.poly_settings.get("dev_win_layout_install"))
+
+    @property
+    def INSTALLER(self):  # noqa: N802 - the name of the class attribute in InputHelper
+        return win_install if self._may_install() else None
+
+    def set_user_language(self, tag):
+        """Switch to the layout installed for a language tag."""
+        if self.INSTALLER is None:
+            return super().set_user_language(tag)
+        self._layout_ids = None              # an installation changes the numbers
+        hkls = self.installed_hkls()
+        here = {klid_from_hkl(h, self._ids()) for h in hkls}
+        klid = next((k for k in win_install.klids(tag) if k in here), None)
+        if klid is None:
+            return False, f"no installed keyboard layout for {tag}"
+        return self._cycle_to_klid(tag, klid, self._ids(), hkls)
+
     def can_turn_on(self):
         return True
 
@@ -285,7 +255,7 @@ class WindowsInputHelper(InputHelper):
         try:
             import winreg  # noqa: PLC0415 - Windows only
             with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
-                                rf"{_KEYBOARD_LAYOUTS_KEY}\{layout}") as key:
+                                rf"{KEYBOARD_LAYOUTS_KEY}\{layout}") as key:
                 return winreg.QueryValueEx(key, "Layout Text")[0]
         except (ImportError, OSError):
             return layout
@@ -324,15 +294,7 @@ class WindowsInputHelper(InputHelper):
 
     @staticmethod
     def installed_hkls():
-        """Every keyboard layout handle in the user's list (GetKeyboardLayoutList)."""
-        try:
-            user32 = ctypes.windll.user32
-            n = user32.GetKeyboardLayoutList(0, None)
-            arr = (ctypes.c_void_p * n)()
-            n = user32.GetKeyboardLayoutList(n, arr)
-            return [h for h in arr[:n] if h]
-        except (AttributeError, OSError, ValueError):
-            return []
+        return loaded_hkls()
 
     def _set_layout_variant(self, iso639, culture, klid):
         """Cycle until the foreground window has this culture AND this KLID.
