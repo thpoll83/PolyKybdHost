@@ -174,6 +174,8 @@ Per-platform implementations:
       installed.
 - `linux_gnome_helper.py` — GNOME/X11 (pynput + X11)
 - `linux_kde_helper.py` — KDE Plasma (D-Bus)
+- `win_keyboards.py` — layout handles and registry names, for `win_helper.py` and
+  `win_install.py`.
 - `win_install.py` — the same on Windows, only with the setting `dev_win_layout_install`.
   `services/win_layout.py` writes the layout DLL without a compiler.
   - ⚠️ Keep the setting off by default until the DLL is tested on a real Windows 11 x64

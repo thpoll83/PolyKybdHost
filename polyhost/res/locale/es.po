@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 21:48+0000\n"
+"POT-Creation-Date: 2026-12-22 22:29+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -3649,7 +3649,7 @@ msgstr "No volver a preguntar"
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "La configuración se ha aplicado, pero no se pudo guardar en el archivo de configuración. Es posible que otro programa lo tenga abierto. Vuelva a cambiar un ajuste más tarde para reintentarlo o consulte el registro."
 
-#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:253
+#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:256
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "Queda un paso: {step}"
@@ -5253,7 +5253,7 @@ msgstr "Distribución de teclado de este equipo"
 msgid "Install as keyboard layout"
 msgstr "Instalar como distribución de teclado"
 
-#: polyhost/gui/user_layout_card.py:116 polyhost/gui/user_layout_card.py:238
+#: polyhost/gui/user_layout_card.py:116 polyhost/gui/user_layout_card.py:241
 msgid "Remove the layout"
 msgstr "Quitar la distribución"
 
@@ -5315,16 +5315,16 @@ msgstr "Instalando la distribución de teclado…"
 msgid "Could not install the keyboard layout: {error}"
 msgstr "No se pudo instalar la distribución de teclado: {error}"
 
-#: polyhost/gui/user_layout_card.py:232
+#: polyhost/gui/user_layout_card.py:235
 msgid "Removing the keyboard layout…"
 msgstr "Quitando la distribución de teclado…"
 
-#: polyhost/gui/user_layout_card.py:233
+#: polyhost/gui/user_layout_card.py:236
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "No se pudo quitar la distribución de teclado: {error}"
 
-#: polyhost/gui/user_layout_card.py:239
+#: polyhost/gui/user_layout_card.py:242
 #, python-brace-format
 msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
 msgstr "¿Ha quitado la distribución {name} de los ajustes de teclado de su escritorio? Si se quita una distribución que todavía se usa allí, es posible que el escritorio no cargue ninguna distribución."
@@ -6361,16 +6361,16 @@ msgstr "macOS pregunta si debe añadir la distribución de teclado; confírmelo 
 msgid "macOS did not turn on the input source ({error})"
 msgstr "macOS no activó la fuente de entrada ({error})"
 
-#: polyhost/input/win_helper.py:36 polyhost/input/win_install.py:38
+#: polyhost/input/win_helper.py:37 polyhost/input/win_install.py:39
 #, python-brace-format
 msgid "Windows did not add the layout ({error})"
 msgstr "Windows no añadió la distribución ({error})"
 
-#: polyhost/input/win_install.py:37
+#: polyhost/input/win_install.py:38
 msgid "Windows did not get the permission of an administrator"
 msgstr "Windows no obtuvo el permiso de un administrador"
 
-#: polyhost/input/win_install.py:39
+#: polyhost/input/win_install.py:40
 msgid "the 32-bit version of PolyHost cannot install a layout on this Windows"
 msgstr "la versión de 32 bits de PolyHost no puede instalar una distribución en este Windows"
 

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 21:48+0000\n"
+"POT-Creation-Date: 2026-12-22 22:29+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: it\n"
@@ -3649,7 +3649,7 @@ msgstr "Non chiedere più"
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "Le impostazioni sono state applicate, ma non è stato possibile salvarle nel file delle impostazioni. Un altro programma potrebbe tenerlo aperto. Modifica di nuovo un'impostazione più tardi per riprovare, oppure consulta il log."
 
-#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:253
+#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:256
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "Manca un passaggio: {step}"
@@ -5253,7 +5253,7 @@ msgstr "Layout di tastiera di questo computer"
 msgid "Install as keyboard layout"
 msgstr "Installa come layout di tastiera"
 
-#: polyhost/gui/user_layout_card.py:116 polyhost/gui/user_layout_card.py:238
+#: polyhost/gui/user_layout_card.py:116 polyhost/gui/user_layout_card.py:241
 msgid "Remove the layout"
 msgstr "Rimuovi il layout"
 
@@ -5315,16 +5315,16 @@ msgstr "Installazione del layout di tastiera…"
 msgid "Could not install the keyboard layout: {error}"
 msgstr "Impossibile installare il layout di tastiera: {error}"
 
-#: polyhost/gui/user_layout_card.py:232
+#: polyhost/gui/user_layout_card.py:235
 msgid "Removing the keyboard layout…"
 msgstr "Rimozione del layout di tastiera…"
 
-#: polyhost/gui/user_layout_card.py:233
+#: polyhost/gui/user_layout_card.py:236
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "Impossibile rimuovere il layout di tastiera: {error}"
 
-#: polyhost/gui/user_layout_card.py:239
+#: polyhost/gui/user_layout_card.py:242
 #, python-brace-format
 msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
 msgstr "Hai tolto il layout {name} dalle impostazioni della tastiera del tuo desktop? Se un layout viene rimosso mentre è ancora in uso lì, il desktop potrebbe non caricare più alcun layout."
@@ -6361,16 +6361,16 @@ msgstr "macOS chiede di aggiungere il layout di tastiera; conferma, poi scegli d
 msgid "macOS did not turn on the input source ({error})"
 msgstr "macOS non ha attivato la sorgente di input ({error})"
 
-#: polyhost/input/win_helper.py:36 polyhost/input/win_install.py:38
+#: polyhost/input/win_helper.py:37 polyhost/input/win_install.py:39
 #, python-brace-format
 msgid "Windows did not add the layout ({error})"
 msgstr "Windows non ha aggiunto il layout ({error})"
 
-#: polyhost/input/win_install.py:37
+#: polyhost/input/win_install.py:38
 msgid "Windows did not get the permission of an administrator"
 msgstr "Windows non ha ricevuto il permesso di un amministratore"
 
-#: polyhost/input/win_install.py:39
+#: polyhost/input/win_install.py:40
 msgid "the 32-bit version of PolyHost cannot install a layout on this Windows"
 msgstr "la versione a 32 bit di PolyHost non può installare un layout su questo Windows"
 
