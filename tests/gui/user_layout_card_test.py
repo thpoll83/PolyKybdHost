@@ -197,6 +197,14 @@ class UserLayoutCardTest(unittest.TestCase):
         _, card = self.open(("la-VA", LA))
         self.assertEqual(card.text.text(), self.installer.refused)
 
+    def test_remove_after_the_setting_was_turned_off(self):
+        self.installer.layouts["la-VA"] = "old"
+        _, card = self.open(("la-VA", LA))
+        with mock.patch.object(ulc, "installer", lambda: None):
+            card._remove("la-VA")
+        self.assertFalse(card.remove_button.isEnabled())
+        self.assertEqual(self.installer.layouts, {"la-VA": "old"})
+
     def test_the_setting_turned_off_while_the_window_is_open(self):
         _, card = self.open(("la-VA", LA))
         self.assertTrue(card.install_button.isEnabled())
