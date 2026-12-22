@@ -3,6 +3,7 @@ import locale
 import subprocess
 import sys
 from polyhost.i18n import M_
+from polyhost.input import layout_installer, win_install
 from polyhost.input.input_helper import InputHelper
 from polyhost.input.os_layouts import LayoutError
 
@@ -108,6 +109,7 @@ class WindowsInputHelper(InputHelper):
         self.poly_settings = poly_settings
         self.list = None
         self._layout_ids = None
+        layout_installer.windows_allowed = self._may_install
         # Query the input language inline (Start-Job would spawn a grandchild
         # powershell.exe whose console CREATE_NO_WINDOW cannot hide). Print an
         # explicit "Culture: <name>" line: the default format is a TABLE whose header
@@ -198,6 +200,9 @@ class WindowsInputHelper(InputHelper):
         # `locale.windows_locale` is keyed by — the same table
         # `_set_language_native` uses in the opposite direction.
         langid = hkl & 0xFFFF
+        klid = klid_from_hkl(hkl, self._ids())
+        if klid and self.INSTALLER is not None and win_install.is_ours(klid):
+            return True, klid            # one of ours is not the US English it is listed as
         klid = foreign_klid(hkl, self.installed_hkls(), self._ids())
         if klid:
             langid = int(klid, 16) & 0xFFFF
@@ -277,6 +282,26 @@ class WindowsInputHelper(InputHelper):
     def us_layout_active(self):
         hkl = self.foreground_hkl()
         return bool(hkl) and klid_from_hkl(hkl, self._ids()) == "00000409"
+
+    def _may_install(self):
+        """⚠️ Off by default until the layouts are tested on a real Windows 11 computer."""
+        return bool(self.poly_settings and self.poly_settings.get("dev_win_layout_install"))
+
+    @property
+    def INSTALLER(self):  # noqa: N802 - the name of the class attribute in InputHelper
+        return win_install if self._may_install() else None
+
+    def set_user_language(self, tag):
+        """Switch to the layout installed for a language tag."""
+        if self.INSTALLER is None:
+            return super().set_user_language(tag)
+        self._layout_ids = None              # an installation changes the numbers
+        hkls = self.installed_hkls()
+        here = {klid_from_hkl(h, self._ids()) for h in hkls}
+        klid = next((k for k in win_install.klids(tag) if k in here), None)
+        if klid is None:
+            return False, f"no installed keyboard layout for {tag}"
+        return self._cycle_to_klid(tag, klid, self._ids(), hkls)
 
     def can_turn_on(self):
         return True

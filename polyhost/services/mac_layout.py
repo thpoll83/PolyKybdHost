@@ -17,10 +17,9 @@ import unicodedata
 import zlib
 from dataclasses import dataclass, field
 
-from polyhost.device.command_ids import UserLang
-from polyhost.services import builtin_layout, user_lang_outputs, user_languages
-from polyhost.services.user_lang_outputs import DEAD, MODS, REMAP
-from polyhost.services.xkb_layout import NOTHING_THERE
+from polyhost.services import builtin_layout, layout_levels, user_lang_outputs, user_languages
+from polyhost.services.layout_levels import (BASE, CAPS, OPTION, SHIFT, SHIFT_OPTION, description,
+                                             spacing)
 
 SAME_KEY = "same_key_macos"       # KC_NONUS_HASH: macOS sees KC_BACKSLASH
 BUNDLE_PREFIX = "org.polykybd.keyboardlayout."
@@ -49,14 +48,11 @@ _FIXED = {36: "\r", 48: "\t", 51: "\b", 53: "\x1b", 76: "\x03", 71: "\x1b", 114:
 _FIXED_HID = {0x28: 36, 0x29: 53, 0x2A: 51, 0x2B: 48, 0x4A: 115, 0x4B: 116, 0x4C: 117,
               0x4D: 119, 0x4E: 121, 0x4F: 124, 0x50: 123, 0x51: 125, 0x52: 126}
 
-BASE, SHIFT, CAPS, OPTION, SHIFT_OPTION, COMMAND, CONTROL = range(7)
+COMMAND, CONTROL = 5, 6
 _MODIFIERS = {SHIFT: ("anyShift caps?",), CAPS: ("caps",), OPTION: ("anyOption caps?",),
               SHIFT_OPTION: ("anyShift anyOption caps?",),
               COMMAND: ("command anyShift? caps? anyOption?",),
               CONTROL: ("anyControl command? anyShift? caps? anyOption?",), BASE: ("",)}
-
-#: Accents whose own character Unicode does not derive from the combining mark.
-_SPACING = {"\u0300": "`", "\u0302": "^", "\u0303": "~"}
 
 
 class MacLayoutError(Exception):
@@ -80,22 +76,6 @@ def layout_name(tag: str) -> str:
     return BUNDLE_PREFIX + tag.lower()
 
 
-def description(tag: str) -> str:
-    return f"PolyKybd {builtin_layout.language_tag(tag)}" + \
-        (" (built-in)" if tag.startswith(builtin_layout.PREFIX) else "")
-
-
-def spacing(mark: str) -> str:
-    """The accent of a combining mark as a character of its own."""
-    if mark in _SPACING:
-        return _SPACING[mark]
-    want = f"<compat> 0020 {ord(mark):04X}"
-    for cp in (*range(0xA8, 0xB9), *range(0x2D8, 0x2DE)):
-        if unicodedata.decomposition(chr(cp)) == want:
-            return chr(cp)
-    return "\u00a0" + mark
-
-
 def us_keys(_layout=None) -> dict:
     """{virtual key code: (base, Shift, Caps, Option, Shift+Option)} of US English."""
     return {code: (low, up, up if low.isalpha() else low, "", "")
@@ -105,69 +85,18 @@ def us_keys(_layout=None) -> dict:
 def generate(tag: str, keys: dict, override: bool = False, read=us_keys) -> Layout:
     """The Layout of a user language description. `read(layout)` gives what a system layout
     types, as us_keys() does. UserLanguageError for a bad description."""
-    legends, outputs = user_lang_outputs.split(keys)
-    shown = user_languages.decode(user_languages.encode(legends)) if legends else {}
-    if not outputs:
+    if not user_lang_outputs.split(keys)[1]:
         raise MacLayoutError("this language types nothing of its own: no key has an output")
     base = "US"
     if override:
         from polyhost.input.os_layouts import layout_of
         base = layout_of(tag.split("-")[0], tag.split("-")[-1], "macos") or base
-    typed = {code: list(levels) for code, levels in read(base).items()}
-    system = {code: tuple(levels) for code, levels in typed.items()}
+    system = {code: tuple(levels) for code, levels in read(base).items()}
     layout = Layout(description(tag), tag, base, "")
-    names, done = user_languages.key_names(), {}
-    for row in sorted({cell // UserLang.VARIANTS for cell in outputs}):
-        code = CODES[user_lang_outputs._keycode(names[row], names[row])]
-        cells = {v: outputs[row * UserLang.VARIANTS + v] for v in range(UserLang.VARIANTS)
-                 if row * UserLang.VARIANTS + v in outputs}
-        if code in done:
-            layout.skipped += [(names[row], user_languages.VARIANT_NAMES[v], SAME_KEY)
-                               for v in cells]
-            continue
-        done[code] = names[row]
-        legend, mine = shown.get(names[row], {}), {}
-        for v, (kind, payload) in cells.items():
-            variant = user_languages.VARIANT_NAMES[v]
-            text = _cell_text(system, kind, payload, legend.get(variant, ""))
-            if text:
-                mine[v] = text
-            else:
-                layout.skipped.append((names[row], variant, NOTHING_THERE))
-        old = system.get(code, ("",) * 5)
-        low, up = mine.get(0, old[BASE]), mine.get(1, old[SHIFT])
-        typed[code] = [low, up, _caps(mine, legend, low, up, old[CAPS]),
-                       mine.get(3, old[OPTION]), old[SHIFT_OPTION]]
-        layout.expected.update({(code, level): typed[code][level] for level in range(5)})
+    typed, layout.expected, layout.skipped = layout_levels.levels(
+        keys, system, CODES, {hid: _FIXED[code] for hid, code in _FIXED_HID.items()}, SAME_KEY)
     layout.text = _xml(layout, typed, system)
     return layout
-
-
-def _cell_text(system, kind, payload, legend):
-    """What one output types: a string, ("dead", mark), or "" for nothing."""
-    if kind == REMAP:
-        keycode, bits = payload
-        if keycode in _FIXED_HID:
-            return _FIXED[_FIXED_HID[keycode]]
-        level = (OPTION if bits & MODS["altgr"] else BASE) + (1 if bits & MODS["shift"] else 0)
-        return system.get(CODES.get(keycode), ("",) * 5)[level]
-    if kind == DEAD:
-        marks = {glyph: mark for mark, glyph in user_lang_outputs.DEAD_GLYPHS.items()}
-        return "dead", payload or marks[legend]
-    text = payload or user_lang_outputs.typed_text(legend) or ""
-    # Composed, as an Apple layout types an accented letter.
-    return text if len(text) == 1 else unicodedata.normalize("NFC", text)
-
-
-def _caps(mine, legend, low, up, old):
-    """Caps Lock alone, by the rules of xkb_layout._levels()."""
-    if 2 in mine:
-        return mine[2]
-    if 0 not in mine and 1 not in mine:
-        return old
-    if not legend.get("caps") or legend["caps"] == legend.get("shift"):
-        return up
-    return low if legend["caps"] == legend.get("normal") else old
 
 
 # ---- The file ---------------------------------------------------------------------------

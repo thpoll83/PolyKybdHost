@@ -1,4 +1,4 @@
-"""The "Keyboard layout" part of the User languages window (Linux, macOS): install what a user
+"""The "Keyboard layout" part of the User languages window (Linux, macOS, Windows): install what a user
 language types as a keyboard layout of this computer, update it, remove it.
 
 ⚠️ These buttons are the only place that installs a layout. No MCP tool does it
@@ -14,7 +14,7 @@ from polyhost.gui import message_box
 from polyhost.gui.ui_kit import WrapLabel, card, set_button_icon
 from polyhost.i18n import N_, _, _f, translate_message
 from polyhost.input.layout_installer import installer
-from polyhost.services import mac_layout, xkb_layout
+from polyhost.services import mac_layout, win_layout, xkb_layout
 from polyhost.services.user_languages import UserLanguageError
 
 LEVELS = {"normal": N_("Normal"), "shift": N_("Shift"), "caps": N_("Caps Lock"),
@@ -25,6 +25,9 @@ REASONS = {
     xkb_layout.NOTHING_THERE: N_("The other key types nothing: {keys}"),
     xkb_layout.SAME_KEY: N_("Linux cannot tell this key from the one next to it: {keys}"),
     mac_layout.SAME_KEY: N_("macOS cannot tell this key from the one next to it: {keys}"),
+    win_layout.SAME_KEY: N_("Windows cannot tell this key from the one next to it: {keys}"),
+    win_layout.TOO_LONG: N_("Too many characters for one key on Windows: {keys}"),
+    win_layout.NO_CAPS: N_("Windows cannot type this with Caps Lock: {keys}"),
 }
 
 

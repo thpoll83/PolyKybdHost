@@ -57,10 +57,12 @@ SYSTEM_FILES = {
         "polyhost/handler/win_*.py",
         "polyhost/input/win_*.py",
         "polyhost/res/forced_country_match_windows.txt",
+        "polyhost/services/win_layout.py",
         "polyhost/services/wincompose_install.py",
         "scripts/win_layout_probe.py",
         "tests/handler/win_*_test.py",
         "tests/input/win_*_test.py",
+        "tests/services/win_layout_test.py",
         "tests/services/wincompose_install_test.py",
     ),
 }

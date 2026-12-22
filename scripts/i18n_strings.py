@@ -44,6 +44,7 @@ EXTRA_EXTRACT = (
     "polyhost/services/linux_udev.py", "polyhost/services/shell_title.py",
     "polyhost/input/xkb_install.py", "polyhost/input/win_helper.py",
     "polyhost/input/macos_helper.py", "polyhost/input/mac_install.py",
+    "polyhost/input/win_install.py",
     "polyhost/input/input_helper.py",
     "polyhost/services/editor_plugins.py", "polyhost/services/fw_keymap_changes.py",
     "polyhost/services/game_assets/westwood_td/__init__.py",
