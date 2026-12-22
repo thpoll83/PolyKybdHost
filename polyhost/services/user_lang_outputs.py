@@ -26,6 +26,7 @@ named after the tag and the CRC32 of the legends, so outputs never apply to othe
 
 from __future__ import annotations
 
+import contextlib
 import os
 import struct
 import unicodedata
@@ -89,6 +90,18 @@ def _keycode_names() -> dict:
     return out
 
 
+def _is_mark(mark) -> bool:
+    """One combining mark, as a dead key takes it."""
+    return isinstance(mark, str) and len(mark) == 1 and "\u0300" <= mark <= "\u036F"
+
+
+def _is_typable(text: str) -> bool:
+    """1 to MAX_CODEPOINTS characters, no control, private-use or surrogate ones."""
+    return 0 < len(text) <= MAX_CODEPOINTS and not any(
+        ord(c) < 0x20 or 0x7F <= ord(c) < 0xA0 or unicodedata.category(c) in ("Co", "Cs")
+        for c in text)
+
+
 def _cell(spec, legend: str, where: str):
     """(kind, payload, legend) of one variant. The payload is the override text or None
     (UNICODE, DEAD), or (keycode, modifier bits) (REMAP)."""
@@ -104,7 +117,7 @@ def _cell(spec, legend: str, where: str):
         raise UserLanguageError(f"{where}: an output is \"legend\", {{\"unicode\": text}}, "
                                 "{\"remap\": key, \"mods\": [...]} or {\"dead\": mark}")
     if "remap" in spec:
-        mods = spec.get("mods") or []
+        mods = spec.get("mods", [])
         if not isinstance(mods, list) or any(not isinstance(m, str) or m not in MODS for m in mods):
             raise UserLanguageError(f"{where}: mods is a list of {', '.join(MODS)}")
         bits = 0
@@ -113,7 +126,7 @@ def _cell(spec, legend: str, where: str):
         return REMAP, (_keycode(spec["remap"], where), bits), legend
     if "dead" in spec:
         mark = spec["dead"]
-        if not isinstance(mark, str) or len(mark) != 1 or not "\u0300" <= mark <= "\u036F":
+        if not _is_mark(mark):
             raise UserLanguageError(f"{where}: dead takes one combining mark, U+0300 to U+036F")
         glyph = DEAD_GLYPHS.get(mark)
         legend = legend or glyph
@@ -124,9 +137,7 @@ def _cell(spec, legend: str, where: str):
     text = spec["unicode"]
     if not isinstance(text, str) or not text:
         raise UserLanguageError(f"{where}: unicode takes the characters to type")
-    if len(text) > MAX_CODEPOINTS or any(
-            ord(c) < 0x20 or 0x7F <= ord(c) < 0xA0 or unicodedata.category(c) in ("Co", "Cs")
-            for c in text):
+    if not _is_typable(text):
         raise UserLanguageError(f"{where}: unicode types at most {MAX_CODEPOINTS} characters, "
                                 "no control or private-use ones")
     return UNICODE, None if legend and typed_text(legend) == text else text, legend
@@ -214,8 +225,10 @@ def decode(data: bytes) -> dict:
             if out.get(cell, (0,))[0] not in (UNICODE, DEAD) or not 1 <= n <= MAX_CODEPOINTS:
                 raise ValueError(f"override of cell {cell}")
             raw = data[pos + 2:pos + 2 + 3 * n]
-            out[cell] = (out[cell][0], "".join(chr(int.from_bytes(raw[i:i + 3], "little"))
-                                               for i in range(0, 3 * n, 3)))
+            text = "".join(chr(int.from_bytes(raw[i:i + 3], "little")) for i in range(0, 3 * n, 3))
+            if not (_is_mark(text) if out[cell][0] == DEAD else _is_typable(text)):
+                raise ValueError(f"override of cell {cell}")
+            out[cell] = (out[cell][0], text)
             pos += 2 + 3 * n
         if pos != end:
             raise ValueError("length")
@@ -278,10 +291,8 @@ def save(tag: str, cells: bytes, data: bytes) -> None:
     """Keep `data` for these legends; b"" removes what was kept. Raises OSError."""
     path = _path(tag, cells)
     if not data:
-        try:
+        with contextlib.suppress(FileNotFoundError):
             os.remove(path)
-        except FileNotFoundError:
-            pass
         return
     from polyhost.settings import _replace
     os.makedirs(os.path.dirname(path), exist_ok=True)

@@ -366,6 +366,61 @@ class AssistantToolsTest(unittest.TestCase):
             self.refused("define_language", slot=0, tag="la-VA", keys={"KC_Q": "ŧ"})
         self.assertEqual(self._slot_keys(0), stored)
 
+    def test_a_lost_commit_reply_keeps_the_outputs_for_undo(self):
+        self.addCleanup(self._clear_language_slots)
+        self.run_tool("define_language", slot=0, tag="la-VA", keys={"KC_Q": "x"})
+        stored = self._slot_keys(0)
+        new = {"KC_Q": {"normal": "ŧ", "output": "legend"}}
+        real_write, real_info = self.core.keeb.write_user_lang, self.core.keeb.get_user_lang_info
+        for readable in (True, False):
+            with self.subTest(readable=readable):
+                lost = []
+
+                def write(*a):
+                    real_write(*a)
+                    lost.append(1)
+                    return False, "The keyboard did not answer the commit"
+
+                def info(slot):
+                    return (False, "no answer") if lost and not readable else real_info(slot)
+                with mock.patch.object(self.core.keeb, "write_user_lang", write), \
+                        mock.patch.object(self.core.keeb, "get_user_lang_info", info):
+                    self.assertIn("in the undo log", self.refused(
+                        "define_language", slot=0, tag="la-VA", keys=new))
+                self.assertIn("output", self._slot_keys(0)["KC_Q"])
+                self.assertEqual(self.run_tool("undo")["undone"], 1)
+                self.assertEqual(self._slot_keys(0), stored)
+
+    def test_an_upload_that_empties_the_slot_takes_the_new_outputs_back(self):
+        self.addCleanup(self._clear_language_slots)
+        written = []
+
+        def write(slot, *_):
+            written.extend(n for n in os.listdir(user_lang_outputs.store_dir())
+                           if n.startswith("haw-US"))
+            self.core.keeb.clear_user_lang(slot)
+            return False, "legend bytes refused"
+        with mock.patch.object(self.core.keeb, "write_user_lang", write):
+            ok, _ = self.core.user_language_define(
+                0, "haw-US", {"KC_Q": {"normal": "ŧ", "output": "legend"}})
+        self.assertFalse(ok)
+        self.assertEqual(len(written), 1)
+        folder = user_lang_outputs.store_dir()      # other tests leave files of la-VA here
+        self.assertEqual([n for n in os.listdir(folder) if n.startswith("haw-US")], [])
+
+    def test_unreadable_outputs_stop_a_clear_and_an_undo(self):
+        # "Cannot read" is not "has none": the undo log would lose the outputs.
+        self.addCleanup(self._clear_language_slots)
+        self.run_tool("define_language", slot=0, tag="la-VA",
+                      keys={"KC_Q": {"normal": "ŧ", "output": "legend"}})
+        stored = self._slot_keys(0)
+        with mock.patch.object(user_lang_outputs, "load", side_effect=PermissionError("locked")):
+            self.assertIn("cannot read the outputs", self.refused("clear_language_slot", slot=0))
+            self.assertIn("cannot read the outputs", self.refused("undo"))
+            self.assertEqual(self._slot_keys(0)["KC_Q"], {"normal": "ŧ", "shift": "Ŧ"})
+        self.assertEqual(self._slot_keys(0), stored)
+        self.assertEqual(self.run_tool("undo")["undone"], 1)
+
     def test_damaged_outputs_leave_the_legends(self):
         self.addCleanup(self._clear_language_slots)
         self.run_tool("define_language", slot=0, tag="la-VA",

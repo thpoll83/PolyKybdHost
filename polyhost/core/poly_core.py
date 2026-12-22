@@ -1562,17 +1562,22 @@ class PolyCore(Observable):
                 return False, (f"slot {slot} holds legends the host cannot restore (damaged "
                                f"data), so the change could not be undone; clear the slot "
                                f"first with: polyctl lang clear {slot}")
-        return True, {"tag": info["tag"], "override": info["override"],
-                      "keys": self._with_outputs(info["tag"], cells, keys)}
+        try:
+            keys = self._with_outputs(info["tag"], cells, keys)
+        except OSError as e:
+            # Not "no outputs": undo would compare or restore the wrong state.
+            return False, f"cannot read the outputs of {info['tag']} on this computer: {e}"
+        return True, {"tag": info["tag"], "override": info["override"], "keys": keys}
 
     def _with_outputs(self, tag, cells, keys):
-        """The legends `keys` with the outputs this computer keeps for them. Unreadable
-        or damaged outputs are left out: the keys then type as without them."""
+        """The legends `keys` with the outputs this computer keeps for them. Damaged
+        outputs are left out: the keys then type as without them. Raises OSError when
+        the file is there and cannot be read."""
         from polyhost.services import user_lang_outputs, user_languages
         try:
             return user_lang_outputs.merge(
                 keys, user_lang_outputs.decode(user_lang_outputs.load(tag, cells)))
-        except (OSError, user_languages.UserLanguageError) as e:
+        except user_languages.UserLanguageError as e:
             self.log.warning("Outputs of the user language %s ignored: %s", tag, e)
             return keys
 
@@ -4229,7 +4234,11 @@ class PolyCore(Observable):
                     "user_lang_read", lambda c, s=slot: self.keeb.read_user_lang(s))
                 if not ok:
                     return False, cells
-                entry["keys"] = self._with_outputs(info["tag"], cells, user_languages.decode(cells))
+                entry["keys"] = user_languages.decode(cells)
+                try:
+                    entry["keys"] = self._with_outputs(info["tag"], cells, entry["keys"])
+                except OSError as e:
+                    self.log.warning("Cannot read the outputs of %s: %s", info["tag"], e)
             out["slots"].append(entry)
         return True, out
 
@@ -4281,27 +4290,47 @@ class PolyCore(Observable):
     def _user_lang_define_locked(self, slot, tag, keys, cells, outputs, override):
         """The device write of user_language_define; the caller holds _user_lang_lock.
         `keys` holds the legends alone. The outputs are written to this computer first,
-        so a slot never holds legends whose outputs were lost without an error."""
+        so a slot never holds legends whose outputs were lost without an error. A failed
+        write takes them back, unless the slot may hold the new legends (only the reply
+        was lost): undo then needs them to recognize the language."""
         from polyhost.services import user_lang_outputs, user_languages
         try:
             kept = user_lang_outputs.load(tag, cells)
-            user_lang_outputs.save(tag, cells, user_lang_outputs.encode(outputs))
+            data = user_lang_outputs.encode(outputs)
+            held = False
+            if data != kept:
+                ok, held = self._user_lang_holds(slot, tag, cells)
+                if not ok:
+                    return False, held
+                user_lang_outputs.save(tag, cells, data)
         except OSError as e:
             return False, f"cannot store the outputs on this computer: {e}"
         ok, msg = self._device_call(
             "user_lang_write",
             lambda c: self.keeb.write_user_lang(slot, tag, cells, bool(override)))
         if not ok:
-            try:
-                user_lang_outputs.save(tag, cells, kept)
-            except OSError as e:
-                self.log.warning("Could not put the outputs of %s back: %s", tag, e)
+            if data != kept:
+                read_ok, now = (True, False) if held else self._user_lang_holds(slot, tag, cells)
+                if read_ok and not now:
+                    try:
+                        user_lang_outputs.save(tag, cells, kept)
+                    except OSError as e:
+                        self.log.warning("Could not put the outputs of %s back: %s", tag, e)
             return False, msg
         dead = user_lang_outputs.DEAD_GLYPHS.values()   # resident, but newer than the preview data
         missing = user_languages.missing_glyphs(
             [c for c in user_languages.characters(keys) if c not in dead])
         return True, {"slot": slot, "tag": tag, "override": bool(override), "missing": missing,
                       "outputs": len(outputs)}
+
+    def _user_lang_holds(self, slot, tag, cells):
+        """(ok, does the slot hold these legends under this tag), from one report."""
+        from polyhost.services import user_languages
+        ok, info = self._device_call("user_lang_info", lambda c: self.keeb.get_user_lang_info(slot))
+        if not ok:
+            return False, info
+        return True, bool(info["filled"] and info["tag"] == tag
+                          and info["crc"] == user_languages.crc(cells))
 
     def user_language_clear(self, slot):
         """Empty user language 0..15 (0..2 before protocol 51). A slot that overrode a built-in brings it back."""
