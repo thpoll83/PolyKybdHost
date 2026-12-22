@@ -111,11 +111,11 @@ class OnlineParseTest(unittest.TestCase):
 
 
 class InitLocationTest(unittest.TestCase):
-    def test_ip_api_success_sets_location(self):
+    def test_geo_lookup_success_sets_location(self):
         s = _sun(online=False, location=True)
         fake = mock.Mock()
-        fake.json.return_value = {"status": "success", "lat": 52.5, "lon": 13.4,
-                                  "timezone": "Europe/Berlin"}
+        fake.json.return_value = {"lat": 52.5, "lon": 13.4, "timezone": "Europe/Berlin",
+                                  "countryCode": "DE", "regionCode": "BE"}
         with mock.patch("requests.get", return_value=fake):
             s.init_location()
         self.assertTrue(s.location_known)
@@ -197,8 +197,8 @@ class CoordinatesMustNotReachRoutineLogsTest(unittest.TestCase):
         self.assertIn("api.open-meteo.com", text)
 
     def test_a_geolocation_body_carrying_a_fix_is_scrubbed(self):
-        # ip-api's failure bodies carry no coordinates, but the fallback logs
-        # the WHOLE response dict, so a partial success would.
+        # A failure body carries no coordinates, but the fallback logs the
+        # WHOLE response dict, so a partial success would.
         body = {"status": "fail", "lat": self.LAT, "lon": self.LON}
         with mock.patch("requests.get",
                         return_value=mock.Mock(json=lambda: body)):

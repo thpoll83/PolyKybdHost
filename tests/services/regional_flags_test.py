@@ -91,6 +91,10 @@ class SourcesTest(unittest.TestCase):
         pathlib.Path(f.name).unlink()
 
     def test_online_records(self):
+        self.assertEqual(ls.online_record({"lat": 1, "lon": 2, "countryCode": "ua",
+                                           "regionCode": "43", "timezone": "Europe/Kyiv"}),
+                         {"lat": 1.0, "lon": 2.0, "timezone": "Europe/Kyiv", "country": "UA", "region": "43"})
+        # the ip-api.com shape still reads
         self.assertEqual(ls.online_record({"status": "success", "lat": 1, "lon": 2, "countryCode": "ua",
                                            "region": "43", "timezone": "Europe/Kyiv"}),
                          {"lat": 1.0, "lon": 2.0, "timezone": "Europe/Kyiv", "country": "UA", "region": "43"})
@@ -119,13 +123,16 @@ class SourcesTest(unittest.TestCase):
             self.assertIsNone(ls.LocationService._lookup())
 
     def test_the_first_success_notifies_once(self):
-        calls = []
-        loc = ls.LocationService(True, on_resolved=lambda: calls.append(1))
-        with mock.patch.object(ls.LocationService, "_lookup",
-                               side_effect=[None, {"lat": 0.0, "lon": 0.0, "country": "TR", "region": None}]):
+        calls, now = [], [0.0]
+        loc = ls.LocationService(True, on_resolved=lambda: calls.append(1), clock=lambda: now[0])
+        rec = {"lat": 0.0, "lon": 0.0, "country": "TR", "region": None}
+        with mock.patch.object(ls.LocationService, "_lookup", side_effect=[None, rec, rec]):
             loc.online()
             self.assertEqual(calls, [])
+            now[0] = ls.ONLINE_RETRY_S
             loc.online()
+            loc.online()
+            now[0] += ls.ONLINE_REFRESH_S       # the daily refresh is not a first success
             loc.online()
         self.assertEqual(calls, [1])
 
@@ -153,6 +160,7 @@ class SourcesTest(unittest.TestCase):
             loc.allow_online(True)
             lookup.return_value = None
             self.assertIsNone(loc.online())
+            loc._failed_at = None             # the hourly wait is tested in location_service_test
             lookup.return_value = {"lat": 1.0, "lon": 2.0, "country": "FR", "region": None}
             self.assertEqual(loc.online()["country"], "FR")
             loc.online()

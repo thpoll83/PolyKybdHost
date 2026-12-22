@@ -333,8 +333,9 @@ SETTING_DESCRIPTIONS = {
         "clouds. Off: the host computes a cloudless-sky value from the location "
         "and time."),
     "brightness_allow_online_location_lookup": N_(
-        "Looks up your approximate location from your IP address (ip-api.com), "
-        "once per run, for the daylight brightness and the regional flags. Off: the "
+        "Looks up your approximate location from your IP address over HTTPS "
+        "(poly-geo.polykybd.workers.dev), once a day, for the daylight brightness and "
+        "the regional flags. Off: the "
         "brightness follows the hour of the day, and the regional flags use only the "
         "region and time zone of this computer."),
     "regional_flags": N_(

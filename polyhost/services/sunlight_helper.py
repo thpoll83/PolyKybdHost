@@ -34,7 +34,7 @@ import math
 #                       alone left "<redacted>e-05" -- the magnitude (Sourcery)
 _COORD_RE = re.compile(
     r"\b(lat|lon|latitude|longitude)"      # the name
-    r"(['\"]?\s*[=:]\s*)"                   # separator, with ip-api's dict quote
+    r"(['\"]?\s*[=:]\s*)"                   # separator, with a logged dict's quote
     r"(['\"]?)"                            # a quote around the VALUE, if any
     r"(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)",  # the number, exponent included
     re.IGNORECASE)
