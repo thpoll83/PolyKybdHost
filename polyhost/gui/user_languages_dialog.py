@@ -243,8 +243,9 @@ class OutputRow(QWidget):
 
 class UserLanguagesDialog(QDialog):
 
-    def __init__(self, core, run_async, parent=None):
+    def __init__(self, core, run_async, parent=None, on_changed=lambda: None):
         super().__init__(parent)
+        self._on_changed = on_changed         # after a write: the language list may differ
         self.core, self.run_async = core, run_async
         self.preview = KeycapPreview()
         self.slots, self.busy = [], False
@@ -430,6 +431,7 @@ class UserLanguagesDialog(QDialog):
 
     def _written(self, ok, result):
         self._set_busy(None)
+        self._on_changed()
         if not ok:
             self.status.setText(_f("Could not save the user language: {error}", error=result))
             return
@@ -453,6 +455,7 @@ class UserLanguagesDialog(QDialog):
 
     def _cleared(self, ok, result):
         self._set_busy(None)
+        self._on_changed()
         if ok:
             self.load(_("Emptied."))
         else:

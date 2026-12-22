@@ -15,7 +15,7 @@ from polyhost.mcp import tools
 from polyhost.server import protocol as p
 from polyhost.server.control_server import ControlServer
 from polyhost import settings as settings_module
-from polyhost.services import assistant_changes, user_lang_outputs, user_overlays
+from polyhost.services import assistant_changes, user_lang_outputs, user_languages, user_overlays
 from polyhost.services.keycode_text import parse_keycode
 from polyhost.settings import PolySettings
 
@@ -476,6 +476,65 @@ class AssistantToolsTest(unittest.TestCase):
         self.assertEqual(shown(), first)
         self.assertTrue(core.user_language_define(0, "la-VA", new, expected=first)[0])
         self.assertTrue(core.user_language_clear(0, expected=shown())[0])
+
+    def test_a_write_that_waited_too_long_does_not_run_later(self):
+        self._clear_language_slots()
+        self.addCleanup(self._clear_language_slots)
+        busy, release = threading.Event(), threading.Event()
+        self.addCleanup(release.set)
+        self.core.worker.submit("busy", lambda c: (busy.set(), release.wait(20)))
+        self.assertTrue(busy.wait(5))
+        with mock.patch.object(self.core, "DEVICE_CALL_TIMEOUT", 0.05):
+            ok, msg = self.core.user_language_define(0, "la-VA", {"KC_Q": "q"})
+        self.assertFalse(ok, msg)
+        release.set()
+        self.core.worker.run_sync("drain", lambda c: None)
+        self.assertFalse(self.core.user_languages_get()[1]["slots"][0]["filled"])
+
+    def test_another_keyboard_between_the_check_and_the_write_is_left_alone(self):
+        self._clear_language_slots()
+        self.addCleanup(self._clear_language_slots)
+        old, other = {"KC_Q": "q"}, {"KC_Q": "x"}
+        self.assertTrue(self.core.user_language_define(0, "la-VA", old)[0])
+        st = self.core.user_languages_get(with_keys=True)[1]["slots"][0]
+        shown = {k: st[k] for k in ("tag", "override", "keys")}
+        cells = user_languages.encode(other)
+        real = self.core._user_lang_refusal
+        def swapped(*a, **k):
+            found = real(*a, **k)
+            self.core.keeb.write_user_lang(0, "haw-US", cells)
+            return found
+        for call in (lambda: self.core.user_language_define(0, "la-VA", {"KC_Q": "w"}, expected=shown),
+                     lambda: self.core.user_language_clear(0, expected=shown)):
+            self.assertTrue(self.core.user_language_define(0, "la-VA", old)[0])
+            with mock.patch.object(self.core, "_user_lang_refusal", swapped):
+                ok, msg = call()
+            self.assertFalse(ok)
+            self.assertIn("another language", msg)
+            self.assertEqual(self.core.user_languages_get()[1]["slots"][0]["tag"], "haw-US")
+
+    def test_a_failed_write_back_says_what_the_slot_holds(self):
+        self._clear_language_slots()
+        self.addCleanup(self._clear_language_slots)
+        self.assertTrue(self.core.user_language_define(0, "la-VA", {"KC_Q": "q"})[0])
+        st = self.core.user_languages_get(with_keys=True)[1]["slots"][0]
+        shown = {k: st[k] for k in ("tag", "override", "keys")}
+        real = self.core.keeb.write_user_lang
+        def run(back_lands):
+            calls = []
+            def write(slot, *args):
+                calls.append(args)
+                if len(calls) == 1:
+                    self.core.keeb.clear_user_lang(slot)
+                elif back_lands:
+                    real(slot, *args)             # only the reply is lost
+                return False, "lost"
+            with mock.patch.object(self.core.keeb, "write_user_lang", write):
+                return self.core.user_language_define(0, "la-VA", {"KC_Q": "w"}, expected=shown)
+        self.assertEqual(run(True), (False, "lost"))
+        self.assertTrue(self.core.user_languages_get()[1]["slots"][0]["filled"])
+        ok, msg = run(False)
+        self.assertIn("the slot is empty now", msg)
 
     def test_the_last_of_16_user_languages_is_listed_and_selectable(self):
         # Protocol 51: index 3..15 are listed with cmd 53 op 4, not with cmd 27 or op 0.

@@ -57,7 +57,10 @@ class UserLanguagesDialogTest(unittest.TestCase):
         self.addCleanup(patch.stop)
 
     def open(self, core):
-        dialog = uld.UserLanguagesDialog(core, lambda fn, done: done(*fn()))
+        self.changes = 0
+        def changed():
+            self.changes += 1
+        dialog = uld.UserLanguagesDialog(core, lambda fn, done: done(*fn()), on_changed=changed)
         self.addCleanup(dialog.deleteLater)
         dialog.show()
         dialog.load()
@@ -209,6 +212,7 @@ class UserLanguagesDialogTest(unittest.TestCase):
         dialog.clear_button.click()
         self.assertEqual(core.calls[-1], ("clear", 0))
         self.assertEqual(core.expected["tag"], "la-VA")
+        self.assertEqual(self.changes, 1)
         self.assertEqual((dialog.tag.text(), dialog.status.text()), ("", "Emptied."))
         self.assertFalse(dialog.clear_button.isEnabled())
 

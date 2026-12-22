@@ -221,6 +221,7 @@ class TestPolyHostModes(unittest.TestCase):
         self.assertIn("STATUS_TEXT PolyKybd Split72", proc.stdout)
         self.assertIn("FW 0.8.0", proc.stdout)
         self.assertIn("LANG_MENU_BUILT True", proc.stdout)
+        self.assertEqual(_grab(proc.stdout, "LANG_MENU_AFTER_CHANGE"), "enUS,laVA")
         self.assertIn("LANG_MENU_ONLY_REGIONS True", proc.stdout)
         self.assertIn("LAYOUT_OK layers=9", proc.stdout)
         self.assertIn("DAEMON_QUIT_ACTION present", proc.stdout)
@@ -806,6 +807,14 @@ def _smoke_client():
             # search language is in Settings > Keyboard.
             print("LANG_MENU_ONLY_REGIONS", app.keeb_lang_menu is not None and all(
                 a.menu() is not None for a in app.keeb_lang_menu.actions()))
+            # A change in the User languages window rebuilds the menu from the core's list.
+            core.list_languages = lambda: ["enUS", "laVA"]
+            app._reload_language_menu()
+            for _ in range(60):
+                app.processEvents()
+                time.sleep(0.02)
+            print("LANG_MENU_AFTER_CHANGE", ",".join(sorted(
+                a.data() for a in app._lang_actions())))
             # Layout editor over RPC (keymap_* via the daemon) — must construct.
             app.open_layout_editor()
             app.processEvents()

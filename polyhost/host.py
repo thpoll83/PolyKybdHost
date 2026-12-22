@@ -1522,9 +1522,19 @@ class PolyHost(QApplication):
             self.user_languages_dialog.activateWindow()
             self.user_languages_dialog.refresh()
             return
-        self.user_languages_dialog = UserLanguagesDialog(self.core, self._core_click)
+        self.user_languages_dialog = UserLanguagesDialog(
+            self.core, self._core_click, on_changed=self._reload_language_menu)
         self.user_languages_dialog.show()
         self.user_languages_dialog.load()
+
+    def _reload_language_menu(self):
+        """Show the languages the keyboard lists after a user language changed."""
+        def done(ok, found):
+            languages, current = found if ok else (None, None)
+            if languages and current:
+                self.add_supported_lang(self.menu, languages, current)
+        self._core_click(lambda: (True, (self.core.list_languages(),
+                                         self.core.get_status().get("current_lang"))), done)
 
     def _show_tutorial_panel(self, state):
         """Open (or reuse) the step panel for a started tutorial."""

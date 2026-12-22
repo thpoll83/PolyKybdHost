@@ -327,11 +327,13 @@ full wiring, the preview rendering and the label-measurement rules are in
   AltGr offsets for a key group (letters, numbers, symbols) where those are 0,0.
   The window passes the language it showed as `expected`: the core refuses to replace or
   empty a slot that holds another one (a different keyboard, a change by another client),
-  and writes the old language back when a failed upload emptied the slot.
+  and writes the old language back when a failed upload emptied the slot. Nothing is kept
+  for a later connection: when the keyboard is unplugged during the upload, the old
+  language is lost.
   The core has `user_languages_get`,
   `user_language_define` and `user_language_clear`, plus the logged `assistant_*`
   versions the MCP server uses; `polyctl lang slots|define|clear`. The tray language
-  menu shows a new slot at the next connect. Firmware: `keys_com/user_lang.c`,
+  menu shows a new slot after a change in the window, else at the next connect. Firmware: `keys_com/user_lang.c`,
   `docs/features/user-languages.md`.
 - **The language list comes from the language set (cmd 53, v46+), gated on `"lang_set"`.**
   `enumerate_lang` asks for the set version, a CRC32 of the built-in codes, their count and
