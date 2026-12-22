@@ -116,6 +116,8 @@ class PolyForwarder(QApplication):
         # `gui.dialog_util.install_front_on_show`.
         from polyhost.gui.dialog_util import install_front_on_show
         install_front_on_show(self)
+        from polyhost.gui.app_events import favour_gui_thread
+        favour_gui_thread()
         self.host = host
         self.host_file = os.path.expanduser(host_file) if host_file else None
         # The keyboard computer's address from the remote-desktop connection to this

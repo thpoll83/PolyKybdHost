@@ -475,9 +475,15 @@ and relative links were adjusted to suit a standalone file.
   Qt's light greys, so `palette(midlight)` turned a hovered dark-theme button light
   grey under light text. A control inside a table cell stays flat.
 - **Buttons next to each other get one width** (`ui_kit.match_button_widths`, run
-  by an app event filter on every dialog or main window shown). A stretch splits a
+  by the app event filter on every dialog or main window shown). A stretch splits a
   row; a fixed gap and a neighbouring QDialogButtonBox do not. One-character
   buttons (arrows) keep their width.
+- ⚠️ **One Python event filter on the application, never a second one**
+  (`gui/app_events.py`). Qt passes it every event of every widget, and each call waits
+  for Python's lock. With two filters (macOS) and one busy Python thread, a scroll step of the Settings
+  dialog took about 300 ms in a measurement on Linux. Register a handler with
+  `app_events.install(app, handler, kinds)`. The tray app and the forwarder also set
+  Python's thread switch interval to 0.5 ms (`favour_gui_thread()`, default 5 ms).
 
 - ⚠️ **A size set in pixels must go through `ui_kit.px()`.** The app does not turn
   on Qt's high-DPI scaling, so Qt 5 draws in device pixels and the style scales

@@ -204,6 +204,8 @@ class PolyHost(QApplication):
         # all show()/exec_() sites. See `gui.dialog_util.install_front_on_show`.
         from polyhost.gui.dialog_util import install_front_on_show
         install_front_on_show(self)
+        from polyhost.gui.app_events import favour_gui_thread
+        favour_gui_thread()
         # `verbosity` is the log level (--dev N); `developer` shows the developer tools
         # (--dev or the developer_mode setting). Kept separate so the setting does not
         # turn the log to DEBUG.

@@ -20,6 +20,7 @@ from PyQt5.QtWidgets import (QBoxLayout, QCheckBox, QDialog, QDialogButtonBox, Q
                              QLabel, QLayout, QMainWindow, QPlainTextEdit, QPushButton,
                              QVBoxLayout, QWidget)
 
+from polyhost.gui import app_events
 from polyhost.gui.get_icon import get_icon
 
 # Sizes at 100 % (96 dpi). Read them through px(), button_icon_size() and
@@ -434,4 +435,5 @@ def install_button_width_matching(app):
     """
     if getattr(app, "_polyhost_button_widths", None) is None:
         app._polyhost_button_widths = _ButtonWidthFilter()
-        app.installEventFilter(app._polyhost_button_widths)
+        app_events.install(app, app._polyhost_button_widths.eventFilter,
+                           (QEvent.Show, QEvent.LayoutRequest))

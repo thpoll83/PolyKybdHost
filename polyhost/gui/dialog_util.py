@@ -5,6 +5,8 @@ import sys
 from PyQt5.QtCore import QEvent, QObject, Qt, QTimer
 from PyQt5.QtWidgets import QApplication, QWidget
 
+from polyhost.gui import app_events
+
 
 def position_near_tray(widget, tray_icon, margin: int = 12):
     """Move ``widget`` to the screen corner nearest the system-tray icon.
@@ -100,6 +102,8 @@ class _FrontOnShow(QObject):
     and PolyHost's windows got no ESC mark. See `macos_ui.show_dock_icon`.
     """
 
+    KINDS = (QEvent.Show, QEvent.Hide, QEvent.Close)
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self._regular = False
@@ -147,6 +151,6 @@ def install_front_on_show(app):
     if existing is not None:
         return existing
     flt = _FrontOnShow(app)
-    app.installEventFilter(flt)
+    app_events.install(app, flt.eventFilter, _FrontOnShow.KINDS)
     app._poly_front_filter = flt
     return flt
