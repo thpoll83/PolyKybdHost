@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 21:21+0000\n"
+"POT-Creation-Date: 2026-12-22 21:48+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: id\n"
@@ -3649,7 +3649,7 @@ msgstr "Jangan tanya lagi"
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "Pengaturan diterapkan, tetapi tidak dapat disimpan ke file pengaturan. Mungkin ada program lain yang sedang membukanya. Ubah pengaturan lagi nanti untuk mencoba ulang, atau lihat log."
 
-#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:244
+#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:253
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "Tersisa satu langkah: {step}"
@@ -4096,7 +4096,7 @@ msgstr "Ganti bahasa native Windows"
 
 #: polyhost/gui/settings_dialog.py:197
 msgid "Install keyboard layouts on Windows"
-msgstr "Pasang tata letak papan ketik di Windows"
+msgstr "Pasang tata letak keyboard di Windows"
 
 #: polyhost/gui/settings_dialog.py:198
 msgid "Legacy plaintext relay"
@@ -4456,7 +4456,7 @@ msgstr "Hanya Windows, eksperimental. Mengganti bahasa input dengan panggilan Wi
 
 #: polyhost/gui/settings_dialog.py:442
 msgid "Windows only, experimental. Offers to install a keyboard layout for a user language, or for a language that Windows has no layout for. Windows asks for an administrator. Not tested on every version of Windows."
-msgstr "Khusus Windows, eksperimental. Menawarkan pemasangan tata letak papan ketik untuk bahasa pengguna, atau untuk bahasa yang tidak memiliki tata letak di Windows. Windows meminta administrator. Belum diuji di setiap versi Windows."
+msgstr "Khusus Windows, eksperimental. Menawarkan pemasangan tata letak keyboard untuk bahasa pengguna, atau untuk bahasa yang tidak memiliki tata letak di Windows. Windows meminta administrator. Belum diuji di setiap versi Windows."
 
 #: polyhost/gui/settings_dialog.py:446
 msgid "Uses the USB HID channel only, as if the keyboard had no fast link: firmware updates go over HID. For testing the HID path by hand."
@@ -5249,11 +5249,11 @@ msgstr "Windows tidak dapat mengetik ini dengan Caps Lock: {keys}"
 msgid "Keyboard layout of this computer"
 msgstr "Tata letak keyboard komputer ini"
 
-#: polyhost/gui/user_layout_card.py:113 polyhost/gui/user_layout_card.py:175
+#: polyhost/gui/user_layout_card.py:113 polyhost/gui/user_layout_card.py:179
 msgid "Install as keyboard layout"
 msgstr "Pasang sebagai tata letak keyboard"
 
-#: polyhost/gui/user_layout_card.py:116 polyhost/gui/user_layout_card.py:232
+#: polyhost/gui/user_layout_card.py:116 polyhost/gui/user_layout_card.py:238
 msgid "Remove the layout"
 msgstr "Hapus tata letak"
 
@@ -5261,73 +5261,73 @@ msgstr "Hapus tata letak"
 msgid "Other installed layouts:"
 msgstr "Tata letak lain yang terinstal:"
 
-#: polyhost/gui/user_layout_card.py:176
+#: polyhost/gui/user_layout_card.py:180
 msgid "Install again"
 msgstr "Pasang lagi"
 
-#: polyhost/gui/user_layout_card.py:176
+#: polyhost/gui/user_layout_card.py:180
 msgid "Update the layout"
 msgstr "Perbarui tata letak"
 
-#: polyhost/gui/user_layout_card.py:192
+#: polyhost/gui/user_layout_card.py:198
 msgid "Linux loads such a layout only in a Wayland session. This is an X11 session."
 msgstr "Linux memuat tata letak seperti ini hanya dalam sesi Wayland. Ini adalah sesi X11."
 
-#: polyhost/gui/user_layout_card.py:194
+#: polyhost/gui/user_layout_card.py:200
 msgid "Save a user language first. It can then be installed as a keyboard layout."
 msgstr "Simpan bahasa pengguna terlebih dahulu. Setelah itu bahasa dapat dipasang sebagai tata letak keyboard."
 
-#: polyhost/gui/user_layout_card.py:197
+#: polyhost/gui/user_layout_card.py:203
 #, python-brace-format
 msgid "There is no layout for this language: {error}"
 msgstr "Tidak ada tata letak untuk bahasa ini: {error}"
 
-#: polyhost/gui/user_layout_card.py:199
+#: polyhost/gui/user_layout_card.py:205
 msgid "No key types anything of its own yet. Choose what the keys type, then save."
 msgstr "Belum ada tombol yang mengetik sesuatu yang khusus. Pilih apa yang diketik tombol, lalu simpan."
 
-#: polyhost/gui/user_layout_card.py:202
+#: polyhost/gui/user_layout_card.py:208
 msgid "Not installed. After the installation the keys type what you chose, in every application."
 msgstr "Belum terpasang. Setelah pemasangan, tombol mengetik apa yang Anda pilih di semua aplikasi."
 
-#: polyhost/gui/user_layout_card.py:205
+#: polyhost/gui/user_layout_card.py:211
 msgid "The language has changed since the installation. Update the layout."
 msgstr "Bahasa telah berubah sejak pemasangan. Perbarui tata letak."
 
-#: polyhost/gui/user_layout_card.py:207
+#: polyhost/gui/user_layout_card.py:213
 msgid "Installed."
 msgstr "Terpasang."
 
-#: polyhost/gui/user_layout_card.py:209
+#: polyhost/gui/user_layout_card.py:215
 msgid "Log out and in once to use the layout."
 msgstr "Keluar lalu masuk lagi satu kali untuk menggunakan tata letak."
 
-#: polyhost/gui/user_layout_card.py:213
+#: polyhost/gui/user_layout_card.py:219
 msgid "Save your changes before you install the layout."
 msgstr "Simpan perubahan sebelum memasang tata letak."
 
-#: polyhost/gui/user_layout_card.py:220
+#: polyhost/gui/user_layout_card.py:226
 msgid "Installing the keyboard layout…"
 msgstr "Memasang tata letak keyboard…"
 
-#: polyhost/gui/user_layout_card.py:222
+#: polyhost/gui/user_layout_card.py:228
 #, python-brace-format
 msgid "Could not install the keyboard layout: {error}"
 msgstr "Tidak dapat memasang tata letak keyboard: {error}"
 
-#: polyhost/gui/user_layout_card.py:226
+#: polyhost/gui/user_layout_card.py:232
 msgid "Removing the keyboard layout…"
 msgstr "Menghapus tata letak keyboard…"
 
-#: polyhost/gui/user_layout_card.py:227
+#: polyhost/gui/user_layout_card.py:233
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "Tidak dapat menghapus tata letak keyboard: {error}"
 
-#: polyhost/gui/user_layout_card.py:233
+#: polyhost/gui/user_layout_card.py:239
 #, python-brace-format
 msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
-msgstr "Apakah Anda sudah menghapus tata letak {name} dari pengaturan papan ketik desktop Anda? Jika tata letak dihapus saat masih dipakai di sana, desktop mungkin tidak dapat memuat tata letak apa pun."
+msgstr "Apakah Anda sudah menghapus tata letak {name} dari pengaturan keyboard desktop Anda? Jika tata letak dihapus saat masih dipakai di sana, desktop mungkin tidak dapat memuat tata letak apa pun."
 
 #: polyhost/gui/user_overlays_dialog.py:25
 msgid "Every app"
@@ -6377,17 +6377,17 @@ msgstr "PolyHost versi 32-bit tidak dapat memasang tata letak di Windows ini"
 #: polyhost/input/mac_install.py:32 polyhost/input/xkb_install.py:58
 #, python-brace-format
 msgid "add the layout {name} in the keyboard settings of your desktop"
-msgstr "tambahkan tata letak {name} di pengaturan papan ketik desktop Anda"
+msgstr "tambahkan tata letak {name} di pengaturan keyboard desktop Anda"
 
 #: polyhost/input/xkb_install.py:59
 #, python-brace-format
 msgid "add the layout {name} in the keyboard settings of your desktop ({error})"
-msgstr "tambahkan tata letak {name} di pengaturan papan ketik desktop Anda ({error})"
+msgstr "tambahkan tata letak {name} di pengaturan keyboard desktop Anda ({error})"
 
 #: polyhost/input/xkb_install.py:60
 #, python-brace-format
 msgid "remove the layout {name} in the keyboard settings of your desktop ({error})"
-msgstr "hapus tata letak {name} di pengaturan papan ketik desktop Anda ({error})"
+msgstr "hapus tata letak {name} di pengaturan keyboard desktop Anda ({error})"
 
 #: polyhost/input/xkb_install.py:61
 #, python-brace-format

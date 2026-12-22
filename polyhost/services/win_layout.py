@@ -37,6 +37,7 @@ CODES = dict(zip(
      0x0C, 0x0D, 0x1A, 0x1B, 0x2B, 0x2B, 0x27, 0x28, 0x29, 0x33, 0x34, 0x35, 0x56, 0x39)))
 SPACE = 0x39
 _FIXED = {0x28: "\r", 0x29: "\x1b", 0x2A: "\b", 0x2B: "\t"}
+_SPECIAL = {0x28: 0x1C, 0x29: 0x01, 0x2A: 0x0E, 0x2B: 0x0F}        # the scan codes of _FIXED
 _US = dict(zip((CODES[k] for k in [*range(0x04, 0x28), *range(0x2D, 0x32), *range(0x33, 0x39), 0x64]),
                zip("abcdefghijklmnopqrstuvwxyz1234567890-=[]\\;'`,./\\",
                    "ABCDEFGHIJKLMNOPQRSTUVWXYZ!@#$%^&*()_+{}|:\"~<>?|")))
@@ -50,7 +51,7 @@ _EXT = 0x100                                              # KBDEXT
 _INVALID = 15                                             # SHFT_INVALID
 
 #: Scan code -> virtual key, US arrangement.
-_SC = [0] * 0x59
+_SC = [0] * 0x77
 for _start, _vks in (
         (0x01, [0x1B] + [ord(_c) for _c in "1234567890"] + [0xBD, 0xBB, 0x08, 0x09]),
         (0x10, [ord(_c) for _c in "QWERTYUIOP"] + [0xDB, 0xDD, 0x0D, 0xA2]),
@@ -59,20 +60,30 @@ for _start, _vks in (
         (0x3B, list(range(0x70, 0x7A)) + [0x390, 0x91]),
         (0x47, [0xC24, 0xC26, 0xC21, 0x6D, 0xC25, 0xC0C, 0xC27, 0x6B, 0xC23, 0xC28,
                 0xC22, 0xC2D, 0xC2E, 0x2C]),
-        (0x56, [0xE2, 0x7A, 0x7B])):
+        (0x56, [0xE2, 0x7A, 0x7B]), (0x64, list(range(0x7C, 0x87))), (0x76, [0x87])):
     _SC[_start:_start + len(_vks)] = _vks
 _E0 = {0x1C: 0x0D, 0x1D: 0xA3, 0x35: 0x6F, 0x37: 0x2C, 0x38: 0xA5, 0x46: 0x03, 0x47: 0x24,
        0x48: 0x26, 0x49: 0x21, 0x4B: 0x25, 0x4D: 0x27, 0x4F: 0x23, 0x50: 0x28, 0x51: 0x22,
-       0x52: 0x2D, 0x53: 0x2E, 0x5B: 0x5B, 0x5C: 0x5C, 0x5D: 0x5D}
+       0x52: 0x2D, 0x53: 0x2E, 0x5B: 0x5B, 0x5C: 0x5C, 0x5D: 0x5D,
+       # Media, volume, browser, sleep and application keys.
+       0x10: 0xB1, 0x19: 0xB0, 0x20: 0xAD, 0x21: 0xB7, 0x22: 0xB3, 0x24: 0xB2, 0x2E: 0xAE,
+       0x30: 0xAF, 0x32: 0xAC, 0x5F: 0x5F, 0x65: 0xAA, 0x66: 0xAB, 0x67: 0xA8, 0x68: 0xA9,
+       0x69: 0xA7, 0x6A: 0xA6, 0x6B: 0xB6, 0x6C: 0xB4, 0x6D: 0xB5}
 _E1 = {0x1D: 0x13}
 #: Characters with Control, besides the letters, which Windows does itself.
-_CONTROL = {0xDB: 0x1B, 0xDD: 0x1D, 0xDC: 0x1C, 0xE2: 0x1C}
+_CONTROL = {0xDB: 0x1B, 0xDD: 0x1D, 0xDC: 0x1C, 0xE2: 0x1C, 0x0D: 0x0A, 0x08: 0x7F, 0x1B: 0x1B}
+#: (virtual key, character, with Control) of the keys that Shift does not change: Return,
+#: Escape, Backspace, Tab, Break and the keypad.
+_SAME = ((0x0D, "\r", 0x0A), (0x1B, "\x1b", 0x1B), (0x08, "\b", 0x7F), (0x09, "\t", _NONE),
+         (0x03, "\x03", 0x03), (0x6F, "/", _NONE), (0x6A, "*", _NONE), (0x6D, "-", _NONE),
+         (0x6B, "+", _NONE), (0x6E, ".", _NONE))
 _NAMES = {0x01: "Esc", 0x0E: "Backspace", 0x0F: "Tab", 0x1C: "Enter", 0x1D: "Ctrl", 0x2A: "Shift",
           0x36: "Right Shift", 0x37: "Num *", 0x38: "Alt", 0x39: "Space", 0x3A: "Caps Lock",
           **{0x3B + i: f"F{i + 1}" for i in range(10)}, 0x45: "Pause", 0x46: "Scroll Lock",
           0x47: "Num 7", 0x48: "Num 8", 0x49: "Num 9", 0x4A: "Num -", 0x4B: "Num 4",
           0x4C: "Num 5", 0x4D: "Num 6", 0x4E: "Num +", 0x4F: "Num 1", 0x50: "Num 2",
-          0x51: "Num 3", 0x52: "Num 0", 0x53: "Num Del", 0x57: "F11", 0x58: "F12"}
+          0x51: "Num 3", 0x52: "Num 0", 0x53: "Num Del", 0x57: "F11", 0x58: "F12",
+          **{0x64 + i: f"F{i + 13}" for i in range(11)}, 0x76: "F24"}
 _NAMES_EXT = {0x1C: "Num Enter", 0x1D: "Right Ctrl", 0x35: "Num /", 0x37: "Prnt Scrn",
               0x38: "Right Alt", 0x45: "Num Lock", 0x46: "Break", 0x47: "Home", 0x48: "Up",
               0x49: "Page Up", 0x4B: "Left", 0x4D: "Right", 0x4F: "End", 0x50: "Down",
@@ -141,7 +152,8 @@ def generate(tag: str, keys: dict, override: bool = False, read=us_keys) -> Layo
         base = layout_of(tag.split("-")[0], tag.split("-")[-1], "windows") or base
     system = {code: tuple(levels) for code, levels in read(base).items()}
     layout = Layout(description(tag), tag, base, "")
-    typed, expected, layout.skipped = layout_levels.levels(keys, system, CODES, _FIXED, SAME_KEY)
+    typed, expected, layout.skipped = layout_levels.levels(
+        keys, system, CODES | _SPECIAL, _FIXED, SAME_KEY)
     layout.tables = _tables(typed, expected, layout.skipped)
     layout.expected = {(code, level): layout.tables["typed"][code][level]
                        for code, level in expected}
@@ -153,7 +165,7 @@ def _tables(typed, expected, skipped):
     """What the DLL holds, as numbers. Removes from `typed` what does not fit."""
     names = {}
     for name in user_languages.key_names():
-        names.setdefault(CODES.get(user_lang_outputs._keycode(name, name)), name)
+        names.setdefault((CODES | _SPECIAL)[user_lang_outputs._keycode(name, name)], name)
     variants = {BASE: "normal", SHIFT: "shift", CAPS: "caps", OPTION: "altgr"}
 
     def leave_out(code, level, reason):
@@ -201,6 +213,10 @@ def _tables(typed, expected, skipped):
             rows.append((vks[code], 0, *second, _NONE, _NONE, _NONE))
         if _DEAD in cells:
             rows.append((0xFF, 0, *dead, _NONE))
+    done = {row[0] for row in rows}
+    # After the main keys: VkKeyScan takes the first row with a character.
+    rows += [(vk, 0, ord(char), ord(char), _NONE, _NONE, control)
+             for vk, char, control in _SAME if vk not in done]
     letters = {v for levels in typed.values() for v in levels
                if isinstance(v, str) and len(v) == 1 and v.isalpha()}
     joined = [(ord(accent(m)), 0x20, ord(accent(m))) for m in sorted(marks)]
@@ -227,7 +243,7 @@ def _virtual_keys(typed):
     done = set()
     for code in sorted(typed):
         low = typed[code][BASE]
-        if not (isinstance(low, str) and len(low) == 1 and low.isascii() and low.isalpha()):
+        if code in _SPECIAL.values() or not (isinstance(low, str) and len(low) == 1 and low.isascii() and low.isalpha()):
             continue
         want = ord(low.upper())
         if want in done:
@@ -278,14 +294,11 @@ def write_dll(tables: dict, machine: str, name: str) -> bytes:
     s = _Section(base)
     code, kbd = s.add(bytes(16), 16), s.add(bytes(104))
 
-    # VK_TO_WCHARS5, 1 and 1. The keypad digits come last: VkKeyScan then finds the row.
+    # VK_TO_WCHARS5 and 1. The keypad digits come last: VkKeyScan then finds the row.
     chars = s.add(b"".join(struct.pack("<BB5H", *row) for row in tables["rows"]) + bytes(12))
-    one = s.add(b"".join(struct.pack("<BBH", vk, 0, ch) for vk, ch in (
-        (0x08, 8), (0x09, 9), (0x0D, 13), (0x1B, 27), (0x6F, 0x2F), (0x6A, 0x2A),
-        (0x6D, 0x2D), (0x6B, 0x2B), (0x6E, 0x2E))) + bytes(4))
     digits = s.add(b"".join(struct.pack("<BBH", 0x60 + i, 0, 0x30 + i) for i in range(10)) + bytes(4))
-    to_wchar = s.add(bytes(16 * 4))
-    for i, (at, columns, size) in enumerate(((chars, 5, 12), (one, 1, 4), (digits, 1, 4))):
+    to_wchar = s.add(bytes(16 * 3))
+    for i, (at, columns, size) in enumerate(((chars, 5, 12), (digits, 1, 4))):
         s.pointer(to_wchar + 16 * i, at)
         struct.pack_into("<BB", s.data, to_wchar + 16 * i + 8, columns, size)
 

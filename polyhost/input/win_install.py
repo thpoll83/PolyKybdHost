@@ -56,7 +56,9 @@ layout_name = win_layout.layout_name
 
 
 def unsupported() -> str:
-    return _BITS if ctypes.sizeof(ctypes.c_void_p) == 4 and machine() != "x86" else ""
+    """⚠️ A 32-bit Windows is refused too: its kernel reads tables with 32-bit addresses,
+    and win_layout writes 64-bit ones."""
+    return _BITS if ctypes.sizeof(ctypes.c_void_p) == 4 else ""
 
 
 def desktop():
@@ -87,6 +89,7 @@ def machine() -> str:
 
 def read_layout(klid) -> dict | None:
     """win_layout.us_keys() of an installed layout, None when Windows cannot load it."""
+    from polyhost.input.win_helper import klid_from_hkl, read_layout_ids
     user32 = ctypes.WinDLL("user32")
     ptr = ctypes.c_void_p
     user32.LoadKeyboardLayoutW.argtypes = [ctypes.c_wchar_p, ctypes.c_uint]
@@ -95,15 +98,22 @@ def read_layout(klid) -> dict | None:
     user32.MapVirtualKeyExW.argtypes = [ctypes.c_uint, ctypes.c_uint, ptr]
     user32.ToUnicodeEx.argtypes = [ctypes.c_uint, ctypes.c_uint, ctypes.c_char_p,
                                    ctypes.c_wchar_p, ctypes.c_int, ctypes.c_uint, ptr]
-    before = loaded()
-    hkl = user32.LoadKeyboardLayoutW(klid, 0x80)              # KLF_NOTELLSHELL
+    user32.GetKeyboardLayout.argtypes = [ctypes.c_uint]
+    user32.GetKeyboardLayout.restype = ptr
+    user32.ActivateKeyboardLayout.argtypes = [ptr, ctypes.c_uint]
+    active = user32.GetKeyboardLayout(0)
+    # Loading can make the layout the active one, so one that is loaded is not loaded again.
+    found = next((h for h in loaded() if klid_from_hkl(h, read_layout_ids()) == klid.lower()), None)
+    hkl = found or user32.LoadKeyboardLayoutW(klid, 0x80)     # KLF_NOTELLSHELL
     if not hkl:
         return None
     try:
         return {code: tuple(translate(user32, hkl, code, mods) for mods in ("", "s", "c", "g", "sg"))
                 for code in set(win_layout.CODES.values())}
     finally:
-        if hkl not in before:
+        if not found:
+            if user32.GetKeyboardLayout(0) != active:
+                user32.ActivateKeyboardLayout(active, 0)
             user32.UnloadKeyboardLayout(hkl)
 
 
@@ -182,7 +192,7 @@ def _ours() -> dict:
 
 
 def klids(tag) -> list[str]:
-    """The KLIDs of a language's layout: one, or none."""
+    """The KLIDs of a language's layout. Several when old versions were kept, see install()."""
     return [k for k, v in _ours().items() if layout_name(v[_TAG]) == layout_name(tag)]
 
 
@@ -214,6 +224,18 @@ def _user_klids() -> set:
     except (ImportError, OSError, ValueError) as e:
         log.warning("Cannot read the keyboard layouts of Windows: %s", e)
     return {klid_from_hkl(h, ids) for h in loaded()}
+
+
+def _shared() -> bool:
+    """Does this computer have more than one user account?"""
+    import winreg  # noqa: PLC0415 - Windows only
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE,
+                            r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList") as root:
+            names = [winreg.EnumKey(root, i) for i in range(winreg.QueryInfoKey(root)[0])]
+    except OSError:
+        return True
+    return sum(n.startswith(("S-1-5-21-", "S-1-12-1-")) for n in names) > 1
 
 
 def _free_number(text) -> int:
@@ -263,6 +285,8 @@ def _script(files, new, old, old_files) -> str:
     lines.append("$step=3")
     if new:
         klid, values = new
+        # Another installation can have taken the number since _free_number().
+        lines.append(f"if($lm.OpenSubKey({_quote(_KEY + chr(92) + klid)})){{throw 'taken'}}")
         lines.append(f"$k=$lm.CreateSubKey({_quote(_KEY + chr(92) + klid)})")
         lines += [f"$k.SetValue({_quote(n)},{_quote(v)})" for n, v in values.items()]
         lines.append("$k.Close()")
@@ -370,7 +394,11 @@ def _change_list(new, old):
 
 def install(layout) -> str:
     """Install a win_layout.Layout; Windows asks the user to allow it. Always returns "":
-    nothing is left to do. Raises WinLayoutError."""
+    nothing is left to do. Raises WinLayoutError.
+
+    With several accounts on the computer an update keeps the old version: the language list
+    of another account can have it, and nobody but that account can change the list. remove()
+    deletes every version, for all accounts."""
     if (why := unsupported()):
         raise WinLayoutError(why)
     ours = _ours()
@@ -388,14 +416,13 @@ def install(layout) -> str:
     try:
         files = []
         for target, kind in (("sys", machine()), ("x86", "x86")):
-            if target == "x86" and machine() == "x86":
-                continue
             data, path = layout.dll(kind), os.path.join(folder, target + ".dll")
             with open(path, "wb") as f:
                 f.write(data)
             files.append((path, hashlib.sha256(data).hexdigest(), target, layout.file))
         log.info("Installing the keyboard layout %s as %s (the user's click)", layout.tag, klid)
-        _run_elevated(_script(files, (klid, values), old, [ours[k]["Layout File"] for k in old]))
+        gone = [] if _shared() else old
+        _run_elevated(_script(files, (klid, values), gone, [ours[k]["Layout File"] for k in gone]))
     finally:
         shutil.rmtree(folder, ignore_errors=True)
     _change_list(klid, old)
@@ -403,9 +430,10 @@ def install(layout) -> str:
 
 
 def remove(tag) -> None:
-    """Remove the layout of a language tag; Windows asks the user to allow it."""
+    """Remove the layout of a language tag; Windows asks the user to allow it. The language
+    list is changed after that: a "no" changes nothing."""
     ours, old = _ours(), klids(tag)
     if not old:
         return
-    _change_list("", old)
     _run_elevated(_script([], None, old, [ours[k]["Layout File"] for k in old]))
+    _change_list("", old)

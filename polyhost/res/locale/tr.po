@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 21:21+0000\n"
+"POT-Creation-Date: 2026-12-22 21:48+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: tr\n"
@@ -3633,7 +3633,7 @@ msgstr "Bir daha sorma"
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "Ayarlar uygulandı, ancak ayar dosyasına kaydedilemedi. Dosya başka bir program tarafından açık tutuluyor olabilir. Yeniden denemek için daha sonra bir ayarı tekrar değiştirin veya günlüğe bakın."
 
-#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:244
+#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:253
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "Bir adım kaldı: {step}"
@@ -5230,11 +5230,11 @@ msgstr "Windows bunu Caps Lock ile yazamıyor: {keys}"
 msgid "Keyboard layout of this computer"
 msgstr "Bu bilgisayarın klavye düzeni"
 
-#: polyhost/gui/user_layout_card.py:113 polyhost/gui/user_layout_card.py:175
+#: polyhost/gui/user_layout_card.py:113 polyhost/gui/user_layout_card.py:179
 msgid "Install as keyboard layout"
 msgstr "Klavye düzeni olarak yükle"
 
-#: polyhost/gui/user_layout_card.py:116 polyhost/gui/user_layout_card.py:232
+#: polyhost/gui/user_layout_card.py:116 polyhost/gui/user_layout_card.py:238
 msgid "Remove the layout"
 msgstr "Düzeni kaldır"
 
@@ -5242,70 +5242,70 @@ msgstr "Düzeni kaldır"
 msgid "Other installed layouts:"
 msgstr "Diğer yüklü düzenler:"
 
-#: polyhost/gui/user_layout_card.py:176
+#: polyhost/gui/user_layout_card.py:180
 msgid "Install again"
 msgstr "Yeniden yükle"
 
-#: polyhost/gui/user_layout_card.py:176
+#: polyhost/gui/user_layout_card.py:180
 msgid "Update the layout"
 msgstr "Düzeni güncelle"
 
-#: polyhost/gui/user_layout_card.py:192
+#: polyhost/gui/user_layout_card.py:198
 msgid "Linux loads such a layout only in a Wayland session. This is an X11 session."
 msgstr "Linux böyle bir düzeni yalnızca Wayland oturumunda yükler. Bu bir X11 oturumu."
 
-#: polyhost/gui/user_layout_card.py:194
+#: polyhost/gui/user_layout_card.py:200
 msgid "Save a user language first. It can then be installed as a keyboard layout."
 msgstr "Önce bir kullanıcı dili kaydedin. Ardından klavye düzeni olarak yüklenebilir."
 
-#: polyhost/gui/user_layout_card.py:197
+#: polyhost/gui/user_layout_card.py:203
 #, python-brace-format
 msgid "There is no layout for this language: {error}"
 msgstr "Bu dil için düzen yok: {error}"
 
-#: polyhost/gui/user_layout_card.py:199
+#: polyhost/gui/user_layout_card.py:205
 msgid "No key types anything of its own yet. Choose what the keys type, then save."
 msgstr "Henüz hiçbir tuş kendine özgü bir şey yazmıyor. Tuşların ne yazacağını seçin, sonra kaydedin."
 
-#: polyhost/gui/user_layout_card.py:202
+#: polyhost/gui/user_layout_card.py:208
 msgid "Not installed. After the installation the keys type what you chose, in every application."
 msgstr "Yüklü değil. Yüklemeden sonra tuşlar her uygulamada seçtiğinizi yazar."
 
-#: polyhost/gui/user_layout_card.py:205
+#: polyhost/gui/user_layout_card.py:211
 msgid "The language has changed since the installation. Update the layout."
 msgstr "Dil, yüklemeden sonra değişti. Düzeni güncelleyin."
 
-#: polyhost/gui/user_layout_card.py:207
+#: polyhost/gui/user_layout_card.py:213
 msgid "Installed."
 msgstr "Yüklü."
 
-#: polyhost/gui/user_layout_card.py:209
+#: polyhost/gui/user_layout_card.py:215
 msgid "Log out and in once to use the layout."
 msgstr "Düzeni kullanmak için bir kez oturumu kapatıp yeniden açın."
 
-#: polyhost/gui/user_layout_card.py:213
+#: polyhost/gui/user_layout_card.py:219
 msgid "Save your changes before you install the layout."
 msgstr "Düzeni yüklemeden önce değişikliklerinizi kaydedin."
 
-#: polyhost/gui/user_layout_card.py:220
+#: polyhost/gui/user_layout_card.py:226
 msgid "Installing the keyboard layout…"
 msgstr "Klavye düzeni yükleniyor…"
 
-#: polyhost/gui/user_layout_card.py:222
+#: polyhost/gui/user_layout_card.py:228
 #, python-brace-format
 msgid "Could not install the keyboard layout: {error}"
 msgstr "Klavye düzeni yüklenemedi: {error}"
 
-#: polyhost/gui/user_layout_card.py:226
+#: polyhost/gui/user_layout_card.py:232
 msgid "Removing the keyboard layout…"
 msgstr "Klavye düzeni kaldırılıyor…"
 
-#: polyhost/gui/user_layout_card.py:227
+#: polyhost/gui/user_layout_card.py:233
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "Klavye düzeni kaldırılamadı: {error}"
 
-#: polyhost/gui/user_layout_card.py:233
+#: polyhost/gui/user_layout_card.py:239
 #, python-brace-format
 msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
 msgstr "{name} düzenini masaüstünüzün klavye ayarlarından çıkardınız mı? Orada hâlâ kullanılan bir düzen kaldırılırsa masaüstü hiçbir düzeni yükleyemeyebilir."

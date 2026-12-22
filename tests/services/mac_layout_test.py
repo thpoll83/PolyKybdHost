@@ -97,6 +97,12 @@ class MacLayoutTest(unittest.TestCase):
         self.assertEqual(keys.press((Y, SHIFT_OPTION)), "‡")
         self.assertEqual(layout.base, "German-DIN-2137")
 
+    def test_an_output_on_enter(self):
+        keys, layout = self._keys({"KC_ENTER": {"output": {"altgr": {"unicode": "x"}}}})
+        self.assertEqual([keys.press((36, lv)) for lv in (BASE, SHIFT, CAPS, OPTION, COMMAND, CONTROL)],
+                         ["\r", "\r", "\r", "x", "\r", "\r"])
+        self.assertEqual(layout.text.count('<key code="36" '), 7)          # once in each table
+
     def test_one_key_for_two_of_ours(self):
         _, layout = self._keys({"KC_BACKSLASH": {"normal": "x", "output": "legend"},
                                 "KC_NONUS_HASH": {"normal": "y", "output": "legend"}})
