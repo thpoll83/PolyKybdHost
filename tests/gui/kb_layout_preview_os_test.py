@@ -2,7 +2,8 @@
 import os
 import sys
 import unittest
-from unittest import mock
+import unittest.mock
+from types import SimpleNamespace
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -30,13 +31,13 @@ class PreviewOsTest(unittest.TestCase):
     def _dialog(self, status=None, local=None):
         core = _Core()
         core.get_status = lambda: dict(status or {})
-        with mock.patch.object(kb, "get_host_os", lambda: local or OsType.WINDOWS):
+        with unittest.mock.patch.object(kb, "get_host_os", lambda: local or OsType.WINDOWS):
             return kb.KbLayoutDialog(core, _Settings())
 
     def test_it_opens_on_the_os_the_host_sent_the_keyboard(self):
         dlg = self._dialog({"host_os": "LINUX_KDE"}, OsType.MACOS)
-        self.assertEqual(dlg.preview_os.currentData(), "LINUX_KDE")
-        self.assertEqual(dlg._preview._os, "LINUX_KDE")
+        self.assertEqual(dlg.preview_os.currentData(), "LINUX")
+        self.assertEqual(dlg._preview._os, "LINUX")
 
     def test_without_one_it_opens_on_this_computers_os(self):
         for status in ({}, {"host_os": None}, {"host_os": "UNKNOWN"}):
@@ -48,25 +49,26 @@ class PreviewOsTest(unittest.TestCase):
         self.assertEqual(dlg.preview_os.currentIndex(), -1)
         self.assertIsNone(dlg._preview._os)
 
-    def test_the_list_has_every_os_the_host_can_send(self):
-        listed = {name for name, _text in kb.PREVIEW_OS}
-        # UNKNOWN is "not detected", IOS is folded into macOS by the firmware.
-        self.assertEqual(listed, {o.name for o in OsType} - {"UNKNOWN", "IOS"})
+    def test_the_list_has_the_three_systems_with_their_own_legends(self):
+        self.assertEqual([d for d, _text in kb.PREVIEW_OS], ["WINDOWS", "MACOS", "LINUX"])
+
+    def test_every_linux_desktop_opens_on_linux(self):
+        for o in OsType:
+            if o.name.startswith("LINUX"):
+                with unittest.mock.patch.object(kb, "get_host_os", lambda o=o: o):
+                    # The method alone: a dialog takes 3 s to build.
+                    dlg = SimpleNamespace(_cached_status=dict)
+                    self.assertEqual(kb.KbLayoutDialog._keyboard_os(dlg), "LINUX", o)
 
     def test_a_change_drops_the_drawn_keys(self):
         dlg = self._dialog({"host_os": "WINDOWS"})
         dlg._key_cache["x"] = 1
-        with mock.patch.object(dlg, "set_keycodes_for_layer") as redraw:
+        with unittest.mock.patch.object(dlg, "set_keycodes_for_layer") as redraw:
             dlg.key_buffer = b"\0"
             dlg.preview_os.setCurrentIndex(dlg.preview_os.findData("MACOS"))
         redraw.assert_called_once()
         self.assertEqual(dlg._key_cache, {})
         self.assertEqual(dlg._preview._os, "MACOS")
-
-    def test_a_narrow_window_shrinks_the_list_field_only(self):
-        box = self._dialog().preview_os
-        self.assertLess(box.minimumWidth(), box.sizeHint().width())
-        self.assertGreaterEqual(box.view().minimumWidth(), box.sizeHint().width())
 
     def test_symbol_mode_disables_it(self):
         dlg = self._dialog()
@@ -99,8 +101,7 @@ class ShippedOsLegendsTest(unittest.TestCase):
         """se-SE KC_GRAVE: | and section sign on Linux."""
         args = (KC_GRAVE, "KC_GRAVE", "se-SE")
         self.assertNotEqual(self._draw("LINUX", *args), self._draw("WINDOWS", *args))
-        self.assertEqual(self._draw("LINUX", *args), self._draw("LINUX_GNOME", *args))
-        self.assertEqual(self._draw("ANDROID", *args), self._draw(None, *args))
+        self.assertEqual(self._draw("WINDOWS", *args), self._draw(None, *args))
 
     def test_a_language_without_os_legends_stays_the_same(self):
         self.assertEqual(self._draw("LINUX", KC_GRAVE, "KC_GRAVE"),

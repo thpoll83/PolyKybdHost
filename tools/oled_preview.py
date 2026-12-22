@@ -522,9 +522,8 @@ def lang_data_present(lang_dir: str) -> bool:
         os.path.exists(os.path.join(lang_dir, 'lang_lut.xlsx'))
 
 
-# The cells of lang/os_legends.yaml, and its three OS blocks.
+# The cells of lang/os_legends.yaml.
 OS_CELLS = {"base": VAR_SMALL, "shift": VAR_SHIFT, "caps": VAR_CAPS, "altgr": VAR_ALTGR}
-OS_BLOCKS = ("windows", "macos", "linux")
 
 
 def load_os_legends(lang_dir: str) -> dict:
@@ -569,9 +568,9 @@ def case_pair(lo: int, up: int) -> bool:
     if 0x450 <= lo <= 0x45F:
         return up == lo - 0x50
     if 0x100 <= lo <= 0x17F:
-        odd_small = not (0x139 <= lo <= 0x148 or lo >= 0x179)
-        return bool(lo & 1) == odd_small and up == lo - 1 and lo not in (
-            0x131, 0x138, 0x149, 0x17F)
+        # The small letter is the odd one, but the even one in 0x139-0x148 and from 0x179.
+        small = 0 if 0x139 <= lo <= 0x148 or lo >= 0x179 else 1
+        return lo & 1 == small and up == lo - 1 and lo not in (0x131, 0x138, 0x149, 0x17F)
     if 0x1E01 <= lo <= 0x1E95 or 0x1EA1 <= lo <= 0x1EFF:
         return bool(lo & 1) and up == lo - 1
     return False

@@ -72,13 +72,7 @@ def _lang_code(value):
 
 
 # The preview's OS list: an `OsType` name and its text (product names, not translated).
-PREVIEW_OS = (
-    ("WINDOWS", "Windows"), ("MACOS", "macOS"), ("LINUX", "Linux"),
-    ("LINUX_GNOME", "Linux (GNOME)"), ("LINUX_KDE", "Linux (KDE)"),
-    ("LINUX_XFCE", "Linux (Xfce)"), ("LINUX_CINNAMON", "Linux (Cinnamon)"),
-    ("LINUX_COSMIC", "Linux (COSMIC)"), ("LINUX_MATE", "Linux (MATE)"),
-    ("ANDROID", "Android"),
-)
+PREVIEW_OS = (("WINDOWS", "Windows"), ("MACOS", "macOS"), ("LINUX", "Linux"))
 
 
 class KbLayoutDialog(QMainWindow):
@@ -394,16 +388,11 @@ class KbLayoutDialog(QMainWindow):
             _("Unavailable: the language table could not be loaded."))
         self.preview_lang.languageChanged.connect(self.set_preview_language)
         lay.addWidget(self.preview_lang)
-        # TRANSLATORS: label of a drop-down with Windows, macOS, Linux, ... (operating system).
+        # TRANSLATORS: label of a drop-down with Windows, macOS and Linux (operating system).
         lay.addWidget(QLabel(_("OS:"), row))
         self.preview_os = QComboBox(row)
         for name, text in PREVIEW_OS:
             self.preview_os.addItem(text, name)
-        # Room for "Windows" at least: the header must fit a 1366 px wide screen in
-        # German. The open list stays as wide as its longest entry.
-        self.preview_os.view().setMinimumWidth(self.preview_os.sizeHint().width())
-        self.preview_os.setMinimumWidth(
-            self.preview_os.fontMetrics().horizontalAdvance("Windows") + 40)
         # -1 (no OS selected) draws what the keyboard shows before it knows the OS.
         self.preview_os.setCurrentIndex(self.preview_os.findData(self._keyboard_os()))
         self.preview_os.setToolTip(
@@ -417,11 +406,14 @@ class KbLayoutDialog(QMainWindow):
         return row
 
     def _keyboard_os(self):
-        """The OS the keyboard draws for, as an `OsType` name: the one the host sent
+        """The `PREVIEW_OS` name of the OS the keyboard draws for: the one the host sent
         it last (a forwarded computer's while its window is active), else this
-        computer's. Cached state only, as `_keyboard_lang`."""
+        computer's. Every Linux desktop is Linux: the letters do not differ between
+        them. Cached state only, as `_keyboard_lang`."""
         name = self._cached_status().get("host_os")
-        return name if name and name != "UNKNOWN" else get_host_os().name
+        if not name or name == "UNKNOWN":
+            name = get_host_os().name
+        return "LINUX" if name.startswith("LINUX") else name
 
     def _sync_preview_lang_enabled(self):
         # Symbol mode draws keycode text, which no language and no OS changes.

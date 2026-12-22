@@ -84,6 +84,7 @@ static inline const uint32_t* kc_os_gui_icon(void) {
     switch (kc_active_os()) {
         case POLY_OS_WINDOWS: return ICON_OS_WINDOWS;
         case POLY_OS_MACOS:   return TECHNICAL_COMMAND;
+        case POLY_OS_LINUX:   return ICON_OS_LINUX;
         case POLY_OS_LINUX_KDE: return ICON_OS_KDE;
         default:              return DINGBAT_BLACK_DIA_X;
     }
@@ -116,13 +117,7 @@ class OsTextMapTest(unittest.TestCase):
                             "KC_OS_ICON": 'U"Win auto"'},
                 "MACOS": {"KC_PAUSE": "ICON_BRIGHT_UP", "KC_LGUI": "TECHNICAL_OPTION",
                           "KC_RGUI": "TECHNICAL_OPTION"},
-                "LINUX_KDE": {"KC_LGUI": "ICON_OS_KDE", "KC_RGUI": "ICON_OS_KDE"}})
-
-    def test_every_linux_desktop_draws_the_linux_block(self):
-        for name in ld.OS_NAMES:
-            want = {"WINDOWS": "windows", "MACOS": "macos", "ANDROID": None}.get(name, "linux")
-            self.assertEqual(ld.os_block(name), want, name)
-        self.assertIsNone(ld.os_block(None))
+                "LINUX": {"KC_LGUI": "ICON_OS_LINUX", "KC_RGUI": "ICON_OS_LINUX"}})
 
 
 if __name__ == "__main__":

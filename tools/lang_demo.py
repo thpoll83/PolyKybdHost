@@ -359,20 +359,10 @@ def parse_static_text_map(keycode_helper_c: str) -> dict:
     return out
 
 
-# The firmware's enum poly_os names (keys_com/poly_os.h) a keyboard can run on, in the
-# order the layout editor lists them. OsType has the same names.
-OS_NAMES = ("WINDOWS", "MACOS", "LINUX", "LINUX_GNOME", "LINUX_KDE", "LINUX_XFCE",
-            "LINUX_CINNAMON", "LINUX_COSMIC", "LINUX_MATE", "ANDROID")
-
-
-def os_block(os_name: str | None) -> str | None:
-    """The os_legends.yaml block an OS draws, or None: every Linux desktop is
-    `linux`, and Android has none."""
-    if not os_name:
-        return None
-    if os_name.startswith("LINUX"):
-        return "linux"
-    return {"WINDOWS": "windows", "MACOS": "macos"}.get(os_name)
+# The OSes the layout editor previews: the firmware's enum poly_os name
+# (keys_com/poly_os.h, also OsType's) and its os_legends.yaml block. The Linux desktops
+# draw the `linux` legends; only their GUI key icon differs, and that is not previewed.
+OS_BLOCKS = {"WINDOWS": "windows", "MACOS": "macos", "LINUX": "linux"}
 
 
 def parse_os_text_maps(keycode_helper_c: str) -> dict:
@@ -394,7 +384,7 @@ def parse_os_text_maps(keycode_helper_c: str) -> dict:
     gui = per_os(r'\bkc_os_gui_icon\s*\(\s*void\s*\)\s*\{')
     status = per_os(r'case\s+KC_OS_ICON\s*:\s*\{')
     body = text[text.index('switch (keycode)'):]
-    out = {name: {} for name in OS_NAMES}
+    out = {name: {} for name in OS_BLOCKS}
     pending = []
     for m in re.finditer(r'case\s+([^:]+?)\s*:|return\s+(.*?);', body, re.S):
         if m.group(1) is not None:
@@ -404,7 +394,7 @@ def parse_os_text_maps(keycode_helper_c: str) -> dict:
         if 'kc_os_' not in ret:
             continue
         rest = _pick_default_branch(ret)
-        for name in OS_NAMES:
+        for name in OS_BLOCKS:
             expr = _pick_default_branch(ret, apple=name == "MACOS")
             if expr == 'kc_os_gui_icon()':
                 expr = gui.get(name)

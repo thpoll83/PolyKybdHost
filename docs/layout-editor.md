@@ -658,18 +658,18 @@ user has typed so far. Read `language()` and connect `languageChanged`.
 The keyboard draws some legends per OS, so the header has an OS list beside the language
 picker. It opens on the OS the host last sent the keyboard (`host_os` in the core's cached
 status, the forwarded computer's while its window is active), else on this computer's
-(`get_host_os()`). It changes the preview only. The entries are `OsType` names
-(`PREVIEW_OS`); a new `OsType` needs one, and `tests/gui/kb_layout_preview_os_test.py`
-fails until then. ⚠️ An OS pinned on the keyboard itself is not in the status, so the list
-does not follow a pin.
+(`get_host_os()`). It changes the preview only. It lists Windows, macOS and Linux (the
+maintainer's call, 2026-12-22): the letters do not differ between Linux desktops, so every
+desktop opens on Linux and the GUI key previews as the penguin, although the keyboard
+draws the desktop's own icon there. ⚠️ An OS pinned on the keyboard itself is not in the
+status, so the list does not follow a pin.
 
 Two sources change with the OS, and both are in the export:
 
 - **Letter keys**: `lang/os_legends.yaml` replaces single cells of a language per
-  `windows`, `macos` or `linux` (every Linux desktop draws `linux`; Android has no
-  entries). Exported as `os_cells` in `lang_lut.json`. `oled_preview.Lang.set_os()`
-  selects them and `Lang.cell()` returns them before the table, as `lang_cell()` does in
-  the firmware. ⚠️ Where an OS replaces the base or Shift cell, the exported
+  `windows`, `macos` or `linux` (every Linux desktop draws `linux`). Exported as
+  `os_cells` in `lang_lut.json`. `oled_preview.Lang.set_os()` selects them and
+  `Lang.cell()` returns them before the table, as `lang_cell()` does in the firmware. ⚠️ Where an OS replaces the base or Shift cell, the exported
   `shift_suppressed` does not apply: `shift_preview()` decides from the cells drawn, with
   `case_pair()`, a copy of the firmware's `ulang_case_pair()`.
 - **Other keys**: the GUI icon, macOS's Cmd, Option, Control, F13 and brightness keys, and

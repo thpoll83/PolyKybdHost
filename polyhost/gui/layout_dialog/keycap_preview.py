@@ -233,7 +233,7 @@ class KeycapPreview:
     # stores (set_stored_layer_count). None leaves the tags as they are.
     _stored_layers: int | None = None
     _device_stored: int | None = None
-    # The OS the legends are drawn for, an OsType name; None is "no OS detected".
+    # The OS the legends are drawn for (lang_demo.OS_BLOCKS); None is "no OS detected".
     _os: str | None = None
     # OS name -> the tokens that OS draws differently -> codepoints.
     _os_legends: dict = {}
@@ -587,15 +587,15 @@ class KeycapPreview:
         return True
 
     def set_os(self, os_name: str | None):
-        """Draw the legends the keyboard shows on this OS (an `OsType` name). An OS
-        the firmware has no legends for draws the ones it shows with no OS known."""
+        """Draw the legends the keyboard shows on "WINDOWS", "MACOS" or "LINUX". None
+        draws the ones it shows with no OS detected."""
         self._os = os_name
         if self._load():
             self._apply_os()
 
     def _apply_os(self):
         if self._lang_ok:
-            self._L.set_os(self._ld.os_block(self._os))
+            self._L.set_os(self._ld.OS_BLOCKS.get(self._os))
 
     # The spelling `keycode_helper.c` uses for each of QMK's layer-switch ranges.
     # ⚠️ Only the NAMES are here; the bounds come from the QMK header, so all six
