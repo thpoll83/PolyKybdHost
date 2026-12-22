@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 21:50+0000\n"
+"POT-Creation-Date: 2026-12-22 22:32+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -3665,7 +3665,7 @@ msgstr "Більше не запитувати"
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "Параметри застосовано, але не вдалося зберегти їх у файл параметрів. Можливо, файл тримає відкритим інша програма. Змініть параметр пізніше, щоб повторити спробу, або перегляньте журнал."
 
-#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:253
+#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:256
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "Залишився один крок: {step}"
@@ -5328,7 +5328,7 @@ msgstr "Розкладка клавіатури цього комп’ютера
 msgid "Install as keyboard layout"
 msgstr "Установити як розкладку клавіатури"
 
-#: polyhost/gui/user_layout_card.py:116 polyhost/gui/user_layout_card.py:238
+#: polyhost/gui/user_layout_card.py:116 polyhost/gui/user_layout_card.py:241
 msgid "Remove the layout"
 msgstr "Вилучити розкладку"
 
@@ -5390,16 +5390,16 @@ msgstr "Установлення розкладки клавіатури…"
 msgid "Could not install the keyboard layout: {error}"
 msgstr "Не вдалося встановити розкладку клавіатури: {error}"
 
-#: polyhost/gui/user_layout_card.py:232
+#: polyhost/gui/user_layout_card.py:235
 msgid "Removing the keyboard layout…"
 msgstr "Вилучення розкладки клавіатури…"
 
-#: polyhost/gui/user_layout_card.py:233
+#: polyhost/gui/user_layout_card.py:236
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "Не вдалося вилучити розкладку клавіатури: {error}"
 
-#: polyhost/gui/user_layout_card.py:239
+#: polyhost/gui/user_layout_card.py:242
 #, python-brace-format
 msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
 msgstr "Ви прибрали розкладку {name} з налаштувань клавіатури вашого середовища? Якщо вилучити розкладку, яка там ще використовується, середовище може не завантажити жодної розкладки."
@@ -6441,16 +6441,16 @@ msgstr "macOS запитає, чи додати розкладку клавіа�
 msgid "macOS did not turn on the input source ({error})"
 msgstr "macOS не ввімкнула джерело введення ({error})"
 
-#: polyhost/input/win_helper.py:36 polyhost/input/win_install.py:38
+#: polyhost/input/win_helper.py:37 polyhost/input/win_install.py:39
 #, python-brace-format
 msgid "Windows did not add the layout ({error})"
 msgstr "Windows не додала розкладку ({error})"
 
-#: polyhost/input/win_install.py:37
+#: polyhost/input/win_install.py:38
 msgid "Windows did not get the permission of an administrator"
 msgstr "Windows не отримала дозволу адміністратора"
 
-#: polyhost/input/win_install.py:39
+#: polyhost/input/win_install.py:40
 msgid "the 32-bit version of PolyHost cannot install a layout on this Windows"
 msgstr "32-розрядна версія PolyHost не може встановити розкладку в цій Windows"
 

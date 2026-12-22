@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 21:50+0000\n"
+"POT-Creation-Date: 2026-12-22 22:32+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hans_CN\n"
@@ -3633,7 +3633,7 @@ msgstr "不再询问"
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "设置已应用，但无法保存到设置文件。可能有其他程序正在占用该文件。请稍后再次更改设置以重试，或查看日志。"
 
-#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:253
+#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:256
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "还剩一个步骤：{step}"
@@ -5290,7 +5290,7 @@ msgstr "这台电脑的键盘布局"
 msgid "Install as keyboard layout"
 msgstr "安装为键盘布局"
 
-#: polyhost/gui/user_layout_card.py:116 polyhost/gui/user_layout_card.py:238
+#: polyhost/gui/user_layout_card.py:116 polyhost/gui/user_layout_card.py:241
 msgid "Remove the layout"
 msgstr "移除布局"
 
@@ -5352,16 +5352,16 @@ msgstr "正在安装键盘布局…"
 msgid "Could not install the keyboard layout: {error}"
 msgstr "无法安装键盘布局：{error}"
 
-#: polyhost/gui/user_layout_card.py:232
+#: polyhost/gui/user_layout_card.py:235
 msgid "Removing the keyboard layout…"
 msgstr "正在移除键盘布局…"
 
-#: polyhost/gui/user_layout_card.py:233
+#: polyhost/gui/user_layout_card.py:236
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "无法移除键盘布局：{error}"
 
-#: polyhost/gui/user_layout_card.py:239
+#: polyhost/gui/user_layout_card.py:242
 #, python-brace-format
 msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
 msgstr "您是否已在桌面的键盘设置中移除布局 {name}？如果移除仍在那里使用的布局，桌面可能无法加载任何布局。"
@@ -6393,16 +6393,16 @@ msgstr "macOS 会询问是否添加键盘布局；请确认，然后在键盘上
 msgid "macOS did not turn on the input source ({error})"
 msgstr "macOS 未启用该输入源（{error}）"
 
-#: polyhost/input/win_helper.py:36 polyhost/input/win_install.py:38
+#: polyhost/input/win_helper.py:37 polyhost/input/win_install.py:39
 #, python-brace-format
 msgid "Windows did not add the layout ({error})"
 msgstr "Windows 未添加该布局（{error}）"
 
-#: polyhost/input/win_install.py:37
+#: polyhost/input/win_install.py:38
 msgid "Windows did not get the permission of an administrator"
 msgstr "Windows 未获得管理员许可"
 
-#: polyhost/input/win_install.py:39
+#: polyhost/input/win_install.py:40
 msgid "the 32-bit version of PolyHost cannot install a layout on this Windows"
 msgstr "32 位版 PolyHost 无法在此 Windows 上安装布局"
 

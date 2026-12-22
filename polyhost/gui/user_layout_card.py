@@ -228,6 +228,9 @@ class UserLayoutCard(QWidget):
                      N_("Could not install the keyboard layout: {error}"))
 
     def _remove(self, tag):
+        if installer() is None:
+            return self._show(*self._shown)
+
         if tag and (installer().desktop() is not None or self._taken_out(tag)):
             self._change(_("Removing the keyboard layout…"), lambda: installer().remove(tag),
                          N_("Could not remove the keyboard layout: {error}"))

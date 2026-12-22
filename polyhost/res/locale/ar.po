@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 21:50+0000\n"
+"POT-Creation-Date: 2026-12-22 22:32+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ar\n"
@@ -3713,7 +3713,7 @@ msgstr "عدم السؤال مجددًا"
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "تم تطبيق الإعدادات، لكن تعذّر حفظها في ملف الإعدادات. قد يكون برنامج آخر يُبقي الملف مفتوحًا. غيّر أحد الإعدادات لاحقًا لإعادة المحاولة، أو راجع السجل."
 
-#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:253
+#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:256
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "بقيت خطوة واحدة: {step}"
@@ -5385,7 +5385,7 @@ msgstr "تخطيط لوحة المفاتيح في هذا الحاسوب"
 msgid "Install as keyboard layout"
 msgstr "تثبيت كتخطيط للوحة المفاتيح"
 
-#: polyhost/gui/user_layout_card.py:116 polyhost/gui/user_layout_card.py:238
+#: polyhost/gui/user_layout_card.py:116 polyhost/gui/user_layout_card.py:241
 msgid "Remove the layout"
 msgstr "إزالة التخطيط"
 
@@ -5447,16 +5447,16 @@ msgstr "جارٍ تثبيت تخطيط لوحة المفاتيح…"
 msgid "Could not install the keyboard layout: {error}"
 msgstr "تعذّر تثبيت تخطيط لوحة المفاتيح: {error}"
 
-#: polyhost/gui/user_layout_card.py:232
+#: polyhost/gui/user_layout_card.py:235
 msgid "Removing the keyboard layout…"
 msgstr "جارٍ إزالة تخطيط لوحة المفاتيح…"
 
-#: polyhost/gui/user_layout_card.py:233
+#: polyhost/gui/user_layout_card.py:236
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "تعذّرت إزالة تخطيط لوحة المفاتيح: {error}"
 
-#: polyhost/gui/user_layout_card.py:239
+#: polyhost/gui/user_layout_card.py:242
 #, python-brace-format
 msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
 msgstr "هل أزلت التخطيط {name} من إعدادات لوحة المفاتيح في سطح المكتب؟ إذا أُزيل تخطيط وهو ما زال مستخدمًا هناك، فقد لا يحمّل سطح المكتب أي تخطيط."
@@ -6513,16 +6513,16 @@ msgstr "يسأل macOS عن إضافة تخطيط لوحة المفاتيح؛ أ
 msgid "macOS did not turn on the input source ({error})"
 msgstr "لم يفعّل macOS مصدر الإدخال ({error})"
 
-#: polyhost/input/win_helper.py:36 polyhost/input/win_install.py:38
+#: polyhost/input/win_helper.py:37 polyhost/input/win_install.py:39
 #, python-brace-format
 msgid "Windows did not add the layout ({error})"
 msgstr "لم يُضف Windows التخطيط ({error})"
 
-#: polyhost/input/win_install.py:37
+#: polyhost/input/win_install.py:38
 msgid "Windows did not get the permission of an administrator"
 msgstr "لم يحصل Windows على إذن مسؤول"
 
-#: polyhost/input/win_install.py:39
+#: polyhost/input/win_install.py:40
 msgid "the 32-bit version of PolyHost cannot install a layout on this Windows"
 msgstr "لا يمكن لإصدار 32 بت من PolyHost تثبيت تخطيط على نظام Windows هذا"
 

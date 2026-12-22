@@ -29,6 +29,7 @@ import subprocess
 import tempfile
 
 from polyhost.i18n import M_
+from polyhost.input.win_keyboards import KEYBOARD_LAYOUTS_KEY, klid_from_hkl, loaded_hkls, read_layout_ids
 from polyhost.services import builtin_layout, user_languages, win_layout
 from polyhost.services.win_layout import SPACE, WinLayoutError, us_keys
 
@@ -38,7 +39,7 @@ _CANCELLED = M_("Windows did not get the permission of an administrator")
 _FAILED = M_("Windows did not add the layout ({error})")
 _BITS = M_("the 32-bit version of PolyHost cannot install a layout on this Windows")
 
-_KEY = r"SYSTEM\CurrentControlSet\Control\Keyboard Layouts"
+_KEY = KEYBOARD_LAYOUTS_KEY
 #: Files of removed layouts that were still loaded; the next elevated step deletes them.
 _LEFT = r"SOFTWARE\PolyKybd\OldKeyboardLayouts"
 #: Values of our own in the registry key of a layout.
@@ -89,7 +90,6 @@ def machine() -> str:
 
 def read_layout(klid) -> dict | None:
     """win_layout.us_keys() of an installed layout, None when Windows cannot load it."""
-    from polyhost.input.win_helper import klid_from_hkl, read_layout_ids
     user32 = ctypes.WinDLL("user32")
     ptr = ctypes.c_void_p
     user32.LoadKeyboardLayoutW.argtypes = [ctypes.c_wchar_p, ctypes.c_uint]
@@ -103,7 +103,7 @@ def read_layout(klid) -> dict | None:
     user32.ActivateKeyboardLayout.argtypes = [ptr, ctypes.c_uint]
     active = user32.GetKeyboardLayout(0)
     # Loading can make the layout the active one, so one that is loaded is not loaded again.
-    found = next((h for h in loaded() if klid_from_hkl(h, read_layout_ids()) == klid.lower()), None)
+    found = next((h for h in loaded_hkls() if klid_from_hkl(h, read_layout_ids()) == klid.lower()), None)
     hkl = found or user32.LoadKeyboardLayoutW(klid, 0x80)     # KLF_NOTELLSHELL
     if not hkl:
         return None
@@ -115,11 +115,6 @@ def read_layout(klid) -> dict | None:
             if user32.GetKeyboardLayout(0) != active:
                 user32.ActivateKeyboardLayout(active, 0)
             user32.UnloadKeyboardLayout(hkl)
-
-
-def loaded() -> list:
-    from polyhost.input.win_helper import WindowsInputHelper
-    return WindowsInputHelper.installed_hkls()
 
 
 def translate(user32, hkl, code, mods):
@@ -215,7 +210,6 @@ def installed_tags() -> list[str]:
 
 def _user_klids() -> set:
     """The layouts in the language list of this user."""
-    from polyhost.input.win_helper import klid_from_hkl
     ids = {}
     try:
         for klid, values in _entries().items():
@@ -223,7 +217,7 @@ def _user_klids() -> set:
                 ids[int(str(values["Layout Id"]), 16)] = klid
     except (ImportError, OSError, ValueError) as e:
         log.warning("Cannot read the keyboard layouts of Windows: %s", e)
-    return {klid_from_hkl(h, ids) for h in loaded()}
+    return {klid_from_hkl(h, ids) for h in loaded_hkls()}
 
 
 def _shared() -> bool:
@@ -243,7 +237,7 @@ def _free_number(text) -> int:
     version since the last sign-in would show that one."""
     entries = _entries()
     ids = {str(v.get("Layout Id", "")).lower() for v in entries.values()}
-    used = {(h >> 16) & 0xFFF for h in loaded() if (h >> 28) & 0xF == 0xF}
+    used = {(h >> 16) & 0xFFF for h in loaded_hkls() if (h >> 28) & 0xF == 0xF}
     start = int(text[-8:], 16)
     for i in range(_COUNT):
         n = (start + i) % _COUNT

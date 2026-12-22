@@ -30,7 +30,7 @@ class InstallTest(unittest.TestCase):
         self.scripts, self.files, self.code, self.shared = [], [], 0, False
         for name, new in (("_entries", lambda: self.entries), ("_user_klids", lambda: self.user),
                           ("_elevated", self._elevated), ("_change_list", self._change_list),
-                          ("machine", lambda: "x64"), ("loaded", lambda: []),
+                          ("machine", lambda: "x64"), ("loaded_hkls", lambda: []),
                           ("_shared", lambda: self.shared)):
             patch = mock.patch.object(win_install, name, new)
             patch.start()

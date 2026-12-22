@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 21:50+0000\n"
+"POT-Creation-Date: 2026-12-22 22:32+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fa\n"
@@ -3633,7 +3633,7 @@ msgstr "دیگر پرسیده نشود"
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "تنظیمات اعمال شدند، اما در فایل تنظیمات ذخیره نشدند. ممکن است برنامهٔ دیگری آن را باز نگه داشته باشد. برای تلاش دوباره بعداً یک تنظیم را دوباره تغییر دهید، یا لاگ را ببینید."
 
-#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:253
+#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:256
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "یک گام باقی مانده است: {step}"
@@ -5290,7 +5290,7 @@ msgstr "چیدمان صفحه‌کلید این رایانه"
 msgid "Install as keyboard layout"
 msgstr "نصب به‌عنوان چیدمان صفحه‌کلید"
 
-#: polyhost/gui/user_layout_card.py:116 polyhost/gui/user_layout_card.py:238
+#: polyhost/gui/user_layout_card.py:116 polyhost/gui/user_layout_card.py:241
 msgid "Remove the layout"
 msgstr "حذف چیدمان"
 
@@ -5352,16 +5352,16 @@ msgstr "در حال نصب چیدمان صفحه‌کلید…"
 msgid "Could not install the keyboard layout: {error}"
 msgstr "نصب چیدمان صفحه‌کلید ممکن نشد: {error}"
 
-#: polyhost/gui/user_layout_card.py:232
+#: polyhost/gui/user_layout_card.py:235
 msgid "Removing the keyboard layout…"
 msgstr "در حال حذف چیدمان صفحه‌کلید…"
 
-#: polyhost/gui/user_layout_card.py:233
+#: polyhost/gui/user_layout_card.py:236
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "حذف چیدمان صفحه‌کلید ممکن نشد: {error}"
 
-#: polyhost/gui/user_layout_card.py:239
+#: polyhost/gui/user_layout_card.py:242
 #, python-brace-format
 msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
 msgstr "آیا چیدمان {name} را از تنظیمات صفحه‌کلید میزکار خود حذف کرده‌اید؟ اگر چیدمانی که هنوز آنجا استفاده می‌شود حذف شود، ممکن است میزکار هیچ چیدمانی را بار نکند."
@@ -6393,16 +6393,16 @@ msgstr "macOS می‌پرسد که چیدمان صفحه‌کلید افزوده
 msgid "macOS did not turn on the input source ({error})"
 msgstr "macOS منبع ورودی را فعال نکرد ({error})"
 
-#: polyhost/input/win_helper.py:36 polyhost/input/win_install.py:38
+#: polyhost/input/win_helper.py:37 polyhost/input/win_install.py:39
 #, python-brace-format
 msgid "Windows did not add the layout ({error})"
 msgstr "Windows چیدمان را اضافه نکرد ({error})"
 
-#: polyhost/input/win_install.py:37
+#: polyhost/input/win_install.py:38
 msgid "Windows did not get the permission of an administrator"
 msgstr "Windows اجازهٔ مدیر را دریافت نکرد"
 
-#: polyhost/input/win_install.py:39
+#: polyhost/input/win_install.py:40
 msgid "the 32-bit version of PolyHost cannot install a layout on this Windows"
 msgstr "نسخهٔ ۳۲ بیتی PolyHost نمی‌تواند روی این Windows چیدمان نصب کند"
 
