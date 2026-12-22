@@ -413,6 +413,9 @@ def _cmd_lang(client, args):
         print(f"stored {args.tag} in slot {args.slot}")
         if (res or {}).get("missing"):
             print("no glyph on the keyboard for: " + " ".join(res["missing"]))
+        if (res or {}).get("outputs"):
+            print(f"stored {res['outputs']} outputs on this computer; this version does not "
+                  "type them yet")
     else:  # clear
         client.call(protocol.M_ULANG_CLEAR, {"slot": args.slot})
         print(f"cleared slot {args.slot}")

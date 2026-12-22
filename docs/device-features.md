@@ -315,7 +315,12 @@ full wiring, the preview rendering and the label-measurement rules are in
   (`la-VA` → `laVA`, `haw-NZ` → `hwNZ` when a built-in uses `hw` for `haw`), so the tray
   menu and the OS layout switch see a language code. `change_language` sends the fixed
   code back. A slot whose alias is taken or cannot be made keeps its fixed code. `services/user_languages.py` turns key → legend
-  descriptions into the 3456 legend bytes and back. The core has `user_languages_get`,
+  descriptions into the 3456 legend bytes and back. `services/user_lang_outputs.py` adds
+  what a key types ("output": its legend, other characters, another key, or a dead key).
+  The keyboard has no place for outputs yet, so the host keeps them in
+  `<config folder>/user_language_outputs/<tag>-<CRC32 of the legends>.bin`, in the format
+  the keyboard will store. Two keyboards with the same tag and the same legends share the
+  file on one computer. Nothing types them yet. The core has `user_languages_get`,
   `user_language_define` and `user_language_clear`, plus the logged `assistant_*`
   versions the MCP server uses; `polyctl lang slots|define|clear`. The tray language
   menu shows a new slot at the next connect. Firmware: `keys_com/user_lang.c`,

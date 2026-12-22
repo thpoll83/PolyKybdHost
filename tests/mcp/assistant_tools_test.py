@@ -14,7 +14,7 @@ from polyhost.mcp import tools
 from polyhost.server import protocol as p
 from polyhost.server.control_server import ControlServer
 from polyhost import settings as settings_module
-from polyhost.services import assistant_changes, user_overlays
+from polyhost.services import assistant_changes, user_lang_outputs, user_overlays
 from polyhost.services.keycode_text import parse_keycode
 from polyhost.settings import PolySettings
 
@@ -332,6 +332,105 @@ class AssistantToolsTest(unittest.TestCase):
         self.assertEqual(undone["undone"], 1)
         self.assertFalse(self.run_tool("list_language_slots")["slots"][0]["filled"])
         self.assertNotIn("laVA", self.run_tool("list_languages")["languages"])
+
+    def _slot_keys(self, slot):
+        return self.run_tool("list_language_slots", with_keys=True)["slots"][slot]["keys"]
+
+    def test_outputs_are_kept_listed_and_undone_with_the_language(self):
+        self.addCleanup(self._clear_language_slots)
+        first = {"KC_Q": {"normal": "ŧ", "output": "legend"},
+                 "KC_QUOTE": {"output": {"normal": {"dead": "\u0301"}}}}
+        done = self.run_tool("define_language", slot=0, tag="la-VA", keys=first)
+        self.assertEqual((done["outputs"], done["missing"]), (3, []))
+        self.assertIn("does not type them yet", done["note"])
+        stored = self._slot_keys(0)
+        self.assertEqual(stored["KC_Q"]["output"], {"normal": "legend", "shift": "legend"})
+        self.assertEqual(stored["KC_QUOTE"], {"normal": "\U0010004E", "output": {"normal": {"dead": "\u0301"}}})
+        # The same legends without outputs, then back.
+        plain = {"KC_Q": "ŧ", "KC_QUOTE": "\U0010004E"}
+        done = self.run_tool("define_language", slot=0, tag="la-VA", keys=plain)
+        self.assertEqual(done["outputs"], 0)
+        self.assertNotIn("does not type them yet", done["note"])
+        self.assertNotIn("output", self._slot_keys(0)["KC_Q"])
+        self.assertEqual(self.run_tool("undo")["undone"], 1)
+        self.assertEqual(self._slot_keys(0), stored)
+        self.assertIn("output", self.refused("define_language", slot=0, tag="la-VA",
+                                             keys={"KC_A": {"normal": "a", "output": {"normal": {}}}}))
+
+    def test_a_refused_upload_leaves_the_outputs_as_they_were(self):
+        self.addCleanup(self._clear_language_slots)
+        self.run_tool("define_language", slot=0, tag="la-VA",
+                      keys={"KC_Q": {"normal": "ŧ", "output": "legend"}})
+        stored = self._slot_keys(0)
+        with mock.patch.object(self.core.keeb, "write_user_lang", lambda *a: (False, "no")):
+            self.refused("define_language", slot=0, tag="la-VA", keys={"KC_Q": "ŧ"})
+        self.assertEqual(self._slot_keys(0), stored)
+
+    def test_a_lost_commit_reply_keeps_the_outputs_for_undo(self):
+        self.addCleanup(self._clear_language_slots)
+        self.run_tool("define_language", slot=0, tag="la-VA", keys={"KC_Q": "x"})
+        stored = self._slot_keys(0)
+        new = {"KC_Q": {"normal": "ŧ", "output": "legend"}}
+        real_write, real_info = self.core.keeb.write_user_lang, self.core.keeb.get_user_lang_info
+        for readable in (True, False):
+            with self.subTest(readable=readable):
+                lost = []
+
+                def write(*a):
+                    real_write(*a)
+                    lost.append(1)
+                    return False, "The keyboard did not answer the commit"
+
+                def info(slot):
+                    return (False, "no answer") if lost and not readable else real_info(slot)
+                with mock.patch.object(self.core.keeb, "write_user_lang", write), \
+                        mock.patch.object(self.core.keeb, "get_user_lang_info", info):
+                    self.assertIn("in the undo log", self.refused(
+                        "define_language", slot=0, tag="la-VA", keys=new))
+                self.assertIn("output", self._slot_keys(0)["KC_Q"])
+                self.assertEqual(self.run_tool("undo")["undone"], 1)
+                self.assertEqual(self._slot_keys(0), stored)
+
+    def test_an_upload_that_empties_the_slot_takes_the_new_outputs_back(self):
+        self.addCleanup(self._clear_language_slots)
+        written = []
+
+        def write(slot, *_):
+            written.extend(n for n in os.listdir(user_lang_outputs.store_dir())
+                           if n.startswith("haw-US"))
+            self.core.keeb.clear_user_lang(slot)
+            return False, "legend bytes refused"
+        with mock.patch.object(self.core.keeb, "write_user_lang", write):
+            ok, _ = self.core.user_language_define(
+                0, "haw-US", {"KC_Q": {"normal": "ŧ", "output": "legend"}})
+        self.assertFalse(ok)
+        self.assertEqual(len(written), 1)
+        folder = user_lang_outputs.store_dir()      # other tests leave files of la-VA here
+        self.assertEqual([n for n in os.listdir(folder) if n.startswith("haw-US")], [])
+
+    def test_unreadable_outputs_stop_a_clear_and_an_undo(self):
+        # "Cannot read" is not "has none": the undo log would lose the outputs.
+        self.addCleanup(self._clear_language_slots)
+        self.run_tool("define_language", slot=0, tag="la-VA",
+                      keys={"KC_Q": {"normal": "ŧ", "output": "legend"}})
+        stored = self._slot_keys(0)
+        with mock.patch.object(user_lang_outputs, "load", side_effect=PermissionError("locked")):
+            self.assertIn("cannot read the outputs", self.refused("clear_language_slot", slot=0))
+            self.assertIn("cannot read the outputs", self.refused("undo"))
+            self.assertEqual(self._slot_keys(0)["KC_Q"], {"normal": "ŧ", "shift": "Ŧ"})
+        self.assertEqual(self._slot_keys(0), stored)
+        self.assertEqual(self.run_tool("undo")["undone"], 1)
+
+    def test_damaged_outputs_leave_the_legends(self):
+        self.addCleanup(self._clear_language_slots)
+        self.run_tool("define_language", slot=0, tag="la-VA",
+                      keys={"KC_Q": {"normal": "ŧ", "output": "legend"}})
+        folder = user_lang_outputs.store_dir()
+        self.assertTrue(folder.startswith(self.tmp))
+        for name in os.listdir(folder):
+            with open(os.path.join(folder, name), "wb") as f:
+                f.write(b"broken")
+        self.assertEqual(self._slot_keys(0)["KC_Q"], {"normal": "ŧ", "shift": "Ŧ"})
 
     def test_the_last_of_16_user_languages_is_listed_and_selectable(self):
         # Protocol 51: index 3..15 are listed with cmd 53 op 4, not with cmd 27 or op 0.

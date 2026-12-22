@@ -868,7 +868,21 @@ def clear_macro(link, args):
 # host refuses a higher index with the keyboard's range.
 LANG_SLOTS = 16
 LANG_NOTE = ("Switch the keycaps to it with set_language and its code. The computer's "
-             "keyboard layout follows the code; legends left out show the en-US ones.")
+             "keyboard layout follows only when a layout for that language is installed. "
+             "Legends left out show the en-US ones.")
+OUTPUT_NOTE = ("The outputs are stored on this computer. This version does not type them yet: "
+               "the keys still type what the computer's keyboard layout gives them.")
+_LANG_VARIANTS = ("normal", "shift", "caps", "altgr")
+_OUTPUT_SCHEMA = {"oneOf": [
+    {"type": "string", "enum": ["legend"]},
+    {"type": "object", "additionalProperties": False, "required": ["unicode"],
+     "properties": {"unicode": {"type": "string", "minLength": 1, "maxLength": 3}}},
+    {"type": "object", "additionalProperties": False, "required": ["remap"],
+     "properties": {"remap": {"type": "string"},
+                    "mods": {"type": "array", "items": {"type": "string",
+                                                        "enum": ["shift", "altgr"]}}}},
+    {"type": "object", "additionalProperties": False, "required": ["dead"],
+     "properties": {"dead": {"type": "string", "minLength": 1, "maxLength": 1}}}]}
 
 
 def list_language_slots(link, args):
@@ -893,8 +907,9 @@ def define_language(link, args):
     done = link.call(p.M_ASSISTANT_ULANG_DEFINE, {
         "slot": slot, "tag": tag, "keys": keys, "override": override}) or {}
     return {"slot": slot, "tag": tag, "override": override,
-            "missing": list(done.get("missing") or []), "previous": done.get("previous"),
-            "note": f"{LANG_NOTE} {UNDO_NOTE}"}
+            "missing": list(done.get("missing") or []), "outputs": int(done.get("outputs") or 0),
+            "previous": done.get("previous"),
+            "note": " ".join([LANG_NOTE, *([OUTPUT_NOTE] if done.get("outputs") else []), UNDO_NOTE])}
 
 
 def clear_language_slot(link, args):
@@ -1682,7 +1697,7 @@ TOOLS = {
                             "The user languages (16, or 3 on firmware before protocol 51): "
                             "which are filled, their code, "
                             "whether they replace a built-in language, and with with_keys "
-                            "their legends.",
+                            "their legends and outputs.",
                             _schema({"with_keys": {"type": "boolean", "default": False}}), _READ),
     "define_language": (define_language,
                         "Store a keycap language in a user language, slot 0 to 15 "
@@ -1698,14 +1713,23 @@ TOOLS = {
                         "caps, altgr}. A legend is up to 3 characters (a letter and up to "
                         "two combining marks). One lower-case letter also sets its "
                         "upper case as the Shift legend. missing lists characters the "
-                        "keyboard has no glyph for.",
+                        "keyboard has no glyph for. output says what a key types when that "
+                        "is not what the computer's layout gives: \"legend\" (the "
+                        "characters shown), or per variant \"legend\", {unicode: "
+                        "text}, {remap: key name, mods} or {dead: combining mark, "
+                        "U+0300 to U+036F}. Outputs are stored on this computer and are "
+                        "not typed yet by this version.",
                         _schema({"slot": {"type": "integer", "minimum": 0, "maximum": LANG_SLOTS - 1},
                                  "tag": {"type": "string",
                                          "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?-[A-Z]{2}$"},
                                  "keys": {"type": "object", "additionalProperties": {"oneOf": [{"type": "string", "maxLength": 3},
                                    {"type": "object", "additionalProperties": False,
-                                    "properties": {v: {"type": "string", "maxLength": 3}
-                                                   for v in ("normal", "shift", "caps", "altgr")}}]}},
+                                    "properties": {
+                                        **{v: {"type": "string", "maxLength": 3} for v in _LANG_VARIANTS},
+                                        "output": {"oneOf": [
+                                            {"type": "string", "enum": ["legend"]},
+                                            {"type": "object", "additionalProperties": False,
+                                             "properties": {v: _OUTPUT_SCHEMA for v in _LANG_VARIANTS}}]}}}]}},
                                  "override": {"type": "boolean", "default": False}},
                                 ["slot", "tag", "keys"]), _WRITE),
     "clear_language_slot": (clear_language_slot,
@@ -1939,7 +1963,7 @@ RESULT_FIELDS = {
     "set_tap_dance": {"slot", "key", *TAP_ACTIONS, "term_ms", "previous", "note"},
     "clear_combo": {"kind", "slot", "previous", "note"},
     "list_language_slots": {"available", "slots"},
-    "define_language": {"slot", "tag", "override", "missing", "previous", "note"},
+    "define_language": {"slot", "tag", "override", "missing", "outputs", "previous", "note"},
     "clear_language_slot": {"slot", "previous", "note"},
     "list_macros": {"macros", "capacity", "used", "note"},
     "set_macro": {"id", "label", "key", "note"},
