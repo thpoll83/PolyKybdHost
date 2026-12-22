@@ -1,7 +1,7 @@
 """The end of the event stream of the control client (polyhost/cli/polyctl.py)."""
 import unittest
+import unittest.mock as mock
 from types import SimpleNamespace
-from unittest import mock
 
 from polyhost.cli import polyctl
 

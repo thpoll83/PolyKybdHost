@@ -49,8 +49,6 @@ _DEAD_KEYS = {
     0x0330: "belowtilde", 0x0331: "belowmacron", 0x0345: "iota"}
 
 SHIFT, CAPS, ALTGR = 1, 2, 4
-#: The modifiers of the four legend variants, in their order.
-_VARIANT_MODS = (0, SHIFT, CAPS, ALTGR)
 
 # Why a cell cannot be installed (Layout.skipped).
 SEVERAL_CHARACTERS = "several_characters"   # one key types one character in xkb

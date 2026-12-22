@@ -6,8 +6,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock as mock
 import xml.etree.ElementTree as ET
-from unittest import mock
 
 from polyhost.input import xkb_install
 from polyhost.services import xkb_layout

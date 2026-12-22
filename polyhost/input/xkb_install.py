@@ -232,7 +232,7 @@ class Gnome:
                 key, _, value = line.partition(":")
                 found[key.strip()] = value.strip().split(",")
         except (OSError, subprocess.SubprocessError):
-            pass
+            pass                         # no systemd: "us" below
         layouts = [x for x in found.get("X11 Layout", []) if x and not x.startswith("(")]
         variants = found.get("X11 Variant", []) + [""] * len(layouts)
         return [("xkb", f"{x}+{v}" if v else x) for x, v in zip(layouts, variants)] \
