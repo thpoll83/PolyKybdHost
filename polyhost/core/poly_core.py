@@ -4334,12 +4334,13 @@ class PolyCore(Observable):
             return self._USER_LANG_CHANGED, now, None
         return None, now, self._user_lang_pin(info)
 
-    def _user_lang_job(self, slot, pin, write, cancel, old=None):
+    def _user_lang_job(self, slot, pin, write, cancel, old=None, output_crc=None):
         """The worker job that replaces or empties slot `slot`. One job, so no reconnect
         to another keyboard and no other write runs between its steps: it checks that
         the slot still holds what `pin` names (_UNCHECKED: anything), calls `write`, and
         writes `old` (write_user_lang()'s arguments after the slot) back when a failed
-        write left the slot empty. A job whose caller stopped waiting before it started does nothing:
+        write left the slot empty, or with the new legends but without what they type
+        (the outputs are written last; `output_crc` is their CRC, None for none). A job whose caller stopped waiting before it started does nothing:
         a later write may have run first."""
         if cancel.is_set():
             return False, "cancelled: the keyboard was busy for too long"
@@ -4356,10 +4357,17 @@ class PolyCore(Observable):
         if ok or old is None:
             return ok, msg
         try:
-            if held() is None:
+            now = held()
+            half = now is not None and output_crc is not None and now[3] != output_crc
+            if now is None or half:
                 self.keeb.write_user_lang(slot, *old)
-                if held() is None:
+                now = held()
+                if now is None:
                     msg = f"{msg}; the slot is empty now, its old language could not be written back"
+                elif now != pin:
+                    msg = f"{msg}; the old language could not be written back completely"
+                elif half:
+                    msg = f"{msg}. The old language is back in the slot"
         except Exception as e:
             msg = f"{msg}; what the slot holds now is not known: {e}"
         return False, msg
@@ -4402,7 +4410,8 @@ class PolyCore(Observable):
                                  pin=_UNCHECKED, old=None):
         """The device write of user_language_define; the caller holds _user_lang_lock.
         `keys` holds the legends alone. A keyboard of protocol 52 stores the outputs. For
-        an older one they are written to this computer first, so a slot never holds legends whose outputs were lost without an error. A failed
+        an older one they are written to this computer first, so a slot never holds
+        legends whose outputs were lost without an error. A failed
         write takes them back, unless the slot may hold the new legends (only the reply
         was lost): undo then needs them to recognize the language."""
         from polyhost.services import user_lang_outputs, user_languages
@@ -4423,7 +4432,8 @@ class PolyCore(Observable):
             lambda c: self._user_lang_job(
                 slot, pin,
                 lambda: self.keeb.write_user_lang(slot, tag, cells, bool(override),
-                                                  *((data,) if stores else ())), c, old))
+                                                  *((data,) if stores else ())), c, old,
+                int.from_bytes(data[-4:], "little") if stores and data else None))
         if not ok:
             if data != kept:
                 read_ok, now = (True, False) if held else self._user_lang_holds(slot, tag, cells)
@@ -5879,6 +5889,10 @@ class PolyCore(Observable):
         if b is None:
             ids = ", ".join(str(x["id"]) for x in manifest["bundles"])
             return False, f"Unknown bundle {bundle!r}. Available: {ids}."
+        if not hid_fontpack.device_has_slot(
+                getattr(self.keeb, "fontpack_bundle_versions", None) or {}, b):
+            return False, (f"This keyboard's firmware has no place for the {b['id']} bundle. "
+                           f"Update the firmware first.")
         if not self._bundle_fits_device(b):
             protocol, slot = (43, "128 KB") if b.get("id") == "asia" else (27, "256 KB")
             return False, (f"The {b['id']} bundle ({b['size']:,} B) needs firmware with "

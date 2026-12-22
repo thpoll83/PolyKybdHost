@@ -11,7 +11,7 @@ import tempfile
 import types
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from polyhost.core import events
 from polyhost.device import hid_fontpack
@@ -439,6 +439,20 @@ class TestManualBundleOps(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(captured["bundle_id"], 5)
         self.assertEqual(captured["path"], "/x/emoji.plyf")
+
+    def test_a_bundle_the_firmware_has_no_slot_for_is_refused(self):
+        table = {"id": "compose", "index": 10, "kind": "compose", "content_version": 1,
+                 "size": 3342, "path": "/x/compose.plyc"}
+        for versions, there in (({0: 1, 9: 1}, False), ({}, False), ({0: 1, 10: 0}, True)):
+            with self.subTest(versions):
+                core = _fake_core(device_versions=versions)
+                core._bundle_manifest = lambda: {"bundles": [table]}
+                core._find_bundle = PolyCore._find_bundle
+                core.flash_fontpack = MagicMock(return_value=(True, {}))
+                ok, msg = PolyCore.flash_fontpack_bundle(core, "compose")
+                self.assertEqual((ok, core.flash_fontpack.called), (there, there))
+                if not there:
+                    self.assertIn("Update the firmware", msg)
 
     def test_flash_bundle_unknown(self):
         core = _fake_core()

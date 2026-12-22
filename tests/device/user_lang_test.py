@@ -415,7 +415,7 @@ class UserLangWireTest(unittest.TestCase):
         ok, msg = self.keeb.write_user_lang(3, "la-VA", ul.encode({"KC_A": "a"}), False, bytes(70))
         self.assertFalse(ok)
         self.assertIn("damaged", msg)
-        self.assertIn("The legends are stored", msg)
+        self.assertIn("What the keys type was not stored", msg)
 
     def test_the_typing_mode(self):
         self.assertEqual(self.keeb.set_user_lang_typing(UserLang.TYPE_ALL), (True, ""))
