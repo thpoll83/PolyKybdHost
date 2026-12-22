@@ -296,6 +296,7 @@ class GnomeInstallTest(_Desktop):
         self.assertIsNone(self._file("xkb", "rules", "evdev.xml"))
         self.assertEqual(self.calls, [])
 
+    @unittest.skipUnless(_HAS_XKB, "needs libxkbcommon and the xkeyboard-config layouts")
     def test_a_built_in_language_has_its_own_layout(self):
         from polyhost.input.linux_gnome_helper import LinuxGnomeInputHelper
         helper = LinuxGnomeInputHelper()
