@@ -15,7 +15,7 @@ it against — so `PolyHost` believed the OS language differed on every single
 probe and re-fired the switch (and, with the old implementation, the password
 dialog) for the life of the process. Do not reintroduce a display name here."""
 
-from polyhost.input import macos_input_source as tis
+from polyhost.input import mac_install, macos_input_source as tis
 from polyhost.i18n import M_
 from polyhost.input.input_helper import InputHelper
 from polyhost.input.os_layouts import LayoutError
@@ -25,6 +25,8 @@ _PREFIX = "com.apple.keylayout."
 
 
 class MacOSInputHelper(InputHelper):
+    INSTALLER = mac_install
+
     def __init__(self):
         # "macos" loads res/forced_country_match_macos.txt into self.comp:
         # ~60 of the 156 PolyKybd layouts are folds onto another country's
@@ -62,6 +64,13 @@ class MacOSInputHelper(InputHelper):
     def can_turn_on(self):
         return tis.bridge_error() is None
 
+    def set_user_language(self, tag):
+        source = mac_install.find_source(tag)
+        if source is None:
+            return False, f"No layout is installed and enabled for {tag}"
+        done, error = tis.select_input_source(source["id"])
+        return done, error or tag
+
     def layout_title(self, layout):
         sources, _error = tis.list_input_sources(every=True)
         return next((s["name"] for s in sources
@@ -93,6 +102,9 @@ class MacOSInputHelper(InputHelper):
         if error:
             self.log.warning("Could not enumerate macOS input sources: %s", error)
             return False, error
+        # A layout PolyHost installed is selected by set_user_language() only: one for a user
+        # language is not the layout of the built-in language with the same code.
+        sources = [s for s in sources if not mac_install.is_ours(s)]
 
         wanted = tis.normalize_tag(lang, country)
         chosen = tis.pick_input_source(

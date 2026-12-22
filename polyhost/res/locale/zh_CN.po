@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 21:05+0000\n"
+"POT-Creation-Date: 2026-12-22 21:10+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hans_CN\n"
@@ -1527,7 +1527,7 @@ msgid "Re-render the preview automatically when an option changes"
 msgstr "选项更改时自动重新渲染预览"
 
 #: polyhost/gui/fontpack_extend_dialog.py:213
-#: polyhost/gui/settings_dialog.py:59 polyhost/gui/user_layout_card.py:22
+#: polyhost/gui/settings_dialog.py:59 polyhost/gui/user_layout_card.py:20
 msgid "Normal"
 msgstr "普通"
 
@@ -2231,7 +2231,7 @@ msgstr "安装"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:131
-#: polyhost/gui/user_layout_card.py:123
+#: polyhost/gui/user_layout_card.py:126
 #: polyhost/gui/user_overlays_dialog.py:270
 msgid "Remove"
 msgstr "移除"
@@ -3633,7 +3633,7 @@ msgstr "不再询问"
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "设置已应用，但无法保存到设置文件。可能有其他程序正在占用该文件。请稍后再次更改设置以重试，或查看日志。"
 
-#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:238
+#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:241
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "还剩一个步骤：{step}"
@@ -5019,12 +5019,12 @@ msgstr "最多三个字符"
 
 #: polyhost/gui/layout_dialog/keycode_composer.py:85
 #: polyhost/gui/user_languages_dialog.py:187
-#: polyhost/gui/user_layout_card.py:22
+#: polyhost/gui/user_layout_card.py:20
 msgid "Shift"
 msgstr "Shift"
 
 #: polyhost/gui/user_languages_dialog.py:187
-#: polyhost/gui/user_layout_card.py:23
+#: polyhost/gui/user_layout_card.py:21
 msgid "AltGr"
 msgstr "AltGr"
 
@@ -5174,110 +5174,115 @@ msgstr "按键 {key}"
 msgid "Discard the changes that are not saved?"
 msgstr "要放弃未保存的更改吗？"
 
-#: polyhost/gui/user_layout_card.py:22
+#: polyhost/gui/user_layout_card.py:20
 msgid "Caps Lock"
 msgstr "Caps Lock"
 
-#: polyhost/gui/user_layout_card.py:25
+#: polyhost/gui/user_layout_card.py:23
 #, python-brace-format
 msgid "Linux types one character per key, not several: {keys}"
 msgstr "Linux 中每个按键只能输入一个字符，不能输入多个：{keys}"
 
-#: polyhost/gui/user_layout_card.py:26
+#: polyhost/gui/user_layout_card.py:24
 #, python-brace-format
 msgid "Linux has no dead key for this accent: {keys}"
 msgstr "Linux 没有此变音符号的死键：{keys}"
 
-#: polyhost/gui/user_layout_card.py:27
+#: polyhost/gui/user_layout_card.py:25
 #, python-brace-format
 msgid "The other key types nothing: {keys}"
 msgstr "另一个按键不输入任何内容：{keys}"
 
-#: polyhost/gui/user_layout_card.py:28
+#: polyhost/gui/user_layout_card.py:26
 #, python-brace-format
 msgid "Linux cannot tell this key from the one next to it: {keys}"
 msgstr "Linux 无法区分此按键与旁边的按键：{keys}"
 
-#: polyhost/gui/user_layout_card.py:101
+#: polyhost/gui/user_layout_card.py:27
+#, python-brace-format
+msgid "macOS cannot tell this key from the one next to it: {keys}"
+msgstr "macOS 无法区分此按键与旁边的按键：{keys}"
+
+#: polyhost/gui/user_layout_card.py:104
 msgid "Keyboard layout of this computer"
 msgstr "这台电脑的键盘布局"
 
-#: polyhost/gui/user_layout_card.py:107 polyhost/gui/user_layout_card.py:169
+#: polyhost/gui/user_layout_card.py:110 polyhost/gui/user_layout_card.py:172
 msgid "Install as keyboard layout"
 msgstr "安装为键盘布局"
 
-#: polyhost/gui/user_layout_card.py:110 polyhost/gui/user_layout_card.py:226
+#: polyhost/gui/user_layout_card.py:113 polyhost/gui/user_layout_card.py:229
 msgid "Remove the layout"
 msgstr "移除布局"
 
-#: polyhost/gui/user_layout_card.py:120
+#: polyhost/gui/user_layout_card.py:123
 msgid "Other installed layouts:"
 msgstr "其他已安装的布局："
 
-#: polyhost/gui/user_layout_card.py:170
+#: polyhost/gui/user_layout_card.py:173
 msgid "Install again"
 msgstr "重新安装"
 
-#: polyhost/gui/user_layout_card.py:170
+#: polyhost/gui/user_layout_card.py:173
 msgid "Update the layout"
 msgstr "更新布局"
 
-#: polyhost/gui/user_layout_card.py:186
+#: polyhost/gui/user_layout_card.py:189
 msgid "Linux loads such a layout only in a Wayland session. This is an X11 session."
 msgstr "Linux 只在 Wayland 会话中加载此类布局。当前是 X11 会话。"
 
-#: polyhost/gui/user_layout_card.py:188
+#: polyhost/gui/user_layout_card.py:191
 msgid "Save a user language first. It can then be installed as a keyboard layout."
 msgstr "请先保存一种自定义语言，然后即可将其安装为键盘布局。"
 
-#: polyhost/gui/user_layout_card.py:191
+#: polyhost/gui/user_layout_card.py:194
 #, python-brace-format
 msgid "There is no layout for this language: {error}"
 msgstr "此语言没有布局：{error}"
 
-#: polyhost/gui/user_layout_card.py:193
+#: polyhost/gui/user_layout_card.py:196
 msgid "No key types anything of its own yet. Choose what the keys type, then save."
 msgstr "还没有按键设置了自己的输入内容。请选择按键的输入内容，然后保存。"
 
-#: polyhost/gui/user_layout_card.py:196
+#: polyhost/gui/user_layout_card.py:199
 msgid "Not installed. After the installation the keys type what you chose, in every application."
 msgstr "未安装。安装后，按键在所有应用程序中都会输入您选择的内容。"
 
-#: polyhost/gui/user_layout_card.py:199
+#: polyhost/gui/user_layout_card.py:202
 msgid "The language has changed since the installation. Update the layout."
 msgstr "安装后语言已更改。请更新布局。"
 
-#: polyhost/gui/user_layout_card.py:201
+#: polyhost/gui/user_layout_card.py:204
 msgid "Installed."
 msgstr "已安装。"
 
-#: polyhost/gui/user_layout_card.py:203
+#: polyhost/gui/user_layout_card.py:206
 msgid "Log out and in once to use the layout."
 msgstr "请注销并重新登录一次，以使用该布局。"
 
-#: polyhost/gui/user_layout_card.py:207
+#: polyhost/gui/user_layout_card.py:210
 msgid "Save your changes before you install the layout."
 msgstr "请先保存更改，再安装布局。"
 
-#: polyhost/gui/user_layout_card.py:214
+#: polyhost/gui/user_layout_card.py:217
 msgid "Installing the keyboard layout…"
 msgstr "正在安装键盘布局…"
 
-#: polyhost/gui/user_layout_card.py:216
+#: polyhost/gui/user_layout_card.py:219
 #, python-brace-format
 msgid "Could not install the keyboard layout: {error}"
 msgstr "无法安装键盘布局：{error}"
 
-#: polyhost/gui/user_layout_card.py:220
+#: polyhost/gui/user_layout_card.py:223
 msgid "Removing the keyboard layout…"
 msgstr "正在移除键盘布局…"
 
-#: polyhost/gui/user_layout_card.py:221
+#: polyhost/gui/user_layout_card.py:224
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "无法移除键盘布局：{error}"
 
-#: polyhost/gui/user_layout_card.py:227
+#: polyhost/gui/user_layout_card.py:230
 #, python-brace-format
 msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
 msgstr "您是否已在桌面的键盘设置中移除布局 {name}？如果移除仍在那里使用的布局，桌面可能无法加载任何布局。"
@@ -6300,6 +6305,10 @@ msgstr "WinCompose 安装程序已启动。安装完成并运行 WinCompose 后�
 msgid "the layout is installed; log out and in once to use it"
 msgstr "布局已安装；请注销并重新登录一次后使用"
 
+#: polyhost/input/mac_install.py:30
+msgid "macOS asks to add the keyboard layout; confirm that, then choose the language on the keyboard again"
+msgstr "macOS 会询问是否添加键盘布局；请确认，然后在键盘上重新选择该语言"
+
 #: polyhost/input/macos_helper.py:23
 #, python-brace-format
 msgid "macOS did not turn on the input source ({error})"
@@ -6310,7 +6319,7 @@ msgstr "macOS 未启用该输入源（{error}）"
 msgid "Windows did not add the layout ({error})"
 msgstr "Windows 未添加该布局（{error}）"
 
-#: polyhost/input/xkb_install.py:58
+#: polyhost/input/mac_install.py:32 polyhost/input/xkb_install.py:58
 #, python-brace-format
 msgid "add the layout {name} in the keyboard settings of your desktop"
 msgstr "在桌面的键盘设置中添加布局 {name}"

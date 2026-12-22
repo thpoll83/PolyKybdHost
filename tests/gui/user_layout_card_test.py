@@ -1,5 +1,6 @@
 """The keyboard layout part of the User languages window (gui/user_layout_card.py)."""
 import os
+import sys
 import unittest
 import unittest.mock as mock
 
@@ -14,7 +15,7 @@ except ImportError as e:  # pragma: no cover - no PyQt5
 if _IMPORT_ERR is None:
     from polyhost.gui import user_languages_dialog as uld, user_layout_card as ulc
 from polyhost import i18n
-from polyhost.input import xkb_install
+from polyhost.input import layout_installer, xkb_install
 from polyhost.services.xkb_layout import SEVERAL_CHARACTERS, Layout, XkbError, layout_name
 
 LA = {"KC_Q": {"normal": "ŧ", "shift": "Ŧ", "output": {"normal": "legend"}}}
@@ -24,6 +25,7 @@ SHOWN = {"KC_E": {"normal": "x", "shift": "X"}}              # legends without a
 
 class _Installer:
     """input/xkb_install.py without files or a desktop: {tag: layout text}."""
+    ERROR, IN_THREAD, layout_name = XkbError, True, staticmethod(layout_name)
 
     def __init__(self):
         self.layouts, self.login, self.refused, self.todo, self.fail = {}, False, "", "", None
@@ -78,9 +80,9 @@ class UserLayoutCardTest(unittest.TestCase):
 
     def setUp(self):
         self.installer, self.skipped, self.waiting = _Installer(), [], None
-        for target, new in ((ulc, "xkb_install"), (uld, "offered"), (ulc.xkb_layout, "generate")):
-            value = {"xkb_install": self.installer, "offered": lambda: True,
-                     "generate": self.generate}[new]
+        self.installer.generate = self.generate
+        for target, new, value in ((ulc, "installer", lambda: self.installer),
+                                   (uld, "offered", lambda: True)):
             patch = mock.patch.object(target, new, value)
             patch.start()
             self.addCleanup(patch.stop)
@@ -154,7 +156,7 @@ class UserLayoutCardTest(unittest.TestCase):
 
     def test_a_language_without_a_layout_can_still_be_removed(self):
         self.installer.layouts["la-VA"] = "old"
-        with mock.patch.object(ulc.xkb_layout, "generate", side_effect=XkbError("no libxkbcommon")):
+        with mock.patch.object(self.installer, "generate", side_effect=XkbError("no libxkbcommon")):
             _, card = self.open(("la-VA", LA))
         self.assertIn("There is no layout for this language: no libxkbcommon", card.text.text())
         self.assertFalse(card.install_button.isEnabled())
@@ -249,9 +251,9 @@ class UserLayoutCardTest(unittest.TestCase):
         with mock.patch.object(uld, "offered", return_value=False):
             _, card = self.open(("la-VA", LA))
         self.assertIsNone(card)
-        for platform, there in (("linux", True), ("win32", False), ("darwin", False)):
-            with mock.patch.object(ulc.sys, "platform", platform):
-                self.assertEqual(ulc.offered(), there)
+        for platform, there in (("linux", True), ("win32", False), ("darwin", True)):
+            with mock.patch.object(sys, "platform", platform):
+                self.assertEqual(layout_installer.installer() is not None, there)
 
 
 if __name__ == "__main__":
