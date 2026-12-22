@@ -23,11 +23,20 @@ class _Core:
     def __init__(self, available=True):
         self.available, self.slots = available, {}
         self.calls, self.refuse = [], None
+        self.settings, self.typing = {}, {"supported": True, "unicode_ready": True}
+
+    def settings_get(self, key):
+        return self.settings.get(key)
+
+    def settings_set(self, key, value, source="core"):
+        self.settings[key] = value
+        return True, key
 
     def user_languages_get(self, with_keys=False):
         slots = [{"slot": i, "filled": True, "code": "laVA", **self.slots[i]}
                  if i in self.slots else {"slot": i, "filled": False} for i in range(16)]
-        return True, {"available": self.available, "slots": slots if self.available else []}
+        return True, {"available": self.available, "typing": self.typing,
+                      "slots": slots if self.available else []}
 
     def user_language_define(self, slot, tag, keys, override=False, expected=None):
         self.expected = expected

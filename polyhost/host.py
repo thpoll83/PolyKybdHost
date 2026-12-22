@@ -1229,13 +1229,22 @@ class PolyHost(QApplication):
 
     def _switch_os_language(self, code, user_tag):
         """Switch the OS to the keyboard's language. A user language takes the layout
-        installed for it when there is one, else the OS layout of its code."""
-        if user_tag:
+        installed for it when there is one, else the OS layout of its code, else US
+        English: the keyboard types what differs from that (core/language_typing.py)."""
+        if not user_tag:
+            ok, msg = self.helper.set_language(*get_lang_and_country(code))
+            self.core.layout_types_language(code, ok)
+            return ok, msg
+        from polyhost.core.language_typing import SETTING, tags
+        ok, msg = False, "the keyboard types it (the user's choice)"
+        if user_tag not in tags(self.core.settings_get(SETTING)):
             ok, msg = self.helper.set_user_language(user_tag)
-            if ok:
-                return ok, msg
-            self.log.info("User language %s: %s", user_tag, msg)
-        return self.helper.set_language(*get_lang_and_country(code))
+        self.core.layout_types_language(code, ok)
+        if ok:
+            return ok, msg
+        self.log.info("User language %s: %s", user_tag, msg)
+        ok, msg = self.helper.set_language(*get_lang_and_country(code))
+        return (ok, msg) if ok else self.helper.set_language("en", "US")
 
     def _resend_overlay_data(self):
         """The keyboard needs the overlay of the focused program again after a language

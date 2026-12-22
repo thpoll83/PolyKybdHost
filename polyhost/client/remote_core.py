@@ -322,6 +322,9 @@ class RemoteCore(Observable):
     def set_language(self, lang):
         return self._device(p.M_LANG_SET, {"lang": lang})
 
+    def layout_types_language(self, lang, typed):
+        return self._device(p.M_LAYOUT_TYPES, {"lang": lang, "typed": bool(typed)})
+
     # -- brightness / idle --------------------------------------------------
     def set_brightness(self, value):
         return self._device(p.M_BRIGHTNESS_SET, {"value": value})

@@ -392,8 +392,33 @@ class AssistantToolsTest(unittest.TestCase):
                 self.assertEqual(self.run_tool("undo")["undone"], 1)
                 self.assertEqual(self._slot_keys(0), stored)
 
+    def _before_protocol_52(self):
+        """The keyboard stores no outputs, so this computer keeps them."""
+        patch = mock.patch.object(self.core.keeb, "protocol_version", 51)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_a_keyboard_of_protocol_52_stores_the_outputs(self):
+        self.addCleanup(self._clear_language_slots)
+        self.run_tool("define_language", slot=0, tag="haw-US",
+                      keys={"KC_Q": {"normal": "ŧ", "output": "legend"}})
+        self.assertTrue(self.core.keeb.get_user_lang_info(0)[1]["output_length"])
+        folder = user_lang_outputs.store_dir()
+        self.assertFalse(os.path.isdir(folder) and
+                         [n for n in os.listdir(folder) if n.startswith("haw-US")])
+
+    def test_unreadable_outputs_of_the_keyboard_stop_a_clear(self):
+        self.addCleanup(self._clear_language_slots)
+        self.run_tool("define_language", slot=0, tag="la-VA",
+                      keys={"KC_Q": {"normal": "ŧ", "output": "legend"}})
+        stored = self._slot_keys(0)
+        with mock.patch.object(self.core.keeb, "read_user_lang_outputs", lambda *a: (False, "no")):
+            self.assertIn("cannot read the outputs", self.refused("clear_language_slot", slot=0))
+        self.assertEqual(self._slot_keys(0), stored)
+
     def test_an_upload_that_empties_the_slot_takes_the_new_outputs_back(self):
         self.addCleanup(self._clear_language_slots)
+        self._before_protocol_52()
         written = []
 
         def write(slot, *_):
@@ -412,6 +437,7 @@ class AssistantToolsTest(unittest.TestCase):
     def test_unreadable_outputs_stop_a_clear_and_an_undo(self):
         # "Cannot read" is not "has none": the undo log would lose the outputs.
         self.addCleanup(self._clear_language_slots)
+        self._before_protocol_52()
         self.run_tool("define_language", slot=0, tag="la-VA",
                       keys={"KC_Q": {"normal": "ŧ", "output": "legend"}})
         stored = self._slot_keys(0)
@@ -424,6 +450,7 @@ class AssistantToolsTest(unittest.TestCase):
 
     def test_damaged_outputs_leave_the_legends(self):
         self.addCleanup(self._clear_language_slots)
+        self._before_protocol_52()
         self.run_tool("define_language", slot=0, tag="la-VA",
                       keys={"KC_Q": {"normal": "ŧ", "output": "legend"}})
         folder = user_lang_outputs.store_dir()
@@ -458,7 +485,7 @@ class AssistantToolsTest(unittest.TestCase):
             self.assertFalse(core.user_language_clear(0, expected=expected)[0])
         self.assertEqual(shown(), first)
         # Outputs that could not be read when the window was filled are not deleted.
-        with mock.patch.object(user_lang_outputs, "load", side_effect=PermissionError("locked")):
+        with mock.patch.object(self.core.keeb, "read_user_lang_outputs", lambda *a: (False, "no")):
             partial = shown()
         self.assertFalse(core.user_language_define(
             0, "la-VA", {"KC_Q": "q"}, True, expected=partial)[0])

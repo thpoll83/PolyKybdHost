@@ -6,11 +6,12 @@ import unittest
 import unittest.mock as mock
 
 from polyhost.device.command_ids import Cmd, LangSet, UserLang
-from polyhost.device.hid_fw_up import FW_UP_MAX_SIZE
+from polyhost.device.hid_fw_up import FW_UP_MAX_SIZE, fw_up_max_size
 from polyhost.device.device_settings import DeviceSettings
 from polyhost.device.mock_firmware import MockFirmware, MockHidHelper
 from polyhost.device.poly_kybd import (FEATURE_MIN_PROTOCOL, USER_LANG16_MIN_PROTOCOL,
                                        USER_LANG_MIN_PROTOCOL, PolyKybd, protocol_supports)
+from polyhost.services import user_lang_outputs
 from polyhost.services import user_languages as ul
 from polyhost.settings import PolySettings
 from polyhost._version import __protocol__
@@ -44,7 +45,9 @@ class UserLangGateTest(unittest.TestCase):
 
     def test_firmware_upload_limit_matches_the_firmware(self):
         # qmk lib/drivers/fw_staging.h FW_UP_MAX_SIZE: 16 user language sectors from v51.
-        self.assertEqual(FW_UP_MAX_SIZE, 0x1E3000)
+        self.assertEqual([fw_up_max_size(p) for p in (None, 50, 51, 52)],
+                         [0x1F0000, 0x1F0000, 0x1E3000, FW_UP_MAX_SIZE])
+        self.assertEqual(FW_UP_MAX_SIZE, 0x1D3000)
 
     def test_core_count_reads_no_device(self):
         from types import SimpleNamespace
@@ -389,6 +392,44 @@ class UserLangWireTest(unittest.TestCase):
         for _ in range(2):
             self.assertEqual(self.keeb._user_lang_cmd(UserLang.OP_COMMIT, 0, *crc)[0], UserLang.OK)
         self.assertEqual(self.keeb.read_user_lang(0), (True, cells))
+
+    def test_outputs_round_trip(self):
+        cells = ul.encode({"KC_A": "ŧ"})
+        data = user_lang_outputs.encode({0: (user_lang_outputs.UNICODE, None),
+                                         4: (user_lang_outputs.REMAP, (0x1D, 2))})
+        self.assertTrue(self.keeb.write_user_lang(3, "la-VA", cells, False, data)[0])
+        info = self.keeb.get_user_lang_info(3)[1]
+        self.assertEqual((info["output_length"], info["output_crc"]),
+                         (len(data), int.from_bytes(data[-4:], "little")))
+        self.assertEqual(self.keeb.read_user_lang_outputs(3, len(data)), (True, data))
+        begin = next(s for s in self.sent if s[1] == Cmd.USER_LANG.value and s[2] == UserLang.OP_OUT_BEGIN)
+        self.assertEqual(begin[3:6], bytes([3, len(data), 0]))
+        # New legends drop the outputs of the old ones.
+        self.assertTrue(self.keeb.write_user_lang(3, "la-VA", cells)[0])
+        self.assertEqual(self.keeb.get_user_lang_info(3)[1]["output_length"], 0)
+
+    def test_damaged_outputs_and_an_empty_slot_are_refused(self):
+        ok, msg = self.keeb.write_user_lang_outputs(3, bytes(70))
+        self.assertFalse(ok)
+        self.assertIn("no upload", msg)
+        ok, msg = self.keeb.write_user_lang(3, "la-VA", ul.encode({"KC_A": "a"}), False, bytes(70))
+        self.assertFalse(ok)
+        self.assertIn("damaged", msg)
+        self.assertIn("The legends are stored", msg)
+
+    def test_the_typing_mode(self):
+        self.assertEqual(self.keeb.set_user_lang_typing(UserLang.TYPE_ALL), (True, ""))
+        self.assertEqual(self.fw.user_lang_typing, UserLang.TYPE_ALL)
+        self.assertFalse(self.keeb.set_user_lang_typing(9)[0])
+
+    def test_outputs_need_protocol_52(self):
+        self.keeb.protocol_version = 51
+        self.sent.clear()
+        for ok, msg in (self.keeb.write_user_lang_outputs(0, b""),
+                        self.keeb.read_user_lang_outputs(0, 70), self.keeb.set_user_lang_typing(0)):
+            self.assertFalse(ok)
+            self.assertIn("too old", msg)
+        self.assertEqual(self.sent, [])
 
     def test_a_nack_reading_ok_is_no_answer(self):
         self.keeb.hid.send_and_read_validate = lambda *a, **k: (

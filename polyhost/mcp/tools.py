@@ -870,10 +870,12 @@ LANG_SLOTS = 16
 LANG_NOTE = ("Switch the keycaps to it with set_language and its code. The computer's "
              "keyboard layout follows only when a layout for that language is installed. "
              "Legends left out show the en-US ones.")
-OUTPUT_NOTE = ("The outputs are stored on this computer. The keys type them "
-               "only on Linux with Wayland, once the user has installed the language as a "
-               "keyboard layout in PolyHost: tray menu > Maintenance > User languages. No tool "
-               "can install it. Until then the keys type what the computer's layout gives them.")
+OUTPUT_NOTE = ("A keyboard with firmware protocol 52 or newer types the outputs itself. "
+               "Characters need Unicode input on the computer: WinCompose on Windows, IBus on "
+               "Linux, PolyHost's Accessibility permission on macOS. A dead key still types the "
+               "plain key. On Linux with Wayland the user can install the language as a keyboard "
+               "layout instead (tray menu > Maintenance > User languages). No tool can install it. "
+               "With older firmware only that layout types the outputs.")
 _LANG_VARIANTS = ("normal", "shift", "caps", "altgr")
 _OUTPUT_SCHEMA = {"oneOf": [
     {"type": "string", "enum": ["legend"]},
@@ -1719,8 +1721,7 @@ TOOLS = {
                         "is not what the computer's layout gives: \"legend\" (the "
                         "characters shown), or per variant \"legend\", {unicode: "
                         "text}, {remap: key name, mods} or {dead: combining mark, "
-                        "U+0300 to U+036F}. Outputs are stored on this computer and are "
-                        "not typed yet by this version.",
+                        "U+0300 to U+036F}. The note of the result says who types them.",
                         _schema({"slot": {"type": "integer", "minimum": 0, "maximum": LANG_SLOTS - 1},
                                  "tag": {"type": "string",
                                          "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?-[A-Z]{2}$"},

@@ -65,6 +65,9 @@ class _Core:
     def user_languages_get(self, with_keys=False):
         return True, {"available": bool(self.slots), "slots": self.slots}
 
+    def settings_get(self, _key):
+        return ""
+
 
 @unittest.skipIf(_IMPORT_ERR, f"PyQt5/offscreen unavailable: {_IMPORT_ERR}")
 class UserLayoutCardTest(unittest.TestCase):

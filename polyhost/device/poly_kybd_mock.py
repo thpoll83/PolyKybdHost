@@ -464,9 +464,9 @@ class PolyKybdMock:
         self._log_call("get_user_lang_info", slot)
         return self._wire.get_user_lang_info(slot)
 
-    def write_user_lang(self, slot, tag, cells, override=False) -> tuple[bool, str]:
+    def write_user_lang(self, slot, tag, cells, override=False, outputs=b"") -> tuple[bool, str]:
         self._log_call("write_user_lang", slot, tag, override)
-        ok, msg = self._wire.write_user_lang(slot, tag, cells, override)
+        ok, msg = self._wire.write_user_lang(slot, tag, cells, override, outputs)
         self._relist_languages()
         return ok, msg
 
@@ -479,6 +479,18 @@ class PolyKybdMock:
     def read_user_lang(self, slot) -> tuple[bool, bytes | str]:
         self._log_call("read_user_lang", slot)
         return self._wire.read_user_lang(slot)
+
+    def write_user_lang_outputs(self, slot, outputs) -> tuple[bool, str]:
+        self._log_call("write_user_lang_outputs", slot, len(outputs))
+        return self._wire.write_user_lang_outputs(slot, outputs)
+
+    def read_user_lang_outputs(self, slot, length) -> tuple[bool, bytes | str]:
+        self._log_call("read_user_lang_outputs", slot, length)
+        return self._wire.read_user_lang_outputs(slot, length)
+
+    def set_user_lang_typing(self, mode) -> tuple[bool, str]:
+        self._log_call("set_user_lang_typing", mode)
+        return self._wire.set_user_lang_typing(mode)
 
     def get_tap_terms(self) -> tuple[bool, dict | str]:
         self._log_call("get_tap_terms")

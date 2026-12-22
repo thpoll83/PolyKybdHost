@@ -294,6 +294,17 @@ full wiring, the preview rendering and the label-measurement rules are in
   overridden built-in as 16-bit values at `[26..29]`, which `get_user_lang_info` reads
   from v49 on. The host does not send the v41..v47 code form, so older firmware has no
   slots here.
+- **The keyboard types user languages from v52 (`"user_lang_outputs"`).** cmd 51 ops 6..9
+  store the output section (`services/user_lang_outputs.py`) next to the legends of a
+  slot; op 10 sets the typing mode, which is in the keyboard's RAM: 0 = physical keys,
+  1 = remaps, 2 = remaps and Unicode. `core/language_typing.py` chooses it: 0 when the
+  tray reports that an installed layout types the language and its tag is not in the
+  setting `type_as_unicode`; else 2 when this computer takes Unicode input (WinCompose,
+  the macOS event tap, a running `ibus-daemon`), else 1. An output for a legend with a
+  mark glyph is stored as its characters, so the firmware needs no glyph table. Outputs
+  kept in `user_language_outputs/` for an older keyboard move to the keyboard on the
+  first connect at v52. The largest firmware image is
+  `FW_UP_MAX_SIZE` 0x1D3000 bytes from v52.
 - **16 user languages from v51 (`"user_lang16"`).** Index 0..15 has the language number
   8176 + index; the three user languages of an older keyboard keep 8189..8191 and are
   index 13..15. `PolyKybd.user_lang_count` is 16 on v51 and 3 on v48..v50, and the

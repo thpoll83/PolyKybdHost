@@ -84,7 +84,7 @@ SECTIONS = (
         (N_("Tap-Hold Timing"), kbd.TAP_KEYS),
         (N_("Key lighting"), kbd.RGB_KEYS),
         (N_("Unicode input"), ("unicode_send_composition_mode",)),
-        (N_("Keyboard layouts"), ("os_layout_never_offer",)),
+        (N_("Keyboard layouts"), ("os_layout_never_offer", "type_as_unicode")),
         (N_("Font packs"), ("fontpack_auto_flash", "fontpack_path")),
         (N_("Emoji search"), ("emoji_search_dict", "emoji_search_dict_file")),
     )),
@@ -139,13 +139,14 @@ ADVANCED_SETTINGS = frozenset((
     "browser_report_port", "browser_report_token", "hid_reconnect_retries",
     "max_hid_message_before_delay", "delay_time_after_max_hid_messages",
     "shortcut_enable_accessibility",
-    "os_layout_never_offer",
+    "os_layout_never_offer", "type_as_unicode",
     "agents_download_fonts", "agents_stale_minutes", "agents_forget_minutes",
     "telemetry_endpoint", "telemetry_install_id",
 ))
 
 SETTING_LABELS = {
     "os_layout_never_offer": N_("Never offer a layout for"),
+    "type_as_unicode": N_("Always type from the keyboard"),
     "unicode_send_composition_mode": N_("Send Unicode input mode"),
     kbd.BRIGHTNESS: N_("Keycap brightness"),
     kbd.IDLE_STYLE: N_("Idle animation"),
@@ -332,6 +333,10 @@ SETTING_DESCRIPTIONS = {
         "When the keyboard switches to a language that this computer has no active "
         "keyboard layout for, the app offers to turn one on. It does not for the "
         "languages listed here, for example deDE,ruRU. Empty: it always asks."),
+    "type_as_unicode": N_(
+        "User languages that the keyboard types itself even when a keyboard layout is "
+        "installed for them on this computer, for example haw-US,la-VA. The keyboard "
+        "types their characters with this computer's Unicode input method."),
     "brightness_set_daylight_dependent": N_(
         "Sets the keycap brightness from the daylight at your location, every ten "
         "minutes."),
