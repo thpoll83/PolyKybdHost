@@ -1,0 +1,253 @@
+"""Tray > Maintenance > User languages (gui/user_languages_dialog.py)."""
+import os
+import unittest
+import unittest.mock as mock
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+# Only a missing PyQt5 skips: a broken module must fail the run.
+try:
+    from PyQt5.QtWidgets import QApplication, QMessageBox
+    _IMPORT_ERR = None
+except ImportError as e:  # pragma: no cover - no PyQt5
+    _IMPORT_ERR = e
+if _IMPORT_ERR is None:
+    from polyhost.gui import user_languages_dialog as uld
+from polyhost.services import user_lang_outputs, user_languages
+
+
+class _Core:
+    """Keeps slots the way PolyCore reports them."""
+
+    def __init__(self, available=True):
+        self.available, self.slots = available, {}
+        self.calls, self.refuse = [], None
+
+    def user_languages_get(self, with_keys=False):
+        slots = [{"slot": i, "filled": True, "code": "laVA", **self.slots[i]}
+                 if i in self.slots else {"slot": i, "filled": False} for i in range(16)]
+        return True, {"available": self.available, "slots": slots if self.available else []}
+
+    def user_language_define(self, slot, tag, keys, override=False):
+        self.calls.append(("define", slot, tag, override))
+        if self.refuse:
+            return False, self.refuse
+        self.slots[slot] = {"tag": tag, "override": override,
+                            "keys": user_lang_outputs.normalize(keys)}
+        return True, {"slot": slot, "missing": []}
+
+    def user_language_clear(self, slot):
+        self.calls.append(("clear", slot))
+        self.slots.pop(slot, None)
+        return True, {"slot": slot}
+
+
+@unittest.skipIf(_IMPORT_ERR, f"PyQt5/offscreen unavailable: {_IMPORT_ERR}")
+class UserLanguagesDialogTest(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        patch = mock.patch.object(uld.message_box, "question", return_value=QMessageBox.Yes)
+        self.question = patch.start()
+        self.addCleanup(patch.stop)
+
+    def open(self, core):
+        dialog = uld.UserLanguagesDialog(core, lambda fn, done: done(*fn()))
+        self.addCleanup(dialog.deleteLater)
+        dialog.show()
+        dialog.load()
+        return dialog
+
+    @staticmethod
+    def choose(box, data):
+        box.setCurrentIndex(box.findData(data))
+        box.activated.emit(box.currentIndex())
+
+    @staticmethod
+    def type_in(edit, text):
+        edit.setText(text)          # QTest.keyClicks() aborts on a character like ŧ
+        edit.textEdited.emit(text)
+
+    def test_every_language_key_is_on_the_board_once(self):
+        names = [uld.canonical_name(k) for row in uld.BOARD for k in row]
+        from polyhost.services import lang_legends
+        self.assertEqual(len(names), len(lang_legends.LANGUAGE_KEYCODES))
+        self.assertEqual(len(set(names)), len(names))
+
+    def test_define_a_language_from_an_empty_slot(self):
+        core = _Core()
+        dialog = self.open(core)
+        self.assertFalse(dialog.save_button.isEnabled())
+        self.type_in(dialog.tag, "la-VA")
+        row = dialog.rows["normal"]
+        self.type_in(row.legend, "ŧ")
+        self.assertEqual(dialog.rows["shift"].legend.text(), "Ŧ")
+        self.choose(row.kind, "legend")
+        self.choose(dialog.rows["altgr"].kind, "remap")
+        self.choose(dialog.rows["altgr"].key, "KC_1")
+        dialog.rows["altgr"].shift.click()
+        self.assertTrue(dialog.save_button.isEnabled())
+        dialog.save_button.click()
+        self.assertEqual(core.calls, [("define", 0, "la-VA", False)])
+        self.assertEqual(core.slots[0]["keys"], {"KC_Q": {
+            "normal": "ŧ", "shift": "Ŧ",
+            "output": {"normal": "legend", "altgr": {"remap": "KC_1", "mods": ["shift"]}}}})
+        self.assertEqual(dialog.status.text(), "Saved.")
+        self.assertEqual(dialog.slot_box.itemText(0), "1: la-VA")
+        self.assertFalse(dialog.changed())
+        self.assertFalse(dialog.save_button.isEnabled())
+
+    def test_a_stored_language_opens_unchanged(self):
+        core = _Core()
+        core.user_language_define(2, "haw-US", {
+            "KC_Q": {"normal": "q", "shift": ""},
+            "KC_ENTER": {"normal": "x"},
+            "KC_QUOTE": {"output": {"normal": {"dead": "\u0301"}}},
+            "KC_1": {"normal": "ả", "output": {"normal": {"dead": "\u0309"}, "caps": {"unicode": "ks"}}}})
+        dialog = self.open(core)
+        self.assertEqual(dialog.tag.text(), "")
+        dialog.slot_box.setCurrentIndex(2)
+        dialog._pick_slot(2)
+        self.assertEqual(dialog.tag.text(), "haw-US")
+        self.assertFalse(dialog.changed())
+        self.assertEqual(user_lang_outputs.normalize(dialog.draft.description()),
+                         core.slots[2]["keys"])
+        for key in dialog.tile:       # looking at a key changes nothing
+            dialog._pick_key(key)
+        self.assertFalse(dialog.changed())
+        dialog._pick_key(uld.canonical_name("KC_QUOTE"))
+        row = dialog.rows["normal"]
+        self.assertEqual((row.legend.text(), row.kind.currentData(), row.mark.currentData()),
+                         ("", "dead", "\u0301"))
+        dialog._pick_key("KC_1")
+        self.assertEqual(row.mark.currentData(), "\u0309")
+        self.assertEqual(dialog.rows["caps"].text.text(), "ks")
+
+    def test_a_key_that_cannot_be_stored_says_why_and_is_not_written(self):
+        core = _Core()
+        dialog = self.open(core)
+        self.type_in(dialog.tag, "la-VA")
+        self.choose(dialog.rows["normal"].kind, "legend")
+        self.assertIn("needs a legend", dialog.status.text())
+        dialog.save_button.click()
+        self.assertIn("needs a legend", dialog.status.text())
+        self.choose(dialog.rows["normal"].kind, "")
+        dialog.save_button.click()
+        self.assertIn("at least one key", dialog.status.text())
+        self.type_in(dialog.rows["normal"].legend, "a")
+        self.type_in(dialog.tag, "nonsense")
+        dialog.save_button.click()
+        self.assertIn("nonsense", dialog.status.text())
+        self.assertEqual(core.calls, [])
+
+    def test_a_refused_write_keeps_the_edits(self):
+        core = _Core()
+        core.refuse = "safe mode"
+        dialog = self.open(core)
+        self.type_in(dialog.tag, "la-VA")
+        self.type_in(dialog.rows["normal"].legend, "a")
+        dialog.save_button.click()
+        self.assertIn("safe mode", dialog.status.text())
+        self.assertTrue(dialog.changed())
+        self.assertTrue(dialog.save_button.isEnabled())
+
+    def test_unsaved_edits_are_not_lost_without_a_question(self):
+        dialog = self.open(_Core())
+        self.type_in(dialog.rows["normal"].legend, "a")
+        self.question.return_value = QMessageBox.No
+        dialog.slot_box.setCurrentIndex(1)
+        dialog._pick_slot(1)
+        self.assertEqual((dialog.slot, dialog.slot_box.currentIndex()), (0, 0))
+        dialog.close()
+        self.assertTrue(dialog.isVisible())
+        self.assertEqual(self.question.call_count, 2)
+        self.question.return_value = QMessageBox.Yes
+        dialog.close()
+        self.assertFalse(dialog.isVisible())
+        self.assertEqual(self.question.call_count, 3)
+
+    def test_empty_a_slot(self):
+        core = _Core()
+        core.user_language_define(0, "la-VA", {"KC_Q": "q"})
+        dialog = self.open(core)
+        dialog.clear_button.click()
+        self.assertEqual(core.calls[-1], ("clear", 0))
+        self.assertEqual((dialog.tag.text(), dialog.status.text()), ("", "Emptied."))
+        self.assertFalse(dialog.clear_button.isEnabled())
+
+    def test_type_what_the_keys_show(self):
+        core = _Core()
+        core.user_language_define(0, "la-VA", {
+            "KC_Q": "q", "KC_W": {"normal": "w", "output": {"normal": {"remap": "KC_Z"}}},
+            "KC_E": {"normal": "\U0010004E"}})
+        dialog = self.open(core)
+        dialog.type_button.click()
+        keys = dialog.draft.description()
+        self.assertEqual(keys["KC_Q"]["output"], {"normal": "legend", "shift": "legend"})
+        self.assertEqual(keys["KC_W"]["output"], {"normal": {"remap": "KC_Z"}, "shift": "legend"})
+        self.assertNotIn("output", keys["KC_E"])
+
+    def test_no_keyboard_and_old_firmware(self):
+        core = _Core(available=False)
+        dialog = self.open(core)
+        self.assertIn("protocol 48", dialog.status.text())
+        core.user_languages_get = lambda with_keys: (False, "not connected")
+        dialog.load()
+        self.assertIn("not connected", dialog.status.text())
+        for w in (dialog.body, dialog.save_button, dialog.clear_button, dialog.type_button):
+            self.assertFalse(w.isEnabled())
+
+    def test_the_board_is_not_mirrored_in_a_right_to_left_language(self):
+        self.addCleanup(QApplication.setLayoutDirection, QApplication.layoutDirection())
+        QApplication.setLayoutDirection(uld.Qt.RightToLeft)
+        dialog = self.open(_Core())
+        self.app.processEvents()
+        self.assertLess(dialog.tile["KC_Q"].x(), dialog.tile["KC_P"].x())
+
+    def test_the_keycap_shows_the_legends(self):
+        preview = uld.KeycapPreview()
+        def ink(name, **legends):
+            image = preview.render_user_key(name, legends)
+            self.assertIsNotNone(image)
+            return {(x, y) for x in range(72) for y in range(40)
+                    if image.pixel(x, y) & 0xFFFFFF == 0xCFE7F5}
+        self.assertTrue(ink("KC_Q"))                       # the en-US legend
+        self.assertNotEqual(ink("KC_Q"), ink("KC_Q", normal="ŧ"))
+        plain = ink("KC_2", normal="2")
+        self.assertGreater(len(ink("KC_2", normal="2", shift='"')), len(plain))
+        self.assertGreater(len(ink("KC_2", normal="2", altgr="@")), len(plain))
+        # The capital alone gives no Shift preview, as on the keyboard.
+        self.assertEqual(ink("KC_Q", normal="ŧ", shift="Ŧ"), ink("KC_Q", normal="ŧ"))
+        # A letter's own Shift legend is shown, as on a number key.
+        self.assertGreater(len(ink("KC_Q", normal="q", shift="!")), len(ink("KC_Q", normal="q")))
+        self.assertTrue(ink("KC_LEFT_BRACKET"))
+        german = preview.render_user_key("KC_Q", {"normal": "q", "altgr": "@"}, "de-DE")
+        self.assertNotEqual(german, preview.render_user_key("KC_Q", {"normal": "q", "altgr": "@"}))
+        # An override with the built-in's own legends is drawn as the built-in.
+        preview.set_language("de-DE")
+        self.assertEqual(german, preview.render(0x14, "KC_Q"))
+        self.assertTrue(ink("KC_QUOTE", normal="\U0010004E"))
+        self.assertIsNone(preview.render_user_key("KC_ENTER", {}))
+
+
+class DraftTest(unittest.TestCase):
+
+    @unittest.skipIf(_IMPORT_ERR, f"PyQt5 unavailable: {_IMPORT_ERR}")
+    def test_the_shift_legend_follows_the_normal_one_until_it_is_changed(self):
+        draft = uld.Draft()
+        draft.set_legend("KC_Q", "normal", "a")
+        draft.set_legend("KC_Q", "normal", "é")
+        self.assertEqual(draft.legend("KC_Q", "shift"), "É")
+        draft.set_legend("KC_Q", "shift", "!")
+        draft.set_legend("KC_Q", "normal", "b")
+        self.assertEqual(draft.legend("KC_Q", "shift"), "!")
+        draft.set_legend("KC_Q", "shift", "")
+        stored = user_languages.decode(user_languages.encode(draft.description()))
+        self.assertEqual(stored, {"KC_Q": {"normal": "b", "shift": ""}})
+
+
+if __name__ == "__main__":
+    unittest.main()

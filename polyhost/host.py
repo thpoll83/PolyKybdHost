@@ -688,9 +688,16 @@ class PolyHost(QApplication):
         # noinspection PyUnresolvedReferences
         self.user_overlays_action.triggered.connect(self.open_user_overlays)
         self.user_overlays_dialog = None
+        # The dialog says so when no keyboard is connected or its firmware is too old.
+        self.user_languages_action = QAction(get_icon("translate.svg"),
+                                             _("User languages…"), parent=self)
+        # noinspection PyUnresolvedReferences
+        self.user_languages_action.triggered.connect(self.open_user_languages)
+        self.user_languages_dialog = None
         self.cmdMenu.add_always_enabled_maintenance_action(
             self.crash_record_action, self.open_config_action,
-            self.switch_to_forwarder_action, self.user_overlays_action)
+            self.switch_to_forwarder_action, self.user_overlays_action,
+            self.user_languages_action)
 
         if self.exit_with_daemon is not None:
             # Client mode: the GUI-only quit goes under Maintenance, because users clicked
@@ -1507,6 +1514,16 @@ class PolyHost(QApplication):
         self.user_overlays_dialog = UserOverlaysDialog(self.core, self._core_click)
         self.user_overlays_dialog.show()
         self.user_overlays_dialog.load()
+
+    def open_user_languages(self):
+        from polyhost.gui.user_languages_dialog import UserLanguagesDialog
+        if self.user_languages_dialog is not None and self.user_languages_dialog.isVisible():
+            self.user_languages_dialog.raise_()
+            self.user_languages_dialog.activateWindow()
+            return
+        self.user_languages_dialog = UserLanguagesDialog(self.core, self._core_click)
+        self.user_languages_dialog.show()
+        self.user_languages_dialog.load()
 
     def _show_tutorial_panel(self, state):
         """Open (or reuse) the step panel for a started tutorial."""

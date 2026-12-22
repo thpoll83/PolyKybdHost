@@ -319,7 +319,10 @@ full wiring, the preview rendering and the label-measurement rules are in
   what a key types ("output": its legend, other characters, another key, or a dead key).
   The keyboard has no place for outputs yet, so the host keeps them in
   `<config folder>/user_language_outputs/<tag>-<CRC32 of the legends>.bin`, in the format
-  the keyboard will store. Nothing types them yet. The core has `user_languages_get`,
+  the keyboard will store. Nothing types them yet. Maintenance → User languages
+  (`gui/user_languages_dialog.py`) edits one slot at a time: tag, legends and outputs. Its
+  keycaps come from `KeycapPreview.render_user_key()`, which follows the firmware's
+  `get_setting()`: the offsets of the built-in a slot overrides, or en-US's. The core has `user_languages_get`,
   `user_language_define` and `user_language_clear`, plus the logged `assistant_*`
   versions the MCP server uses; `polyctl lang slots|define|clear`. The tray language
   menu shows a new slot at the next connect. Firmware: `keys_com/user_lang.c`,
