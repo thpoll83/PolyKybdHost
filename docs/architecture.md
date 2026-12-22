@@ -177,12 +177,15 @@ Per-platform implementations:
 - `win_install.py` — the same on Windows, only with the setting `dev_win_layout_install`.
   `services/win_layout.py` writes the layout DLL without a compiler.
   - ⚠️ Keep the setting off by default until the DLL is tested on a real Windows 11 x64
-    computer: the Windows kernel reads it. Not tested: memory integrity (HVCI), Smart App
-    Control, the administrator prompt, a sign-out.
+    computer: the Windows kernel reads it. CI installs one on a Windows runner and types with
+    it. Not tested: memory integrity (HVCI), Smart App Control, the administrator prompt, a
+    sign-out.
   - One elevated PowerShell command writes `System32`, `SysWOW64` and the registry key. It
     compares the SHA-256 of each file with the value in the command before it writes.
   - Each version has a new file name and a new layout number. Windows keeps the old
     contents for a number that it has loaded.
+    An update deletes the old version, but on a computer with several user accounts it
+    keeps it: another account can have it in its language list.
   - Windows lists our layout under the user's first language, so the language of the layout
     handle says nothing: `win_helper.py` asks `win_install.is_ours()` first.
 - `mac_install.py` — the same on macOS, without administrator rights: one bundle for each
