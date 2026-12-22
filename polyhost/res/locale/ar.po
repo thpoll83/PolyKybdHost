@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 20:42+0000\n"
+"POT-Creation-Date: 2026-12-22 20:52+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ar\n"
@@ -3679,41 +3679,37 @@ msgstr "لدى النظام تخطيط لها: {layout}. هل تريد تفعي�
 msgid "The keyboard can type the characters itself, as Unicode. That installs nothing, but some programs do not accept it. You can change it later in Settings > Keyboard."
 msgstr "يمكن للوحة المفاتيح أن تكتب الأحرف بنفسها بصيغة Unicode. لا يُثبَّت أي شيء بذلك، لكن بعض البرامج لا تقبله. يمكن تغيير ذلك لاحقًا في الإعدادات > لوحة المفاتيح."
 
-#: polyhost/gui/os_layout_offer.py:64
-msgid "A dead key does not add its accent yet."
-msgstr "المفتاح الميت لا يضيف علامته بعد."
-
-#: polyhost/gui/os_layout_offer.py:66 polyhost/gui/os_layout_offer.py:152
+#: polyhost/gui/os_layout_offer.py:65 polyhost/gui/os_layout_offer.py:151
 msgid "Keyboard layout"
 msgstr "تخطيط لوحة المفاتيح"
 
-#: polyhost/gui/os_layout_offer.py:67
+#: polyhost/gui/os_layout_offer.py:66
 #, python-brace-format
 msgid "The keyboard shows {language}, but no active keyboard layout of this computer types it."
 msgstr "تعرض لوحة المفاتيح {language}، لكن لا يوجد في هذا الحاسوب تخطيط مفعّل يكتب هذه اللغة."
 
-#: polyhost/gui/os_layout_offer.py:71
+#: polyhost/gui/os_layout_offer.py:70
 msgid "Turn on"
 msgstr "تفعيل"
 
-#: polyhost/gui/os_layout_offer.py:72
+#: polyhost/gui/os_layout_offer.py:71
 msgid "Type from the keyboard"
 msgstr "الكتابة من لوحة المفاتيح"
 
-#: polyhost/gui/os_layout_offer.py:74
+#: polyhost/gui/os_layout_offer.py:73
 msgid "Not now"
 msgstr "ليس الآن"
 
-#: polyhost/gui/os_layout_offer.py:75
+#: polyhost/gui/os_layout_offer.py:74
 msgid "Don't ask again"
 msgstr "عدم السؤال مجددًا"
 
-#: polyhost/gui/os_layout_offer.py:105 polyhost/gui/os_layout_offer.py:118
+#: polyhost/gui/os_layout_offer.py:104 polyhost/gui/os_layout_offer.py:117
 #: polyhost/host.py:1694
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "تم تطبيق الإعدادات، لكن تعذّر حفظها في ملف الإعدادات. قد يكون برنامج آخر يُبقي الملف مفتوحًا. غيّر أحد الإعدادات لاحقًا لإعادة المحاولة، أو راجع السجل."
 
-#: polyhost/gui/os_layout_offer.py:147
+#: polyhost/gui/os_layout_offer.py:146
 #, python-brace-format
 msgid "The layout could not be turned on: {error}"
 msgstr "تعذّر تفعيل التخطيط: {error}"
@@ -5247,8 +5243,8 @@ msgid "What a key types is stored on this computer. A keyboard with firmware pro
 msgstr "يُخزَّن ما يكتبه المفتاح على هذا الحاسوب. تكتبه لوحة مفاتيح ببروتوكول برنامج ثابت 52 أو أحدث؛ أما مع هذه اللوحة فتكتبه المفاتيح بعد تثبيت اللغة كتخطيط للوحة المفاتيح (Linux)."
 
 #: polyhost/gui/user_languages_dialog.py:497
-msgid "The keyboard types what you set here while no keyboard layout is installed for the language. A dead key still types the plain key."
-msgstr "تكتب لوحة المفاتيح ما يُضبط هنا ما دام لم يُثبَّت تخطيط لوحة مفاتيح لهذه اللغة. المفتاح الميت ما زال يكتب المفتاح العادي."
+msgid "The keyboard types what you set here while no keyboard layout is installed for the language."
+msgstr "تكتب لوحة المفاتيح ما يُضبط هنا ما دام لم يُثبَّت تخطيط لوحة مفاتيح لهذه اللغة."
 
 #: polyhost/gui/user_languages_dialog.py:549
 #, python-brace-format

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 20:42+0000\n"
+"POT-Creation-Date: 2026-12-22 20:52+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: it\n"
@@ -3615,41 +3615,37 @@ msgstr "Il sistema ha un layout per questa lingua: {layout}. Vuoi attivarlo? Vie
 msgid "The keyboard can type the characters itself, as Unicode. That installs nothing, but some programs do not accept it. You can change it later in Settings > Keyboard."
 msgstr "La tastiera può digitare i caratteri da sola, come Unicode. Così non si installa nulla, ma alcuni programmi non lo accettano. Puoi cambiarlo più tardi in Impostazioni > Tastiera."
 
-#: polyhost/gui/os_layout_offer.py:64
-msgid "A dead key does not add its accent yet."
-msgstr "Un tasto morto non aggiunge ancora il suo accento."
-
-#: polyhost/gui/os_layout_offer.py:66 polyhost/gui/os_layout_offer.py:152
+#: polyhost/gui/os_layout_offer.py:65 polyhost/gui/os_layout_offer.py:151
 msgid "Keyboard layout"
 msgstr "Layout di tastiera"
 
-#: polyhost/gui/os_layout_offer.py:67
+#: polyhost/gui/os_layout_offer.py:66
 #, python-brace-format
 msgid "The keyboard shows {language}, but no active keyboard layout of this computer types it."
 msgstr "La tastiera mostra {language}, ma nessun layout di tastiera attivo di questo computer scrive questa lingua."
 
-#: polyhost/gui/os_layout_offer.py:71
+#: polyhost/gui/os_layout_offer.py:70
 msgid "Turn on"
 msgstr "Attiva"
 
-#: polyhost/gui/os_layout_offer.py:72
+#: polyhost/gui/os_layout_offer.py:71
 msgid "Type from the keyboard"
 msgstr "Digita dalla tastiera"
 
-#: polyhost/gui/os_layout_offer.py:74
+#: polyhost/gui/os_layout_offer.py:73
 msgid "Not now"
 msgstr "Non ora"
 
-#: polyhost/gui/os_layout_offer.py:75
+#: polyhost/gui/os_layout_offer.py:74
 msgid "Don't ask again"
 msgstr "Non chiedere più"
 
-#: polyhost/gui/os_layout_offer.py:105 polyhost/gui/os_layout_offer.py:118
+#: polyhost/gui/os_layout_offer.py:104 polyhost/gui/os_layout_offer.py:117
 #: polyhost/host.py:1694
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "Le impostazioni sono state applicate, ma non è stato possibile salvarle nel file delle impostazioni. Un altro programma potrebbe tenerlo aperto. Modifica di nuovo un'impostazione più tardi per riprovare, oppure consulta il log."
 
-#: polyhost/gui/os_layout_offer.py:147
+#: polyhost/gui/os_layout_offer.py:146
 #, python-brace-format
 msgid "The layout could not be turned on: {error}"
 msgstr "Impossibile attivare il layout: {error}"
@@ -5171,8 +5167,8 @@ msgid "What a key types is stored on this computer. A keyboard with firmware pro
 msgstr "Ciò che un tasto digita viene salvato su questo computer. Una tastiera con protocollo firmware 52 o più recente lo digita; con questa i tasti lo digitano quando la lingua è installata come layout di tastiera (Linux)."
 
 #: polyhost/gui/user_languages_dialog.py:497
-msgid "The keyboard types what you set here while no keyboard layout is installed for the language. A dead key still types the plain key."
-msgstr "La tastiera digita ciò che è impostato qui finché per la lingua non è installato un layout di tastiera. Un tasto morto digita ancora il tasto semplice."
+msgid "The keyboard types what you set here while no keyboard layout is installed for the language."
+msgstr "La tastiera digita ciò che è impostato qui finché per la lingua non è installato un layout di tastiera."
 
 #: polyhost/gui/user_languages_dialog.py:549
 #, python-brace-format

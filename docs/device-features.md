@@ -299,6 +299,8 @@ full wiring, the preview rendering and the label-measurement rules are in
   slot; op 10 sets the typing mode, which is in the keyboard's RAM: 0 = physical keys,
   1 = remaps, 2 = remaps and Unicode, 3 and 4 = also the legends of a language without
   outputs, 3 for a computer with US English active. `core/language_typing.py` chooses it.
+  In modes 2 to 4 a dead key adds its accent to the next letter; the pairs are in font-pack
+  slot 10 (`docs/fontpack.md`).
   A language in the setting `type_as_unicode` (not Japanese, Korean, Chinese) gets 3 or 4,
   and the tray selects US English instead of its layout (`us_layout_active` of each input
   helper confirms that). Any other built-in language gets 0. A user language gets 0 when the
@@ -331,9 +333,9 @@ full wiring, the preview rendering and the label-measurement rules are in
   code back. A slot whose alias is taken or cannot be made keeps its fixed code. `services/user_languages.py` turns key → legend
   descriptions into the 3456 legend bytes and back. `services/user_lang_outputs.py` adds
   what a key types ("output": its legend, other characters, another key, or a dead key).
-  The keyboard has no place for outputs yet, so the host keeps them in
+  A keyboard before v52 has no place for outputs, so the host also keeps them in
   `<config folder>/user_language_outputs/<tag>-<CRC32 of the legends>.bin`, in the format
-  the keyboard will store. Two keyboards with the same tag and the same legends share the
+  the keyboard stores. Two keyboards with the same tag and the same legends share the
   file on one computer. On Linux with Wayland, `input/xkb_install.py` can install them as
   a keyboard layout: only the buttons in the window
   (`gui/user_layout_card.py`) call it, never a tool of the MCP server. `user_lang_tag` in the core's status is the

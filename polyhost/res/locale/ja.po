@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 20:42+0000\n"
+"POT-Creation-Date: 2026-12-22 20:52+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
@@ -3599,41 +3599,37 @@ msgstr "システムに対応するレイアウトがあります: {layout}。�
 msgid "The keyboard can type the characters itself, as Unicode. That installs nothing, but some programs do not accept it. You can change it later in Settings > Keyboard."
 msgstr "キーボード自体が文字を Unicode として入力することもできます。何もインストールされませんが、受け付けないプログラムもあります。後で「設定 > キーボード」で変更できます。"
 
-#: polyhost/gui/os_layout_offer.py:64
-msgid "A dead key does not add its accent yet."
-msgstr "デッドキーはまだアクセントを付けません。"
-
-#: polyhost/gui/os_layout_offer.py:66 polyhost/gui/os_layout_offer.py:152
+#: polyhost/gui/os_layout_offer.py:65 polyhost/gui/os_layout_offer.py:151
 msgid "Keyboard layout"
 msgstr "キーボードレイアウト"
 
-#: polyhost/gui/os_layout_offer.py:67
+#: polyhost/gui/os_layout_offer.py:66
 #, python-brace-format
 msgid "The keyboard shows {language}, but no active keyboard layout of this computer types it."
 msgstr "キーボードには {language} が表示されていますが、このコンピューターで有効なキーボードレイアウトではこの言語を入力できません。"
 
-#: polyhost/gui/os_layout_offer.py:71
+#: polyhost/gui/os_layout_offer.py:70
 msgid "Turn on"
 msgstr "有効にする"
 
-#: polyhost/gui/os_layout_offer.py:72
+#: polyhost/gui/os_layout_offer.py:71
 msgid "Type from the keyboard"
 msgstr "キーボードから入力"
 
-#: polyhost/gui/os_layout_offer.py:74
+#: polyhost/gui/os_layout_offer.py:73
 msgid "Not now"
 msgstr "今はしない"
 
-#: polyhost/gui/os_layout_offer.py:75
+#: polyhost/gui/os_layout_offer.py:74
 msgid "Don't ask again"
 msgstr "今後確認しない"
 
-#: polyhost/gui/os_layout_offer.py:105 polyhost/gui/os_layout_offer.py:118
+#: polyhost/gui/os_layout_offer.py:104 polyhost/gui/os_layout_offer.py:117
 #: polyhost/host.py:1694
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "設定は適用されましたが、設定ファイルに保存できませんでした。別のプログラムがファイルを開いている可能性があります。後で設定をもう一度変更して再試行するか、ログを確認してください。"
 
-#: polyhost/gui/os_layout_offer.py:147
+#: polyhost/gui/os_layout_offer.py:146
 #, python-brace-format
 msgid "The layout could not be turned on: {error}"
 msgstr "レイアウトを有効にできませんでした: {error}"
@@ -5152,8 +5148,8 @@ msgid "What a key types is stored on this computer. A keyboard with firmware pro
 msgstr "キーで入力される内容はこのコンピューターに保存されます。ファームウェアプロトコル 52 以降のキーボードはその内容を入力します。このキーボードでは、言語をキーボードレイアウトとしてインストールすると入力されます (Linux)。"
 
 #: polyhost/gui/user_languages_dialog.py:497
-msgid "The keyboard types what you set here while no keyboard layout is installed for the language. A dead key still types the plain key."
-msgstr "この言語のキーボードレイアウトがインストールされていない間は、ここで設定した内容をキーボードが入力します。デッドキーはまだ通常のキーを入力します。"
+msgid "The keyboard types what you set here while no keyboard layout is installed for the language."
+msgstr "この言語のキーボードレイアウトがインストールされていない間は、ここで設定した内容をキーボードが入力します。"
 
 #: polyhost/gui/user_languages_dialog.py:549
 #, python-brace-format

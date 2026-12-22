@@ -295,6 +295,17 @@ class IdentityTest(unittest.TestCase):
                 self.assertTrue(kb.query_version_info()[0])
                 self.assertEqual(kb.protocol_version, protocol)
 
+    def test_the_dead_key_table_has_a_slot_from_protocol_52(self):
+        from polyhost.device.hid_fontpack import decide_stale_bundles
+        shipped = [{"index": 0, "content_version": 4},
+                   {"index": 10, "content_version": 1, "kind": "compose"}]
+        for protocol, stale in ((51, []), (52, [10])):
+            with self.subTest(protocol=protocol):
+                kb, _ = _keyboard(protocol, bundle_versions={0: 4})
+                _, reply = kb.hid.send_and_read_validate(bytearray([0x50, 6]))
+                self.assertEqual([b["index"] for b in decide_stale_bundles(
+                    parse_id_version_block(reply), shipped)], stale)
+
     def test_the_language_list_spans_reports(self):
         langs = ["enUS", "deAT", "koKR", "frFR", "itIT", "esES"] * 6
         kb, fw = _keyboard(21, languages=langs)

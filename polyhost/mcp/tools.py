@@ -872,8 +872,8 @@ LANG_NOTE = ("Switch the keycaps to it with set_language and its code. The compu
              "Legends left out show the en-US ones.")
 OUTPUT_NOTE = ("A keyboard with firmware protocol 52 or newer types the outputs itself. "
                "Characters need Unicode input on the computer: WinCompose on Windows, IBus on "
-               "Linux, PolyHost's Accessibility permission on macOS. A dead key still types the "
-               "plain key. On Linux with Wayland the user can install the language as a keyboard "
+               "Linux, PolyHost's Accessibility permission on macOS. "
+               "On Linux with Wayland the user can install the language as a keyboard "
                "layout instead (tray menu > Maintenance > User languages). No tool can install it. "
                "With older firmware only that layout types the outputs.")
 _LANG_VARIANTS = ("normal", "shift", "caps", "altgr")

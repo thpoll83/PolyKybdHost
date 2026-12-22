@@ -309,10 +309,10 @@ def device_has_slot(device_versions: dict, bundle: dict) -> bool:
     an index it does not list is a slot that firmware lacks: icons.plyi (slot 8)
     on anything before protocol 20. Flashing there would be refused on every
     connect. An empty block (pre-v6 firmware) keeps the old behaviour for the
-    font bundles; the icon bundle is never assumed."""
+    font bundles; the other kinds are never assumed."""
     if bundle["index"] in device_versions:
         return True
-    return not device_versions and bundle.get("kind", "fonts") not in ("icons", "emojidict")
+    return not device_versions and bundle.get("kind", "fonts") == "fonts"
 
 
 def bundle_is_stale(bundle: dict, device_version: int) -> bool:
