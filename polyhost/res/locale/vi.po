@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 13:37+0000\n"
+"POT-Creation-Date: 2026-12-22 14:32+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: vi\n"
@@ -1527,7 +1527,7 @@ msgid "Re-render the preview automatically when an option changes"
 msgstr "Tự động kết xuất lại bản xem trước khi một tùy chọn thay đổi"
 
 #: polyhost/gui/fontpack_extend_dialog.py:213
-#: polyhost/gui/settings_dialog.py:59 polyhost/gui/user_layout_card.py:20
+#: polyhost/gui/settings_dialog.py:59 polyhost/gui/user_layout_card.py:22
 msgid "Normal"
 msgstr "Bình thường"
 
@@ -2231,7 +2231,7 @@ msgstr "Cài đặt"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:131
-#: polyhost/gui/user_layout_card.py:121
+#: polyhost/gui/user_layout_card.py:123
 #: polyhost/gui/user_overlays_dialog.py:270
 msgid "Remove"
 msgstr "Xóa"
@@ -4934,12 +4934,12 @@ msgstr "Tối đa ba ký tự"
 
 #: polyhost/gui/layout_dialog/keycode_composer.py:85
 #: polyhost/gui/user_languages_dialog.py:175
-#: polyhost/gui/user_layout_card.py:20
+#: polyhost/gui/user_layout_card.py:22
 msgid "Shift"
 msgstr "Shift"
 
 #: polyhost/gui/user_languages_dialog.py:175
-#: polyhost/gui/user_layout_card.py:21
+#: polyhost/gui/user_layout_card.py:23
 msgid "AltGr"
 msgstr "AltGr"
 
@@ -5077,110 +5077,115 @@ msgstr "Phím {key}"
 msgid "Discard the changes that are not saved?"
 msgstr "Bỏ các thay đổi chưa lưu?"
 
-#: polyhost/gui/user_layout_card.py:20
+#: polyhost/gui/user_layout_card.py:22
 msgid "Caps Lock"
 msgstr "Caps Lock"
 
-#: polyhost/gui/user_layout_card.py:23
+#: polyhost/gui/user_layout_card.py:25
 #, python-brace-format
 msgid "Linux types one character per key, not several: {keys}"
 msgstr "Linux gõ một ký tự cho mỗi phím, không phải nhiều ký tự: {keys}"
 
-#: polyhost/gui/user_layout_card.py:24
+#: polyhost/gui/user_layout_card.py:26
 #, python-brace-format
 msgid "Linux has no dead key for this accent: {keys}"
 msgstr "Linux không có phím chết cho dấu này: {keys}"
 
-#: polyhost/gui/user_layout_card.py:25
+#: polyhost/gui/user_layout_card.py:27
 #, python-brace-format
 msgid "The other key types nothing: {keys}"
 msgstr "Phím kia không gõ ra gì: {keys}"
 
-#: polyhost/gui/user_layout_card.py:26
+#: polyhost/gui/user_layout_card.py:28
 #, python-brace-format
 msgid "Linux cannot tell this key from the one next to it: {keys}"
 msgstr "Linux không phân biệt được phím này với phím bên cạnh: {keys}"
 
-#: polyhost/gui/user_layout_card.py:99
+#: polyhost/gui/user_layout_card.py:101
 msgid "Keyboard layout of this computer"
 msgstr "Bố cục bàn phím của máy tính này"
 
-#: polyhost/gui/user_layout_card.py:105 polyhost/gui/user_layout_card.py:161
+#: polyhost/gui/user_layout_card.py:107 polyhost/gui/user_layout_card.py:169
 msgid "Install as keyboard layout"
 msgstr "Cài đặt làm bố cục bàn phím"
 
-#: polyhost/gui/user_layout_card.py:108
+#: polyhost/gui/user_layout_card.py:110 polyhost/gui/user_layout_card.py:226
 msgid "Remove the layout"
 msgstr "Xóa bố cục"
 
-#: polyhost/gui/user_layout_card.py:118
+#: polyhost/gui/user_layout_card.py:120
 msgid "Installed, but not on this keyboard:"
 msgstr "Đã cài đặt nhưng không có trên bàn phím này:"
 
-#: polyhost/gui/user_layout_card.py:162
+#: polyhost/gui/user_layout_card.py:170
 msgid "Install again"
 msgstr "Cài đặt lại"
 
-#: polyhost/gui/user_layout_card.py:162
+#: polyhost/gui/user_layout_card.py:170
 msgid "Update the layout"
 msgstr "Cập nhật bố cục"
 
-#: polyhost/gui/user_layout_card.py:178
+#: polyhost/gui/user_layout_card.py:186
 msgid "Linux loads such a layout only in a Wayland session. This is an X11 session."
 msgstr "Linux chỉ tải bố cục như vậy trong phiên Wayland. Đây là phiên X11."
 
-#: polyhost/gui/user_layout_card.py:180
+#: polyhost/gui/user_layout_card.py:188
 msgid "Save a user language first. It can then be installed as a keyboard layout."
 msgstr "Trước tiên hãy lưu một ngôn ngữ tự tạo. Sau đó có thể cài đặt ngôn ngữ đó làm bố cục bàn phím."
 
-#: polyhost/gui/user_layout_card.py:183
+#: polyhost/gui/user_layout_card.py:191
 #, python-brace-format
 msgid "There is no layout for this language: {error}"
 msgstr "Không có bố cục cho ngôn ngữ này: {error}"
 
-#: polyhost/gui/user_layout_card.py:185
+#: polyhost/gui/user_layout_card.py:193
 msgid "No key types anything of its own yet. Choose what the keys type, then save."
 msgstr "Chưa có phím nào gõ nội dung riêng. Hãy chọn nội dung các phím gõ ra rồi lưu."
 
-#: polyhost/gui/user_layout_card.py:188
+#: polyhost/gui/user_layout_card.py:196
 msgid "Not installed. After the installation the keys type what you chose, in every application."
 msgstr "Chưa cài đặt. Sau khi cài đặt, các phím gõ nội dung bạn đã chọn trong mọi ứng dụng."
 
-#: polyhost/gui/user_layout_card.py:191
+#: polyhost/gui/user_layout_card.py:199
 msgid "The language has changed since the installation. Update the layout."
 msgstr "Ngôn ngữ đã thay đổi sau khi cài đặt. Hãy cập nhật bố cục."
 
-#: polyhost/gui/user_layout_card.py:193
+#: polyhost/gui/user_layout_card.py:201
 msgid "Installed."
 msgstr "Đã cài đặt."
 
-#: polyhost/gui/user_layout_card.py:195
+#: polyhost/gui/user_layout_card.py:203
 msgid "Log out and in once to use the layout."
 msgstr "Đăng xuất rồi đăng nhập lại một lần để dùng bố cục."
 
-#: polyhost/gui/user_layout_card.py:199
+#: polyhost/gui/user_layout_card.py:207
 msgid "Save your changes before you install the layout."
 msgstr "Hãy lưu các thay đổi trước khi cài đặt bố cục."
 
-#: polyhost/gui/user_layout_card.py:206
+#: polyhost/gui/user_layout_card.py:214
 msgid "Installing the keyboard layout…"
 msgstr "Đang cài đặt bố cục bàn phím…"
 
-#: polyhost/gui/user_layout_card.py:208
+#: polyhost/gui/user_layout_card.py:216
 #, python-brace-format
 msgid "Could not install the keyboard layout: {error}"
 msgstr "Không thể cài đặt bố cục bàn phím: {error}"
 
-#: polyhost/gui/user_layout_card.py:212
+#: polyhost/gui/user_layout_card.py:220
 msgid "Removing the keyboard layout…"
 msgstr "Đang xóa bố cục bàn phím…"
 
-#: polyhost/gui/user_layout_card.py:213
+#: polyhost/gui/user_layout_card.py:221
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "Không thể xóa bố cục bàn phím: {error}"
 
-#: polyhost/gui/user_layout_card.py:219
+#: polyhost/gui/user_layout_card.py:227
+#, python-brace-format
+msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
+msgstr "Bạn đã gỡ bố cục {name} khỏi phần cài đặt bàn phím của màn hình nền chưa? Nếu xóa một bố cục vẫn đang được dùng ở đó, màn hình nền có thể không tải được bố cục nào."
+
+#: polyhost/gui/user_layout_card.py:238
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "Còn một bước: {step}"
@@ -6202,6 +6207,26 @@ msgstr ""
 #: polyhost/host.py:3374
 msgid "The WinCompose installer has started. Once it finishes and WinCompose is running, PolyKybd will switch to it automatically."
 msgstr "Trình cài đặt WinCompose đã khởi chạy. Khi cài xong và WinCompose đang chạy, PolyKybd sẽ tự động chuyển sang dùng nó."
+
+#: polyhost/input/xkb_install.py:55
+#, python-brace-format
+msgid "add the layout {name} in the keyboard settings of your desktop"
+msgstr "thêm bố cục {name} trong phần cài đặt bàn phím của màn hình nền"
+
+#: polyhost/input/xkb_install.py:56
+#, python-brace-format
+msgid "add the layout {name} in the keyboard settings of your desktop ({error})"
+msgstr "thêm bố cục {name} trong phần cài đặt bàn phím của màn hình nền ({error})"
+
+#: polyhost/input/xkb_install.py:57
+#, python-brace-format
+msgid "remove the layout {name} in the keyboard settings of your desktop ({error})"
+msgstr "xóa bố cục {name} trong phần cài đặt bàn phím của màn hình nền ({error})"
+
+#: polyhost/input/xkb_install.py:58
+#, python-brace-format
+msgid "KDE uses at most {n} layouts at a time; remove one in System Settings > Keyboard, then install again"
+msgstr "KDE dùng tối đa {n} bố cục cùng lúc; hãy xóa một bố cục trong Cài đặt hệ thống > Bàn phím, rồi cài đặt lại"
 
 #: polyhost/services/editor_plugins.py:209
 #, python-brace-format

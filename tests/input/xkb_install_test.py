@@ -198,7 +198,7 @@ class GnomeInstallTest(_Desktop):
         self.assertEqual(xkb_install.installed("la-VA"), "// x\n")
         self.assertEqual(self._set(), ["[('xkb', 'us'), ('ibus', 'anthy'), ('xkb', 'polykybd_la_va')]"])
         self._sources("[('xkb', 'us'), ('xkb', 'polykybd_la_va')]\n")
-        self.assertEqual(xkb_install.remove("la-VA"), "")
+        xkb_install.remove("la-VA")
         self.assertEqual(self._set()[-1], "[('xkb', 'us')]")
         self.assertIsNone(self._file("xkb", "symbols", "polykybd_la_va"))
         self.assertIsNone(self._file("xkb", "rules", "evdev.xml"))
@@ -339,9 +339,24 @@ class PlasmaInstallTest(_Desktop):
         self.assertIn("[Other]\nx=1\n", self._file("kxkbrc"))
         self.assertEqual(self._reloads(), 1)
         self.assertFalse(xkb_install.needs_login("la-VA"))
-        self.assertEqual(xkb_install.remove("la-VA"), "")
+        xkb_install.remove("la-VA")
         _, values = xkb_install.Plasma()._read()
         self.assertEqual((values["LayoutList"], values["VariantList"]), ("us,de", ",nodeadkeys"))
+
+    def test_a_second_try_of_a_removal_sends_the_signal_again(self):
+        """The first one wrote kxkbrc, and KWin did not hear of it."""
+        self._rc(self.RC)
+        os.mkdir(os.path.join(self.home, "xkb"))
+        self.start = os.stat(os.path.join(self.home, "xkb")).st_mtime + 100
+        xkb_install.install(self._layout())
+        with mock.patch.object(xkb_install, "_run", side_effect=OSError("no bus")), \
+                self.assertRaises(XkbError):
+            xkb_install.remove("la-VA")
+        self.assertIsNotNone(self._file("xkb", "symbols", "polykybd_la_va"))
+        self.assertEqual(self._reloads(), 1)
+        xkb_install.remove("la-VA")
+        self.assertEqual(self._reloads(), 2)
+        self.assertIsNone(self._file("xkb", "symbols", "polykybd_la_va"))
 
     def test_no_reload_before_kwin_can_find_the_folder(self):
         """KWin without the folder in its search path loses every layout on a reload."""

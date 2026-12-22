@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 13:37+0000\n"
+"POT-Creation-Date: 2026-12-22 14:32+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
@@ -1527,7 +1527,7 @@ msgid "Re-render the preview automatically when an option changes"
 msgstr "オプションが変更されたらプレビューを自動的に再レンダリングします"
 
 #: polyhost/gui/fontpack_extend_dialog.py:213
-#: polyhost/gui/settings_dialog.py:59 polyhost/gui/user_layout_card.py:20
+#: polyhost/gui/settings_dialog.py:59 polyhost/gui/user_layout_card.py:22
 msgid "Normal"
 msgstr "標準"
 
@@ -2231,7 +2231,7 @@ msgstr "インストール"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:131
-#: polyhost/gui/user_layout_card.py:121
+#: polyhost/gui/user_layout_card.py:123
 #: polyhost/gui/user_overlays_dialog.py:270
 msgid "Remove"
 msgstr "削除"
@@ -4934,12 +4934,12 @@ msgstr "3 文字まで"
 
 #: polyhost/gui/layout_dialog/keycode_composer.py:85
 #: polyhost/gui/user_languages_dialog.py:175
-#: polyhost/gui/user_layout_card.py:20
+#: polyhost/gui/user_layout_card.py:22
 msgid "Shift"
 msgstr "Shift"
 
 #: polyhost/gui/user_languages_dialog.py:175
-#: polyhost/gui/user_layout_card.py:21
+#: polyhost/gui/user_layout_card.py:23
 msgid "AltGr"
 msgstr "AltGr"
 
@@ -5077,110 +5077,115 @@ msgstr "キー {key}"
 msgid "Discard the changes that are not saved?"
 msgstr "保存していない変更を破棄しますか?"
 
-#: polyhost/gui/user_layout_card.py:20
+#: polyhost/gui/user_layout_card.py:22
 msgid "Caps Lock"
 msgstr "Caps Lock"
 
-#: polyhost/gui/user_layout_card.py:23
+#: polyhost/gui/user_layout_card.py:25
 #, python-brace-format
 msgid "Linux types one character per key, not several: {keys}"
 msgstr "Linux では 1 つのキーで入力できるのは 1 文字だけです: {keys}"
 
-#: polyhost/gui/user_layout_card.py:24
+#: polyhost/gui/user_layout_card.py:26
 #, python-brace-format
 msgid "Linux has no dead key for this accent: {keys}"
 msgstr "Linux にはこのアクセントのデッドキーがありません: {keys}"
 
-#: polyhost/gui/user_layout_card.py:25
+#: polyhost/gui/user_layout_card.py:27
 #, python-brace-format
 msgid "The other key types nothing: {keys}"
 msgstr "割り当て先のキーでは何も入力されません: {keys}"
 
-#: polyhost/gui/user_layout_card.py:26
+#: polyhost/gui/user_layout_card.py:28
 #, python-brace-format
 msgid "Linux cannot tell this key from the one next to it: {keys}"
 msgstr "Linux ではこのキーと隣のキーを区別できません: {keys}"
 
-#: polyhost/gui/user_layout_card.py:99
+#: polyhost/gui/user_layout_card.py:101
 msgid "Keyboard layout of this computer"
 msgstr "このコンピューターのキーボードレイアウト"
 
-#: polyhost/gui/user_layout_card.py:105 polyhost/gui/user_layout_card.py:161
+#: polyhost/gui/user_layout_card.py:107 polyhost/gui/user_layout_card.py:169
 msgid "Install as keyboard layout"
 msgstr "キーボードレイアウトとしてインストール"
 
-#: polyhost/gui/user_layout_card.py:108
+#: polyhost/gui/user_layout_card.py:110 polyhost/gui/user_layout_card.py:226
 msgid "Remove the layout"
 msgstr "レイアウトを削除"
 
-#: polyhost/gui/user_layout_card.py:118
+#: polyhost/gui/user_layout_card.py:120
 msgid "Installed, but not on this keyboard:"
 msgstr "インストール済みで、このキーボードにないもの:"
 
-#: polyhost/gui/user_layout_card.py:162
+#: polyhost/gui/user_layout_card.py:170
 msgid "Install again"
 msgstr "再インストール"
 
-#: polyhost/gui/user_layout_card.py:162
+#: polyhost/gui/user_layout_card.py:170
 msgid "Update the layout"
 msgstr "レイアウトを更新"
 
-#: polyhost/gui/user_layout_card.py:178
+#: polyhost/gui/user_layout_card.py:186
 msgid "Linux loads such a layout only in a Wayland session. This is an X11 session."
 msgstr "Linux では、このようなレイアウトは Wayland セッションでのみ読み込まれます。これは X11 セッションです。"
 
-#: polyhost/gui/user_layout_card.py:180
+#: polyhost/gui/user_layout_card.py:188
 msgid "Save a user language first. It can then be installed as a keyboard layout."
 msgstr "先にユーザー定義言語を保存してください。その後、キーボードレイアウトとしてインストールできます。"
 
-#: polyhost/gui/user_layout_card.py:183
+#: polyhost/gui/user_layout_card.py:191
 #, python-brace-format
 msgid "There is no layout for this language: {error}"
 msgstr "この言語のレイアウトはありません: {error}"
 
-#: polyhost/gui/user_layout_card.py:185
+#: polyhost/gui/user_layout_card.py:193
 msgid "No key types anything of its own yet. Choose what the keys type, then save."
 msgstr "独自の入力内容が設定されたキーはまだありません。キーの入力内容を選んで保存してください。"
 
-#: polyhost/gui/user_layout_card.py:188
+#: polyhost/gui/user_layout_card.py:196
 msgid "Not installed. After the installation the keys type what you chose, in every application."
 msgstr "インストールされていません。インストールすると、すべてのアプリケーションで、選んだ内容がキーで入力されます。"
 
-#: polyhost/gui/user_layout_card.py:191
+#: polyhost/gui/user_layout_card.py:199
 msgid "The language has changed since the installation. Update the layout."
 msgstr "インストール後に言語が変更されました。レイアウトを更新してください。"
 
-#: polyhost/gui/user_layout_card.py:193
+#: polyhost/gui/user_layout_card.py:201
 msgid "Installed."
 msgstr "インストール済みです。"
 
-#: polyhost/gui/user_layout_card.py:195
+#: polyhost/gui/user_layout_card.py:203
 msgid "Log out and in once to use the layout."
 msgstr "レイアウトを使うには、一度ログアウトしてログインし直してください。"
 
-#: polyhost/gui/user_layout_card.py:199
+#: polyhost/gui/user_layout_card.py:207
 msgid "Save your changes before you install the layout."
 msgstr "レイアウトをインストールする前に変更を保存してください。"
 
-#: polyhost/gui/user_layout_card.py:206
+#: polyhost/gui/user_layout_card.py:214
 msgid "Installing the keyboard layout…"
 msgstr "キーボードレイアウトをインストールしています…"
 
-#: polyhost/gui/user_layout_card.py:208
+#: polyhost/gui/user_layout_card.py:216
 #, python-brace-format
 msgid "Could not install the keyboard layout: {error}"
 msgstr "キーボードレイアウトをインストールできませんでした: {error}"
 
-#: polyhost/gui/user_layout_card.py:212
+#: polyhost/gui/user_layout_card.py:220
 msgid "Removing the keyboard layout…"
 msgstr "キーボードレイアウトを削除しています…"
 
-#: polyhost/gui/user_layout_card.py:213
+#: polyhost/gui/user_layout_card.py:221
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "キーボードレイアウトを削除できませんでした: {error}"
 
-#: polyhost/gui/user_layout_card.py:219
+#: polyhost/gui/user_layout_card.py:227
+#, python-brace-format
+msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
+msgstr "デスクトップのキーボード設定からレイアウト {name} を外しましたか？そこでまだ使用中のレイアウトを削除すると、デスクトップがどのレイアウトも読み込めなくなることがあります。"
+
+#: polyhost/gui/user_layout_card.py:238
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "残りの手順が 1 つあります: {step}"
@@ -6202,6 +6207,26 @@ msgstr ""
 #: polyhost/host.py:3374
 msgid "The WinCompose installer has started. Once it finishes and WinCompose is running, PolyKybd will switch to it automatically."
 msgstr "WinCompose のインストーラーを起動しました。インストールが完了して WinCompose が実行されると、PolyKybd は自動的に WinCompose に切り替わります。"
+
+#: polyhost/input/xkb_install.py:55
+#, python-brace-format
+msgid "add the layout {name} in the keyboard settings of your desktop"
+msgstr "デスクトップのキーボード設定でレイアウト {name} を追加してください"
+
+#: polyhost/input/xkb_install.py:56
+#, python-brace-format
+msgid "add the layout {name} in the keyboard settings of your desktop ({error})"
+msgstr "デスクトップのキーボード設定でレイアウト {name} を追加してください ({error})"
+
+#: polyhost/input/xkb_install.py:57
+#, python-brace-format
+msgid "remove the layout {name} in the keyboard settings of your desktop ({error})"
+msgstr "デスクトップのキーボード設定でレイアウト {name} を削除してください ({error})"
+
+#: polyhost/input/xkb_install.py:58
+#, python-brace-format
+msgid "KDE uses at most {n} layouts at a time; remove one in System Settings > Keyboard, then install again"
+msgstr "KDE が同時に使用できるレイアウトは最大 {n} 個です。システム設定 > キーボードで 1 つ削除してから、もう一度インストールしてください"
 
 #: polyhost/services/editor_plugins.py:209
 #, python-brace-format

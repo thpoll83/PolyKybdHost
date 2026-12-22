@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 13:37+0000\n"
+"POT-Creation-Date: 2026-12-22 14:32+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: it\n"
@@ -1530,7 +1530,7 @@ msgid "Re-render the preview automatically when an option changes"
 msgstr "Aggiorna automaticamente l'anteprima quando cambia un'opzione"
 
 #: polyhost/gui/fontpack_extend_dialog.py:213
-#: polyhost/gui/settings_dialog.py:59 polyhost/gui/user_layout_card.py:20
+#: polyhost/gui/settings_dialog.py:59 polyhost/gui/user_layout_card.py:22
 msgid "Normal"
 msgstr "Normale"
 
@@ -2238,7 +2238,7 @@ msgstr "Installa"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:131
-#: polyhost/gui/user_layout_card.py:121
+#: polyhost/gui/user_layout_card.py:123
 #: polyhost/gui/user_overlays_dialog.py:270
 msgid "Remove"
 msgstr "Rimuovi"
@@ -4953,12 +4953,12 @@ msgstr "Fino a tre caratteri"
 
 #: polyhost/gui/layout_dialog/keycode_composer.py:85
 #: polyhost/gui/user_languages_dialog.py:175
-#: polyhost/gui/user_layout_card.py:20
+#: polyhost/gui/user_layout_card.py:22
 msgid "Shift"
 msgstr "Shift"
 
 #: polyhost/gui/user_languages_dialog.py:175
-#: polyhost/gui/user_layout_card.py:21
+#: polyhost/gui/user_layout_card.py:23
 msgid "AltGr"
 msgstr "AltGr"
 
@@ -5096,110 +5096,115 @@ msgstr "Tasto {key}"
 msgid "Discard the changes that are not saved?"
 msgstr "Scartare le modifiche non salvate?"
 
-#: polyhost/gui/user_layout_card.py:20
+#: polyhost/gui/user_layout_card.py:22
 msgid "Caps Lock"
 msgstr "Bloc Maiusc"
 
-#: polyhost/gui/user_layout_card.py:23
+#: polyhost/gui/user_layout_card.py:25
 #, python-brace-format
 msgid "Linux types one character per key, not several: {keys}"
 msgstr "Linux digita un carattere per tasto, non diversi: {keys}"
 
-#: polyhost/gui/user_layout_card.py:24
+#: polyhost/gui/user_layout_card.py:26
 #, python-brace-format
 msgid "Linux has no dead key for this accent: {keys}"
 msgstr "Linux non ha un tasto morto per questo accento: {keys}"
 
-#: polyhost/gui/user_layout_card.py:25
+#: polyhost/gui/user_layout_card.py:27
 #, python-brace-format
 msgid "The other key types nothing: {keys}"
 msgstr "L'altro tasto non digita nulla: {keys}"
 
-#: polyhost/gui/user_layout_card.py:26
+#: polyhost/gui/user_layout_card.py:28
 #, python-brace-format
 msgid "Linux cannot tell this key from the one next to it: {keys}"
 msgstr "Linux non distingue questo tasto da quello accanto: {keys}"
 
-#: polyhost/gui/user_layout_card.py:99
+#: polyhost/gui/user_layout_card.py:101
 msgid "Keyboard layout of this computer"
 msgstr "Layout di tastiera di questo computer"
 
-#: polyhost/gui/user_layout_card.py:105 polyhost/gui/user_layout_card.py:161
+#: polyhost/gui/user_layout_card.py:107 polyhost/gui/user_layout_card.py:169
 msgid "Install as keyboard layout"
 msgstr "Installa come layout di tastiera"
 
-#: polyhost/gui/user_layout_card.py:108
+#: polyhost/gui/user_layout_card.py:110 polyhost/gui/user_layout_card.py:226
 msgid "Remove the layout"
 msgstr "Rimuovi il layout"
 
-#: polyhost/gui/user_layout_card.py:118
+#: polyhost/gui/user_layout_card.py:120
 msgid "Installed, but not on this keyboard:"
 msgstr "Installati, ma non presenti su questa tastiera:"
 
-#: polyhost/gui/user_layout_card.py:162
+#: polyhost/gui/user_layout_card.py:170
 msgid "Install again"
 msgstr "Installa di nuovo"
 
-#: polyhost/gui/user_layout_card.py:162
+#: polyhost/gui/user_layout_card.py:170
 msgid "Update the layout"
 msgstr "Aggiorna il layout"
 
-#: polyhost/gui/user_layout_card.py:178
+#: polyhost/gui/user_layout_card.py:186
 msgid "Linux loads such a layout only in a Wayland session. This is an X11 session."
 msgstr "Linux carica un layout di questo tipo solo in una sessione Wayland. Questa è una sessione X11."
 
-#: polyhost/gui/user_layout_card.py:180
+#: polyhost/gui/user_layout_card.py:188
 msgid "Save a user language first. It can then be installed as a keyboard layout."
 msgstr "Salva prima una lingua personalizzata. Poi puoi installarla come layout di tastiera."
 
-#: polyhost/gui/user_layout_card.py:183
+#: polyhost/gui/user_layout_card.py:191
 #, python-brace-format
 msgid "There is no layout for this language: {error}"
 msgstr "Non c'è un layout per questa lingua: {error}"
 
-#: polyhost/gui/user_layout_card.py:185
+#: polyhost/gui/user_layout_card.py:193
 msgid "No key types anything of its own yet. Choose what the keys type, then save."
 msgstr "Nessun tasto digita ancora qualcosa di proprio. Scegli che cosa digitano i tasti, poi salva."
 
-#: polyhost/gui/user_layout_card.py:188
+#: polyhost/gui/user_layout_card.py:196
 msgid "Not installed. After the installation the keys type what you chose, in every application."
 msgstr "Non installato. Dopo l'installazione i tasti digitano ciò che hai scelto, in ogni applicazione."
 
-#: polyhost/gui/user_layout_card.py:191
+#: polyhost/gui/user_layout_card.py:199
 msgid "The language has changed since the installation. Update the layout."
 msgstr "La lingua è cambiata dopo l'installazione. Aggiorna il layout."
 
-#: polyhost/gui/user_layout_card.py:193
+#: polyhost/gui/user_layout_card.py:201
 msgid "Installed."
 msgstr "Installato."
 
-#: polyhost/gui/user_layout_card.py:195
+#: polyhost/gui/user_layout_card.py:203
 msgid "Log out and in once to use the layout."
 msgstr "Esci e accedi di nuovo una volta per usare il layout."
 
-#: polyhost/gui/user_layout_card.py:199
+#: polyhost/gui/user_layout_card.py:207
 msgid "Save your changes before you install the layout."
 msgstr "Salva le modifiche prima di installare il layout."
 
-#: polyhost/gui/user_layout_card.py:206
+#: polyhost/gui/user_layout_card.py:214
 msgid "Installing the keyboard layout…"
 msgstr "Installazione del layout di tastiera…"
 
-#: polyhost/gui/user_layout_card.py:208
+#: polyhost/gui/user_layout_card.py:216
 #, python-brace-format
 msgid "Could not install the keyboard layout: {error}"
 msgstr "Impossibile installare il layout di tastiera: {error}"
 
-#: polyhost/gui/user_layout_card.py:212
+#: polyhost/gui/user_layout_card.py:220
 msgid "Removing the keyboard layout…"
 msgstr "Rimozione del layout di tastiera…"
 
-#: polyhost/gui/user_layout_card.py:213
+#: polyhost/gui/user_layout_card.py:221
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "Impossibile rimuovere il layout di tastiera: {error}"
 
-#: polyhost/gui/user_layout_card.py:219
+#: polyhost/gui/user_layout_card.py:227
+#, python-brace-format
+msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
+msgstr "Hai tolto il layout {name} dalle impostazioni della tastiera del tuo desktop? Se un layout viene rimosso mentre è ancora in uso lì, il desktop potrebbe non caricare più alcun layout."
+
+#: polyhost/gui/user_layout_card.py:238
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "Manca un passaggio: {step}"
@@ -6226,6 +6231,26 @@ msgstr ""
 #: polyhost/host.py:3374
 msgid "The WinCompose installer has started. Once it finishes and WinCompose is running, PolyKybd will switch to it automatically."
 msgstr "Il programma di installazione di WinCompose è stato avviato. Al termine, quando WinCompose sarà in esecuzione, PolyKybd passerà automaticamente a usarlo."
+
+#: polyhost/input/xkb_install.py:55
+#, python-brace-format
+msgid "add the layout {name} in the keyboard settings of your desktop"
+msgstr "aggiungi il layout {name} nelle impostazioni della tastiera del tuo desktop"
+
+#: polyhost/input/xkb_install.py:56
+#, python-brace-format
+msgid "add the layout {name} in the keyboard settings of your desktop ({error})"
+msgstr "aggiungi il layout {name} nelle impostazioni della tastiera del tuo desktop ({error})"
+
+#: polyhost/input/xkb_install.py:57
+#, python-brace-format
+msgid "remove the layout {name} in the keyboard settings of your desktop ({error})"
+msgstr "rimuovi il layout {name} nelle impostazioni della tastiera del tuo desktop ({error})"
+
+#: polyhost/input/xkb_install.py:58
+#, python-brace-format
+msgid "KDE uses at most {n} layouts at a time; remove one in System Settings > Keyboard, then install again"
+msgstr "KDE usa al massimo {n} layout alla volta; rimuovine uno in Impostazioni di sistema > Tastiera, poi installa di nuovo"
 
 #: polyhost/services/editor_plugins.py:209
 #, python-brace-format

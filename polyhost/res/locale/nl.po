@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 13:37+0000\n"
+"POT-Creation-Date: 2026-12-22 14:32+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -1530,7 +1530,7 @@ msgid "Re-render the preview automatically when an option changes"
 msgstr "Het voorbeeld automatisch opnieuw renderen wanneer een optie verandert"
 
 #: polyhost/gui/fontpack_extend_dialog.py:213
-#: polyhost/gui/settings_dialog.py:59 polyhost/gui/user_layout_card.py:20
+#: polyhost/gui/settings_dialog.py:59 polyhost/gui/user_layout_card.py:22
 msgid "Normal"
 msgstr "Normaal"
 
@@ -2238,7 +2238,7 @@ msgstr "Installeren"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:131
-#: polyhost/gui/user_layout_card.py:121
+#: polyhost/gui/user_layout_card.py:123
 #: polyhost/gui/user_overlays_dialog.py:270
 msgid "Remove"
 msgstr "Verwijderen"
@@ -4953,12 +4953,12 @@ msgstr "Maximaal drie tekens"
 
 #: polyhost/gui/layout_dialog/keycode_composer.py:85
 #: polyhost/gui/user_languages_dialog.py:175
-#: polyhost/gui/user_layout_card.py:20
+#: polyhost/gui/user_layout_card.py:22
 msgid "Shift"
 msgstr "Shift"
 
 #: polyhost/gui/user_languages_dialog.py:175
-#: polyhost/gui/user_layout_card.py:21
+#: polyhost/gui/user_layout_card.py:23
 msgid "AltGr"
 msgstr "AltGr"
 
@@ -5096,110 +5096,115 @@ msgstr "Toets {key}"
 msgid "Discard the changes that are not saved?"
 msgstr "De niet-opgeslagen wijzigingen verwerpen?"
 
-#: polyhost/gui/user_layout_card.py:20
+#: polyhost/gui/user_layout_card.py:22
 msgid "Caps Lock"
 msgstr "Caps Lock"
 
-#: polyhost/gui/user_layout_card.py:23
+#: polyhost/gui/user_layout_card.py:25
 #, python-brace-format
 msgid "Linux types one character per key, not several: {keys}"
 msgstr "Linux typt één teken per toets, niet meerdere: {keys}"
 
-#: polyhost/gui/user_layout_card.py:24
+#: polyhost/gui/user_layout_card.py:26
 #, python-brace-format
 msgid "Linux has no dead key for this accent: {keys}"
 msgstr "Linux heeft geen dode toets voor dit accent: {keys}"
 
-#: polyhost/gui/user_layout_card.py:25
+#: polyhost/gui/user_layout_card.py:27
 #, python-brace-format
 msgid "The other key types nothing: {keys}"
 msgstr "De andere toets typt niets: {keys}"
 
-#: polyhost/gui/user_layout_card.py:26
+#: polyhost/gui/user_layout_card.py:28
 #, python-brace-format
 msgid "Linux cannot tell this key from the one next to it: {keys}"
 msgstr "Linux kan deze toets niet onderscheiden van de toets ernaast: {keys}"
 
-#: polyhost/gui/user_layout_card.py:99
+#: polyhost/gui/user_layout_card.py:101
 msgid "Keyboard layout of this computer"
 msgstr "Toetsenbordindeling van deze computer"
 
-#: polyhost/gui/user_layout_card.py:105 polyhost/gui/user_layout_card.py:161
+#: polyhost/gui/user_layout_card.py:107 polyhost/gui/user_layout_card.py:169
 msgid "Install as keyboard layout"
 msgstr "Als toetsenbordindeling installeren"
 
-#: polyhost/gui/user_layout_card.py:108
+#: polyhost/gui/user_layout_card.py:110 polyhost/gui/user_layout_card.py:226
 msgid "Remove the layout"
 msgstr "Indeling verwijderen"
 
-#: polyhost/gui/user_layout_card.py:118
+#: polyhost/gui/user_layout_card.py:120
 msgid "Installed, but not on this keyboard:"
 msgstr "Geïnstalleerd, maar niet op dit toetsenbord:"
 
-#: polyhost/gui/user_layout_card.py:162
+#: polyhost/gui/user_layout_card.py:170
 msgid "Install again"
 msgstr "Opnieuw installeren"
 
-#: polyhost/gui/user_layout_card.py:162
+#: polyhost/gui/user_layout_card.py:170
 msgid "Update the layout"
 msgstr "Indeling bijwerken"
 
-#: polyhost/gui/user_layout_card.py:178
+#: polyhost/gui/user_layout_card.py:186
 msgid "Linux loads such a layout only in a Wayland session. This is an X11 session."
 msgstr "Linux laadt zo'n indeling alleen in een Wayland-sessie. Dit is een X11-sessie."
 
-#: polyhost/gui/user_layout_card.py:180
+#: polyhost/gui/user_layout_card.py:188
 msgid "Save a user language first. It can then be installed as a keyboard layout."
 msgstr "Sla eerst een gebruikerstaal op. Daarna kan die als toetsenbordindeling worden geïnstalleerd."
 
-#: polyhost/gui/user_layout_card.py:183
+#: polyhost/gui/user_layout_card.py:191
 #, python-brace-format
 msgid "There is no layout for this language: {error}"
 msgstr "Er is geen indeling voor deze taal: {error}"
 
-#: polyhost/gui/user_layout_card.py:185
+#: polyhost/gui/user_layout_card.py:193
 msgid "No key types anything of its own yet. Choose what the keys type, then save."
 msgstr "Nog geen enkele toets typt iets eigens. Kies wat de toetsen typen en sla op."
 
-#: polyhost/gui/user_layout_card.py:188
+#: polyhost/gui/user_layout_card.py:196
 msgid "Not installed. After the installation the keys type what you chose, in every application."
 msgstr "Niet geïnstalleerd. Na de installatie typen de toetsen in elke toepassing wat je hebt gekozen."
 
-#: polyhost/gui/user_layout_card.py:191
+#: polyhost/gui/user_layout_card.py:199
 msgid "The language has changed since the installation. Update the layout."
 msgstr "De taal is sinds de installatie gewijzigd. Werk de indeling bij."
 
-#: polyhost/gui/user_layout_card.py:193
+#: polyhost/gui/user_layout_card.py:201
 msgid "Installed."
 msgstr "Geïnstalleerd."
 
-#: polyhost/gui/user_layout_card.py:195
+#: polyhost/gui/user_layout_card.py:203
 msgid "Log out and in once to use the layout."
 msgstr "Meld je één keer af en weer aan om de indeling te gebruiken."
 
-#: polyhost/gui/user_layout_card.py:199
+#: polyhost/gui/user_layout_card.py:207
 msgid "Save your changes before you install the layout."
 msgstr "Sla de wijzigingen op voordat je de indeling installeert."
 
-#: polyhost/gui/user_layout_card.py:206
+#: polyhost/gui/user_layout_card.py:214
 msgid "Installing the keyboard layout…"
 msgstr "De toetsenbordindeling wordt geïnstalleerd…"
 
-#: polyhost/gui/user_layout_card.py:208
+#: polyhost/gui/user_layout_card.py:216
 #, python-brace-format
 msgid "Could not install the keyboard layout: {error}"
 msgstr "Kan de toetsenbordindeling niet installeren: {error}"
 
-#: polyhost/gui/user_layout_card.py:212
+#: polyhost/gui/user_layout_card.py:220
 msgid "Removing the keyboard layout…"
 msgstr "De toetsenbordindeling wordt verwijderd…"
 
-#: polyhost/gui/user_layout_card.py:213
+#: polyhost/gui/user_layout_card.py:221
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "Kan de toetsenbordindeling niet verwijderen: {error}"
 
-#: polyhost/gui/user_layout_card.py:219
+#: polyhost/gui/user_layout_card.py:227
+#, python-brace-format
+msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
+msgstr "Heb je de indeling {name} uit de toetsenbordinstellingen van je bureaublad gehaald? Als een indeling wordt verwijderd terwijl die daar nog in gebruik is, laadt het bureaublad mogelijk geen enkele indeling meer."
+
+#: polyhost/gui/user_layout_card.py:238
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "Er is nog één stap: {step}"
@@ -6226,6 +6231,26 @@ msgstr ""
 #: polyhost/host.py:3374
 msgid "The WinCompose installer has started. Once it finishes and WinCompose is running, PolyKybd will switch to it automatically."
 msgstr "Het installatieprogramma van WinCompose is gestart. Zodra het klaar is en WinCompose draait, schakelt PolyKybd er automatisch naar over."
+
+#: polyhost/input/xkb_install.py:55
+#, python-brace-format
+msgid "add the layout {name} in the keyboard settings of your desktop"
+msgstr "voeg de indeling {name} toe in de toetsenbordinstellingen van je bureaublad"
+
+#: polyhost/input/xkb_install.py:56
+#, python-brace-format
+msgid "add the layout {name} in the keyboard settings of your desktop ({error})"
+msgstr "voeg de indeling {name} toe in de toetsenbordinstellingen van je bureaublad ({error})"
+
+#: polyhost/input/xkb_install.py:57
+#, python-brace-format
+msgid "remove the layout {name} in the keyboard settings of your desktop ({error})"
+msgstr "verwijder de indeling {name} in de toetsenbordinstellingen van je bureaublad ({error})"
+
+#: polyhost/input/xkb_install.py:58
+#, python-brace-format
+msgid "KDE uses at most {n} layouts at a time; remove one in System Settings > Keyboard, then install again"
+msgstr "KDE gebruikt hoogstens {n} indelingen tegelijk; verwijder er een in Systeeminstellingen > Toetsenbord en installeer daarna opnieuw"
 
 #: polyhost/services/editor_plugins.py:209
 #, python-brace-format

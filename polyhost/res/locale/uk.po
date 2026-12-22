@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 13:37+0000\n"
+"POT-Creation-Date: 2026-12-22 14:32+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -1533,7 +1533,7 @@ msgid "Re-render the preview automatically when an option changes"
 msgstr "Автоматично перерендерювати попередній перегляд у разі зміни параметра"
 
 #: polyhost/gui/fontpack_extend_dialog.py:213
-#: polyhost/gui/settings_dialog.py:59 polyhost/gui/user_layout_card.py:20
+#: polyhost/gui/settings_dialog.py:59 polyhost/gui/user_layout_card.py:22
 msgid "Normal"
 msgstr "Звичайний"
 
@@ -2245,7 +2245,7 @@ msgstr "Інсталювати"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:131
-#: polyhost/gui/user_layout_card.py:121
+#: polyhost/gui/user_layout_card.py:123
 #: polyhost/gui/user_overlays_dialog.py:270
 msgid "Remove"
 msgstr "Вилучити"
@@ -4972,12 +4972,12 @@ msgstr "До трьох символів"
 
 #: polyhost/gui/layout_dialog/keycode_composer.py:85
 #: polyhost/gui/user_languages_dialog.py:175
-#: polyhost/gui/user_layout_card.py:20
+#: polyhost/gui/user_layout_card.py:22
 msgid "Shift"
 msgstr "Shift"
 
 #: polyhost/gui/user_languages_dialog.py:175
-#: polyhost/gui/user_layout_card.py:21
+#: polyhost/gui/user_layout_card.py:23
 msgid "AltGr"
 msgstr "AltGr"
 
@@ -5115,110 +5115,115 @@ msgstr "Клавіша {key}"
 msgid "Discard the changes that are not saved?"
 msgstr "Відкинути незбережені зміни?"
 
-#: polyhost/gui/user_layout_card.py:20
+#: polyhost/gui/user_layout_card.py:22
 msgid "Caps Lock"
 msgstr "Caps Lock"
 
-#: polyhost/gui/user_layout_card.py:23
+#: polyhost/gui/user_layout_card.py:25
 #, python-brace-format
 msgid "Linux types one character per key, not several: {keys}"
 msgstr "Linux друкує один символ на клавішу, а не кілька: {keys}"
 
-#: polyhost/gui/user_layout_card.py:24
+#: polyhost/gui/user_layout_card.py:26
 #, python-brace-format
 msgid "Linux has no dead key for this accent: {keys}"
 msgstr "У Linux немає мертвої клавіші для цього діакритичного знака: {keys}"
 
-#: polyhost/gui/user_layout_card.py:25
+#: polyhost/gui/user_layout_card.py:27
 #, python-brace-format
 msgid "The other key types nothing: {keys}"
 msgstr "Інша клавіша нічого не друкує: {keys}"
 
-#: polyhost/gui/user_layout_card.py:26
+#: polyhost/gui/user_layout_card.py:28
 #, python-brace-format
 msgid "Linux cannot tell this key from the one next to it: {keys}"
 msgstr "Linux не відрізняє цю клавішу від сусідньої: {keys}"
 
-#: polyhost/gui/user_layout_card.py:99
+#: polyhost/gui/user_layout_card.py:101
 msgid "Keyboard layout of this computer"
 msgstr "Розкладка клавіатури цього комп’ютера"
 
-#: polyhost/gui/user_layout_card.py:105 polyhost/gui/user_layout_card.py:161
+#: polyhost/gui/user_layout_card.py:107 polyhost/gui/user_layout_card.py:169
 msgid "Install as keyboard layout"
 msgstr "Установити як розкладку клавіатури"
 
-#: polyhost/gui/user_layout_card.py:108
+#: polyhost/gui/user_layout_card.py:110 polyhost/gui/user_layout_card.py:226
 msgid "Remove the layout"
 msgstr "Вилучити розкладку"
 
-#: polyhost/gui/user_layout_card.py:118
+#: polyhost/gui/user_layout_card.py:120
 msgid "Installed, but not on this keyboard:"
 msgstr "Установлені, але відсутні в цій клавіатурі:"
 
-#: polyhost/gui/user_layout_card.py:162
+#: polyhost/gui/user_layout_card.py:170
 msgid "Install again"
 msgstr "Установити знову"
 
-#: polyhost/gui/user_layout_card.py:162
+#: polyhost/gui/user_layout_card.py:170
 msgid "Update the layout"
 msgstr "Оновити розкладку"
 
-#: polyhost/gui/user_layout_card.py:178
+#: polyhost/gui/user_layout_card.py:186
 msgid "Linux loads such a layout only in a Wayland session. This is an X11 session."
 msgstr "Linux завантажує таку розкладку лише в сеансі Wayland. Це сеанс X11."
 
-#: polyhost/gui/user_layout_card.py:180
+#: polyhost/gui/user_layout_card.py:188
 msgid "Save a user language first. It can then be installed as a keyboard layout."
 msgstr "Спочатку збережіть користувацьку мову. Потім її можна встановити як розкладку клавіатури."
 
-#: polyhost/gui/user_layout_card.py:183
+#: polyhost/gui/user_layout_card.py:191
 #, python-brace-format
 msgid "There is no layout for this language: {error}"
 msgstr "Для цієї мови немає розкладки: {error}"
 
-#: polyhost/gui/user_layout_card.py:185
+#: polyhost/gui/user_layout_card.py:193
 msgid "No key types anything of its own yet. Choose what the keys type, then save."
 msgstr "Жодна клавіша ще не друкує нічого власного. Виберіть, що друкують клавіші, і збережіть."
 
-#: polyhost/gui/user_layout_card.py:188
+#: polyhost/gui/user_layout_card.py:196
 msgid "Not installed. After the installation the keys type what you chose, in every application."
 msgstr "Не встановлено. Після встановлення клавіші друкують вибране вами в усіх програмах."
 
-#: polyhost/gui/user_layout_card.py:191
+#: polyhost/gui/user_layout_card.py:199
 msgid "The language has changed since the installation. Update the layout."
 msgstr "Мова змінилася після встановлення. Оновіть розкладку."
 
-#: polyhost/gui/user_layout_card.py:193
+#: polyhost/gui/user_layout_card.py:201
 msgid "Installed."
 msgstr "Установлено."
 
-#: polyhost/gui/user_layout_card.py:195
+#: polyhost/gui/user_layout_card.py:203
 msgid "Log out and in once to use the layout."
 msgstr "Щоб користуватися розкладкою, один раз вийдіть із системи й увійдіть знову."
 
-#: polyhost/gui/user_layout_card.py:199
+#: polyhost/gui/user_layout_card.py:207
 msgid "Save your changes before you install the layout."
 msgstr "Збережіть зміни, перш ніж установлювати розкладку."
 
-#: polyhost/gui/user_layout_card.py:206
+#: polyhost/gui/user_layout_card.py:214
 msgid "Installing the keyboard layout…"
 msgstr "Установлення розкладки клавіатури…"
 
-#: polyhost/gui/user_layout_card.py:208
+#: polyhost/gui/user_layout_card.py:216
 #, python-brace-format
 msgid "Could not install the keyboard layout: {error}"
 msgstr "Не вдалося встановити розкладку клавіатури: {error}"
 
-#: polyhost/gui/user_layout_card.py:212
+#: polyhost/gui/user_layout_card.py:220
 msgid "Removing the keyboard layout…"
 msgstr "Вилучення розкладки клавіатури…"
 
-#: polyhost/gui/user_layout_card.py:213
+#: polyhost/gui/user_layout_card.py:221
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "Не вдалося вилучити розкладку клавіатури: {error}"
 
-#: polyhost/gui/user_layout_card.py:219
+#: polyhost/gui/user_layout_card.py:227
+#, python-brace-format
+msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
+msgstr "Ви прибрали розкладку {name} з налаштувань клавіатури вашого середовища? Якщо вилучити розкладку, яка там ще використовується, середовище може не завантажити жодної розкладки."
+
+#: polyhost/gui/user_layout_card.py:238
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "Залишився один крок: {step}"
@@ -6250,6 +6255,26 @@ msgstr ""
 #: polyhost/host.py:3374
 msgid "The WinCompose installer has started. Once it finishes and WinCompose is running, PolyKybd will switch to it automatically."
 msgstr "Інсталятор WinCompose запущено. Щойно він завершить роботу і WinCompose запрацює, PolyKybd автоматично перемкнеться на нього."
+
+#: polyhost/input/xkb_install.py:55
+#, python-brace-format
+msgid "add the layout {name} in the keyboard settings of your desktop"
+msgstr "додайте розкладку {name} у налаштуваннях клавіатури вашого середовища"
+
+#: polyhost/input/xkb_install.py:56
+#, python-brace-format
+msgid "add the layout {name} in the keyboard settings of your desktop ({error})"
+msgstr "додайте розкладку {name} у налаштуваннях клавіатури вашого середовища ({error})"
+
+#: polyhost/input/xkb_install.py:57
+#, python-brace-format
+msgid "remove the layout {name} in the keyboard settings of your desktop ({error})"
+msgstr "вилучіть розкладку {name} у налаштуваннях клавіатури вашого середовища ({error})"
+
+#: polyhost/input/xkb_install.py:58
+#, python-brace-format
+msgid "KDE uses at most {n} layouts at a time; remove one in System Settings > Keyboard, then install again"
+msgstr "KDE використовує одночасно щонайбільше {n} розкладки; вилучіть одну в розділі «Системні параметри» > «Клавіатура», потім установіть знову"
 
 #: polyhost/services/editor_plugins.py:209
 #, python-brace-format

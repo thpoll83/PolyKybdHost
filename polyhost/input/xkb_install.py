@@ -32,6 +32,7 @@ import time
 import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape
 
+from polyhost.i18n import M_
 from polyhost.services import xkb_layout
 from polyhost.services.xkb_layout import XkbError
 
@@ -46,9 +47,16 @@ _EMPTY_XML = """<?xml version="1.0" encoding="UTF-8"?>
 </xkbConfigRegistry>
 """
 #: GNOME Shell applies a changed source list within this time.
-_GNOME_SETTLE_S = 1.0
+_SETTLE_S = 1.0
 #: xkb keymaps hold four layouts; KDE loads all of its layouts into one keymap.
 KDE_MAX_LAYOUTS = 4
+
+# The window translates these with i18n.translate_message(). Module constants, see M_().
+_ADD_BY_HAND = M_("add the layout {name} in the keyboard settings of your desktop")
+_NOT_ADDED = M_("add the layout {name} in the keyboard settings of your desktop ({error})")
+_NOT_REMOVED = M_("remove the layout {name} in the keyboard settings of your desktop ({error})")
+_KDE_FULL = M_("KDE uses at most {n} layouts at a time; remove one in System Settings > Keyboard, "
+               "then install again")
 
 
 NEEDS_LOGIN = "the layout is installed; log out and in once to use it"
@@ -260,20 +268,20 @@ class Gnome:
             # The shell keeps the old file while the layout stays in its list.
             at = sources.index(ours)
             self._set([s for s in sources if s != ours] or [("xkb", "us")])
-            time.sleep(_GNOME_SETTLE_S)
+            time.sleep(_SETTLE_S)
             now = self._sources()        # the user can have changed the list meanwhile
             sources = [ours] if len(sources) == 1 and now == [("xkb", "us")] \
                 else [*now[:at], ours, *now[at:]]
         else:
             sources.append(ours)
         self._set(sources)
-        time.sleep(_GNOME_SETTLE_S)
+        time.sleep(_SETTLE_S)
 
     def remove(self, name):
         sources = self._sources()
         if ("xkb", name) in sources:
             self._set([s for s in sources if s != ("xkb", name)])
-            time.sleep(_GNOME_SETTLE_S)
+            time.sleep(_SETTLE_S)
 
 
 class Plasma:
@@ -332,17 +340,20 @@ class Plasma:
             at = len(lines)
         lines[at:at] = [f"{k}={v}" for k, v in values.items()]
         _write(self._path(), "\n".join(lines) + "\n")
+        self._reload()
+
+    def _reload(self):
         if self.can_load(""):
             _run("dbus-send", "--session", "--type=signal", "/Layouts",
                  "org.kde.keyboard.reloadConfig")
+            time.sleep(_SETTLE_S)        # a signal has no answer; the switch follows at once
 
     def add(self, name):
         text, values = self._read()
         rows = self._rows(values) or [["us", "", ""]]
         if not any(r[0] == name for r in rows):
             if len(rows) >= KDE_MAX_LAYOUTS:
-                raise XkbError(f"KDE uses at most {KDE_MAX_LAYOUTS} layouts at a time; remove one "
-                               "in System Settings > Keyboard, then install again")
+                raise XkbError(_KDE_FULL.format(n=KDE_MAX_LAYOUTS))
             rows.append([name, "", ""])
         self._write(text, rows, Use="true")
 
@@ -351,6 +362,8 @@ class Plasma:
         rows = self._rows(values)
         if any(r[0] == name for r in rows):
             self._write(text, [r for r in rows if r[0] != name])
+        else:
+            self._reload()               # an earlier try can have failed after the write
 
 
 def desktop():
@@ -388,15 +401,16 @@ def install(layout) -> str:
         return str(e)
 
 
-def remove(tag) -> str:
+def remove(tag) -> None:
     """Remove the layout of a language tag: from the input sources first, then its files.
-    Returns "" or, on a desktop without a known list, what the user has to do. Raises
-    XkbError with the files still there when the layout could not leave the list: a
-    listed layout without its file can stop the desktop from loading any layout."""
+    Raises XkbError with the files still there when the layout could not leave the list: a
+    listed layout without its file can stop the desktop from loading any layout.
+    ⚠️ On a desktop without a known list (desktop() is None) the user has to take it out
+    of the list BEFORE this is called."""
     name = xkb_layout.layout_name(tag)
     rules = _read(_rules_path())
     left = rules_without(rules, name) if rules else None
-    todo = _sources("remove", name)
+    _sources("remove", name)
     try:
         if left is not None and _squeeze(left) == _squeeze(_EMPTY_XML):
             os.remove(os.path.realpath(_rules_path()))        # only our entry was in it
@@ -406,7 +420,6 @@ def remove(tag) -> str:
             os.remove(_symbols_path(name))
     except OSError as e:
         raise XkbError(f"cannot remove the layout: {e}") from None
-    return todo
 
 
 def _restore(path, text):
@@ -420,15 +433,15 @@ def _restore(path, text):
 
 
 def _sources(action, name):
-    """add() or remove() on the desktop's list. "", or what the user has to do on a
-    desktop without a known one. XkbError when the list could not be changed."""
-    todo = f"{action} the layout {name} in the keyboard settings of your desktop"
+    """add() or remove() on the desktop's list. "", or what the user has to do after an
+    add() on a desktop without a known one. XkbError when the list could not be changed."""
     found = desktop()
     if found is None:
-        return todo
+        return _ADD_BY_HAND.format(name=name) if action == "add" else ""
     try:
         getattr(found, action)(name)
     except (XkbError, OSError, subprocess.SubprocessError, ValueError, SyntaxError) as e:
         log.warning("Input sources, %s %s: %s", action, name, e)
-        raise XkbError(f"{todo} ({e})") from None
+        failed = _NOT_ADDED if action == "add" else _NOT_REMOVED
+        raise XkbError(failed.format(name=name, error=e)) from None
     return ""

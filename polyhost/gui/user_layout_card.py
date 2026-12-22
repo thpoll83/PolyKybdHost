@@ -8,10 +8,12 @@ the same in client mode; the slow calls still go through ``run_async``.
 import sys
 from typing import NamedTuple
 
-from PyQt5.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PyQt5.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QMessageBox, QPushButton,
+                             QVBoxLayout, QWidget)
 
+from polyhost.gui import message_box
 from polyhost.gui.ui_kit import WrapLabel, card, set_button_icon
-from polyhost.i18n import N_, _, _f
+from polyhost.i18n import N_, _, _f, translate_message
 from polyhost.input import xkb_install
 from polyhost.services import xkb_layout
 from polyhost.services.user_languages import UserLanguageError
@@ -125,6 +127,8 @@ class UserLayoutCard(QWidget):
         layout.addWidget(self.others)
         for b in (self.install_button, self.remove_button, self.other_button):
             b.setAutoDefault(False)
+        self.remove_button.hide()
+        self.others.hide()
         self._show(enabled=False, unsaved=False)
 
     # -- state ---------------------------------------------------------------------
@@ -144,6 +148,7 @@ class UserLayoutCard(QWidget):
             if asked == self._asked:           # else another slot is shown by now
                 self.state = state if ok else State(language[0], error=str(state))
                 self._show(*self._shown)
+        self._show(*self._shown)
         self.run_async(lambda: _call(lambda: read_state(*language)), done)
 
     def update_enabled(self, enabled, unsaved):
@@ -151,24 +156,27 @@ class UserLayoutCard(QWidget):
 
     def _show(self, enabled, unsaved):
         self._shown = (enabled, unsaved)
-        state = self.state or State()
+        if self.state is None:                 # being read: keep the text, allow no click
+            for b in (self.install_button, self.remove_button, self.other_button):
+                b.setEnabled(False)
+            return
+        state = self.state
         refused = bool(xkb_install.unsupported())
-        ready = enabled and self.state is not None
         types = bool(state.tag) and types_something(self.language[1])
-        self.install_button.setEnabled(ready and types and not unsaved and not refused
+        self.install_button.setEnabled(enabled and types and not unsaved and not refused
                                        and not state.error)
         self.install_button.setText(
             _("Install as keyboard layout") if not state.installed
             else _("Install again") if state.current else _("Update the layout"))
         self.remove_button.setVisible(state.installed)
-        self.remove_button.setEnabled(ready)
+        self.remove_button.setEnabled(enabled)
         known = {xkb_layout.layout_name(t) for t in self.known}
         others = [t for t in state.others if xkb_layout.layout_name(t) not in known]
         if [self.other_box.itemText(i) for i in range(self.other_box.count())] != others:
             self.other_box.clear()
             self.other_box.addItems(others)
         self.others.setVisible(bool(others))
-        self.other_button.setEnabled(ready)
+        self.other_button.setEnabled(enabled)
         self.text.setText("\n".join(filter(None, (
             self._message, self._describe(state, types, unsaved, refused)))))
 
@@ -208,16 +216,27 @@ class UserLayoutCard(QWidget):
                      N_("Could not install the keyboard layout: {error}"))
 
     def _remove(self, tag):
-        if tag:
+        if tag and (xkb_install.desktop() is not None or self._taken_out(tag)):
             self._change(_("Removing the keyboard layout…"), lambda: xkb_install.remove(tag),
                          N_("Could not remove the keyboard layout: {error}"))
 
+    def _taken_out(self, tag):
+        """The user's word that a desktop we cannot change no longer uses the layout."""
+        return message_box.question(
+            self, _("Remove the layout"),
+            _f("Have you taken the layout {name} out of the keyboard settings of your desktop? "
+               "A layout that is removed while it is still in use there can stop the desktop "
+               "from loading any layout.", name=xkb_layout.layout_name(tag)),
+            default=QMessageBox.No) == QMessageBox.Yes
+
     def _change(self, busy, fn, failed):
         def done(ok, result):
+            self.state = None                  # no button of the old state comes back
             self._set_busy(None)
             # A text after a success is a step the user has to do by hand.
-            self._message = _f("One step is left: {step}", step=result) if ok and result \
-                else "" if ok else _f(failed, error=result)
+            text = translate_message(result)
+            self._message = _f("One step is left: {step}", step=text) if ok and result \
+                else "" if ok else _f(failed, error=text)
             self._read()
             self._on_changed()
         self._set_busy(busy)

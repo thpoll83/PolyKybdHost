@@ -7,12 +7,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 # Only a missing PyQt5 skips: a broken module must fail the run.
 try:
-    from PyQt5.QtWidgets import QApplication
+    from PyQt5.QtWidgets import QApplication, QMessageBox
     _IMPORT_ERR = None
 except ImportError as e:  # pragma: no cover - no PyQt5
     _IMPORT_ERR = e
 if _IMPORT_ERR is None:
     from polyhost.gui import user_languages_dialog as uld, user_layout_card as ulc
+from polyhost import i18n
+from polyhost.input import xkb_install
 from polyhost.services.xkb_layout import SEVERAL_CHARACTERS, Layout, XkbError, layout_name
 
 LA = {"KC_Q": {"normal": "ŧ", "shift": "Ŧ", "output": {"normal": "legend"}}}
@@ -25,6 +27,10 @@ class _Installer:
 
     def __init__(self):
         self.layouts, self.login, self.refused, self.todo, self.fail = {}, False, "", "", None
+        self.known_desktop = True
+
+    def desktop(self):
+        return self if self.known_desktop else None
 
     def unsupported(self):
         return self.refused
@@ -48,7 +54,6 @@ class _Installer:
         if self.fail:
             raise XkbError(self.fail)
         del self.layouts[tag]
-        return self.todo
 
 
 class _Core:
@@ -193,6 +198,40 @@ class UserLayoutCardTest(unittest.TestCase):
             self.waiting.pop(0)()
         self.assertTrue(card.text.text().startswith("Installed."))
         self.assertTrue(dialog.clear_button.isEnabled())
+
+    def test_no_second_click_before_the_new_state_is_read(self):
+        self.installer.layouts["la-VA"] = "old"
+        _, card = self.open(("la-VA", LA))
+        self.waiting = []
+        card.remove_button.click()
+        self.waiting.pop(0)()                                    # removed, not read yet
+        self.assertEqual(self.installer.layouts, {})
+        self.assertFalse(card.remove_button.isEnabled())
+        self.assertFalse(card.install_button.isEnabled())
+        self.waiting.pop(0)()
+        self.assertFalse(card.remove_button.isVisible())
+        self.assertTrue(card.install_button.isEnabled())
+
+    def test_an_unknown_desktop_is_asked_about_before_a_removal(self):
+        self.installer.layouts["la-VA"] = "old"
+        self.installer.known_desktop = False
+        _, card = self.open(("la-VA", LA))
+        for answer, left in ((QMessageBox.No, ["la-VA"]), (QMessageBox.Yes, [])):
+            with mock.patch.object(ulc.message_box, "question", return_value=answer) as asked:
+                card.remove_button.click()
+            self.assertIn("polykybd_la_va", asked.call_args.args[2])
+            self.assertEqual(list(self.installer.layouts), left)
+
+    def test_the_step_left_is_translated(self):
+        i18n.install("de")
+        self.addCleanup(i18n.install, "en")
+        _, card = self.open(("la-VA", LA))
+        self.installer.todo = xkb_install._ADD_BY_HAND.format(name="polykybd_la_va")
+        card.install_button.click()
+        self.assertIn("Tastatureinstellungen", card.text.text())
+        self.installer.fail = xkb_install._KDE_FULL.format(n=4)
+        card.install_button.click()
+        self.assertIn("höchstens", card.text.text())
 
     def test_a_late_answer_for_another_slot_is_dropped(self):
         dialog, card = self.open(("la-VA", LA), ("eo-XX", EO))
