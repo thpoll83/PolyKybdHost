@@ -26,11 +26,11 @@
       "id": "syllabic",
       "index": 2,
       "file": "syllabic.plyf",
-      "content_version": 4,
-      "size": 53320,
+      "content_version": 5,
+      "size": 53680,
       "slot_offset": 200704,
       "slot_size": 98304,
-      "sha256": "988b7a6e2d4b9a3d"
+      "sha256": "c65fda3291335b92"
     },
     {
       "id": "asia",
