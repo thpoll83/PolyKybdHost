@@ -77,7 +77,7 @@ M_SCREEN_FX = "screen.fx"  # {"effect": preset | "custom" | "off", "seconds": 1.
 M_COMBOS_GET = "combos.get"   # {} -> (ok, {"available", "combo_term_ms", "combos", "tap_dances"}) (v33+)
 M_COMBOS_SET = "combos.set"   # {"combos": [...]?, "tap_dances": [...]?} -> (ok, {"other_half"})
 M_ULANG_GET = "user_lang.get"        # {"with_keys"?} -> (ok, {"available", "slots"}) (v41+)
-M_ULANG_DEFINE = "user_lang.define"  # {"slot", "code", "keys", "override"?} -> (ok, {"slot", "code", "override", "missing"})
+M_ULANG_DEFINE = "user_lang.define"  # {"slot", "tag", "keys", "override"?} -> (ok, {"slot", "tag", "override", "missing", "outputs"})
 M_ULANG_CLEAR = "user_lang.clear"    # {"slot"} -> (ok, msg)
 # The MIDI guide (firmware protocol v34+): ripple Fn, then the MIDI key, until the MIDI
 # layer is on. "reset" forgets which programs already had it.
@@ -95,7 +95,7 @@ M_TUTORIAL_DELETE = "tutorial.delete"  # {"id"} -> {"removed"} (assistant script
 # The MCP server writes keys, combos and macros only through these.
 M_ASSISTANT_KEYS_SET = "assistant.keys.set"      # {"changes": [{layer,row,col,keycode}]} -> {changes}
 M_ASSISTANT_COMBO_SET = "assistant.combo.set"    # {"kind", "slot", "words"} -> {previous}
-M_ASSISTANT_ULANG_DEFINE = "assistant.user_lang.define"  # {"slot", "code", "keys", "override"?} -> {slot, code, override, missing, previous}
+M_ASSISTANT_ULANG_DEFINE = "assistant.user_lang.define"  # {"slot", "tag", "keys", "override"?} -> {slot, tag, override, missing, outputs, previous}
 M_ASSISTANT_ULANG_CLEAR = "assistant.user_lang.clear"    # {"slot"} -> {previous}
 M_ASSISTANT_MACROS = "assistant.macros"          # {} -> {capacity, used, macros} (no text)
 M_ASSISTANT_MACRO_SET = "assistant.macro.set"    # {"id", "text", "label"?, "replace"?} -> {id, label}

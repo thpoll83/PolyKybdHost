@@ -8,7 +8,8 @@ A string gives the normal legend; when it is one letter with an upper-case form 
 "shift" is given, the Shift legend is that upper case. Each legend is up to three
 characters (a letter and up to two combining marks) of U+0020 and above. A legend that
 is left out or empty falls back to en-US on the keyboard, and an empty Caps legend
-means "Caps acts as Shift", as in the built-in languages.
+means "Caps acts as Shift", as in the built-in languages. What a key types can differ
+from its legend: "output", services/user_lang_outputs.py.
 
 The keys are the 54 a built-in language covers: KC_A..KC_SLASH (keycodes 0x04..0x38,
 index = keycode - 0x04) and KC_NONUS_BACKSLASH (index 53). Firmware
@@ -72,7 +73,8 @@ def check_tag(tag: str) -> bytes:
                                 "xx-Scrp-YY, e.g. la-VA, haw-US, sr-Latn-RS") from None
 
 
-def _legend(text, where: str) -> list[int]:
+def check_legend(text, where: str) -> list[int]:
+    """The code points of one legend, UserLanguageError when the keyboard cannot hold it."""
     if text is None:
         return []
     if not isinstance(text, str):
@@ -87,7 +89,8 @@ def _legend(text, where: str) -> list[int]:
     return cps
 
 
-def _variants(spec, key: str) -> dict:
+def variants(spec, key: str) -> dict:
+    """The legends of one key by variant, with the Shift legend a single letter implies."""
     if isinstance(spec, str):
         spec = {"normal": spec}
     if not isinstance(spec, dict):
@@ -117,7 +120,7 @@ def encode(keys: dict) -> bytes:
             raise UserLanguageError(f"{name} and {seen[row]} are the same key")
         seen[row] = name
         for v, variant in enumerate(VARIANT_NAMES):
-            cps = _legend(_variants(spec, name).get(variant), f"{name} {variant}")
+            cps = check_legend(variants(spec, name).get(variant), f"{name} {variant}")
             cells[row * UserLang.VARIANTS + v][:len(cps)] = cps
     return b"".join(struct.pack("<4I", *cell) for cell in cells)
 
@@ -146,7 +149,7 @@ def decode(data: bytes) -> dict:
                 legends[variant] = text
         # An empty Shift legend stays explicit when encode() would otherwise fill in
         # the capital of a one-letter base legend.
-        if "shift" not in legends and _variants({k: v for k, v in legends.items()}, name).get("shift"):
+        if "shift" not in legends and variants({k: v for k, v in legends.items()}, name).get("shift"):
             legends["shift"] = ""
         if legends:
             out[name] = legends
@@ -162,7 +165,7 @@ def characters(keys: dict) -> list[str]:
     """Every distinct character the description uses, in first-use order."""
     out = []
     for spec in keys.values():
-        for text in _variants(spec, "").values():
+        for text in variants(spec, "").values():
             for ch in text or "":
                 if ch not in out:
                     out.append(ch)
