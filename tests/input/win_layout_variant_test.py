@@ -99,6 +99,14 @@ class LayoutVariantSwitchTest(unittest.TestCase):
             self.assertTrue(ok, code)
             self.assertEqual(now, want, code)
 
+    def test_si_LK_stops_on_wij_9(self):
+        """The si-LK keycaps show Sinhala - Wij 9, not the default Sinhala layout."""
+        sinhala, wij_9 = 0x045B045B, 0xF045045B
+        with patch.dict(IDS, {0x0045: "0001045b"}):
+            ok, now, _ = self._run("si-LK", [US, sinhala, wij_9])
+            self.assertTrue(ok)
+            self.assertEqual(now, wij_9)
+
     def test_every_variant_culture_is_a_plain_language_and_country(self):
         """The fallback calls set_language(*culture.split("-"))."""
         for code, (culture, klid) in win_helper._LAYOUT_VARIANTS.items():

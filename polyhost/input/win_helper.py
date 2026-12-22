@@ -23,18 +23,20 @@ _KLF_ACTIVATE = 0x00000001
 
 #: Keyboard layouts that are not their language's default layout. The LCID gives the
 #: default one (0415 is Polish (Programmers)); pz-PL is Polish (214), KLID 00010415.
-#: The other four are the second layouts of Serbian, Turkish, Bulgarian and Greek.
+#: The next four are the second layouts of Serbian, Turkish, Bulgarian and Greek. The
+#: si-LK keycaps show Sinhala - Wij 9; the default Sinhala layout is 0000045b.
 _KLID_OVERRIDE = {
     "pz-PL": "00010415",
     "rl-RS": "0000081a",   # Serbian (Latin)
     "tf-TR": "0001041f",   # Turkish F
     "bp-BG": "00040402",   # Bulgarian (Phonetic Traditional)
     "gp-GR": "00060408",   # Greek Polytonic
+    "si-LK": "0001045b",   # Sinhala - Wij 9
 }
 
-#: Languages whose Windows culture has more than one PolyKybd layout: code ->
-#: (culture, KLID). Win+Space stops at the first layout of the culture, so for these
-#: the default path keeps cycling until the foreground window's KLID matches too.
+#: Languages whose Windows culture has more than one layout: code -> (culture, KLID).
+#: Win+Space stops at the first layout of the culture, so for these the default path
+#: keeps cycling until the foreground window's KLID matches too.
 _LAYOUT_VARIANTS = {
     "pl-PL": ("pl-PL", "00000415"),   # Polish (Programmers)
     "pz-PL": ("pl-PL", "00010415"),   # Polish (214)
@@ -46,6 +48,7 @@ _LAYOUT_VARIANTS = {
     "bp-BG": ("bg-BG", "00040402"),   # Bulgarian (Phonetic Traditional)
     "el-GR": ("el-GR", "00000408"),   # Greek
     "gp-GR": ("el-GR", "00060408"),   # Greek Polytonic
+    "si-LK": ("si-LK", "0001045b"),   # Sinhala - Wij 9
 }
 
 
