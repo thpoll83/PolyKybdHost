@@ -68,17 +68,17 @@ jobs:
       - name: Smoke-test the deployed Worker
         # A deploy that reports success but serves a broken Worker is the failure
         # mode worth catching automatically. Retried because a deploy can take a
-        # moment to propagate. The runner's own location is not checked, only the
-        # shape of the answer.
+        # moment to propagate. The answer must carry a country or coordinates, as the
+        # host rejects a record of nulls.
         run: |
           set -uo pipefail
           for attempt in 1 2 3 4 5; do
-            body=$(curl -fsS --max-time 20 -A polykybd-deploy-check/1 https://poly-geo.polykybd.workers.dev/v1/geo || true)
-            case "$body" in
-              *'"countryCode"'*)
-                echo "OK (attempt $attempt)"
-                exit 0 ;;
-            esac
+            body=$(curl -fsS --max-time 20 -A polykybd-host/deploy-check https://poly-geo.polykybd.workers.dev/v1/geo || true)
+            # The host needs a country or coordinates; a body of nulls is a failure.
+            if printf '%s' "$body" | jq -e '(.countryCode | type == "string") or (.lat | type == "number")' >/dev/null 2>&1; then
+              echo "OK (attempt $attempt)"
+              exit 0
+            fi
             echo "attempt $attempt: unexpected response: ${body:-<none>}"
             sleep 5
           done

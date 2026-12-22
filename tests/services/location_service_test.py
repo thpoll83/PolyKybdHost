@@ -91,6 +91,25 @@ class RefreshTest(unittest.TestCase):
             self.assertEqual(lookup.call_count, 3)
         self.assertEqual(self.calls, [1])
 
+    def test_a_refresh_with_another_place_calls_the_listener_again(self):
+        moved = dict(REC, country="TR", region="34")
+        with mock.patch.object(ls.LocationService, "_lookup", side_effect=[REC, moved]):
+            self.loc.online()
+            self.now[0] += ls.ONLINE_REFRESH_S
+            self.assertEqual(self.loc.online(), moved)
+        self.assertEqual(self.calls, [1, 1])
+
+    def test_daylight_takes_the_refreshed_coordinates(self):
+        from polyhost.services.sunlight_helper import Sunlight
+        moved = dict(REC, lat=REC["lat"] + 5.0, lon=REC["lon"] + 5.0)
+        with mock.patch.object(ls.LocationService, "_lookup", side_effect=[REC, moved]):
+            sun = Sunlight(self.loc, False)
+            sun.init_location()
+            self.assertEqual((sun.latitude, sun.longitude), (REC["lat"], REC["lon"]))
+            self.now[0] += ls.ONLINE_REFRESH_S
+            sun.init_location()
+            self.assertEqual((sun.latitude, sun.longitude), (moved["lat"], moved["lon"]))
+
     def test_nothing_runs_while_not_allowed(self):
         loc = ls.LocationService(False, clock=lambda: self.now[0])
         with mock.patch.object(ls.LocationService, "_lookup") as lookup:

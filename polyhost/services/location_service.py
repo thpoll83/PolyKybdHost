@@ -146,6 +146,10 @@ def online_record(response) -> dict | None:
             "region": region.strip().upper() or None if isinstance(region, str) else None}
 
 
+def _place(rec: dict) -> tuple:
+    return rec.get("country"), rec.get("region")
+
+
 class LocationService:
     """The location sources. The OS region and the time zone are read on every call.
     The online lookup runs only while allowed: a success is reused for a day
@@ -153,8 +157,9 @@ class LocationService:
     (ONLINE_RETRY_S). A failed refresh keeps the last known record."""
 
     def __init__(self, allow_online: bool = False, on_resolved=None, clock=time.monotonic):
-        """``on_resolved``: called once, without arguments, when the online lookup
-        first succeeds (a feature that decided without it can decide again).
+        """``on_resolved``: called without arguments when the online lookup first
+        succeeds, and again when a refresh changes the country or region (a feature
+        that decided without that place can decide again).
         ``clock``: seconds, monotonic; tests pass their own."""
         self._allow = bool(allow_online)
         self._online = None
@@ -184,7 +189,8 @@ class LocationService:
             if due and not waiting:
                 fresh = self._lookup()
                 if fresh is not None:
-                    resolved = self._online is None
+                    resolved = (self._online is None
+                                or _place(self._online) != _place(fresh))
                     self._online, self._online_at, self._failed_at = fresh, now, None
                 else:
                     self._failed_at = now
