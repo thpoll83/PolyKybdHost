@@ -311,7 +311,8 @@ def level_choices(L: "op.Lang", li: int, code: str, levels: dict, legends: dict,
 def glyph_pool(R: "op.Renderer", used: set) -> dict:
     """Shared codepoint -> GFX glyph metrics + bitmap for every glyph any layout uses."""
     glyphs = {}
-    for cp in sorted(used):
+    # The hint-face glyph of a character too, for the half-size runs.
+    for cp in sorted(used | {op.HINT_FACE_BASE + c for c in used if 0x600 <= c <= 0xFFFF}):
         f = R._font(cp)
         if not f or not (f.first <= cp <= f.last):
             continue
@@ -391,7 +392,8 @@ def build_data(qmk: str, codes=None) -> dict:
             "regions": LANG_REGION_ORDER + ["Other"],
             "consts": {"BASELINE": op.BASELINE, "BUFFER_X": op.BUFFER_X, "OLED_W": op.OLED_W,
                        "OLED_H": op.OLED_H, "SCREEN_WIDTH": op.SCREEN_WIDTH,
-                       "ALTGR_HALF_MIN_INK_H": op.ALTGR_HALF_MIN_INK_H}}
+                       "ALTGR_HALF_MIN_INK_H": op.ALTGR_HALF_MIN_INK_H,
+                       "HINT_FACE_BASE": op.HINT_FACE_BASE}}
 
 
 def main():

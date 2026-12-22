@@ -223,6 +223,9 @@ function tqExt(w){return w>0?Math.floor((w-1)*3/4)+1:0;}
 // NEGATIVE (above the baseline) and C truncates toward zero, which rounds those the
 // wrong way and puts a lowercase glyph 1px off its run's baseline.
 function halfFloor(v){return Math.floor(v/2);}
+// The glyph a SMALL run draws as it is (kdisp_gfx_small_glyph()), or null: then the
+// full-size glyph is halved.
+function hintGlyph(cp){return cp>=0x600&&cp<=0xFFFF?glyphOf(C.HINT_FACE_BASE+cp):null;}
 // Full ink box relative to the draw origin -- mirrors Renderer.bbox and the
 // firmware's kdisp_gfx_text_bbox, INCLUDING the HINT_SMALL latch.
 function bbox(cps){let x=0,y=0,mn=127,mx=-128,ymn=127,ymx=-128,small=false,tq=false;
@@ -239,14 +242,14 @@ function bbox(cps){let x=0,y=0,mn=127,mx=-128,ymn=127,ymx=-128,small=false,tq=fa
   if(cp===HINT_HELD||cp===HINT_TOP)continue;
   // ⚠️ Only the FULL-SIZE writer substitutes '!'. kdisp_write_gfx_char_half (and the
   // 3/4 writer) draw nothing and do NOT advance, so substituting there invents both.
-  let g=glyphOf(cp);if(!g){if(small||tq)continue;g=glyphOf(33);}if(!g)continue;
+  const ng=small?hintGlyph(cp):null,half=small&&!ng;let g=ng||glyphOf(cp);if(!g){if(small||tq)continue;g=glyphOf(33);}if(!g)continue;
   const q=tq&&!small;   // SMALL takes priority over 3Q, as in disp_array.c
-  if(g.w>0&&g.h>0){const yo=(g.yadv-BY)+g.yo,gx=small?halfFloor(g.xo):q?tqFloor(g.xo):g.xo,
-    gw=small?((g.w+1)>>1):q?tqExt(g.w):g.w,gh=small?((g.h+1)>>1):q?tqExt(g.h):g.h,
-    gy=small?halfFloor(yo):q?tqFloor(yo):yo;
+  if(g.w>0&&g.h>0){const yo=(g.yadv-BY)+g.yo,gx=half?halfFloor(g.xo):q?tqFloor(g.xo):g.xo,
+    gw=half?((g.w+1)>>1):q?tqExt(g.w):g.w,gh=half?((g.h+1)>>1):q?tqExt(g.h):g.h,
+    gy=half?halfFloor(yo):q?tqFloor(yo):yo;
    if(x+gx<mn)mn=x+gx;if(x+gx+gw-1>mx)mx=x+gx+gw-1;
    if(y+gy<ymn)ymn=y+gy;if(y+gy+gh-1>ymx)ymx=y+gy+gh-1;}
-  x+=small?((g.xadv+1)>>1):tq?((g.xadv*3+3)>>2):g.xadv;}
+  x+=half?((g.xadv+1)>>1):tq&&!small?((g.xadv*3+3)>>2):g.xadv;}
  if(mx<mn)return[0,0,0,0];return[mn,mx,ymn,ymx];}
 function bounds(cps){const b=bbox(cps);return[b[0],b[1]];}
 // legend_plan_clamp() -- slide a draw origin so a measured ink box lands on the panel.
@@ -267,7 +270,7 @@ function draw(cps,x,y,plot){let xc=x,yc=y,small=false,tq=false;
   if(cp===11){yc+=(Math.trunc((yc-y)/15)+1)*15;continue;}if(cp===13){xc=x;continue;}
   if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_3Q){tq=true;continue;}if(cp===0x17){small=tq=false;continue;}   // BASE: back to full size, as in disp_array.c
   if(cp===HINT_HELD||cp===HINT_TOP)continue;
-  let g=glyphOf(cp);if(!g){if(small||tq)continue;g=glyphOf(33);}if(!g)continue;
+  const ng=small?hintGlyph(cp):null,half=small&&!ng;let g=ng||glyphOf(cp);if(!g){if(small||tq)continue;g=glyphOf(33);}if(!g)continue;
   const gy=yc+(g.yadv-BY);
   // ⚠️ COLUMN-NATIVE (OLED page) bitmaps: one byte = 8 VERTICAL pixels, cb bytes per
   // column, LSB = top of the page. This used to read row-major MSB-first out of a
@@ -275,7 +278,7 @@ function draw(cps,x,y,plot){let xc=x,yc=y,small=false,tq=false;
   // not fail, it drew noise on every keycap. Paired with glyph_pool() in
   // gen_keycap_tuner.py; change one and you change both.
   const cb=g.cb!==undefined?g.cb:((g.h+7)>>3);
-  if(small){
+  if(half){
    // 2x2-OR downsample, the same one kdisp_write_gfx_char_half does: plain decimation
    // drops the thin strokes these faces are made of.
    const gx0=xc+halfFloor(g.xo),gy0=yc+halfFloor((g.yadv-BY)+g.yo);
@@ -284,7 +287,7 @@ function draw(cps,x,y,plot){let xc=x,yc=y,small=false,tq=false;
      if(sx>=g.w||sy>=g.h)continue;if(g.bits[sx*cb+(sy>>3)]&(1<<(sy&7)))lit=true;}
     if(lit)plot(gx0+dx-BX,gy0+dy);}
    xc+=(g.xadv+1)>>1;continue;}
-  if(tq){
+  if(tq&&!small){
    // kdisp_write_gfx_char_3q: each lit source pixel at floor(3s/4), OR-ed
    const gx0=xc+tqFloor(g.xo),gy0=yc+tqFloor((g.yadv-BY)+g.yo);
    for(let sx=0;sx<g.w;sx++)for(let sy=0;sy<g.h;sy++)

@@ -243,6 +243,8 @@ button); both share the same render mirror and page code.
   held-only (`legend_plan_clamp_keep_top()` in the firmware). It applies to the
   resting Shift preview, the resting AltGr hint and the AltGr-held legend; a legend
   that fits is placed the same way either way.
+- A legend at half size uses the glyph of the `_*Hint_` fonts (17 px, Tibetan 20 px) where
+  the fonts have one, as the keyboard does.
 - **¾** (every cell): the legend is drawn at 3/4 size wherever it is not half size.
   The box puts `\x1B` (HINT_3Q) right before the glyph, after the cell's nudges, so a
   ½ preview stays half and the AltGr-held legend (which drops the `\x10`) is 3/4. A
