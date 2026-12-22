@@ -33,6 +33,11 @@ from pathlib import Path
 DEFAULT_REPO = "thpoll83/PolyKybdHost"
 USER_AGENT = "PolyKybdHost-installer"
 
+# Broken releases of a dependency. They are here and not only in requirements.txt: this
+# file comes from main, but the requirements come from the release that is installed.
+# PyQt5 5.15.12 (2026-12-22) crashes at start, in QApplication().
+EXCLUDED_VERSIONS = ("PyQt5!=5.15.12",)
+
 # Copied from polyhost/services/updater.py (see the module docstring).
 BUILD_ONLY_DIRS = ("tests/", "polyhost/res/overlay_sources/")
 KEPT_IN_BUILD_ONLY = re.compile(r"polyhost/res/overlay_sources/[^/]+/[^/]+\.yaml")
@@ -145,7 +150,8 @@ def install_python_packages(target: Path) -> None:
     # Builds PyYAML without its C extension if a new Python has no wheel yet.
     env["PYYAML_FORCE_LIBYAML"] = "0"
     run([str(py), "-m", "pip", "install", "--upgrade", "pip"], env=env)
-    run([str(py), "-m", "pip", "install", "-r", str(target / "requirements.txt")], env=env)
+    run([str(py), "-m", "pip", "install", "-r", str(target / "requirements.txt"),
+         *EXCLUDED_VERSIONS], env=env)
     # Editable install, so the `polyctl` console script is in .venv too.
     run([str(py), "-m", "pip", "install", "-e", str(target)], env=env)
 

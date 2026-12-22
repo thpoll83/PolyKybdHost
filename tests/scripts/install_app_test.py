@@ -121,6 +121,15 @@ class TestMain(unittest.TestCase):
             download.assert_not_called()
 
 
+class TestPythonPackages(unittest.TestCase):
+
+    def test_the_requirements_install_excludes_the_broken_releases(self):
+        with mock.patch.object(install_app, "run") as run:
+            install_app.install_python_packages(Path("/x"))
+        cmd = next(c.args[0] for c in run.call_args_list if "-r" in c.args[0])
+        self.assertIn("PyQt5!=5.15.12", cmd)
+
+
 class TestShellWrappers(unittest.TestCase):
     """install-app.sh and install-app.ps1 pin the same uv build."""
 
