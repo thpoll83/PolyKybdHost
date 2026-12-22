@@ -91,6 +91,7 @@ au=en-US
 nz=en-US
 fj=en-US
 ws=en-US
+to=en-US
 ph=en-US
 za=en-US
 
