@@ -1,6 +1,7 @@
 """The searchable language picker of the layout editor."""
 import json
 import os
+import unicodedata
 import unittest
 import unittest.mock
 
@@ -50,6 +51,7 @@ class LanguagePickerTest(unittest.TestCase):
         names = json.loads(lp.NAMES_FILE.read_text(encoding="utf-8"))
         self.assertEqual(set(names["ui"]), {x.code for x in i18n.LANGUAGES})
         for code in self.codes:
+            self.assertIn(code[:2], names["native"], code)
             self.assertIn(code[:2], names["ui"]["en"]["languages"], code)
             self.assertIn(code[3:], names["ui"]["en"]["countries"], code)
 
@@ -79,6 +81,30 @@ class LanguagePickerTest(unittest.TestCase):
         for typed, code in (("ger", "de-DE"), ("de", "de-DE"), ("english", "en-US"),
                             ("fr", "fr-FR"), ("portu", "pt-PT"), ("austria", "de-AT")):
             self.assertEqual(self._matches(picker, typed)[0], code, typed)
+
+    def test_words_split_at_any_punctuation(self):
+        names = json.loads(lp.NAMES_FILE.read_text(encoding="utf-8"))
+        texts = [n for ui in names["ui"].values() for t in ui.values() for n in t.values()]
+        for text in texts + list(names["native"].values()):
+            for word in lp.words(text):
+                self.assertFalse([c for c in word if unicodedata.category(c)[0] in "PZC"],
+                                 (text, word))
+        self.assertEqual(lp.words("Kongo – Kinshasa"), ["kongo", "kinshasa"])
+        self.assertEqual(lp.words("中文（香港）"), ["中文", "香港"])
+        # Typed with or without the invisible joiner, a Persian name is one word.
+        self.assertEqual(lp.words("می\u200cشود"), lp.words("میشود"))
+
+    def test_the_second_part_of_a_dashed_name_is_found(self):
+        with unittest.mock.patch.object(i18n, "current_language", return_value="cs"):
+            found = self._matches(self._picker(), "kinsh")
+        self.assertIn("fr-CD", found)
+
+    def test_a_language_is_found_by_its_own_name(self):
+        picker = self._picker()
+        for typed, code in (("kaszeb", "cb-PL"), ("crnogorski", "cg-ME"),
+                            ("gagana samoa", "sm-WS"), ("nahuatl", "nh-MX"),
+                            ("olelo", "hw-US")):
+            self.assertEqual(self._matches(picker, typed), [code], typed)
 
     def test_enter_chooses_the_first_match(self):
         picker = self._picker()

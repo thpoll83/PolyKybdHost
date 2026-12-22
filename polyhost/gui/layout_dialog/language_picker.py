@@ -8,7 +8,6 @@ all match, with or without accents: "kor", "deutsch schw" and "de-ch" work.
 import functools
 import json
 import pathlib
-import re
 import unicodedata
 
 from PyQt5.QtCore import QEvent, QSortFilterProxyModel, Qt, QTimer, pyqtSignal
@@ -33,16 +32,20 @@ def _names():
 
 def fold(text):
     """Lower case without accents, so "turkce" finds "Türkçe"."""
-    # Letters with a stroke have no decomposition; dotless i must match a typed i.
+    # Letters with a stroke have no decomposition; dotless i must match a typed i. The
+    # ʻokina and the modifier apostrophe are letters to Unicode, but few people type them.
     text = text.casefold().translate({ord("ł"): "l", ord("ø"): "o", ord("đ"): "d",
-                                      ord("ı"): "i"})
+                                      ord("ı"): "i", ord("ʻ"): None, ord("ʼ"): None})
+    # Cf: invisible joiners and direction marks, which nobody types in a search.
     return "".join(c for c in unicodedata.normalize("NFKD", text)
-                   if not unicodedata.combining(c))
+                   if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
 
 
 def words(text):
-    # Not \w+: vowel signs of Indic scripts are not \w and would split a word.
-    return [w for w in re.split(r"[\s\-,()'’/·&]+", fold(text)) if w]
+    # By category, not \w+: vowel signs of Indic scripts are not \w and would split a
+    # word. The names use the dashes, commas and brackets of many scripts.
+    return "".join(" " if unicodedata.category(c)[0] in "PZC" or c == "&" else c
+                   for c in fold(text)).split()
 
 
 def label(code):

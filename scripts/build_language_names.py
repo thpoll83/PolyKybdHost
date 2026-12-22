@@ -30,6 +30,12 @@ ENGLISH_LANGUAGES = {"cnr": "Montenegrin", "nah": "Nahuatl", "bn": "Bengali",
                      "rar": "Cook Islands Māori", "os": "Ossetian"}
 ENGLISH_COUNTRIES = {"TR": "Turkey", "HK": "Hong Kong", "PS": "Palestine",
                      "CD": "DR Congo", "MM": "Myanmar", "BA": "Bosnia and Herzegovina"}
+# Each language's own name where CLDR has none. Used for the search only.
+NATIVE = {"ay": "aymar aru", "bi": "Bislama", "ch": "CHamoru", "cnr": "crnogorski",
+          "cr": "nēhiyawēwin ᓀᐦᐃᔭᐍᐏᐣ", "crh": "qırımtatar tili", "csb": "kaszëbsczi",
+          "fj": "vosa Vakaviti", "mh": "kajin M̧ajeļ", "nah": "nāhuatl",
+          "rar": "Māori Kūki ʻĀirani", "sm": "gagana Sāmoa", "tl": "Filipino",
+          "ty": "reo Tahiti"}
 # ISO 639-3 tag of a second layout -> the code CLDR names the language by.
 CLDR_LANGUAGE = {"pol": "pl"}
 
@@ -61,9 +67,11 @@ def build():
         try:
             name = Locale(lang).languages.get(lang)
         except UnknownLocaleError:
-            continue
-        if name:
-            native[key] = name
+            name = None
+        name = name or NATIVE.get(lang)
+        if not name:
+            sys.exit(f"{key} ({lang}): CLDR has no own name for it. Add it to NATIVE.")
+        native[key] = name
     return {"native": native, "ui": ui}
 
 
