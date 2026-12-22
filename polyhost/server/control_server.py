@@ -318,8 +318,10 @@ class ControlServer(MpcListenerServer):
                 _opt_bool_param(params, "with_keys"))),
             p.M_ULANG_DEFINE: lambda conn, params: _unwrap(c.user_language_define(
                 params.get("slot"), params.get("tag"), params.get("keys"),
-                _opt_bool_param(params, "override"))),
-            p.M_ULANG_CLEAR: lambda conn, params: _unwrap(c.user_language_clear(params.get("slot"))),
+                _opt_bool_param(params, "override"),
+                **{k: params[k] for k in ("expected",) if k in params})),
+            p.M_ULANG_CLEAR: lambda conn, params: _unwrap(c.user_language_clear(
+                params.get("slot"), **{k: params[k] for k in ("expected",) if k in params})),
             p.M_COMBOS_SET: lambda conn, params: _unwrap(c.combos_set(
                 params.get("combos"), params.get("tap_dances"))),
             p.M_KEY_ATTENTION: lambda conn, params: _unwrap(

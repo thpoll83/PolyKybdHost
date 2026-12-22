@@ -1,0 +1,561 @@
+"""Tray > Maintenance > User languages: define a keycap language by hand.
+
+One user language at a time: its tag, the legends of the 49 keys that show a language
+legend, and what each legend types (services/user_lang_outputs.py). The keys are drawn
+with the keyboard's own rules (KeycapPreview.render_user_key). Every core call goes
+through ``run_async(fn, done)`` (``host._core_click``), so it works in client mode
+without blocking the GUI thread.
+
+`Draft` holds the language being edited and has no Qt in it. A key in it is
+{"normal", "shift", "caps", "altgr", "output"}, each only when set, as
+user_lang_outputs.split() takes it.
+"""
+import copy
+import unicodedata
+
+from PyQt5.QtCore import QSize, Qt
+from PyQt5.QtGui import QIcon, QPixmap
+from PyQt5.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QGridLayout,
+                             QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
+                             QSizePolicy, QStackedWidget, QToolButton, QVBoxLayout, QWidget)
+
+from polyhost.device.keys import KeyCode
+from polyhost.gui import message_box
+from polyhost.gui.layout_dialog.keycap_preview import KeycapPreview
+from polyhost.gui.ui_kit import CARD_STYLE, WrapLabel, card, muted, set_button_icon
+from polyhost.i18n import N_, _, _f
+from polyhost.services import user_lang_outputs, user_languages
+from polyhost.services.user_languages import VARIANT_NAMES, UserLanguageError
+
+#: The keys with a language legend, as they stand on an ISO board.
+BOARD = (
+    ("KC_GRAVE", *(f"KC_{d}" for d in "1234567890"), "KC_MINUS", "KC_EQUAL"),
+    (*(f"KC_{c}" for c in "QWERTYUIOP"), "KC_LEFT_BRACKET", "KC_RIGHT_BRACKET", "KC_BACKSLASH"),
+    (*(f"KC_{c}" for c in "ASDFGHJKL"), "KC_SEMICOLON", "KC_QUOTE", "KC_NONUS_HASH"),
+    ("KC_NONUS_BACKSLASH", *(f"KC_{c}" for c in "ZXCVBNM"), "KC_COMMA", "KC_DOT", "KC_SLASH"),
+)
+LEVELS = {"normal": N_("Normal"), "shift": N_("Shift"), "caps": N_("Caps Lock"),
+          "altgr": N_("AltGr")}
+#: What a legend types, in the order of the choice box.
+KINDS = {"": N_("What the computer's layout gives"), "legend": N_("The legend"),
+         "unicode": N_("Other characters"), "remap": N_("Another key"), "dead": N_("Dead key")}
+ICON = QSize(72, 40)
+
+
+def canonical_name(name):
+    """The name user_languages.decode() gives this key."""
+    return user_languages.key_names()[user_languages.key_index(name)]
+
+
+def _output_kind(output):
+    if not output:
+        return ""
+    return output if isinstance(output, str) else next(
+        k for k in ("unicode", "remap", "dead") if k in output)
+
+
+class Draft:
+    """The user language being edited."""
+
+    def __init__(self, tag="", override=False, keys=None):
+        self.tag, self.override, self.keys = tag, override, {}
+        for name, spec in (keys or {}).items():
+            spec = copy.deepcopy(spec)
+            for level, out in (spec.get("output") or {}).items():
+                # The dead-key glyph follows from the mark; the field stays empty.
+                if (_output_kind(out) == "dead"
+                        and spec.get(level) == user_lang_outputs.DEAD_GLYPHS.get(out["dead"])):
+                    spec.pop(level)
+            self.keys[name] = spec
+
+    def same_as(self, other):
+        return (self.tag, self.override, self.description()) == \
+            (other.tag, other.override, other.description())
+
+    def legend(self, key, level):
+        return self.keys.get(key, {}).get(level) or ""
+
+    def output(self, key, level):
+        return (self.keys.get(key, {}).get("output") or {}).get(level)
+
+    def set_legend(self, key, level, text):
+        """Set one legend. The Shift legend follows a one-letter normal legend while it
+        is empty or still the capital of the old one."""
+        if text == self.legend(key, level):
+            return                    # only the output changed: an empty Shift stays empty
+        old = self.legend(key, "normal")
+        spec = self.keys.setdefault(key, {})
+        spec[level] = text
+        if level == "normal" and self.legend(key, "shift") in ("", _capital(old)):
+            spec["shift"] = _capital(text)
+
+    def set_output(self, key, level, output):
+        outputs = self.keys.setdefault(key, {}).setdefault("output", {})
+        if output:
+            outputs[level] = output
+        else:
+            outputs.pop(level, None)
+
+    def type_legends(self):
+        """Every legend without an output types itself; the number of legends set."""
+        n = 0
+        for key, spec in self.keys.items():
+            for level in VARIANT_NAMES:
+                text = spec.get(level)
+                if text and not self.output(key, level) \
+                        and user_lang_outputs.typed_text(text) is not None:
+                    self.set_output(key, level, "legend")
+                    n += 1
+        return n
+
+    def description(self):
+        """The keys as user_language_define() takes them. An empty Shift legend stays
+        in it, so that the capital is not filled in for a legend the user removed."""
+        out = {}
+        for key, spec in self.keys.items():
+            shown = {v: spec[v] for v in VARIANT_NAMES if spec.get(v)}
+            if spec.get("output"):
+                shown["output"] = dict(spec["output"])
+            if shown:
+                shown.setdefault("shift", "")
+                out[key] = shown
+        return out
+
+    def key_error(self, key):
+        """Why this key cannot be stored, "" when it can."""
+        spec = self.description().get(key)
+        try:
+            if spec:
+                user_lang_outputs.normalize({key: spec})
+        except UserLanguageError as e:
+            return str(e)
+        return ""
+
+    def error(self):
+        """Why this language cannot be stored, "" when it can."""
+        try:
+            user_languages.check_tag(self.tag)
+            user_lang_outputs.normalize(self.description())
+        except UserLanguageError as e:
+            return str(e)
+        return ""
+
+
+def _capital(text):
+    return text.upper() if len(text) == 1 and len(text.upper()) == 1 and text.upper() != text \
+        else ""
+
+
+def _mark_text(mark):
+    return f"\u25CC{mark}  U+{ord(mark):04X}"
+
+
+class OutputRow(QWidget):
+    """One level of the selected key: its legend and what it types."""
+
+    def __init__(self, level, changed):
+        super().__init__()
+        self.level, self._changed = level, changed
+        self._loading = False
+        self.legend = QLineEdit()
+        self.legend.setMaxLength(user_languages.MAX_CODEPOINTS * 2)   # UTF-16 units
+        self.legend.setFixedWidth(90)
+        self.kind = QComboBox()
+        for kind, text in KINDS.items():
+            self.kind.addItem(_(text), kind)
+        self.text = QLineEdit()
+        self.text.setPlaceholderText(_("Up to three characters"))
+        self.key = QComboBox()
+        self.key.setMaxVisibleItems(20)
+        names = {}
+        for kc in KeyCode:
+            if kc.value in user_lang_outputs.KEYCODES:
+                names.setdefault(kc.value, kc.name)
+        for value in sorted(names):
+            self.key.addItem(names[value].removeprefix("KC_"), names[value])
+        self.shift, self.altgr = QCheckBox(_("Shift")), QCheckBox(_("AltGr"))
+        self.mark = QComboBox()
+        for mark in user_lang_outputs.DEAD_GLYPHS:
+            self._add_mark(mark)
+
+        remap = QWidget()
+        row = QHBoxLayout(remap)
+        row.setContentsMargins(0, 0, 0, 0)
+        for w in (self.key, self.shift, self.altgr):
+            row.addWidget(w)
+        row.addStretch(1)
+        self.detail = QStackedWidget()
+        self.pages = {"": QWidget(), "unicode": self.text, "remap": remap, "dead": self.mark}
+        self.pages["legend"] = self.pages[""]
+        for kind in ("", "unicode", "remap", "dead"):
+            self.detail.addWidget(self.pages[kind])
+        self.detail.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+
+        for signal in (self.legend.textEdited, self.text.textEdited, self.kind.activated,
+                       self.key.activated, self.mark.activated, self.shift.clicked,
+                       self.altgr.clicked):
+            signal.connect(self._edited)
+
+    def _add_mark(self, mark):
+        self.mark.addItem(_mark_text(mark), mark)
+        self.mark.setItemData(self.mark.count() - 1, unicodedata.name(mark, ""), Qt.ToolTipRole)
+
+    def load(self, legend, output):
+        kind = _output_kind(output)
+        # Only a changed text is set: setText() moves the cursor to the end.
+        if self.legend.text() != legend:
+            self.legend.setText(legend)
+        self.kind.setCurrentIndex(self.kind.findData(kind))
+        self.detail.setCurrentWidget(self.pages[kind])
+        if kind == "unicode":
+            if self.text.text() != output["unicode"]:
+                self.text.setText(output["unicode"])
+        else:
+            self.text.clear()
+        mods = output.get("mods") or [] if kind == "remap" else []
+        if kind == "remap":
+            self.key.setCurrentIndex(max(0, self.key.findData(output["remap"])))
+        self.shift.setChecked("shift" in mods)
+        self.altgr.setChecked("altgr" in mods)
+        if kind == "dead":
+            if self.mark.findData(output["dead"]) < 0:    # set by an assistant or polyctl
+                self._add_mark(output["dead"])
+            self.mark.setCurrentIndex(self.mark.findData(output["dead"]))
+        self.legend.setPlaceholderText(
+            f"\u25CC{output['dead']}" if kind == "dead" else "")
+
+    def output(self):
+        kind = self.kind.currentData()
+        if kind == "unicode":
+            return {"unicode": self.text.text()}
+        if kind == "remap":
+            out = {"remap": self.key.currentData()}
+            mods = [m for m, box in (("shift", self.shift), ("altgr", self.altgr))
+                    if box.isChecked()]
+            return {**out, "mods": mods} if mods else out
+        if kind == "dead":
+            return {"dead": self.mark.currentData()}
+        return kind or None
+
+    def _edited(self, *_args):
+        self._changed(self.level, self.legend.text(), self.output())
+
+
+class UserLanguagesDialog(QDialog):
+
+    def __init__(self, core, run_async, parent=None, on_changed=lambda: None):
+        super().__init__(parent)
+        self._on_changed = on_changed         # after a write: the language list may differ
+        self.core, self.run_async = core, run_async
+        self.preview = KeycapPreview()
+        self.slots, self.busy = [], False
+        self.saved, self.draft = Draft(), Draft()
+        self.slot = 0
+        self.key = canonical_name("KC_Q")
+        self.setWindowTitle(_("User languages"))
+        self.setStyleSheet(CARD_STYLE)
+        main = QVBoxLayout(self)
+
+        self.slot_box = QComboBox()
+        self.slot_box.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        self.slot_box.activated.connect(self._pick_slot)
+        self.tag = QLineEdit()
+        self.tag.setPlaceholderText("la-VA")  # i18n: skip
+        self.tag.setFixedWidth(130)
+        self.tag.setToolTip(_("Language and country, e.g. la-VA, haw-US or sr-Latn-RS"))
+        self.tag.textEdited.connect(self._tag_edited)
+        self.override = QCheckBox(_("Replace the built-in language with this tag"))
+        self.override.clicked.connect(self._tag_edited)
+        top = QHBoxLayout()
+        top.addWidget(QLabel(_("User language")))
+        top.addWidget(self.slot_box)
+        top.addSpacing(12)
+        top.addWidget(QLabel(_("Language tag")))
+        top.addWidget(self.tag)
+        top.addWidget(self.override)
+        top.addStretch(1)
+        main.addLayout(top)
+
+        self.body = QWidget()
+        body = QVBoxLayout(self.body)
+        body.setContentsMargins(0, 0, 0, 0)
+        body.addWidget(self._build_board())
+        body.addWidget(self._build_key_card())
+        main.addWidget(self.body, 1)
+
+        note = WrapLabel(_(
+            "A key without a normal legend shows the US English one. The keyboard stores the "
+            "legends. What a key types is stored on this computer, and this version does not "
+            "type it yet: the keys still type what the computer's keyboard layout gives them."))
+        muted(note)
+        main.addWidget(note)
+        self.status = WrapLabel("")
+        main.addWidget(self.status)
+        main.addLayout(self._build_buttons())
+        self._show_draft()
+        self._enable()
+
+    # -- building ----------------------------------------------------------------
+
+    def _build_board(self):
+        self.tiles = QButtonGroup(self)
+        self.tiles.setExclusive(True)
+        self.tile = {}
+        board = QWidget()
+        board.setLayoutDirection(Qt.LeftToRight)    # a keyboard is not mirrored in Arabic
+        rows = QVBoxLayout(board)
+        rows.setContentsMargins(0, 0, 0, 0)
+        rows.setSpacing(4)
+        # Each row starts a bit further right, as on the keyboard; the last one has the
+        # extra ISO key left of Z.
+        for indent, names in zip((0, 40, 52, 12), BOARD):
+            row = QHBoxLayout()
+            row.setSpacing(4)
+            row.addSpacing(indent)
+            for name in names:
+                name = canonical_name(name)
+                tile = QToolButton()
+                tile.setCheckable(True)
+                tile.setIconSize(ICON)
+                tile.setFixedSize(ICON + QSize(10, 10))
+                tile.setToolTip(name.removeprefix("KC_"))
+                tile.clicked.connect(lambda _on=False, k=name: self._pick_key(k))
+                self.tiles.addButton(tile)
+                self.tile[name] = tile
+                row.addWidget(tile)
+            row.addStretch(1)
+            rows.addLayout(row)
+        return board
+
+    def _build_key_card(self):
+        frame, layout = card()
+        self.key_title = QLabel("")
+        self.key_title.setStyleSheet("font-weight: 600;")
+        layout.addWidget(self.key_title)
+        grid = QGridLayout()
+        for col, text in enumerate((_("Level"), _("Legend"), _("Types"))):
+            head = QLabel(text)
+            muted(head)
+            grid.addWidget(head, 0, col)
+        self.rows = {}
+        for r, (level, text) in enumerate(LEVELS.items(), 1):
+            row = OutputRow(level, self._row_edited)
+            self.rows[level] = row
+            grid.addWidget(QLabel(_(text)), r, 0)
+            grid.addWidget(row.legend, r, 1)
+            grid.addWidget(row.kind, r, 2)
+            grid.addWidget(row.detail, r, 3)
+        grid.setColumnStretch(3, 1)
+        layout.addLayout(grid)
+        return frame
+
+    def _build_buttons(self):
+        row = QHBoxLayout()
+        self.type_button = QPushButton(_("Type what the keys show"))
+        self.type_button.setToolTip(_("Every legend without an output of its own types itself"))
+        self.type_button.clicked.connect(self._type_legends)
+        self.clear_button = set_button_icon(QPushButton(_("Empty this user language…")), "delete")
+        self.clear_button.clicked.connect(self._clear)
+        self.save_button = set_button_icon(QPushButton(_("Save to the keyboard")), "save")
+        self.save_button.clicked.connect(self._save)
+        self.close_button = set_button_icon(QPushButton(_("Close")), "close")
+        self.close_button.clicked.connect(self.close)
+        row.addWidget(self.type_button)
+        row.addWidget(self.clear_button)
+        row.addStretch(1)
+        row.addWidget(self.save_button)
+        row.addWidget(self.close_button)
+        for b in (self.type_button, self.clear_button, self.save_button, self.close_button):
+            b.setAutoDefault(False)       # Enter in a legend field must not press one
+        return row
+
+    # -- reading and writing the keyboard ------------------------------------------
+
+    def load(self, status=""):
+        """Read the user languages off the GUI thread; called after show()."""
+        self._set_busy(_("Reading the user languages…"))
+        self.run_async(lambda: self.core.user_languages_get(with_keys=True),
+                       lambda ok, found: self._loaded(ok, found, status))
+
+    def refresh(self):
+        """Read again when the window is opened a second time: another keyboard can be
+        connected by now. Unsaved edits stay."""
+        if not self.busy and not self.changed():
+            self.load()
+
+    def _shown(self):
+        """The selected slot as last read, for the core to compare before it writes."""
+        st = self.slots[self.slot]
+        return {k: st[k] for k in ("tag", "override", "keys")} if st.get("filled") else None
+
+    def _loaded(self, ok, found, status):
+        self._set_busy(None)
+        if not ok or not isinstance(found, dict):
+            self.slots, status = [], _f("Cannot read the user languages: {error}", error=found)
+        elif not found.get("available"):
+            self.slots = []
+            status = _("This keyboard's firmware has no user languages. "
+                       "They need firmware protocol 48 or newer.")
+        else:
+            self.slots = found.get("slots") or []
+        self.status.setText(status)
+        self.slot_box.clear()
+        for i, st in enumerate(self.slots):
+            self.slot_box.addItem(
+                _f("{n}: {language}", n=i + 1, language=st.get("tag") or st.get("code"))
+                if st.get("filled") else _f("{n}: (empty)", n=i + 1))
+        self._open_slot(self.slot if self.slot < len(self.slots) else 0)
+
+    def _open_slot(self, slot):
+        self.slot = slot
+        self.slot_box.setCurrentIndex(slot if self.slots else -1)
+        st = self.slots[slot] if self.slots else {}
+        self.saved = Draft(st.get("tag") or "", bool(st.get("override")), st.get("keys")) \
+            if st.get("filled") else Draft()
+        self.draft = copy.deepcopy(self.saved)
+        self._show_draft()
+        self._enable()
+
+    def _save(self):
+        error = (self.draft.error() if self.draft.description()
+                 else _("Give at least one key a legend first."))
+        if error:
+            self.status.setText(error)
+            return
+        slot, tag, override = self.slot, self.draft.tag, self.draft.override
+        keys, shown = self.draft.description(), self._shown()
+        self._set_busy(_("Writing to the keyboard…"))
+        self.run_async(lambda: self.core.user_language_define(
+            slot, tag, keys, override, expected=shown),
+                       self._written)
+
+    def _written(self, ok, result):
+        self._set_busy(None)
+        self._on_changed()
+        if not ok:
+            self.status.setText(_f("Could not save the user language: {error}", error=result))
+            return
+        text = _("Saved.")
+        missing = (result or {}).get("missing") if isinstance(result, dict) else None
+        if missing:
+            text = _f("Saved. The keyboard has no glyph for: {characters}",
+                      characters=" ".join(missing))
+        self.load(text)
+
+    def _clear(self):
+        if message_box.question(
+                self, _("User languages"),
+                _f("Empty user language {n}? Its legends are deleted from the keyboard.",
+                   n=self.slot + 1), default=QMessageBox.No) != QMessageBox.Yes:
+            return
+        slot, shown = self.slot, self._shown()
+        self._set_busy(_("Writing to the keyboard…"))
+        self.run_async(lambda: self.core.user_language_clear(slot, expected=shown),
+                       self._cleared)
+
+    def _cleared(self, ok, result):
+        self._set_busy(None)
+        self._on_changed()
+        if ok:
+            self.load(_("Emptied."))
+        else:
+            self.status.setText(_f("Could not empty the user language: {error}", error=result))
+
+    # -- editing -------------------------------------------------------------------
+
+    def _pick_slot(self, index):
+        if index == self.slot:
+            return
+        if self._may_discard():
+            self.status.setText("")
+            self._open_slot(index)
+        else:
+            self.slot_box.setCurrentIndex(self.slot)
+
+    def _pick_key(self, key):
+        self.key = key
+        self._show_key()
+        self.status.setText(self.draft.key_error(key))
+
+    def _tag_edited(self, *_args):
+        self.draft.tag = self.tag.text().strip()
+        self.draft.override = self.override.isChecked()
+        if self.draft.override or self.sender() is self.override:
+            self._draw_board()        # the legends stand where that built-in's do
+        self._enable()
+
+    def _row_edited(self, level, legend, output):
+        self.draft.set_legend(self.key, level, legend)
+        self.draft.set_output(self.key, level, output)
+        self._show_key()
+        self.status.setText(self.draft.key_error(self.key))
+        self._enable()
+
+    def _type_legends(self):
+        n = self.draft.type_legends()
+        self._show_key()
+        self._enable()
+        self.status.setText(_f("Legends that now type themselves: {n}", n=n))
+
+    # -- showing ---------------------------------------------------------------------
+
+    def _show_draft(self):
+        self.tag.setText(self.draft.tag)
+        self.override.setChecked(self.draft.override)
+        self._draw_board()
+        self._show_key()
+
+    def _show_key(self):
+        self.tile[self.key].setChecked(True)
+        self.key_title.setText(_f("Key {key}", key=self.key.removeprefix("KC_")))
+        for level, row in self.rows.items():
+            row.load(self.draft.legend(self.key, level), self.draft.output(self.key, level))
+        self._draw(self.key)
+
+    def _draw_board(self):
+        for name in self.tile:
+            self._draw(name)
+
+    def _draw(self, name):
+        legends = {}
+        for level in VARIANT_NAMES:
+            text, out = self.draft.legend(name, level), self.draft.output(name, level)
+            if not text and _output_kind(out) == "dead":
+                text = user_lang_outputs.DEAD_GLYPHS.get(out["dead"], "")
+            legends[level] = text
+        image = self.preview.render_user_key(
+            name, legends, self.draft.tag if self.draft.override else "")
+        tile = self.tile[name]
+        tile.setIcon(QIcon(QPixmap.fromImage(image)) if image is not None else QIcon())
+        tile.setText(legends["normal"] or name.removeprefix("KC_"))
+        tile.setToolButtonStyle(Qt.ToolButtonIconOnly if image is not None
+                                else Qt.ToolButtonTextOnly)
+
+    def changed(self):
+        return bool(self.slots) and not self.draft.same_as(self.saved)
+
+    def _set_busy(self, text):
+        self.busy = text is not None
+        if text:
+            self.status.setText(text)
+        self._enable()
+
+    def _enable(self):
+        ready = bool(self.slots) and not self.busy
+        for w in (self.slot_box, self.tag, self.override, self.body, self.type_button):
+            w.setEnabled(ready)
+        self.save_button.setEnabled(ready and self.changed())
+        self.clear_button.setEnabled(ready and bool(self.slots[self.slot].get("filled")))
+
+    # -- closing -----------------------------------------------------------------------
+
+    def _may_discard(self):
+        return not self.changed() or message_box.question(
+            self, _("User languages"), _("Discard the changes that are not saved?"),
+            default=QMessageBox.No) == QMessageBox.Yes
+
+    def reject(self):
+        # QDialog.closeEvent() calls this too, and keeps the window open when it stays
+        # visible.
+        if self._may_discard():
+            super().reject()

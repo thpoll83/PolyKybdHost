@@ -9,12 +9,13 @@ import unittest
 import unittest.mock as mock
 
 from polyhost.cli import polyctl
+from polyhost.client.remote_core import RemoteCore
 from polyhost.core.poly_core import PolyCore
 from polyhost.mcp import tools
 from polyhost.server import protocol as p
 from polyhost.server.control_server import ControlServer
 from polyhost import settings as settings_module
-from polyhost.services import assistant_changes, user_lang_outputs, user_overlays
+from polyhost.services import assistant_changes, user_lang_outputs, user_languages, user_overlays
 from polyhost.services.keycode_text import parse_keycode
 from polyhost.settings import PolySettings
 
@@ -431,6 +432,109 @@ class AssistantToolsTest(unittest.TestCase):
             with open(os.path.join(folder, name), "wb") as f:
                 f.write(b"broken")
         self.assertEqual(self._slot_keys(0)["KC_Q"], {"normal": "ŧ", "shift": "Ŧ"})
+
+    def test_the_window_replaces_only_the_language_it_showed(self):
+        self._check_expected(self.core)
+
+    def test_the_window_as_a_client_of_the_daemon_does_too(self):
+        core = RemoteCore.connect(mock.MagicMock(), self.address, b"mcp-test")
+        self.addCleanup(core.shutdown)
+        self._check_expected(core)
+
+    def _check_expected(self, core):
+        self._clear_language_slots()
+        self.addCleanup(self._clear_language_slots)
+        def shown():
+            st = core.user_languages_get(with_keys=True)[1]["slots"][0]
+            return {k: st[k] for k in ("tag", "override", "keys")} if st["filled"] else None
+        old = {"KC_Q": {"normal": "q", "output": {"normal": {"unicode": "x"}}}}
+        self.assertTrue(core.user_language_define(0, "la-VA", old, expected=None)[0])
+        first = shown()
+        new = {"KC_Q": "w"}
+        for expected in (None, dict(first, tag="haw-US"), dict(first, keys={"KC_Q": {"normal": "q"}})):
+            ok, msg = core.user_language_define(0, "la-VA", new, expected=expected)
+            self.assertFalse(ok)
+            self.assertIn("another language", msg)
+            self.assertFalse(core.user_language_clear(0, expected=expected)[0])
+        self.assertEqual(shown(), first)
+        # Outputs that could not be read when the window was filled are not deleted.
+        with mock.patch.object(user_lang_outputs, "load", side_effect=PermissionError("locked")):
+            partial = shown()
+        self.assertFalse(core.user_language_define(
+            0, "la-VA", {"KC_Q": "q"}, True, expected=partial)[0])
+        self.assertEqual(shown(), first)
+        # An upload that fails after it emptied the slot: the old language comes back.
+        real, calls = self.core.keeb.write_user_lang, []
+        def write(slot, *args):
+            calls.append(slot)
+            if len(calls) == 1:
+                self.core.keeb.clear_user_lang(slot)
+                return False, "lost"
+            return real(slot, *args)
+        with mock.patch.object(self.core.keeb, "write_user_lang", write):
+            self.assertFalse(core.user_language_define(0, "la-VA", new, expected=first)[0])
+        self.assertEqual(shown(), first)
+        self.assertTrue(core.user_language_define(0, "la-VA", new, expected=first)[0])
+        self.assertTrue(core.user_language_clear(0, expected=shown())[0])
+
+    def test_a_write_that_waited_too_long_does_not_run_later(self):
+        self._clear_language_slots()
+        self.addCleanup(self._clear_language_slots)
+        busy, release = threading.Event(), threading.Event()
+        self.addCleanup(release.set)
+        self.core.worker.submit("busy", lambda c: (busy.set(), release.wait(20)))
+        self.assertTrue(busy.wait(5))
+        with mock.patch.object(self.core, "DEVICE_CALL_TIMEOUT", 0.05):
+            ok, msg = self.core.user_language_define(0, "la-VA", {"KC_Q": "q"})
+        self.assertFalse(ok, msg)
+        release.set()
+        self.core.worker.run_sync("drain", lambda c: None)
+        self.assertFalse(self.core.user_languages_get()[1]["slots"][0]["filled"])
+
+    def test_another_keyboard_between_the_check_and_the_write_is_left_alone(self):
+        self._clear_language_slots()
+        self.addCleanup(self._clear_language_slots)
+        old, other = {"KC_Q": "q"}, {"KC_Q": "x"}
+        self.assertTrue(self.core.user_language_define(0, "la-VA", old)[0])
+        st = self.core.user_languages_get(with_keys=True)[1]["slots"][0]
+        shown = {k: st[k] for k in ("tag", "override", "keys")}
+        cells = user_languages.encode(other)
+        real = self.core._user_lang_refusal
+        def swapped(*a, **k):
+            found = real(*a, **k)
+            self.core.keeb.write_user_lang(0, "haw-US", cells)
+            return found
+        for call in (lambda: self.core.user_language_define(0, "la-VA", {"KC_Q": "w"}, expected=shown),
+                     lambda: self.core.user_language_clear(0, expected=shown)):
+            self.assertTrue(self.core.user_language_define(0, "la-VA", old)[0])
+            with mock.patch.object(self.core, "_user_lang_refusal", swapped):
+                ok, msg = call()
+            self.assertFalse(ok)
+            self.assertIn("another language", msg)
+            self.assertEqual(self.core.user_languages_get()[1]["slots"][0]["tag"], "haw-US")
+
+    def test_a_failed_write_back_says_what_the_slot_holds(self):
+        self._clear_language_slots()
+        self.addCleanup(self._clear_language_slots)
+        self.assertTrue(self.core.user_language_define(0, "la-VA", {"KC_Q": "q"})[0])
+        st = self.core.user_languages_get(with_keys=True)[1]["slots"][0]
+        shown = {k: st[k] for k in ("tag", "override", "keys")}
+        real = self.core.keeb.write_user_lang
+        def run(back_lands):
+            calls = []
+            def write(slot, *args):
+                calls.append(args)
+                if len(calls) == 1:
+                    self.core.keeb.clear_user_lang(slot)
+                elif back_lands:
+                    real(slot, *args)             # only the reply is lost
+                return False, "lost"
+            with mock.patch.object(self.core.keeb, "write_user_lang", write):
+                return self.core.user_language_define(0, "la-VA", {"KC_Q": "w"}, expected=shown)
+        self.assertEqual(run(True), (False, "lost"))
+        self.assertTrue(self.core.user_languages_get()[1]["slots"][0]["filled"])
+        ok, msg = run(False)
+        self.assertIn("the slot is empty now", msg)
 
     def test_the_last_of_16_user_languages_is_listed_and_selectable(self):
         # Protocol 51: index 3..15 are listed with cmd 53 op 4, not with cmd 27 or op 0.

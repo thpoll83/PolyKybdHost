@@ -4266,13 +4266,73 @@ class PolyCore(Observable):
             return None
         return f"slot is a user language index from 0 to {count - 1}"
 
-    def user_language_define(self, slot, tag, keys, override=False):
+    _UNCHECKED = object()
+
+    _USER_LANG_CHANGED = "the slot holds another language now; open the window again to see it"
+
+    @staticmethod
+    def _user_lang_pin(info):
+        """What identifies a slot's language, from its info report; None when empty."""
+        return (info["tag"], info["crc"], info["override"]) if info["filled"] else None
+
+    def _user_lang_refusal(self, slot, expected, restorable=False):
+        """(why not to replace slot `slot`, its state, its pin): refused when it holds a
+        language other than `expected`, the state the caller showed the user. An empty
+        slot has nothing to lose. The caller holds _user_lang_lock. `restorable`: see
+        _user_lang_state()."""
+        if expected is self._UNCHECKED:
+            return None, None, self._UNCHECKED
+        # The pin is read first: a change after it is found by _user_lang_job().
+        ok, info = self._device_call("user_lang_info", lambda c: self.keeb.get_user_lang_info(slot))
+        if not ok:
+            return info, None, None
+        ok, now = self._user_lang_state(slot, restorable)
+        if not ok:
+            return now, None, None
+        if now is not None and now != expected:
+            return self._USER_LANG_CHANGED, now, None
+        return None, now, self._user_lang_pin(info)
+
+    def _user_lang_job(self, slot, pin, write, cancel, old=None):
+        """The worker job that replaces or empties slot `slot`. One job, so no reconnect
+        to another keyboard and no other write runs between its steps: it checks that
+        the slot still holds what `pin` names (_UNCHECKED: anything), calls `write`, and
+        writes `old` (tag, legend bytes, override) back when a failed write left the
+        slot empty. A job whose caller stopped waiting before it started does nothing:
+        a later write may have run first."""
+        if cancel.is_set():
+            return False, "cancelled: the keyboard was busy for too long"
+
+        def held():
+            ok, info = self.keeb.get_user_lang_info(slot)
+            if not ok:
+                raise RuntimeError(info)
+            return self._user_lang_pin(info)
+
+        if pin is not self._UNCHECKED and held() != pin:
+            return False, self._USER_LANG_CHANGED
+        ok, msg = write()
+        if ok or old is None:
+            return ok, msg
+        try:
+            if held() is None:
+                self.keeb.write_user_lang(slot, *old)
+                if held() is None:
+                    msg = f"{msg}; the slot is empty now, its old language could not be written back"
+        except Exception as e:
+            msg = f"{msg}; what the slot holds now is not known: {e}"
+        return False, msg
+
+    def user_language_define(self, slot, tag, keys, override=False, expected=_UNCHECKED):
         """Store a language in user language 0..15 (0..2 before protocol 51) under its language tag ("la-VA", "haw-US"):
         `keys` maps key names to legends (services/user_languages.py) and optional
         outputs (services/user_lang_outputs.py).
         (ok, {"slot", "tag", "override", "missing", "outputs"}): "missing" lists the
         characters no resident font or shipped font pack draws, "outputs" counts the
-        legends with an output of their own."""
+        legends with an output of their own.
+        With `expected` ({"tag", "override", "keys"} as read before, None for empty), a
+        slot that holds something else is not written, and a language that a failed
+        write removed is written back."""
         from polyhost.services import user_lang_outputs, user_languages
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
@@ -4285,9 +4345,18 @@ class PolyCore(Observable):
         except user_languages.UserLanguageError as e:
             return False, str(e)
         with self._user_lang_lock:
-            return self._user_lang_define_locked(slot, tag, keys, cells, outputs, override)
+            refused, before, pin = self._user_lang_refusal(slot, expected, restorable=True)
+            if refused:
+                return False, refused
+            old = None
+            if before is not None:
+                legends, _outputs = user_lang_outputs.split(before["keys"] or {"KC_A": ""})
+                old = (before["tag"], user_languages.encode(legends), before["override"])
+            return self._user_lang_define_locked(slot, tag, keys, cells, outputs, override,
+                                                 pin, old)
 
-    def _user_lang_define_locked(self, slot, tag, keys, cells, outputs, override):
+    def _user_lang_define_locked(self, slot, tag, keys, cells, outputs, override,
+                                 pin=_UNCHECKED, old=None):
         """The device write of user_language_define; the caller holds _user_lang_lock.
         `keys` holds the legends alone. The outputs are written to this computer first,
         so a slot never holds legends whose outputs were lost without an error. A failed
@@ -4307,7 +4376,9 @@ class PolyCore(Observable):
             return False, f"cannot store the outputs on this computer: {e}"
         ok, msg = self._device_call(
             "user_lang_write",
-            lambda c: self.keeb.write_user_lang(slot, tag, cells, bool(override)))
+            lambda c: self._user_lang_job(
+                slot, pin,
+                lambda: self.keeb.write_user_lang(slot, tag, cells, bool(override)), c, old))
         if not ok:
             if data != kept:
                 read_ok, now = (True, False) if held else self._user_lang_holds(slot, tag, cells)
@@ -4332,18 +4403,23 @@ class PolyCore(Observable):
         return True, bool(info["filled"] and info["tag"] == tag
                           and info["crc"] == user_languages.crc(cells))
 
-    def user_language_clear(self, slot):
-        """Empty user language 0..15 (0..2 before protocol 51). A slot that overrode a built-in brings it back."""
+    def user_language_clear(self, slot, expected=_UNCHECKED):
+        """Empty user language 0..15 (0..2 before protocol 51). A slot that overrode a built-in brings it back.
+        `expected`: as in user_language_define()."""
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
         if (bad := self._user_lang_index_error(slot)):
             return False, bad
         with self._user_lang_lock:
-            return self._user_lang_clear_locked(slot)
+            refused, _now, pin = self._user_lang_refusal(slot, expected)
+            if refused:
+                return False, refused
+            return self._user_lang_clear_locked(slot, pin)
 
-    def _user_lang_clear_locked(self, slot):
+    def _user_lang_clear_locked(self, slot, pin=_UNCHECKED):
         """The device clear of user_language_clear; the caller holds _user_lang_lock."""
-        return self._device_call("user_lang_clear", lambda c: self.keeb.clear_user_lang(slot))
+        return self._device_call("user_lang_clear", lambda c: self._user_lang_job(
+            slot, pin, lambda: self.keeb.clear_user_lang(slot), c))
 
     def combos_set(self, combos=None, tap_dances=None):
         with self._combos_lock:

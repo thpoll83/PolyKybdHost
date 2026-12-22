@@ -30,11 +30,14 @@ import sys
 
 from PyQt5.QtGui import QImage
 
+from polyhost.device.keys import KeyCode
 from polyhost.i18n import _, _f, N_
+from polyhost.services import lang_legends
 from polyhost.services import macro_label as ml
 from polyhost.services import macro_look as mkl
 from polyhost.services import preview_data as pdata
 from polyhost.services import status_screen as ss
+from polyhost.services import user_lang_outputs
 from polyhost.gui.layout_dialog import qmk_keycode_helper as qh
 from polyhost.util.fw_checkout import checkout_dir, font_dir, fw_file
 
@@ -200,6 +203,74 @@ def _mid_pool(pd):
     """
     face = pd.ui_fonts.get(mkl.MID_FONT_SYMBOL) if pd.ui_fonts else None
     return [face] if face else None
+
+
+# A dead-key glyph the loaded fonts do not have yet -> the spacing form of its mark.
+_DEAD_STAND_IN = dict(zip(user_lang_outputs.DEAD_GLYPHS.values(), "´`¨^~°ˇ˘˝˛¸˙¯"))
+
+
+class _UserKeyLang:
+    """What `render_key()` reads from a `Lang`, for one key of a user language: its own
+    legends, the en-US ones a user language falls back to, and the offsets of the
+    built-in it overrides or of en-US (get_setting() in the firmware's lang_lut.c)."""
+
+    _LEVELS = ("normal", "shift", "caps", "altgr")
+
+    def __init__(self, base, op, row, replaces, legends):
+        self._base, self._row, self._op = base, row, op
+        self._offsets = base.langs.index(replaces) if replaces in base.langs else 0
+        self._cells = [[ord(c) for c in legends[v]] if legends.get(v) else None
+                       for v in self._LEVELS]
+        self.langs = [*base.langs, "user language"]
+        self._own = len(base.langs)
+        # The firmware hides a Shift legend that is only the capital (user_lang_store.h).
+        self._shift_rule = _CapitalRule(op.shift_preview_rule(base), op.case_pair)
+
+    def cell(self, lang, row, var):
+        if lang != self._own:
+            return self._base.cell(lang, row, var)
+        if row == self._row:
+            return self._cells[var]
+        if var == self._op.VAR_ALTGR:
+            # A built-in without AltGr legends has 0,0, on top of the normal legend:
+            # the firmware takes de-DE's position for a user language.
+            for rows in self._op.SET.values():
+                if row in rows and all(self._base.cell(self._offsets, r, var) in (None, 0, "0")
+                                       for r in rows):
+                    return self._base.cell(self._base.langs.index("de-DE"), row, var)
+        value = self._base.cell(self._offsets, row, var)
+        letter = self._op.SET["letter"]
+        if (var == self._op.VAR_SHIFT and row in letter
+                and str(value or "").strip().upper() == "HIDE"):
+            # A user language's letter can have any Shift legend, so it is placed like
+            # a number key's where the built-in hides it.
+            row = self._op.SET["num"][letter.index(row)]
+            value = self._base.cell(self._offsets, row, var)
+        return value
+
+    def os_replaces(self, lang, row, *variants):
+        """No OS block of os_legends.yaml has the user language itself."""
+        return self._base.os_replaces(lang, row, *variants)
+
+    def resolve(self, cell):
+        return cell if isinstance(cell, list) else self._base.resolve(cell)
+
+    def small(self, lang, row):
+        own = self.resolve(self.cell(lang, row, 0))
+        return (lang, own) if own is not None else (0, self.resolve(self.cell(0, row, 0)))
+
+    def var(self, lang, row, var):
+        return self.resolve(self.cell(lang, row, var))
+
+
+class _CapitalRule:
+    def __init__(self, builtin, case_pair):
+        self._builtin, self._case_pair = builtin, case_pair
+
+    def __call__(self, base, shift):
+        if isinstance(base, list) and isinstance(shift, list):
+            return len(base) == len(shift) == 1 and self._case_pair(base[0], shift[0])
+        return self._builtin(base, shift)
 
 
 def resolve_legends(op, resolver, exprs: dict, macros: dict) -> dict:
@@ -675,6 +746,27 @@ class KeycapPreview:
             self.log.debug("no preview for %s (%s: %s)", kc, type(e).__name__, e)
             return None
         return self._to_qimage(img)
+
+    def render_user_key(self, name: str, legends: dict, replaces: str = "") -> QImage | None:
+        """The keycap of a user language's key at rest. `name` is a key name (KC_Q),
+        `legends` {"normal", "shift", "caps", "altgr"} as plain text, empty for none,
+        `replaces` the tag of the built-in language it overrides.
+        None when there is no preview data or the key shows no language legend."""
+        if not self._load() or not self._lang_ok:
+            return None
+        row = lang_legends.table_row(KeyCode[name].value)
+        kc = next((k for k, r in self._op.ROW.items() if r == row), None)
+        if kc is None:
+            return None
+        try:
+            lang = _UserKeyLang(self._L, self._op, row, replaces, {
+                k: "".join(c if self._R._font(ord(c)) else _DEAD_STAND_IN.get(c, c) for c in v)
+                for k, v in legends.items() if v})
+            return self._to_qimage(self._op.render_key(lang, self._R, lang.langs[-1], kc,
+                                                       shift=False, caps=False))
+        except Exception as e:
+            self.log.debug("no preview for %s (%s: %s)", kc, type(e).__name__, e)
+            return None
 
     def _set_ime(self, families: dict, legends: dict):
         """Store KC_IME's data, its icons through the SAME `_drawable` gate as every

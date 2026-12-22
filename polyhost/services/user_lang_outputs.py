@@ -45,7 +45,7 @@ SECTOR_BYTES = 4096
 _CELLS = UserLang.KEYS * UserLang.VARIANTS
 _KIND_BYTES = _CELLS // 4
 _HEADER = struct.Struct("<4sHH")
-_KEYCODES = range(0x04, 0xA5)           # HID keyboard page, without the modifiers
+KEYCODES = range(0x04, 0xA5)           # HID keyboard page, without the modifiers
 STORE_DIR = "user_language_outputs"
 
 #: Combining mark -> the firmware's dead-key glyph (lang/lut/named_glyphs.yaml, DK_*).
@@ -76,7 +76,7 @@ def _keycode(name, where: str) -> int:
         value = KeyCode[str(name).strip().upper()].value
     except KeyError:
         raise UserLanguageError(f"{where}: unknown key {name!r} in remap") from None
-    if value not in _KEYCODES:
+    if value not in KEYCODES:
         raise UserLanguageError(f"{where}: remap cannot send {name}; use a basic key such as KC_Z")
     return value
 
@@ -214,7 +214,7 @@ def decode(data: bytes) -> dict:
             kind = kinds[cell // 4] >> cell % 4 * 2 & 3
             if kind == REMAP:
                 at, code, mods = data[pos:pos + 3]
-                if at != cell or code not in _KEYCODES or mods & ~sum(MODS.values()):
+                if at != cell or code not in KEYCODES or mods & ~sum(MODS.values()):
                     raise ValueError(f"remap of cell {cell}")
                 out[cell] = (kind, (code, mods))
                 pos += 3
