@@ -4229,11 +4229,12 @@ class PolyCore(Observable):
 
     # ---- User language slots (cmd 51, v41+) ---------------------------------------
 
-    def layout_types_language(self, lang, typed):
+    def layout_types_language(self, lang, typed, us=False):
         """The program that switches this computer's keyboard layout reports whether an
-        installed layout types `lang` now (core/language_typing.py). No device I/O."""
-        self._typing.layout_types(lang, typed)
-        return True, ""
+        installed layout types `lang` now, and whether US English is active
+        (core/language_typing.py). (True, _language_typing()). No device I/O."""
+        self._typing.layout_types(lang, typed, us)
+        return True, self._language_typing()
 
     def _language_typing(self):
         """{"supported": can the keyboard type a language itself (protocol 52),

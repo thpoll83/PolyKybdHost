@@ -57,6 +57,29 @@ class OfferTest(unittest.TestCase):
         self.switch.assert_called_once_with("deDE")
         self.assertIsNone(self.offer.box)
 
+    def test_type_from_the_keyboard(self):
+        self.saved["type_as_unicode"] = "haw-US"
+        self.offer.offer("deDE", from_keyboard=True)
+        self.assertIsNotNone(self.offer.box.on)
+        self.assertIn("German", self.offer.box.informative.text())
+        self.offer.box.keyboard.click()
+        self._wait(lambda: self.switch.called)
+        self.assertEqual(self.saved["type_as_unicode"], "de-DE,haw-US")
+        self.helper.turn_on_layout.assert_not_called()
+        self.switch.assert_called_once_with("deDE")
+
+    def test_without_a_layout_only_the_keyboard_is_offered(self):
+        self.offer.offer("tyPF", from_keyboard=True)
+        self.assertIsNone(self.offer.box.on)
+        self.offer.box.later.click()
+        self.assertIsNone(self.offer.box)
+        self.helper.can_turn_on.return_value = False
+        self.offer.offer("deDE", from_keyboard=True)
+        self.assertIsNone(self.offer.box.on)
+        self.offer.box.keyboard.click()
+        self._wait(lambda: self.switch.called)
+        self.switch.assert_called_once_with("deDE")
+
     def test_not_now_is_for_this_run_and_never_is_kept(self):
         self.offer.offer("deDE")
         self.offer.box.later.click()
@@ -152,6 +175,43 @@ class HostTest(unittest.TestCase):
         app.overlay_handler = None       # client mode: the daemon sends it
         PolyHost._os_layout_turned_on(app, "deDE")
         app.send_overlay_data.assert_called_once_with(data)
+
+    def _switch_app(self, protocol=52, setting="de-DE", us=True, installed=("fr",)):
+        from polyhost.host import PolyHost
+        app = mock.Mock()
+        app.keeb.protocol_version = protocol
+        app.core.settings_get.return_value = setting
+        app.core.layout_types_language.return_value = (True, {"supported": True})
+        app.helper.set_language.side_effect = lambda lang, _c: (lang in installed, lang)
+        app.helper.set_user_language.return_value = (False, "none")
+        app.helper.us_layout_active.return_value = us
+        app._keyboard_can_type = lambda: PolyHost._keyboard_can_type(app)
+        return app, lambda code, tag=None: PolyHost._switch_os_language(app, code, tag)
+
+    def test_a_language_the_keyboard_types_takes_us_english(self):
+        app, switch = self._switch_app(installed=("en", "de", "fr"))
+        self.assertTrue(switch("deDE")[0])
+        app.helper.set_language.assert_called_once_with("en", "US")
+        app.core.layout_types_language.assert_called_once_with("deDE", False, True)
+        self.assertEqual(app._os_typing, {"supported": True})
+        self.assertTrue(switch("frFR")[0])                        # not chosen
+        app.core.layout_types_language.assert_called_with("frFR", True, False)
+
+    def test_without_us_english_the_keyboard_types_everything(self):
+        app, switch = self._switch_app(us=False)
+        self.assertTrue(switch("deDE")[0])
+        app.core.layout_types_language.assert_called_once_with("deDE", False, False)
+
+    def test_an_older_keyboard_keeps_the_layout_of_the_language(self):
+        app, switch = self._switch_app(protocol=51, installed=("en", "de"))
+        switch("deDE")
+        app.helper.set_language.assert_called_once_with("de", "DE")
+
+    def test_a_built_in_language_without_a_layout_is_a_failure(self):
+        """That opens the offer; the layout stays as it is."""
+        app, switch = self._switch_app(setting="")
+        self.assertFalse(switch("deDE")[0])
+        app.helper.set_language.assert_called_once_with("de", "DE")
 
     def test_no_switch_while_paused_or_disconnected(self):
         from polyhost.host import PolyHost

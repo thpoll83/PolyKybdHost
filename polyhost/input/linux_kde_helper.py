@@ -18,6 +18,12 @@ class LinuxPlasmaHelper(InputHelper):
         self.list = None
         self.variants = []
 
+    def us_layout_active(self):
+        ok, name = self.get_current_language()
+        # Two entries can be "us", one with a variant (us(intl)).
+        return ok and name == "us" and self.list.count("us") == 1 \
+            and self._variant_index("us", "") is not None
+
     def can_turn_on(self):
         return xkb_install.desktop() is not None
 

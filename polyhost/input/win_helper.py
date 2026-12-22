@@ -274,6 +274,10 @@ class WindowsInputHelper(InputHelper):
                 return {}
         return self._layout_ids
 
+    def us_layout_active(self):
+        hkl = self.foreground_hkl()
+        return bool(hkl) and klid_from_hkl(hkl, self._ids()) == "00000409"
+
     def can_turn_on(self):
         return True
 

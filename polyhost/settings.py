@@ -101,7 +101,7 @@ DEFAULT_SETTINGS = {
         # the third button of gui/os_layout_offer.py.
         "os_layout_never_offer": "",
         # Languages the keyboard types itself also when a layout is installed for them
-        # ("haw-US,la-VA"), core/language_typing.py.
+        # ("de-DE,haw-US"), core/language_typing.py.
         "type_as_unicode": "",
         "brightness_set_daylight_dependent": True,
         "brightness_allow_online_irradiance_request": True,

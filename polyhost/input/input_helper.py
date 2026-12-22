@@ -92,6 +92,11 @@ class InputHelper:
         xkb_install.py. (False, reason) when none is installed or active."""
         return False, "Installed user languages are not supported on this system"
 
+    def us_layout_active(self):
+        """Is the US English layout active now? The keyboard then sends ASCII characters as
+        US keys (core/language_typing.py). A related layout (en-GB) does not count."""
+        return False
+
     def _set_language_direct(self, lang, country):
         """Cycle the OS to this exact language, with no compatibility fallback."""
         iso639_langs = self.get_languages()

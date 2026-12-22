@@ -1,14 +1,21 @@
 """How the keyboard types the language it shows (HID cmd 51 op 10, protocol v52).
 
-Three ways, chosen per computer and language:
+Chosen per computer and language. A user language:
 
 - the computer has a keyboard layout for the language: the keyboard sends its physical
   keys (TYPE_KEYS). Following a remap here would apply it twice.
 - otherwise the keyboard types what the user language stores: other keys and Unicode
   characters (TYPE_ALL), or the other keys only when this computer takes no Unicode input
   (TYPE_REMAP).
-- the user's own choice (setting "type_as_unicode"): the keyboard types, also when a
-  layout is installed. The tray then does not select that layout.
+
+A built-in language sends its physical keys. The computer's layout types it, or the tray
+offers to turn one on (gui/os_layout_offer.py).
+
+The user's own choice for any language (setting "type_as_unicode"): the keyboard types what
+the keycaps show, also when a layout is installed. The tray then selects US English instead
+of that layout. With US English active the keyboard sends ASCII characters as their US keys
+(TYPE_LEGENDS_US), otherwise as Unicode too (TYPE_LEGENDS). Japanese, Korean and Chinese
+need an input method, so the choice does not apply to them.
 
 The mode is in the keyboard's RAM. It is sent again after every connect and restart of the
 keyboard. Only the program that switches the computer's layout (host.py) knows whether one
@@ -23,6 +30,7 @@ from polyhost.device.poly_kybd import protocol_supports
 SETTING = "type_as_unicode"
 _READY_TTL_S = 15
 _RETRY_S = 30
+_INPUT_METHOD = ("ja", "ko", "zh")
 
 
 def tags(value) -> set:
@@ -30,12 +38,26 @@ def tags(value) -> set:
     return {t.strip() for t in value.split(",") if t.strip()} if isinstance(value, str) else set()
 
 
+def chosen(setting, code, tag=None) -> bool:
+    """Did the user choose that the keyboard types the language `code` ("deDE")? `tag` is
+    the one of a user language, which replaces the built-in language of its code."""
+    if tag:
+        return tag in tags(setting)
+    return can_type(code) and not tags(setting).isdisjoint({code, f"{code[:2]}-{code[2:]}"})
+
+
+def can_type(code) -> bool:
+    """Can the keyboard type the built-in language `code` from its keycaps?"""
+    return bool(code) and code[:2] not in _INPUT_METHOD
+
+
 class LanguageTyping:
     def __init__(self, core, clock=time.monotonic):
         self._core, self._clock = core, clock
         self._lock = threading.Lock()
         self._lang = None              # the language the keyboard shows
-        self._layout = None            # (language, does a layout of this computer type it)
+        # (language, does a layout of this computer type it, is US English active)
+        self._layout = (None, False, False)
         self._sent = None              # the mode queued or taken by the keyboard
         self._retry_at = 0.0
         self._ready = (None, 0.0)      # (unicode_input_ready(), when it was read)
@@ -50,9 +72,10 @@ class LanguageTyping:
         self._lang = lang
         self.apply()
 
-    def layout_types(self, lang, typed: bool):
-        """The computer's layout was switched for `lang`: does an installed one type it?"""
-        self._layout = (lang, bool(typed))
+    def layout_types(self, lang, typed: bool, us=False):
+        """The computer's layout was switched for `lang`: does an installed one type it? `us`:
+        the active layout is US English."""
+        self._layout = (lang, bool(typed), bool(us))
         self.apply()
 
     def unicode_ready(self) -> bool:
@@ -69,10 +92,13 @@ class LanguageTyping:
         return ready[1]
 
     def mode_for(self, lang) -> int:
-        forced = (self._core.keeb.lang_tag(lang) or lang) in tags(self._core.poly_settings.get(SETTING))
-        if not forced and self._layout == (lang, True):
+        tag = self._core.keeb.user_lang_tag(lang)
+        known, typed, us = self._layout
+        if chosen(self._core.poly_settings.get(SETTING), lang, tag):
+            return UserLang.TYPE_LEGENDS_US if known == lang and us else UserLang.TYPE_LEGENDS
+        if not tag or (known == lang and typed):
             return UserLang.TYPE_KEYS
-        return UserLang.TYPE_ALL if forced or self.unicode_ready() else UserLang.TYPE_REMAP
+        return UserLang.TYPE_ALL if self.unicode_ready() else UserLang.TYPE_REMAP
 
     def apply(self):
         """Send the mode when it differs from the one the keyboard has."""

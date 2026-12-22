@@ -420,6 +420,8 @@ class UserLangWireTest(unittest.TestCase):
     def test_the_typing_mode(self):
         self.assertEqual(self.keeb.set_user_lang_typing(UserLang.TYPE_ALL), (True, ""))
         self.assertEqual(self.fw.user_lang_typing, UserLang.TYPE_ALL)
+        self.assertEqual(self.keeb.set_user_lang_typing(UserLang.TYPE_LEGENDS), (True, ""))
+        self.assertEqual(self.keeb.set_user_lang_typing(UserLang.TYPE_ALL), (True, ""))
         self.assertFalse(self.keeb.set_user_lang_typing(9)[0])
 
     def test_outputs_need_protocol_52(self):

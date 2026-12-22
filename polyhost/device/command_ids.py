@@ -530,6 +530,9 @@ class UserLang:
     TYPE_KEYS = 0                    # the physical keys; the computer's layout decides
     TYPE_REMAP = 1                   # remaps only: the computer takes no Unicode input
     TYPE_ALL = 2                     # remaps and Unicode
+    # As TYPE_ALL, and a language without outputs types its legends: ASCII as US keys, for a
+    # computer with the US layout active, or everything as Unicode for any other layout.
+    TYPE_LEGENDS_US, TYPE_LEGENDS = 3, 4
     TYPING_ASK = 0xFF
     FLAG_OVERRIDE = 0x01
     INFO_AVAILABLE, INFO_FILLED, INFO_OVERRIDE, INFO_OTHER_HALF = 0x01, 0x02, 0x04, 0x08

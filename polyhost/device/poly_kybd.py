@@ -1254,7 +1254,7 @@ class PolyKybd:
         if op in (UserLang.OP_READ, UserLang.OP_OUT_READ):
             return True                     # _user_lang_read_bytes checks offset and length
         if op == UserLang.OP_TYPING:
-            return reply[5] <= UserLang.TYPE_ALL and reply[6] == 0 and reply[7] == 0
+            return reply[5] <= UserLang.TYPE_LEGENDS and reply[6] == 0 and reply[7] == 0
         return reply[5] == 0 and reply[6] == 0 and reply[7] == 0
 
     def _relist_after(self, ok: bool, msg: str) -> tuple[bool, str]:

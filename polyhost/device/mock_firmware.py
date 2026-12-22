@@ -1100,7 +1100,7 @@ class MockFirmware:
         from polyhost.services.user_languages import UserLanguageError
         if op == UserLang.OP_TYPING:
             if p[4] != UserLang.TYPING_ASK:
-                if p[4] > UserLang.TYPE_ALL:
+                if p[4] > UserLang.TYPE_LEGENDS:
                     return answer(3)
                 self.user_lang_typing = p[4]
             return answer(UserLang.OK, bytes([self.user_lang_typing]))

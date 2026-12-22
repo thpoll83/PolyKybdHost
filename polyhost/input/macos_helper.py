@@ -55,6 +55,10 @@ class MacOSInputHelper(InputHelper):
     # Text Input Source Services belong on the main thread, and answer at once.
     TURN_ON_IN_THREAD = False
 
+    def us_layout_active(self):
+        source, error = tis.current_input_source()
+        return not error and source.get("id") in (_PREFIX + "US", _PREFIX + "ABC")
+
     def can_turn_on(self):
         return tis.bridge_error() is None
 

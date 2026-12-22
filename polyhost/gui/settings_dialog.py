@@ -334,9 +334,10 @@ SETTING_DESCRIPTIONS = {
         "keyboard layout for, the app offers to turn one on. It does not for the "
         "languages listed here, for example deDE,ruRU. Empty: it always asks."),
     "type_as_unicode": N_(
-        "User languages that the keyboard types itself even when a keyboard layout is "
-        "installed for them on this computer, for example haw-US,la-VA. The keyboard "
-        "types their characters with this computer's Unicode input method."),
+        "Languages that the keyboard types itself, even when a keyboard layout is "
+        "installed for them on this computer, for example de-DE,haw-US. The keyboard "
+        "types what its keycaps show, with this computer's Unicode input method. Not for "
+        "Japanese, Korean and Chinese."),
     "brightness_set_daylight_dependent": N_(
         "Sets the keycap brightness from the daylight at your location, every ten "
         "minutes."),
