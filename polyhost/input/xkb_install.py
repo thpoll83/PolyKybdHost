@@ -303,12 +303,14 @@ class Plasma:
         # A repeated [Layout] is valid and its last value counts: drop every old value.
         lines, section, at = [], "", None
         for line in text.splitlines():
-            if line.strip().startswith("["):
-                section = line.strip()
-            elif section == "[Layout]" and line.partition("=")[0].strip() in values:
+            # The header pattern of _read(): "[Layout] # text" is a header too.
+            header = configparser.RawConfigParser.SECTCRE.match(line.strip())
+            if header:
+                section = header.group("header")
+            elif section == "Layout" and line.partition("=")[0].strip() in values:
                 continue
             lines.append(line)
-            if section == "[Layout]" and line.strip():
+            if section == "Layout" and line.strip():
                 at = len(lines)
         if at is None:
             lines.append("[Layout]")

@@ -350,14 +350,18 @@ class PlasmaInstallTest(_Desktop):
 
     def test_a_repeated_section(self):
         """The last value counts, so it must not survive the change."""
-        self._rc("[Layout]\nLayoutList=fr\nOptions=caps:none\n[Other]\nx=1\n"
-                 "[Layout]\nLayoutList=us,de\n")
-        xkb_install.install(self._layout())
-        _, values = xkb_install.Plasma()._read()
-        self.assertEqual((values["LayoutList"], values["Options"]),
-                         ("us,de,polykybd_la_va", "caps:none"))
-        self.assertEqual(self._file("kxkbrc").count("LayoutList="), 1)
-        self.assertIn("[Other]\nx=1\n", self._file("kxkbrc"))
+        for header in ("[Layout]", "[Layout] # again"):
+            with self.subTest(header):
+                self._rc("[Layout]\nLayoutList=fr\nOptions=caps:none\n[Other]\nx=1\n"
+                         f"{header}\nLayoutList=us,de\n[Layout][Sub]\nLayoutList=keep\n")
+                xkb_install.install(self._layout())
+                _, values = xkb_install.Plasma()._read()
+                self.assertEqual((values["LayoutList"], values["Options"]),
+                                 ("us,de,polykybd_la_va", "caps:none"))
+                text = self._file("kxkbrc")
+                self.assertEqual(text.count("LayoutList="), 2)      # ours and [Sub]
+                self.assertIn("[Other]\nx=1\n", text)
+                self.assertIn("[Layout][Sub]\nLayoutList=keep\n", text)
 
     def test_the_helper_reads_the_installers_kxkbrc(self):
         from polyhost.input.linux_kde_helper import LinuxPlasmaHelper
