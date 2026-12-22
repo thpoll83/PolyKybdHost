@@ -52,7 +52,7 @@ class PreviewLanguageTest(unittest.TestCase):
         dlg = kb.KbLayoutDialog(core, _Settings())
         # The language table SHIPS with the host (res/preview), so an empty picker
         # is a broken picker -- a failure, never a skip.
-        langs = [dlg.preview_lang.itemText(i) for i in range(dlg.preview_lang.count())]
+        langs = dlg.preview_lang.languages()
         for lang in ("en-US", "de-DE", "ko-KR", "ja-JP"):
             self.assertIn(lang, langs)
         return dlg
@@ -62,7 +62,7 @@ class PreviewLanguageTest(unittest.TestCase):
         already spells it the table's way."""
         for reported in ("koKR", "ko-KR"):
             dlg = self._dialog(_CoreWithLang(reported))
-            self.assertEqual(dlg.preview_lang.currentText(), "ko-KR", reported)
+            self.assertEqual(dlg.preview_lang.language(), "ko-KR", reported)
             self.assertEqual(dlg._preview._lang, "ko-KR", reported)
 
     def test_client_mode_reads_the_cached_snapshot_not_an_rpc(self):
@@ -76,7 +76,7 @@ class PreviewLanguageTest(unittest.TestCase):
                 raise AssertionError("get_status() blocks on the daemon")
 
         dlg = self._dialog(_Client("jaJP"))
-        self.assertEqual(dlg.preview_lang.currentText(), "ja-JP")
+        self.assertEqual(dlg.preview_lang.language(), "ja-JP")
 
     def test_a_probes_lang_wins_over_the_seeded_current_lang(self):
         """In client mode `current_lang` is the status.get seed; each later probe
@@ -86,7 +86,7 @@ class PreviewLanguageTest(unittest.TestCase):
                 return {"current_lang": "koKR", "lang": self._lang}
 
         dlg = self._dialog(_Client("jaJP"))
-        self.assertEqual(dlg.preview_lang.currentText(), "ja-JP")
+        self.assertEqual(dlg.preview_lang.language(), "ja-JP")
 
     def test_a_failed_probes_error_text_is_not_a_language(self):
         """A failed probe publishes its error text in `lang`; the seed then
@@ -97,12 +97,12 @@ class PreviewLanguageTest(unittest.TestCase):
                     return {"current_lang": self._lang, "lang": junk}
 
             dlg = self._dialog(_Client("koKR"))
-            self.assertEqual(dlg.preview_lang.currentText(), "ko-KR", junk)
+            self.assertEqual(dlg.preview_lang.language(), "ko-KR", junk)
 
     def test_an_unknown_keyboard_language_falls_back_to_en_US(self):
         for core in (_Core(), _CoreWithLang(None), _CoreWithLang("xxXX")):
             dlg = self._dialog(core)
-            self.assertEqual(dlg.preview_lang.currentText(), kb.DEFAULT_LANG)
+            self.assertEqual(dlg.preview_lang.language(), kb.DEFAULT_LANG)
 
     def test_a_change_redraws_the_keys_on_screen(self):
         dlg = self._dialog(_CoreWithLang("enUS"))
@@ -110,7 +110,7 @@ class PreviewLanguageTest(unittest.TestCase):
         item = next(k for i, k in sorted(dlg.keys.items()) if dlg._has_display(i))
         before = item._keycap
         self.assertIsNotNone(before, "the en-US `a` should have a keycap")
-        dlg.preview_lang.setCurrentText("ko-KR")
+        dlg.preview_lang.set_language("ko-KR")
         after = item._keycap
         self.assertIsNotNone(after)
         # ㅁ is not a: the picture ON the key changed, not just a cache
