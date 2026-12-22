@@ -4,7 +4,7 @@ from pathlib import Path
 
 from polyhost.input.input_helper import InputHelper
 from polyhost.input.xkb_variants import xkb_variant
-from polyhost.input.xkb_install import NEEDS_LOGIN, needs_login
+from polyhost.input.xkb_install import NEEDS_LOGIN, config_home, installed, needs_login
 from polyhost.services.xkb_layout import layout_name
 
 
@@ -28,7 +28,7 @@ class LinuxPlasmaHelper(InputHelper):
     def get_countries(self):
         if not self.list:
             layouts = variants = None
-            with open(Path.home() / ".config" / "kxkbrc") as file:
+            with open(Path(config_home()) / "kxkbrc") as file:
                 for line in file:
                     stripped = line.strip()
                     if stripped.startswith("LayoutList"):
@@ -91,16 +91,29 @@ class LinuxPlasmaHelper(InputHelper):
 
     def set_user_language(self, tag):
         self.list = None               # an installation changes kxkbrc while we run
-        try:
-            self.get_countries()
-        except OSError as ex:
-            return False, f"Cannot read kxkbrc: {ex}"
-        idx = self._variant_index(layout_name(tag), "")
-        if idx is None:
+        name = layout_name(tag)
+        if installed(tag) is None:
             return False, f"No layout is installed for {tag}"
         if needs_login(tag):
             return False, NEEDS_LOGIN
-        return self._set_layout(idx, layout_name(tag))
+        try:
+            live = self._live_layouts()
+        except (OSError, subprocess.SubprocessError) as ex:
+            return False, f"Cannot read the layouts of KWin: {ex}"
+        if name not in live:
+            return False, f"The layout for {tag} is not among the active layouts"
+        return self._set_layout(live.index(name), name)
+
+    @staticmethod
+    def _live_layouts():
+        """The layout names KWin has loaded, in the order setLayout() counts them. The
+        order in kxkbrc can differ until KWin reads that file again."""
+        out = subprocess.run(
+            ["dbus-send", "--session", "--print-reply", "--dest=org.kde.keyboard", "/Layouts",
+             "org.kde.KeyboardLayouts.getLayoutsList"],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=10).stdout
+        # Three strings for each layout: its name, the display name, the long name.
+        return re.findall(r'^\s*string "(.*)"$', out.decode("utf-8", "replace"), re.M)[::3]
 
     def _set_layout(self, idx, name):
         try:

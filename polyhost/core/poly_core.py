@@ -3957,6 +3957,8 @@ class PolyCore(Observable):
 
     def get_status(self):
         """Snapshot of connection state — no device I/O (reads cached state)."""
+        # Once: the worker can change it between two reads.
+        current_lang = self.keeb.get_current_lang()
         return {
             "connected": self.connected,
             "device_present": self.device_present,
@@ -3970,9 +3972,9 @@ class PolyCore(Observable):
             # Lets a late-attaching client (status.get) still raise the dialog.
             "newer_fw_pending": self.safe_mode and self._newer_fw_policy is None,
             "hw_version": self.keeb.get_hw_version(),
-            "current_lang": self.keeb.get_current_lang(),
+            "current_lang": current_lang,
             # The tag when that language is a user language, else None.
-            "user_lang_tag": self.keeb.user_lang_tag(self.keeb.get_current_lang()),
+            "user_lang_tag": self.keeb.user_lang_tag(current_lang),
             "regional_mask": getattr(self, "regional_mask_sent", 0),
             "host_version": __version__,
             "window_backend": self.window_backend,

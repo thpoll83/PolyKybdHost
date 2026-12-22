@@ -170,7 +170,11 @@ Per-platform implementations:
     compares those times with the start of the desktop's process.
   - ⚠️ **Never send KDE's `reloadConfig` while `needs_login()` is true.** KWin then fails to
     load the whole keymap, and the user loses every other layout until the next login.
-  - KDE holds all layouts in one keymap, so at most 4.
+  - KDE holds all layouts in one keymap, so at most 4. The switch counts in KWin's own
+    list (`getLayoutsList`), because the order in `kxkbrc` can differ until KWin reads it.
+  - **One layout per language tag and computer.** Two keyboards with different legends for
+    the same tag share it, and the last installation counts. `installed(tag)` returns the
+    installed text, to compare with what `generate()` makes for the connected keyboard.
   - Only the user's click in the window may install. No MCP tool and no control-socket
     method calls it.
 

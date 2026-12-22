@@ -204,9 +204,45 @@ class GnomeInstallTest(_Desktop):
 
     def test_an_update_leaves_and_enters_the_list(self):
         """The shell keeps the old file while the layout stays in its list."""
-        self._sources("[('xkb', 'polykybd_la_va'), ('xkb', 'us')]")
-        xkb_install.install(self._layout())
+        lists = iter(["[('xkb', 'polykybd_la_va'), ('xkb', 'us')]", "[('xkb', 'us')]"])
+
+        def run(*args):
+            self.calls.append(args)
+            return next(lists) if args[:2] == ("gsettings", "get") else ""
+        with mock.patch.object(xkb_install, "_run", run):
+            xkb_install.install(self._layout())
         self.assertEqual(self._set(), ["[('xkb', 'us')]", "[('xkb', 'polykybd_la_va'), ('xkb', 'us')]"])
+
+    def test_an_update_keeps_a_change_made_during_the_wait(self):
+        lists = iter(["[('xkb', 'us'), ('xkb', 'polykybd_la_va')]",
+                      "[('xkb', 'us'), ('xkb', 'fr')]"])
+
+        def run(*args):
+            self.calls.append(args)
+            return next(lists) if args[:2] == ("gsettings", "get") else ""
+        with mock.patch.object(xkb_install, "_run", run):
+            xkb_install.install(self._layout())
+        self.assertEqual(self._set()[-1],
+                         "[('xkb', 'us'), ('xkb', 'polykybd_la_va'), ('xkb', 'fr')]")
+
+    def test_an_update_of_the_only_source(self):
+        lists = iter(["[('xkb', 'polykybd_la_va')]", "[('xkb', 'us')]"])
+
+        def run(*args):
+            self.calls.append(args)
+            return next(lists) if args[:2] == ("gsettings", "get") else ""
+        with mock.patch.object(xkb_install, "_run", run):
+            xkb_install.install(self._layout())
+        self.assertEqual(self._set(), ["[('xkb', 'us')]", "[('xkb', 'polykybd_la_va')]"])
+
+    def test_a_failed_removal_keeps_the_files(self):
+        self._sources("[('xkb', 'us')]")
+        xkb_install.install(self._layout())
+        with mock.patch.object(xkb_install, "_run", side_effect=FileNotFoundError("gsettings")), \
+                self.assertRaisesRegex(XkbError, "remove the layout polykybd_la_va"):
+            xkb_install.remove("la-VA")
+        self.assertIsNotNone(self._file("xkb", "symbols", "polykybd_la_va"))
+        self.assertIn("polykybd_la_va", self._file("xkb", "rules", "evdev.xml"))
 
     def test_an_empty_list_keeps_the_system_layout(self):
         self._sources("@a(ss) []")
@@ -312,19 +348,46 @@ class PlasmaInstallTest(_Desktop):
         self.assertIn("at most 4", xkb_install.install(self._layout()))
         self.assertEqual(self._file("kxkbrc"), rc)
 
-    def test_the_switch_reads_kxkbrc_again(self):
+    def test_a_repeated_section(self):
+        """The last value counts, so it must not survive the change."""
+        self._rc("[Layout]\nLayoutList=fr\nOptions=caps:none\n[Other]\nx=1\n"
+                 "[Layout]\nLayoutList=us,de\n")
+        xkb_install.install(self._layout())
+        _, values = xkb_install.Plasma()._read()
+        self.assertEqual((values["LayoutList"], values["Options"]),
+                         ("us,de,polykybd_la_va", "caps:none"))
+        self.assertEqual(self._file("kxkbrc").count("LayoutList="), 1)
+        self.assertIn("[Other]\nx=1\n", self._file("kxkbrc"))
+
+    def test_the_helper_reads_the_installers_kxkbrc(self):
+        from polyhost.input.linux_kde_helper import LinuxPlasmaHelper
+        self._rc(self.RC)
+        self.assertEqual(LinuxPlasmaHelper().get_countries(), ["us", "de"])
+
+    def test_the_switch_counts_in_kwins_own_list(self):
         from polyhost.input.linux_kde_helper import LinuxPlasmaHelper
         helper = LinuxPlasmaHelper()
-        helper.list, helper.variants = ["us"], [""]
-
-        def read():
-            helper.list, helper.variants = ["us", "polykybd_la_va"], ["", ""]
-        with mock.patch.object(helper, "get_countries", read), \
-                mock.patch("polyhost.input.linux_kde_helper.needs_login", return_value=False), \
+        reply = b"""method return time=1.0 sender=:1.0 -> destination=:1.5 serial=9 reply_serial=2
+   array [
+      struct {
+         string "de"
+         string ""
+         string "German"
+      }
+      struct {
+         string "polykybd_la_va"
+         string ""
+         string "PolyKybd la-VA"
+      }
+   ]
+"""
+        with mock.patch("polyhost.input.linux_kde_helper.needs_login", return_value=False), \
+                mock.patch("polyhost.input.linux_kde_helper.installed", side_effect=["x", None]), \
                 mock.patch("polyhost.input.linux_kde_helper.subprocess.run") as run:
-            run.return_value.stdout = b"true\n"
+            run.side_effect = [mock.Mock(stdout=reply), mock.Mock(stdout=b"true\n")]
             self.assertEqual(helper.set_user_language("la-VA"), (True, "polykybd_la_va"))
             self.assertEqual(run.call_args.args[0][-1], "1")
+            self.assertFalse(helper.set_user_language("haw-US")[0])
 
 
 @unittest.skipUnless(sys.platform.startswith("linux"), "reads /proc")
@@ -332,14 +395,21 @@ class SessionStartTest(unittest.TestCase):
 
     def test_the_start_time_of_a_process(self):
         import time
-        before = time.time()
-        child = subprocess.Popen(["sleep", "20"])
-        self.addCleanup(child.wait)
-        self.addCleanup(child.kill)
-        deadline, found = time.time() + 5, None
-        while time.time() < deadline and (found is None or found < before - 1):
-            found = xkb_install._session_start("sleep")
-        self.assertAlmostEqual(found, before, delta=1)
+        with tempfile.TemporaryDirectory() as d:
+            name = f"pk_{os.getpid()}"             # no other process has this name
+            link = os.path.join(d, name)
+            os.symlink(os.path.realpath(sys.executable), link)
+            before = time.time()
+            child = subprocess.Popen([link, "-c", "import time; time.sleep(60)"])
+            after = time.time()                    # Popen returns after the exec
+            try:
+                found = xkb_install._session_start(name)
+            finally:
+                child.kill()
+                child.wait()
+        # /proc counts in ticks of 10 ms.
+        self.assertGreater(found, before - 0.1)
+        self.assertLess(found, after + 0.1)
         self.assertIsNone(xkb_install._session_start("no-such-process"))
 
 

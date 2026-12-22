@@ -77,7 +77,8 @@ def unsupported() -> str:
 # ---- Files ------------------------------------------------------------------------------
 
 def _session_start(process) -> float | None:
-    """When the desktop's own process started, None when it is not found."""
+    """When the desktop's own process started, None when it is not found. The oldest of
+    several (two sessions of one user): a login too many is asked for, never one too few."""
     # Not btime of /proc/stat: that is in whole seconds.
     try:
         boot = time.time() - time.clock_gettime(time.CLOCK_BOOTTIME)
@@ -96,7 +97,7 @@ def _session_start(process) -> float | None:
         fields = rest.split()
         if head.partition("(")[2] == process and fields[0] != "Z":
             starts.append(boot + int(fields[19]) / os.sysconf("SC_CLK_TCK"))
-    return max(starts, default=None)
+    return min(starts, default=None)
 
 
 def needs_login(tag) -> bool:
@@ -242,8 +243,12 @@ class Gnome:
         ours, sources = ("xkb", name), self._sources() or self._system_layouts()
         if ours in sources:
             # The shell keeps the old file while the layout stays in its list.
+            at = sources.index(ours)
             self._set([s for s in sources if s != ours] or [("xkb", "us")])
             time.sleep(_GNOME_SETTLE_S)
+            now = self._sources()        # the user can have changed the list meanwhile
+            sources = [ours] if len(sources) == 1 and now == [("xkb", "us")] \
+                else [*now[:at], ours, *now[at:]]
         else:
             sources.append(ours)
         self._set(sources)
@@ -295,17 +300,20 @@ class Plasma:
 
     def _write(self, text, rows, **more):
         values = {k: ",".join(r[i] for r in rows) for i, k in enumerate(self._LISTS)} | more
-        lines = text.splitlines()
-        if "[Layout]" not in [x.strip() for x in lines]:
-            lines += ["[Layout]"]
-        start = [x.strip() for x in lines].index("[Layout]") + 1
-        end = next((i for i in range(start, len(lines)) if lines[i].lstrip().startswith("[")),
-                   len(lines))
-        kept = [x for x in lines[start:end] if x.partition("=")[0].strip() not in values]
-        while kept and not kept[-1].strip():
-            kept.pop()
-        lines[start:end] = kept + [f"{k}={v}" for k, v in values.items()] \
-            + ([""] if end < len(lines) else [])
+        # A repeated [Layout] is valid and its last value counts: drop every old value.
+        lines, section, at = [], "", None
+        for line in text.splitlines():
+            if line.strip().startswith("["):
+                section = line.strip()
+            elif section == "[Layout]" and line.partition("=")[0].strip() in values:
+                continue
+            lines.append(line)
+            if section == "[Layout]" and line.strip():
+                at = len(lines)
+        if at is None:
+            lines.append("[Layout]")
+            at = len(lines)
+        lines[at:at] = [f"{k}={v}" for k, v in values.items()]
         _write(self._path(), "\n".join(lines) + "\n")
         if self.can_load(""):
             _run("dbus-send", "--session", "--type=signal", "/Layouts",
@@ -357,16 +365,21 @@ def install(layout) -> str:
         _restore(symbols, old_symbols)
         _restore(rules, old_rules)
         raise XkbError(f"cannot install the layout: {e}") from None
-    return _sources("add", layout.name, "add")
+    try:
+        return _sources("add", layout.name)
+    except XkbError as e:
+        return str(e)
 
 
 def remove(tag) -> str:
     """Remove the layout of a language tag: from the input sources first, then its files.
-    Returns "" or what the user has to do. Raises XkbError."""
+    Returns "" or, on a desktop without a known list, what the user has to do. Raises
+    XkbError with the files still there when the layout could not leave the list: a
+    listed layout without its file can stop the desktop from loading any layout."""
     name = xkb_layout.layout_name(tag)
     rules = _read(_rules_path())
     left = rules_without(rules, name) if rules else None
-    todo = _sources("remove", name, "remove")
+    todo = _sources("remove", name)
     try:
         if left is not None and _squeeze(left) == _squeeze(_EMPTY_XML):
             os.remove(os.path.realpath(_rules_path()))        # only our entry was in it
@@ -389,13 +402,16 @@ def _restore(path, text):
         log.warning("Cannot restore %s: %s", path, e)
 
 
-def _sources(action, name, verb):
+def _sources(action, name):
+    """add() or remove() on the desktop's list. "", or what the user has to do on a
+    desktop without a known one. XkbError when the list could not be changed."""
+    todo = f"{action} the layout {name} in the keyboard settings of your desktop"
     found = desktop()
     if found is None:
-        return f"{verb} the layout {name} in the keyboard settings of your desktop"
+        return todo
     try:
         getattr(found, action)(name)
     except (XkbError, OSError, subprocess.SubprocessError, ValueError, SyntaxError) as e:
         log.warning("Input sources, %s %s: %s", action, name, e)
-        return f"{verb} the layout {name} in the keyboard settings of your desktop ({e})"
+        raise XkbError(f"{todo} ({e})") from None
     return ""
