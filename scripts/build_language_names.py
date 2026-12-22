@@ -73,7 +73,10 @@ def build():
     native = {}
     for key, lang in sorted(languages.items()):
         try:
-            name = Locale.parse(OWN_NAME_LOCALE.get(key, lang)).languages.get(lang)
+            # Locale(), not Locale.parse(): parse() reads "tl" as "fil", which names tl
+            # "Tagalog" in place of the NATIVE name
+            own = OWN_NAME_LOCALE.get(key)
+            name = (Locale.parse(own) if own else Locale(lang)).languages.get(lang)
         except UnknownLocaleError:
             name = None
         name = name or NATIVE.get(lang)
