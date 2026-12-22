@@ -48,7 +48,9 @@ _ID_HINTS = {
     ("nl", "BE"): ("Belgian",),
     ("nl", "NL"): ("Dutch",),
     ("it", "IT"): ("Italian-Pro", "Italian"),
-    ("pt", "BR"): ("Brazilian",),
+    # Brazilian-ABNT2 first: the keycap legends follow its Option layer (qmk
+    # lang/altgr_levels.yaml, dumped on a Mac; ₢ on Option+C, where Brazilian types ç).
+    ("pt", "BR"): ("Brazilian-ABNT2", "Brazilian"),
     ("pt", "PT"): ("Portuguese",),
     ("es", "ES"): ("Spanish-ISO", "Spanish"),
     ("es", "MX"): ("LatinAmerican",),
