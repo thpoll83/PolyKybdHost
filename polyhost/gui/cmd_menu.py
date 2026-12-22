@@ -602,7 +602,8 @@ class CommandsSubMenu:
         with self._paused_polling():
             dlg = HidFwUpDialog(self.parent.keeb.hid, bin_path, apply_after=apply_after,
                                 tray_icon=getattr(self.parent, 'tray', None),
-                                pipe_port=self._core.pipe_port_for_update())
+                                pipe_port=self._core.pipe_port_for_update(),
+                                max_size=self._core.fw_up_max_size())
             dlg.exec_()
 
     def apply_staged_firmware_action(self):

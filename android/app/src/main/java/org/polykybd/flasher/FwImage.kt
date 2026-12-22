@@ -13,8 +13,13 @@ import java.util.zip.CRC32
 object FwImage {
     const val SIG_LEN = 64
 
-    /** ~2 MB hard limit. Must match FW_UP_MAX_SIZE in the host and in qmk `drivers/fw_staging.h`. */
-    const val MAX_SIZE = 0x1F3000
+    /**
+     * The largest image any firmware stages: FW_UP_MAX_SIZE_V50 in the host's hid_fw_up.py
+     * (0x1F0000, before protocol 51). This check runs before the keyboard is asked, so it
+     * cannot know the running protocol; a protocol 51 keyboard refuses anything over
+     * 0x1E3000 at FW_UP_BEGIN (qmk `lib/drivers/fw_staging.h` FW_UP_MAX_SIZE).
+     */
+    const val MAX_SIZE = 0x1F0000
 
     private const val BOOT2_SIZE = 256
     private const val SRAM_BASE = 0x20000000L

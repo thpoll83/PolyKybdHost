@@ -307,7 +307,7 @@ class AssistantToolsTest(unittest.TestCase):
 
     def _clear_language_slots(self):
         self.core.safe_mode = False
-        for slot in range(3):
+        for slot in range(16):
             self.core.user_language_clear(slot)
 
     def test_define_switch_list_and_undo_a_language(self):
@@ -332,6 +332,18 @@ class AssistantToolsTest(unittest.TestCase):
         self.assertEqual(undone["undone"], 1)
         self.assertFalse(self.run_tool("list_language_slots")["slots"][0]["filled"])
         self.assertNotIn("laVA", self.run_tool("list_languages")["languages"])
+
+    def test_the_last_of_16_user_languages_is_listed_and_selectable(self):
+        # Protocol 51: index 3..15 are listed with cmd 53 op 4, not with cmd 27 or op 0.
+        self.addCleanup(self._clear_language_slots)
+        done = self.run_tool("define_language", slot=15, tag="chr-US", keys={"KC_A": "a"})
+        self.assertEqual(done["slot"], 15)
+        slots = self.run_tool("list_language_slots")["slots"]
+        self.assertEqual(len(slots), 16)
+        self.assertEqual((slots[15]["filled"], slots[15]["code"], slots[15]["lang_number"]),
+                         (True, "qpZZ", 8191))
+        self.assertIn("qpZZ", self.run_tool("list_languages")["languages"])
+        self.assertEqual(self.run_tool("set_language", lang="qpZZ")["language"], "qpZZ")
 
     def test_a_stored_language_whose_replies_were_lost_can_still_be_undone(self):
         # The keyboard stores the slot, but the host sees the commit fail and cannot
@@ -400,7 +412,7 @@ class AssistantToolsTest(unittest.TestCase):
         self.addCleanup(self._clear_language_slots)
         for keys in ({"KC_A": "abcd"}, {"KC_F1": "x"}, {"KC_A": {"middle": "x"}}):
             self.refused("define_language", slot=2, tag="la-VA", keys=keys)
-        self.refused("define_language", slot=3, tag="la-VA", keys={"KC_A": "a"})
+        self.refused("define_language", slot=16, tag="la-VA", keys={"KC_A": "a"})
         self.refused("define_language", slot=2, tag="eu-E", keys={"KC_A": "a"})
         self.refused("define_language", slot=2, tag="laVA", keys={"KC_A": "a"})   # a code
         self.assertFalse(self.run_tool("list_language_slots")["slots"][2]["filled"])

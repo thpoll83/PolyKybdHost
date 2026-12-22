@@ -453,6 +453,10 @@ class PolyKybdMock:
     def lang_tag(self, code: str) -> str:
         return self._wire.lang_tag(code)
 
+    @property
+    def user_lang_count(self) -> int:
+        return self._wire.user_lang_count
+
     def get_user_lang_info(self, slot) -> tuple[bool, dict | str]:
         self._log_call("get_user_lang_info", slot)
         return self._wire.get_user_lang_info(slot)

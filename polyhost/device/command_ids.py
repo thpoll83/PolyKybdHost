@@ -496,19 +496,25 @@ class HostTutorial:
 
 
 class UserLang:
-    """User language slots (HID cmd 51, protocol v48 form), firmware base/user_lang_store.h.
+    """User languages (HID cmd 51, protocol v48 form), firmware base/user_lang_store.h.
 
-    Three slots, the fixed language numbers 8189..8191 on the keyboard (protocol v49;
-    252..254 before, which info still reports as the byte form). A slot holds the 54
+    v48..v50: three user languages, index 0..2, with the language numbers 8189..8191
+    (protocol v49; 252..254 before, which info still reports as the byte form).
+    v51: sixteen, index 0..15, with the numbers 8176 + index; the three of an older
+    keyboard keep their numbers 8189..8191 and are index 13..15 there. The keyboard
+    reports the count in info [5] (PolyKybd.user_lang_count). A user language holds the 54
     keys of a built-in language (KC_A..KC_SLASH, then KC_NONUS_BACKSLASH) with four
     legends each (normal, Shift, Caps, AltGr), every legend up to three codepoints of
     U+0020 and up. A slot has a 9-byte language tag (lang_sets.tag_record): a new
     language, or the tag of the built-in it overrides (FLAG_OVERRIDE). On cmd 7, 9 and 27
     a slot with a new language has the fixed code of its slot (slot_code())."""
 
-    SLOTS = 3
+    COUNT_V48 = 3                    # user languages of a v48..v50 keyboard
+    COUNT_V51 = 16                   # user languages from protocol v51 (USER_LANG16_MIN_PROTOCOL)
+    MAX_COUNT = COUNT_V51
     FIRST_LANG = 252                 # byte form, info [24]; the language number before v49
-    FIRST_LANG16 = 8189              # the language number from v49, info [28..29]
+    FIRST_LANG16 = 8189              # index 0's language number on v49..v50, info [28..29]
+    FIRST_LANG_V51 = 8176            # index 0's language number from v51: 8176 + index
     TAG_BYTES = 9
     KEYS = 54
     VARIANTS = 4                     # normal, shift, caps, altgr: the firmware's order
@@ -536,13 +542,21 @@ class UserLang:
     }
 
     @staticmethod
-    def slot_code(slot: int) -> str:
-        """The fixed code of a slot with a new language: "qaZZ", "qbZZ", "qcZZ"."""
-        return f"q{chr(ord('a') + slot)}ZZ"
+    def slot_code(index: int) -> str:
+        """The fixed code of a user language with a new language: "qaZZ" for index 0
+        up to "qpZZ" for index 15."""
+        return f"q{chr(ord('a') + index)}ZZ"
 
     @classmethod
     def is_slot_code(cls, code: str) -> bool:
-        return code in {cls.slot_code(s) for s in range(cls.SLOTS)}
+        return code in {cls.slot_code(s) for s in range(cls.MAX_COUNT)}
+
+    @classmethod
+    def lang_number(cls, index: int, protocol: int) -> int:
+        """The language number of user language `index` on a keyboard of `protocol`."""
+        if protocol >= 51:
+            return cls.FIRST_LANG_V51 + index
+        return cls.FIRST_LANG16 + index if protocol >= 49 else cls.FIRST_LANG + index
 
 
 class ScreenFx:
@@ -559,10 +573,15 @@ class LangSet:
     # Protocol v47: 9-byte language tags (services/lang_sets.tag_record).
     OP_TAGS = 2           # request [3..4] first; reply [3..4] first, [5] n, n tags
     OP_TAG_INFO = 3       # as OP_INFO, with the tag CRC32 and 9-byte slot tags
+    # Protocol v51: every user language. Op 0 and op 3 list user languages 0..2 only.
+    OP_USER_LANGS = 4     # request [3..4] first; reply [3] first, [4] count, [5] n, n entries
+    USER_LANG_ENTRY_BYTES = 14   # [0] flags, [1..4] code, [5..13] tag; empty: all zero
+    USER_LANGS_PER_REPORT = 4
+    USER_LANG_FILLED, USER_LANG_OVERRIDE = 0x01, 0x02
     CODES_PER_REPORT = 14
     TAGS_PER_REPORT = 6
     # The most built-in languages a firmware can have: language numbers are one byte,
     # 0xFF means none, and the user slots take the numbers after the built-ins
     # (firmware keys_com/user_lang.h: NUM_LANG + ULANG_SLOTS <= 255). A larger count
     # is logged, not refused.
-    MAX_BUILTINS = 255 - UserLang.SLOTS
+    MAX_BUILTINS = 255 - UserLang.COUNT_V48

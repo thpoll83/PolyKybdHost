@@ -591,14 +591,15 @@ swap made of two `set_key` calls can fail half-way and leave no Ctrl key.
   <group>|--all`. `assistant.forget` is not on the allow-list: an assistant cannot
   remove the user's way back from its changes. Forgetting changes nothing on the
   keyboard.
-- **User language slots (firmware v48)**: three keycap languages an assistant defines.
-  `define_language` takes a slot (0..2), a language tag (`la-VA`, `haw-US`,
+- **User languages (firmware v48)**: keycap languages an assistant defines, 16 from
+  firmware v51 and 3 before. `define_language` takes a slot (0..15, or 0..2 before
+  v51; the core refuses an index the keyboard does not have), a language tag (`la-VA`, `haw-US`,
   `sr-Latn-RS`) and `keys`: a key name (KC_A..KC_SLASH, KC_NONUS_BACKSLASH) mapped to a
   legend string or to `{normal, shift, caps, altgr}`, each up to three characters. A
   tag no built-in language has is added to `list_languages` under a code made from it
   (`laVA`). When no code can be made (a 3-letter language no built-in uses, such as
-  `chr-US`) or the code is taken, the language keeps its slot's fixed code `qaZZ`,
-  `qbZZ` or `qcZZ`. Use the code `list_languages` reports. A built-in's tag needs `override: true` and replaces that language until
+  `chr-US`) or the code is taken, the language keeps its slot's fixed code, `qaZZ` for
+  index 0 up to `qpZZ` for index 15. Use the code `list_languages` reports. A built-in's tag needs `override: true` and replaces that language until
   the slot is cleared. `missing` lists characters no resident font or shipped font
   pack draws (`services/user_languages.missing_glyphs`). The log entry (kind
   `user_lang`) keeps the slot's tag, override flag and legends before and after, so

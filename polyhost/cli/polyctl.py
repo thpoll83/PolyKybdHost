@@ -2110,19 +2110,21 @@ def build_parser():
     lang_sub.add_parser("list", help="list available language codes")
     p_lang_set = lang_sub.add_parser("set", help="set the active language")
     p_lang_set.add_argument("code", help="language code, e.g. deDE")
-    p_lang_slots = lang_sub.add_parser("slots", help="show the user language slots (firmware v48+)")
+    p_lang_slots = lang_sub.add_parser("slots", help="show the user languages (firmware v48+: 3, v51+: 16)")
     p_lang_slots.add_argument("--json", action="store_true",
                               help="print the slots with their legends as JSON")
     p_lang_def = lang_sub.add_parser(
-        "define", help="store a language in a user slot from a JSON file of key legends")
-    p_lang_def.add_argument("slot", type=int, choices=range(3), help="slot 0, 1 or 2")
+        "define", help="store a language in a user language from a JSON file of key legends")
+    p_lang_def.add_argument("slot", type=int, choices=range(16), metavar="slot",
+                            help="user language 0 to 15 (0 to 2 on firmware before protocol 51)")
     p_lang_def.add_argument("tag", help="language tag: language, optional script, country, "
                                         "e.g. la-VA, haw-US, sr-Latn-RS")
     p_lang_def.add_argument("file", help='JSON: {"KC_Q": "q", "KC_2": {"normal": "2", "shift": "\\""}}')
     p_lang_def.add_argument("--override", action="store_true",
                             help="replace the built-in language with this tag")
-    p_lang_clear = lang_sub.add_parser("clear", help="empty a user language slot")
-    p_lang_clear.add_argument("slot", type=int, choices=range(3), help="slot 0, 1 or 2")
+    p_lang_clear = lang_sub.add_parser("clear", help="empty a user language")
+    p_lang_clear.add_argument("slot", type=int, choices=range(16), metavar="slot",
+                              help="user language 0 to 15 (0 to 2 on firmware before protocol 51)")
     p_lang.set_defaults(func=_cmd_lang)
 
     p_bri = sub.add_parser("brightness", help="set keycap brightness")

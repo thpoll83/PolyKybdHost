@@ -1588,8 +1588,8 @@ class PolyCore(Observable):
         from polyhost.services import assistant_changes
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
-        if not isinstance(slot, int) or isinstance(slot, bool) or not 0 <= slot <= 2:
-            return False, "slot is 0, 1 or 2"
+        if (bad := self._user_lang_index_error(slot)):
+            return False, bad
         with self._assistant_lock, self._user_lang_lock:
             ok, before = self._user_lang_state(slot, restorable=True)
             if not ok:
@@ -4190,7 +4190,6 @@ class PolyCore(Observable):
         "override", "lang_number", "other_half"}, plus "keys" (the legends, as
         services/user_languages.decode() gives them) for a filled slot when
         `with_keys`."""
-        from polyhost.device.command_ids import UserLang
         from polyhost.services import user_languages
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
@@ -4200,10 +4199,10 @@ class PolyCore(Observable):
     def _user_languages_get_locked(self, with_keys):
         """user_languages_get with _user_lang_lock held: a slot's code and legends
         are read without another client's write between them."""
-        from polyhost.device.command_ids import UserLang
         from polyhost.services import user_languages
         out = {"available": False, "slots": []}
-        for slot in range(UserLang.SLOTS):
+        # 0 on firmware without user languages: index 0 still asks, for the refusal
+        for slot in range(self._user_lang_count() or 1):
             ok, info = self._device_call(
                 "user_lang_info", lambda c, s=slot: self.keeb.get_user_lang_info(s))
             if not ok:
@@ -4222,16 +4221,40 @@ class PolyCore(Observable):
             out["slots"].append(entry)
         return True, out
 
+    def _user_lang_count(self) -> int:
+        """The keyboard's user language count from the protocol already read (16 from
+        protocol 51, 3 on 48..50, 0 below). No HID traffic here: while the protocol is
+        not known yet this answers 16, and the device call checks the index again."""
+        from polyhost.device.command_ids import UserLang
+        from polyhost.device.poly_kybd import FEATURE_MIN_PROTOCOL
+        pv = getattr(self.keeb, "protocol_version", None)
+        if not isinstance(pv, int) or isinstance(pv, bool):
+            return UserLang.COUNT_V51
+        if pv >= FEATURE_MIN_PROTOCOL["user_lang16"]:
+            return UserLang.COUNT_V51
+        return UserLang.COUNT_V48 if pv >= FEATURE_MIN_PROTOCOL["user_lang"] else 0
+
+    def _user_lang_index_error(self, slot) -> str | None:
+        """None when `slot` is a user language index of this keyboard, else the refusal.
+        A keyboard without user languages is refused by the device call instead, with
+        its firmware-update message."""
+        count = self._user_lang_count()
+        if count == 0:
+            return None
+        if isinstance(slot, int) and not isinstance(slot, bool) and 0 <= slot < count:
+            return None
+        return f"slot is a user language index from 0 to {count - 1}"
+
     def user_language_define(self, slot, tag, keys, override=False):
-        """Store a language in slot 0..2 under its language tag ("la-VA", "haw-US"):
+        """Store a language in user language 0..15 (0..2 before protocol 51) under its language tag ("la-VA", "haw-US"):
         `keys` maps key names to legends (services/user_languages.py).
         (ok, {"slot", "tag", "override", "missing"}):
         "missing" lists the characters no resident font or shipped font pack draws."""
         from polyhost.services import user_languages
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
-        if not isinstance(slot, int) or isinstance(slot, bool):
-            return False, "slot is 0, 1 or 2"
+        if (bad := self._user_lang_index_error(slot)):
+            return False, bad
         try:
             cells = user_languages.encode(keys)
             user_languages.check_tag(tag)
@@ -4252,11 +4275,11 @@ class PolyCore(Observable):
         return True, {"slot": slot, "tag": tag, "override": bool(override), "missing": missing}
 
     def user_language_clear(self, slot):
-        """Empty slot 0..2. A slot that overrode a built-in brings it back."""
+        """Empty user language 0..15 (0..2 before protocol 51). A slot that overrode a built-in brings it back."""
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
-        if not isinstance(slot, int) or isinstance(slot, bool):
-            return False, "slot is 0, 1 or 2"
+        if (bad := self._user_lang_index_error(slot)):
+            return False, bad
         with self._user_lang_lock:
             return self._user_lang_clear_locked(slot)
 
@@ -5337,6 +5360,12 @@ class PolyCore(Observable):
         """The ``dev_force_hid_link`` setting: raw HID only, no pipe probe."""
         return bool(self.poly_settings.get("dev_force_hid_link"))
 
+    def fw_up_max_size(self) -> int:
+        """The largest image the connected keyboard's running firmware stages: it
+        shrank with protocol 51 (hid_fw_up.fw_up_max_size)."""
+        keeb = getattr(self, "keeb", None)
+        return hid_fw_up.fw_up_max_size(getattr(keeb, "protocol_version", None))
+
     def pipe_port_for_update(self):
         """The serial port a firmware update sends its chunks on, or None for
         HID. The one place every flash path asks, and it reads the setting
@@ -5547,9 +5576,10 @@ class PolyCore(Observable):
             # SIGNATURE, COMMIT and APPLY stay on HID. hid_fw_up falls back to HID
             # from the keyboard's cursor if the pipe stops mid-stream.
             pipe_port = self.pipe_port_for_update()
+            max_size = self.fw_up_max_size()
             fok, fmsg = hid_fw_up.flash_firmware(
                 self.keeb.hid, path, progress_cb=_flash_progress, cancel_flag=cancel_flag,
-                pipe_port=pipe_port)
+                pipe_port=pipe_port, max_size=max_size)
             self.emit("fw_flash_done", {"ok": bool(fok), "msg": fmsg})
             if fok and apply:
                 aok, amsg = hid_fw_up.apply_staged_firmware(

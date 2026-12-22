@@ -31,6 +31,8 @@ from polyhost.device.hid_fw_up import (
     FW_UP_CHUNK_SIZE,
     FW_UP_VERSION_LEN,
     FW_UP_MAX_SIZE,
+    FW_UP_MAX_SIZE_V50,
+    fw_up_max_size,
     _RP2040_BOOT2_SIZE,
     _RP2040_SRAM_BASE,
     _RP2040_SRAM_END,
@@ -377,6 +379,23 @@ class TestFlashFirmwareValidation(unittest.TestCase):
             ok, msg = flash_firmware(MagicMock(), path)
             self.assertFalse(ok)
             self.assertIn('large', msg.lower())
+        finally:
+            os.unlink(path)
+
+    def test_limit_follows_the_running_firmware(self):
+        # Protocol 51 took 52 KB of staging for 16 user languages; older firmware
+        # still stages up to 0x1F0000, so an image between the two is refused only
+        # by a v51 keyboard.
+        self.assertEqual(fw_up_max_size(51), FW_UP_MAX_SIZE)
+        self.assertEqual(fw_up_max_size(50), FW_UP_MAX_SIZE_V50)
+        self.assertEqual(fw_up_max_size(None), FW_UP_MAX_SIZE_V50)
+        path = _write_bin(b'\x00' * (FW_UP_MAX_SIZE + 1))
+        try:
+            ok, msg = flash_firmware(MagicMock(), path, max_size=FW_UP_MAX_SIZE)
+            self.assertFalse(ok)
+            self.assertIn('large', msg.lower())
+            ok, msg = flash_firmware(MagicMock(), path, max_size=FW_UP_MAX_SIZE_V50)
+            self.assertNotIn('large', msg.lower())   # refused later, for not being an RP2040 image
         finally:
             os.unlink(path)
 

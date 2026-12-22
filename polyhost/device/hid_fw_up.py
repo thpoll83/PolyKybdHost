@@ -161,12 +161,14 @@ MSG_APPLIED_OK = M_(
 
 FW_UP_CHUNK_SIZE  = 56
 FW_UP_VERSION_LEN = 16
-FW_UP_MAX_SIZE    = 0x1F0000      # ~2 MB hard limit: the staging region minus the 4 KB
-                                  # header, the 32 KB self-apply log, the 4 KB crash archive
+FW_UP_MAX_SIZE_V50 = 0x1F0000     # what firmware before protocol 51 stages (1,984 KB)
+FW_UP_MAX_SIZE    = 0x1E3000      # 1,932 KB hard limit since protocol 51: the
+                                  # staging region minus the 4 KB header, the 32 KB
+                                  # self-apply log, the 4 KB crash archive
                                   # (FW_CRASH_LOG_OFFSET), the 4 KB handedness stamp
                                   # (FW_HAND_STAMP_OFFSET), the 8 KB combo store
-                                  # (FW_COMBO_STORE_OFFSET) and the 12 KB user language
-                                  # slots (FW_USER_LANG_OFFSET) at its top. Must match
+                                  # (FW_COMBO_STORE_OFFSET) and the 64 KB of 16 user
+                                  # languages (FW_USER_LANG_OFFSET) at its top. Must match
                                   # FW_UP_MAX_SIZE in qmk lib/drivers/fw_staging.h.
 
 # RP2040 memory map constants used for firmware validation
@@ -366,8 +368,15 @@ def stream_over_pipe(pipe_port, fw_bytes, report, cancelled, serial_open=None, p
             pass
 
 
+def fw_up_max_size(protocol) -> int:
+    """The largest image the RUNNING firmware stages: FW_UP_MAX_SIZE from protocol 51
+    (16 user language sectors), FW_UP_MAX_SIZE_V50 before. Unknown protocol: the older,
+    larger limit, and the keyboard's BEGIN refuses what does not fit."""
+    return FW_UP_MAX_SIZE if protocol is not None and protocol >= 51 else FW_UP_MAX_SIZE_V50
+
+
 def flash_firmware(hid, bin_path: str, progress_cb=None, cancel_flag: list = None,
-                   pipe_port: str = None) -> tuple[bool, str]:
+                   pipe_port: str = None, max_size: int = FW_UP_MAX_SIZE) -> tuple[bool, str]:
     """Full HID firmware update flow: BEGIN -> N*CHUNK -> COMMIT.
 
     Args:
@@ -380,6 +389,7 @@ def flash_firmware(hid, bin_path: str, progress_cb=None, cancel_flag: list = Non
                       (236 bytes per frame, no per-report round trip) and fall back
                       to HID from the keyboard's cursor if the pipe stops; BEGIN,
                       SIGNATURE, COMMIT and APPLY always go over HID.
+        max_size:     The running firmware's staging limit (fw_up_max_size()).
 
     Returns:
         (True, success_msg) or (False, error_msg).
@@ -399,8 +409,8 @@ def flash_firmware(hid, bin_path: str, progress_cb=None, cancel_flag: list = Non
 
     if fw_size == 0:
         return False, MSG_EMPTY
-    if fw_size > FW_UP_MAX_SIZE:
-        return False, MSG_TOO_LARGE.format(size=fw_size, max_kb=FW_UP_MAX_SIZE // 1024)
+    if fw_size > max_size:
+        return False, MSG_TOO_LARGE.format(size=fw_size, max_kb=max_size // 1024)
 
     valid, reason = validate_rp2040_firmware(fw_bytes)
     if not valid:

@@ -7,7 +7,7 @@ from PyQt5.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QProgressBar, QPushButton,
 )
 
-from polyhost.device.hid_fw_up import flash_firmware, apply_staged_firmware
+from polyhost.device.hid_fw_up import FW_UP_MAX_SIZE, flash_firmware, apply_staged_firmware
 from polyhost.device.split_link import is_split_link_failure
 from polyhost.gui.dialog_util import position_near_tray
 from polyhost.gui.ui_kit import StatusLabel, set_button_icon, px
@@ -25,11 +25,12 @@ class _HidFwUpWorker(QThread):
     progress = pyqtSignal(int, str)   # (percent, status_message)
     finished = pyqtSignal(bool, str)  # (success, message)
 
-    def __init__(self, hid, bin_path: str, pipe_port: str = None):
+    def __init__(self, hid, bin_path: str, pipe_port: str = None, max_size: int = FW_UP_MAX_SIZE):
         super().__init__()
         self.hid      = hid
         self.bin_path = bin_path
         self.pipe_port = pipe_port   # the bulk pipe's serial port, or None for HID only
+        self.max_size = max_size     # the running firmware's staging limit
         self._cancel  = [False]   # mutable flag checked between chunks
 
     def cancel(self):
@@ -41,6 +42,7 @@ class _HidFwUpWorker(QThread):
             progress_cb=lambda pct, m: self.progress.emit(pct, m),
             cancel_flag=self._cancel,
             pipe_port=self.pipe_port,
+            max_size=self.max_size,
         )
         self.finished.emit(ok, msg)
 
@@ -129,11 +131,12 @@ class HidFwUpDialog(QDialog):
     _SUCCESS_AUTOCLOSE_MS = 1500
 
     def __init__(self, hid, bin_path: str, parent=None, apply_after=False, tray_icon=None,
-                 external=False, apply_only=False, pipe_port=None):
+                 external=False, apply_only=False, pipe_port=None, max_size=FW_UP_MAX_SIZE):
         super().__init__(parent)
         self.log         = logging.getLogger('PolyHost')
         self._hid        = hid
         self._pipe_port  = pipe_port   # bulk pipe port for the chunks (in-process flash only)
+        self._max_size   = max_size    # the running firmware's staging limit
         self._apply_after = apply_after
         self._tray_icon  = tray_icon
         # external: the flash runs elsewhere (the daemon, over RPC) and progress
@@ -221,7 +224,7 @@ class HidFwUpDialog(QDialog):
                 # No staging phase — open straight into the apply spinner.
                 self._set_busy(True)
         else:
-            self._worker = _HidFwUpWorker(hid, bin_path, pipe_port)
+            self._worker = _HidFwUpWorker(hid, bin_path, pipe_port, max_size)
             self._worker.progress.connect(self._on_progress)
             self._worker.finished.connect(self._on_finished)
             self._worker.start()

@@ -294,6 +294,14 @@ full wiring, the preview rendering and the label-measurement rules are in
   overridden built-in as 16-bit values at `[26..29]`, which `get_user_lang_info` reads
   from v49 on. The host does not send the v41..v47 code form, so older firmware has no
   slots here.
+- **16 user languages from v51 (`"user_lang16"`).** Index 0..15 has the language number
+  8176 + index; the three user languages of an older keyboard keep 8189..8191 and are
+  index 13..15. `PolyKybd.user_lang_count` is 16 on v51 and 3 on v48..v50, and the
+  device, core, MCP and `polyctl` refuse an index outside it. cmd 53 ops 0 and 3 and
+  cmd 27 still list at most 3 user languages, so a v51 host reads all of them with
+  cmd 53 op 4 (`_read_user_langs`: 4 entries of flags, code and tag per report).
+  A new language has the fixed code `qaZZ`..`qpZZ`; only `qaZZ`..`qcZZ` are in the frozen
+  `iso_lang_country` table, which op 4 does not need.
 - **cmd 27 starts with a 2-byte count (LE) from v49 (`"lang16"`)**, one byte before.
   `_enumerate_lang_packed` reads the width by protocol and decodes the pairs in groups of
   255 with the frozen `iso_lang_country.decode_packed`. A count above 8192
@@ -302,8 +310,8 @@ full wiring, the preview rendering and the label-measurement rules are in
   `clear_user_lang`, `read_user_lang`) does a whole upload in one call: begin with the
   tag, 62 chunks of 56 legend bytes, commit with the CRC32. It reads the language list
   again after a write or clear, because a slot with a new language is appended to the
-  list. The keyboard lists that slot under its fixed code (`qaZZ`, `qbZZ`, `qcZZ`,
-  `UserLang.slot_code`); `_apply_slot_aliases` names it after its tag instead
+  list. The keyboard lists that slot under its fixed code (`qaZZ` for index 0 up to
+  `qpZZ` for index 15, `UserLang.slot_code`); `_apply_slot_aliases` names it after its tag instead
   (`la-VA` → `laVA`, `haw-NZ` → `hwNZ` when a built-in uses `hw` for `haw`), so the tray
   menu and the OS layout switch see a language code. `change_language` sends the fixed
   code back. A slot whose alias is taken or cannot be made keeps its fixed code. `services/user_languages.py` turns key → legend
