@@ -226,6 +226,14 @@ class HostTest(unittest.TestCase):
         self.assertTrue(switch("frFR")[0])                        # not chosen
         app.core.layout_types_language.assert_called_with("frFR", True, False)
 
+    def test_a_user_language_the_keyboard_types_takes_us_english(self):
+        app, switch = self._switch_app(installed=("en", "de"))
+        self.assertTrue(switch("deDE", "de-DE")[0])               # chosen in the setting
+        app.helper.set_user_language.assert_not_called()
+        app.helper.set_language.assert_called_once_with("en", "US")
+        switch("deDE", "de-AT")                                   # not chosen, none installed
+        app.helper.set_language.assert_called_with("de", "DE")
+
     def test_without_us_english_the_keyboard_types_everything(self):
         app, switch = self._switch_app(us=False)
         self.assertTrue(switch("deDE")[0])

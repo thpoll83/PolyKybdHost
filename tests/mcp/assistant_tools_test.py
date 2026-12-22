@@ -501,6 +501,17 @@ class AssistantToolsTest(unittest.TestCase):
         with mock.patch.object(self.core.keeb, "write_user_lang", write):
             self.assertFalse(core.user_language_define(0, "la-VA", new, expected=first)[0])
         self.assertEqual(shown(), first)
+        # The legends are stored, what they type is not: the same.
+        typing = {"KC_Q": {"normal": "w", "output": "legend"}}
+        real_outputs, calls = self.core.keeb._wire.write_user_lang_outputs, []
+        def write_outputs(slot, data):
+            calls.append(slot)
+            return (False, "lost") if len(calls) == 1 else real_outputs(slot, data)
+        with mock.patch.object(self.core.keeb._wire, "write_user_lang_outputs", write_outputs):
+            ok, msg = core.user_language_define(0, "la-VA", typing, expected=first)
+        self.assertFalse(ok)
+        self.assertIn("The old language is back", msg)
+        self.assertEqual(shown(), first)
         self.assertTrue(core.user_language_define(0, "la-VA", new, expected=first)[0])
         self.assertTrue(core.user_language_clear(0, expected=shown())[0])
 

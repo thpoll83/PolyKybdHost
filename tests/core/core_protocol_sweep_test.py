@@ -85,6 +85,7 @@ EXEMPT = {
     "install_doompack": _TRANSPORT,
     "install_doomwad": _TRANSPORT,
     "apply_reconnect": "driven by every scenario below",
+    "flash_fontpack_bundle": "reads the cached bundle versions, then flash_fontpack",
     "get_status": "reads cached state only",
     "tutorials_list": "reads the scripts on disk and the cached protocol only",
     "pipe_port_for_update": "reads the cached pipe info and a setting only",

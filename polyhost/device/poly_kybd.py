@@ -1367,8 +1367,7 @@ class PolyKybd:
         if outputs:                           # BEGIN removed the old ones
             ok, msg = self.write_user_lang_outputs(slot, outputs)
             if not ok:
-                return self._relist_after(False, f"{msg}. The legends are stored; the keys type "
-                                                 "what the computer's layout gives")
+                return self._relist_after(False, f"What the keys type was not stored: {msg}")
         return self._relist_after(True, f"Stored {code} in user language slot {slot}")
 
     def _user_lang_send(self, op: int, slot: int, data: bytes, what: str) -> str | None:
