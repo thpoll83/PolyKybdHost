@@ -1,4 +1,6 @@
-PyQt5
+# 5.15.12 (2026-12-22) crashes at start: QApplication() fails while Qt reads the qt.conf
+# built into PyQt5. Segmentation fault on Linux, no platform plugin on macOS.
+PyQt5!=5.15.12
 hid
 NumPy
 # >=13.0.0 fixes the Pillow CVEs Aikido lists up to 12.3.0, among them
