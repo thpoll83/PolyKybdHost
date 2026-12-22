@@ -9,7 +9,7 @@ from PyQt5.QtGui import QBrush, QGuiApplication, QCursor, QPixmap, QTransform
 from PyQt5.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel,
-    QToolButton, QButtonGroup,
+    QToolButton, QButtonGroup, QComboBox,
     QGraphicsScene,
 )
 
@@ -32,6 +32,7 @@ from polyhost.gui.layout_dialog.renderable_key import RenderableKey, key_transfo
 from polyhost.gui.layout_dialog.keycode_browser import KeycodeBrowser
 from polyhost.gui.zoomable_graphics_view import ZoomableGraphicsView
 from polyhost.i18n import _, _f
+from polyhost.input.unicode_input import get_host_os
 from polyhost.kle.kle_praser import parse_kle
 from polyhost.services import macro_label as ml
 from polyhost.services import macro_look as mkl
@@ -68,6 +69,10 @@ def _lang_code(value):
     if len(value) == 5 and value[2] == "-" and (value[:2] + value[3:]).isalpha():
         return value
     return None
+
+
+# The preview's OS list: an `OsType` name and its text (product names, not translated).
+PREVIEW_OS = (("WINDOWS", "Windows"), ("MACOS", "macOS"), ("LINUX", "Linux"))
 
 
 class KbLayoutDialog(QMainWindow):
@@ -321,6 +326,18 @@ class KbLayoutDialog(QMainWindow):
 
     # -- preview language ---------------------------------------------------
 
+    def _cached_status(self) -> dict:
+        """The core's status without device or daemon I/O; {} when unknown."""
+        get = (getattr(self.core, "status_snapshot", None)
+               or getattr(self.core, "get_status", None))
+        if get is None:
+            return {}
+        try:
+            return get() or {}
+        except Exception as e:
+            self.log.debug("keyboard status unknown (%s: %s)", type(e).__name__, e)
+            return {}
+
     def _keyboard_lang(self):
         """The keyboard's current language in the preview's `xx-YY` spelling, or None.
 
@@ -336,15 +353,7 @@ class KbLayoutDialog(QMainWindow):
         `status_changed` events update `lang`, so `lang` is read first. A failed
         probe puts error text there, so each candidate must look like a code
         (Greptile, #320)."""
-        get = (getattr(self.core, "status_snapshot", None)
-               or getattr(self.core, "get_status", None))
-        if get is None:
-            return None
-        try:
-            status = get() or {}
-        except Exception as e:
-            self.log.debug("keyboard language unknown (%s: %s)", type(e).__name__, e)
-            return None
+        status = self._cached_status()
         for key in ("lang", "current_lang"):
             code = _lang_code(status.get(key))
             if code:
@@ -356,7 +365,8 @@ class KbLayoutDialog(QMainWindow):
 
         Preview only, the keyboard is not changed. Opens on the keyboard's own
         language when known, so language-dependent legends (Korean jamo, KC_IME)
-        can be seen.
+        can be seen. Beside it the OS, because the keyboard draws other legends on
+        Windows, macOS and Linux.
         """
         row = QWidget()
         lay = QHBoxLayout(row)
@@ -376,22 +386,55 @@ class KbLayoutDialog(QMainWindow):
               "changes, not the keyboard.")
             + "\n" + _("Type a language, a country or a code to search the list.") if langs else
             _("Unavailable: the language table could not be loaded."))
-        self._sync_preview_lang_enabled()
         self.preview_lang.languageChanged.connect(self.set_preview_language)
         lay.addWidget(self.preview_lang)
+        # TRANSLATORS: label of a drop-down with Windows, macOS and Linux (operating system).
+        lay.addWidget(QLabel(_("OS:"), row))
+        self.preview_os = QComboBox(row)
+        for name, text in PREVIEW_OS:
+            self.preview_os.addItem(text, name)
+        # -1 (no OS selected) draws what the keyboard shows before it knows the OS.
+        self.preview_os.setCurrentIndex(self.preview_os.findData(self._keyboard_os()))
+        self.preview_os.setToolTip(
+            _("The operating system the previews draw their legends for. Only the "
+              "preview changes, not the keyboard."))
+        self._preview.set_os(self.preview_os.currentData())
+        self.preview_os.currentIndexChanged.connect(
+            lambda _i: self.set_preview_os(self.preview_os.currentData()))
+        lay.addWidget(self.preview_os)
+        self._sync_preview_lang_enabled()
         return row
 
+    def _keyboard_os(self):
+        """The `PREVIEW_OS` name of the OS the keyboard draws for: the one the host sent
+        it last (a forwarded computer's while its window is active), else this
+        computer's. Every Linux desktop is Linux: the letters do not differ between
+        them. Cached state only, as `_keyboard_lang`."""
+        name = self._cached_status().get("host_os")
+        if not name or name == "UNKNOWN":
+            name = get_host_os().name
+        return "LINUX" if name.startswith("LINUX") else name
+
     def _sync_preview_lang_enabled(self):
-        # Symbol mode draws keycode text, which no language changes.
+        # Symbol mode draws keycode text, which no language and no OS changes.
         if hasattr(self, "preview_lang"):
             self.preview_lang.setEnabled(self.preview_lang.count() > 0
                                          and self._keycap_mode != KEYCAP_SYMBOL)
+            self.preview_os.setEnabled(self._keycap_mode != KEYCAP_SYMBOL
+                                       and self._preview.usable)
 
     def set_preview_language(self, lang):
         """Redraw the keys in `lang`. The keycode->pixmap cache is per language, so
         it is dropped; the macro keycaps are language-independent and kept."""
-        if not self._preview.set_language(lang):
-            return
+        if self._preview.set_language(lang):
+            self._redraw_previews()
+
+    def set_preview_os(self, os_name):
+        """Redraw the keys as the keyboard draws them on `os_name`."""
+        self._preview.set_os(os_name)
+        self._redraw_previews()
+
+    def _redraw_previews(self):
         self._key_cache.clear()
         if self.key_buffer is not None:
             self.set_keycodes_for_layer(self.current_layer)

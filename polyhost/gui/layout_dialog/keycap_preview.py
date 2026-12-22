@@ -248,6 +248,10 @@ class _UserKeyLang:
             value = self._base.cell(self._offsets, row, var)
         return value
 
+    def os_replaces(self, lang, row, *variants):
+        """No OS block of os_legends.yaml has the user language itself."""
+        return self._base.os_replaces(lang, row, *variants)
+
     def resolve(self, cell):
         return cell if isinstance(cell, list) else self._base.resolve(cell)
 
@@ -269,6 +273,27 @@ class _CapitalRule:
         return self._builtin(base, shift)
 
 
+def resolve_legends(op, resolver, exprs: dict, macros: dict) -> dict:
+    """{token: codepoints} of the C legend expressions `resolver` has glyphs for.
+
+    The export and the checkout loader both use this, so they draw the same keycaps."""
+    out = {}
+    for token, expr in exprs.items():
+        expanded = op.expand_function_macros(expr, macros)
+        try:
+            cps = resolver.resolve(expanded)
+            # ⚠️ A macro with no glyphs resolves to its own NAME as text -- the
+            # keycap then draws the word `ICON_MEDIA_STOP`. Leave the legend out
+            # (see `Lang.unresolved_tokens`).
+            if cps and resolver.unresolved_tokens(expanded):
+                cps = None
+        except Exception:
+            cps = None
+        if cps:
+            out[token] = list(cps)
+    return out
+
+
 class KeycapPreview:
     """Keycode -> the 72x40 keycap, or None when this keycode has no preview.
 
@@ -279,6 +304,10 @@ class KeycapPreview:
     # stores (set_stored_layer_count). None leaves the tags as they are.
     _stored_layers: int | None = None
     _device_stored: int | None = None
+    # The OS the legends are drawn for (lang_demo.OS_BLOCKS); None is "no OS detected".
+    _os: str | None = None
+    # OS name -> the tokens that OS draws differently -> codepoints.
+    _os_legends: dict = {}
 
     def __init__(self, lang: str = DEFAULT_LANG, source: str | None = None):
         """`source` forces "shipped" or "checkout" instead of the version compare.
@@ -379,6 +408,7 @@ class KeycapPreview:
             self._source = cand
             self._fw_version = shipped_version if cand == "shipped" else checkout_version
             self._static_ok = True
+            self._apply_os()
             break
         else:
             # Kept ENGLISH here because it is also logged; marked so the tooltip can
@@ -414,6 +444,8 @@ class KeycapPreview:
         self._resolver = object.__new__(op.Lang)
         self._resolver.named = dict(pd.named)
         self._legends = self._drawable(pd.legends)
+        self._os_legends = {name: self._drawable(keys)
+                            for name, keys in pd.os_legends.items()}
         self._custom = dict(pd.custom)
         self._set_ime(pd.ime.get("families", {}), pd.ime.get("legends", {}))
         if pd.layer_tags:
@@ -466,21 +498,10 @@ class KeycapPreview:
         macros = op.parse_function_macros(
             *(_read(pk, f) for f in ("lang/named_glyphs.h", "keys_com/keycode_helper.h",
                                      "keys_com/keycode_helper.c", "keys_com/poly_keymap.c")))
-        resolved = {}
-        for token, expr in exprs.items():
-            expanded = op.expand_function_macros(expr, macros)
-            try:
-                cps = self._resolver.resolve(expanded)
-                # ⚠️ A macro this table has no glyphs for resolves to its own NAME as
-                # text, so the keycap draws the word `ICON_MEDIA_STOP`. The legend
-                # parses, every op in it is supported, and the picture is a line of
-                # capitals -- refuse it instead (see `Lang.unresolved_tokens`).
-                if cps and self._resolver.unresolved_tokens(expanded):
-                    cps = None
-            except Exception:
-                cps = None
-            if cps:
-                resolved[token] = list(cps)
+        resolved = resolve_legends(op, self._resolver, exprs, macros)
+        os_text = {name: resolve_legends(op, self._resolver, os_exprs, macros)
+                   for name, os_exprs in ld.parse_os_text_maps(
+                       fw_file(pk, "keys_com/keycode_helper.c")).items()}
         # The MIDI keys (firmware 1.13.0+): `midi_legend()` builds them at runtime,
         # so neither switch above has them. The tree's own C is compiled and run
         # (tools/midi_legend_dump.py, the same call the export makes).
@@ -490,6 +511,7 @@ class KeycapPreview:
         except Exception as e:
             self.log.debug("MIDI legends unavailable (%s: %s)", type(e).__name__, e)
         self._legends = self._drawable(resolved)
+        self._os_legends = {name: self._drawable(keys) for name, keys in os_text.items()}
         self._custom = parse_custom_keycodes(_read(pk, "keys_com/keycode_helper.h"))
         # QMK's short aliases, derived from its own headers (see
         # lang_demo.load_qmk_aliases). Without this a keymap spelling KC_MUTE /
@@ -635,6 +657,17 @@ class KeycapPreview:
         self._lang = lang
         return True
 
+    def set_os(self, os_name: str | None):
+        """Draw the legends the keyboard shows on "WINDOWS", "MACOS" or "LINUX". None
+        draws the ones it shows with no OS detected."""
+        self._os = os_name
+        if self._load():
+            self._apply_os()
+
+    def _apply_os(self):
+        if self._lang_ok:
+            self._L.set_os(self._ld.OS_BLOCKS.get(self._os))
+
     # The spelling `keycode_helper.c` uses for each of QMK's layer-switch ranges.
     # ⚠️ Only the NAMES are here; the bounds come from the QMK header, so all six
     # kinds (including `DF` and `TT`) are covered.
@@ -705,7 +738,7 @@ class KeycapPreview:
                 img = self._op.render_key(self._L, self._R, self._lang, kc,
                                           shift=False, caps=False)
             else:
-                cps = self._legends.get(kc)
+                cps = self._os_legends.get(self._os, {}).get(kc, self._legends.get(kc))
                 if cps is None:
                     return None
                 img = self._ld.render_static_cps(self._R, cps)

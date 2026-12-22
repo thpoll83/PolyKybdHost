@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 09:42+0000\n"
+"POT-Creation-Date: 2026-12-22 10:40+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: tr\n"
@@ -1169,7 +1169,7 @@ msgid "Open file"
 msgstr "Dosya aç"
 
 #: polyhost/gui/cmd_menu.py:515 polyhost/gui/cmd_menu.py:641
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:182
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:187
 msgid "Not Connected"
 msgstr "Bağlı Değil"
 
@@ -2682,36 +2682,36 @@ msgstr "Süre {lo} ile {hi} ms arasında ve {step} ms adımlarla olmalıdır."
 msgid "Tap dance {n}"
 msgstr "Tap dance {n}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:78
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:83
 msgid "PolyKybd Split72 Layout"
 msgstr "PolyKybd Split72 Düzeni"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:183
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:188
 msgid "PolyKybd is not reachable. Please connect the keyboard and try again."
 msgstr "PolyKybd'ye ulaşılamıyor. Lütfen klavyeyi bağlayıp yeniden deneyin."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:184
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:189
 msgid "Could not read layers from device"
 msgstr "Katmanlar cihazdan okunamadı"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:197
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:202
 msgid "Layers:"
 msgstr "Katmanlar:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:265
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:270
 msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
 msgstr "Her tuşu klavyenin gösterdiği tuş kapağı olarak çiz. Etiketi burada modellenmeyen bir tuş, tuş kodu metnini korur."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:267
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:272
 msgid "Unavailable: the keycap fonts and layout tables could not be loaded, so keys show their keycode."
 msgstr "Kullanılamıyor: tuş kapağı yazı tipleri ve düzen tabloları yüklenemedi, bu yüzden tuşlar tuş kodlarını gösteriyor."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:273
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:278
 #, python-brace-format
 msgid "Partly unavailable — {reason}"
 msgstr "Kısmen kullanılamıyor — {reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:278
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:283
 #, python-brace-format
 msgid ""
 "Legends read from:\n"
@@ -2721,54 +2721,64 @@ msgstr ""
 "{source}"
 
 #. TRANSLATORS: keycap display mode -- show the raw keycode text.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:295
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:300
 msgid "Symbol"
 msgstr "Sembol"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:295
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:300
 msgid "Every key shows its keycode."
 msgstr "Her tuş kendi tuş kodunu gösterir."
 
 #. TRANSLATORS: keycap display mode -- the rendered keycap image.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:297
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:302
 msgid "Preview"
 msgstr "Önizleme"
 
 #. TRANSLATORS: keycap display mode -- the keycap through the panel simulation.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:299
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:304
 msgid "Real"
 msgstr "Gerçek"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:299
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:304
 msgid "Through the panel simulation: emissive pixels, bloom and the diffusion of the clear keycap cover — how the key actually reads."
 msgstr "Panel simülasyonu üzerinden: ışık yayan pikseller, parlama ve şeffaf tuş kapağı örtüsünün yayılması — tuşun gerçekte nasıl okunduğu."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:317
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:322
 #, python-brace-format
 msgid "Unavailable: {reason}"
 msgstr "Kullanılamıyor: {reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:364
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:374
 msgid "Preview language:"
 msgstr "Önizleme dili:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:375
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:385
 msgid "The layout the previews draw their legends in. Only the preview changes, not the keyboard."
 msgstr "Önizlemelerin tuş etiketlerini çizdiği düzen. Yalnızca önizleme değişir, klavye değişmez."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:377
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:387
 msgid "Type a language, a country or a code to search the list."
 msgstr "Listede aramak için bir dil, ülke veya kod yazın."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:378
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:388
 msgid "Unavailable: the language table could not be loaded."
 msgstr "Kullanılamıyor: dil tablosu yüklenemedi."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:630
+#. TRANSLATORS: label of a drop-down with Windows, macOS and Linux (operating
+#. system).
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:392
+msgid "OS:"
+msgstr "İşletim sistemi:"
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:399
+msgid "The operating system the previews draw their legends for. Only the preview changes, not the keyboard."
+msgstr "Önizlemelerin tuş etiketlerini çizdiği işletim sistemi. Yalnızca önizleme değişir, klavye değişmez."
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:673
 msgid "Error"
 msgstr "Hata"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:630
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:673
 #, python-brace-format
 msgid ""
 "Failed to load:\n"
@@ -2779,19 +2789,19 @@ msgstr ""
 "{error}\n"
 "{details}"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:379
+#: polyhost/gui/layout_dialog/keycap_preview.py:416
 msgid "no preview data (shipped or checkout)"
 msgstr "önizleme verisi yok (birlikte gelen veya kaynak kopyası)"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:424
+#: polyhost/gui/layout_dialog/keycap_preview.py:463
 msgid "the shipped language table is missing"
 msgstr "birlikte gelen dil tablosu eksik"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:592 polyhost/host.py:2916
+#: polyhost/gui/layout_dialog/keycap_preview.py:621 polyhost/host.py:2916
 msgid "unknown"
 msgstr "bilinmiyor"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:593
+#: polyhost/gui/layout_dialog/keycap_preview.py:622
 #, python-brace-format
 msgid ""
 "shipped with this host\n"
@@ -2800,7 +2810,7 @@ msgstr ""
 "bu ana uygulamayla birlikte gelir\n"
 "ürün yazılımı {version}"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:597
+#: polyhost/gui/layout_dialog/keycap_preview.py:626
 msgid "(a firmware checkout is present but is not newer)"
 msgstr "(bir ürün yazılımı kaynak kopyası var ancak daha yeni değil)"
 

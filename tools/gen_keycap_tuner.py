@@ -190,18 +190,8 @@ def extract_lang(L: "op.Lang", li: int, tok_for, pairs: dict | None = None,
 
 
 OS_VIEWS = ("linux", "macos")
-CELLS = {"base": op.VAR_SMALL, "shift": op.VAR_SHIFT, "caps": op.VAR_CAPS, "altgr": op.VAR_ALTGR}
-
-
-def load_os_legends(lang_dir: str) -> dict:
-    """lang/os_legends.yaml: {lang: {os: {keycode: {cell: value}}}}, or {} when
-    the firmware checkout has none."""
-    import yaml
-    path = os.path.join(lang_dir, "os_legends.yaml")
-    if not os.path.exists(path):
-        return {}
-    with open(path, encoding="utf-8") as f:
-        return yaml.safe_load(f) or {}
+CELLS = op.OS_CELLS
+load_os_legends = op.load_os_legends
 
 
 def os_keys(L: "op.Lang", li: int, code: str, legends: dict, tok_for,

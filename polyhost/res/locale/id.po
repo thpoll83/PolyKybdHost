@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 09:42+0000\n"
+"POT-Creation-Date: 2026-12-22 10:40+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: id\n"
@@ -1170,7 +1170,7 @@ msgid "Open file"
 msgstr "Buka file"
 
 #: polyhost/gui/cmd_menu.py:515 polyhost/gui/cmd_menu.py:641
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:182
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:187
 msgid "Not Connected"
 msgstr "Tidak Terhubung"
 
@@ -2689,36 +2689,36 @@ msgstr "Waktu harus {lo} sampai {hi} ms dengan kelipatan {step} ms."
 msgid "Tap dance {n}"
 msgstr "Tap dance {n}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:78
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:83
 msgid "PolyKybd Split72 Layout"
 msgstr "Tata Letak PolyKybd Split72"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:183
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:188
 msgid "PolyKybd is not reachable. Please connect the keyboard and try again."
 msgstr "PolyKybd tidak dapat dijangkau. Hubungkan keyboard lalu coba lagi."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:184
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:189
 msgid "Could not read layers from device"
 msgstr "Tidak dapat membaca lapisan dari perangkat"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:197
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:202
 msgid "Layers:"
 msgstr "Lapisan:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:265
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:270
 msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
 msgstr "Gambar setiap tombol sebagai keycap yang ditampilkan keyboard. Tombol yang legendanya tidak dimodelkan di sini tetap menampilkan teks keycode-nya."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:267
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:272
 msgid "Unavailable: the keycap fonts and layout tables could not be loaded, so keys show their keycode."
 msgstr "Tidak tersedia: font keycap dan tabel tata letak tidak dapat dimuat, jadi tombol menampilkan keycode-nya."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:273
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:278
 #, python-brace-format
 msgid "Partly unavailable — {reason}"
 msgstr "Sebagian tidak tersedia — {reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:278
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:283
 #, python-brace-format
 msgid ""
 "Legends read from:\n"
@@ -2728,54 +2728,64 @@ msgstr ""
 "{source}"
 
 #. TRANSLATORS: keycap display mode -- show the raw keycode text.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:295
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:300
 msgid "Symbol"
 msgstr "Simbol"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:295
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:300
 msgid "Every key shows its keycode."
 msgstr "Setiap tombol menampilkan keycode-nya."
 
 #. TRANSLATORS: keycap display mode -- the rendered keycap image.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:297
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:302
 msgid "Preview"
 msgstr "Pratinjau"
 
 #. TRANSLATORS: keycap display mode -- the keycap through the panel simulation.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:299
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:304
 msgid "Real"
 msgstr "Nyata"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:299
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:304
 msgid "Through the panel simulation: emissive pixels, bloom and the diffusion of the clear keycap cover — how the key actually reads."
 msgstr "Melalui simulasi panel: piksel bercahaya, bloom, dan difusi penutup keycap bening — seperti tampilan tombol yang sebenarnya."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:317
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:322
 #, python-brace-format
 msgid "Unavailable: {reason}"
 msgstr "Tidak tersedia: {reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:364
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:374
 msgid "Preview language:"
 msgstr "Bahasa pratinjau:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:375
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:385
 msgid "The layout the previews draw their legends in. Only the preview changes, not the keyboard."
 msgstr "Tata letak yang digunakan pratinjau untuk menggambar label tombol. Hanya pratinjau yang berubah, bukan keyboard."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:377
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:387
 msgid "Type a language, a country or a code to search the list."
 msgstr "Ketik bahasa, negara, atau kode untuk mencari dalam daftar."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:378
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:388
 msgid "Unavailable: the language table could not be loaded."
 msgstr "Tidak tersedia: tabel bahasa tidak dapat dimuat."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:630
+#. TRANSLATORS: label of a drop-down with Windows, macOS and Linux (operating
+#. system).
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:392
+msgid "OS:"
+msgstr "Sistem operasi:"
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:399
+msgid "The operating system the previews draw their legends for. Only the preview changes, not the keyboard."
+msgstr "Sistem operasi yang menjadi acuan pratinjau untuk menggambar label tombol. Hanya pratinjau yang berubah, bukan keyboard."
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:673
 msgid "Error"
 msgstr "Kesalahan"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:630
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:673
 #, python-brace-format
 msgid ""
 "Failed to load:\n"
@@ -2786,19 +2796,19 @@ msgstr ""
 "{error}\n"
 "{details}"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:379
+#: polyhost/gui/layout_dialog/keycap_preview.py:416
 msgid "no preview data (shipped or checkout)"
 msgstr "tidak ada data pratinjau (bawaan atau checkout)"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:424
+#: polyhost/gui/layout_dialog/keycap_preview.py:463
 msgid "the shipped language table is missing"
 msgstr "tabel bahasa bawaan tidak ada"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:592 polyhost/host.py:2916
+#: polyhost/gui/layout_dialog/keycap_preview.py:621 polyhost/host.py:2916
 msgid "unknown"
 msgstr "tidak diketahui"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:593
+#: polyhost/gui/layout_dialog/keycap_preview.py:622
 #, python-brace-format
 msgid ""
 "shipped with this host\n"
@@ -2807,7 +2817,7 @@ msgstr ""
 "disertakan dengan host ini\n"
 "firmware {version}"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:597
+#: polyhost/gui/layout_dialog/keycap_preview.py:626
 msgid "(a firmware checkout is present but is not newer)"
 msgstr "(ada checkout firmware tetapi tidak lebih baru)"
 

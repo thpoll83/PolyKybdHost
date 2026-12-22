@@ -85,22 +85,11 @@ def build(pk: pathlib.Path) -> dict:
     # `Renderer.draw()` takes exactly this list.
     resolver = object.__new__(op.Lang)
     resolver.named = named
-    legends, unresolved = {}, []
-    for token, expr in legends_src.items():
-        expanded = op.expand_function_macros(expr, macros)
-        try:
-            cps = resolver.resolve(expanded)
-            # ⚠️ A macro with no glyphs resolves to its own NAME as text -- the
-            # keycap then draws the word `ICON_MEDIA_STOP`. Omit it rather than
-            # ship a legend that renders as a line of capitals.
-            if cps and resolver.unresolved_tokens(expanded):
-                cps = None
-        except Exception:
-            cps = None
-        if cps:
-            legends[token] = list(cps)
-        else:
-            unresolved.append(token)
+    legends = kp.resolve_legends(op, resolver, legends_src, macros)
+    unresolved = [token for token in legends_src if token not in legends]
+    # The keys a detected OS draws differently (the GUI icon, macOS's Cmd/Option).
+    os_text = {name: kp.resolve_legends(op, resolver, exprs, macros) for name, exprs in
+               ld.parse_os_text_maps(fw_file(pk, "keys_com/keycode_helper.c")).items()}
 
     # The MIDI keys (firmware 1.13.0+): `midi_legend()` builds each legend at
     # runtime, so no static-text switch has it. The firmware's own C is compiled
@@ -152,6 +141,7 @@ def build(pk: pathlib.Path) -> dict:
         # no font names, and these two are reached BY NAME rather than by codepoint,
         # so without this the loader would rest on an undocumented ordering.
         "legends.json": {"fw_version": version, "legends": legends,
+                         "os_legends": os_text,
                          "ui_fonts": ui_names,
                          "custom": {str(k): v for k, v in custom.items()},
                          "aliases": aliases,
@@ -168,6 +158,8 @@ def build(pk: pathlib.Path) -> dict:
         # firmware tree (`lang/shift_preview.py`), which the host cannot import.
         "lang_lut.json": {"fw_version": version, "langs": list(L.langs),
                           "grid": grid,
+                          # lang/os_legends.yaml: the cells one OS replaces.
+                          "os_cells": L.os_legends,
                           "shift_suppressed": [list(p) for p in
                                                op.shift_suppressed_pairs(L)]},
         "named_glyphs.json": {"fw_version": version,
