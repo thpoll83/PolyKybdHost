@@ -64,6 +64,8 @@ class InstallTest(unittest.TestCase):
         self.assertNotEqual((win_install.klids("la-VA"), newer.file), ([klid], layout.file))
         self.assertEqual((win_install.installed("la-VA"), len(win_install.klids("la-VA"))), (newer.text, 1))
         self.assertIn(layout.file, self.scripts[-1])
+        for script in self.scripts:          # PowerShell cannot read "};elseif"
+            self.assertNotRegex(script, r";(else|elseif|catch)\b|\{;|;\}")
         win_install.remove("la-VA")
         self.assertEqual((self.entries, self.user), (FOREIGN, {"00000409"}))
 
