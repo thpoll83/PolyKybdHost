@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 21:05+0000\n"
+"POT-Creation-Date: 2026-12-22 21:10+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ru\n"
@@ -1533,7 +1533,7 @@ msgid "Re-render the preview automatically when an option changes"
 msgstr "Автоматически перерисовывать предпросмотр при изменении параметра"
 
 #: polyhost/gui/fontpack_extend_dialog.py:213
-#: polyhost/gui/settings_dialog.py:59 polyhost/gui/user_layout_card.py:22
+#: polyhost/gui/settings_dialog.py:59 polyhost/gui/user_layout_card.py:20
 msgid "Normal"
 msgstr "Обычный"
 
@@ -2245,7 +2245,7 @@ msgstr "Установить"
 
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:131
-#: polyhost/gui/user_layout_card.py:123
+#: polyhost/gui/user_layout_card.py:126
 #: polyhost/gui/user_overlays_dialog.py:270
 msgid "Remove"
 msgstr "Удалить"
@@ -3665,7 +3665,7 @@ msgstr "Больше не спрашивать"
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "Настройки применены, но их не удалось сохранить в файл настроек. Возможно, файл открыт другой программой. Чтобы повторить попытку, позже снова измените любую настройку, или посмотрите журнал."
 
-#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:238
+#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:241
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "Остался один шаг: {step}"
@@ -5057,12 +5057,12 @@ msgstr "До трёх символов"
 
 #: polyhost/gui/layout_dialog/keycode_composer.py:85
 #: polyhost/gui/user_languages_dialog.py:187
-#: polyhost/gui/user_layout_card.py:22
+#: polyhost/gui/user_layout_card.py:20
 msgid "Shift"
 msgstr "Shift"
 
 #: polyhost/gui/user_languages_dialog.py:187
-#: polyhost/gui/user_layout_card.py:23
+#: polyhost/gui/user_layout_card.py:21
 msgid "AltGr"
 msgstr "AltGr"
 
@@ -5212,110 +5212,115 @@ msgstr "Клавиша {key}"
 msgid "Discard the changes that are not saved?"
 msgstr "Отменить несохранённые изменения?"
 
-#: polyhost/gui/user_layout_card.py:22
+#: polyhost/gui/user_layout_card.py:20
 msgid "Caps Lock"
 msgstr "Caps Lock"
 
-#: polyhost/gui/user_layout_card.py:25
+#: polyhost/gui/user_layout_card.py:23
 #, python-brace-format
 msgid "Linux types one character per key, not several: {keys}"
 msgstr "Linux печатает один символ на клавишу, а не несколько: {keys}"
 
-#: polyhost/gui/user_layout_card.py:26
+#: polyhost/gui/user_layout_card.py:24
 #, python-brace-format
 msgid "Linux has no dead key for this accent: {keys}"
 msgstr "В Linux нет мёртвой клавиши для этого диакритического знака: {keys}"
 
-#: polyhost/gui/user_layout_card.py:27
+#: polyhost/gui/user_layout_card.py:25
 #, python-brace-format
 msgid "The other key types nothing: {keys}"
 msgstr "Другая клавиша ничего не печатает: {keys}"
 
-#: polyhost/gui/user_layout_card.py:28
+#: polyhost/gui/user_layout_card.py:26
 #, python-brace-format
 msgid "Linux cannot tell this key from the one next to it: {keys}"
 msgstr "Linux не отличает эту клавишу от соседней: {keys}"
 
-#: polyhost/gui/user_layout_card.py:101
+#: polyhost/gui/user_layout_card.py:27
+#, python-brace-format
+msgid "macOS cannot tell this key from the one next to it: {keys}"
+msgstr "macOS не отличает эту клавишу от соседней: {keys}"
+
+#: polyhost/gui/user_layout_card.py:104
 msgid "Keyboard layout of this computer"
 msgstr "Раскладка клавиатуры этого компьютера"
 
-#: polyhost/gui/user_layout_card.py:107 polyhost/gui/user_layout_card.py:169
+#: polyhost/gui/user_layout_card.py:110 polyhost/gui/user_layout_card.py:172
 msgid "Install as keyboard layout"
 msgstr "Установить как раскладку клавиатуры"
 
-#: polyhost/gui/user_layout_card.py:110 polyhost/gui/user_layout_card.py:226
+#: polyhost/gui/user_layout_card.py:113 polyhost/gui/user_layout_card.py:229
 msgid "Remove the layout"
 msgstr "Удалить раскладку"
 
-#: polyhost/gui/user_layout_card.py:120
+#: polyhost/gui/user_layout_card.py:123
 msgid "Other installed layouts:"
 msgstr "Другие установленные раскладки:"
 
-#: polyhost/gui/user_layout_card.py:170
+#: polyhost/gui/user_layout_card.py:173
 msgid "Install again"
 msgstr "Установить снова"
 
-#: polyhost/gui/user_layout_card.py:170
+#: polyhost/gui/user_layout_card.py:173
 msgid "Update the layout"
 msgstr "Обновить раскладку"
 
-#: polyhost/gui/user_layout_card.py:186
+#: polyhost/gui/user_layout_card.py:189
 msgid "Linux loads such a layout only in a Wayland session. This is an X11 session."
 msgstr "Linux загружает такую раскладку только в сеансе Wayland. Это сеанс X11."
 
-#: polyhost/gui/user_layout_card.py:188
+#: polyhost/gui/user_layout_card.py:191
 msgid "Save a user language first. It can then be installed as a keyboard layout."
 msgstr "Сначала сохраните пользовательский язык. Затем его можно установить как раскладку клавиатуры."
 
-#: polyhost/gui/user_layout_card.py:191
+#: polyhost/gui/user_layout_card.py:194
 #, python-brace-format
 msgid "There is no layout for this language: {error}"
 msgstr "Для этого языка нет раскладки: {error}"
 
-#: polyhost/gui/user_layout_card.py:193
+#: polyhost/gui/user_layout_card.py:196
 msgid "No key types anything of its own yet. Choose what the keys type, then save."
 msgstr "Ни одна клавиша пока не печатает ничего своего. Выберите, что печатают клавиши, и сохраните."
 
-#: polyhost/gui/user_layout_card.py:196
+#: polyhost/gui/user_layout_card.py:199
 msgid "Not installed. After the installation the keys type what you chose, in every application."
 msgstr "Не установлена. После установки клавиши печатают выбранное вами во всех приложениях."
 
-#: polyhost/gui/user_layout_card.py:199
+#: polyhost/gui/user_layout_card.py:202
 msgid "The language has changed since the installation. Update the layout."
 msgstr "Язык изменился после установки. Обновите раскладку."
 
-#: polyhost/gui/user_layout_card.py:201
+#: polyhost/gui/user_layout_card.py:204
 msgid "Installed."
 msgstr "Установлена."
 
-#: polyhost/gui/user_layout_card.py:203
+#: polyhost/gui/user_layout_card.py:206
 msgid "Log out and in once to use the layout."
 msgstr "Чтобы использовать раскладку, один раз выйдите из системы и войдите снова."
 
-#: polyhost/gui/user_layout_card.py:207
+#: polyhost/gui/user_layout_card.py:210
 msgid "Save your changes before you install the layout."
 msgstr "Сохраните изменения перед установкой раскладки."
 
-#: polyhost/gui/user_layout_card.py:214
+#: polyhost/gui/user_layout_card.py:217
 msgid "Installing the keyboard layout…"
 msgstr "Установка раскладки клавиатуры…"
 
-#: polyhost/gui/user_layout_card.py:216
+#: polyhost/gui/user_layout_card.py:219
 #, python-brace-format
 msgid "Could not install the keyboard layout: {error}"
 msgstr "Не удалось установить раскладку клавиатуры: {error}"
 
-#: polyhost/gui/user_layout_card.py:220
+#: polyhost/gui/user_layout_card.py:223
 msgid "Removing the keyboard layout…"
 msgstr "Удаление раскладки клавиатуры…"
 
-#: polyhost/gui/user_layout_card.py:221
+#: polyhost/gui/user_layout_card.py:224
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "Не удалось удалить раскладку клавиатуры: {error}"
 
-#: polyhost/gui/user_layout_card.py:227
+#: polyhost/gui/user_layout_card.py:230
 #, python-brace-format
 msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
 msgstr "Вы убрали раскладку {name} из настроек клавиатуры вашей среды рабочего стола? Если удалить раскладку, которая там ещё используется, среда может не загрузить ни одной раскладки."
@@ -6348,6 +6353,10 @@ msgstr "Установщик WinCompose запущен. Когда он заве
 msgid "the layout is installed; log out and in once to use it"
 msgstr "раскладка установлена; один раз выйдите из сеанса и войдите снова, чтобы использовать её"
 
+#: polyhost/input/mac_install.py:30
+msgid "macOS asks to add the keyboard layout; confirm that, then choose the language on the keyboard again"
+msgstr "macOS спросит, добавить ли раскладку клавиатуры; подтвердите это и снова выберите язык на клавиатуре"
+
 #: polyhost/input/macos_helper.py:23
 #, python-brace-format
 msgid "macOS did not turn on the input source ({error})"
@@ -6358,7 +6367,7 @@ msgstr "macOS не включила источник ввода ({error})"
 msgid "Windows did not add the layout ({error})"
 msgstr "Windows не добавила раскладку ({error})"
 
-#: polyhost/input/xkb_install.py:58
+#: polyhost/input/mac_install.py:32 polyhost/input/xkb_install.py:58
 #, python-brace-format
 msgid "add the layout {name} in the keyboard settings of your desktop"
 msgstr "добавьте раскладку {name} в настройках клавиатуры вашей среды рабочего стола"

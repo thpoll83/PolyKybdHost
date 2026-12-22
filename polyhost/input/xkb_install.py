@@ -65,7 +65,9 @@ _LOGIN = M_("the layout is in the list of KDE; log out and in once to use it")
 
 #: The names input_helper.InputHelper uses; the module of another system has them too.
 ERROR = XkbError
+IN_THREAD = True                 # the calls may run in a worker thread
 generate = xkb_layout.generate
+layout_name = xkb_layout.layout_name
 
 
 def config_home() -> str:

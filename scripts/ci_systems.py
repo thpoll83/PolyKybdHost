@@ -41,14 +41,16 @@ SYSTEM_FILES = {
         "tests/services/linux_udev_test.py",
     ),
     MACOS: (
-        "polyhost/input/mac_compose.py",
+        "polyhost/input/mac_*.py",
         "polyhost/input/macos_*.py",
         "polyhost/res/forced_country_match_macos.txt",
         "polyhost/services/browser_url_macos.py",
+        "polyhost/services/mac_layout.py",
         "polyhost/services/shortcut_source/macos.py",
         "polyhost/util/macos_ui.py",
-        "tests/input/mac_compose_test.py",
+        "tests/input/mac_*_test.py",
         "tests/input/macos_*_test.py",
+        "tests/services/mac_layout_test.py",
         "tests/services/shortcut_source_macos_test.py",
     ),
     WINDOWS: (

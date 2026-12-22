@@ -336,8 +336,8 @@ full wiring, the preview rendering and the label-measurement rules are in
   A keyboard before v52 has no place for outputs, so the host also keeps them in
   `<config folder>/user_language_outputs/<tag>-<CRC32 of the legends>.bin`, in the format
   the keyboard stores. Two keyboards with the same tag and the same legends share the
-  file on one computer. On Linux with Wayland, `input/xkb_install.py` can install them as
-  a keyboard layout: only the buttons in the window
+  file on one computer. On Linux with Wayland (`input/xkb_install.py`) and on macOS
+  (`input/mac_install.py`) they can be installed as a keyboard layout: only the buttons in the window
   (`gui/user_layout_card.py`) call it, never a tool of the MCP server. `user_lang_tag` in the core's status is the
   tag of the active language when it is a user language, and the GUI's
   `_switch_os_language()` selects the layout of that tag first, then the OS layout of the

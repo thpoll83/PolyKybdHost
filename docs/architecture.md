@@ -79,7 +79,8 @@ Per-platform implementations:
   (`turn_on_layout` of each helper). Only the user's click does it, no MCP tool. The
   second choice of that window lets the keyboard type the language itself
   (`core/language_typing.py`, keyboard protocol 52).
-  Where the system has no layout (Linux: bn-BD, ck-US, ne-NP, ur-PK), the window offers to
+  Where the system has no layout (Linux: bn-BD, ck-US, ne-NP, ur-PK; macOS: am-ET, bo-CN,
+  hy-AM, ks-IN, ta-IN, ti-ER, ti-ET, ur-PK), the window offers to
   install one instead. `services/builtin_layout.py` makes it of the keycap legends, in the
   form of a user language. Its tag is `builtin-<tag>`, so it does not collide with a user
   language of the same tag, and the language switch takes it before a related system layout
@@ -173,6 +174,14 @@ Per-platform implementations:
       installed.
 - `linux_gnome_helper.py` — GNOME/X11 (pynput + X11)
 - `linux_kde_helper.py` — KDE Plasma (D-Bus)
+- `mac_install.py` — the same on macOS, without administrator rights: one bundle for each
+  language in `~/Library/Keyboard Layouts`, written by `services/mac_layout.py`.
+  `layout_installer.installer()` gives the module of the running system.
+  - macOS asks the user to confirm a new layout. Until then the layout is installed but not
+    enabled, and `install()` returns that step as text.
+  - ⚠️ Text Input Source Services work on the main thread only (`IN_THREAD = False`).
+  - `tests/input/mac_install_test.py` installs a layout on the runner of the macOS job and
+    reads back what macOS makes of it.
 - `xkb_install.py` — installs a user language as a keyboard layout in `~/.config/xkb`
   (Wayland, no root). `services/xkb_layout.py` writes the layout file and checks it with
   libxkbcommon. Each language is its own layout, `polykybd_<tag>`, so one can be removed

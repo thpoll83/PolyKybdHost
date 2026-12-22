@@ -21,6 +21,7 @@ System Settings → Keyboard → Input Sources; a miss logs the enabled list.
 from __future__ import annotations
 
 import ctypes
+import os
 
 _CF_PATH = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation"
 _CARBON_PATH = "/System/Library/Frameworks/Carbon.framework/Carbon"
@@ -196,6 +197,13 @@ def _load():
         carbon.TISGetInputSourceProperty.restype = ctypes.c_void_p
         carbon.TISEnableInputSource.argtypes = [ctypes.c_void_p]
         carbon.TISEnableInputSource.restype = ctypes.c_int32
+        carbon.TISDisableInputSource.argtypes = [ctypes.c_void_p]
+        carbon.TISDisableInputSource.restype = ctypes.c_int32
+        carbon.TISRegisterInputSource.argtypes = [ctypes.c_void_p]
+        carbon.TISRegisterInputSource.restype = ctypes.c_int32
+        cf.CFURLCreateFromFileSystemRepresentation.argtypes = [
+            ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long, ctypes.c_bool]
+        cf.CFURLCreateFromFileSystemRepresentation.restype = ctypes.c_void_p
         carbon.TISSelectInputSource.argtypes = [ctypes.c_void_p]
         carbon.TISSelectInputSource.restype = ctypes.c_int32
 
@@ -349,23 +357,55 @@ def select_input_source(source_id):
 
 
 def enable_input_source(source_id):
-    """Add an input source to the enabled ones. macOS asks the user nothing."""
+    """Add an input source to the enabled ones. macOS asks the user nothing for a layout
+    of its own; a layout from elsewhere stays disabled until the user confirms it."""
     return _call_on_source("TISEnableInputSource", source_id, every=True)
 
 
+def disable_input_source(source_id):
+    """Take an input source out of the enabled ones."""
+    return _call_on_source("TISDisableInputSource", source_id, every=False)
+
+
+def register_input_source(path):
+    """Tell macOS about a new or changed keyboard layout bundle. None, or the error."""
+    bridge = _load()
+    if not bridge:
+        return _bridge_error
+    cf, carbon = bridge
+    raw = os.fsencode(path)
+    url = cf.CFURLCreateFromFileSystemRepresentation(None, raw, len(raw), True)
+    if not url:
+        return f"no URL for {path}"
+    try:
+        status = carbon.TISRegisterInputSource(ctypes.c_void_p(url))
+    finally:
+        cf.CFRelease(ctypes.c_void_p(url))
+    return f"TISRegisterInputSource failed with OSStatus {status}" if status else None
+
+
 def _call_on_source(function, source_id, every):
-    """Call a TIS function with the source of this ID.
+    """Call a TIS function with the source of this ID. Returns ``(done, error)``."""
+    status, error = with_source(
+        source_id, lambda src: getattr(_load()[1], function)(ctypes.c_void_p(src)), every)
+    if error is None and status != 0:
+        error = f"{function}({source_id}) failed with OSStatus {status}"
+    return error is None, error
+
+
+def with_source(source_id, use, every=True):
+    """``(use(source pointer), None)`` for the source with this ID, or ``(None, error)``.
 
     The source is re-found here rather than carried in from a previous
     enumeration, so no `TISInputSourceRef` ever outlives the CFArray that owns
-    it. Returns ``(done, error)``."""
+    it."""
     bridge = _load()
     if not bridge:
-        return False, f"Text Input Source Services unavailable ({_bridge_error})"
+        return None, f"Text Input Source Services unavailable ({_bridge_error})"
     cf, carbon = bridge
     arr = carbon.TISCreateInputSourceList(None, every)
     if not arr:
-        return False, "TISCreateInputSourceList returned no input sources"
+        return None, "TISCreateInputSourceList returned no input sources"
     try:
         for i in range(cf.CFArrayGetCount(ctypes.c_void_p(arr))):
             src = cf.CFArrayGetValueAtIndex(ctypes.c_void_p(arr), i)
@@ -374,11 +414,8 @@ def _call_on_source(function, source_id, every):
             found = _cfstr(cf, _prop(carbon, src, "kTISPropertyInputSourceID"))
             if found != source_id:
                 continue
-            status = getattr(carbon, function)(ctypes.c_void_p(src))
-            if status != 0:
-                return False, f"{function}({source_id}) failed with OSStatus {status}"
-            return True, None
-        return False, (f"macOS has no input source {source_id}" if every
+            return use(src), None
+        return None, (f"macOS has no input source {source_id}" if every
                        else f"Input source {source_id} is no longer enabled")
     finally:
         cf.CFRelease(ctypes.c_void_p(arr))

@@ -1,11 +1,10 @@
-"""The "Keyboard layout" part of the User languages window (Linux): install what a user
+"""The "Keyboard layout" part of the User languages window (Linux, macOS): install what a user
 language types as a keyboard layout of this computer, update it, remove it.
 
 ⚠️ These buttons are the only place that installs a layout. No MCP tool does it
-(input/xkb_install.py). The files are on the computer the window runs on, so this works
+(input/layout_installer.py). The files are on the computer the window runs on, so this works
 the same in client mode; the slow calls still go through ``run_async``.
 """
-import sys
 from typing import NamedTuple
 
 from PyQt5.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QMessageBox, QPushButton,
@@ -14,10 +13,9 @@ from PyQt5.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QMessageBox, QPushB
 from polyhost.gui import message_box
 from polyhost.gui.ui_kit import WrapLabel, card, set_button_icon
 from polyhost.i18n import N_, _, _f, translate_message
-from polyhost.input import xkb_install
-from polyhost.services import xkb_layout
+from polyhost.input.layout_installer import installer
+from polyhost.services import mac_layout, xkb_layout
 from polyhost.services.user_languages import UserLanguageError
-from polyhost.services.xkb_layout import XkbError
 
 LEVELS = {"normal": N_("Normal"), "shift": N_("Shift"), "caps": N_("Caps Lock"),
           "altgr": N_("AltGr")}
@@ -26,6 +24,7 @@ REASONS = {
     xkb_layout.NO_DEAD_KEY: N_("Linux has no dead key for this accent: {keys}"),
     xkb_layout.NOTHING_THERE: N_("The other key types nothing: {keys}"),
     xkb_layout.SAME_KEY: N_("Linux cannot tell this key from the one next to it: {keys}"),
+    mac_layout.SAME_KEY: N_("macOS cannot tell this key from the one next to it: {keys}"),
 }
 
 
@@ -42,23 +41,24 @@ class State(NamedTuple):
 
 def offered():
     """True where a layout can be installed from this window."""
-    return sys.platform.startswith("linux")
+    return installer() is not None
 
 
 def read_state(tag, keys, override):
     """The State of a language as the keyboard and this computer have it."""
-    others = tuple(t for t in xkb_install.installed_tags()
-                   if not tag or xkb_layout.layout_name(t) != xkb_layout.layout_name(tag))
+    system = installer()
+    others = tuple(t for t in system.installed_tags()
+                   if not tag or system.layout_name(t) != system.layout_name(tag))
     if not tag:
         return State(others=others)
-    text = xkb_install.installed(tag)
+    text = system.installed(tag)
     state = State(tag, text is not None, others=others,
-                  login=text is not None and xkb_install.needs_login(tag))
+                  login=text is not None and system.needs_login(tag))
     if not types_something(keys):
         return state
     try:
-        layout = xkb_layout.generate(tag, keys, override)
-    except (XkbError, UserLanguageError) as e:
+        layout = system.generate(tag, keys, override)
+    except (system.ERROR, UserLanguageError) as e:
         return state._replace(error=str(e))
     return state._replace(current=text == layout.text, skipped=tuple(layout.skipped))
 
@@ -79,7 +79,7 @@ def _call(fn):
     """(True, the result) or (False, the error text), for run_async."""
     try:
         return True, fn()
-    except (XkbError, UserLanguageError, OSError) as e:
+    except (installer().ERROR, UserLanguageError, OSError) as e:
         return False, str(e)
 
 
@@ -89,7 +89,10 @@ class UserLayoutCard(QWidget):
         """`set_busy(text or None)` locks the window during a change. `on_changed` runs
         after one: the computer can have to switch to the layout, or away from it."""
         super().__init__()
-        self.run_async, self._set_busy, self._on_changed = run_async, set_busy, on_changed
+        # macOS allows the calls on the main thread only. They are fast there.
+        self.run_async = run_async if installer() is None or installer().IN_THREAD \
+            else lambda fn, done: done(*fn())
+        self._set_busy, self._on_changed = set_busy, on_changed
         self.language = ("", {}, False)        # tag, keys, override, as saved
         self.known = ()                        # the tags on the connected keyboard
         self.state, self._message = None, ""
@@ -161,7 +164,7 @@ class UserLayoutCard(QWidget):
                 b.setEnabled(False)
             return
         state = self.state
-        refused = bool(xkb_install.unsupported())
+        refused = bool(installer().unsupported())
         types = bool(state.tag) and types_something(self.language[1])
         self.install_button.setEnabled(enabled and types and not unsaved and not refused
                                        and not state.error)
@@ -170,8 +173,8 @@ class UserLayoutCard(QWidget):
             else _("Install again") if state.current else _("Update the layout"))
         self.remove_button.setVisible(state.installed)
         self.remove_button.setEnabled(enabled)
-        known = {xkb_layout.layout_name(t) for t in self.known}
-        others = [t for t in state.others if xkb_layout.layout_name(t) not in known]
+        known = {installer().layout_name(t) for t in self.known}
+        others = [t for t in state.others if installer().layout_name(t) not in known]
         if [self.other_box.itemText(i) for i in range(self.other_box.count())] != others:
             self.other_box.clear()
             self.other_box.addItems(others)
@@ -212,12 +215,12 @@ class UserLayoutCard(QWidget):
     def _install(self):
         language = self.language
         self._change(_("Installing the keyboard layout…"),
-                     lambda: xkb_install.install(xkb_layout.generate(*language)),
+                     lambda: installer().install(installer().generate(*language)),
                      N_("Could not install the keyboard layout: {error}"))
 
     def _remove(self, tag):
-        if tag and (xkb_install.desktop() is not None or self._taken_out(tag)):
-            self._change(_("Removing the keyboard layout…"), lambda: xkb_install.remove(tag),
+        if tag and (installer().desktop() is not None or self._taken_out(tag)):
+            self._change(_("Removing the keyboard layout…"), lambda: installer().remove(tag),
                          N_("Could not remove the keyboard layout: {error}"))
 
     def _taken_out(self, tag):
@@ -226,7 +229,7 @@ class UserLayoutCard(QWidget):
             self, _("Remove the layout"),
             _f("Have you taken the layout {name} out of the keyboard settings of your desktop? "
                "A layout that is removed while it is still in use there can stop the desktop "
-               "from loading any layout.", name=xkb_layout.layout_name(tag)),
+               "from loading any layout.", name=installer().layout_name(tag)),
             default=QMessageBox.No) == QMessageBox.Yes
 
     def _change(self, busy, fn, failed):
