@@ -1,0 +1,86 @@
+name: Deploy poly-geo
+
+# Deploys geo-lookup/ (the Cloudflare Worker that tells PolyKybd Host its approximate
+# location over HTTPS, see geo-lookup/README.md).
+#
+# Uses the same two repository secrets as deploy-telemetry.yml:
+#   CLOUDFLARE_API_TOKEN   - the "Edit Cloudflare Workers" token. This Worker has no
+#                            D1 database, so no schema check runs before the deploy.
+#   CLOUDFLARE_ACCOUNT_ID  - the account the Worker lives in.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'geo-lookup/**'
+      - '.github/workflows/deploy-geo-lookup.yml'
+  pull_request:
+    paths:
+      - 'geo-lookup/**'
+      - '.github/workflows/deploy-geo-lookup.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never let two deploys overlap; and do NOT cancel one in flight — a half-applied
+# deploy is worse than a queued one.
+concurrency:
+  group: deploy-geo-lookup
+  cancel-in-progress: false
+
+jobs:
+  # On a PR: validate the Worker + config without touching production. --dry-run
+  # does the full build and binding resolution, so a broken wrangler.toml or a
+  # syntax error in the Worker fails here rather than after merge.
+  check:
+    name: Validate (dry run)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          persist-credentials: false
+      - name: wrangler deploy --dry-run
+        working-directory: geo-lookup
+        # No credentials: --dry-run neither authenticates nor uploads, which is
+        # exactly why it is safe to run on a pull request.
+        run: npx --yes wrangler@4.119.0 deploy --dry-run --outdir=/tmp/worker-build
+
+  deploy:
+    name: Deploy
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          persist-credentials: false
+      - name: wrangler deploy
+        working-directory: geo-lookup
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        # Pinned to an EXACT version, not the v4 major. This step hands
+        # CLOUDFLARE_API_TOKEN to whatever npm resolves, so a floating range
+        # would mean a package we never reviewed receives the credential on some
+        # future run. Bump it deliberately, like the action SHAs above.
+        run: npx --yes wrangler@4.119.0 deploy
+      - name: Smoke-test the deployed Worker
+        # A deploy that reports success but serves a broken Worker is the failure
+        # mode worth catching automatically. Retried because a deploy can take a
+        # moment to propagate. The answer must carry a country or coordinates, as the
+        # host rejects a record of nulls.
+        run: |
+          set -uo pipefail
+          for attempt in 1 2 3 4 5; do
+            body=$(curl -fsS --max-time 20 -A polykybd-host/deploy-check https://poly-geo.polykybd.workers.dev/v1/geo || true)
+            # The host needs a country or coordinates; a body of nulls is a failure.
+            if printf '%s' "$body" | jq -e '(.countryCode | type == "string") or (.lat | type == "number")' >/dev/null 2>&1; then
+              echo "OK (attempt $attempt)"
+              exit 0
+            fi
+            echo "attempt $attempt: unexpected response: ${body:-<none>}"
+            sleep 5
+          done
+          echo "::error::the deployed Worker did not answer /v1/geo after 5 attempts"
+          exit 1

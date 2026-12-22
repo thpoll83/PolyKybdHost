@@ -356,8 +356,9 @@ full wiring, the preview rendering and the label-measurement rules are in
   reuses a country glyph (Kanak, Taiwan) shows that country's icon.
 - **Location (`services/location_service.py`)** is shared by the daylight brightness
   and the regional flags: the OS region, the time zone (`zone.tab`; `Europe/Simferopol`
-  also counts as UA-43) and one online lookup per run (ip-api.com, plain HTTP on its
-  free tier). The setting `brightness_allow_online_location_lookup` ("Online location
+  also counts as UA-43) and the online lookup: HTTPS to our own Cloudflare Worker
+  `poly-geo` (`geo-lookup/`), kept for a day, retried at most once an hour after a
+  failure. The setting `brightness_allow_online_location_lookup` ("Online location
   lookup") allows the online lookup for both; change the provider there only. The time
   zone is logged at INFO, the coordinates and the places only at DEBUG. When the online
   lookup first succeeds, the regional mask is decided again.

@@ -1,0 +1,13 @@
+name = "poly-geo"
+main = "src/index.js"
+compatibility_date = "2026-08-01"
+
+# Per-IP limit, enforced in the Worker (the endpoint is on workers.dev, which has no
+# zone for a WAF rule; see telemetry-collector). `period` may only be 10 or 60.
+[[ratelimits]]
+name = "GEO_LIMITER"
+namespace_id = "3001"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60

@@ -34,7 +34,7 @@ import math
 #                       alone left "<redacted>e-05" -- the magnitude (Sourcery)
 _COORD_RE = re.compile(
     r"\b(lat|lon|latitude|longitude)"      # the name
-    r"(['\"]?\s*[=:]\s*)"                   # separator, with ip-api's dict quote
+    r"(['\"]?\s*[=:]\s*)"                   # separator, with a logged dict's quote
     r"(['\"]?)"                            # a quote around the VALUE, if any
     r"(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)",  # the number, exponent included
     re.IGNORECASE)
@@ -64,9 +64,9 @@ class Sunlight:
         return self.location.online_allowed
 
     def init_location(self):
-        """Coordinates from the shared location service (its one online lookup)."""
-        if self.location_known:
-            return
+        """Coordinates from the shared location service. It reuses its record for a
+        day, so this asks it on every call and takes a refreshed record's
+        coordinates; without a record the last known coordinates stay."""
         rec = self.location.online()
         if rec is not None and rec.get("lat") is not None:
             self.latitude = rec["lat"]

@@ -11,8 +11,10 @@ Sources:
   Linux: the locale environment);
 - the time zone, mapped to a country through the system's zone.tab;
   Europe/Simferopol also counts as Crimea (UA-43);
-- with the setting on, an IP lookup (ip-api.com, plain HTTP on its free tier): the
-  country and region, and the coordinates and time zone for the daylight brightness.
+- with the setting on, an IP lookup over HTTPS from our own Cloudflare Worker
+  (geo-lookup/, ``poly-geo``): the country and region, and the coordinates and time
+  zone for the daylight brightness. A success is kept for a day; after a failure the
+  lookup runs again at most once an hour.
 
 A source that fails is unknown, never a guess. The time zone of the online lookup is
 logged at INFO; the coordinates and the places only at DEBUG.
@@ -24,10 +26,20 @@ import os
 import subprocess
 import sys
 import threading
+import time
 
 log = logging.getLogger("PolyHost")
 
-IP_LOOKUP_URL = "http://ip-api.com/json/?fields=status,message,lat,lon,timezone,countryCode,region"
+IP_LOOKUP_URL = "https://poly-geo.polykybd.workers.dev/v1/geo"
+# A success is reused this long; after a failure the lookup waits this long.
+ONLINE_REFRESH_S = 24 * 3600
+ONLINE_RETRY_S = 3600
+
+
+def _user_agent() -> str:
+    """Cloudflare answers Python's default User-Agent on workers.dev with 403."""
+    from polyhost._version import __version__
+    return f"polykybd-host/{__version__}"
 _ZONE_SUBDIVISION = {"Europe/Simferopol": "UA-43"}
 
 
@@ -114,15 +126,18 @@ def time_zone_places(zone: str | None = None, zone_tab: str = "/usr/share/zonein
 
 
 def online_record(response) -> dict | None:
-    """An ip-api.com response as {lat, lon, timezone, country, region}, or None for
-    anything else (a failure, a list, a field of the wrong type)."""
-    if not isinstance(response, dict) or response.get("status") != "success":
+    """A poly-geo answer ({lat, lon, timezone, countryCode, regionCode}, any of them
+    null) as {lat, lon, timezone, country, region}, or None for anything else (a list,
+    a field of the wrong type, no coordinates and no country). The ip-api.com shape
+    (``status``, ``region``) still reads."""
+    if not isinstance(response, dict) or response.get("status", "success") != "success":
         return None
     try:
         lat, lon = float(response["lat"]), float(response["lon"])
     except (KeyError, TypeError, ValueError):
         lat = lon = None          # the country still counts for the regional flags
-    code, region, zone = response.get("countryCode"), response.get("region"), response.get("timezone")
+    code, zone = response.get("countryCode"), response.get("timezone")
+    region = response.get("regionCode", response.get("region"))
     country = _country(code) if isinstance(code, str) else None
     if lat is None and country is None:
         return None
@@ -131,16 +146,26 @@ def online_record(response) -> dict | None:
             "region": region.strip().upper() or None if isinstance(region, str) else None}
 
 
+def _place(rec: dict) -> tuple:
+    return rec.get("country"), rec.get("region")
+
+
 class LocationService:
     """The location sources. The OS region and the time zone are read on every call.
-    The online lookup runs at most once per run while it succeeds, only while
-    allowed, and again on the next call after a failure."""
+    The online lookup runs only while allowed: a success is reused for a day
+    (ONLINE_REFRESH_S), and after a failure it runs again at most once an hour
+    (ONLINE_RETRY_S). A failed refresh keeps the last known record."""
 
-    def __init__(self, allow_online: bool = False, on_resolved=None):
-        """``on_resolved``: called once, without arguments, when the online lookup
-        first succeeds (a feature that decided without it can decide again)."""
+    def __init__(self, allow_online: bool = False, on_resolved=None, clock=time.monotonic):
+        """``on_resolved``: called without arguments when the online lookup first
+        succeeds, and again when a refresh changes the country or region (a feature
+        that decided without that place can decide again).
+        ``clock``: seconds, monotonic; tests pass their own."""
         self._allow = bool(allow_online)
         self._online = None
+        self._online_at = None
+        self._failed_at = None
+        self._clock = clock
         self._lock = threading.Lock()
         self.on_resolved = on_resolved
 
@@ -158,9 +183,17 @@ class LocationService:
             return None
         resolved = False
         with self._lock:
-            if self._online is None:
-                self._online = self._lookup()
-                resolved = self._online is not None
+            now = self._clock()
+            due = self._online is None or now - self._online_at >= ONLINE_REFRESH_S
+            waiting = self._failed_at is not None and now - self._failed_at < ONLINE_RETRY_S
+            if due and not waiting:
+                fresh = self._lookup()
+                if fresh is not None:
+                    resolved = (self._online is None
+                                or _place(self._online) != _place(fresh))
+                    self._online, self._online_at, self._failed_at = fresh, now, None
+                else:
+                    self._failed_at = now
             rec = self._online
         if resolved and self.on_resolved is not None:
             try:
@@ -183,7 +216,8 @@ class LocationService:
     def _lookup() -> dict | None:
         try:
             import requests
-            data = requests.get(IP_LOOKUP_URL, timeout=5).json()
+            data = requests.get(IP_LOOKUP_URL, timeout=5,
+                                headers={"User-Agent": _user_agent()}).json()
             rec = online_record(data)
         except Exception as e:  # noqa: BLE001 - offline or a bad reply: unknown
             log.warning("Online location lookup failed (%s), maybe no internet connection.",
