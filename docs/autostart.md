@@ -141,9 +141,9 @@ brand-new console window it then dies with. Use
     known release is offered.
   - The confirm dialog can stay open for hours, so `UpdateInstaller(on_newer=…)` asks
     again before the download and changes the progress headline when it switches. In
-    client mode `PolyCore.install_update` already resolves the release itself. The
-    firmware download has no second check: its dialog lists the keymap changes of one
-    version.
+    client mode `PolyCore.install_update` already resolves the release itself. `FwUpDownloader(on_newer=…)` asks again too, but it does not switch: the firmware
+    dialog lists the keymap changes of one version, so the host shows the dialog again
+    for the newer release and nothing is downloaded until the user accepts it.
 - ⚠️ **The 6 h throttle stamps belong to the host version that wrote them**
   (`claim_automatic_check`, keys `checked_at_by` / `fw_checked_at_by`). A found firmware
   release is in memory only, so the restart after a host update loses it, and with the old

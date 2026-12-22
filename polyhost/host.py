@@ -2916,7 +2916,9 @@ class PolyHost(QApplication):
         _msgbox(QMessageBox.Information, _("PolyKybd Firmware"),
                 _f("You are running the latest firmware (v{version}).", version=fw_version))
 
-    def _prompt_and_flash(self, release):
+    def _prompt_and_flash(self, release, replaces=None):
+        """``replaces``: the version the user accepted before, when ``release`` turned out
+        to be the latest one right before the download."""
         # Deliberately NOT gated on self.connected: a protocol-mismatched
         # keyboard reports connected=False but must remain updatable.
         if not self._fw_actions_allowed():
@@ -2931,6 +2933,9 @@ class PolyHost(QApplication):
         message = (_f("Firmware {version} is available.", version=release.version) + "\n"
                    + info + installed + "\n\n"
                    + _("Both halves update over HID and reboot automatically."))
+        if replaces:
+            message = (_f("You chose v{old}, but v{version} is the latest release now.",
+                          old=replaces, version=release.version) + "\n\n" + message)
         skipped = getattr(release, "skipped_broken", "")
         if skipped:
             # The newest release has no firmware file (a failed release build); this
@@ -2969,8 +2974,33 @@ class PolyHost(QApplication):
             on_progress=lambda pct, msg: b.job_done.emit("fw_download_progress", (pct, msg)),
             on_finished=lambda ok, err, path: b.job_done.emit("fw_download_done", (ok, err, path)),
             cancel_flag=self._fw_download_cancel,
+            on_newer=lambda rel: b.job_done.emit("fw_download_newer", rel),
+            current_fw_version=_fw_version_str(self.kb_sw_version) or "0",
         )
         self._fw_up_downloader.start()
+
+    def _on_fw_download_newer(self, release):
+        """Another firmware release is the latest since the user accepted the dialog, and
+        nothing was downloaded. Ask again: each version has its own notes and keymap
+        changes."""
+        if self._fw_download_cancel is not None and self._fw_download_cancel[0]:
+            self._on_fw_download_done(False, "", "")   # Cancel, pressed meanwhile
+            return
+        self._fw_download_cancel = None
+        if self._fw_up_progress is not None:
+            self._fw_up_progress.close()
+            self._fw_up_progress = None
+        accepted = self._fw_up_downloader.release.version
+        # The event is emitted inside the thread's run(), and a thread that still reads
+        # alive would block the next download.
+        self._fw_up_downloader.join(timeout=2)
+        self._pending_fw_release = release
+        self._auto_prompted_fw_version = release.version
+        self.firmware_update_action.setText(
+            _f("Update firmware to v{version}…", version=release.version))
+        self.firmware_update_action.setEnabled(self._fw_actions_allowed())
+        self._refresh_updates_marker()
+        self._prompt_and_flash(release, replaces=accepted)
 
     def _on_fw_download_cancel(self):
         """User pressed Cancel while the .bin was downloading from GitHub.
@@ -3483,5 +3513,7 @@ class PolyHost(QApplication):
             self._on_update_failed(msg)
         elif name == "fw_download_progress":
             self._on_fw_download_progress(*result)
+        elif name == "fw_download_newer":
+            self._on_fw_download_newer(result)
         elif name == "fw_download_done":
             self._on_fw_download_done(*result)

@@ -1900,6 +1900,45 @@ class _NamedFile:
         return self._fh.write(data)
 
 
+class TestFwUpDownloaderAsksAgain(unittest.TestCase):
+    """The firmware dialog can stay open for hours: check again before the download."""
+
+    OLD = updater.FwUpReleaseInfo("fw-1.1.0", "1.1.0", "https://x/old.bin", "", "", "")
+    NEW = updater.FwUpReleaseInfo("fw-1.2.0", "1.2.0", "https://x/new.bin", "", "", "")
+
+    def _run(self, latest, cancel=False):
+        events, flag = [], [False]
+
+        def check(version):
+            self.assertEqual(version, "1.0.0")
+            flag[0] = cancel
+            if isinstance(latest, Exception):
+                raise latest
+            return latest
+        with mock.patch.object(updater, "check_fw_latest", side_effect=check), \
+             mock.patch.object(updater.requests, "get",
+                               side_effect=OSError("stop here")) as get, \
+             self.assertLogs(updater.log, "INFO"):
+            updater.FwUpDownloader(
+                self.OLD, cancel_flag=flag, current_fw_version="1.0.0",
+                on_finished=lambda ok, _err, _path: events.append(("finished", ok)),
+                on_newer=lambda rel: events.append(("newer", rel))).run()
+        return events, [c.args[0] for c in get.call_args_list]
+
+    def test_a_newer_release_is_reported_and_nothing_is_downloaded(self):
+        self.assertEqual(self._run(self.NEW), ([("newer", self.NEW)], []))
+
+    def test_the_accepted_release_is_downloaded_otherwise(self):
+        for latest in (self.OLD, None, updater.UpdateCheckError("offline"),
+                       updater.FwUpBlocked("fw-1.2.0", "1.2.0", "", "")):
+            with self.subTest(latest=latest):
+                self.assertEqual(self._run(latest),
+                                 ([("finished", False)], [self.OLD.bin_url]))
+
+    def test_cancel_during_the_check(self):
+        self.assertEqual(self._run(self.NEW, cancel=True), ([("finished", False)], []))
+
+
 class TestFwUpDownloader(unittest.TestCase):
 
     @staticmethod
