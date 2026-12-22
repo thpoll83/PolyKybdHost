@@ -14,11 +14,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 try:
     from PyQt5.QtCore import QRect, Qt
     from PyQt5.QtWidgets import QApplication, QWidget
-    from polyhost.gui import dialog_util
-    _APP = QApplication.instance() or QApplication([])
     _IMPORT_ERR = None
-except Exception as e:  # pragma: no cover - no Qt platform available
+except ImportError as e:  # pragma: no cover - PyQt5 not installed
     _IMPORT_ERR = e
+
+if _IMPORT_ERR is None:
+    # Outside the guard: a broken application module must fail, not skip.
+    from polyhost.gui import app_events, dialog_util
+    _APP = QApplication.instance() or QApplication([])
 
 
 class _FakeTray:
@@ -198,13 +201,13 @@ class InstallFrontOnShowTest(unittest.TestCase):
     def setUp(self):
         self.app = QApplication.instance()
         if getattr(self.app, "_poly_front_filter", None) is not None:
-            self.app.removeEventFilter(self.app._poly_front_filter)
+            app_events.remove(self.app, self.app._poly_front_filter.eventFilter)
             del self.app._poly_front_filter
 
     def tearDown(self):
         flt = getattr(self.app, "_poly_front_filter", None)
         if flt is not None:
-            self.app.removeEventFilter(flt)
+            app_events.remove(self.app, flt.eventFilter)
             del self.app._poly_front_filter
 
     def test_it_is_NOT_installed_off_macOS(self):
