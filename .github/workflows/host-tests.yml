@@ -42,8 +42,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A pull request that changes only files of one system does not run on the others
+  # (scripts/ci_systems.py). A push to main and a manual run test all three.
+  systems:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      os: ${{ steps.pick.outputs.os }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          persist-credentials: false
+          # A pull request is checked out as its merge commit: HEAD^1 is the base.
+          fetch-depth: 2
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = pull_request ]; then
+            changed=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          else
+            changed=""
+          fi
+          os=$(printf '%s\n' "$changed" | python3 scripts/ci_systems.py)
+          echo "Systems: $os"
+          echo "os=$os" >> "$GITHUB_OUTPUT"
+
   unit:
     name: unit suite (${{ matrix.os }})
+    needs: systems
     runs-on: ${{ matrix.os }}
     # The whole suite took 12 min 22 s (Linux), 13 min 24 s (macOS) and 12 min 6 s
     # (Windows) per job in run 47454110562 (2026-12-05). 25 minutes is about twice
@@ -52,66 +80,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            exclude: >-
-              --exclude tests/fuzz
-          # Not run on macOS:
-          #   tests/fuzz      host-fuzz.yml runs it.
-          #   tests/server    window_report_server_test.test_concurrent_clients: one
-          #                   of five clients that connect at the same moment is
-          #                   refused.
-          #   tests/services  shell_title_test.BashOnAPtyTest runs /bin/bash 3.2 and
-          #                   sees no title escape; three shortcut_source tests
-          #                   expect a machine with no usable accessibility backend,
-          #                   and the runner has one.
-          - os: macos-latest
-            exclude: >-
-              --exclude tests/fuzz
-              --exclude tests/server
-              --exclude tests/services
-          # Not run on Windows:
-          #   tests/fuzz      host-fuzz.yml runs it.
-          #   tests/server, tests/client, tests/headless, tests/mcp
-          #                   the fixtures give the control server a socket file
-          #                   path. On Windows the endpoint is a named pipe and
-          #                   multiprocessing refuses the path ("Family AF_UNIX is
-          #                   not recognized"). A test that fails in setUp there
-          #                   leaves its patches active for the tests after it.
-          #   tests/services  linux_udev_test calls os.getuid; updater_test,
-          #                   add_to_startup_test, editor_plugins_test,
-          #                   agent_remote_test, icon_library_test, session_peer_test
-          #                   and the shortcut_source tests expect POSIX paths and
-          #                   file modes, or a machine with no accessibility backend.
-          #   tests/cli       three tests of the editor-plugin and shell-title
-          #                   commands compare POSIX paths.
-          #   tests/core      unicode_mode_test reads the real WinCompose state of
-          #                   the runner; window_timing_test compares a path
-          #                   written with "/".
-          #   tests/gui       label_fit_test and about_dialog_test depend on the
-          #                   fonts and the Qt platform plugin of the runner;
-          #                   file_dialogs_test compares a path written with "/".
-          #   tests/res, tests/tools
-          #                   cairosvg finds no cairo library; two generator tests
-          #                   (kicad, thunderbird) do not find their block in the
-          #                   mapping file.
-          #   tests/ableton_remote_script
-          #                   Sender.flush calls select() with three empty lists,
-          #                   which Windows refuses (WinError 10022).
-          - os: windows-latest
-            exclude: >-
-              --exclude tests/fuzz
-              --exclude tests/server
-              --exclude tests/client
-              --exclude tests/headless
-              --exclude tests/mcp
-              --exclude tests/services
-              --exclude tests/cli
-              --exclude tests/core
-              --exclude tests/gui
-              --exclude tests/res
-              --exclude tests/tools
-              --exclude tests/ableton_remote_script
+        os: ${{ fromJSON(needs.systems.outputs.os) }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
         with:
@@ -159,22 +128,76 @@ jobs:
         run: |
           sudo sysctl -q -w kernel.core_pattern="$RUNNER_TEMP/core.%p"
           ulimit -c unlimited
-          xvfb-run -a python scripts/run_tests.py ${{ matrix.exclude }} --timeout 600
+          xvfb-run -a python scripts/run_tests.py --exclude tests/fuzz --timeout 600
 
       # cairocffi looks for the cairo library with dlopen, which does not search
       # the Homebrew folder. The variable is set inside the script because macOS
       # removes DYLD_* variables from the environment of /bin/bash.
+      #
+      # Not run on macOS:
+      #   tests/fuzz      host-fuzz.yml runs it.
+      #   tests/server    window_report_server_test.test_concurrent_clients: one
+      #                   of five clients that connect at the same moment is
+      #                   refused.
+      #   tests/services  shell_title_test.BashOnAPtyTest runs /bin/bash 3.2 and
+      #                   sees no title escape; three shortcut_source tests
+      #                   expect a machine with no usable accessibility backend,
+      #                   and the runner has one.
       - name: Run the unit suite (macOS)
         id: suite_macos
         if: runner.os == 'macOS'
         run: |
           export DYLD_FALLBACK_LIBRARY_PATH="$(brew --prefix)/lib:/usr/local/lib:/usr/lib"
-          python scripts/run_tests.py ${{ matrix.exclude }} --timeout 600
+          python scripts/run_tests.py --timeout 600 \
+            --exclude tests/fuzz \
+            --exclude tests/server \
+            --exclude tests/services
 
+      # Not run on Windows:
+      #   tests/fuzz      host-fuzz.yml runs it.
+      #   tests/server, tests/client, tests/headless, tests/mcp
+      #                   the fixtures give the control server a socket file
+      #                   path. On Windows the endpoint is a named pipe and
+      #                   multiprocessing refuses the path ("Family AF_UNIX is
+      #                   not recognized"). A test that fails in setUp there
+      #                   leaves its patches active for the tests after it.
+      #   tests/services  linux_udev_test calls os.getuid; updater_test,
+      #                   add_to_startup_test, editor_plugins_test,
+      #                   agent_remote_test, icon_library_test, session_peer_test
+      #                   and the shortcut_source tests expect POSIX paths and
+      #                   file modes, or a machine with no accessibility backend.
+      #   tests/cli       three tests of the editor-plugin and shell-title
+      #                   commands compare POSIX paths.
+      #   tests/core      unicode_mode_test reads the real WinCompose state of
+      #                   the runner; window_timing_test compares a path
+      #                   written with "/".
+      #   tests/gui       label_fit_test and about_dialog_test depend on the
+      #                   fonts and the Qt platform plugin of the runner;
+      #                   file_dialogs_test compares a path written with "/".
+      #   tests/res, tests/tools
+      #                   cairosvg finds no cairo library; two generator tests
+      #                   (kicad, thunderbird) do not find their block in the
+      #                   mapping file.
+      #   tests/ableton_remote_script
+      #                   Sender.flush calls select() with three empty lists,
+      #                   which Windows refuses (WinError 10022).
       - name: Run the unit suite (Windows)
         id: suite_windows
         if: runner.os == 'Windows'
-        run: python scripts/run_tests.py ${{ matrix.exclude }} --timeout 600
+        run: >-
+          python scripts/run_tests.py --timeout 600
+          --exclude tests/fuzz
+          --exclude tests/server
+          --exclude tests/client
+          --exclude tests/headless
+          --exclude tests/mcp
+          --exclude tests/services
+          --exclude tests/cli
+          --exclude tests/core
+          --exclude tests/gui
+          --exclude tests/res
+          --exclude tests/tools
+          --exclude tests/ableton_remote_script
 
       # run_tests.py keeps the id of the running test in this file and deletes it
       # when the suite ends. If it is still there, the process crashed (a
