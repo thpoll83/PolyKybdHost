@@ -133,6 +133,23 @@ brand-new console window it then dies with. Use
   normalizes both. The `polyctl update install` path already restarted the daemon
   correctly; only the tray menu path was broken.
 
+- **An update installs the release that is the latest at that moment** (field report,
+  2026-12-22: the offer was found in the morning and accepted hours later, so a second
+  update followed). Two checks do this:
+  - A click on the host row, the firmware row or an update balloon always asks GitHub
+    first, also when the session already knows a release. If GitHub does not answer, the
+    known release is offered.
+  - The confirm dialog can stay open for hours, so `UpdateInstaller(on_newer=…)` asks
+    again before the download and changes the progress headline when it switches. In
+    client mode `PolyCore.install_update` already resolves the release itself. The
+    firmware download has no second check: its dialog lists the keymap changes of one
+    version.
+- ⚠️ **The 6 h throttle stamps belong to the host version that wrote them**
+  (`claim_automatic_check`, keys `checked_at_by` / `fw_checked_at_by`). A found firmware
+  release is in memory only, so the restart after a host update loses it, and with the old
+  stamp the new host did not offer the firmware for up to 6 h. In client mode
+  `_check_updates_on_connect` starts the check when the daemon reports the keyboard.
+
 - **Autostart registration and the post-update relaunch chain are
   [`docs/autostart.md`](autostart.md).** `setup_autostart_for_app()` is called
   from `main_app.py` unless `--portable`; Windows uses a non-elevated logon

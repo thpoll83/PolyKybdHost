@@ -38,6 +38,9 @@ class FakeDialog:
     def setLabelText(self, text):
         self.label = text
 
+    def set_headline(self, headline):
+        self.headline = headline
+
     def setRange(self, lo, hi):
         self.range = (lo, hi)
         self._max = hi
@@ -69,6 +72,13 @@ class TestProgressUpdates(unittest.TestCase):
         self.dlg = FakeDialog()
         self.ctl = update_ui.UpdateProgressController(FakeLog())
         self.ctl.attach(self.dlg)
+
+    def test_set_version_renames_the_headline(self):
+        ctrl = update_ui.UpdateProgressController(FakeLog())
+        ctrl.set_version("2.1.0")            # no dialog: a no-op
+        dialog = ctrl.attach(FakeDialog())
+        ctrl.set_version("2.1.0")
+        self.assertIn("2.1.0", dialog.headline)
 
     def test_no_dialog_is_a_no_op(self):
         ctl = update_ui.UpdateProgressController(FakeLog())

@@ -149,15 +149,23 @@ def claim_automatic_check(now: float, include_fw: bool,
     version runs when EITHER stamp is stale.
 
     A stamp in the FUTURE (clock set back) counts as stale.
+
+    ⚠️ **So does a stamp written by another host version.** The app holds a found
+    firmware release in memory only, so the restart that ends a host update loses it.
+    Without this rule the new host stayed silent about the keyboard for up to 6 h.
     """
-    host_due = not (0 <= now - get_last_check_time() < interval)
-    fw_due = include_fw and not (
-        0 <= now - get_last_check_time("fw_checked_at") < interval)
-    if not (host_due or fw_due):
+    cache = _load_etag_cache()
+
+    def due(key):
+        return (cache.get(f"{key}_by") != __version__
+                or not 0 <= now - get_last_check_time(key) < interval)
+
+    if not (due("checked_at") or (include_fw and due("fw_checked_at"))):
         return False
-    set_last_check_time(now)
-    if include_fw:
-        set_last_check_time(now, "fw_checked_at")
+    for key in ("checked_at", "fw_checked_at") if include_fw else ("checked_at",):
+        cache[key] = float(now)
+        cache[f"{key}_by"] = __version__
+    _save_etag_cache(cache)
     return True
 
 
@@ -1652,8 +1660,10 @@ class UpdateChecker(threading.Thread):
     - ``on_update_available(ReleaseInfo)``: newer host release
     - ``on_fw_up_available(FwUpReleaseInfo)``: newer firmware release
     - ``on_host_no_update()``: no newer host release
-    - ``on_fw_no_update(blocked)``: no flashable firmware update; ``blocked`` is
-      None or a ``FwUpBlocked`` (newer release without .bin)
+    - ``on_fw_no_update(blocked)``: the firmware check succeeded and found no
+      flashable update; ``blocked`` is None or a ``FwUpBlocked`` (newer release
+      without .bin). Not fired when that check failed: the host drops the release it
+      holds on this event, and an unreachable GitHub says nothing about it.
     - ``on_error(str)``: a check failed (network/API)
     - ``on_finished()``: fires last, once.
     """
@@ -1708,9 +1718,11 @@ class UpdateChecker(threading.Thread):
             except UpdateCheckError as e:
                 log.warning("Firmware update check failed: %s", e)
                 _fire(self._on_error, str(e))
+                return
             except Exception as e:  # noqa: BLE001
                 log.exception("Firmware update check crashed")
                 _fire(self._on_error, str(e))
+                return
 
             # FwUpBlocked is truthy: dispatch on the type. It goes to the no-update
             # callback as an explanation.
@@ -1729,11 +1741,15 @@ class UpdateInstaller(threading.Thread):
     - ``on_finished_ok()``: applied, no locked files
     - ``on_relay_needed(str)``: path to the Windows locked-file relay script
     - ``on_failed(str)``: install failed
+    - ``on_newer(ReleaseInfo)``: when given, the thread asks GitHub again before the
+      download, and fires this if it installs another release than ``release``. The
+      confirm dialog can stay open for hours. `PolyCore.install_update` resolves the
+      release itself right before the install and does not pass it.
     """
 
     def __init__(self, release: ReleaseInfo, *,
                  on_progress=None, on_finished_ok=None,
-                 on_relay_needed=None, on_failed=None):
+                 on_relay_needed=None, on_failed=None, on_newer=None):
         # NON-daemon: run() rewrites the install tree and runs pip; killing it at
         # interpreter exit would leave the package half-updated.
         super().__init__(daemon=False)
@@ -1742,6 +1758,22 @@ class UpdateInstaller(threading.Thread):
         self._on_finished_ok = on_finished_ok
         self._on_relay_needed = on_relay_needed
         self._on_failed = on_failed
+        self._on_newer = on_newer
+
+    def _refresh_release(self):
+        """Switch to the release GitHub offers now. A failed check, or one that finds
+        nothing, keeps the release the user accepted."""
+        try:
+            latest = check_latest()
+        except Exception as e:  # noqa: BLE001 — the accepted release is still usable
+            log.warning("Could not check for a newer release before the install: %s", e)
+            return
+        if latest is None or latest.tag == self.release.tag:
+            return
+        log.info("Installing %s instead of %s: it is the latest release now.",
+                 latest.version, self.release.version)
+        self.release = latest
+        _fire(self._on_newer, latest)
 
     def run(self):
         # Preflight FIRST, with the install tree untouched. Warnings also go out as
@@ -1764,6 +1796,9 @@ class UpdateInstaller(threading.Thread):
         except NotWritableError as e:
             _fire(self._on_failed, MSG_INSTALL_DIR_NOT_WRITABLE.format(error=e))
             return
+
+        if self._on_newer is not None:
+            self._refresh_release()
 
         # mkdtemp, so on Windows the directory stays for the relay script. Guarded: a
         # raise here would end the thread without on_failed, leaving the progress

@@ -514,6 +514,14 @@ class PolyHost(QApplication):
         # A manual "Check for updates" asked for while an automatic check was
         # in flight; `_on_update_check_finished` re-runs it as a manual check.
         self._update_manual_retry = False
+        # The same for a click on the firmware row.
+        self._update_manual_fw_retry = False
+        # Part of the check a firmware click started failed. If the click has no answer
+        # when the check ends, `_on_update_check_finished` offers the known release.
+        self._manual_fw_check_failed = False
+        # Client mode: the firmware version the last status render knew, None without a
+        # keyboard. See `_check_updates_on_connect`.
+        self._fw_version_rendered = None
         self._update_installer = None
         self._update_ui = UpdateProgressController(self.log)
         self._await_manual_prompt = False
@@ -1242,6 +1250,8 @@ class PolyHost(QApplication):
         self.managed_connection_status()
         self.icon_manager.update()
 
+        self._check_updates_on_connect()
+
         # The snapshot fills fields a steady-state event omits.
         snap = self.core.status_snapshot()
         self._maybe_prompt_newer_firmware(
@@ -1260,6 +1270,15 @@ class PolyHost(QApplication):
                 self.log.warning("Could not change OS language %s. (%s)", lang, msg)
             self.current_lang = lang
             self.icon_manager.set_idle()
+
+    def _check_updates_on_connect(self):
+        """Client mode: start a (throttled) check once the keyboard's firmware version
+        is known, as `_apply_reconnect_result` does in-process. Without it a keyboard
+        that the daemon opens after the 15 s startup check waited for the 6 h timer."""
+        known = _fw_version_str(self.kb_sw_version) if self._fw_actions_allowed() else None
+        if known and known != self._fw_version_rendered:
+            QTimer.singleShot(0, self._start_update_check)
+        self._fw_version_rendered = known
 
     def _remote_status_text(self, connected):
         """Descriptive status line from the cached device info (client mode)."""
@@ -2356,19 +2375,17 @@ class PolyHost(QApplication):
 
         def _on_error(msg):
             self.log.warning("Update check error: %s", msg)
-            if not _error_seen[0] and on_check_error is not None:
-                on_check_error(msg)
+            # Set before the callback: it can open a dialog, whose event loop delivers
+            # this check's host_no_update while the dialog is open (CodeRabbit, #1268).
+            first_error = not _error_seen[0]
             _error_seen[0] = True
-            # Reset firmware manual check regardless of which check failed — both
-            # host and firmware errors emit the same event, either can leave it stuck.
+            if first_error and on_check_error is not None:
+                on_check_error(msg)
+            # Host and firmware errors emit the same event. A firmware click is settled
+            # when the check ends (`_on_update_check_finished`): after a failed host check
+            # the firmware check still runs and can answer it.
             if self._await_manual_fw_prompt:
-                self._await_manual_fw_prompt = False
-                self.firmware_update_action.setText(
-                    _f("Update firmware to v{version}…",
-                       version=self._pending_fw_release.version)
-                    if self._pending_fw_release else _("Check for firmware update…")
-                )
-                self.firmware_update_action.setEnabled(self._fw_actions_allowed())
+                self._manual_fw_check_failed = True
 
         def _host_no_update():
             if _error_seen[0]:
@@ -2423,19 +2440,35 @@ class PolyHost(QApplication):
         return True
 
     def _on_update_check_finished(self):
-        """Run the firmware check that arrived while a host-only one was busy.
+        """Run what arrived while a check was busy: a click, or a firmware check
+        behind a host-only one.
 
         The finished event is emitted inside the checker's `run()`, so the thread can
         still read alive; a short join is enough.
         """
-        if self._update_manual_retry:
+        check_failed, self._manual_fw_check_failed = self._manual_fw_check_failed, False
+        if check_failed and self._await_manual_fw_prompt:
+            # GitHub did not answer the click. The release found earlier is still
+            # installable, so offer that one.
+            self._await_manual_fw_prompt = False
+            self._reset_fw_update_action()
+            release = self._pending_fw_release
+            if release is not None:
+                self.firmware_update_action.setText(
+                    _f("Update firmware to v{version}…", version=release.version))
+                self._fallback_prompt(self._prompt_and_flash, release)
+        if self._update_manual_retry or self._update_manual_fw_retry:
             # A forced manual check also covers firmware, so it replaces a
             # queued firmware retry.
-            self._update_manual_retry = False
+            host_click, self._update_manual_retry = self._update_manual_retry, False
+            fw_click, self._update_manual_fw_retry = self._update_manual_fw_retry, False
             self._update_check_fw_retry = False
             if self._update_checker is not None:
                 self._update_checker.join(timeout=2)
-            self._on_update_clicked()
+            if host_click:
+                self._on_update_clicked()
+            if fw_click:
+                self._on_fw_up_clicked()
             return
         if not self._update_check_fw_retry:
             return
@@ -2470,9 +2503,10 @@ class PolyHost(QApplication):
     def _on_update_clicked(self):
         if self._update_installer is not None and self._update_installer.is_alive():
             return
-        if self._pending_release is not None:
-            self._fallback_prompt(self._prompt_and_install, self._pending_release)
-            return
+        # ⚠️ Ask GitHub on every click, also with a release already found. The app can
+        # have found it hours ago; offering that one installed an outdated version and
+        # needed a second update (field report, 2026-12-22).
+        #
         # Enter "checking" mode only if a run started; an in-flight silent auto-check
         # would leave the action stuck on "Checking…".
         if self._start_update_check(
@@ -2496,6 +2530,16 @@ class PolyHost(QApplication):
         self.update_action.setText(_("Check for updates..."))
 
     def _on_manual_check_error(self, msg: str):
+        if self._pending_release is not None:
+            if self._await_manual_prompt:
+                # GitHub did not answer. The release found earlier is still installable.
+                self._await_manual_prompt = False
+                self.update_action.setText(_f("Update to v{version} available",
+                                              version=self._pending_release.version))
+                self._fallback_prompt(self._prompt_and_install, self._pending_release)
+            # Otherwise only the firmware half failed: this check already offered the
+            # host release.
+            return
         self._await_manual_prompt = False
         self.update_action.setText(_("Check for updates..."))
         _msgbox(QMessageBox.Warning, _("PolyKybdHost Update"),
@@ -2533,6 +2577,8 @@ class PolyHost(QApplication):
             ok, payload = self.core.install_update()
             if not ok:
                 self._on_update_failed(str(payload))
+            elif isinstance(payload, dict) and payload.get("version"):
+                self._update_ui.set_version(payload["version"])
             return
 
         b = self.bridge
@@ -2542,6 +2588,7 @@ class PolyHost(QApplication):
             on_finished_ok=lambda: b.job_done.emit("update_finished_ok", None),
             on_relay_needed=lambda path: b.job_done.emit("update_relay_needed", path),
             on_failed=lambda msg: b.job_done.emit("update_failed", msg),
+            on_newer=lambda rel: b.job_done.emit("update_newer", rel),
         )
         self._update_installer.start()
 
@@ -2793,10 +2840,11 @@ class PolyHost(QApplication):
     def _on_balloon_clicked(self):
         if self._update_installer is not None and self._update_installer.is_alive():
             return
+        # The menu rows' handlers: a balloon click needs the same fresh check.
         if self._pending_release is not None:
-            self._fallback_prompt(self._prompt_and_install, self._pending_release)
+            self._on_update_clicked()
         elif self._pending_fw_release is not None:
-            self._fallback_prompt(self._prompt_and_flash, self._pending_fw_release)
+            self._on_fw_up_clicked()
 
     # ------------------------------------------------------------------
     # Firmware update
@@ -2810,8 +2858,9 @@ class PolyHost(QApplication):
         self._refresh_updates_marker()
         self.managed_connection_status()
         self.log.info("Firmware update available: %s", release.version)
-        if self._await_manual_fw_prompt:
+        if self._await_manual_fw_prompt or self._update_manual_fw_retry:
             self._await_manual_fw_prompt = False
+            self._update_manual_fw_retry = False
             self._fallback_prompt(self._prompt_and_flash, release)
         elif self._balloons_reach_user():
             self.show_balloon(
@@ -2826,9 +2875,6 @@ class PolyHost(QApplication):
     def _on_fw_up_clicked(self):
         if self._fw_up_downloader is not None and self._fw_up_downloader.is_alive():
             return
-        if self._pending_fw_release is not None:
-            self._fallback_prompt(self._prompt_and_flash, self._pending_fw_release)
-            return
         if not self._fw_actions_allowed():
             # Without a keyboard the check could only run host-only, and nothing
             # would ever answer this click. Say why instead.
@@ -2836,11 +2882,14 @@ class PolyHost(QApplication):
                     _("The keyboard must be connected to update the firmware."))
             return
         # The firmware result comes via _await_manual_fw_prompt and _fw_no_update.
-        # Flip the UI only if a run started (see _on_update_clicked).
+        # Checks also with a release already found, and flips the UI only if a run
+        # started (both: see _on_update_clicked).
         if self._start_update_check(force=True, fw_any=True):
             self.firmware_update_action.setText(_("Checking for firmware update…"))
             self.firmware_update_action.setEnabled(False)
             self._await_manual_fw_prompt = True
+        elif self._update_checker is not None and self._update_checker.is_alive():
+            self._update_manual_fw_retry = True
 
     def _on_manual_no_fw_update(self, blocked=None):
         self._await_manual_fw_prompt = False
@@ -3422,6 +3471,8 @@ class PolyHost(QApplication):
                 self._on_update_progress(result.get("pct", -1), result.get("msg", ""))
             else:
                 self._on_update_progress(*result)
+        elif name == "update_newer":
+            self._update_ui.set_version(result.version)
         elif name == "update_finished_ok":
             self._on_update_done()
         elif name == "update_relay_needed":

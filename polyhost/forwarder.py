@@ -100,6 +100,7 @@ class _UpdateBridge(QObject):
     finished_ok = pyqtSignal()
     relay_needed = pyqtSignal(str)
     failed = pyqtSignal(str)
+    newer = pyqtSignal(object)
 
 
 class PolyForwarder(QApplication):
@@ -375,6 +376,8 @@ class PolyForwarder(QApplication):
         self._update_bridge.finished_ok.connect(self._on_update_done)
         self._update_bridge.relay_needed.connect(self._on_relay_needed)
         self._update_bridge.failed.connect(self._on_update_failed)
+        self._update_bridge.newer.connect(
+            lambda release: self._update_ui.set_version(release.version))
         self._update_checker = None
         self._update_installer = None
         self._update_ui = UpdateProgressController(self.log)
@@ -1109,6 +1112,7 @@ class PolyForwarder(QApplication):
             on_finished_ok=lambda: ub.finished_ok.emit(),
             on_relay_needed=lambda path: ub.relay_needed.emit(path),
             on_failed=lambda m: ub.failed.emit(m),
+            on_newer=lambda rel: ub.newer.emit(rel),
         )
         self._update_installer.start()
 

@@ -449,6 +449,21 @@ class TestClaimAutomaticCheck(unittest.TestCase):
         self.assertEqual(updater.get_last_check_time(), self.T0)
         self.assertEqual(updater.get_last_check_time("fw_checked_at"), self.T0)
 
+    def test_the_first_check_of_an_updated_host_runs(self):
+        # The old host found the firmware release, held it in memory, was updated and
+        # restarted. The new one must ask again at once, and only once.
+        with mock.patch.object(updater, "__version__", "1.0.0"):
+            updater.claim_automatic_check(self.T0, include_fw=True)
+        with mock.patch.object(updater, "__version__", "1.1.0"):
+            self.assertTrue(updater.claim_automatic_check(self.T0 + 60, include_fw=False))
+            self.assertTrue(updater.claim_automatic_check(self.T0 + 70, include_fw=True))
+            self.assertFalse(updater.claim_automatic_check(self.T0 + 80, include_fw=True))
+
+    def test_a_stamp_without_a_version_counts_as_stale(self):
+        # Written by a host from before the version was recorded.
+        updater._save_etag_cache({"checked_at": self.T0, "fw_checked_at": self.T0})
+        self.assertTrue(updater.claim_automatic_check(self.T0 + 60, include_fw=True))
+
     def test_a_stamp_in_the_future_counts_as_stale(self):
         # The clock was set back: do not suppress checks until it catches up.
         updater.claim_automatic_check(self.T0 + 100 * self.H, include_fw=True)
@@ -1726,6 +1741,15 @@ class TestUpdateChecker(unittest.TestCase):
         self.assertEqual(rec.names, ["host_no_update", "fw_no_update"])
         self.assertEqual(rec.args_for("fw_no_update"), [(blocked,)])
 
+    def test_a_failed_firmware_check_does_not_report_no_update(self):
+        # The host drops the release it holds on fw_no_update.
+        for error in (updater.UpdateCheckError("offline"), ValueError("crash")):
+            rec = _Recorder()
+            with mock.patch.object(updater, "check_latest", return_value=None), \
+                 mock.patch.object(updater, "check_fw_latest", side_effect=error):
+                self._run(rec, current_fw_version="0.8.0")
+            self.assertEqual(rec.names, ["host_no_update", "error"])
+
     def test_none_callbacks_are_skipped(self):
         # A checker with no callbacks wired up must not raise.
         with mock.patch.object(updater, "check_latest", return_value=None):
@@ -1759,6 +1783,42 @@ class TestUpdateInstaller(unittest.TestCase):
         self.assertIn("finished_ok", rec.names)
         self.assertNotIn("relay_needed", rec.names)
         self.assertNotIn("failed", rec.names)
+
+    def _installed(self, latest, with_newer=True):
+        """Run an install of 1.0.0 while GitHub answers ``latest``. Returns the
+        downloaded URL, the on_newer releases, and the check mock."""
+        rel = updater.ReleaseInfo("v1.0.0", "1.0.0", "url-1.0.0", "html", "")
+        newer = []
+        with mock.patch.object(updater, "check_latest", side_effect=[latest]) as check, \
+             mock.patch.object(updater, "preflight", return_value=[]), \
+             mock.patch.object(updater, "get_install_root", return_value=Path("/install")), \
+             mock.patch.object(updater, "download_and_extract",
+                               return_value=Path("/extracted")) as dl, \
+             mock.patch.object(updater, "apply_update", return_value=[]), \
+             mock.patch.object(updater.build_info, "write_release_marker") as marker, \
+             mock.patch.object(updater.shutil, "rmtree"), \
+             mock.patch.object(updater.tempfile, "mkdtemp", return_value="/tmp/x"):
+            updater.UpdateInstaller(
+                rel, on_newer=newer.append if with_newer else None).run()
+        url = dl.call_args.args[0]
+        self.assertEqual(f"url-{marker.call_args.args[2]}", url)   # marker matches
+        return url, newer, check
+
+    def test_a_release_published_while_the_dialog_was_open_is_installed(self):
+        latest = updater.ReleaseInfo("v1.1.0", "1.1.0", "url-1.1.0", "html", "")
+        url, newer, _check = self._installed(latest)
+        self.assertEqual(url, "url-1.1.0")
+        self.assertEqual(newer, [latest])
+
+    def test_the_accepted_release_is_installed_when_nothing_changed(self):
+        same = updater.ReleaseInfo("v1.0.0", "1.0.0", "url-1.0.0", "html", "")
+        for answer in (same, None, updater.UpdateCheckError("offline")):
+            url, newer, _check = self._installed(answer)
+            self.assertEqual((url, newer), ("url-1.0.0", []))
+
+    def test_without_on_newer_the_release_is_not_resolved_again(self):
+        _url, _newer, check = self._installed(None, with_newer=False)
+        check.assert_not_called()
 
     def test_relay_needed_when_locked_files(self):
         rec = _Recorder()
