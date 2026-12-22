@@ -488,7 +488,8 @@ class AssistantToolsTest(unittest.TestCase):
             ok, msg = self.core.user_language_define(0, "la-VA", {"KC_Q": "q"})
         self.assertFalse(ok, msg)
         release.set()
-        self.core.worker.run_sync("drain", lambda c: None)
+        # Queued behind the late write; run_sync() would go in front of it.
+        self.assertTrue(self.core.worker.submit("last", lambda c: None).done.wait(20))
         self.assertFalse(self.core.user_languages_get()[1]["slots"][0]["filled"])
 
     def test_another_keyboard_between_the_check_and_the_write_is_left_alone(self):
