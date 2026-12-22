@@ -201,6 +201,16 @@ class UserLangWireTest(unittest.TestCase):
         pages = [s for s in self.sent if s[1] == Cmd.LANG_SET.value]
         self.assertEqual([s[3] | (s[4] << 8) for s in pages], [0, 4, 8, 12])
 
+    def test_the_tag_of_a_user_language_only(self):
+        cells = ul.encode({"KC_A": "a"})
+        self.assertTrue(self.keeb.write_user_lang(7, "la-VA", cells)[0])
+        self.assertTrue(self.keeb.write_user_lang(15, "fr-FR", cells, override=True)[0])
+        tag = self.keeb.user_lang_tag
+        self.assertEqual((tag("laVA"), tag("frFR")), ("la-VA", "fr-FR"))
+        self.assertEqual((tag("deDE"), tag(None)), (None, None))
+        self.assertTrue(self.keeb.clear_user_lang(15)[0])
+        self.assertIsNone(tag("frFR"))                       # the built-in again
+
     def test_a_bad_op_4_page_is_refused(self):
         self.assertTrue(self.keeb.write_user_lang(5, "chr-US", ul.encode({"KC_A": "a"}))[0])
         real = self.keeb.hid.send_and_read_validate

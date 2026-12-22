@@ -66,6 +66,11 @@ class InputHelper:
                 return True, alt_msg
         return False, msg
 
+    def set_user_language(self, tag):
+        """Switch to the layout installed for a user language ("haw-US"), see
+        xkb_install.py. (False, reason) when none is installed or active."""
+        return False, "Installed user languages are not supported on this system"
+
     def _set_language_direct(self, lang, country):
         """Cycle the OS to this exact language, with no compatibility fallback."""
         iso639_langs = self.get_languages()

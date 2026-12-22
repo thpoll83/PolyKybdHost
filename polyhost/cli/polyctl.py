@@ -101,6 +101,11 @@ class RpcClient:
                 msg = protocol.recv_message(self._conn)
             except (EOFError, OSError):
                 return
+            except TypeError:
+                # close() from another thread during the read: the handle is None then.
+                if self._conn.closed:
+                    return
+                raise
             if msg.get("method") == protocol.EVENT_NOTIFICATION:
                 params = msg.get("params") or {}
                 yield params.get("name"), params.get("payload")

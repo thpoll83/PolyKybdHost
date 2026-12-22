@@ -485,6 +485,7 @@ class PolyKybd:
         self._console_partial_since = None
         self.all_languages = list()
         self.lang_tags = {}   # code -> language tag (protocol 47, cmd 53 ops 2 and 3)
+        self._override_tags = {}   # code -> tag of a built-in that a user language replaces
         self._paged_tags = None   # ((version, tag crc, count), tags) last paged with op 2
         # User slots (v48) answer with a fixed code ("qaZZ"); the list and current_lang
         # use an alias made from the slot's tag instead (_apply_slot_aliases).
@@ -2458,7 +2459,7 @@ class PolyKybd:
         """The language list: cmd 53 from protocol 46, else (or when it fails) cmd 27.
         Startup and the relist after a user-slot change both read it here, so the two
         never disagree about which languages the keyboard has."""
-        self.lang_tags = {}
+        self.lang_tags, self._override_tags = {}, {}
         self._lang_skipped = []
         ok, msg = False, ""
         if protocol_supports(self.protocol_version, "lang_set"):
@@ -2589,6 +2590,7 @@ class PolyKybd:
             self.log.info("Language set %d is not in this host's list; read %d codes "
                           "from the keyboard", version, count)
         user_tags = None
+        entries = None
         if self.supports("user_lang16"):
             # Op 0 lists at most 3 user languages; op 4 lists all of them.
             entries, why = self._read_user_langs()
@@ -2599,7 +2601,9 @@ class PolyKybd:
         self.all_languages = builtins + slots
         if not self.all_languages:
             return False, "the language set is empty"
-        self.lang_tags = {}
+        self.lang_tags, self._override_tags = {}, {}
+        if entries:
+            self._override_tags = {e["code"]: e["tag"] for e in entries if e["override"]}
         if protocol_supports(self.protocol_version, "lang_tags"):
             tags, why = self._read_lang_tags(version, count)
             if tags is None:
@@ -2654,6 +2658,14 @@ class PolyKybd:
         """The language tag of a code ("haw-US" for "hwUS"), from the keyboard from
         protocol 47; below it, or for a code it did not tag, "xx-YY" from the code."""
         return self.lang_tags.get(code) or f"{code[:2]}-{code[2:]}"
+
+    def user_lang_tag(self, code: str | None) -> str | None:
+        """The tag of a language code that the keyboard takes from a user language, None
+        for a built-in. An override is known from protocol 51 (cmd 53 op 4)."""
+        if code in self._override_tags:
+            return self._override_tags[code]
+        return self.lang_tags.get(code) if UserLang.is_slot_code(self._to_device.get(code, code)) \
+            else None
 
     def _read_lang_tags(self, version: int, count: int):
         """(built-in tags + slot tags, None) from cmd 53 op 3, with op 2 pages when this

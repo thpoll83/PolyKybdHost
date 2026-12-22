@@ -421,6 +421,7 @@ class PolyHost(QApplication):
         self.fontpack_inspector_action.triggered.connect(self.open_fontpack_inspector)
 
         self.current_lang = None
+        self._os_user_tag = None   # the user language the OS was switched for, else None
         self.keeb_lang_menu = None
         self.debug_lang_menu = None
 
@@ -1202,13 +1203,14 @@ class PolyHost(QApplication):
             self.log.info("Connected: overlay state cleared.")
 
         # Language-changed flow (helper.set_language stays on the main thread).
-        if kb_lang and self.current_lang != kb_lang:
+        # A user language that replaces a built-in has its code: compare the tag too.
+        user_tag = self.keeb.user_lang_tag(kb_lang)
+        if kb_lang and (self.current_lang, self._os_user_tag) != (kb_lang, user_tag):
             self.icon_manager.set_thinking()
             # The probe reports the keyboard's language every cycle; redraw the menu so a
             # language changed on the keyboard (its _LL layer) does not leave it stale.
             self.update_ui_on_lang_change(kb_lang)
-            lang, country = get_lang_and_country(kb_lang)
-            success, msg = self.helper.set_language(lang, country)
+            success, msg = self._switch_os_language(kb_lang, user_tag)
             if success:
                 data = self.overlay_handler.get_overlay_data()
                 if data:
@@ -1217,12 +1219,22 @@ class PolyHost(QApplication):
                 self.icon_manager.set_warning(
                     _f("Could not change OS language {language}.", language=kb_lang), 5000)
                 self.log.warning("Could not change OS language %s. (%s)", kb_lang, msg)
-            self.current_lang = kb_lang
+            self.current_lang, self._os_user_tag = kb_lang, user_tag
             self.icon_manager.set_idle()
 
     # ------------------------------------------------------------------
     # Client mode (H4a): render from the daemon's status_changed events
     # ------------------------------------------------------------------
+
+    def _switch_os_language(self, code, user_tag):
+        """Switch the OS to the keyboard's language. A user language takes the layout
+        installed for it when there is one, else the OS layout of its code."""
+        if user_tag:
+            ok, msg = self.helper.set_user_language(user_tag)
+            if ok:
+                return ok, msg
+            self.log.info("User language %s: %s", user_tag, msg)
+        return self.helper.set_language(*get_lang_and_country(code))
 
     def _render_remote_status(self, payload):
         """Client-mode status renderer for the daemon's status_changed events.
@@ -1268,16 +1280,16 @@ class PolyHost(QApplication):
             payload.get("protocol", snap.get("protocol")),
             snap.get("name") or "", snap.get("fw_version") or "")
 
-        if connected and lang and self.current_lang != lang:
+        user_tag = payload.get("user_lang_tag")
+        if connected and lang and (self.current_lang, self._os_user_tag) != (lang, user_tag):
             self.icon_manager.set_thinking()
             self.update_ui_on_lang_change(lang)
-            lng, country = get_lang_and_country(lang)
-            success, msg = self.helper.set_language(lng, country)
+            success, msg = self._switch_os_language(lang, user_tag)
             if not success:
                 self.icon_manager.set_warning(
                     _f("Could not change OS language {language}.", language=lang), 5000)
                 self.log.warning("Could not change OS language %s. (%s)", lang, msg)
-            self.current_lang = lang
+            self.current_lang, self._os_user_tag = lang, user_tag
             self.icon_manager.set_idle()
 
     def _check_updates_on_connect(self):
