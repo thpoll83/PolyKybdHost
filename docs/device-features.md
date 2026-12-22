@@ -297,9 +297,12 @@ full wiring, the preview rendering and the label-measurement rules are in
 - **The keyboard types user languages from v52 (`"user_lang_outputs"`).** cmd 51 ops 6..9
   store the output section (`services/user_lang_outputs.py`) next to the legends of a
   slot; op 10 sets the typing mode, which is in the keyboard's RAM: 0 = physical keys,
-  1 = remaps, 2 = remaps and Unicode. `core/language_typing.py` chooses it: 0 when the
-  tray reports that an installed layout types the language and its tag is not in the
-  setting `type_as_unicode`; else 2 when this computer takes Unicode input (WinCompose,
+  1 = remaps, 2 = remaps and Unicode, 3 and 4 = also the legends of a language without
+  outputs, 3 for a computer with US English active. `core/language_typing.py` chooses it.
+  A language in the setting `type_as_unicode` (not Japanese, Korean, Chinese) gets 3 or 4,
+  and the tray selects US English instead of its layout (`us_layout_active` of each input
+  helper confirms that). Any other built-in language gets 0. A user language gets 0 when the
+  tray reports that an installed layout types it; else 2 when this computer takes Unicode input (WinCompose,
   the macOS event tap, a running `ibus-daemon`), else 1. An output for a legend with a
   mark glyph is stored as its characters, so the firmware needs no glyph table. Outputs
   kept in `user_language_outputs/` for an older keyboard move to the keyboard on the

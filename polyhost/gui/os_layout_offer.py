@@ -1,7 +1,8 @@
-"""The offer to turn on the system's keyboard layout for the keyboard's language.
+"""The offer to make this computer type the keyboard's language.
 
 It opens when the keyboard switches to a language that no active layout of this computer
-types and the system has a layout for it (input/os_layouts.py). The window does not take
+types. The choices: turn on the system's layout, when it has one (input/os_layouts.py), or
+let the keyboard type the characters itself (core/language_typing.py). The window does not take
 the focus: the user can be typing in another program, and a click is required anyway.
 """
 import logging
@@ -11,6 +12,7 @@ from PyQt5.QtCore import QObject, Qt, QTimer, pyqtSignal
 from PyQt5.QtWidgets import QMessageBox
 
 from polyhost.gui import message_box
+from polyhost.core import language_typing
 from polyhost.gui.layout_dialog.language_picker import label
 from polyhost.i18n import _, _f, translate_message
 from polyhost.input.os_layouts import LayoutError
@@ -43,30 +45,38 @@ class OsLayoutOffer(QObject):
         self.box = self.failure = None
         self._done.connect(self._finished)
 
-    def offer(self, code):
-        """Ask about the language `code` ("deDE"), unless there is nothing to turn on or
-        the user answered already."""
-        layout = self._helper.os_layout(code[:2], code[2:])
+    def offer(self, code, from_keyboard=False):
+        """Ask about the language `code` ("deDE"), unless there is nothing to offer or the
+        user answered already. `from_keyboard`: the keyboard can type it on this computer."""
+        layout = self._helper.os_layout(code[:2], code[2:]) if self._helper.can_turn_on() else None
         self.close()                     # the question about the language before this one
-        if not layout or code in self._not_now or code in declined(self._core) \
-                or not self._helper.can_turn_on():
+        if not (layout or from_keyboard) or code in self._not_now or code in declined(self._core):
             return
-        title = self._helper.layout_title(layout)
+        text = []
+        if layout:
+            text.append(_f("The system has a layout for it: {layout}. Turn it on? It is added "
+                           "to your keyboard layouts, and you can remove it in the settings "
+                           "of the system.", layout=self._helper.layout_title(layout)))
+        if from_keyboard:
+            text.append(_("The keyboard can type the characters itself, as Unicode. That "
+                          "installs nothing, but some programs do not accept it. You can "
+                          "change it later in Settings > Keyboard.") + " "
+                        + _("A dead key does not add its accent yet."))
         box = message_box.MessageBox(
             QMessageBox.Question, _("Keyboard layout"),
             _f("The keyboard shows {language}, but no active keyboard layout of this "
                "computer types it.", language=label(f"{code[:2]}-{code[2:]}")),
             QMessageBox.NoButton,
-            informative=_f("The system has a layout for it: {layout}. Turn it on? It is added "
-                           "to your keyboard layouts, and you can remove it in the settings "
-                           "of the system.", layout=title))
-        on = box.add_button(_("Turn on"), QMessageBox.AcceptRole, "accept")
+            informative="\n\n".join(text))
+        on = box.add_button(_("Turn on"), QMessageBox.AcceptRole, "accept") if layout else None
+        keyboard = box.add_button(_("Type from the keyboard"), QMessageBox.AcceptRole, "accept") \
+            if from_keyboard else None
         later = box.add_button(_("Not now"), QMessageBox.RejectRole, "cancel")
         never = box.add_button(_("Don't ask again"), QMessageBox.DestructiveRole, "close")
         box.setWindowFlag(Qt.WindowStaysOnTopHint, True)
         box.setAttribute(Qt.WA_ShowWithoutActivating, True)
         box.setAttribute(Qt.WA_DeleteOnClose, True)
-        box.on, box.later, box.never = on, later, never
+        box.on, box.keyboard, box.later, box.never = on, keyboard, later, never
         box.finished.connect(lambda _r: self._answered(box, code, layout))
         self.box = box
         box.show()
@@ -81,8 +91,11 @@ class OsLayoutOffer(QObject):
         if self.box is not box:
             return                       # close()
         self.box = None
-        if box.clicked_button() is box.on:
+        clicked = box.clicked_button()
+        if clicked is not None and clicked is box.on:
             self._turn_on(code, layout)
+        elif clicked is not None and clicked is box.keyboard:
+            self._type_from_keyboard(code)
         elif box.clicked_button() is box.never:
             ok, msg = self._core.settings_set(SETTING, ",".join([*declined(self._core), code]),
                                               source="keyboard layout offer")
@@ -94,6 +107,18 @@ class OsLayoutOffer(QObject):
                              "Change a setting again later to retry, or see the log."))
         else:
             self._not_now.add(code)
+
+    def _type_from_keyboard(self, code):
+        found = language_typing.tags(self._core.settings_get(language_typing.SETTING))
+        found.add(f"{code[:2]}-{code[2:]}")
+        ok, msg = self._core.settings_set(language_typing.SETTING, ",".join(sorted(found)),
+                                          source="keyboard layout offer")
+        if not ok:
+            self._log.warning("Keyboard layout offer: %s", msg)
+            self._warn(_("The settings are applied, but they could not be saved to "
+                         "the settings file. Another program may be holding it open. "
+                         "Change a setting again later to retry, or see the log."))
+        self._finished(code, None)
 
     def _turn_on(self, code, layout):
         def work():

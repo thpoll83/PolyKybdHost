@@ -52,6 +52,9 @@ class LinuxGnomeInputHelper(InputHelper):
             return False, NEEDS_LOGIN
         return self._select_source(name, sources)
 
+    def us_layout_active(self):
+        return self.get_current_language() == (True, "us")
+
     def can_turn_on(self):
         return xkb_install.desktop() is not None
 

@@ -421,6 +421,7 @@ class PolyHost(QApplication):
         self.fontpack_inspector_action.triggered.connect(self.open_fontpack_inspector)
 
         self.current_lang = None
+        self._os_typing = {}       # core.layout_types_language(): can the keyboard type it
         self._os_user_tag = None   # the user language the OS was switched for, else None
         self.keeb_lang_menu = None
         self.debug_lang_menu = None
@@ -1230,21 +1231,36 @@ class PolyHost(QApplication):
     def _switch_os_language(self, code, user_tag):
         """Switch the OS to the keyboard's language. A user language takes the layout
         installed for it when there is one, else the OS layout of its code, else US
-        English: the keyboard types what differs from that (core/language_typing.py)."""
-        if not user_tag:
-            ok, msg = self.helper.set_language(*get_lang_and_country(code))
-            self.core.layout_types_language(code, ok)
-            return ok, msg
-        from polyhost.core.language_typing import SETTING, tags
-        ok, msg = False, "the keyboard types it (the user's choice)"
-        if user_tag not in tags(self.core.settings_get(SETTING)):
+        English: the keyboard types what differs from that (core/language_typing.py). A
+        language that the user chose to type from the keyboard takes US English."""
+        from polyhost.core import language_typing
+        chosen = self._keyboard_can_type() and language_typing.chosen(
+            self.core.settings_get(language_typing.SETTING), code, user_tag)
+        language = get_lang_and_country(code)
+        if chosen:
+            ok, msg = False, "the keyboard types it (the user's choice)"
+        elif user_tag:
             ok, msg = self.helper.set_user_language(user_tag)
-        self.core.layout_types_language(code, ok)
-        if ok:
-            return ok, msg
-        self.log.info("User language %s: %s", user_tag, msg)
-        ok, msg = self.helper.set_language(*get_lang_and_country(code))
-        return (ok, msg) if ok else self.helper.set_language("en", "US")
+        else:
+            ok, msg = self.helper.set_language(*language)
+        typed, us = ok, False
+        if not ok and (chosen or user_tag):
+            self.log.info("Language %s: %s", user_tag or code, msg)
+            ok, msg = self.helper.set_language(*language) if user_tag else (False, msg)
+            if not ok:
+                ok, msg = self.helper.set_language("en", "US")
+            us = self.helper.us_layout_active()
+        _ok, typing = self.core.layout_types_language(code, typed, us)
+        self._os_typing = typing if isinstance(typing, dict) else {}
+        # The keyboard types every character as Unicode when US English is not active.
+        return ok or chosen, msg
+
+    def _keyboard_can_type(self):
+        """Can the connected keyboard type a language itself (protocol 52)?"""
+        from polyhost.device.poly_kybd import protocol_supports
+        protocol = self.keeb.protocol_version if self.keeb is not None \
+            else self.core.status_snapshot().get("protocol")
+        return protocol_supports(protocol, "user_lang_outputs")
 
     def _resend_overlay_data(self):
         """The keyboard needs the overlay of the focused program again after a language
@@ -1255,14 +1271,17 @@ class PolyHost(QApplication):
 
     def _offer_os_layout(self, code, user_tag):
         """Offer to turn on the system's layout for a built-in language that no active
-        layout types. A user language has its own window for that."""
+        layout types, or to type it from the keyboard. A user language has its own window
+        for that."""
+        from polyhost.core.language_typing import can_type
         if user_tag:
             return
         if self.os_layout_offer is None:
             from polyhost.gui.os_layout_offer import OsLayoutOffer
             self.os_layout_offer = OsLayoutOffer(self.helper, self.core,
                                                  self._os_layout_turned_on)
-        self.os_layout_offer.offer(code)
+        self.os_layout_offer.offer(code, from_keyboard=can_type(code) and bool(
+            self._os_typing.get("supported") and self._os_typing.get("unicode_ready")))
 
     def _close_os_layout_offer(self):
         if self.os_layout_offer is not None:
@@ -1597,6 +1616,11 @@ class PolyHost(QApplication):
             if not ok:
                 self.log.warning("Could not change OS language %s. (%s)", self.current_lang, msg)
 
+    def _select_layout_again(self):
+        """The user changed which languages the keyboard types itself."""
+        if self.current_lang and self.connected and not self.paused:
+            self._switch_os_language(self.current_lang, self._os_user_tag)
+
     def _reload_language_menu(self):
         """Show the languages the keyboard lists after a user language changed."""
         def done(ok, found):
@@ -1655,6 +1679,8 @@ class PolyHost(QApplication):
                 # it owns their side effects on the live device.
                 self.core.note_settings_changed(
                     [k for k, v in updated.items() if current.get(k) != v])
+            if updated.get("type_as_unicode") != current.get("type_as_unicode"):
+                self._select_layout_again()
             # `ui_theme` may be among them — apply it now rather than at the
             # next restart.
             self._refresh_theme()
