@@ -144,6 +144,17 @@ and relative links were adjusted to suit a standalone file.
   READMEs still count), and by hand (Actions tab → *Host tests* → *Run workflow*), with Python 3.12
   on Linux, macOS and Windows. `tests/fuzz` is left out on all three because
   `host-fuzz.yml` runs it (see below). **`codeql.yml` analyses every PR** as well.
+  - **A pull request that changes only files of one system runs on Linux and that
+    system.** `scripts/ci_systems.py` has the list of those files. Linux always runs, and
+    a file that is not in the list runs all three. Add a new file for one system to the
+    list. A push to `main` and a run by hand test all three, so read the run on `main`
+    after such a merge.
+  - **When GitHub has no macOS runner**, it cancels the job after about 15 minutes with
+    the annotation *"The job was not acquired by Runner of type hosted"*. A PR that
+    changes no macOS file (`SYSTEM_FILES`) can then be merged without that job. The run
+    on `main` tests macOS; run the job again when it is cancelled there too, and fix a
+    failure there before anything else. A macOS job that ran and failed still blocks the
+    merge.
   - **Linux** runs every other package, under `xvfb-run -a` with
     `QT_QPA_PLATFORM=offscreen`. At a crash the job keeps a core file, and the step
     *Native stack at a crash (Linux)* prints the stack of every thread with `gdb`:
@@ -557,6 +568,6 @@ headless-render recipes, and the `ControlServer.stop()` deadlock post-mortem —
   board says nothing about it: budget a hardware round.
 - **`host-tests.yml` runs the unit suite on every PR that changes more than
   Markdown or `.claude/`**: the whole suite on Linux,
-  and on macOS and Windows without the packages listed under "Unit tests in CI"
+  and, unless the change is for another system only, on macOS and Windows without the packages listed under "Unit tests in CI"
   above. It runs without `tests/fuzz` and without the tests that read
   `../qmk_firmware`. `codeql.yml` analyses every PR.
