@@ -977,7 +977,7 @@ languages:
   pz-PL:
     windows: {klid: "00010415", why: "Polish (214), the second Polish layout"}  # Polish (214)
     linux: {xkb: "pl(qwertz)"}
-    macos: {none: "not decided"}
+    macos: {source: Polish}
   rl-RS:
     windows: {klid: "0000081a"}  # Serbian (Latin)
     linux: {xkb: "rs(latin)"}
