@@ -1262,6 +1262,9 @@ class PolyHost(QApplication):
     def _os_layout_turned_on(self, code):
         if (self.current_lang, self._os_user_tag) != (code, None):
             return                       # the keyboard has another language by now
+        if self.paused or not self.connected:
+            self.current_lang = None     # the next status of the keyboard switches
+            return
         ok, msg = self._switch_os_language(code, None)
         if ok:
             self._resend_overlay_data()

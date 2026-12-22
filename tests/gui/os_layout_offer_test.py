@@ -140,7 +140,7 @@ class HostTest(unittest.TestCase):
 
     def test_the_overlay_is_sent_again_after_the_switch(self):
         from polyhost.host import PolyHost
-        app = mock.Mock(current_lang="deDE", _os_user_tag=None)
+        app = mock.Mock(current_lang="deDE", _os_user_tag=None, connected=True, paused=False)
         app._resend_overlay_data = lambda: PolyHost._resend_overlay_data(app)
         app.overlay_handler.get_overlay_data.return_value = data = object()
         app._switch_os_language.return_value = (False, "no")
@@ -152,6 +152,15 @@ class HostTest(unittest.TestCase):
         app.overlay_handler = None       # client mode: the daemon sends it
         PolyHost._os_layout_turned_on(app, "deDE")
         app.send_overlay_data.assert_called_once_with(data)
+
+    def test_no_switch_while_paused_or_disconnected(self):
+        from polyhost.host import PolyHost
+        for state in ({"paused": True, "connected": True}, {"paused": False, "connected": False}):
+            with self.subTest(state):
+                app = mock.Mock(current_lang="deDE", _os_user_tag=None, **state)
+                PolyHost._os_layout_turned_on(app, "deDE")
+                app._switch_os_language.assert_not_called()
+                self.assertIsNone(app.current_lang)      # the reconnect switches
 
 
 if __name__ == "__main__":
