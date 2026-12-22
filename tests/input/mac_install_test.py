@@ -110,7 +110,8 @@ class MacTest(unittest.TestCase):
         self.assertIn(mac_install.install(layout), ("", mac_install._CONFIRM))
         source = mac_install.find_source(tag, every=True)
         self.assertIsNotNone(source)
-        self.assertEqual((source["name"], source["languages"][0]), (layout.name, "la-VA"))
+        # macOS shortens the tag: Latin is "la" when the region is its usual one.
+        self.assertEqual((source["name"], source["languages"][0][:2]), (layout.name, "la"))
         cf, carbon = tis._load()
 
         def check(src):
@@ -130,12 +131,13 @@ class MacTest(unittest.TestCase):
                 if isinstance(want, str):
                     with self.subTest(code=code, level=level):
                         self.assertEqual(press((code, (0, 2, 4, 8, 10)[level])), want)
-            self.assertEqual(press((39, 0), (14, 0)), "é")
-            self.assertEqual(press((39, 0), (49, 0)), "´")
-            self.assertEqual(press((39, 0), (39, 0)), "´´")
-            self.assertEqual(press((39, 0), (12, 0)), "´ŧ")
-            self.assertEqual(press((8, 0x10)), "\x03")               # Control+C
-            self.assertEqual((press((12, 1)), press((36, 0))), ("q", "\r"))   # Command+Q
+            for keys, want in (
+                    (((39, 0), (14, 0)), "é"), (((39, 0), (49, 0)), "´"),
+                    (((39, 0), (39, 0)), "´´"), (((39, 0), (12, 0)), "´ŧ"),
+                    (((8, 0x10),), "\x03"),                          # Control+C
+                    (((12, 1),), "q"), (((36, 0),), "\r")):          # Command+Q, Return
+                with self.subTest(keys=keys):
+                    self.assertEqual(press(*keys), want)
         mac_install.read_layout(source["id"])                        # sets the signatures
         tis.with_source(source["id"], check)
 
