@@ -1,3 +1,4 @@
+import ast
 import subprocess
 import time
 
@@ -5,6 +6,8 @@ from pynput.keyboard import Key, Controller
 
 from polyhost.input.input_helper import InputHelper, _SWITCH_SETTLE_S
 from polyhost.input.xkb_variants import gnome_source_id
+from polyhost.input.xkb_install import NEEDS_LOGIN, needs_login
+from polyhost.services.xkb_layout import layout_name
 
 
 class LinuxGnomeInputHelper(InputHelper):
@@ -24,6 +27,29 @@ class LinuxGnomeInputHelper(InputHelper):
         except subprocess.CalledProcessError as ex:
             self.log.warning("Exception when running gsettings get: %s", ex)
         return None
+
+    def _sources_in_popup_order(self):
+        """The MRU list, then the sources that are not in it. GNOME Shell writes the MRU
+        setting only on a switch, so a source added since is missing there, and the
+        switcher popup lists it last."""
+        mru = self._read_sources() or []
+        try:
+            out = subprocess.run(["gsettings", "get", "org.gnome.desktop.input-sources", "sources"],
+                                 stdout=subprocess.PIPE, check=True).stdout.decode("utf-8").strip()
+            sources = [name for _, name in ast.literal_eval(out.removeprefix("@a(ss) "))]
+        except (OSError, subprocess.SubprocessError, ValueError, SyntaxError, TypeError) as ex:
+            self.log.warning("Cannot read the GNOME input sources: %s", ex)
+            return mru
+        return [s for s in mru if s in sources] + [s for s in sources if s not in mru]
+
+    def set_user_language(self, tag):
+        name = layout_name(tag)
+        sources = self._sources_in_popup_order()
+        if name not in sources:
+            return False, f"No layout is installed for {tag}"
+        if needs_login(tag):
+            return False, NEEDS_LOGIN
+        return self._select_source(name, sources)
 
     def get_languages(self):
         if not self.list:

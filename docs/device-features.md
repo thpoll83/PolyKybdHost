@@ -320,7 +320,11 @@ full wiring, the preview rendering and the label-measurement rules are in
   The keyboard has no place for outputs yet, so the host keeps them in
   `<config folder>/user_language_outputs/<tag>-<CRC32 of the legends>.bin`, in the format
   the keyboard will store. Two keyboards with the same tag and the same legends share the
-  file on one computer. Nothing types them yet. Maintenance → User languages
+  file on one computer. On Linux with Wayland, `input/xkb_install.py` can install them as
+  a keyboard layout (no window calls it yet). `user_lang_tag` in the core's status is the
+  tag of the active language when it is a user language, and the GUI's
+  `_switch_os_language()` selects the layout of that tag first, then the OS layout of the
+  code. Maintenance → User languages
   (`gui/user_languages_dialog.py`) edits one slot at a time: tag, legends and outputs. Its
   keycaps come from `KeycapPreview.render_user_key()`, which follows the firmware's
   `get_setting()`: the offsets of the built-in a slot overrides, or en-US's, and de-DE's

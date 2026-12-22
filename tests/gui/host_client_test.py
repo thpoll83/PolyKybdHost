@@ -223,6 +223,8 @@ class TestPolyHostModes(unittest.TestCase):
         self.assertIn("LANG_MENU_BUILT True", proc.stdout)
         self.assertEqual(_grab(proc.stdout, "LANG_MENU_AFTER_CHANGE"), "enUS,laVA")
         self.assertIn("LANG_MENU_ONLY_REGIONS True", proc.stdout)
+        self.assertEqual(_grab(proc.stdout, "OS_SWITCH"),
+                         "['la-VA', 'haw-US'] [('hw', 'US'), ('de', 'DE')]")
         self.assertIn("LAYOUT_OK layers=9", proc.stdout)
         self.assertIn("DAEMON_QUIT_ACTION present", proc.stdout)
         top = _grab(proc.stdout, "CLIENT_TOPLEVEL").split("|")
@@ -803,6 +805,18 @@ def _smoke_client():
                 time.sleep(0.02)
             print("STATUS_TEXT", app.status.text())
             print("LANG_MENU_BUILT", app.keeb_lang_menu is not None)
+            # A user language takes its installed layout, else the OS layout of its code.
+            inst.set_user_language.side_effect = lambda tag: (tag == "la-VA", tag)
+            inst.set_language.reset_mock()
+            for code, tag in (("laVA", "la-VA"), ("hwUS", "haw-US"), ("deDE", None)):
+                core.emit("status_changed", {"connected": True, "device_present": True,
+                                             "state_changed": False, "lang": code,
+                                             "user_lang_tag": tag})
+                for _ in range(20):
+                    app.processEvents()
+                    time.sleep(0.02)
+            print("OS_SWITCH", [c.args[0] for c in inst.set_user_language.call_args_list],
+                  [c.args for c in inst.set_language.call_args_list])
             # The language menu lists only regions of languages; the emoji
             # search language is in Settings > Keyboard.
             print("LANG_MENU_ONLY_REGIONS", app.keeb_lang_menu is not None and all(

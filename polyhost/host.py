@@ -1207,8 +1207,7 @@ class PolyHost(QApplication):
             # The probe reports the keyboard's language every cycle; redraw the menu so a
             # language changed on the keyboard (its _LL layer) does not leave it stale.
             self.update_ui_on_lang_change(kb_lang)
-            lang, country = get_lang_and_country(kb_lang)
-            success, msg = self.helper.set_language(lang, country)
+            success, msg = self._switch_os_language(kb_lang, self.keeb.user_lang_tag(kb_lang))
             if success:
                 data = self.overlay_handler.get_overlay_data()
                 if data:
@@ -1223,6 +1222,16 @@ class PolyHost(QApplication):
     # ------------------------------------------------------------------
     # Client mode (H4a): render from the daemon's status_changed events
     # ------------------------------------------------------------------
+
+    def _switch_os_language(self, code, user_tag):
+        """Switch the OS to the keyboard's language. A user language takes the layout
+        installed for it when there is one, else the OS layout of its code."""
+        if user_tag:
+            ok, msg = self.helper.set_user_language(user_tag)
+            if ok:
+                return ok, msg
+            self.log.info("User language %s: %s", user_tag, msg)
+        return self.helper.set_language(*get_lang_and_country(code))
 
     def _render_remote_status(self, payload):
         """Client-mode status renderer for the daemon's status_changed events.
@@ -1271,8 +1280,7 @@ class PolyHost(QApplication):
         if connected and lang and self.current_lang != lang:
             self.icon_manager.set_thinking()
             self.update_ui_on_lang_change(lang)
-            lng, country = get_lang_and_country(lang)
-            success, msg = self.helper.set_language(lng, country)
+            success, msg = self._switch_os_language(lang, payload.get("user_lang_tag"))
             if not success:
                 self.icon_manager.set_warning(
                     _f("Could not change OS language {language}.", language=lang), 5000)

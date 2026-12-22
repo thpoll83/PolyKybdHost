@@ -4,6 +4,8 @@ from pathlib import Path
 
 from polyhost.input.input_helper import InputHelper
 from polyhost.input.xkb_variants import xkb_variant
+from polyhost.input.xkb_install import NEEDS_LOGIN, needs_login
+from polyhost.services.xkb_layout import layout_name
 
 
 class LinuxPlasmaHelper(InputHelper):
@@ -85,6 +87,22 @@ class LinuxPlasmaHelper(InputHelper):
             # A fallback matching the FIRST layout has index 0: test for None.
             if idx is None:
                 return False, f"Language {lang} not present on system: {self.list}"
+        return self._set_layout(idx, lang)
+
+    def set_user_language(self, tag):
+        self.list = None               # an installation changes kxkbrc while we run
+        try:
+            self.get_countries()
+        except OSError as ex:
+            return False, f"Cannot read kxkbrc: {ex}"
+        idx = self._variant_index(layout_name(tag), "")
+        if idx is None:
+            return False, f"No layout is installed for {tag}"
+        if needs_login(tag):
+            return False, NEEDS_LOGIN
+        return self._set_layout(idx, layout_name(tag))
+
+    def _set_layout(self, idx, name):
         try:
             result = subprocess.run(
                 ["qdbus", "org.kde.keyboard", "/Layouts", "setLayout", str(idx)],
@@ -94,7 +112,7 @@ class LinuxPlasmaHelper(InputHelper):
             output = str(result.stdout, encoding="utf-8")
             if output != "true\n":
                 return False, output
-            return True, lang
+            return True, name
         except subprocess.CalledProcessError as ex:
             msg = str(ex)
             self.log.warning("Exception when running qdbus: %s", msg)

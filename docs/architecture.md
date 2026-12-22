@@ -160,6 +160,19 @@ Per-platform implementations:
       installed.
 - `linux_gnome_helper.py` — GNOME/X11 (pynput + X11)
 - `linux_kde_helper.py` — KDE Plasma (D-Bus)
+- `xkb_install.py` — installs a user language as a keyboard layout in `~/.config/xkb`
+  (Wayland, no root). `services/xkb_layout.py` writes the layout file and checks it with
+  libxkbcommon. Each language is its own layout, `polykybd_<tag>`, so one can be removed
+  without the others. The helpers' `set_user_language(tag)` selects it.
+  - ⚠️ **A new layout can need one logout; a changed one does not** (measured on GNOME
+    Shell 46 and KWin 5.27). GNOME reads the layout list once, when the shell starts. KWin
+    finds a new layout only when `~/.config/xkb` existed when it started. `needs_login()`
+    compares those times with the start of the desktop's process.
+  - ⚠️ **Never send KDE's `reloadConfig` while `needs_login()` is true.** KWin then fails to
+    load the whole keymap, and the user loses every other layout until the next login.
+  - KDE holds all layouts in one keymap, so at most 4.
+  - Only the user's click in the window may install. No MCP tool and no control-socket
+    method calls it.
 
 ### Window/overlay handler (`polyhost/handler/`)
 - `active_window.py` — `OverlayHandler`: active-window tracking, triggers keymap/language/overlay switches on the device based on which app is focused

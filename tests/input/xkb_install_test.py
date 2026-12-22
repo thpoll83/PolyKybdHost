@@ -1,0 +1,347 @@
+"""User languages as Linux keyboard layouts: services/xkb_layout.py and
+input/xkb_install.py. Typing in a real GNOME Shell and KWin is tested by hand
+(polykybd-claude docs/investigations/cldr-keyboard/proto/route_b_linux)."""
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+from unittest import mock
+
+from polyhost.input import xkb_install
+from polyhost.services import xkb_layout
+from polyhost.services.xkb_layout import ALTGR, CAPS, SHIFT, Keymap, XkbError
+
+try:
+    Keymap("us").close()
+    _HAS_XKB = True
+except XkbError:
+    _HAS_XKB = False
+
+Q, W, E, Y, S, ONE, QUOTE = 16, 17, 18, 21, 31, 2, 40
+
+_USER_XML = """<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE xkbConfigRegistry SYSTEM "xkb.dtd">
+<xkbConfigRegistry version="1.1">
+  <!-- mine -->
+  <layoutList>
+    <layout>
+      <configItem><name>bepo</name><description>Bépo</description></configItem>
+      <variantList><variant><configItem><name>polykybd_la_va</name></configItem></variant></variantList>
+    </layout>
+  </layoutList>
+</xkbConfigRegistry>
+"""
+
+
+@unittest.skipUnless(_HAS_XKB, "needs libxkbcommon and the xkeyboard-config layouts")
+class XkbLayoutTest(unittest.TestCase):
+
+    def _typed(self, keys, tag="la-VA", override=False):
+        """(what each asked key types as keysym names, the layout), read back from the
+        loaded file."""
+        layout = xkb_layout.generate(tag, keys, override)
+        xkb_layout.verify(layout)
+        with tempfile.TemporaryDirectory() as d:
+            os.mkdir(os.path.join(d, "symbols"))
+            with open(os.path.join(d, "symbols", layout.name), "w", encoding="utf-8") as f:
+                f.write(layout.text)
+            keymap = Keymap(layout.name, d)
+            self.addCleanup(keymap.close)
+
+        def names(code, mods=0):
+            return [xkb_layout._sym_name(s) for s in keymap.syms(code, mods)]
+        return names, layout
+
+    def test_legends_type_and_other_keys_stay_us(self):
+        names, layout = self._typed({"KC_Q": {"normal": "ŧ", "altgr": "@", "output": "legend"},
+                                     "KC_E": "x"})
+        self.assertEqual([names(Q), names(Q, SHIFT), names(Q, ALTGR)],
+                         [["tslash"], ["Tslash"], ["at"]])
+        self.assertEqual(names(E), ["e"])            # a legend without an output
+        self.assertEqual((names(W), names(W, CAPS)), (["w"], ["W"]))
+        self.assertEqual((layout.name, layout.base, layout.skipped), ("polykybd_la_va", "us", []))
+
+    def test_caps_lock_follows_the_legend(self):
+        out = {"output": "legend"}
+        names, _ = self._typed({"KC_Q": {"normal": "ŧ", **out},
+                                "KC_W": {"normal": "ə", "shift": "Ə", "caps": "ə", **out},
+                                "KC_1": {"output": {"altgr": {"unicode": "¡"}}}})
+        self.assertEqual((names(Q, CAPS), names(Q, CAPS | SHIFT)), (["Tslash"], ["tslash"]))
+        self.assertEqual((names(W, CAPS), names(W, CAPS | SHIFT)), (["schwa"], ["SCHWA"]))
+        # Only AltGr changed: Caps Lock types what the base layout types.
+        self.assertEqual((names(ONE, CAPS), names(ONE, ALTGR)), (["1"], ["exclamdown"]))
+
+    def test_dead_keys_remaps_and_composed_letters(self):
+        names, _ = self._typed({
+            "KC_QUOTE": {"output": {"normal": {"dead": "\u0301"}}},
+            "KC_Y": {"normal": "z", "output": {"normal": {"remap": "KC_Z"},
+                                                 "shift": {"remap": "KC_1", "mods": ["shift"]}}},
+            "KC_E": {"normal": "é", "output": {"normal": {"unicode": "e\u0301"}}}})
+        self.assertEqual(names(QUOTE), ["dead_acute"])
+        self.assertEqual((names(Y), names(Y, SHIFT)), (["z"], ["exclam"]))
+        self.assertEqual(names(E), ["eacute"])
+
+    def test_what_xkb_cannot_type_is_named_and_types_nothing(self):
+        names, layout = self._typed({
+            "KC_S": {"normal": "क्", "output": "legend"},
+            "KC_Q": {"normal": "x", "output": {"normal": {"dead": "\u035C"}}},
+            "KC_E": {"normal": "x", "output": {"normal": {"remap": "KC_A", "mods": ["altgr"]}}},
+            "KC_BACKSLASH": {"normal": "ŧ", "output": "legend"},
+            "KC_NONUS_HASH": {"normal": "ŋ", "output": "legend"}})
+        self.assertEqual((names(S), names(S, SHIFT)), ([], ["S"]))
+        self.assertEqual(sorted(layout.skipped), sorted([
+            ("KC_S", "normal", xkb_layout.SEVERAL_CHARACTERS),
+            ("KC_Q", "normal", xkb_layout.NO_DEAD_KEY),
+            ("KC_E", "normal", xkb_layout.NOTHING_THERE),
+            ("KC_NONUS_HASH", "normal", xkb_layout.SAME_KEY),
+            ("KC_NONUS_HASH", "shift", xkb_layout.SAME_KEY)]))
+
+    def test_an_override_keeps_the_layout_of_its_language(self):
+        keys = {"KC_Q": {"normal": "ŧ", "output": "legend"}}
+        names, layout = self._typed(keys, "de-DE", True)
+        self.assertEqual((layout.base, names(Y), names(E, ALTGR)), ("de", ["z"], ["EuroSign"]))
+        self.assertEqual(xkb_layout.generate("tt-RU", keys, True).base, "ru(tt)")
+        self.assertEqual(xkb_layout.generate("de-DE", keys, False).base, "us")
+
+    def test_verify_finds_a_wrong_file(self):
+        layout = xkb_layout.generate("la-VA", {"KC_Q": {"normal": "ŧ", "output": "legend"}})
+        layout.text = layout.text.replace("tslash", "eng", 1)
+        with self.assertRaisesRegex(XkbError, "types"):
+            xkb_layout.verify(layout)
+        layout.text = layout.text.replace("};", "")
+        with self.assertRaisesRegex(XkbError, "does not load"):
+            xkb_layout.verify(layout)
+
+    def test_a_language_without_outputs_has_no_layout(self):
+        with self.assertRaisesRegex(XkbError, "no key has an output"):
+            xkb_layout.generate("la-VA", {"KC_Q": "q"})
+
+
+class RulesFileTest(unittest.TestCase):
+
+    def test_only_our_entry_is_added_and_removed(self):
+        text = xkb_install.rules_with(_USER_XML, "polykybd_la_va", "la-VA")
+        self.assertEqual(xkb_install._layout_names(text), ["bepo", "polykybd_la_va"])
+        again = xkb_install.rules_with(text, "polykybd_la_va", "la-VA")
+        self.assertEqual(again, text)             # one entry, with its first time
+        two = xkb_install.rules_with(text, "polykybd_haw_us", "haw-US")
+        self.assertIn("<iso639Id>haw</iso639Id>", two)
+        self.assertEqual(xkb_install.rules_without(two, "polykybd_haw_us"), text)
+        self.assertEqual(xkb_install.rules_without(text, "polykybd_la_va"), _USER_XML)
+
+    def test_files_without_a_layout_list(self):
+        for body in ("<layoutList/>", "", "<optionList/>"):
+            text = f'<xkbConfigRegistry version="1.1">{body}</xkbConfigRegistry>'
+            out = xkb_install.rules_with(text, "polykybd_la_va", "la-VA")
+            self.assertEqual(xkb_install._layout_names(out), ["polykybd_la_va"])
+            self.assertIsNotNone(ET.fromstring(out))
+
+    def test_a_damaged_file_is_left_alone(self):
+        for text in ("<xkbConfigRegistry>", "<other/>"):
+            with self.assertRaises(XkbError):
+                xkb_install.rules_with(text, "polykybd_la_va", "la-VA")
+
+
+class _Desktop(unittest.TestCase):
+    """A temporary ~/.config and a recorded command line."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home, self.calls, self.answers = tmp.name, [], {}
+        self.start = 0.0
+        env = {"XDG_CONFIG_HOME": tmp.name, "XDG_SESSION_TYPE": "wayland",
+               "XDG_CURRENT_DESKTOP": self.DESKTOP}
+        for patch in (mock.patch.dict(os.environ, env),
+                      mock.patch.object(xkb_install, "_run", self._run),
+                      mock.patch.object(xkb_install, "_session_start", lambda _p: self.start),
+                      mock.patch.object(xkb_install.time, "sleep")):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def _run(self, *args):
+        self.calls.append(args)
+        return self.answers.get(args[:2], "")
+
+    def _file(self, *parts):
+        path = os.path.join(self.home, *parts)
+        if not os.path.exists(path):
+            return None
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+
+    def _layout(self):
+        layout = xkb_layout.Layout("polykybd_la_va", "la-VA", "us", "// x\n")
+        for name in ("verify", "Keymap"):
+            patch = mock.patch.object(xkb_layout, name)
+            patch.start()
+            self.addCleanup(patch.stop)
+        return layout
+
+
+class GnomeInstallTest(_Desktop):
+    DESKTOP = "ubuntu:GNOME"
+
+    def _sources(self, text):
+        self.answers["gsettings", "get"] = text
+
+    def _set(self):
+        return [c[-1] for c in self.calls if c[:2] == ("gsettings", "set")]
+
+    def test_install_and_remove(self):
+        self._sources("[('xkb', 'us'), ('ibus', 'anthy')]\n")
+        self.assertEqual(xkb_install.install(self._layout()), "")
+        self.assertEqual(self._file("xkb", "symbols", "polykybd_la_va"), "// x\n")
+        self.assertEqual(xkb_install.installed("la-VA"), "// x\n")
+        self.assertEqual(self._set(), ["[('xkb', 'us'), ('ibus', 'anthy'), ('xkb', 'polykybd_la_va')]"])
+        self._sources("[('xkb', 'us'), ('xkb', 'polykybd_la_va')]\n")
+        self.assertEqual(xkb_install.remove("la-VA"), "")
+        self.assertEqual(self._set()[-1], "[('xkb', 'us')]")
+        self.assertIsNone(self._file("xkb", "symbols", "polykybd_la_va"))
+        self.assertIsNone(self._file("xkb", "rules", "evdev.xml"))
+
+    def test_an_update_leaves_and_enters_the_list(self):
+        """The shell keeps the old file while the layout stays in its list."""
+        self._sources("[('xkb', 'polykybd_la_va'), ('xkb', 'us')]")
+        xkb_install.install(self._layout())
+        self.assertEqual(self._set(), ["[('xkb', 'us')]", "[('xkb', 'polykybd_la_va'), ('xkb', 'us')]"])
+
+    def test_an_empty_list_keeps_the_system_layout(self):
+        self._sources("@a(ss) []")
+        self.answers["localectl", "status"] = (
+            "System Locale: LANG=C\n    X11 Layout: de,ru\n   X11 Variant: nodeadkeys,\n")
+        xkb_install.install(self._layout())
+        self.assertEqual(self._set(),
+                         ["[('xkb', 'de+nodeadkeys'), ('xkb', 'ru'), ('xkb', 'polykybd_la_va')]"])
+
+    def test_a_new_layout_needs_a_login_and_an_update_does_not(self):
+        self._sources("[('xkb', 'us')]")
+        with mock.patch.object(xkb_install.time, "time", return_value=1000):
+            xkb_install.install(self._layout())
+        self.start = 900
+        self.assertTrue(xkb_install.needs_login("la-VA"))
+        self.start = 1100
+        self.assertFalse(xkb_install.needs_login("la-VA"))
+        with mock.patch.object(xkb_install.time, "time", return_value=2000):
+            xkb_install.install(self._layout())
+        self.assertFalse(xkb_install.needs_login("la-VA"))
+        self.start = None
+        self.assertTrue(xkb_install.needs_login("la-VA"))
+
+    def test_a_failed_list_change_says_what_to_do(self):
+        with mock.patch.object(xkb_install, "_run", side_effect=FileNotFoundError("gsettings")):
+            todo = xkb_install.install(self._layout())
+        self.assertIn("polykybd_la_va", todo)
+        self.assertIsNotNone(self._file("xkb", "symbols", "polykybd_la_va"))
+
+    def test_nothing_is_left_when_the_installed_file_does_not_load(self):
+        layout = self._layout()
+        xkb_layout.Keymap.side_effect = XkbError("no")
+        with self.assertRaises(XkbError):
+            xkb_install.install(layout)
+        self.assertIsNone(self._file("xkb", "symbols", "polykybd_la_va"))
+        self.assertIsNone(self._file("xkb", "rules", "evdev.xml"))
+        self.assertEqual(self.calls, [])
+
+    def test_x11_is_refused(self):
+        with mock.patch.dict(os.environ, {"XDG_SESSION_TYPE": "x11"}), \
+                self.assertRaisesRegex(XkbError, "Wayland"):
+            xkb_install.install(self._layout())
+        self.assertEqual(os.listdir(self.home), [])
+
+    def test_the_switch_counts_a_source_that_was_never_used(self):
+        from polyhost.input.linux_gnome_helper import LinuxGnomeInputHelper
+        helper = LinuxGnomeInputHelper()
+        out = mock.Mock(stdout=b"[('xkb', 'us'), ('xkb', 'de'), ('xkb', 'polykybd_la_va')]\n")
+        with mock.patch.object(helper, "_read_sources", return_value=["de", "fr", "us"]), \
+                mock.patch("polyhost.input.linux_gnome_helper.subprocess.run", return_value=out), \
+                mock.patch.object(helper, "_select_source", return_value=(True, "x")) as select, \
+                mock.patch("polyhost.input.linux_gnome_helper.needs_login", return_value=False) as need:
+            self.assertEqual(helper.set_user_language("la-VA"), (True, "x"))
+            select.assert_called_once_with("polykybd_la_va", ["de", "us", "polykybd_la_va"])
+            self.assertFalse(helper.set_user_language("haw-US")[0])
+            need.return_value = True
+            self.assertEqual(helper.set_user_language("la-VA"), (False, xkb_install.NEEDS_LOGIN))
+            select.assert_called_once()
+
+
+class PlasmaInstallTest(_Desktop):
+    DESKTOP = "KDE"
+    RC = ("[Layout]\nDisplayNames=,\nLayoutList=us,de\nOptions=caps:none\nUse=true\n"
+          "VariantList=,nodeadkeys\n\n[Other]\nx=1\n")
+
+    def _rc(self, text):
+        with open(os.path.join(self.home, "kxkbrc"), "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def _reloads(self):
+        return sum(c[0] == "dbus-send" for c in self.calls)
+
+    def test_install_and_remove_keep_the_other_settings(self):
+        self._rc(self.RC)
+        os.mkdir(os.path.join(self.home, "xkb"))
+        self.start = os.stat(os.path.join(self.home, "xkb")).st_mtime + 100
+        self.assertEqual(xkb_install.install(self._layout()), "")
+        _, values = xkb_install.Plasma()._read()
+        self.assertEqual((values["LayoutList"], values["VariantList"], values["Options"]),
+                         ("us,de,polykybd_la_va", ",nodeadkeys,", "caps:none"))
+        self.assertIn("[Other]\nx=1\n", self._file("kxkbrc"))
+        self.assertEqual(self._reloads(), 1)
+        self.assertFalse(xkb_install.needs_login("la-VA"))
+        self.assertEqual(xkb_install.remove("la-VA"), "")
+        _, values = xkb_install.Plasma()._read()
+        self.assertEqual((values["LayoutList"], values["VariantList"]), ("us,de", ",nodeadkeys"))
+
+    def test_no_reload_before_kwin_can_find_the_folder(self):
+        """KWin without the folder in its search path loses every layout on a reload."""
+        self._rc(self.RC)
+        self.start = 1.0
+        self.assertEqual(xkb_install.install(self._layout()), "")
+        self.assertEqual(self._reloads(), 0)
+        self.assertTrue(xkb_install.needs_login("la-VA"))
+
+    def test_without_kxkbrc_us_stays_first(self):
+        xkb_install.install(self._layout())
+        self.assertIn("LayoutList=us,polykybd_la_va\n", self._file("kxkbrc"))
+
+    def test_a_fifth_layout_is_not_added(self):
+        rc = "[Layout]\nLayoutList=us,de,fr,it\n"
+        self._rc(rc)
+        self.assertIn("at most 4", xkb_install.install(self._layout()))
+        self.assertEqual(self._file("kxkbrc"), rc)
+
+    def test_the_switch_reads_kxkbrc_again(self):
+        from polyhost.input.linux_kde_helper import LinuxPlasmaHelper
+        helper = LinuxPlasmaHelper()
+        helper.list, helper.variants = ["us"], [""]
+
+        def read():
+            helper.list, helper.variants = ["us", "polykybd_la_va"], ["", ""]
+        with mock.patch.object(helper, "get_countries", read), \
+                mock.patch("polyhost.input.linux_kde_helper.needs_login", return_value=False), \
+                mock.patch("polyhost.input.linux_kde_helper.subprocess.run") as run:
+            run.return_value.stdout = b"true\n"
+            self.assertEqual(helper.set_user_language("la-VA"), (True, "polykybd_la_va"))
+            self.assertEqual(run.call_args.args[0][-1], "1")
+
+
+@unittest.skipUnless(sys.platform.startswith("linux"), "reads /proc")
+class SessionStartTest(unittest.TestCase):
+
+    def test_the_start_time_of_a_process(self):
+        import time
+        before = time.time()
+        child = subprocess.Popen(["sleep", "20"])
+        self.addCleanup(child.wait)
+        self.addCleanup(child.kill)
+        deadline, found = time.time() + 5, None
+        while time.time() < deadline and (found is None or found < before - 1):
+            found = xkb_install._session_start("sleep")
+        self.assertAlmostEqual(found, before, delta=1)
+        self.assertIsNone(xkb_install._session_start("no-such-process"))
+
+
+if __name__ == "__main__":
+    unittest.main()
