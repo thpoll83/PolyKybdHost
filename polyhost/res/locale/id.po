@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 21:21+0000\n"
+"POT-Creation-Date: 2026-12-22 21:29+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: id\n"
@@ -637,7 +637,7 @@ msgstr "Salin ke Papan Klip"
 #: polyhost/gui/hid_fw_up_dialog.py:490 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:100 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_languages_dialog.py:380
+#: polyhost/gui/user_languages_dialog.py:384
 #: polyhost/gui/user_overlays_dialog.py:146
 msgid "Close"
 msgstr "Tutup"
@@ -5056,8 +5056,8 @@ msgid "AltGr"
 msgstr "AltGr"
 
 #: polyhost/gui/user_languages_dialog.py:267
-#: polyhost/gui/user_languages_dialog.py:472
-#: polyhost/gui/user_languages_dialog.py:614
+#: polyhost/gui/user_languages_dialog.py:478
+#: polyhost/gui/user_languages_dialog.py:671
 msgid "User languages"
 msgstr "Bahasa pengguna"
 
@@ -5106,98 +5106,154 @@ msgid "Every legend without an output of its own types itself"
 msgstr "Setiap legenda tanpa keluaran sendiri mengetik dirinya sendiri"
 
 #: polyhost/gui/user_languages_dialog.py:376
+msgid "Import a CLDR keyboard…"
+msgstr "Impor papan ketik CLDR…"
+
+#: polyhost/gui/user_languages_dialog.py:377
+msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
+msgstr "Membaca berkas tata letak papan ketik (.xml) dari proyek Unicode CLDR ke jendela ini. Anda menyimpannya setelah itu."
+
+#: polyhost/gui/user_languages_dialog.py:380
 msgid "Empty this user language…"
 msgstr "Kosongkan bahasa pengguna ini…"
 
-#: polyhost/gui/user_languages_dialog.py:378
+#: polyhost/gui/user_languages_dialog.py:382
 msgid "Save to the keyboard"
 msgstr "Simpan ke keyboard"
 
-#: polyhost/gui/user_languages_dialog.py:395
+#: polyhost/gui/user_languages_dialog.py:401
 msgid "Reading the user languages…"
 msgstr "Membaca bahasa pengguna…"
 
-#: polyhost/gui/user_languages_dialog.py:413
+#: polyhost/gui/user_languages_dialog.py:419
 #, python-brace-format
 msgid "Cannot read the user languages: {error}"
 msgstr "Tidak dapat membaca bahasa pengguna: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:416
+#: polyhost/gui/user_languages_dialog.py:422
 msgid "This keyboard's firmware has no user languages. They need firmware protocol 48 or newer."
 msgstr "Firmware keyboard ini tidak memiliki bahasa pengguna. Fitur ini memerlukan firmware dengan protokol 48 atau yang lebih baru."
 
-#: polyhost/gui/user_languages_dialog.py:425
+#: polyhost/gui/user_languages_dialog.py:431
 #, python-brace-format
 msgid "{n}: {language}"
 msgstr "{n}: {language}"
 
 #: polyhost/gui/layout_dialog/combo_tab.py:309
 #: polyhost/gui/layout_dialog/combo_tab.py:390
-#: polyhost/gui/user_languages_dialog.py:426
+#: polyhost/gui/user_languages_dialog.py:432
 #, python-brace-format
 msgid "{n}: (empty)"
 msgstr "{n}: (kosong)"
 
-#: polyhost/gui/user_languages_dialog.py:446
+#: polyhost/gui/user_languages_dialog.py:452
 msgid "Give at least one key a legend first."
 msgstr "Beri legenda pada setidaknya satu tombol terlebih dahulu."
 
-#: polyhost/gui/user_languages_dialog.py:452
-#: polyhost/gui/user_languages_dialog.py:477
+#: polyhost/gui/user_languages_dialog.py:458
+#: polyhost/gui/user_languages_dialog.py:483
 msgid "Writing to the keyboard…"
 msgstr "Menulis ke keyboard…"
 
-#: polyhost/gui/user_languages_dialog.py:461
+#: polyhost/gui/user_languages_dialog.py:467
 #, python-brace-format
 msgid "Could not save the user language: {error}"
 msgstr "Tidak dapat menyimpan bahasa pengguna: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:463
+#: polyhost/gui/user_languages_dialog.py:469
 msgid "Saved."
 msgstr "Tersimpan."
 
-#: polyhost/gui/user_languages_dialog.py:466
+#: polyhost/gui/user_languages_dialog.py:472
 #, python-brace-format
 msgid "Saved. The keyboard has no glyph for: {characters}"
 msgstr "Tersimpan. Keyboard tidak memiliki glif untuk: {characters}"
 
-#: polyhost/gui/user_languages_dialog.py:473
+#: polyhost/gui/user_languages_dialog.py:479
 #, python-brace-format
 msgid "Empty user language {n}? Its legends are deleted from the keyboard."
 msgstr "Kosongkan bahasa pengguna {n}? Legendanya dihapus dari keyboard."
 
-#: polyhost/gui/user_languages_dialog.py:485
+#: polyhost/gui/user_languages_dialog.py:491
 msgid "Emptied."
 msgstr "Dikosongkan."
 
-#: polyhost/gui/user_languages_dialog.py:487
+#: polyhost/gui/user_languages_dialog.py:493
 #, python-brace-format
 msgid "Could not empty the user language: {error}"
 msgstr "Tidak dapat mengosongkan bahasa pengguna: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:491
+#: polyhost/gui/user_languages_dialog.py:497
 msgid "A key without a normal legend shows the US English one."
 msgstr "Tombol tanpa legenda normal menampilkan legenda Inggris AS."
 
-#: polyhost/gui/user_languages_dialog.py:493
+#: polyhost/gui/user_languages_dialog.py:499
 msgid "What a key types is stored on this computer. A keyboard with firmware protocol 52 or newer types it; with this one the keys type it once the language is installed as a keyboard layout (Linux)."
 msgstr "Apa yang diketik tombol disimpan di komputer ini. Keyboard dengan protokol firmware 52 atau lebih baru mengetiknya; dengan keyboard ini, tombol mengetiknya setelah bahasa dipasang sebagai tata letak keyboard (Linux)."
 
-#: polyhost/gui/user_languages_dialog.py:497
+#: polyhost/gui/user_languages_dialog.py:503
 msgid "The keyboard types what you set here while no keyboard layout is installed for the language."
 msgstr "Keyboard mengetik apa yang diatur di sini selama tidak ada tata letak keyboard yang terpasang untuk bahasa ini."
 
-#: polyhost/gui/user_languages_dialog.py:549
+#: polyhost/gui/user_languages_dialog.py:555
 #, python-brace-format
 msgid "Legends that now type themselves: {n}"
 msgstr "Legenda yang kini mengetik dirinya sendiri: {n}"
 
-#: polyhost/gui/user_languages_dialog.py:561
+#: polyhost/gui/user_languages_dialog.py:560
+msgid "CLDR keyboard files (*.xml)"
+msgstr "Berkas papan ketik CLDR (*.xml)"
+
+#: polyhost/gui/user_languages_dialog.py:560
+#: polyhost/gui/user_languages_dialog.py:581
+msgid "Import a CLDR keyboard"
+msgstr "Impor papan ketik CLDR"
+
+#: polyhost/gui/user_languages_dialog.py:567
+#, python-brace-format
+msgid "Could not import the file: {error}"
+msgstr "Tidak dapat mengimpor berkas: {error}"
+
+#: polyhost/gui/user_languages_dialog.py:578
+#, python-brace-format
+msgid "Imported: {name}. Not saved yet."
+msgstr "Diimpor: {name}. Belum disimpan."
+
+#: polyhost/gui/user_languages_dialog.py:587
+msgid "Give the language tag with a country, e.g. la-VA."
+msgstr "Berikan tag bahasa dengan negara, mis. la-VA."
+
+#: polyhost/gui/user_languages_dialog.py:589
+#, python-brace-format
+msgid "Keys left out because a user language has no such level (Shift+AltGr, for example): {n}"
+msgstr "Tombol yang dilewati karena bahasa pengguna tidak memiliki tingkat itu (misalnya Shift+AltGr): {n}"
+
+#: polyhost/gui/user_languages_dialog.py:592
+#, python-brace-format
+msgid "Keys without an output, because their rules do more than add an accent: {keys}"
+msgstr "Tombol tanpa keluaran, karena aturannya melakukan lebih dari menambahkan aksen: {keys}"
+
+#: polyhost/gui/user_languages_dialog.py:594
+#, python-brace-format
+msgid "Keys with more characters than one key can hold: {keys}"
+msgstr "Tombol dengan karakter lebih banyak daripada yang muat di satu tombol: {keys}"
+
+#: polyhost/gui/user_languages_dialog.py:598
+#, python-brace-format
+msgid "Rules of the file that the keyboard does not follow: {n}"
+msgstr "Aturan berkas yang tidak diikuti papan ketik: {n}"
+
+#: polyhost/gui/user_languages_dialog.py:603
+#, python-brace-format
+msgid "The keyboard has no glyph for: {characters}"
+msgstr "Keyboard tidak memiliki glif untuk: {characters}"
+
+#: polyhost/gui/user_languages_dialog.py:617
 #, python-brace-format
 msgid "Key {key}"
 msgstr "Tombol {key}"
 
-#: polyhost/gui/user_languages_dialog.py:614
+#: polyhost/gui/user_languages_dialog.py:671
 msgid "Discard the changes that are not saved?"
 msgstr "Buang perubahan yang belum disimpan?"
 

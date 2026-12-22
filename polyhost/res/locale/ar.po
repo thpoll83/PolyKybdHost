@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 21:21+0000\n"
+"POT-Creation-Date: 2026-12-22 21:29+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ar\n"
@@ -637,7 +637,7 @@ msgstr "نسخ إلى الحافظة"
 #: polyhost/gui/hid_fw_up_dialog.py:490 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:100 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_languages_dialog.py:380
+#: polyhost/gui/user_languages_dialog.py:384
 #: polyhost/gui/user_overlays_dialog.py:146
 msgid "Close"
 msgstr "إغلاق"
@@ -5132,8 +5132,8 @@ msgid "AltGr"
 msgstr "AltGr"
 
 #: polyhost/gui/user_languages_dialog.py:267
-#: polyhost/gui/user_languages_dialog.py:472
-#: polyhost/gui/user_languages_dialog.py:614
+#: polyhost/gui/user_languages_dialog.py:478
+#: polyhost/gui/user_languages_dialog.py:671
 msgid "User languages"
 msgstr "لغات المستخدم"
 
@@ -5182,98 +5182,154 @@ msgid "Every legend without an output of its own types itself"
 msgstr "كل تسمية ليس لها ناتج خاص بها تكتب نفسها"
 
 #: polyhost/gui/user_languages_dialog.py:376
+msgid "Import a CLDR keyboard…"
+msgstr "استيراد لوحة مفاتيح CLDR…"
+
+#: polyhost/gui/user_languages_dialog.py:377
+msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
+msgstr "يقرأ ملف تخطيط لوحة مفاتيح (.xml) من مشروع Unicode CLDR إلى هذه النافذة. الحفظ يتم بعد ذلك."
+
+#: polyhost/gui/user_languages_dialog.py:380
 msgid "Empty this user language…"
 msgstr "إفراغ لغة المستخدم هذه…"
 
-#: polyhost/gui/user_languages_dialog.py:378
+#: polyhost/gui/user_languages_dialog.py:382
 msgid "Save to the keyboard"
 msgstr "حفظ في لوحة المفاتيح"
 
-#: polyhost/gui/user_languages_dialog.py:395
+#: polyhost/gui/user_languages_dialog.py:401
 msgid "Reading the user languages…"
 msgstr "جارٍ قراءة لغات المستخدم…"
 
-#: polyhost/gui/user_languages_dialog.py:413
+#: polyhost/gui/user_languages_dialog.py:419
 #, python-brace-format
 msgid "Cannot read the user languages: {error}"
 msgstr "تعذّرت قراءة لغات المستخدم: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:416
+#: polyhost/gui/user_languages_dialog.py:422
 msgid "This keyboard's firmware has no user languages. They need firmware protocol 48 or newer."
 msgstr "البرنامج الثابت للوحة المفاتيح هذه لا يدعم لغات المستخدم. فهي تحتاج إلى برنامج ثابت بالبروتوكول 48 أو أحدث."
 
-#: polyhost/gui/user_languages_dialog.py:425
+#: polyhost/gui/user_languages_dialog.py:431
 #, python-brace-format
 msgid "{n}: {language}"
 msgstr "{n}: {language}"
 
 #: polyhost/gui/layout_dialog/combo_tab.py:309
 #: polyhost/gui/layout_dialog/combo_tab.py:390
-#: polyhost/gui/user_languages_dialog.py:426
+#: polyhost/gui/user_languages_dialog.py:432
 #, python-brace-format
 msgid "{n}: (empty)"
 msgstr "{n}: (فارغ)"
 
-#: polyhost/gui/user_languages_dialog.py:446
+#: polyhost/gui/user_languages_dialog.py:452
 msgid "Give at least one key a legend first."
 msgstr "أضف أولًا تسمية إلى مفتاح واحد على الأقل."
 
-#: polyhost/gui/user_languages_dialog.py:452
-#: polyhost/gui/user_languages_dialog.py:477
+#: polyhost/gui/user_languages_dialog.py:458
+#: polyhost/gui/user_languages_dialog.py:483
 msgid "Writing to the keyboard…"
 msgstr "جارٍ الكتابة إلى لوحة المفاتيح…"
 
-#: polyhost/gui/user_languages_dialog.py:461
+#: polyhost/gui/user_languages_dialog.py:467
 #, python-brace-format
 msgid "Could not save the user language: {error}"
 msgstr "تعذّر حفظ لغة المستخدم: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:463
+#: polyhost/gui/user_languages_dialog.py:469
 msgid "Saved."
 msgstr "تم الحفظ."
 
-#: polyhost/gui/user_languages_dialog.py:466
+#: polyhost/gui/user_languages_dialog.py:472
 #, python-brace-format
 msgid "Saved. The keyboard has no glyph for: {characters}"
 msgstr "تم الحفظ. لا يوجد في لوحة المفاتيح رمز لما يلي: {characters}"
 
-#: polyhost/gui/user_languages_dialog.py:473
+#: polyhost/gui/user_languages_dialog.py:479
 #, python-brace-format
 msgid "Empty user language {n}? Its legends are deleted from the keyboard."
 msgstr "هل تريد إفراغ لغة المستخدم {n}؟ ستُحذف تسمياتها من لوحة المفاتيح."
 
-#: polyhost/gui/user_languages_dialog.py:485
+#: polyhost/gui/user_languages_dialog.py:491
 msgid "Emptied."
 msgstr "تم الإفراغ."
 
-#: polyhost/gui/user_languages_dialog.py:487
+#: polyhost/gui/user_languages_dialog.py:493
 #, python-brace-format
 msgid "Could not empty the user language: {error}"
 msgstr "تعذّر إفراغ لغة المستخدم: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:491
+#: polyhost/gui/user_languages_dialog.py:497
 msgid "A key without a normal legend shows the US English one."
 msgstr "المفتاح الذي ليست له تسمية عادية يعرض تسمية الإنجليزية الأمريكية."
 
-#: polyhost/gui/user_languages_dialog.py:493
+#: polyhost/gui/user_languages_dialog.py:499
 msgid "What a key types is stored on this computer. A keyboard with firmware protocol 52 or newer types it; with this one the keys type it once the language is installed as a keyboard layout (Linux)."
 msgstr "يُخزَّن ما يكتبه المفتاح على هذا الحاسوب. تكتبه لوحة مفاتيح ببروتوكول برنامج ثابت 52 أو أحدث؛ أما مع هذه اللوحة فتكتبه المفاتيح بعد تثبيت اللغة كتخطيط للوحة المفاتيح (Linux)."
 
-#: polyhost/gui/user_languages_dialog.py:497
+#: polyhost/gui/user_languages_dialog.py:503
 msgid "The keyboard types what you set here while no keyboard layout is installed for the language."
 msgstr "تكتب لوحة المفاتيح ما يُضبط هنا ما دام لم يُثبَّت تخطيط لوحة مفاتيح لهذه اللغة."
 
-#: polyhost/gui/user_languages_dialog.py:549
+#: polyhost/gui/user_languages_dialog.py:555
 #, python-brace-format
 msgid "Legends that now type themselves: {n}"
 msgstr "التسميات التي تكتب نفسها الآن: {n}"
 
-#: polyhost/gui/user_languages_dialog.py:561
+#: polyhost/gui/user_languages_dialog.py:560
+msgid "CLDR keyboard files (*.xml)"
+msgstr "ملفات لوحات مفاتيح CLDR (*.xml)"
+
+#: polyhost/gui/user_languages_dialog.py:560
+#: polyhost/gui/user_languages_dialog.py:581
+msgid "Import a CLDR keyboard"
+msgstr "استيراد لوحة مفاتيح CLDR"
+
+#: polyhost/gui/user_languages_dialog.py:567
+#, python-brace-format
+msgid "Could not import the file: {error}"
+msgstr "تعذر استيراد الملف: {error}"
+
+#: polyhost/gui/user_languages_dialog.py:578
+#, python-brace-format
+msgid "Imported: {name}. Not saved yet."
+msgstr "تم الاستيراد: {name}. لم يُحفظ بعد."
+
+#: polyhost/gui/user_languages_dialog.py:587
+msgid "Give the language tag with a country, e.g. la-VA."
+msgstr "أدخل علامة اللغة مع البلد، مثل la-VA."
+
+#: polyhost/gui/user_languages_dialog.py:589
+#, python-brace-format
+msgid "Keys left out because a user language has no such level (Shift+AltGr, for example): {n}"
+msgstr "مفاتيح متروكة لأن لغة المستخدم لا تملك هذا المستوى (Shift+AltGr مثلًا): {n}"
+
+#: polyhost/gui/user_languages_dialog.py:592
+#, python-brace-format
+msgid "Keys without an output, because their rules do more than add an accent: {keys}"
+msgstr "مفاتيح بلا إخراج لأن قواعدها تفعل أكثر من إضافة علامة تشكيل: {keys}"
+
+#: polyhost/gui/user_languages_dialog.py:594
+#, python-brace-format
+msgid "Keys with more characters than one key can hold: {keys}"
+msgstr "مفاتيح بها أحرف أكثر مما يتسع له مفتاح واحد: {keys}"
+
+#: polyhost/gui/user_languages_dialog.py:598
+#, python-brace-format
+msgid "Rules of the file that the keyboard does not follow: {n}"
+msgstr "قواعد في الملف لا تطبقها لوحة المفاتيح: {n}"
+
+#: polyhost/gui/user_languages_dialog.py:603
+#, python-brace-format
+msgid "The keyboard has no glyph for: {characters}"
+msgstr "لا يوجد في لوحة المفاتيح رمز لما يلي: {characters}"
+
+#: polyhost/gui/user_languages_dialog.py:617
 #, python-brace-format
 msgid "Key {key}"
 msgstr "المفتاح {key}"
 
-#: polyhost/gui/user_languages_dialog.py:614
+#: polyhost/gui/user_languages_dialog.py:671
 msgid "Discard the changes that are not saved?"
 msgstr "هل تريد تجاهل التغييرات غير المحفوظة؟"
 

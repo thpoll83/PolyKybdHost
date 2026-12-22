@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 21:21+0000\n"
+"POT-Creation-Date: 2026-12-22 21:29+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hans_CN\n"
@@ -637,7 +637,7 @@ msgstr "复制到剪贴板"
 #: polyhost/gui/hid_fw_up_dialog.py:490 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:100 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_languages_dialog.py:380
+#: polyhost/gui/user_languages_dialog.py:384
 #: polyhost/gui/user_overlays_dialog.py:146
 msgid "Close"
 msgstr "关闭"
@@ -5037,8 +5037,8 @@ msgid "AltGr"
 msgstr "AltGr"
 
 #: polyhost/gui/user_languages_dialog.py:267
-#: polyhost/gui/user_languages_dialog.py:472
-#: polyhost/gui/user_languages_dialog.py:614
+#: polyhost/gui/user_languages_dialog.py:478
+#: polyhost/gui/user_languages_dialog.py:671
 msgid "User languages"
 msgstr "自定义语言"
 
@@ -5087,98 +5087,154 @@ msgid "Every legend without an output of its own types itself"
 msgstr "所有未单独设置输入内容的键面字符都将输入其自身"
 
 #: polyhost/gui/user_languages_dialog.py:376
+msgid "Import a CLDR keyboard…"
+msgstr "导入 CLDR 键盘…"
+
+#: polyhost/gui/user_languages_dialog.py:377
+msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
+msgstr "将 Unicode CLDR 项目的键盘布局文件 (.xml) 读入此窗口。之后由您保存。"
+
+#: polyhost/gui/user_languages_dialog.py:380
 msgid "Empty this user language…"
 msgstr "清空此自定义语言…"
 
-#: polyhost/gui/user_languages_dialog.py:378
+#: polyhost/gui/user_languages_dialog.py:382
 msgid "Save to the keyboard"
 msgstr "保存到键盘"
 
-#: polyhost/gui/user_languages_dialog.py:395
+#: polyhost/gui/user_languages_dialog.py:401
 msgid "Reading the user languages…"
 msgstr "正在读取自定义语言…"
 
-#: polyhost/gui/user_languages_dialog.py:413
+#: polyhost/gui/user_languages_dialog.py:419
 #, python-brace-format
 msgid "Cannot read the user languages: {error}"
 msgstr "无法读取自定义语言：{error}"
 
-#: polyhost/gui/user_languages_dialog.py:416
+#: polyhost/gui/user_languages_dialog.py:422
 msgid "This keyboard's firmware has no user languages. They need firmware protocol 48 or newer."
 msgstr "此键盘的固件不支持自定义语言。该功能需要协议 48 或更高版本的固件。"
 
-#: polyhost/gui/user_languages_dialog.py:425
+#: polyhost/gui/user_languages_dialog.py:431
 #, python-brace-format
 msgid "{n}: {language}"
 msgstr "{n}：{language}"
 
 #: polyhost/gui/layout_dialog/combo_tab.py:309
 #: polyhost/gui/layout_dialog/combo_tab.py:390
-#: polyhost/gui/user_languages_dialog.py:426
+#: polyhost/gui/user_languages_dialog.py:432
 #, python-brace-format
 msgid "{n}: (empty)"
 msgstr "{n}: (空)"
 
-#: polyhost/gui/user_languages_dialog.py:446
+#: polyhost/gui/user_languages_dialog.py:452
 msgid "Give at least one key a legend first."
 msgstr "请先为至少一个按键设置键面字符。"
 
-#: polyhost/gui/user_languages_dialog.py:452
-#: polyhost/gui/user_languages_dialog.py:477
+#: polyhost/gui/user_languages_dialog.py:458
+#: polyhost/gui/user_languages_dialog.py:483
 msgid "Writing to the keyboard…"
 msgstr "正在写入键盘…"
 
-#: polyhost/gui/user_languages_dialog.py:461
+#: polyhost/gui/user_languages_dialog.py:467
 #, python-brace-format
 msgid "Could not save the user language: {error}"
 msgstr "无法保存自定义语言：{error}"
 
-#: polyhost/gui/user_languages_dialog.py:463
+#: polyhost/gui/user_languages_dialog.py:469
 msgid "Saved."
 msgstr "已保存。"
 
-#: polyhost/gui/user_languages_dialog.py:466
+#: polyhost/gui/user_languages_dialog.py:472
 #, python-brace-format
 msgid "Saved. The keyboard has no glyph for: {characters}"
 msgstr "已保存。键盘中没有以下字符的字形：{characters}"
 
-#: polyhost/gui/user_languages_dialog.py:473
+#: polyhost/gui/user_languages_dialog.py:479
 #, python-brace-format
 msgid "Empty user language {n}? Its legends are deleted from the keyboard."
 msgstr "要清空自定义语言 {n} 吗？其键面字符将从键盘中删除。"
 
-#: polyhost/gui/user_languages_dialog.py:485
+#: polyhost/gui/user_languages_dialog.py:491
 msgid "Emptied."
 msgstr "已清空。"
 
-#: polyhost/gui/user_languages_dialog.py:487
+#: polyhost/gui/user_languages_dialog.py:493
 #, python-brace-format
 msgid "Could not empty the user language: {error}"
 msgstr "无法清空自定义语言：{error}"
 
-#: polyhost/gui/user_languages_dialog.py:491
+#: polyhost/gui/user_languages_dialog.py:497
 msgid "A key without a normal legend shows the US English one."
 msgstr "没有设置普通键面字符的按键会显示美式英语的键面字符。"
 
-#: polyhost/gui/user_languages_dialog.py:493
+#: polyhost/gui/user_languages_dialog.py:499
 msgid "What a key types is stored on this computer. A keyboard with firmware protocol 52 or newer types it; with this one the keys type it once the language is installed as a keyboard layout (Linux)."
 msgstr "按键的输入内容存储在这台电脑上。固件协议 52 或更新版本的键盘会按其输入；使用此键盘时，将该语言安装为键盘布局后，按键才会按其输入 (Linux)。"
 
-#: polyhost/gui/user_languages_dialog.py:497
+#: polyhost/gui/user_languages_dialog.py:503
 msgid "The keyboard types what you set here while no keyboard layout is installed for the language."
 msgstr "在没有为该语言安装键盘布局时，键盘会输入此处设置的内容。"
 
-#: polyhost/gui/user_languages_dialog.py:549
+#: polyhost/gui/user_languages_dialog.py:555
 #, python-brace-format
 msgid "Legends that now type themselves: {n}"
 msgstr "现在输入其自身的键面字符数：{n}"
 
-#: polyhost/gui/user_languages_dialog.py:561
+#: polyhost/gui/user_languages_dialog.py:560
+msgid "CLDR keyboard files (*.xml)"
+msgstr "CLDR 键盘文件 (*.xml)"
+
+#: polyhost/gui/user_languages_dialog.py:560
+#: polyhost/gui/user_languages_dialog.py:581
+msgid "Import a CLDR keyboard"
+msgstr "导入 CLDR 键盘"
+
+#: polyhost/gui/user_languages_dialog.py:567
+#, python-brace-format
+msgid "Could not import the file: {error}"
+msgstr "无法导入文件：{error}"
+
+#: polyhost/gui/user_languages_dialog.py:578
+#, python-brace-format
+msgid "Imported: {name}. Not saved yet."
+msgstr "已导入：{name}。尚未保存。"
+
+#: polyhost/gui/user_languages_dialog.py:587
+msgid "Give the language tag with a country, e.g. la-VA."
+msgstr "请填写带国家的语言标签，例如 la-VA。"
+
+#: polyhost/gui/user_languages_dialog.py:589
+#, python-brace-format
+msgid "Keys left out because a user language has no such level (Shift+AltGr, for example): {n}"
+msgstr "因用户语言没有该层级（例如 Shift+AltGr）而省略的按键：{n}"
+
+#: polyhost/gui/user_languages_dialog.py:592
+#, python-brace-format
+msgid "Keys without an output, because their rules do more than add an accent: {keys}"
+msgstr "因规则不只是添加重音符号而没有输出的按键：{keys}"
+
+#: polyhost/gui/user_languages_dialog.py:594
+#, python-brace-format
+msgid "Keys with more characters than one key can hold: {keys}"
+msgstr "字符数超过一个按键容量的按键：{keys}"
+
+#: polyhost/gui/user_languages_dialog.py:598
+#, python-brace-format
+msgid "Rules of the file that the keyboard does not follow: {n}"
+msgstr "键盘不执行的文件规则：{n}"
+
+#: polyhost/gui/user_languages_dialog.py:603
+#, python-brace-format
+msgid "The keyboard has no glyph for: {characters}"
+msgstr "键盘中没有以下字符的字形：{characters}"
+
+#: polyhost/gui/user_languages_dialog.py:617
 #, python-brace-format
 msgid "Key {key}"
 msgstr "按键 {key}"
 
-#: polyhost/gui/user_languages_dialog.py:614
+#: polyhost/gui/user_languages_dialog.py:671
 msgid "Discard the changes that are not saved?"
 msgstr "要放弃未保存的更改吗？"
 

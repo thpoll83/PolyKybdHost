@@ -22,12 +22,12 @@ from PyQt5.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QGridL
 
 from polyhost.core import language_typing
 from polyhost.device.keys import KeyCode
-from polyhost.gui import message_box
+from polyhost.gui import file_dialogs, message_box
 from polyhost.gui.layout_dialog.keycap_preview import KeycapPreview
 from polyhost.gui.ui_kit import CARD_STYLE, WrapLabel, card, muted, set_button_icon
 from polyhost.gui.user_layout_card import LEVELS, UserLayoutCard, offered
 from polyhost.i18n import N_, _, _f
-from polyhost.services import user_lang_outputs, user_languages
+from polyhost.services import cldr_keyboard, user_lang_outputs, user_languages
 from polyhost.services.user_languages import VARIANT_NAMES, UserLanguageError
 
 #: The keys with a language legend, as they stand on an ISO board.
@@ -373,6 +373,10 @@ class UserLanguagesDialog(QDialog):
         self.type_button = QPushButton(_("Type what the keys show"))
         self.type_button.setToolTip(_("Every legend without an output of its own types itself"))
         self.type_button.clicked.connect(self._type_legends)
+        self.import_button = QPushButton(_("Import a CLDR keyboard…"))
+        self.import_button.setToolTip(_("Reads a keyboard layout file (.xml) of the Unicode CLDR "
+                                        "project into this window. You save it afterwards."))
+        self.import_button.clicked.connect(self._import)
         self.clear_button = set_button_icon(QPushButton(_("Empty this user language…")), "delete")
         self.clear_button.clicked.connect(self._clear)
         self.save_button = set_button_icon(QPushButton(_("Save to the keyboard")), "save")
@@ -380,11 +384,13 @@ class UserLanguagesDialog(QDialog):
         self.close_button = set_button_icon(QPushButton(_("Close")), "close")
         self.close_button.clicked.connect(self.close)
         row.addWidget(self.type_button)
+        row.addWidget(self.import_button)
         row.addWidget(self.clear_button)
         row.addStretch(1)
         row.addWidget(self.save_button)
         row.addWidget(self.close_button)
-        for b in (self.type_button, self.clear_button, self.save_button, self.close_button):
+        for b in (self.type_button, self.import_button, self.clear_button, self.save_button,
+                  self.close_button):
             b.setAutoDefault(False)       # Enter in a legend field must not press one
         return row
 
@@ -548,6 +554,56 @@ class UserLanguagesDialog(QDialog):
         self._enable()
         self.status.setText(_f("Legends that now type themselves: {n}", n=n))
 
+    def _import(self):
+        """Replace the draft with a CLDR Keyboard file. Nothing is written yet."""
+        path, _filter = file_dialogs.get_open_file_name(
+            self, _("Import a CLDR keyboard"), "", _("CLDR keyboard files (*.xml)"))
+        if not path or not self._may_discard():
+            return
+        try:
+            with open(path, "rb") as f:
+                found = cldr_keyboard.read(f.read())
+        except (OSError, UserLanguageError) as e:
+            self.status.setText(_f("Could not import the file: {error}", error=e))
+            return
+        tag, override = self.draft.tag, self.draft.override
+        try:
+            user_languages.check_tag(found.locale)
+            tag, override = found.locale, False
+        except UserLanguageError:         # most files name a language without a country
+            pass
+        self.draft = Draft(tag, override, found.keys)
+        self._show_draft()
+        self._enable()
+        self.status.setText(_f("Imported: {name}. Not saved yet.", name=found.name))
+        notes = self._import_notes(found)
+        if notes:                         # too many lines for the status text
+            message_box.information(self, _("Import a CLDR keyboard"), "\n\n".join(notes))
+
+    def _import_notes(self, found):
+        """What the user has to add, and what the file has that the keyboard cannot do."""
+        notes = []
+        if not self.draft.tag:
+            notes.append(_("Give the language tag with a country, e.g. la-VA."))
+        if found.left_out:
+            notes.append(_f("Keys left out because a user language has no such level "
+                            "(Shift+AltGr, for example): {n}", n=found.left_out))
+        for text, names in (
+                (N_("Keys without an output, because their rules do more than add an accent: {keys}"),
+                 found.no_accent),
+                (N_("Keys with more characters than one key can hold: {keys}"), found.too_long)):
+            if names:
+                notes.append(_f(text, keys=", ".join(names)))
+        if found.rules:
+            notes.append(_f("Rules of the file that the keyboard does not follow: {n}",
+                            n=found.rules))
+        missing = user_languages.missing_glyphs(user_languages.characters(
+            user_lang_outputs.split(found.keys)[0]))
+        if missing:
+            notes.append(_f("The keyboard has no glyph for: {characters}",
+                            characters=" ".join(missing)))
+        return notes
+
     # -- showing ---------------------------------------------------------------------
 
     def _show_draft(self):
@@ -597,7 +653,8 @@ class UserLanguagesDialog(QDialog):
 
     def _enable(self):
         ready = bool(self.slots) and not self.busy
-        for w in (self.slot_box, self.tag, self.override, self.body, self.type_button):
+        for w in (self.slot_box, self.tag, self.override, self.body, self.type_button,
+                  self.import_button):
             w.setEnabled(ready)
         self.save_button.setEnabled(ready and self.changed())
         self.clear_button.setEnabled(ready and bool(self.slots[self.slot].get("filled")))
