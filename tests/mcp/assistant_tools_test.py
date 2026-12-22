@@ -343,7 +343,7 @@ class AssistantToolsTest(unittest.TestCase):
                  "KC_QUOTE": {"output": {"normal": {"dead": "\u0301"}}}}
         done = self.run_tool("define_language", slot=0, tag="la-VA", keys=first)
         self.assertEqual((done["outputs"], done["missing"]), (3, []))
-        self.assertIn("does not type them yet", done["note"])
+        self.assertIn("No tool can install it", done["note"])
         stored = self._slot_keys(0)
         self.assertEqual(stored["KC_Q"]["output"], {"normal": "legend", "shift": "legend"})
         self.assertEqual(stored["KC_QUOTE"], {"normal": "\U0010004E", "output": {"normal": {"dead": "\u0301"}}})
@@ -351,7 +351,7 @@ class AssistantToolsTest(unittest.TestCase):
         plain = {"KC_Q": "ŧ", "KC_QUOTE": "\U0010004E"}
         done = self.run_tool("define_language", slot=0, tag="la-VA", keys=plain)
         self.assertEqual(done["outputs"], 0)
-        self.assertNotIn("does not type them yet", done["note"])
+        self.assertNotIn("No tool can install it", done["note"])
         self.assertNotIn("output", self._slot_keys(0)["KC_Q"])
         self.assertEqual(self.run_tool("undo")["undone"], 1)
         self.assertEqual(self._slot_keys(0), stored)

@@ -1537,9 +1537,17 @@ class PolyHost(QApplication):
             self.user_languages_dialog.refresh()
             return
         self.user_languages_dialog = UserLanguagesDialog(
-            self.core, self._core_click, on_changed=self._reload_language_menu)
+            self.core, self._core_click, on_changed=self._reload_language_menu,
+            on_layout_changed=self._user_layout_changed)
         self.user_languages_dialog.show()
         self.user_languages_dialog.load()
+
+    def _user_layout_changed(self):
+        """A layout was installed or removed: select the one of the active language again."""
+        if self.current_lang and self._os_user_tag:
+            ok, msg = self._switch_os_language(self.current_lang, self._os_user_tag)
+            if not ok:
+                self.log.warning("Could not change OS language %s. (%s)", self.current_lang, msg)
 
     def _reload_language_menu(self):
         """Show the languages the keyboard lists after a user language changed."""

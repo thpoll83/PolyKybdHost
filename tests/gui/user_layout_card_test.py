@@ -1,0 +1,255 @@
+"""The keyboard layout part of the User languages window (gui/user_layout_card.py)."""
+import os
+import unittest
+import unittest.mock as mock
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+# Only a missing PyQt5 skips: a broken module must fail the run.
+try:
+    from PyQt5.QtWidgets import QApplication, QMessageBox
+    _IMPORT_ERR = None
+except ImportError as e:  # pragma: no cover - no PyQt5
+    _IMPORT_ERR = e
+if _IMPORT_ERR is None:
+    from polyhost.gui import user_languages_dialog as uld, user_layout_card as ulc
+from polyhost import i18n
+from polyhost.input import xkb_install
+from polyhost.services.xkb_layout import SEVERAL_CHARACTERS, Layout, XkbError, layout_name
+
+LA = {"KC_Q": {"normal": "ŧ", "shift": "Ŧ", "output": {"normal": "legend"}}}
+EO = {"KC_W": {"normal": "ŝ", "shift": "Ŝ", "output": {"normal": "legend"}}}
+SHOWN = {"KC_E": {"normal": "x", "shift": "X"}}              # legends without an output
+
+
+class _Installer:
+    """input/xkb_install.py without files or a desktop: {tag: layout text}."""
+
+    def __init__(self):
+        self.layouts, self.login, self.refused, self.todo, self.fail = {}, False, "", "", None
+        self.known_desktop = True
+
+    def desktop(self):
+        return self if self.known_desktop else None
+
+    def unsupported(self):
+        return self.refused
+
+    def installed_tags(self):
+        return sorted(self.layouts)
+
+    def installed(self, tag):
+        return self.layouts.get(tag)
+
+    def needs_login(self, _tag):
+        return self.login
+
+    def install(self, layout):
+        if self.fail:
+            raise XkbError(self.fail)
+        self.layouts[layout.tag] = layout.text
+        return self.todo
+
+    def remove(self, tag):
+        if self.fail:
+            raise XkbError(self.fail)
+        del self.layouts[tag]
+
+
+class _Core:
+    def __init__(self, *slots):
+        self.slots = [{"slot": i, "filled": True, "code": "laVA", "tag": tag, "override": False,
+                       "keys": keys} for i, (tag, keys) in enumerate(slots)]
+        self.slots.append({"slot": len(slots), "filled": False})
+
+    def user_languages_get(self, with_keys=False):
+        return True, {"available": bool(self.slots), "slots": self.slots}
+
+
+@unittest.skipIf(_IMPORT_ERR, f"PyQt5/offscreen unavailable: {_IMPORT_ERR}")
+class UserLayoutCardTest(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self.installer, self.skipped, self.waiting = _Installer(), [], None
+        for target, new in ((ulc, "xkb_install"), (uld, "offered"), (ulc.xkb_layout, "generate")):
+            value = {"xkb_install": self.installer, "offered": lambda: True,
+                     "generate": self.generate}[new]
+            patch = mock.patch.object(target, new, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def generate(self, tag, keys, override=False):
+        return Layout(layout_name(tag), tag, "us", repr(sorted(keys.items())),
+                      skipped=list(self.skipped))
+
+    def run_async(self, fn, done):
+        if self.waiting is None:
+            done(*fn())
+        else:
+            self.waiting.append(lambda: done(*fn()))
+
+    def open(self, *slots, core=None):
+        self.switches = 0
+
+        def switched():
+            self.switches += 1
+        dialog = uld.UserLanguagesDialog(core or _Core(*slots), self.run_async,
+                                         on_layout_changed=switched)
+        self.addCleanup(dialog.deleteLater)
+        dialog.show()
+        dialog.load()
+        return dialog, dialog.layout_card
+
+    def test_install_update_and_remove(self):
+        dialog, card = self.open(("la-VA", LA))
+        self.assertIn("Not installed", card.text.text())
+        self.assertFalse(card.remove_button.isVisible())
+        self.assertEqual(card.install_button.text(), "Install as keyboard layout")
+        self.installer.login = True
+        card.install_button.click()
+        self.assertEqual(list(self.installer.layouts), ["la-VA"])
+        self.assertEqual(card.text.text(), "Installed.\nLog out and in once to use the layout.")
+        self.assertEqual((card.install_button.text(), dialog.status.text()), ("Install again", ""))
+
+        dialog.core.slots[0]["keys"] = EO
+        dialog.load()
+        self.assertIn("has changed since the installation", card.text.text())
+        self.assertEqual(card.install_button.text(), "Update the layout")
+        card.install_button.click()
+        self.assertTrue(card.text.text().startswith("Installed."))
+
+        card.remove_button.click()
+        self.assertEqual(self.installer.layouts, {})
+        self.assertIn("Not installed", card.text.text())
+        self.assertEqual(self.switches, 3)
+
+    def test_only_a_saved_language_with_outputs_can_be_installed(self):
+        dialog, card = self.open(("eo-XX", SHOWN), ("la-VA", LA))
+        self.assertFalse(card.install_button.isEnabled())
+        self.assertIn("No key types anything", card.text.text())
+        dialog.slot_box.activated.emit(1)
+        self.assertTrue(card.install_button.isEnabled())
+        dialog.tag.setText("la-IT")
+        dialog.tag.textEdited.emit("la-IT")
+        self.assertFalse(card.install_button.isEnabled())
+        self.assertIn("Save your changes", card.text.text())
+
+    def test_a_failed_change_says_why(self):
+        _, card = self.open(("la-VA", LA))
+        self.installer.fail = "KDE uses at most 4 layouts"
+        card.install_button.click()
+        self.assertIn("Could not install the keyboard layout: KDE uses at most 4", card.text.text())
+        self.assertIn("Not installed", card.text.text())
+        self.assertTrue(card.install_button.isEnabled())
+        self.installer.fail, self.installer.todo = None, "add the layout by hand"
+        card.install_button.click()
+        self.assertIn("One step is left: add the layout by hand", card.text.text())
+
+    def test_a_language_without_a_layout_can_still_be_removed(self):
+        self.installer.layouts["la-VA"] = "old"
+        with mock.patch.object(ulc.xkb_layout, "generate", side_effect=XkbError("no libxkbcommon")):
+            _, card = self.open(("la-VA", LA))
+        self.assertIn("There is no layout for this language: no libxkbcommon", card.text.text())
+        self.assertFalse(card.install_button.isEnabled())
+        self.assertTrue(card.remove_button.isEnabled())
+
+    def test_names_what_linux_cannot_type(self):
+        self.skipped = [("KC_Q", "normal", SEVERAL_CHARACTERS), ("KC_W", "altgr", SEVERAL_CHARACTERS)]
+        _, card = self.open(("la-VA", LA))
+        self.assertIn("not several: Q (Normal), W (AltGr)", card.text.text())
+        for reason in ulc.REASONS:
+            self.assertIn("Q (Shift)", ulc.skipped_text([("KC_Q", "shift", reason)]))
+
+    def test_layouts_of_other_languages_can_be_removed(self):
+        """A slot was emptied or got another tag; also without a keyboard."""
+        self.installer.layouts.update({"la-VA": "x", "eo-XX": "y", "haw-US": "z"})
+        _, card = self.open(("la-VA", LA), ("eo-XX", EO))
+        self.assertEqual([card.other_box.itemText(i) for i in range(card.other_box.count())],
+                         ["haw-US"])
+        card.other_button.click()
+        self.assertEqual(sorted(self.installer.layouts), ["eo-XX", "la-VA"])
+        self.assertFalse(card.others.isVisible())
+
+        core = _Core()
+        core.slots = []
+        _, card = self.open(core=core)
+        self.assertEqual(card.other_box.count(), 2)
+        self.assertTrue(card.other_button.isEnabled())
+        self.assertFalse(card.install_button.isEnabled())
+
+    def test_an_x11_session_is_refused(self):
+        self.installer.refused = "x11"
+        _, card = self.open(("la-VA", LA))
+        self.assertFalse(card.install_button.isEnabled())
+        self.assertIn("X11", card.text.text())
+
+    def test_the_window_is_locked_during_a_change(self):
+        dialog, card = self.open(("la-VA", LA))
+        self.waiting = []
+        card.install_button.click()
+        self.assertEqual(dialog.status.text(), "Installing the keyboard layout…")
+        for button in (card.install_button, dialog.save_button, dialog.clear_button):
+            self.assertFalse(button.isEnabled())
+        while self.waiting:
+            self.waiting.pop(0)()
+        self.assertTrue(card.text.text().startswith("Installed."))
+        self.assertTrue(dialog.clear_button.isEnabled())
+
+    def test_no_second_click_before_the_new_state_is_read(self):
+        self.installer.layouts["la-VA"] = "old"
+        _, card = self.open(("la-VA", LA))
+        self.waiting = []
+        card.remove_button.click()
+        self.waiting.pop(0)()                                    # removed, not read yet
+        self.assertEqual(self.installer.layouts, {})
+        self.assertFalse(card.remove_button.isEnabled())
+        self.assertFalse(card.install_button.isEnabled())
+        self.waiting.pop(0)()
+        self.assertFalse(card.remove_button.isVisible())
+        self.assertTrue(card.install_button.isEnabled())
+
+    def test_an_unknown_desktop_is_asked_about_before_a_removal(self):
+        self.installer.layouts["la-VA"] = "old"
+        self.installer.known_desktop = False
+        _, card = self.open(("la-VA", LA))
+        for answer, left in ((QMessageBox.No, ["la-VA"]), (QMessageBox.Yes, [])):
+            with mock.patch.object(ulc.message_box, "question", return_value=answer) as asked:
+                card.remove_button.click()
+            self.assertIn("polykybd_la_va", asked.call_args.args[2])
+            self.assertEqual(list(self.installer.layouts), left)
+
+    def test_the_step_left_is_translated(self):
+        i18n.install("de")
+        self.addCleanup(i18n.install, "en")
+        _, card = self.open(("la-VA", LA))
+        self.installer.todo = xkb_install._ADD_BY_HAND.format(name="polykybd_la_va")
+        card.install_button.click()
+        self.assertIn("Tastatureinstellungen", card.text.text())
+        self.installer.fail = xkb_install._KDE_FULL.format(n=4)
+        card.install_button.click()
+        self.assertIn("höchstens", card.text.text())
+
+    def test_a_late_answer_for_another_slot_is_dropped(self):
+        dialog, card = self.open(("la-VA", LA), ("eo-XX", EO))
+        self.waiting = []
+        dialog.slot_box.activated.emit(1)
+        dialog.slot_box.activated.emit(0)
+        for answer in reversed(self.waiting):
+            answer()
+        self.assertEqual(card.state.tag, "la-VA")
+
+    def test_other_systems_have_no_layout_part(self):
+        with mock.patch.object(uld, "offered", return_value=False):
+            _, card = self.open(("la-VA", LA))
+        self.assertIsNone(card)
+        for platform, there in (("linux", True), ("win32", False), ("darwin", False)):
+            with mock.patch.object(ulc.sys, "platform", platform):
+                self.assertEqual(ulc.offered(), there)
+
+
+if __name__ == "__main__":
+    unittest.main()

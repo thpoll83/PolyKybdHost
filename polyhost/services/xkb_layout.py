@@ -19,6 +19,7 @@ from __future__ import annotations
 import ctypes
 import ctypes.util
 import os
+import re
 import tempfile
 import unicodedata
 from dataclasses import dataclass, field
@@ -259,6 +260,12 @@ def generate(tag: str, keys: dict, override: bool = False) -> Layout:
         *(['    include "level3(ralt_switch)"'] if level3 else []),
         "};", ""])
     return layout
+
+
+def tag_of(text: str) -> str:
+    """The language tag in the first line of generate()'s text, "" for another file."""
+    found = re.match(r"// ([A-Za-z0-9-]+): written by PolyKybdHost", text)
+    return found.group(1) if found else ""
 
 
 def description(tag: str) -> str:

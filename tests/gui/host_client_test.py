@@ -223,6 +223,7 @@ class TestPolyHostModes(unittest.TestCase):
         self.assertIn("LANG_MENU_BUILT True", proc.stdout)
         self.assertEqual(_grab(proc.stdout, "LANG_MENU_AFTER_CHANGE"), "enUS,laVA")
         self.assertIn("LANG_MENU_ONLY_REGIONS True", proc.stdout)
+        self.assertEqual(_grab(proc.stdout, "LAYOUT_CHANGED"), "['la-VA']")
         self.assertEqual(_grab(proc.stdout, "OS_SWITCH"),
                          "['la-VA', 'haw-US', 'de-DE'] "
                          "[('hw', 'US'), ('de', 'DE'), ('de', 'DE')]")
@@ -823,6 +824,14 @@ def _smoke_client():
                     time.sleep(0.02)
             print("OS_SWITCH", [c.args[0] for c in inst.set_user_language.call_args_list],
                   [c.args for c in inst.set_language.call_args_list])
+            # An installed or removed layout: the active user language is selected again,
+            # and nothing happens while a built-in language is active.
+            inst.set_user_language.reset_mock()
+            app._user_layout_changed()
+            app.current_lang, app._os_user_tag = "laVA", "la-VA"
+            app._user_layout_changed()
+            app.current_lang, app._os_user_tag = "deDE", None
+            print("LAYOUT_CHANGED", [c.args[0] for c in inst.set_user_language.call_args_list])
             # The language menu lists only regions of languages; the emoji
             # search language is in Settings > Keyboard.
             print("LANG_MENU_ONLY_REGIONS", app.keeb_lang_menu is not None and all(

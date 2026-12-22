@@ -23,6 +23,7 @@ from polyhost.device.keys import KeyCode
 from polyhost.gui import message_box
 from polyhost.gui.layout_dialog.keycap_preview import KeycapPreview
 from polyhost.gui.ui_kit import CARD_STYLE, WrapLabel, card, muted, set_button_icon
+from polyhost.gui.user_layout_card import LEVELS, UserLayoutCard, offered
 from polyhost.i18n import N_, _, _f
 from polyhost.services import user_lang_outputs, user_languages
 from polyhost.services.user_languages import VARIANT_NAMES, UserLanguageError
@@ -34,8 +35,6 @@ BOARD = (
     (*(f"KC_{c}" for c in "ASDFGHJKL"), "KC_SEMICOLON", "KC_QUOTE", "KC_NONUS_HASH"),
     ("KC_NONUS_BACKSLASH", *(f"KC_{c}" for c in "ZXCVBNM"), "KC_COMMA", "KC_DOT", "KC_SLASH"),
 )
-LEVELS = {"normal": N_("Normal"), "shift": N_("Shift"), "caps": N_("Caps Lock"),
-          "altgr": N_("AltGr")}
 #: What a legend types, in the order of the choice box.
 KINDS = {"": N_("What the computer's layout gives"), "legend": N_("The legend"),
          "unicode": N_("Other characters"), "remap": N_("Another key"), "dead": N_("Dead key")}
@@ -243,7 +242,8 @@ class OutputRow(QWidget):
 
 class UserLanguagesDialog(QDialog):
 
-    def __init__(self, core, run_async, parent=None, on_changed=lambda: None):
+    def __init__(self, core, run_async, parent=None, on_changed=lambda: None,
+                 on_layout_changed=lambda: None):
         super().__init__(parent)
         self._on_changed = on_changed         # after a write: the language list may differ
         self.core, self.run_async = core, run_async
@@ -283,10 +283,19 @@ class UserLanguagesDialog(QDialog):
         body.addWidget(self._build_key_card())
         main.addWidget(self.body, 1)
 
-        note = WrapLabel(_(
-            "A key without a normal legend shows the US English one. The keyboard stores the "
-            "legends. What a key types is stored on this computer, and this version does not "
-            "type it yet: the keys still type what the computer's keyboard layout gives them."))
+        self.layout_card = UserLayoutCard(run_async, self._layout_busy, on_layout_changed) \
+            if offered() else None
+        if self.layout_card:
+            main.addWidget(self.layout_card)
+            note = WrapLabel(_(
+                "A key without a normal legend shows the US English one. The keyboard stores the "
+                "legends. What a key types is stored on this computer, and the keys type it once "
+                "the language is installed as a keyboard layout."))
+        else:
+            note = WrapLabel(_(
+                "A key without a normal legend shows the US English one. The keyboard stores the "
+                "legends. What a key types is stored on this computer, and this version does not "
+                "type it yet: the keys still type what the computer's keyboard layout gives them."))
         muted(note)
         main.addWidget(note)
         self.status = WrapLabel("")
@@ -414,6 +423,10 @@ class UserLanguagesDialog(QDialog):
             if st.get("filled") else Draft()
         self.draft = copy.deepcopy(self.saved)
         self._show_draft()
+        if self.layout_card:
+            self.layout_card.set_language(
+                self.saved.tag, st.get("keys") or {}, self.saved.override,
+                [s["tag"] for s in self.slots if s.get("filled") and s.get("tag")])
         self._enable()
 
     def _save(self):
@@ -540,12 +553,18 @@ class UserLanguagesDialog(QDialog):
             self.status.setText(text)
         self._enable()
 
+    def _layout_busy(self, text):
+        self.status.setText("")           # the layout card shows the result itself
+        self._set_busy(text)
+
     def _enable(self):
         ready = bool(self.slots) and not self.busy
         for w in (self.slot_box, self.tag, self.override, self.body, self.type_button):
             w.setEnabled(ready)
         self.save_button.setEnabled(ready and self.changed())
         self.clear_button.setEnabled(ready and bool(self.slots[self.slot].get("filled")))
+        if self.layout_card:              # usable without a keyboard: a layout can be removed
+            self.layout_card.update_enabled(not self.busy, self.changed())
 
     # -- closing -----------------------------------------------------------------------
 
