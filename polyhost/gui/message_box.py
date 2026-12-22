@@ -158,7 +158,7 @@ class MessageBox(QDialog):
         super().showEvent(event)
 
     def _fit(self):
-        """Fixed width, the height of the text. A message taller than most of
+        """The width of WIDTH or of the buttons, the height of the text. A message taller than most of
         the screen scrolls, so the buttons stay on screen.
 
         A top-level layout does not ask a wrapped label for its
@@ -167,7 +167,9 @@ class MessageBox(QDialog):
         """
         self._fitted = True
         m = self._outer.contentsMargins()
-        width = ui_kit.px(WIDTH)
+        # A long translation of the button texts makes the box wider, not the row cut.
+        width = max(ui_kit.px(WIDTH),
+                    self.button_box.sizeHint().width() + m.left() + m.right())
         text_w = width - m.left() - m.right() - self.icon.width() - self._row.spacing()
         labels = [lbl for lbl in (self.text, self.informative) if not lbl.isHidden()]
         body_h = sum(lbl.heightForWidth(text_w) for lbl in labels)

@@ -14,11 +14,10 @@ for each letter on the keycaps that it types on no key. The lowest score is take
 first choice for the language is taken when its score is within SLACK of that: on macOS the
 layout the legends were made from (the MAC table of gen_altgr_levels.py), on Windows the
 system's default for the language (windows.txt: "RESULT lang <tag> -> ... [tips]" lines from
-New-WinUserLanguageList). Equal scores go by PREFER, then by name. The
-Windows default alone is not enough:
-for Dutch it is US-International, for Azerbaijani, Bosnian and Uzbek a Cyrillic layout. A
-language is left out for an OS when more than a third of its letters differ, or when it
-needs an input method. On Linux it is the layout the host picks for the language
+New-WinUserLanguageList). Equal scores go by PREFER, then by name. The Windows
+default alone is not enough: for Dutch it is US-International, for Azerbaijani, Bosnian and
+Uzbek a Cyrillic layout. A language is left out for an OS when more than a third of its
+letters differ, or when it needs an input method. On Linux it is the layout the host picks for the language
 (input/xkb_variants.py, else the country), or else the first usable one of
 res/forced_country_match_linux.txt.
 """

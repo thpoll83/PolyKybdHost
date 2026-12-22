@@ -1,5 +1,13 @@
-"""Every Windows keyboard layout: what each key types at base, Shift, AltGr, Shift+AltGr, Caps."""
-import ctypes, json, winreg
+"""Write every Windows keyboard layout to all.json: {KLID: {name, hkl, keys}}, where keys
+is what each key types at base, Shift, AltGr, Shift+AltGr and Caps ("DEAD:^" for a dead key).
+
+Run on Windows: python scripts/dump_windows_layouts.py. It changes no setting. The file is
+the --windows input of scripts/gen_os_layouts.py.
+"""
+import ctypes
+import json
+import winreg
+
 u = ctypes.WinDLL("user32", use_last_error=True)
 P = ctypes.c_void_p
 u.LoadKeyboardLayoutW.restype = P; u.LoadKeyboardLayoutW.argtypes = [ctypes.c_wchar_p, ctypes.c_uint]

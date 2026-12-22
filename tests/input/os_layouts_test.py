@@ -1,0 +1,183 @@
+"""res/os_layouts.json, and how each helper turns one of its layouts on and selects it."""
+import json
+import os
+import sys
+import unittest
+from unittest import mock
+from unittest.mock import patch
+
+if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
+    raise unittest.SkipTest("the input helpers import pynput, which needs X on Linux")
+
+from polyhost.input import macos_helper, win_helper, xkb_install  # noqa: E402
+from polyhost.input.os_layouts import PATH, LayoutError, layout_of  # noqa: E402
+from polyhost.services.lang_sets import PATH as LANG_SETS  # noqa: E402
+
+US, DE_UNDER_US = 0x04090409, 0x04070409
+POLISH_214_UNDER_US = 0xF0070409
+IDS = {0x0007: "00010415"}
+LIVE = os.environ.get("GITHUB_ACTIONS") == "true"
+
+
+class TableTest(unittest.TestCase):
+
+    def test_every_built_in_language_is_listed(self):
+        with open(LANG_SETS, encoding="utf-8") as f:
+            codes = [c for s in json.load(f)["sets"] for c in s["add"]]
+        table = json.loads(PATH.read_text(encoding="utf-8"))
+        self.assertEqual(sorted(codes), sorted(table))
+        for code, entry in table.items():
+            self.assertLessEqual(set(entry), {"windows", "macos", "linux"}, code)
+            self.assertRegex(entry.get("windows", "00000409"), r"^[0-9a-f]{8}$", code)
+
+    def test_layouts_the_windows_default_gets_wrong(self):
+        """Dutch: Windows gives US-International. Azerbaijani: the Cyrillic layout."""
+        self.assertEqual(layout_of("nl", "NL", "windows"), "00000413")
+        self.assertEqual(layout_of("az", "AZ", "windows"), "0000042c")
+        self.assertEqual(layout_of("tt", "RU", "linux"), "ru+tt")
+        self.assertEqual(layout_of("de", "DE", "macos"), "German-DIN-2137")
+        self.assertIsNone(layout_of("ja", "JP", "windows"))      # an input method
+        self.assertIsNone(layout_of("xx", "XX", "windows"))
+
+
+class WindowsForeignLayoutTest(unittest.TestCase):
+
+    def test_a_layout_added_to_another_language(self):
+        foreign = win_helper.foreign_klid
+        self.assertEqual(foreign(DE_UNDER_US, [US, DE_UNDER_US], IDS), "00000407")
+        self.assertEqual(foreign(POLISH_214_UNDER_US, [US, POLISH_214_UNDER_US], IDS), "00010415")
+        self.assertIsNone(foreign(US, [US, DE_UNDER_US], IDS))
+
+    def test_a_language_that_has_only_another_languages_layout(self):
+        """Swahili types on US, and Austrian German on German."""
+        for only in (0x04090441, 0x04070C07):
+            self.assertIsNone(win_helper.foreign_klid(only, [only, US], IDS))
+
+    def test_an_input_method_belongs_to_its_language(self):
+        ime = 0xE0010411
+        self.assertIsNone(win_helper.foreign_klid(ime, [ime, 0x04110411], IDS))
+
+    def _switch(self, lang, country, order, start):
+        helper, state = win_helper.WindowsInputHelper(), {"i": start}
+        helper.list = ["en-US"]
+
+        class Controller:
+            def press(self, key):
+                if key == "space":
+                    state["i"] = (state["i"] + 1) % len(order)
+
+            def release(self, key):
+                pass
+
+        def current():
+            klid = win_helper.foreign_klid(order[state["i"]], order, IDS)
+            return True, {"00000407": "de-DE", "00010415": "pl-PL", None: "en-US"}[klid]
+
+        with patch.object(win_helper, "read_layout_ids", return_value=IDS), \
+                patch.object(helper, "installed_hkls", return_value=order), \
+                patch.object(helper, "foreground_hkl", side_effect=lambda: order[state["i"]]), \
+                patch.object(helper, "get_current_language", side_effect=current), \
+                patch("polyhost.input.input_helper.Controller", Controller), \
+                patch("polyhost.input.input_helper.Key") as key, \
+                patch("polyhost.input.input_helper.time.sleep"):
+            key.cmd, key.space = "cmd", "space"
+            ok, _ = helper.set_language(lang, country)
+        return ok, order[state["i"]]
+
+    def test_the_switch_there_and_back(self):
+        order = [US, DE_UNDER_US, POLISH_214_UNDER_US]
+        self.assertEqual(self._switch("de", "DE", order, 0), (True, DE_UNDER_US))
+        self.assertEqual(self._switch("pz", "PL", order, 0), (True, POLISH_214_UNDER_US))
+        # Both report the language English: two steps, for one language in the list.
+        self.assertEqual(self._switch("en", "US", order, 1), (True, US))
+        self.assertFalse(self._switch("ru", "RU", order, 0)[0])
+
+    def test_a_failure_names_the_reason(self):
+        done = mock.Mock(returncode=1, stdout=b"Access is denied.\r\nAt line:5\r\n")
+        with patch.object(win_helper.subprocess, "run", return_value=done), \
+                self.assertRaisesRegex(LayoutError, r"\(Access is denied\.\)"):
+            win_helper.WindowsInputHelper().turn_on_layout("00000407")
+
+
+class MacTest(unittest.TestCase):
+
+    def test_enable_then_select_a_layout_of_another_language(self):
+        """Filipino types on "U.S. International"-like sources that report English."""
+        helper = macos_helper.MacOSInputHelper()
+        name = "com.apple.keylayout." + layout_of("sm", "WS", "macos")
+        source = {"id": name, "name": "Samoan", "languages": ["xx"], "selectable": True}
+        with patch.object(macos_helper.tis, "enable_input_source", return_value=(True, None)) as on, \
+                patch.object(macos_helper.tis, "list_input_sources", return_value=([source], None)), \
+                patch.object(macos_helper.tis, "select_input_source",
+                             return_value=(True, None)) as select, \
+                patch.object(helper.comp, "get_alternatives", return_value=None):
+            helper.turn_on_layout("Samoan")
+            self.assertTrue(helper.set_language("sm", "WS")[0])
+            self.assertFalse(helper.set_language("de", "DE")[0])
+        on.assert_called_once_with(name)
+        select.assert_called_once_with(name)
+
+    def test_a_refusal_is_reported(self):
+        with patch.object(macos_helper.tis, "enable_input_source", return_value=(False, "no")), \
+                self.assertRaisesRegex(LayoutError, "no"):
+            macos_helper.MacOSInputHelper().turn_on_layout("German")
+
+
+@unittest.skipUnless(LIVE and sys.platform == "win32", "changes the layouts of the computer")
+class WindowsLiveTest(unittest.TestCase):
+    """On the CI runner, which is deleted afterwards."""
+
+    def test_turn_on(self):
+        helper = win_helper.WindowsInputHelper()
+        before = helper.installed_hkls()
+        helper.turn_on_layout("00000407")
+        self.addCleanup(self._remove)
+        self.assertEqual(helper.layout_title("00000407"), "German")
+        klids = {win_helper.klid_from_hkl(h, helper._ids()) for h in helper.installed_hkls()}
+        self.assertIn("00000407", klids, [hex(h) for h in before])
+        added = next(h for h in helper.installed_hkls()
+                     if win_helper.klid_from_hkl(h, helper._ids()) == "00000407")
+        self.assertEqual(win_helper.foreign_klid(added, helper.installed_hkls(), helper._ids()),
+                         "00000407")
+        with self.assertRaises(LayoutError):
+            helper.turn_on_layout("0000ffff")
+
+    @staticmethod
+    def _remove():
+        win_helper.subprocess.run(
+            ["powershell", "-NoProfile", "-Command",
+             "$l = Get-WinUserLanguageList; foreach ($x in $l) { "
+             "@($x.InputMethodTips | Where-Object { $_ -match ':(00000407|0000ffff)$' }) | "
+             "ForEach-Object { [void]$x.InputMethodTips.Remove($_) } }; "
+             "Set-WinUserLanguageList $l -Force"], check=True)
+
+
+@unittest.skipUnless(LIVE and sys.platform == "darwin", "changes the layouts of the computer")
+class MacLiveTest(unittest.TestCase):
+
+    def test_turn_on(self):
+        helper = macos_helper.MacOSInputHelper()
+        self.assertTrue(helper.can_turn_on())
+        helper.turn_on_layout("Hungarian")
+        self.assertIn("com.apple.keylayout.Hungarian",
+                      [s["id"] for s in macos_helper.tis.list_input_sources()[0]])
+        self.assertEqual(helper.layout_title("Hungarian"), "Hungarian")
+        ok, message = helper.set_language("hu", "HU")
+        self.assertTrue(ok, message)
+        self.assertEqual(helper.get_current_language(), (True, "hu"))
+        helper.set_language("en", "US")
+        with self.assertRaises(LayoutError):
+            helper.turn_on_layout("NoSuchLayout")
+
+
+class LinuxTitleTest(unittest.TestCase):
+
+    @unittest.skipUnless(os.path.exists(xkb_install._SYSTEM_RULES), "no xkb data here")
+    def test_names_of_the_system(self):
+        self.assertEqual(xkb_install.layout_title("de"), "German")
+        self.assertEqual(xkb_install.layout_title("ru+tt"), "Tatar")
+        self.assertEqual(xkb_install.layout_title("ru+nothing"), "ru+nothing")
+
+
+if __name__ == "__main__":
+    unittest.main()

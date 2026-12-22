@@ -10,6 +10,7 @@ import unittest.mock as mock
 import xml.etree.ElementTree as ET
 
 from polyhost.input import xkb_install
+from polyhost.input.os_layouts import LayoutError
 from polyhost.services import xkb_layout
 from polyhost.services.xkb_layout import ALTGR, CAPS, SHIFT, Keymap, XkbError
 
@@ -300,6 +301,28 @@ class GnomeInstallTest(_Desktop):
             xkb_install.install(self._layout())
         self.assertEqual(os.listdir(self.home), [])
 
+    def test_a_system_layout_is_added_once(self):
+        self._sources("[('xkb', 'us')]")
+        xkb_install.turn_on("ru+tt")
+        self._sources("[('xkb', 'us'), ('xkb', 'ru+tt')]")
+        xkb_install.turn_on("ru+tt")
+        self.assertEqual(self._set(), ["[('xkb', 'us'), ('xkb', 'ru+tt')]"])
+        self.assertEqual(os.listdir(self.home), [])          # nothing is installed
+        with mock.patch.object(xkb_install, "_run", side_effect=FileNotFoundError("gsettings")), \
+                self.assertRaisesRegex(LayoutError, "gsettings"):
+            xkb_install.turn_on("de")
+
+    def test_the_switch_finds_a_layout_that_was_just_turned_on(self):
+        """GNOME writes the MRU list only on a switch, so the new source is not in it."""
+        from polyhost.input.linux_gnome_helper import LinuxGnomeInputHelper
+        helper = LinuxGnomeInputHelper()
+        out = mock.Mock(stdout=b"[('xkb', 'us'), ('xkb', 'ru+tt')]\n")
+        with mock.patch.object(helper, "_read_sources", return_value=["us"]), \
+                mock.patch("polyhost.input.linux_gnome_helper.subprocess.run", return_value=out), \
+                mock.patch.object(helper, "_select_source", return_value=(True, "x")) as select:
+            self.assertEqual(helper.set_language("tt", "RU"), (True, "x"))
+        select.assert_called_once_with("ru+tt", ["us", "ru+tt"])
+
     def test_the_switch_counts_a_source_that_was_never_used(self):
         from polyhost.input.linux_gnome_helper import LinuxGnomeInputHelper
         helper = LinuxGnomeInputHelper()
@@ -375,6 +398,39 @@ class PlasmaInstallTest(_Desktop):
         self._rc(rc)
         self.assertIn("at most 4", xkb_install.install(self._layout()))
         self.assertEqual(self._file("kxkbrc"), rc)
+
+    def test_a_system_layout_is_added_and_loaded(self):
+        self._rc(self.RC)
+        xkb_install.turn_on("ru+tt")
+        _, values = xkb_install.Plasma()._read()
+        self.assertEqual((values["LayoutList"], values["VariantList"]), ("us,de,ru", ",nodeadkeys,tt"))
+        self.assertEqual(self._reloads(), 1)
+        from polyhost.input.linux_kde_helper import LinuxPlasmaHelper
+        helper = LinuxPlasmaHelper()
+        with mock.patch.object(helper, "_set_layout", return_value=(True, "x")) as select:
+            helper.set_language("tt", "RU")
+        select.assert_called_once_with(2, "tt")
+        self.assertEqual(os.listdir(self.home), ["kxkbrc"])
+
+    def test_no_reload_for_a_system_layout_while_the_folder_is_new_to_kwin(self):
+        self._rc(self.RC)
+        os.mkdir(os.path.join(self.home, "xkb"))
+        self.start = 1.0
+        with self.assertRaisesRegex(LayoutError, "log out"):
+            xkb_install.turn_on("ru+tt")
+        self.assertEqual(self._reloads(), 0)
+        self.assertIn("LayoutList=us,de,ru\n", self._file("kxkbrc"))
+        with mock.patch.dict(os.environ, {"XDG_SESSION_TYPE": "x11"}):
+            xkb_install.turn_on("ru+tt")
+        self.assertEqual(self._reloads(), 1)
+
+    def test_without_kxkbrc_the_system_layout_stays_first(self):
+        self.answers["localectl", "status"] = "    X11 Layout: de\n   X11 Variant: nodeadkeys\n"
+        from polyhost.input.linux_kde_helper import LinuxPlasmaHelper
+        self.assertFalse(LinuxPlasmaHelper().set_language("ru", "RU")[0])
+        xkb_install.turn_on("ru")
+        _, values = xkb_install.Plasma()._read()
+        self.assertEqual((values["LayoutList"], values["VariantList"]), ("de,ru", "nodeadkeys,"))
 
     def test_a_repeated_section(self):
         """The last value counts, so it must not survive the change."""

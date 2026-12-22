@@ -16,7 +16,12 @@ probe and re-fired the switch (and, with the old implementation, the password
 dialog) for the life of the process. Do not reintroduce a display name here."""
 
 from polyhost.input import macos_input_source as tis
+from polyhost.i18n import M_
 from polyhost.input.input_helper import InputHelper
+from polyhost.input.os_layouts import LayoutError
+
+_FAILED = M_("macOS did not turn on the input source ({error})")
+_PREFIX = "com.apple.keylayout."
 
 
 class MacOSInputHelper(InputHelper):
@@ -47,6 +52,24 @@ class MacOSInputHelper(InputHelper):
             self.list = tags
         return self.list
 
+    # Text Input Source Services belong on the main thread, and answer at once.
+    TURN_ON_IN_THREAD = False
+
+    def can_turn_on(self):
+        return tis.bridge_error() is None
+
+    def layout_title(self, layout):
+        sources, _error = tis.list_input_sources(every=True)
+        return next((s["name"] for s in sources
+                     if s["id"] == _PREFIX + layout and s.get("name")), layout)
+
+    def turn_on_layout(self, layout):
+        done, error = tis.enable_input_source(_PREFIX + layout)
+        if not done:
+            self.log.warning("Turning on input source %s failed: %s", layout, error)
+            raise LayoutError(_FAILED.format(error=error))
+        self.list = None
+
     def get_current_language(self):
         source, error = tis.current_input_source()
         if error:
@@ -70,6 +93,10 @@ class MacOSInputHelper(InputHelper):
         wanted = tis.normalize_tag(lang, country)
         chosen = tis.pick_input_source(
             sources, lang, country, self.comp.get_alternatives(lang, country))
+        if chosen is None:
+            # A turned-on layout can report another language: Filipino types on "U.S.".
+            exact = f"{_PREFIX}{self.os_layout(*(wanted.split('-') + [''])[:2])}"
+            chosen = next((s for s in sources if s.get("id") == exact), None)
         if chosen is None:
             available = ", ".join(
                 f"{s.get('name') or s.get('id')} ({'/'.join(s.get('languages') or []) or '?'})"

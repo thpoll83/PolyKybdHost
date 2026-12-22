@@ -6,6 +6,7 @@ from pynput.keyboard import Key, Controller
 
 from polyhost.input.input_helper import InputHelper, _SWITCH_SETTLE_S
 from polyhost.input.xkb_variants import gnome_source_id
+from polyhost.input import xkb_install
 from polyhost.input.xkb_install import NEEDS_LOGIN, needs_login
 from polyhost.services.xkb_layout import layout_name
 
@@ -28,11 +29,11 @@ class LinuxGnomeInputHelper(InputHelper):
             self.log.warning("Exception when running gsettings get: %s", ex)
         return None
 
-    def _sources_in_popup_order(self):
+    def _sources_in_popup_order(self, mru=None):
         """The MRU list, then the sources that are not in it. GNOME Shell writes the MRU
         setting only on a switch, so a source added since is missing there, and the
         switcher popup lists it last."""
-        mru = self._read_sources() or []
+        mru = self._read_sources() or [] if mru is None else mru
         try:
             out = subprocess.run(["gsettings", "get", "org.gnome.desktop.input-sources", "sources"],
                                  stdout=subprocess.PIPE, check=True).stdout.decode("utf-8").strip()
@@ -50,6 +51,16 @@ class LinuxGnomeInputHelper(InputHelper):
         if needs_login(tag):
             return False, NEEDS_LOGIN
         return self._select_source(name, sources)
+
+    def can_turn_on(self):
+        return xkb_install.desktop() is not None
+
+    def layout_title(self, layout):
+        return xkb_install.layout_title(layout)
+
+    def turn_on_layout(self, layout):
+        self.list = None
+        xkb_install.turn_on(layout)
 
     def get_languages(self):
         if not self.list:
@@ -74,6 +85,10 @@ class LinuxGnomeInputHelper(InputHelper):
         sources = self._read_sources() or []
         if country.lower() in sources:
             return self._select_source(country.lower(), sources)
+        # A source added since the last switch is not in the MRU list yet.
+        layout, sources = self.os_layout(lang, country), self._sources_in_popup_order(sources)
+        if layout in sources:
+            return self._select_source(layout, sources)
         return super().set_language(lang, country)
 
     def _select_source(self, target, sources):
