@@ -5,8 +5,8 @@ import struct
 import tempfile
 import unicodedata
 import unittest
+import unittest.mock as mock
 import zlib
-from unittest import mock
 
 from polyhost.device.command_ids import UserLang
 from polyhost.services import user_lang_outputs as out
@@ -102,7 +102,7 @@ class SectorTest(unittest.TestCase):
         self.assertEqual((out.encode({}), out.decode(b"")), (b"", {}))
 
     def test_the_largest_language_fits_the_sector(self):
-        full = {c: (out.UNICODE, "\U0010FFFD" * 3) for c in range(216)}
+        full = {c: (out.UNICODE, "\U0001F600" * 3) for c in range(216)}
         self.assertEqual(len(out.encode(full)), 2442)
         self.assertEqual(out.decode(out.encode(full)), full)
 
@@ -125,6 +125,24 @@ class SectorTest(unittest.TestCase):
                 out.decode(bytes(body) + struct.pack("<I", zlib.crc32(body)))
             except ul.UserLanguageError:
                 continue
+
+
+    def test_an_override_the_description_refuses_is_damage(self):
+        def sector(kind, text):
+            return out.encode({cell("KC_A", "normal"): (kind, text)})
+        for kind, text in ((out.DEAD, "\u0301\u0300"), (out.DEAD, "a"), (out.UNICODE, "\n"),
+                           (out.UNICODE, "\ue000"), (out.UNICODE, "\ud800")):
+            with self.subTest(kind=kind, text=text), self.assertRaises(ul.UserLanguageError):
+                out.decode(sector(kind, text))
+        self.assertEqual(out.decode(sector(out.DEAD, "\u0301")),
+                         {cell("KC_A", "normal"): (out.DEAD, "\u0301")})
+
+    def test_mods_is_a_list_when_given(self):
+        for mods in (None, False, 0, ""):
+            with self.subTest(mods=mods), self.assertRaises(ul.UserLanguageError):
+                out.split({"KC_A": {"output": {"normal": {"remap": "KC_Z", "mods": mods}}}})
+        for extra in ({}, {"mods": []}):
+            out.split({"KC_A": {"output": {"normal": {"remap": "KC_Z", **extra}}}})
 
 
 class StoreTest(unittest.TestCase):

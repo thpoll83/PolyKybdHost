@@ -868,7 +868,8 @@ def clear_macro(link, args):
 # host refuses a higher index with the keyboard's range.
 LANG_SLOTS = 16
 LANG_NOTE = ("Switch the keycaps to it with set_language and its code. The computer's "
-             "keyboard layout follows the code; legends left out show the en-US ones.")
+             "keyboard layout follows only when a layout for that language is installed. "
+             "Legends left out show the en-US ones.")
 OUTPUT_NOTE = ("The outputs are stored on this computer. This version does not type them yet: "
                "the keys still type what the computer's keyboard layout gives them.")
 _LANG_VARIANTS = ("normal", "shift", "caps", "altgr")
