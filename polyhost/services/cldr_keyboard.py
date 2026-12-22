@@ -110,6 +110,9 @@ class _File:
         info = root.find("info")
         self.name = (info.get("name") if info is not None else None) or self.locale
         self.strings, self.sets = {}, {}
+        # A variable can name earlier ones, so each could double the one before. What the
+        # variables of a file add in total may not be longer than the file itself.
+        self.room = len(data)
         for el in _children(root.find("variables")):
             if el.tag == "string":
                 self.strings[el.get("id")] = self.text(el.get("value"))
@@ -117,6 +120,8 @@ class _File:
                 items = []
                 for item in (el.get("value") or "").split():
                     ref = re.fullmatch(r"\$\[(\w+)\]", item)
+                    if ref:
+                        self._grow(len(self.sets.get(ref[1], [])))
                     items += self.sets.get(ref[1], []) if ref else [self.text(item)]
                 self.sets[el.get("id")] = items
         self.keys = {}
@@ -144,10 +149,21 @@ class _File:
             break
         self.rules = [el for group in root.findall("transforms") if group.get("type") == "simple"
                       for part in _children(group) for el in _children(part)]
+        self.other_rules = sum(el.tag in ("transform", "reorder")
+                               for group in root.findall("transforms")
+                               if group.get("type") != "simple" for el in group.iter())
+
+    def _grow(self, n: int) -> None:
+        self.room -= n
+        if self.room < 0:
+            raise UserLanguageError("the variables of the file are too long")
 
     def text(self, value) -> str:
         """`value` with its variables and escapes resolved; \\m{...} stays."""
-        value = re.sub(r"\$\{(\w+)\}", lambda m: self.strings.get(m[1], m[0]), value or "")
+        value = value or ""
+        self._grow(sum(len(self.strings.get(name, ""))
+                       for name in re.findall(r"\$\{(\w+)\}", value)))
+        value = re.sub(r"\$\{(\w+)\}", lambda m: self.strings.get(m[1], m[0]), value)
         return _unescape(value)
 
     def legend(self, key: str) -> str:
@@ -181,7 +197,8 @@ class _File:
                 mark = _ACCENTS.get(shown) or unicodedata.normalize("NFKD", shown)[1:]
                 if len(mark) == 1 and "\u0300" <= mark <= "\u036F":
                     marks[output] = mark
-        return marks, sum(mark is None or marks[start] != mark for start, mark in start_of)
+        return marks, self.other_rules + sum(mark is None or marks[start] != mark
+                                             for start, mark in start_of)
 
     def _mark(self, rest: str, to: str):
         """The combining mark the rule puts on every letter it takes, or None."""
@@ -189,7 +206,7 @@ class _File:
         if not one:
             return None
         letters = self.sets.get(one[2]) if one[2] else [one[1]]
-        if not letters:
+        if not letters or to.count("$1") > 1:
             return None
         mapped = re.fullmatch(r"\$\[1:(\w+)\]", to)
         if mapped:
@@ -201,9 +218,11 @@ class _File:
         marks = set()
         for letter, result in zip(letters, results):
             letter, result = (unicodedata.normalize("NFD", t) for t in (letter, result))
-            if not letter[:1].isalpha() or not result.startswith(letter):
+            added = "".join((collections.Counter(result) - collections.Counter(letter)))
+            # Compared in normal form: a cedilla goes before an accent that is there already.
+            if not letter[:1].isalpha() or unicodedata.normalize("NFD", letter + added) != result:
                 return None
-            marks.add(result[len(letter):])
+            marks.add(added)
         mark = marks.pop() if len(marks) == 1 else ""
         return mark if len(mark) == 1 and "\u0300" <= mark <= "\u036F" else None
 
@@ -212,6 +231,11 @@ def _shown(text: str) -> str:
     """The legend of `text`. A mark alone gets the keyboard's glyph with a dotted circle."""
     glyphs = {mark: glyph for glyph, mark in _mark_glyphs().items()}
     return glyphs.get(text) or DEAD_GLYPHS.get(text) or text
+
+
+def _level(modifiers: str):
+    """The level of one `modifiers` entry, "other", or None."""
+    return "other" if modifiers.strip() == "other" else _LEVELS.get(frozenset(modifiers.split()))
 
 
 def _names() -> dict:
@@ -229,6 +253,7 @@ def read(data: bytes) -> Layout:
     """The layout in a CLDR Keyboard 3.0 file. UserLanguageError when it has none."""
     try:
         file = _File(data)
+        marks, rules = file.accents()
     except (ET.ParseError, expat.ExpatError, ValueError, OverflowError) as e:
         if isinstance(e, UserLanguageError):
             raise
@@ -236,12 +261,14 @@ def read(data: bytes) -> Layout:
     if not file.layers:
         raise UserLanguageError("the file has no layout for a keyboard with keys, only for a "
                                 "touch screen")
-    marks, rules = file.accents()
     names, keys = _names(), {}
     left_out, too_long, no_accent = 0, [], []
-    for modifiers, rows in file.layers:
-        entries = [_LEVELS.get(frozenset(m.split())) for m in modifiers.split(",")]
-        levels = [v for v in VARIANT_NAMES if v in entries]
+    layers = [([_level(m) for m in modifiers.split(",")], rows) for modifiers, rows in file.layers]
+    explicit = {level for entries, _rows in layers for level in entries}
+    for entries, rows in layers:
+        # "other" is the layer of every level that no layer names.
+        levels = [v for v in VARIANT_NAMES
+                  if v in entries or ("other" in entries and v not in explicit)]
         cells = [(code, key) for row in rows for code, key in row
                  if code in names and file.keys.get(key)]
         if not levels:
@@ -267,6 +294,7 @@ def read(data: bytes) -> Layout:
             if len(legend) > MAX_CODEPOINTS:
                 too_long.append(label)
                 legend = legend[:MAX_CODEPOINTS]
+            user_languages.check_legend(legend, label)
             for name in names[code]:
                 for level in levels:
                     spec = keys.setdefault(name, {})

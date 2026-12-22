@@ -96,6 +96,40 @@ class CldrKeyboardTest(unittest.TestCase):
         self.assertEqual(found.too_long, ["1"])
         self.assertNotIn("output", found.keys["KC_1"])
 
+    def test_the_layer_for_all_other_modifiers(self):
+        found = self._read("", '<layer modifiers="other"><row keys="gap bang"/></layer>'
+                               '<layer modifiers="none"><row keys="gap 1"/></layer>'
+                               '<layer modifiers="altR"><row keys="gap at"/></layer>')
+        spec = {k: v for k, v in found.keys["KC_1"].items() if k != "output"}
+        self.assertEqual(spec, {"normal": "1", "shift": "!", "caps": "!", "altgr": "@"})
+        self.assertEqual(found.left_out, 0)
+
+    def test_an_accent_that_goes_before_the_one_of_the_letter(self):
+        found = self._read(r'<key id="ced" output="\m{cedilla}"/>',
+                           '<layer modifiers="none"><row keys="ced"/></layer>',
+                           r"""<transforms type="simple"><transformGroup>
+                             <transform from="\m{cedilla}á" to="á\u{0327}"/>
+                           </transformGroup></transforms>""")
+        self.assertEqual(found.keys["KC_GRAVE"]["output"], {"normal": {"dead": "\u0327"}})
+        self.assertEqual(found.rules, 0)
+
+    def test_rules_for_backspace_are_counted(self):
+        found = self._read("", '<layer modifiers="none"><row keys="1"/></layer>',
+                           """<transforms type="backspace"><transformGroup>
+                             <transform from="ab"/><transform from="cd"/>
+                           </transformGroup></transforms>""")
+        self.assertEqual(found.rules, 2)
+
+    def test_variables_that_double(self):
+        layer = '<layer modifiers="none"><row keys="1"/></layer>'
+        for first, again in (('<string id="v0" value="aaaaaaaa"/>',
+                              '<string id="v{n}" value="${{v{m}}}${{v{m}}}"/>'),
+                             ('<set id="v0" value="a a a a a a a a"/>',
+                              '<set id="v{n}" value="$[v{m}] $[v{m}]"/>')):
+            chain = first + "".join(again.format(n=n, m=n - 1) for n in range(1, 16))
+            with self.subTest(first), self.assertRaisesRegex(UserLanguageError, "too long"):
+                cldr_keyboard.read(_file("", layer, f"<variables>{chain}</variables>"))
+
     def test_files_that_are_refused(self):
         good = '<layer modifiers="none"><row keys="1"/></layer>'
         bad = {
@@ -106,6 +140,11 @@ class CldrKeyboardTest(unittest.TestCase):
             "imports": _file('<import base="cldr" path="45/../../../setup.py"/>', good),
             "imports ": _file('<import path="/etc/passwd"/>', good),
             "no keys": _file("", '<layer modifiers="none"><row keys="gap"/></layer>'),
+            "cannot be read ": _file("", good, r"""<transforms type="simple"><transformGroup>
+                <transform from="\u{110000}a" to="b"/></transformGroup></transforms>"""),
+            "cannot be a legend": _file(r'<key id="tab" output="a"/>',
+                                        '<layer modifiers="none"><row keys="tab"/></layer>',
+                                        r'<displays><display keyId="tab" display="\u{9}"/></displays>'),
         }
         for text, data in bad.items():
             with self.subTest(text), self.assertRaisesRegex(UserLanguageError, text.strip()):

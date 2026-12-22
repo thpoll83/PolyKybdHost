@@ -277,6 +277,24 @@ class UserLanguagesDialogTest(unittest.TestCase):
         self.assertIn("CLDR", dialog.status.text())
         self.assertEqual(dialog.draft.description(), shown)
 
+    def test_an_import_does_not_keep_the_tag_of_another_language(self):
+        core = _Core()
+        core.user_language_define(0, "la-VA", {"KC_Q": "q"})
+        dialog = self.open(core)
+        path = os.path.join(os.environ["XDG_CONFIG_HOME"], "other.xml")
+        for locale, tag in (("la", "la-VA"), ("mt", "")):
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(f"""<keyboard3 locale="{locale}"><info name="&lt;b&gt;x"/>
+                    <layers formId="iso"><layer modifiers="none"><row keys="1"/></layer>
+                    </layers></keyboard3>""")
+            with mock.patch.object(uld.message_box, "information") as told, \
+                    mock.patch.object(dialog, "_may_discard", return_value=True):
+                self._import(dialog, path)
+            self.assertEqual(dialog.tag.text(), tag)
+            self.assertEqual(told.called, not tag)
+        self.assertIn("<b>x", dialog.status.text())
+        self.assertEqual(dialog.status.textFormat(), uld.Qt.PlainText)
+
     def test_no_keyboard_and_old_firmware(self):
         core = _Core(available=False)
         dialog = self.open(core)

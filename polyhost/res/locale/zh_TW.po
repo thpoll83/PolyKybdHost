@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 22:32+0000\n"
+"POT-Creation-Date: 2026-12-22 22:44+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hant_TW\n"
@@ -637,7 +637,7 @@ msgstr "複製到剪貼簿"
 #: polyhost/gui/hid_fw_up_dialog.py:490 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:100 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_languages_dialog.py:384
+#: polyhost/gui/user_languages_dialog.py:385
 #: polyhost/gui/user_overlays_dialog.py:146
 msgid "Close"
 msgstr "關閉"
@@ -5037,8 +5037,8 @@ msgid "AltGr"
 msgstr "AltGr"
 
 #: polyhost/gui/user_languages_dialog.py:267
-#: polyhost/gui/user_languages_dialog.py:478
-#: polyhost/gui/user_languages_dialog.py:671
+#: polyhost/gui/user_languages_dialog.py:479
+#: polyhost/gui/user_languages_dialog.py:673
 msgid "User languages"
 msgstr "自訂語言"
 
@@ -5066,175 +5066,175 @@ msgstr "一律由鍵盤輸入此語言"
 msgid "Also when a keyboard layout is installed for it on this computer"
 msgstr "即使這台電腦上已為其安裝鍵盤配置"
 
-#: polyhost/gui/user_languages_dialog.py:355
+#: polyhost/gui/user_languages_dialog.py:356
 msgid "Level"
 msgstr "層級"
 
-#: polyhost/gui/user_languages_dialog.py:355
+#: polyhost/gui/user_languages_dialog.py:356
 msgid "Legend"
 msgstr "字樣"
 
-#: polyhost/gui/user_languages_dialog.py:355
+#: polyhost/gui/user_languages_dialog.py:356
 msgid "Types"
 msgstr "輸入內容"
 
-#: polyhost/gui/user_languages_dialog.py:373
+#: polyhost/gui/user_languages_dialog.py:374
 msgid "Type what the keys show"
 msgstr "依按鍵顯示的字樣輸入"
 
-#: polyhost/gui/user_languages_dialog.py:374
+#: polyhost/gui/user_languages_dialog.py:375
 msgid "Every legend without an output of its own types itself"
 msgstr "所有未個別設定輸入內容的字樣都會輸入其本身"
 
-#: polyhost/gui/user_languages_dialog.py:376
+#: polyhost/gui/user_languages_dialog.py:377
 msgid "Import a CLDR keyboard…"
 msgstr "匯入 CLDR 鍵盤…"
 
-#: polyhost/gui/user_languages_dialog.py:377
+#: polyhost/gui/user_languages_dialog.py:378
 msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
 msgstr "將 Unicode CLDR 專案的鍵盤配置檔 (.xml) 讀入此視窗。之後由您儲存。"
 
-#: polyhost/gui/user_languages_dialog.py:380
+#: polyhost/gui/user_languages_dialog.py:381
 msgid "Empty this user language…"
 msgstr "清空此自訂語言…"
 
-#: polyhost/gui/user_languages_dialog.py:382
+#: polyhost/gui/user_languages_dialog.py:383
 msgid "Save to the keyboard"
 msgstr "儲存到鍵盤"
 
-#: polyhost/gui/user_languages_dialog.py:401
+#: polyhost/gui/user_languages_dialog.py:402
 msgid "Reading the user languages…"
 msgstr "正在讀取自訂語言…"
 
-#: polyhost/gui/user_languages_dialog.py:419
+#: polyhost/gui/user_languages_dialog.py:420
 #, python-brace-format
 msgid "Cannot read the user languages: {error}"
 msgstr "無法讀取自訂語言：{error}"
 
-#: polyhost/gui/user_languages_dialog.py:422
+#: polyhost/gui/user_languages_dialog.py:423
 msgid "This keyboard's firmware has no user languages. They need firmware protocol 48 or newer."
 msgstr "此鍵盤的韌體不支援自訂語言。此功能需要協定 48 或更新版本的韌體。"
 
-#: polyhost/gui/user_languages_dialog.py:431
+#: polyhost/gui/user_languages_dialog.py:432
 #, python-brace-format
 msgid "{n}: {language}"
 msgstr "{n}：{language}"
 
 #: polyhost/gui/layout_dialog/combo_tab.py:309
 #: polyhost/gui/layout_dialog/combo_tab.py:390
-#: polyhost/gui/user_languages_dialog.py:432
+#: polyhost/gui/user_languages_dialog.py:433
 #, python-brace-format
 msgid "{n}: (empty)"
 msgstr "{n}: (空)"
 
-#: polyhost/gui/user_languages_dialog.py:452
+#: polyhost/gui/user_languages_dialog.py:453
 msgid "Give at least one key a legend first."
 msgstr "請先為至少一個按鍵設定字樣。"
 
-#: polyhost/gui/user_languages_dialog.py:458
-#: polyhost/gui/user_languages_dialog.py:483
+#: polyhost/gui/user_languages_dialog.py:459
+#: polyhost/gui/user_languages_dialog.py:484
 msgid "Writing to the keyboard…"
 msgstr "正在寫入鍵盤…"
 
-#: polyhost/gui/user_languages_dialog.py:467
+#: polyhost/gui/user_languages_dialog.py:468
 #, python-brace-format
 msgid "Could not save the user language: {error}"
 msgstr "無法儲存自訂語言：{error}"
 
-#: polyhost/gui/user_languages_dialog.py:469
+#: polyhost/gui/user_languages_dialog.py:470
 msgid "Saved."
 msgstr "已儲存。"
 
-#: polyhost/gui/user_languages_dialog.py:472
+#: polyhost/gui/user_languages_dialog.py:473
 #, python-brace-format
 msgid "Saved. The keyboard has no glyph for: {characters}"
 msgstr "已儲存。鍵盤中沒有下列字元的字符：{characters}"
 
-#: polyhost/gui/user_languages_dialog.py:479
+#: polyhost/gui/user_languages_dialog.py:480
 #, python-brace-format
 msgid "Empty user language {n}? Its legends are deleted from the keyboard."
 msgstr "要清空自訂語言 {n} 嗎？其字樣會從鍵盤中刪除。"
 
-#: polyhost/gui/user_languages_dialog.py:491
+#: polyhost/gui/user_languages_dialog.py:492
 msgid "Emptied."
 msgstr "已清空。"
 
-#: polyhost/gui/user_languages_dialog.py:493
+#: polyhost/gui/user_languages_dialog.py:494
 #, python-brace-format
 msgid "Could not empty the user language: {error}"
 msgstr "無法清空自訂語言：{error}"
 
-#: polyhost/gui/user_languages_dialog.py:497
+#: polyhost/gui/user_languages_dialog.py:498
 msgid "A key without a normal legend shows the US English one."
 msgstr "沒有設定一般字樣的按鍵會顯示美式英文的字樣。"
 
-#: polyhost/gui/user_languages_dialog.py:499
+#: polyhost/gui/user_languages_dialog.py:500
 msgid "What a key types is stored on this computer. A keyboard with firmware protocol 52 or newer types it; with this one the keys type it once the language is installed as a keyboard layout (Linux)."
 msgstr "按鍵的輸入內容儲存在這台電腦上。韌體協定 52 或更新版本的鍵盤會依其輸入；使用此鍵盤時，將該語言安裝為鍵盤配置後，按鍵才會依其輸入 (Linux)。"
 
-#: polyhost/gui/user_languages_dialog.py:503
+#: polyhost/gui/user_languages_dialog.py:504
 msgid "The keyboard types what you set here while no keyboard layout is installed for the language."
 msgstr "在沒有為該語言安裝鍵盤配置時，鍵盤會輸入此處設定的內容。"
 
-#: polyhost/gui/user_languages_dialog.py:555
+#: polyhost/gui/user_languages_dialog.py:556
 #, python-brace-format
 msgid "Legends that now type themselves: {n}"
 msgstr "現在會輸入其本身的字樣數：{n}"
 
-#: polyhost/gui/user_languages_dialog.py:560
+#: polyhost/gui/user_languages_dialog.py:561
 msgid "CLDR keyboard files (*.xml)"
 msgstr "CLDR 鍵盤檔案 (*.xml)"
 
-#: polyhost/gui/user_languages_dialog.py:560
-#: polyhost/gui/user_languages_dialog.py:581
+#: polyhost/gui/user_languages_dialog.py:561
+#: polyhost/gui/user_languages_dialog.py:583
 msgid "Import a CLDR keyboard"
 msgstr "匯入 CLDR 鍵盤"
 
-#: polyhost/gui/user_languages_dialog.py:567
+#: polyhost/gui/user_languages_dialog.py:568
 #, python-brace-format
 msgid "Could not import the file: {error}"
 msgstr "無法匯入檔案：{error}"
 
-#: polyhost/gui/user_languages_dialog.py:578
+#: polyhost/gui/user_languages_dialog.py:580
 #, python-brace-format
 msgid "Imported: {name}. Not saved yet."
 msgstr "已匯入：{name}。尚未儲存。"
 
-#: polyhost/gui/user_languages_dialog.py:587
+#: polyhost/gui/user_languages_dialog.py:589
 msgid "Give the language tag with a country, e.g. la-VA."
 msgstr "請填寫含國家的語言標籤，例如 la-VA。"
 
-#: polyhost/gui/user_languages_dialog.py:589
+#: polyhost/gui/user_languages_dialog.py:591
 #, python-brace-format
 msgid "Keys left out because a user language has no such level (Shift+AltGr, for example): {n}"
 msgstr "因使用者語言沒有該層級（例如 Shift+AltGr）而略過的按鍵：{n}"
 
-#: polyhost/gui/user_languages_dialog.py:592
+#: polyhost/gui/user_languages_dialog.py:594
 #, python-brace-format
 msgid "Keys without an output, because their rules do more than add an accent: {keys}"
 msgstr "因規則不只是加上重音符號而沒有輸出的按鍵：{keys}"
 
-#: polyhost/gui/user_languages_dialog.py:594
+#: polyhost/gui/user_languages_dialog.py:596
 #, python-brace-format
 msgid "Keys with more characters than one key can hold: {keys}"
 msgstr "字元數超過一個按鍵容量的按鍵：{keys}"
 
-#: polyhost/gui/user_languages_dialog.py:598
+#: polyhost/gui/user_languages_dialog.py:600
 #, python-brace-format
 msgid "Rules of the file that the keyboard does not follow: {n}"
 msgstr "鍵盤不執行的檔案規則：{n}"
 
-#: polyhost/gui/user_languages_dialog.py:603
+#: polyhost/gui/user_languages_dialog.py:605
 #, python-brace-format
 msgid "The keyboard has no glyph for: {characters}"
 msgstr "鍵盤中沒有下列字元的字符：{characters}"
 
-#: polyhost/gui/user_languages_dialog.py:617
+#: polyhost/gui/user_languages_dialog.py:619
 #, python-brace-format
 msgid "Key {key}"
 msgstr "按鍵 {key}"
 
-#: polyhost/gui/user_languages_dialog.py:671
+#: polyhost/gui/user_languages_dialog.py:673
 msgid "Discard the changes that are not saved?"
 msgstr "要捨棄未儲存的變更嗎？"
 

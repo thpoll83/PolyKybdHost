@@ -309,6 +309,7 @@ class UserLanguagesDialog(QDialog):
         self._on_layout_changed = on_layout_changed
         self.typing = {}
         self.status = WrapLabel("")
+        self.status.setTextFormat(Qt.PlainText)      # it shows names from imported files
         main.addWidget(self.status)
         main.addLayout(self._build_buttons())
         self._show_draft()
@@ -571,7 +572,8 @@ class UserLanguagesDialog(QDialog):
             user_languages.check_tag(found.locale)
             tag, override = found.locale, False
         except UserLanguageError:         # most files name a language without a country
-            pass
+            if tag.split("-")[0].lower() != found.locale.split("-")[0].lower():
+                tag, override = "", False    # the tag of another language: ask for one
         self.draft = Draft(tag, override, found.keys)
         self._show_draft()
         self._enable()
