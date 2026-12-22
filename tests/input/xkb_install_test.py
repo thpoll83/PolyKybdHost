@@ -62,6 +62,7 @@ class XkbLayoutTest(unittest.TestCase):
         self.assertEqual(names(E), ["e"])            # a legend without an output
         self.assertEqual((names(W), names(W, CAPS)), (["w"], ["W"]))
         self.assertEqual((layout.name, layout.base, layout.skipped), ("polykybd_la_va", "us", []))
+        self.assertEqual(xkb_layout.tag_of(layout.text), "la-VA")
 
     def test_caps_lock_follows_the_legend(self):
         out = {"output": "legend"}
@@ -201,6 +202,18 @@ class GnomeInstallTest(_Desktop):
         self.assertEqual(self._set()[-1], "[('xkb', 'us')]")
         self.assertIsNone(self._file("xkb", "symbols", "polykybd_la_va"))
         self.assertIsNone(self._file("xkb", "rules", "evdev.xml"))
+
+    def test_installed_tags(self):
+        self.assertEqual(xkb_install.installed_tags(), [])
+        folder = os.path.join(self.home, "xkb", "symbols")
+        os.makedirs(folder)
+        for name, text in (("polykybd_la_va", "// la-VA: written by PolyKybdHost, x\n"),
+                           ("polykybd_haw_us", "// haw-US: written by PolyKybdHost, x\n"),
+                           ("polykybd_copy", "// la-VA: written by PolyKybdHost, x\n"),
+                           ("polykybd_mine", "// my own\n"), ("bepo", "")):
+            with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
+                f.write(text)
+        self.assertEqual(xkb_install.installed_tags(), ["haw-US", "la-VA"])
 
     def test_an_update_leaves_and_enters_the_list(self):
         """The shell keeps the old file while the layout stays in its list."""

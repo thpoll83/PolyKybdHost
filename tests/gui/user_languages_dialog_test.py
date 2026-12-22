@@ -1,5 +1,6 @@
 """Tray > Maintenance > User languages (gui/user_languages_dialog.py)."""
 import os
+import tempfile
 import unittest
 import unittest.mock as mock
 
@@ -55,6 +56,12 @@ class UserLanguagesDialogTest(unittest.TestCase):
         patch = mock.patch.object(uld.message_box, "question", return_value=QMessageBox.Yes)
         self.question = patch.start()
         self.addCleanup(patch.stop)
+        # The layout card is tested in user_layout_card_test.py; no real folder is read.
+        config = tempfile.TemporaryDirectory()
+        self.addCleanup(config.cleanup)
+        env = mock.patch.dict(os.environ, XDG_CONFIG_HOME=config.name)
+        env.start()
+        self.addCleanup(env.stop)
 
     def open(self, core):
         self.changes = 0

@@ -1,0 +1,224 @@
+"""The "Keyboard layout" part of the User languages window (Linux): install what a user
+language types as a keyboard layout of this computer, update it, remove it.
+
+⚠️ These buttons are the only place that installs a layout. No MCP tool does it
+(input/xkb_install.py). The files are on the computer the window runs on, so this works
+the same in client mode; the slow calls still go through ``run_async``.
+"""
+import sys
+from typing import NamedTuple
+
+from PyQt5.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+
+from polyhost.gui.ui_kit import WrapLabel, card, set_button_icon
+from polyhost.i18n import N_, _, _f
+from polyhost.input import xkb_install
+from polyhost.services import xkb_layout
+from polyhost.services.user_languages import UserLanguageError
+from polyhost.services.xkb_layout import XkbError
+
+LEVELS = {"normal": N_("Normal"), "shift": N_("Shift"), "caps": N_("Caps Lock"),
+          "altgr": N_("AltGr")}
+REASONS = {
+    xkb_layout.SEVERAL_CHARACTERS: N_("Linux types one character per key, not several: {keys}"),
+    xkb_layout.NO_DEAD_KEY: N_("Linux has no dead key for this accent: {keys}"),
+    xkb_layout.NOTHING_THERE: N_("The other key types nothing: {keys}"),
+    xkb_layout.SAME_KEY: N_("Linux cannot tell this key from the one next to it: {keys}"),
+}
+
+
+class State(NamedTuple):
+    """The layout of one language tag on this computer."""
+    tag: str = ""
+    installed: bool = False
+    current: bool = False         # the installed layout is what the language types now
+    login: bool = False           # installed, but the desktop loads it after a login
+    skipped: tuple = ()           # Layout.skipped
+    others: tuple = ()            # the tags of the other installed layouts
+    error: str = ""               # why there is no layout for this language
+
+
+def offered():
+    """True where a layout can be installed from this window."""
+    return sys.platform.startswith("linux")
+
+
+def read_state(tag, keys, override):
+    """The State of a language as the keyboard and this computer have it."""
+    others = tuple(t for t in xkb_install.installed_tags()
+                   if not tag or xkb_layout.layout_name(t) != xkb_layout.layout_name(tag))
+    if not tag:
+        return State(others=others)
+    text = xkb_install.installed(tag)
+    state = State(tag, text is not None, others=others,
+                  login=text is not None and xkb_install.needs_login(tag))
+    if not types_something(keys):
+        return state
+    try:
+        layout = xkb_layout.generate(tag, keys, override)
+    except (XkbError, UserLanguageError) as e:
+        return state._replace(error=str(e))
+    return state._replace(current=text == layout.text, skipped=tuple(layout.skipped))
+
+
+def types_something(keys):
+    return any(isinstance(k, dict) and k.get("output") for k in (keys or {}).values())
+
+
+def skipped_text(skipped):
+    """What the layout cannot type, one line for each reason."""
+    lines = {}
+    for key, level, reason in skipped:
+        lines.setdefault(reason, []).append(f"{key.removeprefix('KC_')} ({_(LEVELS[level])})")
+    return "\n".join(_f(REASONS[r], keys=", ".join(names)) for r, names in lines.items())
+
+
+def _call(fn):
+    """(True, the result) or (False, the error text), for run_async."""
+    try:
+        return True, fn()
+    except (XkbError, UserLanguageError, OSError) as e:
+        return False, str(e)
+
+
+class UserLayoutCard(QWidget):
+
+    def __init__(self, run_async, set_busy, on_changed=lambda: None):
+        """`set_busy(text or None)` locks the window during a change. `on_changed` runs
+        after one: the computer can have to switch to the layout, or away from it."""
+        super().__init__()
+        self.run_async, self._set_busy, self._on_changed = run_async, set_busy, on_changed
+        self.language = ("", {}, False)        # tag, keys, override, as saved
+        self.known = ()                        # the tags on the connected keyboard
+        self.state, self._message = None, ""
+        self._asked = 0
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        frame, layout = card()
+        outer.addWidget(frame)
+        title = QLabel(_("Keyboard layout of this computer"))
+        title.setStyleSheet("font-weight: 600;")
+        layout.addWidget(title)
+        self.text = WrapLabel("")
+        layout.addWidget(self.text)
+        row = QHBoxLayout()
+        self.install_button = set_button_icon(QPushButton(_("Install as keyboard layout")),
+                                              "install")
+        self.install_button.clicked.connect(self._install)
+        self.remove_button = set_button_icon(QPushButton(_("Remove the layout")), "delete")
+        self.remove_button.clicked.connect(lambda: self._remove(self.language[0]))
+        row.addWidget(self.install_button)
+        row.addWidget(self.remove_button)
+        row.addStretch(1)
+        layout.addLayout(row)
+
+        self.others = QWidget()
+        row = QHBoxLayout(self.others)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(QLabel(_("Installed, but not on this keyboard:")))
+        self.other_box = QComboBox()
+        row.addWidget(self.other_box)
+        self.other_button = set_button_icon(QPushButton(_("Remove")), "delete")
+        self.other_button.clicked.connect(lambda: self._remove(self.other_box.currentText()))
+        row.addWidget(self.other_button)
+        row.addStretch(1)
+        layout.addWidget(self.others)
+        for b in (self.install_button, self.remove_button, self.other_button):
+            b.setAutoDefault(False)
+        self._show(enabled=False, unsaved=False)
+
+    # -- state ---------------------------------------------------------------------
+
+    def set_language(self, tag, keys, override, known):
+        """The saved language of the selected slot (tag "" for an empty one)."""
+        self.language, self.known = (tag, keys, override), tuple(known)
+        self._message = ""
+        self._read()
+
+    def _read(self):
+        self.state = None
+        self._asked += 1
+        asked, language = self._asked, self.language
+
+        def done(ok, state):
+            if asked == self._asked:           # else another slot is shown by now
+                self.state = state if ok else State(language[0], error=str(state))
+                self._show(*self._shown)
+        self.run_async(lambda: _call(lambda: read_state(*language)), done)
+
+    def update_enabled(self, enabled, unsaved):
+        self._show(enabled, unsaved)
+
+    def _show(self, enabled, unsaved):
+        self._shown = (enabled, unsaved)
+        state = self.state or State()
+        refused = bool(xkb_install.unsupported())
+        ready = enabled and self.state is not None
+        types = bool(state.tag) and types_something(self.language[1])
+        self.install_button.setEnabled(ready and types and not unsaved and not refused
+                                       and not state.error)
+        self.install_button.setText(
+            _("Install as keyboard layout") if not state.installed
+            else _("Install again") if state.current else _("Update the layout"))
+        self.remove_button.setVisible(state.installed)
+        self.remove_button.setEnabled(ready)
+        known = {xkb_layout.layout_name(t) for t in self.known}
+        others = [t for t in state.others if xkb_layout.layout_name(t) not in known]
+        if [self.other_box.itemText(i) for i in range(self.other_box.count())] != others:
+            self.other_box.clear()
+            self.other_box.addItems(others)
+        self.others.setVisible(bool(others))
+        self.other_button.setEnabled(ready)
+        self.text.setText("\n".join(filter(None, (
+            self._message, self._describe(state, types, unsaved, refused)))))
+
+    @staticmethod
+    def _describe(state, types, unsaved, refused):
+        if refused:
+            return _("Linux loads such a layout only in a Wayland session. This is an X11 session.")
+        if not state.tag:
+            return _("Save a user language first. It can then be installed as a keyboard layout.")
+        lines = []
+        if state.error:
+            lines.append(_f("There is no layout for this language: {error}", error=state.error))
+        elif not types:
+            lines.append(_("No key types anything of its own yet. Choose what the keys type, "
+                           "then save."))
+        elif not state.installed:
+            lines.append(_("Not installed. After the installation the keys type what you chose, "
+                           "in every application."))
+        elif not state.current:
+            lines.append(_("The language has changed since the installation. Update the layout."))
+        else:
+            lines.append(_("Installed."))
+        if state.installed and state.login:
+            lines.append(_("Log out and in once to use the layout."))
+        if state.skipped:
+            lines.append(skipped_text(state.skipped))
+        if unsaved and types:
+            lines.append(_("Save your changes before you install the layout."))
+        return "\n".join(lines)
+
+    # -- changes -------------------------------------------------------------------
+
+    def _install(self):
+        language = self.language
+        self._change(_("Installing the keyboard layout…"),
+                     lambda: xkb_install.install(xkb_layout.generate(*language)),
+                     N_("Could not install the keyboard layout: {error}"))
+
+    def _remove(self, tag):
+        if tag:
+            self._change(_("Removing the keyboard layout…"), lambda: xkb_install.remove(tag),
+                         N_("Could not remove the keyboard layout: {error}"))
+
+    def _change(self, busy, fn, failed):
+        def done(ok, result):
+            self._set_busy(None)
+            # A text after a success is a step the user has to do by hand.
+            self._message = _f("One step is left: {step}", step=result) if ok and result \
+                else "" if ok else _f(failed, error=result)
+            self._read()
+            self._on_changed()
+        self._set_busy(busy)
+        self.run_async(lambda: _call(fn), done)

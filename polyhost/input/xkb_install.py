@@ -201,6 +201,21 @@ def installed(tag) -> str | None:
     return _read(_symbols_path(xkb_layout.layout_name(tag)))
 
 
+def installed_tags() -> list[str]:
+    """The language tags of the installed layouts, read from their first lines."""
+    folder, tags = os.path.dirname(_symbols_path("")), []
+    try:
+        names = sorted(os.listdir(folder))
+    except OSError:
+        return []
+    for name in names:
+        if name.startswith(xkb_layout.PREFIX) and not name.endswith(".tmp"):
+            tag = xkb_layout.tag_of(_read(os.path.join(folder, name)) or "")
+            if tag and xkb_layout.layout_name(tag) == name:
+                tags.append(tag)
+    return tags
+
+
 # ---- The desktop's input sources ----------------------------------------------------------
 
 def _run(*args):
