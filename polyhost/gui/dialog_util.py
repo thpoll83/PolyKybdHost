@@ -110,7 +110,8 @@ class _FrontOnShow(QObject):
 
     def eventFilter(self, obj, event):
         kind = event.type()
-        if kind == QEvent.Show and wants_front(obj):
+        if kind == QEvent.Show and wants_front(obj) \
+                and not obj.testAttribute(Qt.WA_ShowWithoutActivating):
             if not self._regular:
                 from polyhost.util.macos_ui import show_dock_icon
                 self._regular = show_dock_icon()

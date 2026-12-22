@@ -3,7 +3,7 @@ import json
 import os
 import sys
 import unittest
-from unittest import mock
+import unittest.mock as mock
 from unittest.mock import patch
 
 if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):

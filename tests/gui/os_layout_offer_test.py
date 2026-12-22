@@ -2,7 +2,7 @@
 import os
 import time
 import unittest
-from unittest import mock
+import unittest.mock as mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -21,10 +21,13 @@ class OfferTest(unittest.TestCase):
         self.helper = mock.Mock(TURN_ON_IN_THREAD=True)
         self.helper.os_layout.side_effect = lambda lang, _country: {"de": "de", "ru": "ru"}.get(lang)
         self.helper.layout_title.side_effect = lambda layout: {"de": "German"}.get(layout, layout)
-        self.settings = mock.Mock(collection={os_layout_offer.SETTING: ""})
-        self.settings.get.side_effect = lambda key: self.settings.collection[key]
+        self.saved = {os_layout_offer.SETTING: ""}
+        self.core = mock.Mock()
+        self.core.settings_get.side_effect = self.saved.get
+        self.core.settings_set.side_effect = \
+            lambda key, value, source: (self.saved.update({key: value}) or True, key)
         self.switch = mock.Mock()
-        self.offer = os_layout_offer.OsLayoutOffer(self.helper, self.settings, self.switch)
+        self.offer = os_layout_offer.OsLayoutOffer(self.helper, self.core, self.switch)
         self.addCleanup(self.offer.close)
         patch = mock.patch.object(os_layout_offer, "_FOCUS_BACK_MS", 0)
         patch.start()
@@ -59,12 +62,12 @@ class OfferTest(unittest.TestCase):
         self.offer.box.later.click()
         self.offer.offer("deDE")
         self.assertIsNone(self.offer.box)
-        self.settings.save.assert_not_called()
+        self.core.settings_set.assert_not_called()
         self.offer.offer("ruRU")
         self.offer.box.never.click()
-        self.settings.save.assert_called_once()
-        self.assertEqual(self.settings.collection[os_layout_offer.SETTING], "ruRU")
-        again = os_layout_offer.OsLayoutOffer(self.helper, self.settings, self.switch)
+        self.core.settings_set.assert_called_once()
+        self.assertEqual(self.saved[os_layout_offer.SETTING], "ruRU")
+        again = os_layout_offer.OsLayoutOffer(self.helper, self.core, self.switch)
         self.addCleanup(again.close)
         again.offer("ruRU")
         self.assertIsNone(again.box)
@@ -91,7 +94,6 @@ class OfferTest(unittest.TestCase):
         for error, text in ((LayoutError("Access is denied."), "Access is denied."),
                             (RuntimeError("x"), "RuntimeError: x")):
             with self.subTest(text):
-                self.offer._not_now.clear()
                 self.offer.failure = None
                 self.helper.turn_on_layout.side_effect = error
                 self.offer.offer("deDE")
@@ -100,6 +102,56 @@ class OfferTest(unittest.TestCase):
                 self.assertIn(text, self.offer.failure.text.text())
                 self.offer.failure.close()
         self.switch.assert_not_called()
+
+    def test_never_keeps_what_the_settings_window_changed(self):
+        self.saved[os_layout_offer.SETTING] = "frFR"
+        self.offer.offer("deDE")
+        self.saved[os_layout_offer.SETTING] = "itIT"    # changed while the question is open
+        self.offer.box.never.click()
+        self.assertEqual(self.saved[os_layout_offer.SETTING], "itIT,deDE")
+
+    def test_a_choice_that_is_not_saved_is_reported(self):
+        self.core.settings_set.side_effect = lambda *_a, **_k: (False, "disk full")
+        self.offer.offer("deDE")
+        self.offer.box.never.click()
+        self.assertIn("could not be saved", self.offer.failure.text.text())
+        self.offer.failure.close()
+        self.offer.offer("deDE")
+        self.assertIsNone(self.offer.box)
+
+    def test_two_layouts_are_not_turned_on_at_the_same_time(self):
+        running, most = [], []
+
+        def turn_on(layout):
+            running.append(layout)
+            most.append(len(running))
+            time.sleep(0.2)
+            running.remove(layout)
+
+        self.helper.turn_on_layout.side_effect = turn_on
+        for code in ("deDE", "ruRU"):
+            self.offer.offer(code)
+            self.offer.box.on.click()
+        self._wait(lambda: self.switch.call_count == 2)
+        self.assertEqual(most, [1, 1])
+
+
+class HostTest(unittest.TestCase):
+
+    def test_the_overlay_is_sent_again_after_the_switch(self):
+        from polyhost.host import PolyHost
+        app = mock.Mock(current_lang="deDE", _os_user_tag=None)
+        app._resend_overlay_data = lambda: PolyHost._resend_overlay_data(app)
+        app.overlay_handler.get_overlay_data.return_value = data = object()
+        app._switch_os_language.return_value = (False, "no")
+        PolyHost._os_layout_turned_on(app, "deDE")
+        app.send_overlay_data.assert_not_called()
+        app._switch_os_language.return_value = (True, "")
+        PolyHost._os_layout_turned_on(app, "deDE")
+        app.send_overlay_data.assert_called_once_with(data)
+        app.overlay_handler = None       # client mode: the daemon sends it
+        PolyHost._os_layout_turned_on(app, "deDE")
+        app.send_overlay_data.assert_called_once_with(data)
 
 
 if __name__ == "__main__":

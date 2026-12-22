@@ -21,20 +21,25 @@ SETTING = "os_layout_never_offer"
 _FOCUS_BACK_MS = 400
 
 
-def declined(settings):
-    return [c.strip() for c in (settings.get(SETTING) or "").split(",") if c.strip()]
+def declined(core):
+    return [c.strip() for c in (core.settings_get(SETTING) or "").split(",") if c.strip()]
 
 
 class OsLayoutOffer(QObject):
-    """One offer window at a time. `switch(code)` selects the layout of a language."""
+    """One offer window at a time. `switch(code)` selects the layout of a language.
+
+    The setting is read and written through the core: in client mode the daemon has the
+    live copy, and the Settings dialog changes that one."""
 
     _done = pyqtSignal(str, object)
 
-    def __init__(self, helper, settings, switch, parent=None):
+    def __init__(self, helper, core, switch, parent=None):
         super().__init__(parent)
-        self._helper, self._settings, self._switch = helper, settings, switch
+        self._helper, self._core, self._switch = helper, core, switch
         self._log = logging.getLogger("PolyHost")
         self._not_now = set()
+        # Each system keeps one list that is read, extended and written back.
+        self._one_at_a_time = threading.Lock()
         self.box = self.failure = None
         self._done.connect(self._finished)
 
@@ -43,7 +48,7 @@ class OsLayoutOffer(QObject):
         the user answered already."""
         layout = self._helper.os_layout(code[:2], code[2:])
         self.close()                     # the question about the language before this one
-        if not layout or code in self._not_now or code in declined(self._settings) \
+        if not layout or code in self._not_now or code in declined(self._core) \
                 or not self._helper.can_turn_on():
             return
         title = self._helper.layout_title(layout)
@@ -79,15 +84,22 @@ class OsLayoutOffer(QObject):
         if box.clicked_button() is box.on:
             self._turn_on(code, layout)
         elif box.clicked_button() is box.never:
-            self._settings.collection[SETTING] = ",".join([*declined(self._settings), code])
-            self._settings.save(source="keyboard layout offer")
+            ok, msg = self._core.settings_set(SETTING, ",".join([*declined(self._core), code]),
+                                              source="keyboard layout offer")
+            if not ok:
+                self._not_now.add(code)
+                self._log.warning("Keyboard layout offer: %s", msg)
+                self._warn(_("The settings are applied, but they could not be saved to "
+                             "the settings file. Another program may be holding it open. "
+                             "Change a setting again later to retry, or see the log."))
         else:
             self._not_now.add(code)
 
     def _turn_on(self, code, layout):
         def work():
             try:
-                self._helper.turn_on_layout(layout)
+                with self._one_at_a_time:
+                    self._helper.turn_on_layout(layout)
                 error = None
             except LayoutError as e:
                 error = str(e)
@@ -106,9 +118,11 @@ class OsLayoutOffer(QObject):
         if error is None:
             QTimer.singleShot(_FOCUS_BACK_MS, lambda: self._switch(code))
             return
-        self._not_now.add(code)
+        # The next switch to this language asks again: the user can have made room for it.
+        self._warn(_f("The layout could not be turned on: {error}",
+                      error=translate_message(error)))
+
+    def _warn(self, text):
         # Not modal: a modal window would run the tray's queued events inside this one.
-        self.failure = message_box.MessageBox(
-            QMessageBox.Warning, _("Keyboard layout"),
-            _f("The layout could not be turned on: {error}", error=translate_message(error)))
+        self.failure = message_box.MessageBox(QMessageBox.Warning, _("Keyboard layout"), text)
         self.failure.show()

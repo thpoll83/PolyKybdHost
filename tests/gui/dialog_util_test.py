@@ -241,6 +241,16 @@ class InstallFrontOnShowTest(unittest.TestCase):
             flt.eventFilter(w, QEvent(QEvent.Show))
         front.assert_called_once_with(w)
 
+    def test_the_filter_leaves_a_window_that_must_not_take_the_focus(self):
+        from polyhost.gui.dialog_util import _FrontOnShow
+        from PyQt5.QtCore import QEvent
+        w = QWidget()
+        self.addCleanup(w.deleteLater)
+        w.setAttribute(Qt.WA_ShowWithoutActivating, True)
+        with mock.patch.object(dialog_util, "bring_to_front") as front:
+            _FrontOnShow().eventFilter(w, QEvent(QEvent.Show))
+        front.assert_not_called()
+
     def test_the_filter_IGNORES_a_popup_and_other_events(self):
         from polyhost.gui.dialog_util import _FrontOnShow
         from PyQt5.QtCore import QEvent

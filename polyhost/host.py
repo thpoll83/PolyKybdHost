@@ -1214,9 +1214,7 @@ class PolyHost(QApplication):
             self._close_os_layout_offer()
             success, msg = self._switch_os_language(kb_lang, user_tag)
             if success:
-                data = self.overlay_handler.get_overlay_data()
-                if data:
-                    self.send_overlay_data(data)
+                self._resend_overlay_data()
             else:
                 self.icon_manager.set_warning(
                     _f("Could not change OS language {language}.", language=kb_lang), 5000)
@@ -1239,6 +1237,13 @@ class PolyHost(QApplication):
             self.log.info("User language %s: %s", user_tag, msg)
         return self.helper.set_language(*get_lang_and_country(code))
 
+    def _resend_overlay_data(self):
+        """The keyboard needs the overlay of the focused program again after a language
+        switch. In client mode the daemon sends it."""
+        data = self.overlay_handler.get_overlay_data() if self.overlay_handler else None
+        if data:
+            self.send_overlay_data(data)
+
     def _offer_os_layout(self, code, user_tag):
         """Offer to turn on the system's layout for a built-in language that no active
         layout types. A user language has its own window for that."""
@@ -1246,7 +1251,7 @@ class PolyHost(QApplication):
             return
         if self.os_layout_offer is None:
             from polyhost.gui.os_layout_offer import OsLayoutOffer
-            self.os_layout_offer = OsLayoutOffer(self.helper, self.poly_settings,
+            self.os_layout_offer = OsLayoutOffer(self.helper, self.core,
                                                  self._os_layout_turned_on)
         self.os_layout_offer.offer(code)
 
@@ -1258,7 +1263,9 @@ class PolyHost(QApplication):
         if (self.current_lang, self._os_user_tag) != (code, None):
             return                       # the keyboard has another language by now
         ok, msg = self._switch_os_language(code, None)
-        if not ok:
+        if ok:
+            self._resend_overlay_data()
+        else:
             self.icon_manager.set_warning(
                 _f("Could not change OS language {language}.", language=code), 5000)
             self.log.warning("Layout of %s turned on, but not selected. (%s)", code, msg)

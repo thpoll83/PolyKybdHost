@@ -25,8 +25,10 @@ class LinuxPlasmaHelper(InputHelper):
         return xkb_install.layout_title(layout)
 
     def turn_on_layout(self, layout):
-        self.list = None
-        xkb_install.turn_on(layout)
+        try:
+            xkb_install.turn_on(layout)
+        finally:                         # also after an error: the file can be written
+            self.list = None
 
     def get_languages(self):
         return self.get_countries()

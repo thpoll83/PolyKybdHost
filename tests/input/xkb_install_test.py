@@ -412,6 +412,24 @@ class PlasmaInstallTest(_Desktop):
         select.assert_called_once_with(2, "tt")
         self.assertEqual(os.listdir(self.home), ["kxkbrc"])
 
+    def test_kde_reads_the_list_again_after_turn_on(self):
+        """A language switch during turn_on can read the old list."""
+        from polyhost.input.linux_kde_helper import LinuxPlasmaHelper
+        self._rc(self.RC)
+        helper, real = LinuxPlasmaHelper(), xkb_install.turn_on
+        for error in (None, LayoutError("log out")):
+            def turn_on(layout, error=error):
+                helper.get_countries()
+                real(layout)
+                if error:
+                    raise error
+            with self.subTest(error), mock.patch.object(xkb_install, "turn_on", turn_on):
+                try:
+                    helper.turn_on_layout("ru+tt" if error is None else "it")
+                except LayoutError:
+                    pass
+                self.assertIn("ru" if error is None else "it", helper.get_countries())
+
     def test_no_reload_for_a_system_layout_while_the_folder_is_new_to_kwin(self):
         self._rc(self.RC)
         os.mkdir(os.path.join(self.home, "xkb"))
