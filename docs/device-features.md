@@ -325,6 +325,9 @@ full wiring, the preview rendering and the label-measurement rules are in
   keycaps come from `KeycapPreview.render_user_key()`, which follows the firmware's
   `get_setting()`: the offsets of the built-in a slot overrides, or en-US's, and de-DE's
   AltGr offsets for a key group (letters, numbers, symbols) where those are 0,0.
+  The window passes the language it showed as `expected`: the core refuses to replace or
+  empty a slot that holds another one (a different keyboard, a change by another client),
+  and writes the old language back when a failed upload emptied the slot.
   The core has `user_languages_get`,
   `user_language_define` and `user_language_clear`, plus the logged `assistant_*`
   versions the MCP server uses; `polyctl lang slots|define|clear`. The tray language

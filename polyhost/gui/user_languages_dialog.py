@@ -81,6 +81,8 @@ class Draft:
     def set_legend(self, key, level, text):
         """Set one legend. The Shift legend follows a one-letter normal legend while it
         is empty or still the capital of the old one."""
+        if text == self.legend(key, level):
+            return                    # only the output changed: an empty Shift stays empty
         old = self.legend(key, "normal")
         spec = self.keys.setdefault(key, {})
         spec[level] = text
@@ -374,6 +376,17 @@ class UserLanguagesDialog(QDialog):
         self.run_async(lambda: self.core.user_languages_get(with_keys=True),
                        lambda ok, found: self._loaded(ok, found, status))
 
+    def refresh(self):
+        """Read again when the window is opened a second time: another keyboard can be
+        connected by now. Unsaved edits stay."""
+        if not self.busy and not self.changed():
+            self.load()
+
+    def _shown(self):
+        """The selected slot as last read, for the core to compare before it writes."""
+        st = self.slots[self.slot]
+        return {k: st[k] for k in ("tag", "override", "keys")} if st.get("filled") else None
+
     def _loaded(self, ok, found, status):
         self._set_busy(None)
         if not ok or not isinstance(found, dict):
@@ -409,9 +422,10 @@ class UserLanguagesDialog(QDialog):
             self.status.setText(error)
             return
         slot, tag, override = self.slot, self.draft.tag, self.draft.override
-        keys = self.draft.description()
+        keys, shown = self.draft.description(), self._shown()
         self._set_busy(_("Writing to the keyboard…"))
-        self.run_async(lambda: self.core.user_language_define(slot, tag, keys, override),
+        self.run_async(lambda: self.core.user_language_define(
+            slot, tag, keys, override, expected=shown),
                        self._written)
 
     def _written(self, ok, result):
@@ -432,9 +446,10 @@ class UserLanguagesDialog(QDialog):
                 _f("Empty user language {n}? Its legends are deleted from the keyboard.",
                    n=self.slot + 1), default=QMessageBox.No) != QMessageBox.Yes:
             return
-        slot = self.slot
+        slot, shown = self.slot, self._shown()
         self._set_busy(_("Writing to the keyboard…"))
-        self.run_async(lambda: self.core.user_language_clear(slot), self._cleared)
+        self.run_async(lambda: self.core.user_language_clear(slot, expected=shown),
+                       self._cleared)
 
     def _cleared(self, ok, result):
         self._set_busy(None)

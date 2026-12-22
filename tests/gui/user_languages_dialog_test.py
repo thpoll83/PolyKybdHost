@@ -28,7 +28,8 @@ class _Core:
                  if i in self.slots else {"slot": i, "filled": False} for i in range(16)]
         return True, {"available": self.available, "slots": slots if self.available else []}
 
-    def user_language_define(self, slot, tag, keys, override=False):
+    def user_language_define(self, slot, tag, keys, override=False, expected=None):
+        self.expected = expected
         self.calls.append(("define", slot, tag, override))
         if self.refuse:
             return False, self.refuse
@@ -36,7 +37,8 @@ class _Core:
                             "keys": user_lang_outputs.normalize(keys)}
         return True, {"slot": slot, "missing": []}
 
-    def user_language_clear(self, slot):
+    def user_language_clear(self, slot, expected=None):
+        self.expected = expected
         self.calls.append(("clear", slot))
         self.slots.pop(slot, None)
         return True, {"slot": slot}
@@ -154,6 +156,37 @@ class UserLanguagesDialogTest(unittest.TestCase):
         self.assertTrue(dialog.changed())
         self.assertTrue(dialog.save_button.isEnabled())
 
+    def test_a_write_names_the_language_the_window_showed(self):
+        core = _Core()
+        core.user_language_define(0, "la-VA", {"KC_Q": "q"})
+        shown = dict(core.slots[0])
+        dialog = self.open(core)
+        self.type_in(dialog.rows["normal"].legend, "ŧ")
+        dialog.save_button.click()
+        self.assertEqual(core.expected, shown)
+        dialog._open_slot(1)
+        self.type_in(dialog.tag, "haw-US")
+        self.type_in(dialog.rows["normal"].legend, "a")
+        dialog.save_button.click()
+        self.assertEqual((core.calls[-1][1], core.expected), (1, None))
+
+    def test_opening_the_window_again_reads_the_keyboard_but_keeps_edits(self):
+        core = _Core(available=False)
+        dialog = self.open(core)
+        core.available = True
+        dialog.refresh()
+        self.assertTrue(dialog.body.isEnabled())
+        self.type_in(dialog.tag, "la-VA")
+        dialog.refresh()
+        self.assertEqual(dialog.tag.text(), "la-VA")
+
+    def test_changing_only_the_output_keeps_an_empty_shift_legend(self):
+        core = _Core()
+        core.user_language_define(0, "la-VA", {"KC_Q": {"normal": "q", "shift": ""}})
+        dialog = self.open(core)
+        self.choose(dialog.rows["normal"].kind, "legend")
+        self.assertEqual(dialog.draft.legend("KC_Q", "shift"), "")
+
     def test_unsaved_edits_are_not_lost_without_a_question(self):
         dialog = self.open(_Core())
         self.type_in(dialog.rows["normal"].legend, "a")
@@ -175,6 +208,7 @@ class UserLanguagesDialogTest(unittest.TestCase):
         dialog = self.open(core)
         dialog.clear_button.click()
         self.assertEqual(core.calls[-1], ("clear", 0))
+        self.assertEqual(core.expected["tag"], "la-VA")
         self.assertEqual((dialog.tag.text(), dialog.status.text()), ("", "Emptied."))
         self.assertFalse(dialog.clear_button.isEnabled())
 
@@ -221,6 +255,8 @@ class UserLanguagesDialogTest(unittest.TestCase):
         self.assertGreater(len(ink("KC_2", normal="2", altgr="@")), len(plain))
         # The capital alone gives no Shift preview, as on the keyboard.
         self.assertEqual(ink("KC_Q", normal="ŧ", shift="Ŧ"), ink("KC_Q", normal="ŧ"))
+        # Only one letter each counts as a pair: the keyboard shows SS on the ß key.
+        self.assertNotEqual(ink("KC_MINUS", normal="ß", shift="SS"), ink("KC_MINUS", normal="ß"))
         # A letter's own Shift legend is shown, as on a number key.
         self.assertGreater(len(ink("KC_Q", normal="q", shift="!")), len(ink("KC_Q", normal="q")))
         self.assertTrue(ink("KC_LEFT_BRACKET"))

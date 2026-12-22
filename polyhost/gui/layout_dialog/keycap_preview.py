@@ -224,7 +224,7 @@ class _UserKeyLang:
         self.langs = [*base.langs, "user language"]
         self._own = len(base.langs)
         # The firmware hides a Shift legend that is only the capital (user_lang_store.h).
-        self._shift_rule = _CapitalRule(op.shift_preview_rule(base))
+        self._shift_rule = _CapitalRule(op.shift_preview_rule(base), op.case_pair)
 
     def cell(self, lang, row, var):
         if lang != self._own:
@@ -264,12 +264,12 @@ class _UserKeyLang:
 
 
 class _CapitalRule:
-    def __init__(self, builtin):
-        self._builtin = builtin
+    def __init__(self, builtin, case_pair):
+        self._builtin, self._case_pair = builtin, case_pair
 
     def __call__(self, base, shift):
         if isinstance(base, list) and isinstance(shift, list):
-            return "".join(map(chr, base)).upper() == "".join(map(chr, shift))
+            return len(base) == len(shift) == 1 and self._case_pair(base[0], shift[0])
         return self._builtin(base, shift)
 
 

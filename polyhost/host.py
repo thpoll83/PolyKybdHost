@@ -1520,6 +1520,7 @@ class PolyHost(QApplication):
         if self.user_languages_dialog is not None and self.user_languages_dialog.isVisible():
             self.user_languages_dialog.raise_()
             self.user_languages_dialog.activateWindow()
+            self.user_languages_dialog.refresh()
             return
         self.user_languages_dialog = UserLanguagesDialog(self.core, self._core_click)
         self.user_languages_dialog.show()

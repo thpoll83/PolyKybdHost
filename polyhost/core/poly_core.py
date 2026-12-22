@@ -4266,13 +4266,31 @@ class PolyCore(Observable):
             return None
         return f"slot is a user language index from 0 to {count - 1}"
 
-    def user_language_define(self, slot, tag, keys, override=False):
+    _UNCHECKED = object()
+
+    def _user_lang_refusal(self, slot, expected):
+        """(why not to replace slot `slot`, its state): refused when it holds a language
+        other than `expected`, the state the caller showed the user. An empty slot has
+        nothing to lose. The caller holds _user_lang_lock."""
+        if expected is self._UNCHECKED:
+            return None, None
+        ok, now = self._user_lang_state(slot)
+        if not ok:
+            return now, None
+        if now is not None and now != expected:
+            return "the slot holds another language now; open the window again to see it", now
+        return None, now
+
+    def user_language_define(self, slot, tag, keys, override=False, expected=_UNCHECKED):
         """Store a language in user language 0..15 (0..2 before protocol 51) under its language tag ("la-VA", "haw-US"):
         `keys` maps key names to legends (services/user_languages.py) and optional
         outputs (services/user_lang_outputs.py).
         (ok, {"slot", "tag", "override", "missing", "outputs"}): "missing" lists the
         characters no resident font or shipped font pack draws, "outputs" counts the
-        legends with an output of their own."""
+        legends with an output of their own.
+        With `expected` ({"tag", "override", "keys"} as read before, None for empty), a
+        slot that holds something else is not written, and a language that a failed
+        write removed is written back."""
         from polyhost.services import user_lang_outputs, user_languages
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
@@ -4285,7 +4303,18 @@ class PolyCore(Observable):
         except user_languages.UserLanguageError as e:
             return False, str(e)
         with self._user_lang_lock:
-            return self._user_lang_define_locked(slot, tag, keys, cells, outputs, override)
+            refused, before = self._user_lang_refusal(slot, expected)
+            if refused:
+                return False, refused
+            ok, res = self._user_lang_define_locked(slot, tag, keys, cells, outputs, override)
+            if not ok and before is not None:
+                read_ok, now = self._user_lang_state(slot)
+                if read_ok and now is None:
+                    back_ok, back_msg = self._user_lang_put(slot, before)
+                    if not back_ok:
+                        res = (f"{res}; the slot is empty now, and writing its old language "
+                               f"back failed: {back_msg}")
+            return ok, res
 
     def _user_lang_define_locked(self, slot, tag, keys, cells, outputs, override):
         """The device write of user_language_define; the caller holds _user_lang_lock.
@@ -4332,13 +4361,17 @@ class PolyCore(Observable):
         return True, bool(info["filled"] and info["tag"] == tag
                           and info["crc"] == user_languages.crc(cells))
 
-    def user_language_clear(self, slot):
-        """Empty user language 0..15 (0..2 before protocol 51). A slot that overrode a built-in brings it back."""
+    def user_language_clear(self, slot, expected=_UNCHECKED):
+        """Empty user language 0..15 (0..2 before protocol 51). A slot that overrode a built-in brings it back.
+        `expected`: as in user_language_define()."""
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
         if (bad := self._user_lang_index_error(slot)):
             return False, bad
         with self._user_lang_lock:
+            refused, _now = self._user_lang_refusal(slot, expected)
+            if refused:
+                return False, refused
             return self._user_lang_clear_locked(slot)
 
     def _user_lang_clear_locked(self, slot):
