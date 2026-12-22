@@ -28,6 +28,7 @@ AUSTRIAN = src("Austrian", "Austrian", ["de"])
 SWISS_DE = src("SwissGerman", "Swiss German", ["de"])
 FRENCH = src("French", "French", ["fr"])
 BRAZILIAN = src("Brazilian", "Brazilian", ["pt"])
+BRAZILIAN_ABNT2 = src("Brazilian-ABNT2", "Brazilian - ABNT2", ["pt"])
 PORTUGUESE = src("Portuguese", "Portuguese", ["pt"])
 
 
@@ -73,6 +74,11 @@ class PickInputSourceTest(unittest.TestCase):
     def test_austrian_prefers_its_own_layout_then_german(self):
         self.assertIs(pick_input_source([GERMAN, AUSTRIAN], "de", "AT"), AUSTRIAN)
         self.assertIs(pick_input_source([SWISS_DE, GERMAN], "de", "AT"), GERMAN)
+
+    def test_brazilian_prefers_abnt2_then_brazilian(self):
+        # The pt-BR keycap legends follow Apple Brazilian-ABNT2 (₢ on Option+C).
+        self.assertIs(pick_input_source([BRAZILIAN, BRAZILIAN_ABNT2], "pt", "BR"), BRAZILIAN_ABNT2)
+        self.assertIs(pick_input_source([PORTUGUESE, BRAZILIAN], "pt", "BR"), BRAZILIAN)
 
     def test_regional_variants_do_not_cross_languages(self):
         self.assertIs(pick_input_source([BRAZILIAN, PORTUGUESE], "pt", "BR"), BRAZILIAN)
