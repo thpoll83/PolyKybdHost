@@ -264,3 +264,11 @@ ct-ua=tr-TR
 # ── Polish (214), pz-PL (language set 4) ─────────────────────────────────────
 # Polish on the 214 QWERTZ layout. It is a second layout of the Polish language.
 pz-pl=pl-PL
+
+# ── Second layouts of language set 5 ─────────────────────────────────────────
+# Serbian in Latin script, Turkish F, Bulgarian phonetic and Greek polytonic. When
+# the layout itself is not installed, the first layout of the language is selected.
+rl-rs=sr-RS
+tf-tr=tr-TR
+bp-bg=bg-BG
+gp-gr=el-GR

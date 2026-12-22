@@ -43,6 +43,8 @@ NATIVE = {"ay": "aymar aru", "bi": "Bislama", "ch": "CHamoru", "cnr": "crnogorsk
           "ty": "reo Tahiti"}
 # ISO 639-3 tag of a second layout -> the code CLDR names the language by.
 CLDR_LANGUAGE = {"pol": "pl"}
+# Keyboard code -> the CLDR locale whose own name for itself it uses.
+OWN_NAME_LOCALE = {"rl": "sr_Latn"}
 
 
 def tags():
@@ -53,7 +55,8 @@ def tags():
 
 
 def build():
-    pairs = {code: tuple(tag.split("-")) for code, tag in tags().items()}
+    # (language, country): the middle part of a tag names a script or a layout
+    pairs = {code: (tag.split("-")[0], tag.split("-")[-1]) for code, tag in tags().items()}
     languages = {code[:2]: CLDR_LANGUAGE.get(lang, lang) for code, (lang, _c) in pairs.items()}
     countries = sorted({country for _l, country in pairs.values()})
     ui = {}
@@ -70,7 +73,7 @@ def build():
     native = {}
     for key, lang in sorted(languages.items()):
         try:
-            name = Locale(lang).languages.get(lang)
+            name = Locale.parse(OWN_NAME_LOCALE.get(key, lang)).languages.get(lang)
         except UnknownLocaleError:
             name = None
         name = name or NATIVE.get(lang)

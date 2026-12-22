@@ -23,7 +23,14 @@ _KLF_ACTIVATE = 0x00000001
 
 #: Keyboard layouts that are not their language's default layout. The LCID gives the
 #: default one (0415 is Polish (Programmers)); pz-PL is Polish (214), KLID 00010415.
-_KLID_OVERRIDE = {"pz-PL": "00010415"}
+#: The other four are the second layouts of Serbian, Turkish, Bulgarian and Greek.
+_KLID_OVERRIDE = {
+    "pz-PL": "00010415",
+    "rl-RS": "0000081a",   # Serbian (Latin)
+    "tf-TR": "0001041f",   # Turkish F
+    "bp-BG": "00040402",   # Bulgarian (Phonetic Traditional)
+    "gp-GR": "00060408",   # Greek Polytonic
+}
 
 #: Languages whose Windows culture has more than one PolyKybd layout: code ->
 #: (culture, KLID). Win+Space stops at the first layout of the culture, so for these
@@ -31,6 +38,14 @@ _KLID_OVERRIDE = {"pz-PL": "00010415"}
 _LAYOUT_VARIANTS = {
     "pl-PL": ("pl-PL", "00000415"),   # Polish (Programmers)
     "pz-PL": ("pl-PL", "00010415"),   # Polish (214)
+    "sr-RS": ("sr-RS", "00000c1a"),   # Serbian (Cyrillic)
+    "rl-RS": ("sr-RS", "0000081a"),   # Serbian (Latin)
+    "tr-TR": ("tr-TR", "0000041f"),   # Turkish Q
+    "tf-TR": ("tr-TR", "0001041f"),   # Turkish F
+    "bg-BG": ("bg-BG", "00030402"),   # Bulgarian
+    "bp-BG": ("bg-BG", "00040402"),   # Bulgarian (Phonetic Traditional)
+    "el-GR": ("el-GR", "00000408"),   # Greek
+    "gp-GR": ("el-GR", "00060408"),   # Greek Polytonic
 }
 
 

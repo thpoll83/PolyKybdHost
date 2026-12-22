@@ -63,6 +63,16 @@ _ID_HINTS = {
     # so its hint is looked up under the REQUESTED tag (see step 4).
     ("pl", "PL"): ("PolishPro",),
     ("pz", "PL"): ("Polish",),
+    # The second layouts of Serbian, Turkish, Bulgarian and Greek work as pz-PL does.
+    # Their first layouts need a hint too, or the first enabled source would be taken.
+    ("sr", "RS"): ("Serbian",),
+    ("rl", "RS"): ("Serbian-Latin",),
+    ("tr", "TR"): ("Turkish-QWERTY-PC", "Turkish-QWERTY"),
+    ("tf", "TR"): ("Turkish-Standard", "Turkish"),
+    ("bg", "BG"): ("Bulgarian",),
+    ("bp", "BG"): ("Bulgarian-Phonetic",),
+    ("el", "GR"): ("Greek",),
+    ("gp", "GR"): ("GreekPolytonic",),
 }
 
 
