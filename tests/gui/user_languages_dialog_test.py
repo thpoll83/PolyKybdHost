@@ -225,7 +225,9 @@ class UserLanguagesDialogTest(unittest.TestCase):
         self.assertGreater(len(ink("KC_Q", normal="q", shift="!")), len(ink("KC_Q", normal="q")))
         self.assertTrue(ink("KC_LEFT_BRACKET"))
         german = preview.render_user_key("KC_Q", {"normal": "q", "altgr": "@"}, "de-DE")
-        self.assertNotEqual(german, preview.render_user_key("KC_Q", {"normal": "q", "altgr": "@"}))
+        # A new language has no AltGr position of its own: it uses the German one.
+        hint = ink("KC_2", normal="2", altgr="²") - plain
+        self.assertGreater(min(x for x, _y in hint), max(x for x, _y in plain))
         # An override with the built-in's own legends is drawn as the built-in.
         preview.set_language("de-DE")
         self.assertEqual(german, preview.render(0x14, "KC_Q"))

@@ -231,6 +231,13 @@ class _UserKeyLang:
             return self._base.cell(lang, row, var)
         if row == self._row:
             return self._cells[var]
+        if var == self._op.VAR_ALTGR:
+            # A built-in without AltGr legends has 0,0, on top of the normal legend:
+            # the firmware takes de-DE's position for a user language.
+            for rows in self._op.SET.values():
+                if row in rows and all(self._base.cell(self._offsets, r, var) in (None, 0, "0")
+                                       for r in rows):
+                    return self._base.cell(self._base.langs.index("de-DE"), row, var)
         value = self._base.cell(self._offsets, row, var)
         letter = self._op.SET["letter"]
         if (var == self._op.VAR_SHIFT and row in letter
