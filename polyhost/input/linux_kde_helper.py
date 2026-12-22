@@ -2,14 +2,16 @@ import re
 import subprocess
 from pathlib import Path
 
-from polyhost.input.input_helper import InputHelper
+from polyhost.input.input_helper import NEEDS_LOGIN, InputHelper
 from polyhost.input.xkb_variants import xkb_variant
 from polyhost.input import xkb_install
-from polyhost.input.xkb_install import NEEDS_LOGIN, config_home, installed, needs_login
+from polyhost.input.xkb_install import config_home, installed, needs_login
 from polyhost.services.xkb_layout import layout_name
 
 
 class LinuxPlasmaHelper(InputHelper):
+    INSTALLER = xkb_install
+
     def __init__(self):
         # ⚠️ This did not call super() at all, so `self.log` was unset and
         # every `except` path below raised AttributeError instead of logging —

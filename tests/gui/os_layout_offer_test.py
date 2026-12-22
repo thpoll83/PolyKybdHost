@@ -10,6 +10,7 @@ from PyQt5.QtCore import Qt  # noqa: E402
 from PyQt5.QtWidgets import QApplication  # noqa: E402
 
 from polyhost.gui import os_layout_offer  # noqa: E402
+from polyhost.input.input_helper import NEEDS_LOGIN  # noqa: E402
 from polyhost.input.os_layouts import LayoutError  # noqa: E402
 
 _APP = QApplication.instance() or QApplication([])
@@ -20,6 +21,7 @@ class OfferTest(unittest.TestCase):
     def setUp(self):
         self.helper = mock.Mock(TURN_ON_IN_THREAD=True)
         self.helper.os_layout.side_effect = lambda lang, _country: {"de": "de", "ru": "ru"}.get(lang)
+        self.helper.can_install.return_value = False
         self.helper.layout_title.side_effect = lambda layout: {"de": "German"}.get(layout, layout)
         self.saved = {os_layout_offer.SETTING: ""}
         self.core = mock.Mock()
@@ -79,6 +81,32 @@ class OfferTest(unittest.TestCase):
         self.offer.box.keyboard.click()
         self._wait(lambda: self.switch.called)
         self.switch.assert_called_once_with("deDE")
+
+    def test_install_where_the_system_has_no_layout(self):
+        self.helper.can_install.return_value = True
+        self.helper.install_layout.return_value = ""
+        self.offer.offer("deDE")
+        self.assertEqual(self.offer.box.on.text(), "Turn on")      # the system's one comes first
+        self.offer.offer("neNP")
+        self.assertEqual(self.offer.box.on.text(), "Install")
+        self.helper.install_layout.assert_not_called()             # only the click installs
+        self.offer.box.on.click()
+        self._wait(lambda: self.switch.called)
+        self.helper.install_layout.assert_called_once_with("ne", "NP")
+        self.helper.turn_on_layout.assert_not_called()
+        self.switch.assert_called_once_with("neNP")
+
+    def test_a_step_that_is_left_is_shown_once(self):
+        self.helper.can_install.return_value = True
+        self.helper.install_layout.return_value = NEEDS_LOGIN
+        self.offer.offer("neNP")
+        self.offer.box.on.click()
+        self._wait(lambda: self.offer.failure)
+        self.assertIn("log out and in once", self.offer.failure.text.text())
+        self.offer.failure.close()
+        self.switch.assert_not_called()
+        self.offer.offer("neNP")
+        self.assertIsNone(self.offer.box)
 
     def test_not_now_is_for_this_run_and_never_is_kept(self):
         self.offer.offer("deDE")
@@ -184,6 +212,7 @@ class HostTest(unittest.TestCase):
         app.core.layout_types_language.return_value = (True, {"supported": True})
         app.helper.set_language.side_effect = lambda lang, _c: (lang in installed, lang)
         app.helper.set_user_language.return_value = (False, "none")
+        app.helper.set_generated_language.return_value = (False, "none")
         app.helper.us_layout_active.return_value = us
         app._keyboard_can_type = lambda: PolyHost._keyboard_can_type(app)
         return app, lambda code, tag=None: PolyHost._switch_os_language(app, code, tag)
@@ -212,6 +241,13 @@ class HostTest(unittest.TestCase):
         app, switch = self._switch_app(setting="")
         self.assertFalse(switch("deDE")[0])
         app.helper.set_language.assert_called_once_with("de", "DE")
+
+    def test_an_installed_layout_takes_priority_over_a_related_one(self):
+        app, switch = self._switch_app(setting="", installed=("bn",))
+        app.helper.set_generated_language.return_value = (True, "x")
+        self.assertEqual(switch("bnBD"), (True, "x"))
+        app.helper.set_language.assert_not_called()
+        app.core.layout_types_language.assert_called_once_with("bnBD", True, False)
 
     def test_no_switch_while_paused_or_disconnected(self):
         from polyhost.host import PolyHost

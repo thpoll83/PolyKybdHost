@@ -10,6 +10,7 @@ import unittest.mock as mock
 import xml.etree.ElementTree as ET
 
 from polyhost.input import xkb_install
+from polyhost.input.input_helper import NEEDS_LOGIN
 from polyhost.input.os_layouts import LayoutError
 from polyhost.services import xkb_layout
 from polyhost.services.xkb_layout import ALTGR, CAPS, SHIFT, Keymap, XkbError
@@ -295,6 +296,30 @@ class GnomeInstallTest(_Desktop):
         self.assertIsNone(self._file("xkb", "rules", "evdev.xml"))
         self.assertEqual(self.calls, [])
 
+    def test_a_built_in_language_has_its_own_layout(self):
+        from polyhost.input.linux_gnome_helper import LinuxGnomeInputHelper
+        helper = LinuxGnomeInputHelper()
+        self.assertTrue(helper.can_install("bn", "BD"))
+        self.assertFalse(helper.can_install("de", "DE"))         # the system has one
+        self.assertFalse(helper.can_install("ja", "JP"))         # needs an input method
+        self.assertFalse(helper.layout_installed("bn", "BD"))
+        self.assertFalse(helper.set_generated_language("bn", "BD")[0])
+        self._sources("[('xkb', 'us')]")
+        self.assertEqual(helper.install_layout("bn", "BD"), NEEDS_LOGIN)
+        self.assertTrue(helper.layout_installed("bn", "BD"))
+        self.assertEqual(xkb_install.installed_tags(), ["builtin-bn-BD"])
+        self.assertIsNone(xkb_install.installed("bn-BD"))        # a user language of that tag
+        with mock.patch.object(helper, "set_user_language", return_value=(True, "x")) as switch:
+            self.assertEqual(helper.set_generated_language("bn", "BD"), (True, "x"))
+        switch.assert_called_once_with("builtin-bn-BD")
+        self.assertIn("PolyKybd bn-BD (built-in)", self._file("xkb", "rules", "evdev.xml"))
+        xkb_install.remove("builtin-bn-BD")
+        self.assertEqual(xkb_install.installed_tags(), [])
+        with mock.patch.dict(os.environ, {"XDG_SESSION_TYPE": "x11"}):
+            self.assertFalse(helper.can_install("bn", "BD"))
+            with self.assertRaises(LayoutError):
+                helper.install_layout("bn", "BD")
+
     def test_x11_is_refused(self):
         with mock.patch.dict(os.environ, {"XDG_SESSION_TYPE": "x11"}), \
                 self.assertRaisesRegex(XkbError, "Wayland"):
@@ -335,7 +360,7 @@ class GnomeInstallTest(_Desktop):
             select.assert_called_once_with("polykybd_la_va", ["de", "us", "polykybd_la_va"])
             self.assertFalse(helper.set_user_language("haw-US")[0])
             need.return_value = True
-            self.assertEqual(helper.set_user_language("la-VA"), (False, xkb_install.NEEDS_LOGIN))
+            self.assertEqual(helper.set_user_language("la-VA"), (False, NEEDS_LOGIN))
             select.assert_called_once()
 
 
