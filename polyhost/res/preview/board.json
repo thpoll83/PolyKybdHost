@@ -404,6 +404,14 @@
    {
     "keycode": null,
     "matrix": [
+     6,
+     7
+    ],
+    "token": "LUSER(3)"
+   },
+   {
+    "keycode": null,
+    "matrix": [
      7,
      1
     ],
@@ -448,6 +456,14 @@
      6
     ],
     "token": "LSLOT(23)"
+   },
+   {
+    "keycode": null,
+    "matrix": [
+     7,
+     7
+    ],
+    "token": "LUSER(4)"
    },
    {
     "keycode": null,
@@ -504,6 +520,14 @@
      6
     ],
     "token": "LSLOT(37)"
+   },
+   {
+    "keycode": null,
+    "matrix": [
+     8,
+     7
+    ],
+    "token": "LUSER(5)"
    },
    {
     "keycode": null,
@@ -2017,7 +2041,7 @@
    }
   ]
  },
- "fw_version": "1.23.2",
+ "fw_version": "1.25.3",
  "keys": [
   {
    "keycode": 41,

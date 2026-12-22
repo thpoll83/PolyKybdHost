@@ -60,6 +60,10 @@ class PreviewData:
         self.reason = ""
         self.fw_version = ""
         self.legends: dict[str, list[int]] = {}
+        # The keys an OS draws differently, {OsType name: {token: codepoints}}, and
+        # lang/os_legends.yaml's cells. Both empty on an older export.
+        self.os_legends: dict = {}
+        self.os_cells: dict = {}
         self.custom: dict[int, str] = {}    # keycode -> PolyKybd's own name
         self.aliases: dict[str, str] = {}   # QMK's derived one-step alias table
         # KC_IME's per-language stand-in (export_preview_data.py): {"families":
@@ -89,6 +93,8 @@ class PreviewData:
 
         self.fw_version = legends.get("fw_version", "")
         self.legends = {k: list(v) for k, v in legends.get("legends", {}).items()}
+        self.os_legends = dict(legends.get("os_legends") or {})
+        self.os_cells = dict(lut.get("os_cells") or {})
         self.custom = {int(k): str(v) for k, v in (legends.get("custom") or {}).items()}
         self.aliases = {str(k): str(v) for k, v in (legends.get("aliases") or {}).items()}
         self.ime = dict(legends.get("ime") or {})
@@ -131,6 +137,7 @@ class PreviewData:
         L.grid = dict(self._grid)
         L.langs = list(self.langs)
         L.named = dict(self.named)
+        L.os_legends = self.os_cells
         if self.shift_suppressed:
             L.shift_suppressed = list(self.shift_suppressed)
         return L

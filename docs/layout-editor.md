@@ -640,7 +640,7 @@ tab by prefix. A name that matches no rule lands in "Additional", the second tab
 
 ## The preview-language picker (`language_picker.py`)
 
-An editable combo box over the languages of the preview data (241 with firmware 1.24.1).
+An editable combo box over the languages of the preview data (241 with firmware 1.25.3).
 Typing lists the languages where each typed word starts a word of the language name, the
 country or the code. Names in the UI language, in English and in the language itself match,
 without accents too. A match on the language name comes before a match on the country only,
@@ -652,6 +652,29 @@ The names are in `res/language_names.json`, written from CLDR by
 fails until then. A second layout of the same language and country needs an entry in
 `LAYOUT_VARIANTS`, or two rows read the same. ⚠️ `currentText()` of the picker is what the
 user has typed so far. Read `language()` and connect `languageChanged`.
+
+## The preview's OS list
+
+The keyboard draws some legends per OS, so the header has an OS list beside the language
+picker. It opens on the OS the host last sent the keyboard (`host_os` in the core's cached
+status, the forwarded computer's while its window is active), else on this computer's
+(`get_host_os()`). It changes the preview only. The entries are `OsType` names
+(`PREVIEW_OS`); a new `OsType` needs one, and `tests/gui/kb_layout_preview_os_test.py`
+fails until then. ⚠️ An OS pinned on the keyboard itself is not in the status, so the list
+does not follow a pin.
+
+Two sources change with the OS, and both are in the export:
+
+- **Letter keys**: `lang/os_legends.yaml` replaces single cells of a language per
+  `windows`, `macos` or `linux` (every Linux desktop draws `linux`; Android has no
+  entries). Exported as `os_cells` in `lang_lut.json`. `oled_preview.Lang.set_os()`
+  selects them and `Lang.cell()` returns them before the table, as `lang_cell()` does in
+  the firmware. ⚠️ Where an OS replaces the base or Shift cell, the exported
+  `shift_suppressed` does not apply: `shift_preview()` decides from the cells drawn, with
+  `case_pair()`, a copy of the firmware's `ulang_case_pair()`.
+- **Other keys**: the GUI icon, macOS's Cmd, Option, Control, F13 and brightness keys, and
+  the OS status key. `lang_demo.parse_os_text_maps()` reads them from `keycode_helper.c`;
+  exported as `os_legends` in `legends.json`.
 
 ## Real mode on the rendered photo (`real_board.py`)
 

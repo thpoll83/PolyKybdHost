@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 07:34+0000\n"
+"POT-Creation-Date: 2026-12-22 10:01+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hans_CN\n"
@@ -1168,7 +1168,7 @@ msgid "Open file"
 msgstr "打开文件"
 
 #: polyhost/gui/cmd_menu.py:515 polyhost/gui/cmd_menu.py:641
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:182
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:193
 msgid "Not Connected"
 msgstr "未连接"
 
@@ -2687,36 +2687,36 @@ msgstr "时间必须在 {lo} 到 {hi} ms 之间，步长为 {step} ms。"
 msgid "Tap dance {n}"
 msgstr "Tap Dance {n}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:78
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:89
 msgid "PolyKybd Split72 Layout"
 msgstr "PolyKybd Split72 布局"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:183
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:194
 msgid "PolyKybd is not reachable. Please connect the keyboard and try again."
 msgstr "无法连接到 PolyKybd。请连接键盘后重试。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:184
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:195
 msgid "Could not read layers from device"
 msgstr "无法从设备读取层"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:197
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:208
 msgid "Layers:"
 msgstr "层："
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:265
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:276
 msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
 msgstr "将每个按键绘制成键盘上显示的键帽样子。键面字符未在此建模的按键会保留其键码文本。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:267
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:278
 msgid "Unavailable: the keycap fonts and layout tables could not be loaded, so keys show their keycode."
 msgstr "不可用：无法加载键帽字体和布局表，因此按键显示其键码。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:273
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:284
 #, python-brace-format
 msgid "Partly unavailable — {reason}"
 msgstr "部分不可用 — {reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:278
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:289
 #, python-brace-format
 msgid ""
 "Legends read from:\n"
@@ -2726,54 +2726,64 @@ msgstr ""
 "{source}"
 
 #. TRANSLATORS: keycap display mode -- show the raw keycode text.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:295
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:306
 msgid "Symbol"
 msgstr "符号"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:295
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:306
 msgid "Every key shows its keycode."
 msgstr "每个按键都显示其键码。"
 
 #. TRANSLATORS: keycap display mode -- the rendered keycap image.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:297
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:308
 msgid "Preview"
 msgstr "预览"
 
 #. TRANSLATORS: keycap display mode -- the keycap through the panel simulation.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:299
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:310
 msgid "Real"
 msgstr "真实"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:299
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:310
 msgid "Through the panel simulation: emissive pixels, bloom and the diffusion of the clear keycap cover — how the key actually reads."
 msgstr "经过面板模拟：自发光像素、泛光以及透明键帽盖的漫射 — 按键实际看起来的样子。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:317
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:328
 #, python-brace-format
 msgid "Unavailable: {reason}"
 msgstr "不可用：{reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:364
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:380
 msgid "Preview language:"
 msgstr "预览语言："
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:375
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:391
 msgid "The layout the previews draw their legends in. Only the preview changes, not the keyboard."
 msgstr "预览绘制键帽标识时使用的布局。只改变预览，不改变键盘。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:377
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:393
 msgid "Type a language, a country or a code to search the list."
 msgstr "输入语言、国家/地区或代码即可搜索列表。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:378
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:394
 msgid "Unavailable: the language table could not be loaded."
 msgstr "不可用：无法加载语言表。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:630
+#. TRANSLATORS: label of a drop-down with Windows, macOS, Linux, ... (operating
+#. system).
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:398
+msgid "OS:"
+msgstr "操作系统："
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:410
+msgid "The operating system the previews draw their legends for. Only the preview changes, not the keyboard."
+msgstr "预览绘制键帽标识时所针对的操作系统。只改变预览，不改变键盘。"
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:681
 msgid "Error"
 msgstr "错误"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:630
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:681
 #, python-brace-format
 msgid ""
 "Failed to load:\n"
@@ -2784,19 +2794,19 @@ msgstr ""
 "{error}\n"
 "{details}"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:319
+#: polyhost/gui/layout_dialog/keycap_preview.py:345
 msgid "no preview data (shipped or checkout)"
 msgstr "无预览数据（随附或检出副本中均无）"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:364
+#: polyhost/gui/layout_dialog/keycap_preview.py:392
 msgid "the shipped language table is missing"
 msgstr "随附的语言表缺失"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:532 polyhost/host.py:2899
+#: polyhost/gui/layout_dialog/keycap_preview.py:550 polyhost/host.py:2899
 msgid "unknown"
 msgstr "未知"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:533
+#: polyhost/gui/layout_dialog/keycap_preview.py:551
 #, python-brace-format
 msgid ""
 "shipped with this host\n"
@@ -2805,7 +2815,7 @@ msgstr ""
 "随本主机端附带\n"
 "固件 {version}"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:537
+#: polyhost/gui/layout_dialog/keycap_preview.py:555
 msgid "(a firmware checkout is present but is not newer)"
 msgstr "（存在固件检出副本，但版本不更新）"
 

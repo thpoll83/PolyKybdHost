@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 07:34+0000\n"
+"POT-Creation-Date: 2026-12-22 10:01+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: cs\n"
@@ -1170,7 +1170,7 @@ msgid "Open file"
 msgstr "Otevřít soubor"
 
 #: polyhost/gui/cmd_menu.py:515 polyhost/gui/cmd_menu.py:641
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:182
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:193
 msgid "Not Connected"
 msgstr "Nepřipojeno"
 
@@ -2701,36 +2701,36 @@ msgstr "Čas musí být od {lo} do {hi} ms v krocích po {step} ms."
 msgid "Tap dance {n}"
 msgstr "Tap dance {n}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:78
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:89
 msgid "PolyKybd Split72 Layout"
 msgstr "Rozložení PolyKybd Split72"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:183
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:194
 msgid "PolyKybd is not reachable. Please connect the keyboard and try again."
 msgstr "PolyKybd není dostupná. Připojte klávesnici a zkuste to znovu."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:184
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:195
 msgid "Could not read layers from device"
 msgstr "Nelze přečíst vrstvy ze zařízení"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:197
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:208
 msgid "Layers:"
 msgstr "Vrstvy:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:265
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:276
 msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
 msgstr "Vykreslit každou klávesu tak, jak ji zobrazuje klávesnice. Klávesa, jejíž popisek zde není modelován, zobrazí text svého kódu klávesy."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:267
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:278
 msgid "Unavailable: the keycap fonts and layout tables could not be loaded, so keys show their keycode."
 msgstr "Nedostupné: písma kláves a tabulky rozložení se nepodařilo načíst, takže klávesy zobrazují svůj kód."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:273
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:284
 #, python-brace-format
 msgid "Partly unavailable — {reason}"
 msgstr "Částečně nedostupné — {reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:278
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:289
 #, python-brace-format
 msgid ""
 "Legends read from:\n"
@@ -2740,54 +2740,64 @@ msgstr ""
 "{source}"
 
 #. TRANSLATORS: keycap display mode -- show the raw keycode text.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:295
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:306
 msgid "Symbol"
 msgstr "Symbol"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:295
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:306
 msgid "Every key shows its keycode."
 msgstr "Každá klávesa zobrazuje svůj kód klávesy."
 
 #. TRANSLATORS: keycap display mode -- the rendered keycap image.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:297
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:308
 msgid "Preview"
 msgstr "Náhled"
 
 #. TRANSLATORS: keycap display mode -- the keycap through the panel simulation.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:299
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:310
 msgid "Real"
 msgstr "Skutečné"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:299
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:310
 msgid "Through the panel simulation: emissive pixels, bloom and the diffusion of the clear keycap cover — how the key actually reads."
 msgstr "Přes simulaci panelu: svítící pixely, záře a rozptyl průhledného krytu klávesy — jak klávesa skutečně vypadá."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:317
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:328
 #, python-brace-format
 msgid "Unavailable: {reason}"
 msgstr "Nedostupné: {reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:364
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:380
 msgid "Preview language:"
 msgstr "Jazyk náhledu:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:375
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:391
 msgid "The layout the previews draw their legends in. Only the preview changes, not the keyboard."
 msgstr "Rozložení, ve kterém náhledy kreslí popisky kláves. Mění se jen náhled, ne klávesnice."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:377
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:393
 msgid "Type a language, a country or a code to search the list."
 msgstr "Zadejte jazyk, zemi nebo kód pro hledání v seznamu."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:378
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:394
 msgid "Unavailable: the language table could not be loaded."
 msgstr "Nedostupné: tabulku jazyků se nepodařilo načíst."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:630
+#. TRANSLATORS: label of a drop-down with Windows, macOS, Linux, ... (operating
+#. system).
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:398
+msgid "OS:"
+msgstr "Systém:"
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:410
+msgid "The operating system the previews draw their legends for. Only the preview changes, not the keyboard."
+msgstr "Operační systém, pro který náhledy kreslí popisky kláves. Mění se jen náhled, ne klávesnice."
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:681
 msgid "Error"
 msgstr "Chyba"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:630
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:681
 #, python-brace-format
 msgid ""
 "Failed to load:\n"
@@ -2798,19 +2808,19 @@ msgstr ""
 "{error}\n"
 "{details}"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:319
+#: polyhost/gui/layout_dialog/keycap_preview.py:345
 msgid "no preview data (shipped or checkout)"
 msgstr "žádná data náhledu (dodaná ani ze zdrojového stromu)"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:364
+#: polyhost/gui/layout_dialog/keycap_preview.py:392
 msgid "the shipped language table is missing"
 msgstr "dodaná tabulka jazyků chybí"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:532 polyhost/host.py:2899
+#: polyhost/gui/layout_dialog/keycap_preview.py:550 polyhost/host.py:2899
 msgid "unknown"
 msgstr "neznámé"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:533
+#: polyhost/gui/layout_dialog/keycap_preview.py:551
 #, python-brace-format
 msgid ""
 "shipped with this host\n"
@@ -2819,7 +2829,7 @@ msgstr ""
 "dodáno s touto aplikací\n"
 "firmware {version}"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:537
+#: polyhost/gui/layout_dialog/keycap_preview.py:555
 msgid "(a firmware checkout is present but is not newer)"
 msgstr "(zdrojový strom firmwaru je k dispozici, ale není novější)"
 
