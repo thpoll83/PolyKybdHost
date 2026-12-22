@@ -29,6 +29,8 @@ class FirmwareAskDuringHostOnlyCheckTest(unittest.TestCase):
         stub._fw_actions_allowed.return_value = fw_version is not None
         stub._update_check_fw_retry = False
         stub._update_manual_retry = False
+        stub._update_manual_fw_retry = False
+        stub._manual_fw_check_failed = False
         stub._update_checker = None
         return stub
 
@@ -102,6 +104,8 @@ class NewerFirmwareCheckForUpdatesTest(unittest.TestCase):
         stub = mock.MagicMock()
         stub._newer_fw_prompt_open = False
         stub._newer_fw_prompted_proto = None
+        stub._manual_fw_check_failed = False
+        stub._update_manual_fw_retry = False
         return stub
 
     def _choose_update(self, stub):
@@ -116,14 +120,14 @@ class NewerFirmwareCheckForUpdatesTest(unittest.TestCase):
         stub._on_update_clicked.assert_called_once_with()
         stub._start_update_check.assert_not_called()
 
-    def test_a_release_already_found_opens_the_install_dialog(self):
+    def test_a_release_already_found_is_checked_again(self):
         stub = self._stub()
         stub._update_installer = None
         stub._pending_release = mock.sentinel.release
         self.PolyHost._on_update_clicked(stub)
-        stub._fallback_prompt.assert_called_once_with(
-            stub._prompt_and_install, mock.sentinel.release)
-        stub._start_update_check.assert_not_called()
+        stub._start_update_check.assert_called_once()
+        self.assertTrue(stub._await_manual_prompt)
+        stub._fallback_prompt.assert_not_called()
 
     def _in_flight_click(self):
         stub = self._stub()
@@ -168,6 +172,153 @@ class NewerFirmwareCheckForUpdatesTest(unittest.TestCase):
         stub._await_manual_prompt = True
         self.PolyHost._on_update_check_finished(stub)
         self.assertTrue(stub._await_manual_prompt)
+
+
+class _Row:
+    def setText(self, text):  # noqa: N802 — Qt name
+        self.text = text
+
+    def setEnabled(self, enabled):  # noqa: N802 — Qt name
+        self.enabled = enabled
+
+    def setVisible(self, visible):  # noqa: N802 — Qt name
+        self.visible = visible
+
+
+@unittest.skipUnless(os.environ.get("DISPLAY"),
+                     "polyhost.host imports pynput, which needs an X server")
+class ClickChecksAgainTest(unittest.TestCase):
+    """A click on a release found hours ago offers what is the latest now
+    (field report, 2026-12-22). The real methods run against a scripted check."""
+
+    OLD = mock.Mock(version="2.0.0")
+    NEW = mock.Mock(version="2.1.0")
+
+    def setUp(self):
+        from polyhost import host
+        self.host = host
+        PolyHost = host.PolyHost
+        stub = self.stub = mock.MagicMock()
+        for name in ("_start_update_check", "_on_update_clicked", "_on_fw_up_clicked",
+                     "_on_balloon_clicked", "_on_update_available", "_on_fw_up_available",
+                     "_on_update_check_finished", "_on_manual_no_update",
+                     "_on_manual_check_error", "_on_manual_no_fw_update"):
+            setattr(stub, name, getattr(PolyHost, name).__get__(stub))
+        stub._fw_actions_allowed.return_value = True
+        stub.kb_sw_version = "1.0.0"
+        for name in ("_update_installer", "_fw_up_downloader", "_update_checker",
+                     "_pending_release", "_pending_fw_release"):
+            setattr(stub, name, None)
+        for name in ("_await_manual_prompt", "_await_manual_fw_prompt",
+                     "_update_manual_retry", "_update_manual_fw_retry",
+                     "_update_check_fw_retry", "_manual_fw_check_failed"):
+            setattr(stub, name, False)
+        stub.update_action, stub.firmware_update_action = _Row(), _Row()
+        patches = [mock.patch.object(host, "UpdateChecker"),
+                   mock.patch.object(host, "_msgbox")]
+        self.checker, self.box = [p.start() for p in patches]
+        for p in patches:
+            self.addCleanup(p.stop)
+        self.checker.return_value.is_alive.return_value = False
+
+    def _finish(self, *results):
+        """Deliver a check's events in the order UpdateChecker fires them."""
+        s = self.stub
+        for name, value in results:
+            {"host": s._on_update_available, "fw": s._on_fw_up_available,
+             "error": lambda v: s._update_check_error(v),
+             "no_host": lambda v: s._update_host_no_update(),
+             "no_fw": lambda v: s._update_fw_no_update(v)}[name](value)
+        s._on_update_check_finished()
+
+    def _prompts(self):
+        return [c.args for c in self.stub._fallback_prompt.call_args_list]
+
+    def test_host_click_offers_the_newer_release(self):
+        s = self.stub
+        s._pending_release = self.OLD
+        for click in (s._on_update_clicked, s._on_balloon_clicked):
+            s._fallback_prompt.reset_mock()
+            click()
+            self.assertEqual(self._prompts(), [])
+            self._finish(("host", self.NEW), ("no_fw", None))
+            self.assertEqual(self._prompts(), [(s._prompt_and_install, self.NEW)])
+
+    def test_host_click_offline_offers_the_known_release(self):
+        s = self.stub
+        s._pending_release = self.OLD
+        s._on_update_clicked()
+        self._finish(("error", "offline"), ("no_host", None), ("error", "offline"))
+        self.assertEqual(self._prompts(), [(s._prompt_and_install, self.OLD)])
+        self.assertIn("2.0.0", s.update_action.text)
+        self.box.assert_not_called()
+
+    def test_a_failed_firmware_half_does_not_ask_twice(self):
+        s = self.stub
+        s._pending_release = self.OLD
+        s._on_update_clicked()
+        self._finish(("host", self.NEW), ("error", "offline"))
+        self.assertEqual(self._prompts(), [(s._prompt_and_install, self.NEW)])
+
+    def test_firmware_click_offers_the_newer_release(self):
+        s = self.stub
+        s._pending_fw_release = self.OLD
+        for click in (s._on_fw_up_clicked, s._on_balloon_clicked):
+            s._fallback_prompt.reset_mock()
+            click()
+            # A failed host half must not answer for the firmware half.
+            self._finish(("error", "host failed"), ("no_host", None), ("fw", self.NEW))
+            self.assertEqual(self._prompts(), [(s._prompt_and_flash, self.NEW)])
+
+    def test_firmware_click_offline_offers_the_known_release(self):
+        s = self.stub
+        s._pending_fw_release = self.OLD
+        s._on_fw_up_clicked()
+        self._finish(("error", "offline"), ("no_host", None), ("error", "offline"))
+        self.assertEqual(self._prompts(), [(s._prompt_and_flash, self.OLD)])
+        self.assertIn("2.0.0", s.firmware_update_action.text)
+        self.assertFalse(s._await_manual_fw_prompt)
+
+    def test_firmware_click_during_a_check_is_answered_by_it(self):
+        s = self.stub
+        s._pending_fw_release = self.OLD
+        s._update_checker = self.checker.return_value
+        s._update_checker.is_alive.return_value = True
+        s._on_fw_up_clicked()
+        self.assertTrue(s._update_manual_fw_retry)
+        self._finish(("fw", self.NEW))
+        self.assertEqual(self._prompts(), [(s._prompt_and_flash, self.NEW)])
+
+    def test_firmware_click_during_a_check_without_an_answer_checks_again(self):
+        s = self.stub
+        s._update_checker = self.checker.return_value
+        s._update_checker.is_alive.return_value = True
+        s._on_fw_up_clicked()
+        s._update_checker.is_alive.return_value = False
+        self._finish()
+        self.checker.return_value.start.assert_called_once_with()
+        self.assertTrue(s._await_manual_fw_prompt)
+
+
+@unittest.skipUnless(os.environ.get("DISPLAY"),
+                     "polyhost.host imports pynput, which needs an X server")
+class ClientCheckOnConnectTest(unittest.TestCase):
+    """Client mode checks once the daemon reports the keyboard's version."""
+
+    def test_checks_when_the_version_becomes_known(self):
+        from polyhost import host
+        stub = mock.MagicMock()
+        stub._fw_version_rendered = None
+        checks = []
+        with mock.patch.object(host, "QTimer") as timer:
+            for allowed, version in ((False, None), (True, None), (True, "1.0.0"),
+                                     (True, "1.0.0"), (False, "1.0.0"), (True, "1.0.0")):
+                stub._fw_actions_allowed.return_value = allowed
+                stub.kb_sw_version = version
+                timer.singleShot.reset_mock()
+                host.PolyHost._check_updates_on_connect(stub)
+                checks.append(timer.singleShot.call_count)
+        self.assertEqual(checks, [0, 0, 1, 0, 0, 1])
 
 
 @unittest.skipUnless(os.environ.get("DISPLAY"),

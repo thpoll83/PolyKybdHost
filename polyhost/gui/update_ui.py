@@ -45,6 +45,12 @@ class UpdateProgressController:
         self.dialog = dialog
         return dialog
 
+    def set_version(self, version):
+        """Name another version in the headline: the install switched to a release
+        published after the confirm dialog opened."""
+        if self.dialog is not None:
+            self.dialog.set_headline(update_headline(version))
+
     def on_progress(self, percent, message):
         """Render one progress callback.
 
