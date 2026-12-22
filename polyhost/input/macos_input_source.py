@@ -194,6 +194,8 @@ def _load():
         carbon.TISCopyCurrentKeyboardInputSource.restype = ctypes.c_void_p
         carbon.TISGetInputSourceProperty.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
         carbon.TISGetInputSourceProperty.restype = ctypes.c_void_p
+        carbon.TISEnableInputSource.argtypes = [ctypes.c_void_p]
+        carbon.TISEnableInputSource.restype = ctypes.c_int32
         carbon.TISSelectInputSource.argtypes = [ctypes.c_void_p]
         carbon.TISSelectInputSource.restype = ctypes.c_int32
 
@@ -288,8 +290,8 @@ def _is_true(cf, ptr):
     return ptr == true_ptr
 
 
-def list_input_sources():
-    """Enumerate the ENABLED keyboard input sources.
+def list_input_sources(every=False):
+    """Enumerate the ENABLED keyboard input sources, or with `every` all of them.
 
     Returns ``(sources, error)``; the list is ALWAYS a list, empty when `error`
     is set. ⚠️ Not ``(ok, value_or_reason)``: a type that depends on the flag
@@ -301,7 +303,7 @@ def list_input_sources():
     if not bridge:
         return [], f"Text Input Source Services unavailable ({_bridge_error})"
     cf, carbon = bridge
-    arr = carbon.TISCreateInputSourceList(None, False)
+    arr = carbon.TISCreateInputSourceList(None, every)
     if not arr:
         return [], "TISCreateInputSourceList returned no input sources"
     try:
@@ -342,16 +344,26 @@ def current_input_source():
 
 
 def select_input_source(source_id):
-    """Select the enabled keyboard input source with this ID.
+    """Select the enabled keyboard input source with this ID."""
+    return _call_on_source("TISSelectInputSource", source_id, every=False)
+
+
+def enable_input_source(source_id):
+    """Add an input source to the enabled ones. macOS asks the user nothing."""
+    return _call_on_source("TISEnableInputSource", source_id, every=True)
+
+
+def _call_on_source(function, source_id, every):
+    """Call a TIS function with the source of this ID.
 
     The source is re-found here rather than carried in from a previous
     enumeration, so no `TISInputSourceRef` ever outlives the CFArray that owns
-    it. Returns ``(selected, error)``."""
+    it. Returns ``(done, error)``."""
     bridge = _load()
     if not bridge:
         return False, f"Text Input Source Services unavailable ({_bridge_error})"
     cf, carbon = bridge
-    arr = carbon.TISCreateInputSourceList(None, False)
+    arr = carbon.TISCreateInputSourceList(None, every)
     if not arr:
         return False, "TISCreateInputSourceList returned no input sources"
     try:
@@ -362,10 +374,11 @@ def select_input_source(source_id):
             found = _cfstr(cf, _prop(carbon, src, "kTISPropertyInputSourceID"))
             if found != source_id:
                 continue
-            status = carbon.TISSelectInputSource(ctypes.c_void_p(src))
+            status = getattr(carbon, function)(ctypes.c_void_p(src))
             if status != 0:
-                return False, f"TISSelectInputSource({source_id}) failed with OSStatus {status}"
+                return False, f"{function}({source_id}) failed with OSStatus {status}"
             return True, None
-        return False, f"Input source {source_id} is no longer enabled"
+        return False, (f"macOS has no input source {source_id}" if every
+                       else f"Input source {source_id} is no longer enabled")
     finally:
         cf.CFRelease(ctypes.c_void_p(arr))

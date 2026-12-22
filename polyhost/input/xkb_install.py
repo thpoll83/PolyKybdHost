@@ -33,12 +33,14 @@ import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape
 
 from polyhost.i18n import M_
+from polyhost.input.os_layouts import LayoutError
 from polyhost.services import xkb_layout
 from polyhost.services.xkb_layout import XkbError
 
 log = logging.getLogger("PolyHost")
 
 _GNOME_SCHEMA = "org.gnome.desktop.input-sources"
+_SYSTEM_RULES = "/usr/share/X11/xkb/rules/evdev.xml"
 _EMPTY_XML = """<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE xkbConfigRegistry SYSTEM "xkb.dtd">
 <xkbConfigRegistry version="1.1">
@@ -56,7 +58,8 @@ _ADD_BY_HAND = M_("add the layout {name} in the keyboard settings of your deskto
 _NOT_ADDED = M_("add the layout {name} in the keyboard settings of your desktop ({error})")
 _NOT_REMOVED = M_("remove the layout {name} in the keyboard settings of your desktop ({error})")
 _KDE_FULL = M_("KDE uses at most {n} layouts at a time; remove one in System Settings > Keyboard, "
-               "then install again")
+               "then try again")
+_LOGIN = M_("the layout is in the list of KDE; log out and in once to use it")
 
 
 NEEDS_LOGIN = "the layout is installed; log out and in once to use it"
@@ -231,6 +234,20 @@ def _run(*args):
                           timeout=10).stdout.decode("utf-8", "replace")
 
 
+def _system_layouts():
+    """[(layout, variant)] of the system: what a desktop uses while its own list is empty."""
+    found = {}
+    try:
+        for line in _run("localectl", "status").splitlines():
+            key, _, value = line.partition(":")
+            found[key.strip()] = value.strip().split(",")
+    except (OSError, subprocess.SubprocessError):
+        pass                             # no systemd: "us" below
+    layouts = [x for x in found.get("X11 Layout", []) if x and not x.startswith("(")]
+    variants = found.get("X11 Variant", []) + [""] * len(layouts)
+    return list(zip(layouts, variants)) or [("us", "")]
+
+
 class Gnome:
     """The input sources of GNOME Shell (gsettings)."""
 
@@ -249,18 +266,14 @@ class Gnome:
 
     @staticmethod
     def _system_layouts():
-        """What GNOME uses while its own list is empty: the system's layouts."""
-        found = {}
-        try:
-            for line in _run("localectl", "status").splitlines():
-                key, _, value = line.partition(":")
-                found[key.strip()] = value.strip().split(",")
-        except (OSError, subprocess.SubprocessError):
-            pass                         # no systemd: "us" below
-        layouts = [x for x in found.get("X11 Layout", []) if x and not x.startswith("(")]
-        variants = found.get("X11 Variant", []) + [""] * len(layouts)
-        return [("xkb", f"{x}+{v}" if v else x) for x, v in zip(layouts, variants)] \
-            or [("xkb", "us")]
+        return [("xkb", f"{x}+{v}" if v else x) for x, v in _system_layouts()]
+
+    def turn_on(self, layout):
+        """Add a layout of the system, "ru+tt"."""
+        ours, sources = ("xkb", layout), self._sources() or self._system_layouts()
+        if ours not in sources:
+            self._set([*sources, ours])
+            time.sleep(_SETTLE_S)
 
     def add(self, name):
         ours, sources = ("xkb", name), self._sources() or self._system_layouts()
@@ -340,21 +353,41 @@ class Plasma:
             at = len(lines)
         lines[at:at] = [f"{k}={v}" for k, v in values.items()]
         _write(self._path(), "\n".join(lines) + "\n")
-        self._reload()
 
-    def _reload(self):
-        if self.can_load(""):
+    @staticmethod
+    def _can_reload_system_layouts():
+        """A folder ~/.config/xkb that KWin does not know breaks its keymap on a reload,
+        whichever layout it loads. Without the folder there is nothing to break, and an
+        X11 session does not read it."""
+        return (os.environ.get("XDG_SESSION_TYPE") == "x11"
+                or not os.path.exists(os.path.join(config_home(), "xkb"))
+                or Plasma.can_load(""))
+
+    def _reload(self, allowed=None):
+        if self.can_load("") if allowed is None else allowed:
             _run("dbus-send", "--session", "--type=signal", "/Layouts",
                  "org.kde.keyboard.reloadConfig")
             time.sleep(_SETTLE_S)        # a signal has no answer; the switch follows at once
 
     def add(self, name):
+        self._add(name, "")
+        self._reload()
+
+    def turn_on(self, layout):
+        """Add a layout of the system, "ru+tt"."""
+        name, _, variant = layout.partition("+")
+        self._add(name, variant)
+        if not self._can_reload_system_layouts():
+            raise XkbError(_LOGIN)
+        self._reload(allowed=True)
+
+    def _add(self, name, variant):
         text, values = self._read()
-        rows = self._rows(values) or [["us", "", ""]]
-        if not any(r[0] == name for r in rows):
+        rows = self._rows(values) or [[x, v, ""] for x, v in _system_layouts()]
+        if not any(r[:2] == [name, variant] for r in rows):
             if len(rows) >= KDE_MAX_LAYOUTS:
                 raise XkbError(_KDE_FULL.format(n=KDE_MAX_LAYOUTS))
-            rows.append([name, "", ""])
+            rows.append([name, variant, ""])
         self._write(text, rows, Use="true")
 
     def remove(self, name):
@@ -362,8 +395,7 @@ class Plasma:
         rows = self._rows(values)
         if any(r[0] == name for r in rows):
             self._write(text, [r for r in rows if r[0] != name])
-        else:
-            self._reload()               # an earlier try can have failed after the write
+        self._reload()                   # also when an earlier try failed after the write
 
 
 def desktop():
@@ -372,6 +404,31 @@ def desktop():
     if "KDE" in names:
         return Plasma()
     return Gnome() if "GNOME" in names else None
+
+
+def turn_on(layout) -> None:
+    """Add a layout of the system ("ru+tt") to the input sources. Raises LayoutError."""
+    try:
+        desktop().turn_on(layout)
+    except (XkbError, OSError, subprocess.SubprocessError, ValueError, SyntaxError) as e:
+        log.warning("Turning on layout %s: %s", layout, e)
+        raise LayoutError(str(e)) from None
+
+
+def layout_title(layout):
+    """The name of a system layout in evdev.xml ("Tatar"); the layout itself without one."""
+    name, _, variant = layout.partition("+")
+    try:
+        root = ET.parse(_SYSTEM_RULES).getroot()
+    except (OSError, ET.ParseError):
+        return layout
+    for entry in root.iterfind("layoutList/layout"):
+        if entry.findtext("configItem/name") == name:
+            items = entry.iterfind("variantList/variant/configItem") if variant \
+                else entry.iterfind("configItem")
+            return next((i.findtext("description") for i in items
+                         if i.findtext("name") == (variant or name)), None) or layout
+    return layout
 
 
 # ---- Install and remove -------------------------------------------------------------------

@@ -490,6 +490,7 @@ class PolyHost(QApplication):
         self.tutorials_action.triggered.connect(self.open_tutorials)
         self.tutorials_dialog = None
         self.tutorial_panel = None
+        self.os_layout_offer = None
         self.menu.addAction(self.tutorials_action)
 
         self.menu.addSeparator()
@@ -1210,15 +1211,15 @@ class PolyHost(QApplication):
             # The probe reports the keyboard's language every cycle; redraw the menu so a
             # language changed on the keyboard (its _LL layer) does not leave it stale.
             self.update_ui_on_lang_change(kb_lang)
+            self._close_os_layout_offer()
             success, msg = self._switch_os_language(kb_lang, user_tag)
             if success:
-                data = self.overlay_handler.get_overlay_data()
-                if data:
-                    self.send_overlay_data(data)
+                self._resend_overlay_data()
             else:
                 self.icon_manager.set_warning(
                     _f("Could not change OS language {language}.", language=kb_lang), 5000)
                 self.log.warning("Could not change OS language %s. (%s)", kb_lang, msg)
+                self._offer_os_layout(kb_lang, user_tag)
             self.current_lang, self._os_user_tag = kb_lang, user_tag
             self.icon_manager.set_idle()
 
@@ -1235,6 +1236,42 @@ class PolyHost(QApplication):
                 return ok, msg
             self.log.info("User language %s: %s", user_tag, msg)
         return self.helper.set_language(*get_lang_and_country(code))
+
+    def _resend_overlay_data(self):
+        """The keyboard needs the overlay of the focused program again after a language
+        switch. In client mode the daemon sends it."""
+        data = self.overlay_handler.get_overlay_data() if self.overlay_handler else None
+        if data:
+            self.send_overlay_data(data)
+
+    def _offer_os_layout(self, code, user_tag):
+        """Offer to turn on the system's layout for a built-in language that no active
+        layout types. A user language has its own window for that."""
+        if user_tag:
+            return
+        if self.os_layout_offer is None:
+            from polyhost.gui.os_layout_offer import OsLayoutOffer
+            self.os_layout_offer = OsLayoutOffer(self.helper, self.core,
+                                                 self._os_layout_turned_on)
+        self.os_layout_offer.offer(code)
+
+    def _close_os_layout_offer(self):
+        if self.os_layout_offer is not None:
+            self.os_layout_offer.close()
+
+    def _os_layout_turned_on(self, code):
+        if (self.current_lang, self._os_user_tag) != (code, None):
+            return                       # the keyboard has another language by now
+        if self.paused or not self.connected:
+            self.current_lang = None     # the next status of the keyboard switches
+            return
+        ok, msg = self._switch_os_language(code, None)
+        if ok:
+            self._resend_overlay_data()
+        else:
+            self.icon_manager.set_warning(
+                _f("Could not change OS language {language}.", language=code), 5000)
+            self.log.warning("Layout of %s turned on, but not selected. (%s)", code, msg)
 
     def _render_remote_status(self, payload):
         """Client-mode status renderer for the daemon's status_changed events.
@@ -1284,11 +1321,13 @@ class PolyHost(QApplication):
         if connected and lang and (self.current_lang, self._os_user_tag) != (lang, user_tag):
             self.icon_manager.set_thinking()
             self.update_ui_on_lang_change(lang)
+            self._close_os_layout_offer()
             success, msg = self._switch_os_language(lang, user_tag)
             if not success:
                 self.icon_manager.set_warning(
                     _f("Could not change OS language {language}.", language=lang), 5000)
                 self.log.warning("Could not change OS language %s. (%s)", lang, msg)
+                self._offer_os_layout(lang, user_tag)
             self.current_lang, self._os_user_tag = lang, user_tag
             self.icon_manager.set_idle()
 

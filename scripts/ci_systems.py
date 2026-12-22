@@ -12,7 +12,9 @@ import json
 import sys
 from fnmatch import fnmatchcase
 
-LINUX, MACOS, WINDOWS = "ubuntu-latest", "macos-latest", "windows-latest"
+# An Intel Mac: jobs for macos-latest (Apple chip) waited 15 minutes for a free runner and
+# were cancelled. app-installer.yml still runs on macos-latest.
+LINUX, MACOS, WINDOWS = "ubuntu-latest", "macos-15-intel", "windows-latest"
 ALL = [LINUX, MACOS, WINDOWS]
 
 #: Files that do their work on one system only. The app imports some of them on every

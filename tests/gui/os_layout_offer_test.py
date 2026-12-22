@@ -1,0 +1,167 @@
+"""gui/os_layout_offer.py: when it asks, and what each button does."""
+import os
+import time
+import unittest
+import unittest.mock as mock
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PyQt5.QtCore import Qt  # noqa: E402
+from PyQt5.QtWidgets import QApplication  # noqa: E402
+
+from polyhost.gui import os_layout_offer  # noqa: E402
+from polyhost.input.os_layouts import LayoutError  # noqa: E402
+
+_APP = QApplication.instance() or QApplication([])
+
+
+class OfferTest(unittest.TestCase):
+
+    def setUp(self):
+        self.helper = mock.Mock(TURN_ON_IN_THREAD=True)
+        self.helper.os_layout.side_effect = lambda lang, _country: {"de": "de", "ru": "ru"}.get(lang)
+        self.helper.layout_title.side_effect = lambda layout: {"de": "German"}.get(layout, layout)
+        self.saved = {os_layout_offer.SETTING: ""}
+        self.core = mock.Mock()
+        self.core.settings_get.side_effect = self.saved.get
+        self.core.settings_set.side_effect = \
+            lambda key, value, source: (self.saved.update({key: value}) or True, key)
+        self.switch = mock.Mock()
+        self.offer = os_layout_offer.OsLayoutOffer(self.helper, self.core, self.switch)
+        self.addCleanup(self.offer.close)
+        patch = mock.patch.object(os_layout_offer, "_FOCUS_BACK_MS", 0)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    @staticmethod
+    def _wait(condition):
+        end = time.time() + 10
+        while not condition():
+            if time.time() > end:
+                raise AssertionError("timeout")
+            _APP.processEvents()
+            time.sleep(0.005)
+
+    def test_turn_on_then_switch(self):
+        self.offer.offer("deDE")
+        box = self.offer.box
+        self.assertIn("German", box.text.text())
+        self.assertIn("German", box.informative.text())
+        self.assertTrue(box.testAttribute(Qt.WA_ShowWithoutActivating))
+        self.assertFalse(box.isModal())
+        self.assertGreaterEqual(box.width(), box.button_box.sizeHint().width())
+        self.helper.turn_on_layout.assert_not_called()
+        box.on.click()
+        self._wait(lambda: self.switch.called)
+        self.helper.turn_on_layout.assert_called_once_with("de")
+        self.switch.assert_called_once_with("deDE")
+        self.assertIsNone(self.offer.box)
+
+    def test_not_now_is_for_this_run_and_never_is_kept(self):
+        self.offer.offer("deDE")
+        self.offer.box.later.click()
+        self.offer.offer("deDE")
+        self.assertIsNone(self.offer.box)
+        self.core.settings_set.assert_not_called()
+        self.offer.offer("ruRU")
+        self.offer.box.never.click()
+        self.core.settings_set.assert_called_once()
+        self.assertEqual(self.saved[os_layout_offer.SETTING], "ruRU")
+        again = os_layout_offer.OsLayoutOffer(self.helper, self.core, self.switch)
+        self.addCleanup(again.close)
+        again.offer("ruRU")
+        self.assertIsNone(again.box)
+        again.offer("deDE")
+        self.assertIsNotNone(again.box)
+        self.helper.turn_on_layout.assert_not_called()
+
+    def test_another_language_replaces_the_question(self):
+        """That is no answer: the first language is asked about again."""
+        self.offer.offer("deDE")
+        self.offer.offer("ruRU")
+        self.assertIn("ru", self.offer.box.informative.text())
+        self.offer.offer("deDE")
+        self.assertIsNotNone(self.offer.box)
+        self.offer.offer("jaJP")         # no layout: an input method
+        self.assertIsNone(self.offer.box)
+
+    def test_no_question_on_a_desktop_that_cannot(self):
+        self.helper.can_turn_on.return_value = False
+        self.offer.offer("deDE")
+        self.assertIsNone(self.offer.box)
+
+    def test_a_failure_is_shown_and_nothing_is_selected(self):
+        for error, text in ((LayoutError("Access is denied."), "Access is denied."),
+                            (RuntimeError("x"), "RuntimeError: x")):
+            with self.subTest(text):
+                self.offer.failure = None
+                self.helper.turn_on_layout.side_effect = error
+                self.offer.offer("deDE")
+                self.offer.box.on.click()
+                self._wait(lambda: self.offer.failure)
+                self.assertIn(text, self.offer.failure.text.text())
+                self.offer.failure.close()
+        self.switch.assert_not_called()
+
+    def test_never_keeps_what_the_settings_window_changed(self):
+        self.saved[os_layout_offer.SETTING] = "frFR"
+        self.offer.offer("deDE")
+        self.saved[os_layout_offer.SETTING] = "itIT"    # changed while the question is open
+        self.offer.box.never.click()
+        self.assertEqual(self.saved[os_layout_offer.SETTING], "itIT,deDE")
+
+    def test_a_choice_that_is_not_saved_is_reported(self):
+        self.core.settings_set.side_effect = lambda *_a, **_k: (False, "disk full")
+        self.offer.offer("deDE")
+        self.offer.box.never.click()
+        self.assertIn("could not be saved", self.offer.failure.text.text())
+        self.offer.failure.close()
+        self.offer.offer("deDE")
+        self.assertIsNone(self.offer.box)
+
+    def test_two_layouts_are_not_turned_on_at_the_same_time(self):
+        running, most = [], []
+
+        def turn_on(layout):
+            running.append(layout)
+            most.append(len(running))
+            time.sleep(0.2)
+            running.remove(layout)
+
+        self.helper.turn_on_layout.side_effect = turn_on
+        for code in ("deDE", "ruRU"):
+            self.offer.offer(code)
+            self.offer.box.on.click()
+        self._wait(lambda: self.switch.call_count == 2)
+        self.assertEqual(most, [1, 1])
+
+
+class HostTest(unittest.TestCase):
+
+    def test_the_overlay_is_sent_again_after_the_switch(self):
+        from polyhost.host import PolyHost
+        app = mock.Mock(current_lang="deDE", _os_user_tag=None, connected=True, paused=False)
+        app._resend_overlay_data = lambda: PolyHost._resend_overlay_data(app)
+        app.overlay_handler.get_overlay_data.return_value = data = object()
+        app._switch_os_language.return_value = (False, "no")
+        PolyHost._os_layout_turned_on(app, "deDE")
+        app.send_overlay_data.assert_not_called()
+        app._switch_os_language.return_value = (True, "")
+        PolyHost._os_layout_turned_on(app, "deDE")
+        app.send_overlay_data.assert_called_once_with(data)
+        app.overlay_handler = None       # client mode: the daemon sends it
+        PolyHost._os_layout_turned_on(app, "deDE")
+        app.send_overlay_data.assert_called_once_with(data)
+
+    def test_no_switch_while_paused_or_disconnected(self):
+        from polyhost.host import PolyHost
+        for state in ({"paused": True, "connected": True}, {"paused": False, "connected": False}):
+            with self.subTest(state):
+                app = mock.Mock(current_lang="deDE", _os_user_tag=None, **state)
+                PolyHost._os_layout_turned_on(app, "deDE")
+                app._switch_os_language.assert_not_called()
+                self.assertIsNone(app.current_lang)      # the reconnect switches
+
+
+if __name__ == "__main__":
+    unittest.main()

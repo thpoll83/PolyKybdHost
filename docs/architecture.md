@@ -73,6 +73,12 @@ OS. Four rules around it:
   three, and that no xkb code has been pasted into a tag file (or vice versa).
 
 Per-platform implementations:
+- `os_layouts.py` + `res/os_layouts.json` — the system's own layout for each built-in
+  language on Windows, macOS and Linux, measured (`scripts/gen_os_layouts.py`). When
+  `set_language` fails, `gui/os_layout_offer.py` offers to turn that layout on
+  (`turn_on_layout` of each helper). Only the user's click does it, no MCP tool.
+  ⚠️ On Windows add only a layout, never a language: a language downloads its files. The
+  added layout reports the language it was added to, so `foreign_klid` reads its KLID.
 - `win_helper.py` — Windows (pynput for the switch, Win32 for the read)
   - ⚠️ **The current-language READ is the fragile half of this loop, not the
     press — it has broken language switching TWICE.** `set_language` cycles

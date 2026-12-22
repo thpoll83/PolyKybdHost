@@ -4,6 +4,7 @@ from pathlib import Path
 
 from polyhost.input.input_helper import InputHelper
 from polyhost.input.xkb_variants import xkb_variant
+from polyhost.input import xkb_install
 from polyhost.input.xkb_install import NEEDS_LOGIN, config_home, installed, needs_login
 from polyhost.services.xkb_layout import layout_name
 
@@ -17,6 +18,18 @@ class LinuxPlasmaHelper(InputHelper):
         self.list = None
         self.variants = []
 
+    def can_turn_on(self):
+        return xkb_install.desktop() is not None
+
+    def layout_title(self, layout):
+        return xkb_install.layout_title(layout)
+
+    def turn_on_layout(self, layout):
+        try:
+            xkb_install.turn_on(layout)
+        finally:                         # also after an error: the file can be written
+            self.list = None
+
     def get_languages(self):
         return self.get_countries()
 
@@ -28,13 +41,16 @@ class LinuxPlasmaHelper(InputHelper):
     def get_countries(self):
         if not self.list:
             layouts = variants = None
-            with open(Path(config_home()) / "kxkbrc") as file:
-                for line in file:
-                    stripped = line.strip()
-                    if stripped.startswith("LayoutList"):
-                        layouts = re.split('[=, ]', stripped)[1:]
-                    elif stripped.startswith("VariantList"):
-                        variants = stripped.partition("=")[2].split(",")
+            try:
+                with open(Path(config_home()) / "kxkbrc") as file:
+                    for line in file:
+                        stripped = line.strip()
+                        if stripped.startswith("LayoutList"):
+                            layouts = re.split('[=, ]', stripped)[1:]
+                        elif stripped.startswith("VariantList"):
+                            variants = stripped.partition("=")[2].split(",")
+            except FileNotFoundError:
+                return None              # KDE writes it with the first change of a layout
             self.list = layouts
             # VariantList is parallel to LayoutList; an empty entry is the default variant.
             self.variants = [v.strip() for v in (variants or [])]
@@ -82,6 +98,10 @@ class LinuxPlasmaHelper(InputHelper):
         # The exact xkb variant first: tt-RU is ru(tt), not whichever ru comes first.
         pair = xkb_variant(lang, country)
         idx = self._variant_index(*pair) if pair else None
+        layout = self.os_layout(lang, country)
+        if idx is None and layout and country.lower() not in self.list:
+            name, _, variant = layout.partition("+")
+            idx = self._variant_index(name, variant)
         if idx is None:
             idx = self._fallback_index(lang, country)
             # A fallback matching the FIRST layout has index 0: test for None.

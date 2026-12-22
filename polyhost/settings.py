@@ -97,6 +97,9 @@ def read_setting(name, default=None):
 # must be defined ABOVE it.
 DEFAULT_SETTINGS = {
         "unicode_send_composition_mode": True,
+        # Languages the host does not offer to turn on a system layout for ("deDE,ruRU"):
+        # the third button of gui/os_layout_offer.py.
+        "os_layout_never_offer": "",
         "brightness_set_daylight_dependent": True,
         "brightness_allow_online_irradiance_request": True,
         "brightness_allow_online_location_lookup": True,

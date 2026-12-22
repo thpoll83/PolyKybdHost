@@ -149,6 +149,8 @@ and relative links were adjusted to suit a standalone file.
     a file that is not in the list runs all three. Add a new file for one system to the
     list. A push to `main` and a run by hand test all three, so read the run on `main`
     after such a merge.
+  - The macOS job runs on an Intel Mac (`macos-15-intel`). `app-installer.yml` tests the
+    installer on an Apple chip (`macos-latest`).
   - **When GitHub has no macOS runner**, it cancels the job after about 15 minutes with
     the annotation *"The job was not acquired by Runner of type hosted"*. A PR that
     changes no macOS file (`SYSTEM_FILES`) can then be merged without that job. The run

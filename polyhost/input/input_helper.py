@@ -12,6 +12,7 @@ import time
 
 from pynput.keyboard import Key, Controller
 
+from polyhost.input.os_layouts import layout_of
 from polyhost.lang.lang_compat import LangComp
 
 #: How long to let the OS apply a switch before re-reading the current language.
@@ -65,6 +66,26 @@ class InputHelper:
                                alt_msg, lang, country)
                 return True, alt_msg
         return False, msg
+
+    #: False where the system's calls must run on the main thread.
+    TURN_ON_IN_THREAD = True
+
+    def os_layout(self, lang, country):
+        """The system layout for this language (os_layouts.layout_of), None without one."""
+        return layout_of(lang, country, self.comp.platform) if self.comp else None
+
+    def can_turn_on(self):
+        """True when turn_on_layout() works on this desktop."""
+        return False
+
+    def layout_title(self, layout):
+        """The name the system's settings show for a layout."""
+        return layout
+
+    def turn_on_layout(self, layout):
+        """Add a layout of os_layout() to the user's active layouts. Raises LayoutError.
+        ⚠️ Only for the user's own click."""
+        raise NotImplementedError
 
     def set_user_language(self, tag):
         """Switch to the layout installed for a user language ("haw-US"), see
