@@ -25,8 +25,8 @@ and relative links were adjusted to suit a standalone file.
     own for a resource; `hid_fontpack._stream_slot` calls `hid_fw_up.stream_over_pipe`
     and its HID loop continues from the keyboard's cursor when the pipe stops
     (`docs/architecture.md` → *Transport probe*). The game data and the engine pack
-    (`flash_doomwad`, `flash_doompack`) take the same `pipe_port`. The nine shipped
-    bundles are about 743 KB together, which the HID path sends in about a minute
+    (`flash_doomwad`, `flash_doompack`) take the same `pipe_port`. The ten shipped
+    bundles are about 746 KB together, which the HID path sends in about a minute
     and the pipe in about a quarter of that; the slot erases are unchanged.
   Firmware-side architecture (slots, layout header, GET_ID block) is in the qmk repo's
   CLAUDE.md "Font pack" section.
@@ -130,6 +130,18 @@ and relative links were adjusted to suit a standalone file.
     carries an Ed25519 signature the firmware verifies at load time. The `.whx` and
     `.plyf` on the same transport are still unchecked (data, so the exposure is parser
     bugs).
+
+## Slot 10: the dead-key table
+
+From protocol 52 the keyboard composes dead keys itself when it types the characters (`´`
+then `e` types `é`; firmware: qmk
+`keyboards/polykybd/docs/features/user-languages.md`). It reads the pairs of accent and
+letter from slot 10 (8 KB, layout v7). `compose.plyc` is a data-only `PlyF` (kind `compose`
+in `bundles.json`) and is flashed like a font bundle. An older keyboard does not list the
+slot, so `device_has_slot()` skips it. Build it with
+`keyboards/polykybd/features/compose/compose_table.py build --revision <n> -o compose.plyc`
+in the firmware repo, one revision higher than before, and update `content_version`, `size`
+and `sha256` in `bundles.json` (`tests/services/compose_bundle_test.py` compares them).
 
 ## Slot 9: the emoji search dictionary
 

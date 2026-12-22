@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 20:42+0000\n"
+"POT-Creation-Date: 2026-12-22 20:52+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hans_CN\n"
@@ -3599,41 +3599,37 @@ msgstr "系统中有适用的布局：{layout}。要启用吗？它会添加到�
 msgid "The keyboard can type the characters itself, as Unicode. That installs nothing, but some programs do not accept it. You can change it later in Settings > Keyboard."
 msgstr "键盘也可以自行以 Unicode 输入这些字符。这不会安装任何内容，但有些程序不接受。以后可以在“设置 > 键盘”中更改。"
 
-#: polyhost/gui/os_layout_offer.py:64
-msgid "A dead key does not add its accent yet."
-msgstr "死键目前还不会添加重音符号。"
-
-#: polyhost/gui/os_layout_offer.py:66 polyhost/gui/os_layout_offer.py:152
+#: polyhost/gui/os_layout_offer.py:65 polyhost/gui/os_layout_offer.py:151
 msgid "Keyboard layout"
 msgstr "键盘布局"
 
-#: polyhost/gui/os_layout_offer.py:67
+#: polyhost/gui/os_layout_offer.py:66
 #, python-brace-format
 msgid "The keyboard shows {language}, but no active keyboard layout of this computer types it."
 msgstr "键盘显示的是 {language}，但这台电脑上没有已启用的键盘布局能输入该语言。"
 
-#: polyhost/gui/os_layout_offer.py:71
+#: polyhost/gui/os_layout_offer.py:70
 msgid "Turn on"
 msgstr "启用"
 
-#: polyhost/gui/os_layout_offer.py:72
+#: polyhost/gui/os_layout_offer.py:71
 msgid "Type from the keyboard"
 msgstr "由键盘输入"
 
-#: polyhost/gui/os_layout_offer.py:74
+#: polyhost/gui/os_layout_offer.py:73
 msgid "Not now"
 msgstr "暂不"
 
-#: polyhost/gui/os_layout_offer.py:75
+#: polyhost/gui/os_layout_offer.py:74
 msgid "Don't ask again"
 msgstr "不再询问"
 
-#: polyhost/gui/os_layout_offer.py:105 polyhost/gui/os_layout_offer.py:118
+#: polyhost/gui/os_layout_offer.py:104 polyhost/gui/os_layout_offer.py:117
 #: polyhost/host.py:1694
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "设置已应用，但无法保存到设置文件。可能有其他程序正在占用该文件。请稍后再次更改设置以重试，或查看日志。"
 
-#: polyhost/gui/os_layout_offer.py:147
+#: polyhost/gui/os_layout_offer.py:146
 #, python-brace-format
 msgid "The layout could not be turned on: {error}"
 msgstr "无法启用该布局：{error}"
@@ -5152,8 +5148,8 @@ msgid "What a key types is stored on this computer. A keyboard with firmware pro
 msgstr "按键的输入内容存储在这台电脑上。固件协议 52 或更新版本的键盘会按其输入；使用此键盘时，将该语言安装为键盘布局后，按键才会按其输入 (Linux)。"
 
 #: polyhost/gui/user_languages_dialog.py:497
-msgid "The keyboard types what you set here while no keyboard layout is installed for the language. A dead key still types the plain key."
-msgstr "在没有为该语言安装键盘布局时，键盘会输入此处设置的内容。死键目前仍输入普通按键。"
+msgid "The keyboard types what you set here while no keyboard layout is installed for the language."
+msgstr "在没有为该语言安装键盘布局时，键盘会输入此处设置的内容。"
 
 #: polyhost/gui/user_languages_dialog.py:549
 #, python-brace-format

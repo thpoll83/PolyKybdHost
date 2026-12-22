@@ -495,7 +495,7 @@ class UserLanguagesDialog(QDialog):
                           "it once the language is installed as a keyboard layout (Linux)."))
         else:
             text.append(_("The keyboard types what you set here while no keyboard layout is "
-                          "installed for the language. A dead key still types the plain key."))
+                          "installed for the language."))
             if not self.typing.get("unicode_ready"):
                 text.append(_(NO_UNICODE.get(sys.platform, NO_UNICODE["linux"])))
         return " ".join(text)

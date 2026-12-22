@@ -60,8 +60,7 @@ class OsLayoutOffer(QObject):
         if from_keyboard:
             text.append(_("The keyboard can type the characters itself, as Unicode. That "
                           "installs nothing, but some programs do not accept it. You can "
-                          "change it later in Settings > Keyboard.") + " "
-                        + _("A dead key does not add its accent yet."))
+                          "change it later in Settings > Keyboard."))
         box = message_box.MessageBox(
             QMessageBox.Question, _("Keyboard layout"),
             _f("The keyboard shows {language}, but no active keyboard layout of this "

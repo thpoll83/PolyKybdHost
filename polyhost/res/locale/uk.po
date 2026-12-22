@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 20:42+0000\n"
+"POT-Creation-Date: 2026-12-22 20:52+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -3631,41 +3631,37 @@ msgstr "Система має розкладку для неї: {layout}. Уві
 msgid "The keyboard can type the characters itself, as Unicode. That installs nothing, but some programs do not accept it. You can change it later in Settings > Keyboard."
 msgstr "Клавіатура може сама друкувати символи як Unicode. При цьому нічого не встановлюється, але деякі програми це не приймають. Це можна змінити пізніше в розділі «Параметри > Клавіатура»."
 
-#: polyhost/gui/os_layout_offer.py:64
-msgid "A dead key does not add its accent yet."
-msgstr "Мертва клавіша поки що не додає свій знак."
-
-#: polyhost/gui/os_layout_offer.py:66 polyhost/gui/os_layout_offer.py:152
+#: polyhost/gui/os_layout_offer.py:65 polyhost/gui/os_layout_offer.py:151
 msgid "Keyboard layout"
 msgstr "Розкладка клавіатури"
 
-#: polyhost/gui/os_layout_offer.py:67
+#: polyhost/gui/os_layout_offer.py:66
 #, python-brace-format
 msgid "The keyboard shows {language}, but no active keyboard layout of this computer types it."
 msgstr "Клавіатура показує {language}, але жодна активна розкладка цього комп’ютера не друкує цією мовою."
 
-#: polyhost/gui/os_layout_offer.py:71
+#: polyhost/gui/os_layout_offer.py:70
 msgid "Turn on"
 msgstr "Увімкнути"
 
-#: polyhost/gui/os_layout_offer.py:72
+#: polyhost/gui/os_layout_offer.py:71
 msgid "Type from the keyboard"
 msgstr "Друкувати з клавіатури"
 
-#: polyhost/gui/os_layout_offer.py:74
+#: polyhost/gui/os_layout_offer.py:73
 msgid "Not now"
 msgstr "Не зараз"
 
-#: polyhost/gui/os_layout_offer.py:75
+#: polyhost/gui/os_layout_offer.py:74
 msgid "Don't ask again"
 msgstr "Більше не запитувати"
 
-#: polyhost/gui/os_layout_offer.py:105 polyhost/gui/os_layout_offer.py:118
+#: polyhost/gui/os_layout_offer.py:104 polyhost/gui/os_layout_offer.py:117
 #: polyhost/host.py:1694
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "Параметри застосовано, але не вдалося зберегти їх у файл параметрів. Можливо, файл тримає відкритим інша програма. Змініть параметр пізніше, щоб повторити спробу, або перегляньте журнал."
 
-#: polyhost/gui/os_layout_offer.py:147
+#: polyhost/gui/os_layout_offer.py:146
 #, python-brace-format
 msgid "The layout could not be turned on: {error}"
 msgstr "Не вдалося ввімкнути розкладку: {error}"
@@ -5190,8 +5186,8 @@ msgid "What a key types is stored on this computer. A keyboard with firmware pro
 msgstr "Те, що друкує клавіша, зберігається на цьому комп’ютері. Клавіатура з протоколом прошивки 52 або новішим друкує це сама; з цією клавіатурою клавіші друкують це, коли мову встановлено як розкладку клавіатури (Linux)."
 
 #: polyhost/gui/user_languages_dialog.py:497
-msgid "The keyboard types what you set here while no keyboard layout is installed for the language. A dead key still types the plain key."
-msgstr "Клавіатура друкує те, що задано тут, доки для мови не встановлено розкладку. Мертва клавіша поки що друкує звичайну клавішу."
+msgid "The keyboard types what you set here while no keyboard layout is installed for the language."
+msgstr "Клавіатура друкує те, що задано тут, доки для мови не встановлено розкладку."
 
 #: polyhost/gui/user_languages_dialog.py:549
 #, python-brace-format

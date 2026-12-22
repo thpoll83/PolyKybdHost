@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 20:42+0000\n"
+"POT-Creation-Date: 2026-12-22 20:52+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: vi\n"
@@ -3599,41 +3599,37 @@ msgstr "Hệ thống có một bố cục cho ngôn ngữ này: {layout}. Bật 
 msgid "The keyboard can type the characters itself, as Unicode. That installs nothing, but some programs do not accept it. You can change it later in Settings > Keyboard."
 msgstr "Bàn phím có thể tự gõ các ký tự dưới dạng Unicode. Cách này không cài đặt gì, nhưng một số chương trình không chấp nhận. Bạn có thể thay đổi sau trong Cài đặt > Bàn phím."
 
-#: polyhost/gui/os_layout_offer.py:64
-msgid "A dead key does not add its accent yet."
-msgstr "Phím chết hiện chưa thêm dấu của nó."
-
-#: polyhost/gui/os_layout_offer.py:66 polyhost/gui/os_layout_offer.py:152
+#: polyhost/gui/os_layout_offer.py:65 polyhost/gui/os_layout_offer.py:151
 msgid "Keyboard layout"
 msgstr "Bố cục bàn phím"
 
-#: polyhost/gui/os_layout_offer.py:67
+#: polyhost/gui/os_layout_offer.py:66
 #, python-brace-format
 msgid "The keyboard shows {language}, but no active keyboard layout of this computer types it."
 msgstr "Bàn phím đang hiển thị {language}, nhưng không có bố cục bàn phím đang bật nào của máy tính này gõ được ngôn ngữ đó."
 
-#: polyhost/gui/os_layout_offer.py:71
+#: polyhost/gui/os_layout_offer.py:70
 msgid "Turn on"
 msgstr "Bật"
 
-#: polyhost/gui/os_layout_offer.py:72
+#: polyhost/gui/os_layout_offer.py:71
 msgid "Type from the keyboard"
 msgstr "Gõ từ bàn phím"
 
-#: polyhost/gui/os_layout_offer.py:74
+#: polyhost/gui/os_layout_offer.py:73
 msgid "Not now"
 msgstr "Không phải bây giờ"
 
-#: polyhost/gui/os_layout_offer.py:75
+#: polyhost/gui/os_layout_offer.py:74
 msgid "Don't ask again"
 msgstr "Không hỏi lại"
 
-#: polyhost/gui/os_layout_offer.py:105 polyhost/gui/os_layout_offer.py:118
+#: polyhost/gui/os_layout_offer.py:104 polyhost/gui/os_layout_offer.py:117
 #: polyhost/host.py:1694
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "Cài đặt đã được áp dụng nhưng không thể lưu vào tệp cài đặt. Có thể một chương trình khác đang mở tệp này. Hãy thay đổi một cài đặt sau để thử lại, hoặc xem nhật ký."
 
-#: polyhost/gui/os_layout_offer.py:147
+#: polyhost/gui/os_layout_offer.py:146
 #, python-brace-format
 msgid "The layout could not be turned on: {error}"
 msgstr "Không thể bật bố cục: {error}"
@@ -5152,8 +5148,8 @@ msgid "What a key types is stored on this computer. A keyboard with firmware pro
 msgstr "Nội dung mà phím gõ ra được lưu trên máy tính này. Bàn phím có giao thức firmware 52 trở lên sẽ gõ nội dung đó; với bàn phím này, các phím gõ nội dung đó khi ngôn ngữ đã được cài đặt làm bố cục bàn phím (Linux)."
 
 #: polyhost/gui/user_languages_dialog.py:497
-msgid "The keyboard types what you set here while no keyboard layout is installed for the language. A dead key still types the plain key."
-msgstr "Bàn phím gõ nội dung đặt ở đây khi chưa có bố cục bàn phím nào được cài đặt cho ngôn ngữ. Phím chết hiện vẫn gõ phím thường."
+msgid "The keyboard types what you set here while no keyboard layout is installed for the language."
+msgstr "Bàn phím gõ nội dung đặt ở đây khi chưa có bố cục bàn phím nào được cài đặt cho ngôn ngữ."
 
 #: polyhost/gui/user_languages_dialog.py:549
 #, python-brace-format
