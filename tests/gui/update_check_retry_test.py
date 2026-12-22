@@ -253,6 +253,18 @@ class ClickChecksAgainTest(unittest.TestCase):
         self.assertIn("2.0.0", s.update_action.text)
         self.box.assert_not_called()
 
+    def test_events_delivered_while_the_offline_dialog_is_open_keep_the_release(self):
+        # The modal dialog runs an event loop, which delivers the rest of the check.
+        s = self.stub
+        s._pending_release = self.OLD
+        s._fallback_prompt.side_effect = lambda *_a: s._update_host_no_update()
+        s._on_update_clicked()
+        s._update_check_error("offline")
+        s._on_update_check_finished()
+        self.assertIs(s._pending_release, self.OLD)
+        self.assertEqual(self._prompts(), [(s._prompt_and_install, self.OLD)])
+        self.box.assert_not_called()
+
     def test_a_failed_firmware_half_does_not_ask_twice(self):
         s = self.stub
         s._pending_release = self.OLD

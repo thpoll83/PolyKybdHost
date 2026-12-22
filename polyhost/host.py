@@ -2375,9 +2375,12 @@ class PolyHost(QApplication):
 
         def _on_error(msg):
             self.log.warning("Update check error: %s", msg)
-            if not _error_seen[0] and on_check_error is not None:
-                on_check_error(msg)
+            # Set before the callback: it can open a dialog, whose event loop delivers
+            # this check's host_no_update while the dialog is open (CodeRabbit, #1268).
+            first_error = not _error_seen[0]
             _error_seen[0] = True
+            if first_error and on_check_error is not None:
+                on_check_error(msg)
             # Reset firmware manual check regardless of which check failed — both
             # host and firmware errors emit the same event, either can leave it stuck.
             if self._await_manual_fw_prompt and self._pending_fw_release is not None:
