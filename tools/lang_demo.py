@@ -294,24 +294,27 @@ def _peel_parens(expr: str) -> str:
     return expr
 
 
-def _pick_default_branch(expr: str) -> str:
+def _pick_default_branch(expr: str, apple: bool = False) -> str:
     """Resolve keycode_helper.c's conditional returns for the *resting* keycap:
     state_flags = 0 (so MORE_TEXT / MODS_AS_TEXT off → the icon branch, not text),
-    num_lock / caps_lock off. Picks the branch a freshly-booted key would draw."""
+    num_lock / caps_lock off. Picks the branch a freshly-booted key would draw;
+    `apple` is what kc_os_is_apple() answers."""
     expr = _peel_parens(expr)
     t = _split_ternary(expr)
     if t is None:
         return expr.strip()
     cond, a, b = t
     # evaluate the condition under the resting state
-    if '!= 0' in cond:        val = False     # (state_flags & X) != 0  -> 0 != 0 -> false
+    if cond == 'kc_os_is_apple()': val = apple
+    elif cond == 'autom':     val = True       # the OS is not pinned
+    elif '!= 0' in cond:      val = False     # (state_flags & X) != 0  -> 0 != 0 -> false
     elif '== 0' in cond:      val = True
     elif cond.startswith('!'): val = True      # !state.num_lock -> !false -> true
     # The base-layer picker (KC_L0..KC_L4) shows ON for the layout in use; a board
     # boots on _L0, so Qwerty rests ON.
     elif re.search(r'def_layer\s*==\s*_L0\b', cond): val = True
     else:                     val = False      # state.caps_lock / state.num_lock -> false
-    return _pick_default_branch(a if val else b)
+    return _pick_default_branch(a if val else b, apple)
 
 
 # keycode_to_static_text() returns a few OS-dependent icons through a helper CALL
@@ -354,6 +357,53 @@ def parse_static_text_map(keycode_helper_c: str) -> dict:
         if expr in STATIC_CALL_DEFAULTS:
             out[tok] = STATIC_CALL_DEFAULTS[expr]
     return out
+
+
+# The OSes the layout editor previews: the firmware's enum poly_os name
+# (keys_com/poly_os.h, also OsType's) and its os_legends.yaml block. The Linux desktops
+# draw the `linux` legends; only their GUI key icon differs, and that is not previewed.
+OS_BLOCKS = {"WINDOWS": "windows", "MACOS": "macos", "LINUX": "linux"}
+
+
+def parse_os_text_maps(keycode_helper_c: str) -> dict:
+    """{os name: {token: expression}}: the keys keycode_to_static_text() draws
+    differently on that OS than with no OS detected (the GUI key's icon, macOS's
+    Cmd/Option/F13 keys, the OS status key)."""
+    with open(keycode_helper_c, encoding='utf-8') as fh:
+        text = strip_c_comments(fh.read())
+
+    def per_os(start: str) -> dict:
+        """The `case POLY_OS_X: return expr;` list of the block at `start`."""
+        m = re.search(start, text)
+        if not m:
+            return {}
+        return {k: _pick_default_branch(v.strip()) for k, v in re.findall(
+            r'case\s+POLY_OS_(\w+)\s*:\s*return\s+(.*?);',
+            _balanced_body(text, m.start()), re.S)}
+
+    gui = per_os(r'\bkc_os_gui_icon\s*\(\s*void\s*\)\s*\{')
+    status = per_os(r'case\s+KC_OS_ICON\s*:\s*\{')
+    body = text[text.index('switch (keycode)'):]
+    out = {name: {} for name in OS_BLOCKS}
+    pending = []
+    for m in re.finditer(r'case\s+([^:]+?)\s*:|return\s+(.*?);', body, re.S):
+        if m.group(1) is not None:
+            pending.append(m.group(1).strip())
+            continue
+        labels, pending, ret = pending, [], m.group(2).strip()
+        if 'kc_os_' not in ret:
+            continue
+        rest = _pick_default_branch(ret)
+        for name in OS_BLOCKS:
+            expr = _pick_default_branch(ret, apple=name == "MACOS")
+            if expr == 'kc_os_gui_icon()':
+                expr = gui.get(name)
+            if expr and expr != rest:
+                out[name].update(dict.fromkeys(labels, expr))
+    for name, expr in status.items():
+        if name in out:
+            out[name]['KC_OS_ICON'] = expr
+    return {name: keys for name, keys in out.items() if keys}
 
 
 def _balanced_body(text: str, start: int) -> str:

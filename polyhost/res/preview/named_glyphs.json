@@ -1,5 +1,5 @@
 {
- "fw_version": "1.23.2",
+ "fw_version": "1.25.3",
  "named": {
   "ACUTE_ACCENT": [
    180
@@ -2241,6 +2241,45 @@
   ],
   "DINGBAT_BLACK_DIA_X": [
    10070
+  ],
+  "DK_ACUTE": [
+   1048654
+  ],
+  "DK_BREVE": [
+   1048661
+  ],
+  "DK_CARON": [
+   1048660
+  ],
+  "DK_CEDILLA": [
+   1048664
+  ],
+  "DK_CIRCUMFLEX": [
+   1048657
+  ],
+  "DK_DIAERESIS": [
+   1048656
+  ],
+  "DK_DOT_ABOVE": [
+   1048665
+  ],
+  "DK_DOUBLE_ACUTE": [
+   1048662
+  ],
+  "DK_GRAVE": [
+   1048655
+  ],
+  "DK_MACRON": [
+   1048666
+  ],
+  "DK_OGONEK": [
+   1048663
+  ],
+  "DK_RING": [
+   1048659
+  ],
+  "DK_TILDE": [
+   1048658
   ],
   "DONG_SIGN": [
    8363

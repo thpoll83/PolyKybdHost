@@ -522,7 +522,66 @@ def lang_data_present(lang_dir: str) -> bool:
         os.path.exists(os.path.join(lang_dir, 'lang_lut.xlsx'))
 
 
+# The cells of lang/os_legends.yaml.
+OS_CELLS = {"base": VAR_SMALL, "shift": VAR_SHIFT, "caps": VAR_CAPS, "altgr": VAR_ALTGR}
+
+
+def load_os_legends(lang_dir: str) -> dict:
+    """lang/os_legends.yaml: {lang: {os: {keycode: {cell: value}}}}, or {} when
+    the firmware checkout has none."""
+    import yaml
+    path = os.path.join(lang_dir, "os_legends.yaml")
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        return yaml.safe_load(f) or {}
+
+
+def os_cell(text: str, named: dict) -> str:
+    """One os_legends.yaml value as a raw key_lut cell; "" clears the cell.
+
+    Mirrors `_os_cell` in lang_lut.c's cog block: the value is C only when all of it
+    is named glyphs and U"..." literals, other text is drawn as written."""
+    if text == "":
+        return ""
+    expr = r'(?:[uU]"(?:[^"\\\n]|\\.)*"|[A-Za-z_]\w*)'
+    if re.fullmatch(rf"\s*{expr}(?:\s+{expr})*\s*", text) and all(
+            t[:2] in ('u"', 'U"') or t in named for t in re.findall(expr, text)):
+        return text
+    return 'U"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def os_legend_cells(lang_dir: str, named: dict) -> dict:
+    """`load_os_legends`, with every value as a raw cell `Lang.resolve` reads."""
+    return {lang: {os_name: {kc: {c: os_cell(v, named) for c, v in cells.items()}
+                             for kc, cells in keys.items()}
+                   for os_name, keys in blocks.items()}
+            for lang, blocks in load_os_legends(lang_dir).items()}
+
+
+def case_pair(lo: int, up: int) -> bool:
+    """True when `up` is the capital of the small letter `lo`: ulang_case_pair() in
+    base/user_lang_store.h."""
+    if (0x61 <= lo <= 0x7A or (0xE0 <= lo <= 0xFE and lo != 0xF7)
+            or (0x3B1 <= lo <= 0x3C9 and lo != 0x3C2) or 0x430 <= lo <= 0x44F):
+        return up == lo - 0x20
+    if 0x450 <= lo <= 0x45F:
+        return up == lo - 0x50
+    if 0x100 <= lo <= 0x17F:
+        # The small letter is the odd one, but the even one in 0x139-0x148 and from 0x179.
+        small = 0 if 0x139 <= lo <= 0x148 or lo >= 0x179 else 1
+        return lo & 1 == small and up == lo - 1 and lo not in (0x131, 0x138, 0x149, 0x17F)
+    if 0x1E01 <= lo <= 0x1E95 or 0x1EA1 <= lo <= 0x1EFF:
+        return bool(lo & 1) and up == lo - 1
+    return False
+
+
 class Lang:
+    # The per-OS legends (os_legend_cells) and the cells the selected OS replaces.
+    # Class attributes, because the shipped reader is built without __init__.
+    os_legends: dict = {}
+    _os_view: dict = {}
+
     def __init__(self, lang_dir: str, named: dict):
         # keyboards/polykybd/lang, or a file in it (the old lang_lut.xlsx argument).
         if not os.path.isdir(lang_dir):
@@ -544,11 +603,27 @@ class Lang:
         while self.grid.get((1, 2 + i * 4)):
             self.langs.append(self.grid[(1, 2 + i * 4)])
             i += 1
+        self.os_legends = os_legend_cells(lang_dir, named)
+
+    def set_os(self, block: str | None):
+        """Draw the legends of one os_legends.yaml block; None is the plain table."""
+        self._os_view = {
+            (self.langs.index(lang), ROW[kc], OS_CELLS[c]): v or None
+            for lang, blocks in self.os_legends.items() if lang in self.langs
+            for kc, cells in (blocks.get(block) or {}).items() if kc in ROW
+            for c, v in cells.items() if c in OS_CELLS}
+
+    def os_replaces(self, lang_idx0, row, *variants) -> bool:
+        """True when the selected OS sets one of these cells, empty included."""
+        return any((lang_idx0, row, v) in self._os_view for v in variants)
 
     def basecol(self, lang): return 2 + self.langs.index(lang) * 4
 
     def cell(self, lang_idx0, row, var):
-        """raw cell value at language (0-based index), row, variation column."""
+        """raw cell value at language (0-based index), row, variation column. The
+        selected OS's cell comes first, as in the firmware's lang_cell()."""
+        if (lang_idx0, row, var) in self._os_view:
+            return self._os_view[(lang_idx0, row, var)]
         return self.grid.get((row, 2 + lang_idx0 * 4 + var))
 
     def resolve(self, val) -> list[int] | None:
@@ -1059,6 +1134,31 @@ def shift_preview_cells(L: Lang, li: int, row: int):
     return base, shift
 
 
+def shift_preview(L: Lang, li: int, row: int):
+    """The Shift legend a key previews at rest, or None:
+    translate_keycode_only_shift() in lang/lang_lut.c."""
+    if L.os_replaces(li, row, VAR_SMALL, VAR_SHIFT):
+        # The baked rule judges the table's cells, so an OS's cells are judged as
+        # drawn. An empty base draws the whole en-US key, its Shift legend included.
+        src = 0 if L.cell(li, row, VAR_SMALL) is None else li
+        base, shift = L.var(src, row, VAR_SMALL), L.var(src, row, VAR_SHIFT)
+        if (base and shift and len(base) == len(shift) == 1
+                and case_pair(base[0], shift[0])):
+            return None
+        return shift
+    # en-US Shift only when the key has neither its own Shift nor base. NOT tied to
+    # small()'s used_lang.
+    shift = L.var(li, row, VAR_SHIFT)
+    if shift is None and L.cell(li, row, VAR_SMALL) is None:
+        shift = L.var(0, row, VAR_SHIFT)
+    # Drop a preview that only repeats the base letter in the other case (ä/Ä); see
+    # shift_preview_rule().
+    rule = shift_preview_rule(L)
+    if rule and shift is not None and rule(*shift_preview_cells(L, li, row)):
+        return None
+    return shift
+
+
 def skip_preview_prefix(cps):
     """A cell that starts with \\x10 (HINT_SMALL) is a half-size preview: when the
     modifier is held the same cell is the legend, so drop the \\x10 and the 2px nudges
@@ -1143,16 +1243,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
             v_pv = get_setting(L, SET["sym"][0], li, VAR_SHIFT)
             h_pv = get_setting(L, SET["sym"][1], li, VAR_SHIFT)
         if v_pv != HIDE and h_pv != HIDE:
-            # mirror translate_keycode_only_shift(): en-US Shift only when the key has
-            # neither its own Shift nor base. NOT tied to small()'s used_lang.
-            shift_letter = L.var(li, row, VAR_SHIFT)
-            if shift_letter is None and L.cell(li, row, VAR_SMALL) is None:
-                shift_letter = L.var(0, row, VAR_SHIFT)
-            # Drop a preview that only repeats the base letter in the other case
-            # (ä/Ä); see shift_preview_rule().
-            rule = shift_preview_rule(L)
-            if rule and shift_letter is not None and rule(*shift_preview_cells(L, li, row)):
-                shift_letter = None
+            shift_letter = shift_preview(L, li, row)
             if shift_letter and shift_letter[0] == HINT_HELD:
                 shift_letter = None     # held-only: no preview (cell_is_held_only)
             shift_top = keeps_top(shift_letter)
