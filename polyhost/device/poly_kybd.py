@@ -255,6 +255,10 @@ REGIONAL_FLAGS_MIN_PROTOCOL = 50
 # and tag. Ops 0 and 3 and cmd 27 still list at most 3 of them. Firmware v48..v50 has
 # 3 user languages (8189..8191) and NACKs op 4.
 USER_LANG16_MIN_PROTOCOL = 51
+
+# Minimum firmware PROTOCOL_VERSION for what the keys of a user language type (cmd 51
+# ops 6..10). Older firmware stores the legends only and NACKs these ops.
+USER_LANG_OUTPUTS_MIN_PROTOCOL = 52
 REGIONAL_OP_GET = 0
 REGIONAL_OP_SET = 1
 REGIONAL_MASK_BITS = 64
@@ -342,6 +346,7 @@ FEATURE_MIN_PROTOCOL = {
     "lang_tags": LANG_TAGS_MIN_PROTOCOL,
     "regional_flags": REGIONAL_FLAGS_MIN_PROTOCOL,
     "user_lang16": USER_LANG16_MIN_PROTOCOL,
+    "user_lang_outputs": USER_LANG_OUTPUTS_MIN_PROTOCOL,
 }
 
 def _cmd40_reply_echo(reply) -> int:
@@ -1246,8 +1251,10 @@ class PolyKybd:
             # v49 adds the 16-bit base and number at [26..29]; get_user_lang_info
             # checks that the reply holds them.
             return reply[5] == count and reply[6] == UserLang.KEYS
-        if op == UserLang.OP_READ:
-            return True                     # read_user_lang checks offset and length
+        if op in (UserLang.OP_READ, UserLang.OP_OUT_READ):
+            return True                     # _user_lang_read_bytes checks offset and length
+        if op == UserLang.OP_TYPING:
+            return reply[5] <= UserLang.TYPE_ALL and reply[6] == 0 and reply[7] == 0
         return reply[5] == 0 and reply[6] == 0 and reply[7] == 0
 
     def _relist_after(self, ok: bool, msg: str) -> tuple[bool, str]:
@@ -1269,7 +1276,8 @@ class PolyKybd:
         "other_half", "tag", "code", "base_lang", "lang_number", "crc"}. "tag" is the
         slot's language tag ("haw-US"); "code" the code it has in the language list
         (_slot_code()). "tag", "code" and "crc" are None when empty; "other_half" is True
-        once the other half holds the same slot."""
+        once the other half holds the same slot. "output_length" and "output_crc" are of
+        what the keys type (0 without outputs, or on firmware before v52)."""
         if (refusal := self._user_lang_too_old()):
             return False, refusal
         if (bad := self._user_lang_index_error(slot)):
@@ -1293,7 +1301,15 @@ class PolyKybd:
         else:
             base = reply[19] if reply[19] != UserLang.NO_BASE else None
             lang_number = reply[24]
+        out_length = out_crc = 0
+        if self.supports("user_lang_outputs"):
+            if len(reply) < 37:
+                return False, "The keyboard's user language info reply is too short"
+            out_length = int.from_bytes(bytes(reply[30:32]), "little")
+            out_crc = int.from_bytes(bytes(reply[32:36]), "little")
         return True, {
+            "output_length": out_length,
+            "output_crc": out_crc,
             "slot": slot,
             "available": bool(flags & UserLang.INFO_AVAILABLE),
             "filled": filled,
@@ -1315,11 +1331,13 @@ class PolyKybd:
         fixed = UserLang.slot_code(slot)
         return self._from_device.get(fixed, fixed)
 
-    def write_user_lang(self, slot: int, tag: str, cells: bytes, override: bool = False) -> tuple[bool, str]:
+    def write_user_lang(self, slot: int, tag: str, cells: bytes, override: bool = False,
+                        outputs: bytes = b"") -> tuple[bool, str]:
         """Store a language in a slot (cmd 51 ops 1, 2, 3): begin with the 9-byte tag,
         the legend bytes in 56-byte chunks, then commit with their CRC. `cells` is
-        UserLang.CELLS_BYTES bytes (services/user_languages.encode()). The language
-        list is read again."""
+        UserLang.CELLS_BYTES bytes (services/user_languages.encode()). `outputs` (v52,
+        services/user_lang_outputs.encode()) are written after them. The language list is
+        read again."""
         from polyhost.services import user_languages
         if (refusal := self._user_lang_too_old()):
             return False, refusal
@@ -1339,18 +1357,72 @@ class PolyKybd:
             return self._relist_after(False, self._user_lang_error(status, "start of the upload"))
         if status != UserLang.OK:
             return False, self._user_lang_error(status, "start of the upload")
-        for off in range(0, len(cells), UserLang.MAX_CHUNK):
-            chunk = cells[off:off + UserLang.MAX_CHUNK]
-            status, _ = self._user_lang_cmd(UserLang.OP_DATA, slot, off & 0xFF, off >> 8,
-                                            len(chunk), *chunk, timeout_ms=500)
-            if status != UserLang.OK:
-                return self._relist_after(False, self._user_lang_error(status, f"legend bytes at {off}"))
+        if (bad := self._user_lang_send(UserLang.OP_DATA, slot, cells, "legend bytes")):
+            return self._relist_after(False, bad)
         crc = user_languages.crc(cells)
         status, _ = self._user_lang_cmd(UserLang.OP_COMMIT, slot, *crc.to_bytes(4, "little"),
                                         timeout_ms=1000)
         if status != UserLang.OK:
             return self._relist_after(False, self._user_lang_error(status, "commit"))
+        if outputs:                           # BEGIN removed the old ones
+            ok, msg = self.write_user_lang_outputs(slot, outputs)
+            if not ok:
+                return self._relist_after(False, f"{msg}. The legends are stored; the keys type "
+                                                 "what the computer's layout gives")
         return self._relist_after(True, f"Stored {code} in user language slot {slot}")
+
+    def _user_lang_send(self, op: int, slot: int, data: bytes, what: str) -> str | None:
+        """Send `data` in chunks (op 2 or 7); why it failed, None when it did not."""
+        for off in range(0, len(data), UserLang.MAX_CHUNK):
+            chunk = data[off:off + UserLang.MAX_CHUNK]
+            status, _ = self._user_lang_cmd(op, slot, off & 0xFF, off >> 8, len(chunk), *chunk,
+                                            timeout_ms=500)
+            if status != UserLang.OK:
+                return self._user_lang_error(status, f"{what} at {off}")
+        return None
+
+    def _user_lang_outputs_refusal(self, slot) -> str | None:
+        if not self.supports("user_lang_outputs"):
+            return (f"Firmware protocol too old for keys that type their legend "
+                    f"(need v{USER_LANG_OUTPUTS_MIN_PROTOCOL}+). Please update the PolyKybd firmware.")
+        return self._user_lang_index_error(slot)
+
+    def write_user_lang_outputs(self, slot: int, outputs: bytes) -> tuple[bool, str]:
+        """Store what the keys of a filled slot type (cmd 51 ops 6, 7, 8, v52); b""
+        removes it. `outputs`: services/user_lang_outputs.encode()."""
+        if (refusal := self._user_lang_outputs_refusal(slot)):
+            return False, refusal
+        if len(outputs) > UserLang.OUT_MAX_BYTES:
+            return False, f"A slot holds {UserLang.OUT_MAX_BYTES} output bytes, not {len(outputs)}"
+        status, _ = self._user_lang_cmd(UserLang.OP_OUT_BEGIN, slot,
+                                        *len(outputs).to_bytes(2, "little"), timeout_ms=1000)
+        if status != UserLang.OK:
+            return False, self._user_lang_error(status, "start of the output upload")
+        if not outputs:
+            return True, f"Removed the outputs of user language slot {slot}"
+        if (bad := self._user_lang_send(UserLang.OP_OUT_DATA, slot, outputs, "output bytes")):
+            return False, bad
+        status, _ = self._user_lang_cmd(UserLang.OP_OUT_COMMIT, slot, *outputs[-4:], timeout_ms=1000)
+        if status != UserLang.OK:
+            return False, self._user_lang_error(status, "commit of the outputs")
+        return True, f"Stored the outputs of user language slot {slot}"
+
+    def read_user_lang_outputs(self, slot: int, length: int) -> tuple[bool, bytes | str]:
+        """The `length` output bytes of a slot (cmd 51 op 9, v52); `length` is
+        get_user_lang_info()'s "output_length"."""
+        if (refusal := self._user_lang_outputs_refusal(slot)):
+            return False, refusal
+        return self._user_lang_read_bytes(UserLang.OP_OUT_READ, slot, length)
+
+    def set_user_lang_typing(self, mode: int) -> tuple[bool, str]:
+        """How the keyboard types a language (cmd 51 op 10, UserLang.TYPE_*, v52)."""
+        if (refusal := self._user_lang_outputs_refusal(0)):
+            return False, refusal
+        status, reply = self._user_lang_cmd(UserLang.OP_TYPING, 0, mode)
+        if status != UserLang.OK or reply[5] != mode:
+            return False, self._user_lang_error(None if status == UserLang.OK else status,
+                                                "typing mode")
+        return True, ""
 
     def clear_user_lang(self, slot: int) -> tuple[bool, str]:
         """Empty a slot (cmd 51 op 4). The language list is read again."""
@@ -1371,14 +1443,17 @@ class PolyKybd:
             return False, refusal
         if (bad := self._user_lang_index_error(slot)):
             return False, bad
+        return self._user_lang_read_bytes(UserLang.OP_READ, slot, UserLang.CELLS_BYTES)
+
+    def _user_lang_read_bytes(self, op: int, slot: int, length: int) -> tuple[bool, bytes | str]:
         out = bytearray()
-        for off in range(0, UserLang.CELLS_BYTES, UserLang.MAX_CHUNK):
-            n = min(UserLang.MAX_CHUNK, UserLang.CELLS_BYTES - off)
+        for off in range(0, length, UserLang.MAX_CHUNK):
+            n = min(UserLang.MAX_CHUNK, length - off)
             # The reply names its slot, offset and length: a late reply to an earlier
             # read is not taken for this one, and the read is asked again (after the
             # queued replies are discarded, see _user_lang_cmd).
             for _ in range(3):
-                status, reply = self._user_lang_cmd(UserLang.OP_READ, slot, off & 0xFF, off >> 8, n)
+                status, reply = self._user_lang_cmd(op, slot, off & 0xFF, off >> 8, n)
                 if (status == UserLang.OK and len(reply) >= 8 + n and reply[4] == slot
                         and reply[5] | (reply[6] << 8) == off and reply[7] == n):
                     break

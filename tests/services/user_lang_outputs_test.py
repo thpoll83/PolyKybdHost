@@ -35,6 +35,27 @@ class DescriptionTest(unittest.TestCase):
         self.assertEqual(out.typed_text("क\uE113"), "\u0915\u094D")
         keys = {"KC_A": {"normal": "\uE113", "output": {"normal": {"unicode": "\u094D"}}}}
         self.assertEqual(out.normalize(keys)["KC_A"]["output"], {"normal": "legend"})
+        # The keyboard has no table of these glyphs: the mark is stored.
+        legends, outputs = out.split(keys)
+        self.assertEqual(outputs, {cell("KC_A", "normal"): (out.UNICODE, "\u094D")})
+        keys["KC_A"]["output"] = {"normal": "legend"}
+        self.assertEqual(out.split(keys)[1], outputs)
+
+    def test_the_firmware_test_vector(self):
+        # qmk_firmware base/tests/user_lang_output_tests.cpp kHost has the same bytes.
+        keys = {"KC_A": {"normal": "ŧ", "shift": "Ŧ", "output": "legend"},
+                "KC_Y": {"normal": "z", "shift": "Z", "output": {
+                    "normal": {"remap": "KC_Z"}, "shift": {"remap": "KC_Z", "mods": ["shift"]}}},
+                "KC_E": {"normal": "x", "output": {"normal": {"unicode": "ks"},
+                                                   "altgr": {"unicode": "\U0001F600"}}},
+                "KC_QUOTE": {"shift": "h", "output": {"normal": {"dead": "\u0301"},
+                                                      "shift": {"dead": "\u0309"}}},
+                "KC_NONUS_BACKSLASH": {"normal": "<", "altgr": "|", "output": {
+                    "altgr": {"remap": "KC_7", "mods": ["altgr"]}}}}
+        self.assertEqual(out.encode(out.split(keys)[1]).hex(),
+                         "504b4c4f01005d0005000000410000000000000000000000000000000000000000"[:64]
+                         + "0a" + "00" * 23 + "0f0000000080601d00611d02d72440"
+                         "10026b0000730000130100f601c101090300f70e9c0e")
 
     def test_every_dead_key_glyph_is_the_one_its_mark_names(self):
         # DK_ACUTE .. DK_MACRON, U+10004E.. in the firmware's lang/lut/named_glyphs.yaml

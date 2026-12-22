@@ -602,8 +602,8 @@ swap made of two `set_key` calls can fail half-way and leave no Ctrl key.
   index 0 up to `qpZZ` for index 15. Use the code `list_languages` reports. A built-in's tag needs `override: true` and replaces that language until
   the slot is cleared. `missing` lists characters no resident font or shipped font
   pack draws (`services/user_languages.missing_glyphs`). A key can also have an `output`
-  (`services/user_lang_outputs.py`), what it types; the host stores it, and nothing types
-  it yet. Installing a layout into the operating system stays the user's own action: no
+  (`services/user_lang_outputs.py`), what it types. A keyboard with firmware v52 stores it
+  and types it (`core/language_typing.py`); for an older one the host keeps it. Installing a layout into the operating system stays the user's own action: no
   tool does it (maintainer's decision, 2026-12-22). The log entry (kind
   `user_lang`) keeps the slot's tag, override flag, legends and outputs before and after, so
   `undo` restores or empties the slot. `user_lang.define` and `user_lang.clear` are not

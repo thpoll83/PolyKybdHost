@@ -296,6 +296,8 @@ class ControlServer(MpcListenerServer):
                 bindings=params.get("bindings"))),
             p.M_STATUS_GET: lambda conn, params: c.get_status(),
             p.M_LANG_LIST: lambda conn, params: c.list_languages(),
+            p.M_LAYOUT_TYPES: lambda conn, params: _unwrap(c.layout_types_language(
+                str(params["lang"]), bool(params["typed"]))),
             p.M_LANG_SET: lambda conn, params: _unwrap(c.set_language(params["lang"])),
             p.M_BRIGHTNESS_SET: lambda conn, params: _unwrap(c.set_brightness(params["value"])),
             p.M_IDLE_SET: lambda conn, params: _unwrap(c.set_idle(params["idle"])),

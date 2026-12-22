@@ -16,12 +16,13 @@ takes an optional "output", one entry per legend variant:
   legend the keycap shows the dead-key glyph of that mark.
 - A variant without an entry sends the physical key, as a language without outputs does.
 
-The encoded form is the output sector of the design (polykybd-claude
-docs/investigations/cldr-keyboard/proposals/output-slots.md, *Storage*): magic, version
-and length (8 B), 2 bits per cell for the kind (54 B), the remaps, the overrides, a CRC32.
+The encoded form is what the keyboard stores (firmware base/user_lang_output.h): magic,
+version and length (8 B), 2 bits per cell for the kind (54 B), the remaps, the overrides, a
+CRC32.
 
-The keyboard does not store outputs yet. The host keeps them in a file per language,
-named after the tag and the CRC32 of the legends, so outputs never apply to other legends.
+A keyboard before protocol 52 does not store outputs. For it the host keeps them in a file
+per language, named after the tag and the CRC32 of the legends, so outputs never apply to
+other legends. A keyboard that can store them gets them from that file at the next connect.
 """
 
 from __future__ import annotations
@@ -111,7 +112,9 @@ def _cell(spec, legend: str, where: str):
         if typed_text(legend) is None:
             raise UserLanguageError(f"{where}: the legend is a symbol that types no character; "
                                     "give {\"unicode\": ...} or {\"dead\": ...}")
-        return UNICODE, None, legend
+        # The keyboard types the code points of the legend. A mark glyph is a private-use
+        # one, so its mark is stored (merge() gives "legend" again).
+        return UNICODE, None if typed_text(legend) == legend else typed_text(legend), legend
     if not isinstance(spec, dict) or len(set(spec) & {"unicode", "remap", "dead"}) != 1 \
             or set(spec) - {"unicode", "remap", "dead", "mods"} or ("mods" in spec and "remap" not in spec):
         raise UserLanguageError(f"{where}: an output is \"legend\", {{\"unicode\": text}}, "
@@ -140,7 +143,7 @@ def _cell(spec, legend: str, where: str):
     if not _is_typable(text):
         raise UserLanguageError(f"{where}: unicode types at most {MAX_CODEPOINTS} characters, "
                                 "no control or private-use ones")
-    return UNICODE, None if legend and typed_text(legend) == text else text, legend
+    return UNICODE, None if legend == text else text, legend
 
 
 def split(keys: dict) -> tuple[dict, dict]:
@@ -255,7 +258,9 @@ def merge(legends: dict, outputs: dict) -> dict:
                 raise UserLanguageError(f"{names[row]} {variant}: a dead key without its mark")
             entry = {"dead": mark}
         else:
-            entry = "legend" if payload is None else {"unicode": payload}
+            shown = key.get(variant)
+            entry = "legend" if payload is None or (shown and payload == typed_text(shown)) \
+                else {"unicode": payload}
         key.setdefault("output", {})[variant] = entry
     return out
 
@@ -273,15 +278,20 @@ def store_dir() -> str:
     return os.path.join(os.path.dirname(settings_path()), STORE_DIR)
 
 
-def _path(tag: str, cells: bytes) -> str:
+def _path(tag: str, crc: int) -> str:
     user_languages.check_tag(tag)       # the tag becomes part of a file name
-    return os.path.join(store_dir(), f"{tag}-{user_languages.crc(cells):08x}.bin")
+    return os.path.join(store_dir(), f"{tag}-{crc:08x}.bin")
+
+
+def kept_for(tag: str, crc: int) -> bool:
+    """Is there a file for the legends with this CRC32?"""
+    return os.path.exists(_path(tag, crc))
 
 
 def load(tag: str, cells: bytes) -> bytes:
     """The stored output bytes for these legends, b"" without any."""
     try:
-        with open(_path(tag, cells), "rb") as f:
+        with open(_path(tag, user_languages.crc(cells)), "rb") as f:
             return f.read(SECTOR_BYTES + 1)
     except FileNotFoundError:
         return b""
@@ -289,7 +299,7 @@ def load(tag: str, cells: bytes) -> bytes:
 
 def save(tag: str, cells: bytes, data: bytes) -> None:
     """Keep `data` for these legends; b"" removes what was kept. Raises OSError."""
-    path = _path(tag, cells)
+    path = _path(tag, user_languages.crc(cells))
     if not data:
         with contextlib.suppress(FileNotFoundError):
             os.remove(path)

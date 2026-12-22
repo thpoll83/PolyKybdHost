@@ -50,6 +50,33 @@ def wincompose_running():
     return sys.platform == "win32" and process_exists(WINCOMPOSE_PROCESS)
 
 
+def ibus_running():
+    """True when an IBus daemon of this user runs: it turns Ctrl+Shift+U and the hex code
+    into the character in every program."""
+    import os
+    try:
+        pids = [p for p in os.listdir("/proc") if p.isdigit()]
+    except OSError:
+        return False
+    for pid in pids:
+        try:
+            with open(f"/proc/{pid}/comm", encoding="utf-8", errors="replace") as f:
+                if f.read().strip() == "ibus-daemon" and os.stat(f"/proc/{pid}").st_uid == os.getuid():
+                    return True
+        except OSError:
+            continue                     # it ended meanwhile
+    return False
+
+
+def unicode_input_ready(method):
+    """Does this computer turn the keyboard's Unicode input in the mode `method` into
+    characters? Plain Windows needs a registry value and plain macOS an input source that
+    a language switch deselects, so both count as no."""
+    if method in (InputMethod.WinCompose, InputMethod.MacCompose):
+        return True
+    return method in (InputMethod.Linux, InputMethod.BSD) and ibus_running()
+
+
 def get_input_method():
     os = sys.platform
     if os == "linux":

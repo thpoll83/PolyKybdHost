@@ -32,6 +32,7 @@ from polyhost.device.hid_fw_up import (
     FW_UP_VERSION_LEN,
     FW_UP_MAX_SIZE,
     FW_UP_MAX_SIZE_V50,
+    FW_UP_MAX_SIZE_V51,
     fw_up_max_size,
     _RP2040_BOOT2_SIZE,
     _RP2040_SRAM_BASE,
@@ -386,7 +387,8 @@ class TestFlashFirmwareValidation(unittest.TestCase):
         # Protocol 51 took 52 KB of staging for 16 user languages; older firmware
         # still stages up to 0x1F0000, so an image between the two is refused only
         # by a v51 keyboard.
-        self.assertEqual(fw_up_max_size(51), FW_UP_MAX_SIZE)
+        self.assertEqual(fw_up_max_size(52), FW_UP_MAX_SIZE)
+        self.assertEqual(fw_up_max_size(51), FW_UP_MAX_SIZE_V51)
         self.assertEqual(fw_up_max_size(50), FW_UP_MAX_SIZE_V50)
         self.assertEqual(fw_up_max_size(None), FW_UP_MAX_SIZE_V50)
         path = _write_bin(b'\x00' * (FW_UP_MAX_SIZE + 1))

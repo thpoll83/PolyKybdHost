@@ -523,6 +523,14 @@ class UserLang:
     CELLS_BYTES = KEYS * VARIANTS * CELL_BYTES   # 3456
     MAX_CHUNK = 56
     OP_INFO, OP_BEGIN, OP_DATA, OP_COMMIT, OP_CLEAR, OP_READ = 0, 1, 2, 3, 4, 5
+    # Protocol v52: what the keys type (services/user_lang_outputs.py) and the typing mode.
+    OP_OUT_BEGIN, OP_OUT_DATA, OP_OUT_COMMIT, OP_OUT_READ, OP_TYPING = 6, 7, 8, 9, 10
+    OUT_MAX_BYTES = 3840             # one 4 KB sector without its header page
+    # Typing modes (op 10). RAM of the keyboard: TYPE_KEYS after every boot.
+    TYPE_KEYS = 0                    # the physical keys; the computer's layout decides
+    TYPE_REMAP = 1                   # remaps only: the computer takes no Unicode input
+    TYPE_ALL = 2                     # remaps and Unicode
+    TYPING_ASK = 0xFF
     FLAG_OVERRIDE = 0x01
     INFO_AVAILABLE, INFO_FILLED, INFO_OVERRIDE, INFO_OTHER_HALF = 0x01, 0x02, 0x04, 0x08
     NO_BASE = 0xFF
@@ -539,6 +547,7 @@ class UserLang:
         8: "a built-in language or another slot already has this tag",
         9: "the keyboard's flash did not read back",
         10: "a firmware update or another flash write is running",
+        11: "what the keys type is damaged",
     }
 
     @staticmethod

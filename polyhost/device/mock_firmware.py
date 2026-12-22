@@ -1092,6 +1092,59 @@ class MockFirmware:
         body = bytes([kind, index]) + struct.pack("<5H", *words)
         return _reply(p[1], ok, body=body)
 
+    def _user_lang_out(self, p, op, slot, st, answer):
+        """cmd 51 ops 6..10 (v52): what the keys of a filled slot type, checked as
+        base/user_lang_output.h does, and the typing mode."""
+        from polyhost.device.command_ids import UserLang
+        from polyhost.services import user_lang_outputs
+        from polyhost.services.user_languages import UserLanguageError
+        if op == UserLang.OP_TYPING:
+            if p[4] != UserLang.TYPING_ASK:
+                if p[4] > UserLang.TYPE_ALL:
+                    return answer(3)
+                self.user_lang_typing = p[4]
+            return answer(UserLang.OK, bytes([self.user_lang_typing]))
+        if op == UserLang.OP_OUT_BEGIN:
+            length = p[4] | (p[5] << 8)
+            if not st:
+                return answer(2)
+            if length and not 66 <= length <= UserLang.OUT_MAX_BYTES:
+                return answer(11)
+            st["outputs"] = b""
+            self.out_upload = {"slot": slot, "length": length, "data": bytearray()} if length else None
+            return answer(UserLang.OK)
+        if op == UserLang.OP_OUT_READ:
+            off, n = p[4] | (p[5] << 8), p[6]
+            if not st or not 1 <= n <= 56 or off + n > len(st["outputs"]):
+                return answer(3)
+            return answer(UserLang.OK, bytes([off & 0xFF, off >> 8, n]) + st["outputs"][off:off + n])
+        up = self.out_upload if self.out_upload and self.out_upload["slot"] == slot else None
+        if op == UserLang.OP_OUT_DATA:
+            if not up:
+                return answer(2)
+            off, n = p[4] | (p[5] << 8), p[6]
+            if n and off == up.get("last") and off + n == len(up["data"]):
+                return answer(UserLang.OK)
+            if off != len(up["data"]) or not 1 <= n <= 56 or off + n > up["length"]:
+                return answer(3)
+            up["data"] += bytes(p[7:7 + n])
+            up["last"] = off
+            return answer(UserLang.OK)
+        if not up:                                       # OP_OUT_COMMIT
+            return answer(UserLang.OK if st and st["outputs"][-4:] == bytes(p[4:8]) else 2)
+        self.out_upload = None
+        data = bytes(up["data"])
+        if len(data) != up["length"]:
+            return answer(3)
+        if data[-4:] != bytes(p[4:8]):
+            return answer(4)
+        try:
+            user_lang_outputs.decode(data)
+        except UserLanguageError:
+            return answer(11)
+        st["outputs"] = data
+        return answer(UserLang.OK)
+
     def _user_lang(self, p):
         """cmd 51: user language slots, firmware keys_com/user_lang.c. Begin empties the
         slot, data appends in order, commit checks the CRC, every legend and the code
@@ -1103,6 +1156,8 @@ class MockFirmware:
             self.user_slots = [None] * self._user_lang_count()
             self.builtin_languages = list(self.languages)
             self.user_upload = None
+            self.out_upload = None
+            self.user_lang_typing = UserLang.TYPE_KEYS
         op, slot = p[2], p[3]
 
         def answer(status, body=b""):
@@ -1145,6 +1200,10 @@ class MockFirmware:
             if self.protocol >= LANG16_MIN_PROTOCOL:   # v49: 16-bit base and number
                 base = st["base"] if st and st["override"] else UserLang.NO_BASE16
                 body += base.to_bytes(2, "little") + number.to_bytes(2, "little")
+            if self.protocol >= 52:
+                out = st.get("outputs", b"") if st else b""
+                body += len(out).to_bytes(2, "little") + (out[-4:] or bytes(4))
+                body += bytes([self.user_lang_typing])
             return answer(UserLang.OK, body)
         if op == UserLang.OP_BEGIN:
             record = bytes(p[5:5 + UserLang.TAG_BYTES])
@@ -1197,7 +1256,7 @@ class MockFirmware:
                 if any(cell[i] == 0 and cell[i + 1] for i in range(UserLang.CELL_WORDS - 1)):
                     return answer(5)
             self.user_slots[slot] = {"tag": up["tag"], "code": up["code"], "override": up["override"],
-                                     "base": up["base"], "cells": data, "crc": crc}
+                                     "base": up["base"], "cells": data, "crc": crc, "outputs": b""}
             relist()
             return answer(UserLang.OK)
         if op == UserLang.OP_CLEAR:
@@ -1211,6 +1270,8 @@ class MockFirmware:
             if not st or not (1 <= n <= 56) or off + n > UserLang.CELLS_BYTES:
                 return answer(3)
             return answer(UserLang.OK, bytes([off & 0xFF, off >> 8, n]) + st["cells"][off:off + n])
+        if self.protocol >= 52 and UserLang.OP_OUT_BEGIN <= op <= UserLang.OP_TYPING:
+            return self._user_lang_out(p, op, slot, st, answer)
         return _reply(p[1], False)
 
     def _default_layer(self, p):

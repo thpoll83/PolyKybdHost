@@ -337,6 +337,8 @@ class PolyCore(Observable):
         # Every write of a user language slot, so an assistant's read, write and log
         # (and undo's compare and put back) are not interleaved with another client's.
         self._user_lang_lock = threading.Lock()
+        from polyhost.core.language_typing import LanguageTyping
+        self._typing = LanguageTyping(self)
         self._pending_mapping_lock = threading.Lock()
         # When THIS PROCESS started, which is what the logon race is measured
         # against — not when the keyboard connected. See _unicode_mode_is_ambiguous.
@@ -1563,20 +1565,33 @@ class PolyCore(Observable):
                                f"data), so the change could not be undone; clear the slot "
                                f"first with: polyctl lang clear {slot}")
         try:
-            keys = self._with_outputs(info["tag"], cells, keys)
+            keys = self._with_outputs(slot, info, cells, keys)
         except OSError as e:
             # Not "no outputs": undo would compare or restore the wrong state.
             return False, f"cannot read the outputs of {info['tag']} on this computer: {e}"
         return True, {"tag": info["tag"], "override": info["override"], "keys": keys}
 
-    def _with_outputs(self, tag, cells, keys):
-        """The legends `keys` with the outputs this computer keeps for them. Damaged
-        outputs are left out: the keys then type as without them. Raises OSError when
-        the file is there and cannot be read."""
+    def _keyboard_stores_outputs(self) -> bool:
+        """From the protocol already read: no device I/O."""
+        pv = getattr(self.keeb, "protocol_version", None)
+        return isinstance(pv, int) and protocol_supports(pv, "user_lang_outputs")
+
+    def _with_outputs(self, slot, info, cells, keys):
+        """The legends `keys` with their outputs: from the keyboard (protocol 52), else
+        from this computer. A file of this computer counts only while the keyboard has
+        none (LanguageTyping.move_stored_outputs moves it). Damaged outputs are left out:
+        the keys then type as without them. Raises OSError when they cannot be read."""
         from polyhost.services import user_lang_outputs, user_languages
+        tag, length = info["tag"], info.get("output_length") or 0
+        if length:
+            ok, data = self._device_call(
+                "user_lang_read_outputs", lambda c: self.keeb.read_user_lang_outputs(slot, length))
+            if not ok:
+                raise OSError(data)
+        else:
+            data = user_lang_outputs.load(tag, cells)
         try:
-            return user_lang_outputs.merge(
-                keys, user_lang_outputs.decode(user_lang_outputs.load(tag, cells)))
+            return user_lang_outputs.merge(keys, user_lang_outputs.decode(data))
         except user_languages.UserLanguageError as e:
             self.log.warning("Outputs of the user language %s ignored: %s", tag, e)
             return keys
@@ -3017,6 +3032,8 @@ class PolyCore(Observable):
                     from polyhost.input.unicode_input import get_host_os
                     self._last_pushed_os = None
                     self._push_os(get_host_os())
+                if getattr(self, "_typing", None) is not None:
+                    self._typing.move_stored_outputs()
                 self.device_mgr.reset_all_caches()
                 caches_reset = True
                 # The agent keys live in the keyboard's RAM only: send them again.
@@ -3075,6 +3092,10 @@ class PolyCore(Observable):
             # left old pixels around the new image. Post-connect covers this
             # where it runs; this is the fallback (refused firmware, safe mode).
             fresh_boot = bool(snapshot.get("fresh_boot"))
+            if getattr(self, "_typing", None) is not None:
+                if snapshot["state_changed"] or fresh_boot:
+                    self._typing.forget_device()      # its typing mode is in RAM
+                self._typing.keyboard_shows(snapshot["lang"])
             if fresh_boot and not caches_reset:
                 self.device_mgr.reset_all_caches()
                 self.needs_overlay_reset = True
@@ -4208,9 +4229,22 @@ class PolyCore(Observable):
 
     # ---- User language slots (cmd 51, v41+) ---------------------------------------
 
+    def layout_types_language(self, lang, typed):
+        """The program that switches this computer's keyboard layout reports whether an
+        installed layout types `lang` now (core/language_typing.py). No device I/O."""
+        self._typing.layout_types(lang, typed)
+        return True, ""
+
+    def _language_typing(self):
+        """{"supported": can the keyboard type a language itself (protocol 52),
+        "unicode_ready": does this computer take its Unicode input}. No device I/O."""
+        return {"supported": self._keyboard_stores_outputs(),
+                "unicode_ready": self._typing.unicode_ready()}
+
     def user_languages_get(self, with_keys=False):
-        """(ok, {"available", "slots": [...]}). Each slot: {"slot", "filled", "tag", "code",
-        "override", "lang_number", "other_half"}, plus "keys" (the legends, as
+        """(ok, {"available", "typing": _language_typing(), "slots": [...]}). Each
+        slot: {"slot", "filled", "tag", "code", "override", "lang_number", "other_half"},
+        plus "keys" (the legends, as
         services/user_languages.decode() gives them, with their "output",
         services/user_lang_outputs.py) for a filled slot when `with_keys`."""
         if self.safe_mode:
@@ -4222,7 +4256,7 @@ class PolyCore(Observable):
         """user_languages_get with _user_lang_lock held: a slot's code and legends
         are read without another client's write between them."""
         from polyhost.services import user_languages
-        out = {"available": False, "slots": []}
+        out = {"available": False, "typing": self._language_typing(), "slots": []}
         # 0 on firmware without user languages: index 0 still asks, for the refusal
         for slot in range(self._user_lang_count() or 1):
             ok, info = self._device_call(
@@ -4241,7 +4275,7 @@ class PolyCore(Observable):
                     return False, cells
                 entry["keys"] = user_languages.decode(cells)
                 try:
-                    entry["keys"] = self._with_outputs(info["tag"], cells, entry["keys"])
+                    entry["keys"] = self._with_outputs(slot, info, cells, entry["keys"])
                 except OSError as e:
                     self.log.warning("Cannot read the outputs of %s: %s", info["tag"], e)
             out["slots"].append(entry)
@@ -4278,7 +4312,8 @@ class PolyCore(Observable):
     @staticmethod
     def _user_lang_pin(info):
         """What identifies a slot's language, from its info report; None when empty."""
-        return (info["tag"], info["crc"], info["override"]) if info["filled"] else None
+        return (info["tag"], info["crc"], info["override"], info.get("output_crc")) \
+            if info["filled"] else None
 
     def _user_lang_refusal(self, slot, expected, restorable=False):
         """(why not to replace slot `slot`, its state, its pin): refused when it holds a
@@ -4302,8 +4337,8 @@ class PolyCore(Observable):
         """The worker job that replaces or empties slot `slot`. One job, so no reconnect
         to another keyboard and no other write runs between its steps: it checks that
         the slot still holds what `pin` names (_UNCHECKED: anything), calls `write`, and
-        writes `old` (tag, legend bytes, override) back when a failed write left the
-        slot empty. A job whose caller stopped waiting before it started does nothing:
+        writes `old` (write_user_lang()'s arguments after the slot) back when a failed
+        write left the slot empty. A job whose caller stopped waiting before it started does nothing:
         a later write may have run first."""
         if cancel.is_set():
             return False, "cancelled: the keyboard was busy for too long"
@@ -4355,22 +4390,25 @@ class PolyCore(Observable):
                 return False, refused
             old = None
             if before is not None:
-                legends, _outputs = user_lang_outputs.split(before["keys"] or {"KC_A": ""})
+                legends, old_outputs = user_lang_outputs.split(before["keys"] or {"KC_A": ""})
                 old = (before["tag"], user_languages.encode(legends), before["override"])
+                if self._keyboard_stores_outputs():
+                    old += (user_lang_outputs.encode(old_outputs),)
             return self._user_lang_define_locked(slot, tag, keys, cells, outputs, override,
                                                  pin, old)
 
     def _user_lang_define_locked(self, slot, tag, keys, cells, outputs, override,
                                  pin=_UNCHECKED, old=None):
         """The device write of user_language_define; the caller holds _user_lang_lock.
-        `keys` holds the legends alone. The outputs are written to this computer first,
-        so a slot never holds legends whose outputs were lost without an error. A failed
+        `keys` holds the legends alone. A keyboard of protocol 52 stores the outputs. For
+        an older one they are written to this computer first, so a slot never holds legends whose outputs were lost without an error. A failed
         write takes them back, unless the slot may hold the new legends (only the reply
         was lost): undo then needs them to recognize the language."""
         from polyhost.services import user_lang_outputs, user_languages
         try:
-            kept = user_lang_outputs.load(tag, cells)
             data = user_lang_outputs.encode(outputs)
+            stores = self._keyboard_stores_outputs()
+            kept = data if stores else user_lang_outputs.load(tag, cells)
             held = False
             if data != kept:
                 ok, held = self._user_lang_holds(slot, tag, cells)
@@ -4383,7 +4421,8 @@ class PolyCore(Observable):
             "user_lang_write",
             lambda c: self._user_lang_job(
                 slot, pin,
-                lambda: self.keeb.write_user_lang(slot, tag, cells, bool(override)), c, old))
+                lambda: self.keeb.write_user_lang(slot, tag, cells, bool(override),
+                                                  *((data,) if stores else ())), c, old))
         if not ok:
             if data != kept:
                 read_ok, now = (True, False) if held else self._user_lang_holds(slot, tag, cells)
@@ -4393,6 +4432,11 @@ class PolyCore(Observable):
                     except OSError as e:
                         self.log.warning("Could not put the outputs of %s back: %s", tag, e)
             return False, msg
+        if stores:
+            try:                             # left from a keyboard before protocol 52
+                user_lang_outputs.save(tag, cells, b"")
+            except OSError as e:
+                self.log.warning("Could not remove the old outputs of %s: %s", tag, e)
         dead = user_lang_outputs.DEAD_GLYPHS.values()   # resident, but newer than the preview data
         missing = user_languages.missing_glyphs(
             [c for c in user_languages.characters(keys) if c not in dead])
@@ -5452,6 +5496,9 @@ class PolyCore(Observable):
             PolyCore.refresh_regional_flags(self)
         if keys is None or "unicode_send_composition_mode" in keys:
             self._refresh_unicode_watch()
+        if ((keys is None or {"unicode_send_composition_mode", "type_as_unicode"}.intersection(keys))
+                and getattr(self, "_typing", None) is not None):
+            self._typing.apply()
         if keys is None or self._GENERIC_ICON_SETTING_KEYS.intersection(keys):
             self._forget_generic_overlays()
         if keys is None or "dev_force_hid_link" in keys:

@@ -162,13 +162,15 @@ MSG_APPLIED_OK = M_(
 FW_UP_CHUNK_SIZE  = 56
 FW_UP_VERSION_LEN = 16
 FW_UP_MAX_SIZE_V50 = 0x1F0000     # what firmware before protocol 51 stages (1,984 KB)
-FW_UP_MAX_SIZE    = 0x1E3000      # 1,932 KB hard limit since protocol 51: the
+FW_UP_MAX_SIZE_V51 = 0x1E3000     # protocol 51 (1,932 KB)
+FW_UP_MAX_SIZE    = 0x1D3000      # 1,868 KB hard limit since protocol 52: the
                                   # staging region minus the 4 KB header, the 32 KB
                                   # self-apply log, the 4 KB crash archive
                                   # (FW_CRASH_LOG_OFFSET), the 4 KB handedness stamp
                                   # (FW_HAND_STAMP_OFFSET), the 8 KB combo store
-                                  # (FW_COMBO_STORE_OFFSET) and the 64 KB of 16 user
-                                  # languages (FW_USER_LANG_OFFSET) at its top. Must match
+                                  # (FW_COMBO_STORE_OFFSET), the 64 KB of 16 user
+                                  # languages (FW_USER_LANG_OFFSET) and the 64 KB of what
+                                  # they type (FW_USER_OUT_OFFSET) at its top. Must match
                                   # FW_UP_MAX_SIZE in qmk lib/drivers/fw_staging.h.
 
 # RP2040 memory map constants used for firmware validation
@@ -369,10 +371,12 @@ def stream_over_pipe(pipe_port, fw_bytes, report, cancelled, serial_open=None, p
 
 
 def fw_up_max_size(protocol) -> int:
-    """The largest image the RUNNING firmware stages: FW_UP_MAX_SIZE from protocol 51
-    (16 user language sectors), FW_UP_MAX_SIZE_V50 before. Unknown protocol: the older,
-    larger limit, and the keyboard's BEGIN refuses what does not fit."""
-    return FW_UP_MAX_SIZE if protocol is not None and protocol >= 51 else FW_UP_MAX_SIZE_V50
+    """The largest image the RUNNING firmware stages: FW_UP_MAX_SIZE from protocol 52,
+    more before. Unknown protocol: the oldest, largest limit, and the keyboard's BEGIN
+    refuses what does not fit."""
+    if protocol is None or protocol < 51:
+        return FW_UP_MAX_SIZE_V50
+    return FW_UP_MAX_SIZE if protocol >= 52 else FW_UP_MAX_SIZE_V51
 
 
 def flash_firmware(hid, bin_path: str, progress_cb=None, cancel_flag: list = None,
