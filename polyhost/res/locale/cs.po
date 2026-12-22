@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 22:29+0000\n"
+"POT-Creation-Date: 2026-12-22 22:44+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: cs\n"
@@ -637,7 +637,7 @@ msgstr "Kopírovat do schránky"
 #: polyhost/gui/hid_fw_up_dialog.py:490 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:100 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_languages_dialog.py:380
+#: polyhost/gui/user_languages_dialog.py:385
 #: polyhost/gui/user_overlays_dialog.py:146
 msgid "Close"
 msgstr "Zavřít"
@@ -5075,8 +5075,8 @@ msgid "AltGr"
 msgstr "AltGr"
 
 #: polyhost/gui/user_languages_dialog.py:267
-#: polyhost/gui/user_languages_dialog.py:472
-#: polyhost/gui/user_languages_dialog.py:614
+#: polyhost/gui/user_languages_dialog.py:479
+#: polyhost/gui/user_languages_dialog.py:673
 msgid "User languages"
 msgstr "Uživatelské jazyky"
 
@@ -5104,119 +5104,175 @@ msgstr "Vždy psát tento jazyk z klávesnice"
 msgid "Also when a keyboard layout is installed for it on this computer"
 msgstr "I když je pro něj v tomto počítači nainstalováno rozložení klávesnice"
 
-#: polyhost/gui/user_languages_dialog.py:355
+#: polyhost/gui/user_languages_dialog.py:356
 msgid "Level"
 msgstr "Úroveň"
 
-#: polyhost/gui/user_languages_dialog.py:355
+#: polyhost/gui/user_languages_dialog.py:356
 msgid "Legend"
 msgstr "Popisek"
 
-#: polyhost/gui/user_languages_dialog.py:355
+#: polyhost/gui/user_languages_dialog.py:356
 msgid "Types"
 msgstr "Píše"
 
-#: polyhost/gui/user_languages_dialog.py:373
+#: polyhost/gui/user_languages_dialog.py:374
 msgid "Type what the keys show"
 msgstr "Psát to, co klávesy zobrazují"
 
-#: polyhost/gui/user_languages_dialog.py:374
+#: polyhost/gui/user_languages_dialog.py:375
 msgid "Every legend without an output of its own types itself"
 msgstr "Každý popisek bez vlastního výstupu píše sám sebe"
 
-#: polyhost/gui/user_languages_dialog.py:376
+#: polyhost/gui/user_languages_dialog.py:377
+msgid "Import a CLDR keyboard…"
+msgstr "Importovat klávesnici CLDR…"
+
+#: polyhost/gui/user_languages_dialog.py:378
+msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
+msgstr "Načte do tohoto okna soubor rozložení klávesnice (.xml) projektu Unicode CLDR. Uložíte jej až potom."
+
+#: polyhost/gui/user_languages_dialog.py:381
 msgid "Empty this user language…"
 msgstr "Vyprázdnit tento uživatelský jazyk…"
 
-#: polyhost/gui/user_languages_dialog.py:378
+#: polyhost/gui/user_languages_dialog.py:383
 msgid "Save to the keyboard"
 msgstr "Uložit do klávesnice"
 
-#: polyhost/gui/user_languages_dialog.py:395
+#: polyhost/gui/user_languages_dialog.py:402
 msgid "Reading the user languages…"
 msgstr "Načítání uživatelských jazyků…"
 
-#: polyhost/gui/user_languages_dialog.py:413
+#: polyhost/gui/user_languages_dialog.py:420
 #, python-brace-format
 msgid "Cannot read the user languages: {error}"
 msgstr "Nelze načíst uživatelské jazyky: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:416
+#: polyhost/gui/user_languages_dialog.py:423
 msgid "This keyboard's firmware has no user languages. They need firmware protocol 48 or newer."
 msgstr "Firmware této klávesnice nepodporuje uživatelské jazyky. Vyžadují protokol firmwaru 48 nebo novější."
 
-#: polyhost/gui/user_languages_dialog.py:425
+#: polyhost/gui/user_languages_dialog.py:432
 #, python-brace-format
 msgid "{n}: {language}"
 msgstr "{n}: {language}"
 
 #: polyhost/gui/layout_dialog/combo_tab.py:309
 #: polyhost/gui/layout_dialog/combo_tab.py:390
-#: polyhost/gui/user_languages_dialog.py:426
+#: polyhost/gui/user_languages_dialog.py:433
 #, python-brace-format
 msgid "{n}: (empty)"
 msgstr "{n}: (prázdné)"
 
-#: polyhost/gui/user_languages_dialog.py:446
+#: polyhost/gui/user_languages_dialog.py:453
 msgid "Give at least one key a legend first."
 msgstr "Nejprve zadejte popisek alespoň pro jednu klávesu."
 
-#: polyhost/gui/user_languages_dialog.py:452
-#: polyhost/gui/user_languages_dialog.py:477
+#: polyhost/gui/user_languages_dialog.py:459
+#: polyhost/gui/user_languages_dialog.py:484
 msgid "Writing to the keyboard…"
 msgstr "Zápis do klávesnice…"
 
-#: polyhost/gui/user_languages_dialog.py:461
+#: polyhost/gui/user_languages_dialog.py:468
 #, python-brace-format
 msgid "Could not save the user language: {error}"
 msgstr "Uživatelský jazyk se nepodařilo uložit: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:463
+#: polyhost/gui/user_languages_dialog.py:470
 msgid "Saved."
 msgstr "Uloženo."
 
-#: polyhost/gui/user_languages_dialog.py:466
+#: polyhost/gui/user_languages_dialog.py:473
 #, python-brace-format
 msgid "Saved. The keyboard has no glyph for: {characters}"
 msgstr "Uloženo. Klávesnice nemá glyf pro: {characters}"
 
-#: polyhost/gui/user_languages_dialog.py:473
+#: polyhost/gui/user_languages_dialog.py:480
 #, python-brace-format
 msgid "Empty user language {n}? Its legends are deleted from the keyboard."
 msgstr "Vyprázdnit uživatelský jazyk {n}? Jeho popisky budou z klávesnice smazány."
 
-#: polyhost/gui/user_languages_dialog.py:485
+#: polyhost/gui/user_languages_dialog.py:492
 msgid "Emptied."
 msgstr "Vyprázdněno."
 
-#: polyhost/gui/user_languages_dialog.py:487
+#: polyhost/gui/user_languages_dialog.py:494
 #, python-brace-format
 msgid "Could not empty the user language: {error}"
 msgstr "Uživatelský jazyk se nepodařilo vyprázdnit: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:491
+#: polyhost/gui/user_languages_dialog.py:498
 msgid "A key without a normal legend shows the US English one."
 msgstr "Klávesa bez běžného popisku zobrazuje popisek z anglického rozložení (USA)."
 
-#: polyhost/gui/user_languages_dialog.py:493
+#: polyhost/gui/user_languages_dialog.py:500
 msgid "What a key types is stored on this computer. A keyboard with firmware protocol 52 or newer types it; with this one the keys type it once the language is installed as a keyboard layout (Linux)."
 msgstr "To, co klávesa píše, je uloženo v tomto počítači. Klávesnice s protokolem firmwaru 52 nebo novějším to píše sama; s touto klávesnicí to klávesy píší, jakmile je jazyk nainstalován jako rozložení klávesnice (Linux)."
 
-#: polyhost/gui/user_languages_dialog.py:497
+#: polyhost/gui/user_languages_dialog.py:504
 msgid "The keyboard types what you set here while no keyboard layout is installed for the language."
 msgstr "Klávesnice píše to, co je nastaveno zde, dokud pro jazyk není nainstalováno rozložení klávesnice."
 
-#: polyhost/gui/user_languages_dialog.py:549
+#: polyhost/gui/user_languages_dialog.py:556
 #, python-brace-format
 msgid "Legends that now type themselves: {n}"
 msgstr "Popisky, které nyní píší samy sebe: {n}"
 
 #: polyhost/gui/user_languages_dialog.py:561
+msgid "CLDR keyboard files (*.xml)"
+msgstr "Soubory klávesnic CLDR (*.xml)"
+
+#: polyhost/gui/user_languages_dialog.py:561
+#: polyhost/gui/user_languages_dialog.py:583
+msgid "Import a CLDR keyboard"
+msgstr "Importovat klávesnici CLDR"
+
+#: polyhost/gui/user_languages_dialog.py:568
+#, python-brace-format
+msgid "Could not import the file: {error}"
+msgstr "Soubor se nepodařilo importovat: {error}"
+
+#: polyhost/gui/user_languages_dialog.py:580
+#, python-brace-format
+msgid "Imported: {name}. Not saved yet."
+msgstr "Importováno: {name}. Zatím neuloženo."
+
+#: polyhost/gui/user_languages_dialog.py:589
+msgid "Give the language tag with a country, e.g. la-VA."
+msgstr "Zadejte jazykovou značku se zemí, např. la-VA."
+
+#: polyhost/gui/user_languages_dialog.py:591
+#, python-brace-format
+msgid "Keys left out because a user language has no such level (Shift+AltGr, for example): {n}"
+msgstr "Vynechané klávesy, protože uživatelský jazyk takovou úroveň nemá (například Shift+AltGr): {n}"
+
+#: polyhost/gui/user_languages_dialog.py:594
+#, python-brace-format
+msgid "Keys without an output, because their rules do more than add an accent: {keys}"
+msgstr "Klávesy bez výstupu, protože jejich pravidla dělají víc než přidání diakritiky: {keys}"
+
+#: polyhost/gui/user_languages_dialog.py:596
+#, python-brace-format
+msgid "Keys with more characters than one key can hold: {keys}"
+msgstr "Klávesy s více znaky, než se vejde na jednu klávesu: {keys}"
+
+#: polyhost/gui/user_languages_dialog.py:600
+#, python-brace-format
+msgid "Rules of the file that the keyboard does not follow: {n}"
+msgstr "Pravidla souboru, která klávesnice nepoužívá: {n}"
+
+#: polyhost/gui/user_languages_dialog.py:605
+#, python-brace-format
+msgid "The keyboard has no glyph for: {characters}"
+msgstr "Klávesnice nemá glyf pro: {characters}"
+
+#: polyhost/gui/user_languages_dialog.py:619
 #, python-brace-format
 msgid "Key {key}"
 msgstr "Klávesa {key}"
 
-#: polyhost/gui/user_languages_dialog.py:614
+#: polyhost/gui/user_languages_dialog.py:673
 msgid "Discard the changes that are not saved?"
 msgstr "Zahodit neuložené změny?"
 

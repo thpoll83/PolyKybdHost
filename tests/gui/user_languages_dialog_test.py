@@ -244,6 +244,57 @@ class UserLanguagesDialogTest(unittest.TestCase):
         self.assertEqual(keys["KC_W"]["output"], {"normal": {"remap": "KC_Z"}, "shift": "legend"})
         self.assertNotIn("output", keys["KC_E"])
 
+    @staticmethod
+    def _import(dialog, path):
+        with mock.patch.object(uld.file_dialogs, "get_open_file_name", return_value=(path, "")):
+            dialog.import_button.click()
+
+    def test_import_a_cldr_keyboard(self):
+        core = _Core()
+        dialog = self.open(core)
+        path = os.path.join(os.environ["XDG_CONFIG_HOME"], "mt.xml")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("""<keyboard3 locale="mt"><info name="Malti"/><layers formId="iso">
+                       <layer modifiers="none"><row keys="1"/><row keys="w"/></layer>
+                       <layer modifiers="altR shift"><row keys="2"/></layer></layers></keyboard3>""")
+        with mock.patch.object(uld.message_box, "information") as told:
+            self._import(dialog, path)
+        self.assertEqual(core.calls, [])                       # only the draft
+        self.assertEqual(dialog.draft.legend("KC_Q", "normal"), "w")
+        self.assertEqual(dialog.draft.output("KC_Q", "normal"), "legend")
+        self.assertIn("Malti", dialog.status.text())
+        self.assertIn("language tag", told.call_args.args[2])  # "mt" names no country
+        self.assertIn("Shift+AltGr", told.call_args.args[2])
+        self.type_in(dialog.tag, "mt-MT")
+        dialog.save_button.click()
+        self.assertEqual(core.calls, [("define", 0, "mt-MT", False)])
+
+        shown = dialog.draft.description()
+        self._import(dialog, "")                               # cancelled
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("<html/>")
+        self._import(dialog, path)
+        self.assertIn("CLDR", dialog.status.text())
+        self.assertEqual(dialog.draft.description(), shown)
+
+    def test_an_import_does_not_keep_the_tag_of_another_language(self):
+        core = _Core()
+        core.user_language_define(0, "la-VA", {"KC_Q": "q"})
+        dialog = self.open(core)
+        path = os.path.join(os.environ["XDG_CONFIG_HOME"], "other.xml")
+        for locale, tag in (("la", "la-VA"), ("mt", "")):
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(f"""<keyboard3 locale="{locale}"><info name="&lt;b&gt;x"/>
+                    <layers formId="iso"><layer modifiers="none"><row keys="1"/></layer>
+                    </layers></keyboard3>""")
+            with mock.patch.object(uld.message_box, "information") as told, \
+                    mock.patch.object(dialog, "_may_discard", return_value=True):
+                self._import(dialog, path)
+            self.assertEqual(dialog.tag.text(), tag)
+            self.assertEqual(told.called, not tag)
+        self.assertIn("<b>x", dialog.status.text())
+        self.assertEqual(dialog.status.textFormat(), uld.Qt.PlainText)
+
     def test_no_keyboard_and_old_firmware(self):
         core = _Core(available=False)
         dialog = self.open(core)

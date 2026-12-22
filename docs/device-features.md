@@ -346,6 +346,10 @@ full wiring, the preview rendering and the label-measurement rules are in
   keycaps come from `KeycapPreview.render_user_key()`, which follows the firmware's
   `get_setting()`: the offsets of the built-in a slot overrides, or en-US's, and de-DE's
   AltGr offsets for a key group (letters, numbers, symbols) where those are 0,0.
+  "Import a CLDR keyboard…" fills the window from a CLDR Keyboard 3.0 file
+  (`services/cldr_keyboard.py`): the four levels, and a dead key for each rule that puts
+  one accent on a letter. The window lists what it leaves out (Shift+AltGr, other rules).
+  `res/cldr_keyboard/` holds the files that every CLDR layout imports.
   The window passes the language it showed as `expected`: the core refuses to replace or
   empty a slot that holds another one (a different keyboard, a change by another client),
   and writes the old language back when a failed upload emptied the slot. Nothing is kept
