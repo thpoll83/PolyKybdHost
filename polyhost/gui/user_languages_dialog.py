@@ -47,7 +47,7 @@ def canonical_name(name):
     return user_languages.key_names()[user_languages.key_index(name)]
 
 
-def output_kind(output):
+def _output_kind(output):
     if not output:
         return ""
     return output if isinstance(output, str) else next(
@@ -63,7 +63,7 @@ class Draft:
             spec = copy.deepcopy(spec)
             for level, out in (spec.get("output") or {}).items():
                 # The dead-key glyph follows from the mark; the field stays empty.
-                if (output_kind(out) == "dead"
+                if (_output_kind(out) == "dead"
                         and spec.get(level) == user_lang_outputs.DEAD_GLYPHS.get(out["dead"])):
                     spec.pop(level)
             self.keys[name] = spec
@@ -144,7 +144,7 @@ def _capital(text):
         else ""
 
 
-def mark_text(mark):
+def _mark_text(mark):
     return f"\u25CC{mark}  U+{ord(mark):04X}"
 
 
@@ -195,11 +195,11 @@ class OutputRow(QWidget):
             signal.connect(self._edited)
 
     def _add_mark(self, mark):
-        self.mark.addItem(mark_text(mark), mark)
+        self.mark.addItem(_mark_text(mark), mark)
         self.mark.setItemData(self.mark.count() - 1, unicodedata.name(mark, ""), Qt.ToolTipRole)
 
     def load(self, legend, output):
-        kind = output_kind(output)
+        kind = _output_kind(output)
         # Only a changed text is set: setText() moves the cursor to the end.
         if self.legend.text() != legend:
             self.legend.setText(legend)
@@ -502,7 +502,7 @@ class UserLanguagesDialog(QDialog):
         legends = {}
         for level in VARIANT_NAMES:
             text, out = self.draft.legend(name, level), self.draft.output(name, level)
-            if not text and output_kind(out) == "dead":
+            if not text and _output_kind(out) == "dead":
                 text = user_lang_outputs.DEAD_GLYPHS.get(out["dead"], "")
             legends[level] = text
         image = self.preview.render_user_key(
