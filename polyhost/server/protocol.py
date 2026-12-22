@@ -77,8 +77,8 @@ M_SCREEN_FX = "screen.fx"  # {"effect": preset | "custom" | "off", "seconds": 1.
 M_COMBOS_GET = "combos.get"   # {} -> (ok, {"available", "combo_term_ms", "combos", "tap_dances"}) (v33+)
 M_COMBOS_SET = "combos.set"   # {"combos": [...]?, "tap_dances": [...]?} -> (ok, {"other_half"})
 M_ULANG_GET = "user_lang.get"        # {"with_keys"?} -> (ok, {"available", "slots"}) (v41+)
-M_ULANG_DEFINE = "user_lang.define"  # {"slot", "tag", "keys", "override"?} -> (ok, {"slot", "tag", "override", "missing", "outputs"})
-M_ULANG_CLEAR = "user_lang.clear"    # {"slot"} -> (ok, msg)
+M_ULANG_DEFINE = "user_lang.define"  # {"slot", "tag", "keys", "override"?, "expected"?} -> (ok, {"slot", "tag", "override", "missing", "outputs"})
+M_ULANG_CLEAR = "user_lang.clear"    # {"slot", "expected"?} -> (ok, msg)
 # The MIDI guide (firmware protocol v34+): ripple Fn, then the MIDI key, until the MIDI
 # layer is on. "reset" forgets which programs already had it.
 M_MIDI_GUIDE = "key.midi_guide"  # {"reset": bool} -> (ok, msg)

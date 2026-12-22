@@ -9,6 +9,7 @@ import unittest
 import unittest.mock as mock
 
 from polyhost.cli import polyctl
+from polyhost.client.remote_core import RemoteCore
 from polyhost.core.poly_core import PolyCore
 from polyhost.mcp import tools
 from polyhost.server import protocol as p
@@ -433,25 +434,33 @@ class AssistantToolsTest(unittest.TestCase):
         self.assertEqual(self._slot_keys(0)["KC_Q"], {"normal": "ŧ", "shift": "Ŧ"})
 
     def test_the_window_replaces_only_the_language_it_showed(self):
+        self._check_expected(self.core)
+
+    def test_the_window_as_a_client_of_the_daemon_does_too(self):
+        core = RemoteCore.connect(mock.MagicMock(), self.address, b"mcp-test")
+        self.addCleanup(core.shutdown)
+        self._check_expected(core)
+
+    def _check_expected(self, core):
         self._clear_language_slots()
         self.addCleanup(self._clear_language_slots)
         def shown():
-            st = self.core.user_languages_get(with_keys=True)[1]["slots"][0]
+            st = core.user_languages_get(with_keys=True)[1]["slots"][0]
             return {k: st[k] for k in ("tag", "override", "keys")} if st["filled"] else None
         old = {"KC_Q": {"normal": "q", "output": {"normal": {"unicode": "x"}}}}
-        self.assertTrue(self.core.user_language_define(0, "la-VA", old, expected=None)[0])
+        self.assertTrue(core.user_language_define(0, "la-VA", old, expected=None)[0])
         first = shown()
         new = {"KC_Q": "w"}
         for expected in (None, dict(first, tag="haw-US"), dict(first, keys={"KC_Q": {"normal": "q"}})):
-            ok, msg = self.core.user_language_define(0, "la-VA", new, expected=expected)
+            ok, msg = core.user_language_define(0, "la-VA", new, expected=expected)
             self.assertFalse(ok)
             self.assertIn("another language", msg)
-            self.assertFalse(self.core.user_language_clear(0, expected=expected)[0])
+            self.assertFalse(core.user_language_clear(0, expected=expected)[0])
         self.assertEqual(shown(), first)
         # Outputs that could not be read when the window was filled are not deleted.
         with mock.patch.object(user_lang_outputs, "load", side_effect=PermissionError("locked")):
             partial = shown()
-        self.assertFalse(self.core.user_language_define(
+        self.assertFalse(core.user_language_define(
             0, "la-VA", {"KC_Q": "q"}, True, expected=partial)[0])
         self.assertEqual(shown(), first)
         # An upload that fails after it emptied the slot: the old language comes back.
@@ -463,10 +472,10 @@ class AssistantToolsTest(unittest.TestCase):
                 return False, "lost"
             return real(slot, *args)
         with mock.patch.object(self.core.keeb, "write_user_lang", write):
-            self.assertFalse(self.core.user_language_define(0, "la-VA", new, expected=first)[0])
+            self.assertFalse(core.user_language_define(0, "la-VA", new, expected=first)[0])
         self.assertEqual(shown(), first)
-        self.assertTrue(self.core.user_language_define(0, "la-VA", new, expected=first)[0])
-        self.assertTrue(self.core.user_language_clear(0, expected=shown())[0])
+        self.assertTrue(core.user_language_define(0, "la-VA", new, expected=first)[0])
+        self.assertTrue(core.user_language_clear(0, expected=shown())[0])
 
     def test_the_last_of_16_user_languages_is_listed_and_selectable(self):
         # Protocol 51: index 3..15 are listed with cmd 53 op 4, not with cmd 27 or op 0.

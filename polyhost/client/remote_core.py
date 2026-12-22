@@ -378,12 +378,20 @@ class RemoteCore(Observable):
     def user_languages_get(self, with_keys=False):
         return self._device(p.M_ULANG_GET, {"with_keys": bool(with_keys)})
 
-    def user_language_define(self, slot, tag, keys, override=False):
-        return self._device(p.M_ULANG_DEFINE, {"slot": slot, "tag": tag, "keys": keys,
-                                               "override": bool(override)})
+    # `expected` is sent only when the caller passes it: None says "the slot was empty".
+    _OMITTED = object()
 
-    def user_language_clear(self, slot):
-        return self._device(p.M_ULANG_CLEAR, {"slot": slot})
+    def user_language_define(self, slot, tag, keys, override=False, expected=_OMITTED):
+        params = {"slot": slot, "tag": tag, "keys": keys, "override": bool(override)}
+        if expected is not self._OMITTED:
+            params["expected"] = expected
+        return self._device(p.M_ULANG_DEFINE, params)
+
+    def user_language_clear(self, slot, expected=_OMITTED):
+        params = {"slot": slot}
+        if expected is not self._OMITTED:
+            params["expected"] = expected
+        return self._device(p.M_ULANG_CLEAR, params)
 
     def combos_set(self, combos=None, tap_dances=None):
         return self._device(p.M_COMBOS_SET, {"combos": combos, "tap_dances": tap_dances})
