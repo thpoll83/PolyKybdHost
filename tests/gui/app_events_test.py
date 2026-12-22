@@ -6,8 +6,11 @@ import unittest.mock as mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PyQt5.QtCore import QEvent, QObject
-from PyQt5.QtWidgets import QApplication, QWidget
+try:
+    from PyQt5.QtCore import QEvent, QObject
+    from PyQt5.QtWidgets import QApplication, QWidget
+except ImportError as e:  # pragma: no cover - PyQt5 not installed
+    raise unittest.SkipTest(f"needs PyQt5: {e}")
 
 from polyhost.gui import app_events, dialog_util, theme
 
