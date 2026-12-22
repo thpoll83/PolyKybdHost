@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 06:06+0000\n"
+"POT-Creation-Date: 2026-12-22 07:00+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: vi\n"
@@ -327,153 +327,153 @@ msgstr ""
 msgid "{prefix} — the USB half answered, but the other keyboard half did not confirm that it had erased the {what} within 90 s. Check the cable between the two halves. If the other half stays dark, it is not running firmware and needs the firmware .uf2 copied onto it by hand."
 msgstr "{prefix} — nửa cắm USB đã phản hồi, nhưng nửa bàn phím còn lại không xác nhận đã xóa {what} trong 90 s. Hãy kiểm tra cáp nối giữa hai nửa. Nếu nửa còn lại vẫn tối, nó không chạy firmware và cần được chép tệp firmware .uf2 vào thủ công."
 
-#: polyhost/forwarder.py:263
+#: polyhost/forwarder.py:264
 msgid "Press to pause forwarding"
 msgstr "Nhấn để tạm dừng chuyển tiếp"
 
-#: polyhost/forwarder.py:270
+#: polyhost/forwarder.py:271
 msgid "Stop sending this machine's active window to the keyboard machine."
 msgstr "Ngừng gửi cửa sổ đang hoạt động của máy này tới máy có bàn phím."
 
-#: polyhost/forwarder.py:283
+#: polyhost/forwarder.py:284
 msgid "Check for host update…"
 msgstr "Kiểm tra cập nhật ứng dụng host…"
 
-#: polyhost/forwarder.py:299
+#: polyhost/forwarder.py:300
 msgid "Pair with the Keyboard Computer…"
 msgstr "Ghép đôi với máy tính có bàn phím…"
 
-#: polyhost/forwarder.py:308
+#: polyhost/forwarder.py:309
 msgid "Switch to Keyboard Mode…"
 msgstr "Chuyển sang chế độ bàn phím…"
 
-#: polyhost/forwarder.py:402
+#: polyhost/forwarder.py:405
 msgid "no host (finding the keyboard computer needs a paired forwarder)"
 msgstr "không có host (tìm máy tính có bàn phím cần forwarder đã ghép đôi)"
 
-#: polyhost/forwarder.py:403
+#: polyhost/forwarder.py:406
 msgid "no host (waiting for a Remote Desktop or NoMachine connection)"
 msgstr "không có host (đang chờ kết nối Remote Desktop hoặc NoMachine)"
 
-#: polyhost/forwarder.py:405
+#: polyhost/forwarder.py:408
 #, python-brace-format
 msgid "no host (waiting for {path})"
 msgstr "không có host (đang chờ {path})"
 
-#: polyhost/forwarder.py:406
+#: polyhost/forwarder.py:409
 msgid "no host configured"
 msgstr "chưa cấu hình host"
 
-#: polyhost/forwarder.py:409
+#: polyhost/forwarder.py:412
 #, python-brace-format
 msgid "PolyKybdHost {version} (forwarder) → {target}"
 msgstr "PolyKybdHost {version} (bộ chuyển tiếp) → {target}"
 
-#: polyhost/forwarder.py:414
+#: polyhost/forwarder.py:417
 msgid "Forwarding paused"
 msgstr "Đã tạm dừng chuyển tiếp"
 
-#: polyhost/forwarder.py:417
+#: polyhost/forwarder.py:420
 #, python-brace-format
 msgid "Forwarding to {target}…"
 msgstr "Đang chuyển tiếp tới {target}…"
 
-#: polyhost/forwarder.py:419
+#: polyhost/forwarder.py:422
 #, python-brace-format
 msgid "Forwarding to {target}"
 msgstr "Đang chuyển tiếp tới {target}"
 
-#: polyhost/forwarder.py:420
+#: polyhost/forwarder.py:423
 #, python-brace-format
 msgid "Cannot reach {target}"
 msgstr "Không thể kết nối tới {target}"
 
-#: polyhost/forwarder.py:619
+#: polyhost/forwarder.py:622
 msgid "The hooks are written, but this forwarder runs without --report-rpc, so it cannot pass agent reports on. Start it with --report-rpc to show this computer's agents on the keys."
 msgstr "Đã ghi các hook, nhưng bộ chuyển tiếp này chạy không có --report-rpc nên không thể chuyển báo cáo của tác tử. Hãy khởi động nó với --report-rpc để hiển thị các tác tử của máy tính này trên phím."
 
-#: polyhost/forwarder.py:622
+#: polyhost/forwarder.py:625
 msgid "The hooks are written. On the keyboard computer, turn on Settings > AI agents > \"Agents from other computers\"."
 msgstr "Đã ghi các hook. Trên máy tính có bàn phím, hãy bật Cài đặt > Tác tử AI > “Tác tử từ máy tính khác”."
 
-#: polyhost/forwarder.py:922
+#: polyhost/forwarder.py:925
 msgid "PolyForwarder settings"
 msgstr "Cài đặt PolyForwarder"
 
-#: polyhost/forwarder.py:941
+#: polyhost/forwarder.py:944
 msgid "Paired. The forwarder uses the authenticated connection from its next start. Restart it now?"
 msgstr "Đã ghép đôi. Bộ chuyển tiếp sẽ dùng kết nối đã xác thực từ lần khởi động tiếp theo. Khởi động lại ngay?"
 
-#: polyhost/forwarder.py:954 polyhost/forwarder.py:962
+#: polyhost/forwarder.py:957 polyhost/forwarder.py:965
 msgid "Switch to Keyboard Mode"
 msgstr "Chuyển sang chế độ bàn phím"
 
-#: polyhost/forwarder.py:955
+#: polyhost/forwarder.py:958
 msgid "This computer will stop reporting its windows to a keyboard computer, and start as the PolyKybd tray app for a keyboard plugged in here. Restart now?"
 msgstr "Máy tính này sẽ ngừng báo cáo các cửa sổ của nó cho máy tính có bàn phím, và khởi động dưới dạng ứng dụng khay hệ thống PolyKybd cho bàn phím cắm tại đây. Khởi động lại ngay?"
 
-#: polyhost/forwarder.py:977
+#: polyhost/forwarder.py:980
 msgid "This computer now reports its windows to a keyboard computer. Pair it with that computer now? You need the code from AI Agents → Pair a Forwarder… in the keyboard computer's tray menu."
 msgstr "Máy tính này hiện báo cáo các cửa sổ của nó cho máy tính có bàn phím. Ghép đôi với máy tính đó ngay bây giờ? Bạn cần mã từ Tác tử AI → Ghép đôi bộ chuyển tiếp… trong menu khay hệ thống của máy tính có bàn phím."
 
-#: polyhost/forwarder.py:991
+#: polyhost/forwarder.py:994
 #, python-brace-format
 msgid "authenticated RPC (port {port})"
 msgstr "RPC có xác thực (cổng {port})"
 
-#: polyhost/forwarder.py:993
+#: polyhost/forwarder.py:996
 msgid "legacy plaintext TCP relay"
 msgstr "chuyển tiếp TCP văn bản thuần (kiểu cũ)"
 
-#: polyhost/forwarder.py:996
+#: polyhost/forwarder.py:999
 msgid "reaching the keyboard machine"
 msgstr "đang kết nối được tới máy có bàn phím"
 
-#: polyhost/forwarder.py:997
+#: polyhost/forwarder.py:1000
 msgid "not reaching the keyboard machine"
 msgstr "không kết nối được tới máy có bàn phím"
 
-#: polyhost/forwarder.py:998
+#: polyhost/forwarder.py:1001
 msgid "starting up"
 msgstr "đang khởi động"
 
-#: polyhost/forwarder.py:1000
+#: polyhost/forwarder.py:1003
 msgid "<b>Mode:</b> forwarder — no keyboard attached to this machine"
 msgstr "<b>Chế độ:</b> bộ chuyển tiếp — máy này không gắn bàn phím"
 
-#: polyhost/forwarder.py:1001
+#: polyhost/forwarder.py:1004
 #, python-brace-format
 msgid "<b>Target:</b> {target}"
 msgstr "<b>Đích:</b> {target}"
 
-#: polyhost/forwarder.py:1003
+#: polyhost/forwarder.py:1006
 #, python-brace-format
 msgid "<b>Window reports:</b> {transport}"
 msgstr "<b>Báo cáo cửa sổ:</b> {transport}"
 
-#: polyhost/forwarder.py:1006
+#: polyhost/forwarder.py:1009
 #, python-brace-format
 msgid "<b>Host file:</b> {path}"
 msgstr "<b>Tệp host:</b> {path}"
 
-#: polyhost/forwarder.py:1008
+#: polyhost/forwarder.py:1011
 msgid "<b>Keyboard computer:</b> found from the Remote Desktop or NoMachine connection"
 msgstr "<b>Máy tính có bàn phím:</b> tìm thấy từ kết nối Remote Desktop hoặc NoMachine"
 
-#: polyhost/forwarder.py:1025
+#: polyhost/forwarder.py:1028
 msgid "About PolyKybdHost (forwarder)"
 msgstr "Giới thiệu PolyKybdHost (bộ chuyển tiếp)"
 
 #. TRANSLATORS: the run mode in the About dialog's environment line
-#: polyhost/forwarder.py:1032
+#: polyhost/forwarder.py:1035
 msgid "forwarder"
 msgstr "chuyển tiếp"
 
-#: polyhost/forwarder.py:1034
+#: polyhost/forwarder.py:1037
 msgid "Forwarder mode: this machine has no keyboard. It watches the active window here and relays it to the PolyKybdHost running on the machine the keyboard is plugged into."
 msgstr "Chế độ chuyển tiếp: máy này không có bàn phím. Nó theo dõi cửa sổ đang hoạt động tại đây và chuyển tiếp tới PolyKybdHost đang chạy trên máy có cắm bàn phím."
 
-#: polyhost/forwarder.py:1072
+#: polyhost/forwarder.py:1075
 msgid "Download, install, and restart the forwarder now?"
 msgstr "Tải xuống, cài đặt và khởi động lại bộ chuyển tiếp ngay bây giờ?"
 
@@ -559,7 +559,7 @@ msgstr ""
 "(máy tính này)"
 
 #: polyhost/gui/about_dialog.py:200 polyhost/gui/settings_dialog.py:80
-#: polyhost/host.py:1971
+#: polyhost/host.py:1990
 msgid "Keyboard"
 msgstr "Bàn phím"
 
@@ -567,7 +567,7 @@ msgstr "Bàn phím"
 msgid "About PolyKybdHost"
 msgstr "Giới thiệu PolyKybdHost"
 
-#: polyhost/forwarder.py:331 polyhost/gui/about_dialog.py:284
+#: polyhost/forwarder.py:332 polyhost/gui/about_dialog.py:284
 #: polyhost/host.py:363
 msgid "About"
 msgstr "Giới thiệu"
@@ -1143,7 +1143,7 @@ msgid "ok"
 msgstr "ok"
 
 #. TRANSLATORS: font-pack bundle state in a status table
-#: polyhost/gui/cmd_menu.py:474 polyhost/host.py:2169
+#: polyhost/gui/cmd_menu.py:474 polyhost/host.py:2188
 msgid "stale"
 msgstr "cũ"
 
@@ -1163,7 +1163,7 @@ msgstr "đi kèm"
 msgid "PolyKybd commands (*.poly.cmd)"
 msgstr "Lệnh PolyKybd (*.poly.cmd)"
 
-#: polyhost/gui/cmd_menu.py:485 polyhost/host.py:2300
+#: polyhost/gui/cmd_menu.py:485 polyhost/host.py:2319
 msgid "Open file"
 msgstr "Mở tệp"
 
@@ -2046,7 +2046,7 @@ msgstr "Ghép đôi bộ chuyển tiếp"
 msgid "On the other computer, open the forwarder's menu, choose \"Pair with the Keyboard Computer…\" and enter this code. Anyone with this code can send window and agent reports to this computer, so pass it on only over a channel you trust. \"Accept forwarders\" must be on in Settings."
 msgstr "Trên máy tính kia, mở menu của bộ chuyển tiếp, chọn “Ghép đôi với máy tính có bàn phím…” và nhập mã này. Bất kỳ ai có mã này đều có thể gửi báo cáo cửa sổ và tác tử đến máy tính này, vì vậy chỉ chuyển mã qua kênh bạn tin cậy. “Nhận bộ chuyển tiếp” phải được bật trong Cài đặt."
 
-#: polyhost/forwarder.py:940 polyhost/forwarder.py:976
+#: polyhost/forwarder.py:943 polyhost/forwarder.py:979
 #: polyhost/gui/forwarder_pairing.py:37 polyhost/gui/forwarder_pairing.py:44
 #: polyhost/gui/forwarder_pairing.py:51
 msgid "Pair with the Keyboard Computer"
@@ -2176,8 +2176,8 @@ msgstr "Hãy đăng xuất rồi đăng nhập lại để khởi động tiện
 msgid "Log out and back in: GNOME starts a new extension only at login."
 msgstr "Hãy đăng xuất rồi đăng nhập lại: GNOME chỉ khởi động tiện ích mới khi đăng nhập."
 
-#: polyhost/gui/hid_fw_up_dialog.py:170 polyhost/host.py:2835
-#: polyhost/host.py:2874 polyhost/host.py:2914
+#: polyhost/gui/hid_fw_up_dialog.py:170 polyhost/host.py:2881
+#: polyhost/host.py:2925 polyhost/host.py:2968
 msgid "Firmware Update"
 msgstr "Cập nhật firmware"
 
@@ -2190,7 +2190,7 @@ msgstr "<b>Tệp:</b> {path}"
 msgid "Applying staged firmware…"
 msgstr "Đang áp dụng firmware đã lưu tạm…"
 
-#: polyhost/forwarder.py:262 polyhost/gui/hid_fw_up_dialog.py:184
+#: polyhost/forwarder.py:263 polyhost/gui/hid_fw_up_dialog.py:184
 msgid "Starting…"
 msgstr "Đang bắt đầu…"
 
@@ -2792,7 +2792,7 @@ msgstr "không có dữ liệu xem trước (đi kèm hoặc bản checkout)"
 msgid "the shipped language table is missing"
 msgstr "thiếu bảng ngôn ngữ đi kèm"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:532 polyhost/host.py:2850
+#: polyhost/gui/layout_dialog/keycap_preview.py:532 polyhost/host.py:2899
 msgid "unknown"
 msgstr "không xác định"
 
@@ -3441,7 +3441,7 @@ msgstr "Không có kết quả khớp"
 msgid "{index} of {total}"
 msgstr "{index} / {total}"
 
-#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:1863
+#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:1882
 msgid "Mock keyboard"
 msgstr "Bàn phím mô phỏng"
 
@@ -3740,11 +3740,11 @@ msgstr "Mặt phím"
 msgid "Language flags"
 msgstr "Cờ ngôn ngữ"
 
-#: polyhost/gui/settings_dialog.py:84 polyhost/host.py:1621
+#: polyhost/gui/settings_dialog.py:84 polyhost/host.py:1640
 msgid "Tap-Hold Timing"
 msgstr "Thời gian chạm-giữ"
 
-#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1617
+#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1636
 msgid "Key lighting"
 msgstr "Đèn phím"
 
@@ -3816,7 +3816,7 @@ msgstr "Phát hiện sự cố"
 msgid "Logs"
 msgstr "Nhật ký"
 
-#: polyhost/gui/settings_dialog.py:124 polyhost/host.py:611
+#: polyhost/gui/settings_dialog.py:124 polyhost/host.py:619
 msgid "Developer"
 msgstr "Nhà phát triển"
 
@@ -3829,7 +3829,7 @@ msgstr "Khác"
 msgid "Send Unicode input mode"
 msgstr "Gửi chế độ nhập Unicode"
 
-#: polyhost/gui/settings_dialog.py:147 polyhost/host.py:1613
+#: polyhost/gui/settings_dialog.py:147 polyhost/host.py:1632
 msgid "Keycap brightness"
 msgstr "Độ sáng mặt phím"
 
@@ -3837,23 +3837,23 @@ msgstr "Độ sáng mặt phím"
 msgid "Idle animation"
 msgstr "Hoạt ảnh chờ"
 
-#: polyhost/gui/settings_dialog.py:149 polyhost/host.py:1576
+#: polyhost/gui/settings_dialog.py:149 polyhost/host.py:1595
 msgid "Idle After"
 msgstr "Chờ sau"
 
-#: polyhost/gui/settings_dialog.py:150 polyhost/host.py:1577
+#: polyhost/gui/settings_dialog.py:150 polyhost/host.py:1596
 msgid "Displays off after"
 msgstr "Tắt màn hình sau"
 
-#: polyhost/gui/settings_dialog.py:151 polyhost/host.py:1578
+#: polyhost/gui/settings_dialog.py:151 polyhost/host.py:1597
 msgid "Keycap Script"
 msgstr "Bộ chữ mặt phím"
 
-#: polyhost/gui/settings_dialog.py:152 polyhost/host.py:1579
+#: polyhost/gui/settings_dialog.py:152 polyhost/host.py:1598
 msgid "Script placement"
 msgstr "Vị trí bộ chữ"
 
-#: polyhost/gui/settings_dialog.py:153 polyhost/host.py:1580
+#: polyhost/gui/settings_dialog.py:153 polyhost/host.py:1599
 msgid "Keycap Size"
 msgstr "Cỡ chữ mặt phím"
 
@@ -4454,7 +4454,7 @@ msgstr "Nâng cao"
 msgid "Shows the settings that most people never change."
 msgstr "Hiển thị các cài đặt mà hầu hết mọi người không bao giờ thay đổi."
 
-#: polyhost/gui/settings_dialog.py:1025 polyhost/host.py:1594
+#: polyhost/gui/settings_dialog.py:1025 polyhost/host.py:1613
 msgid "PolyKybd Settings"
 msgstr "Cài đặt PolyKybd"
 
@@ -4781,7 +4781,7 @@ msgstr "{prefix} — có host v{host_version}"
 msgid "{prefix} — firmware v{fw_version} available"
 msgstr "{prefix} — có firmware v{fw_version}"
 
-#: polyhost/forwarder.py:280 polyhost/gui/tray_notify.py:75
+#: polyhost/forwarder.py:281 polyhost/gui/tray_notify.py:75
 #: polyhost/host.py:495
 msgid "Updates"
 msgstr "Cập nhật"
@@ -5133,15 +5133,15 @@ msgstr "Gói engine của bàn phím đã được cập nhật."
 msgid "Engine pack update failed: {error}"
 msgstr "Cập nhật gói engine thất bại: {error}"
 
-#: polyhost/host.py:346 polyhost/host.py:1267
+#: polyhost/host.py:346 polyhost/host.py:1286
 msgid "Waiting for PolyKybd..."
 msgstr "Đang chờ PolyKybd..."
 
-#: polyhost/host.py:347 polyhost/host.py:1126
+#: polyhost/host.py:347 polyhost/host.py:1134
 msgid "Press to pause connection"
 msgstr "Nhấn để tạm dừng kết nối"
 
-#: polyhost/forwarder.py:364 polyhost/host.py:350
+#: polyhost/forwarder.py:365 polyhost/host.py:350
 msgid "Quit"
 msgstr "Thoát"
 
@@ -5149,23 +5149,23 @@ msgstr "Thoát"
 msgid "Quit && stop background daemon"
 msgstr "Thoát && dừng daemon chạy nền"
 
-#: polyhost/forwarder.py:316 polyhost/host.py:369
+#: polyhost/forwarder.py:317 polyhost/host.py:369
 msgid "Integrations…"
 msgstr "Tích hợp…"
 
-#: polyhost/forwarder.py:322 polyhost/host.py:374
+#: polyhost/forwarder.py:323 polyhost/host.py:374
 msgid "Settings..."
 msgstr "Cài đặt..."
 
-#: polyhost/forwarder.py:335 polyhost/host.py:378
+#: polyhost/forwarder.py:336 polyhost/host.py:378
 msgid "Log file..."
 msgstr "Tệp nhật ký..."
 
-#: polyhost/forwarder.py:341 polyhost/host.py:386
+#: polyhost/forwarder.py:342 polyhost/host.py:386
 msgid "Report a Problem..."
 msgstr "Báo cáo sự cố..."
 
-#: polyhost/forwarder.py:347 polyhost/host.py:402
+#: polyhost/forwarder.py:348 polyhost/host.py:402
 msgid "Collect logs..."
 msgstr "Thu thập nhật ký..."
 
@@ -5182,8 +5182,8 @@ msgid "Inspect Font Packs..."
 msgstr "Kiểm tra gói phông chữ..."
 
 #. TRANSLATORS: menu action (verb): pause the keyboard connection.
-#: polyhost/forwarder.py:268 polyhost/forwarder.py:429 polyhost/host.py:430
-#: polyhost/host.py:1128
+#: polyhost/forwarder.py:269 polyhost/forwarder.py:432 polyhost/host.py:430
+#: polyhost/host.py:1136
 msgid "Pause"
 msgstr "Tạm dừng"
 
@@ -5211,98 +5211,97 @@ msgstr "Hướng dẫn…"
 msgid "Check for host update..."
 msgstr "Kiểm tra cập nhật ứng dụng host..."
 
-#: polyhost/host.py:531 polyhost/host.py:2369 polyhost/host.py:2847
-#: polyhost/host.py:3020
+#: polyhost/host.py:539 polyhost/host.py:2896 polyhost/host.py:3099
 msgid "Check for firmware update…"
 msgstr "Kiểm tra cập nhật firmware…"
 
-#: polyhost/host.py:539
+#: polyhost/host.py:547
 msgid "Keyboard fonts"
 msgstr "Phông chữ bàn phím"
 
-#: polyhost/host.py:571
+#: polyhost/host.py:579
 msgid "Install WinCompose…"
 msgstr "Cài đặt WinCompose…"
 
-#: polyhost/host.py:588
+#: polyhost/host.py:596
 msgid "Allow access to the keyboard (udev rule)…"
 msgstr "Cho phép truy cập bàn phím (quy tắc udev)…"
 
-#: polyhost/host.py:613
+#: polyhost/host.py:621
 msgid "Change System Input Language"
 msgstr "Đổi ngôn ngữ nhập của hệ thống"
 
-#: polyhost/host.py:619
+#: polyhost/host.py:627
 msgid "Inspect MRU Cache..."
 msgstr "Kiểm tra bộ đệm MRU..."
 
-#: polyhost/host.py:625
+#: polyhost/host.py:633
 msgid "Mock Keyboard..."
 msgstr "Bàn phím mô phỏng..."
 
-#: polyhost/host.py:631
+#: polyhost/host.py:639
 msgid "Keycap tuner..."
 msgstr "Công cụ tinh chỉnh mặt phím..."
 
-#: polyhost/host.py:638
+#: polyhost/host.py:646
 msgid "Refresh unicode input mode"
 msgstr "Làm mới chế độ nhập unicode"
 
-#: polyhost/host.py:642
+#: polyhost/host.py:650
 msgid "Save MRU cache now"
 msgstr "Lưu bộ đệm MRU ngay"
 
-#: polyhost/forwarder.py:357 polyhost/host.py:657
+#: polyhost/forwarder.py:358 polyhost/host.py:665
 msgid "Help && About"
 msgstr "Trợ giúp && Giới thiệu"
 
-#: polyhost/forwarder.py:353 polyhost/host.py:665
+#: polyhost/forwarder.py:354 polyhost/host.py:673
 msgid "Open config folder"
 msgstr "Mở thư mục cấu hình"
 
-#: polyhost/host.py:672
+#: polyhost/host.py:680
 msgid "Switch to Forwarder…"
 msgstr "Chuyển sang bộ chuyển tiếp…"
 
-#: polyhost/host.py:679
+#: polyhost/host.py:687
 msgid "Made by AI assistants…"
 msgstr "Do trợ lý AI tạo…"
 
-#: polyhost/host.py:690
+#: polyhost/host.py:698
 msgid "Only quit GUI"
 msgstr "Chỉ thoát giao diện"
 
-#: polyhost/host.py:791
+#: polyhost/host.py:799
 msgid "System language query not supported for this platform."
 msgstr "Không hỗ trợ truy vấn ngôn ngữ hệ thống trên nền tảng này."
 
-#: polyhost/host.py:966
+#: polyhost/host.py:974
 #, python-brace-format
 msgid "Retry keyboard fonts ({n} failed)…"
 msgid_plural "Retry keyboard fonts ({n} failed)…"
 msgstr[0] "Thử lại phông chữ bàn phím ({n} thất bại)…"
 
-#: polyhost/host.py:968
+#: polyhost/host.py:976
 #, python-brace-format
 msgid "Re-flash the font bundles whose last attempt failed: {bundles}"
 msgstr "Nạp lại các gói con phông chữ có lần thử gần nhất thất bại: {bundles}"
 
-#: polyhost/host.py:974
+#: polyhost/host.py:982
 #, python-brace-format
 msgid "Update keyboard fonts ({n})…"
 msgid_plural "Update keyboard fonts ({n})…"
 msgstr[0] "Cập nhật phông chữ bàn phím ({n})…"
 
-#: polyhost/host.py:976
+#: polyhost/host.py:984
 #, python-brace-format
 msgid "Flash the font bundles the keyboard is missing, behind on, or failed to take: {bundles}"
 msgstr "Nạp các gói con phông chữ mà bàn phím còn thiếu, đã cũ hoặc nạp không thành công: {bundles}"
 
-#: polyhost/host.py:981
+#: polyhost/host.py:989
 msgid "Keyboard fonts: up to date"
 msgstr "Phông chữ bàn phím: đã cập nhật"
 
-#: polyhost/host.py:982
+#: polyhost/host.py:990
 msgid ""
 "Every shipped font bundle is already on the keyboard.\n"
 "Developer → Font Pack → Re-flash all bundles forces a re-send if the keycaps still render wrong."
@@ -5310,105 +5309,105 @@ msgstr ""
 "Mọi gói con phông chữ đi kèm đã có trên bàn phím.\n"
 "Nhà phát triển → Gói phông chữ → Nạp lại tất cả gói con để buộc gửi lại nếu mặt phím vẫn hiển thị sai."
 
-#: polyhost/forwarder.py:889 polyhost/host.py:1018
+#: polyhost/forwarder.py:892 polyhost/host.py:1026
 msgid "Config folder"
 msgstr "Thư mục cấu hình"
 
 #. TRANSLATORS: {rate} is like "0.6 MB/s"; the fast USB link's measured speed.
-#: polyhost/host.py:1095
+#: polyhost/host.py:1103
 #, python-brace-format
 msgid "{rate} link"
 msgstr "liên kết {rate}"
 
 #. TRANSLATORS: {kbps} is the HID channel's ceiling in KB/s (64).
-#: polyhost/host.py:1097
+#: polyhost/host.py:1105
 #, python-brace-format
 msgid "HID link, up to {kbps} KB/s"
 msgstr "liên kết HID, tối đa {kbps} KB/s"
 
 #. TRANSLATORS: tray tooltip line; {link} is "0.6 MB/s link" or "HID link, up
 #. to 64 KB/s".
-#: polyhost/host.py:1104
+#: polyhost/host.py:1112
 #, python-brace-format
 msgid "Connected: {link}"
 msgstr "Đã kết nối: {link}"
 
 #. TRANSLATORS: status row while paused; clicking it reconnects (verb).
-#: polyhost/host.py:1120
+#: polyhost/host.py:1128
 msgid "Reconnect"
 msgstr "Kết nối lại"
 
 #. TRANSLATORS: menu action (verb): resume the keyboard connection.
-#: polyhost/forwarder.py:429 polyhost/host.py:1123
+#: polyhost/forwarder.py:432 polyhost/host.py:1131
 msgid "Resume"
 msgstr "Tiếp tục"
 
-#: polyhost/host.py:1201 polyhost/host.py:1259
+#: polyhost/host.py:1209 polyhost/host.py:1269
 #, python-brace-format
 msgid "Could not change OS language {language}."
 msgstr "Không thể đổi ngôn ngữ hệ điều hành {language}."
 
 #. TRANSLATORS: file-dialog filter; keep "(*.bin)" unchanged.
-#: polyhost/host.py:1282
+#: polyhost/host.py:1301
 msgid "Firmware image (*.bin)"
 msgstr "Ảnh firmware (*.bin)"
 
-#: polyhost/host.py:1283
+#: polyhost/host.py:1302
 msgid "Select firmware .bin"
 msgstr "Chọn tệp firmware .bin"
 
-#: polyhost/host.py:1332
+#: polyhost/host.py:1351
 msgid "Firmware apply failed"
 msgstr "Áp dụng firmware thất bại"
 
-#: polyhost/host.py:1333
+#: polyhost/host.py:1352
 msgid "Firmware flash failed"
 msgstr "Nạp firmware thất bại"
 
-#: polyhost/host.py:1404 polyhost/host.py:1455
+#: polyhost/host.py:1423 polyhost/host.py:1474
 #, python-brace-format
 msgid "Selected Language: {language} {country}"
 msgstr "Ngôn ngữ đã chọn: {language} {country}"
 
-#: polyhost/host.py:1550
+#: polyhost/host.py:1569
 msgid "PolyHost settings"
 msgstr "Cài đặt PolyHost"
 
-#: polyhost/host.py:1551
+#: polyhost/host.py:1570
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "Cài đặt đã được áp dụng nhưng không thể lưu vào tệp cài đặt. Có thể một chương trình khác đang mở tệp này. Hãy thay đổi một cài đặt sau để thử lại, hoặc xem nhật ký."
 
-#: polyhost/host.py:1575
+#: polyhost/host.py:1594
 msgid "Idle Display"
 msgstr "Màn hình chờ"
 
-#: polyhost/host.py:1595
+#: polyhost/host.py:1614
 #, python-brace-format
 msgid "The keyboard did not accept this setting: {setting}"
 msgstr "Bàn phím không chấp nhận cài đặt này: {setting}"
 
-#: polyhost/host.py:1631 polyhost/host.py:1640
+#: polyhost/host.py:1650 polyhost/host.py:1659
 msgid "Switch to Forwarder"
 msgstr "Chuyển sang bộ chuyển tiếp"
 
-#: polyhost/host.py:1632
+#: polyhost/host.py:1651
 msgid "Use this computer as a forwarder? It will stop controlling a keyboard, and report its windows to the keyboard computer instead. This is for a computer with no keyboard, reached through NoMachine or Remote Desktop. Restart now?"
 msgstr "Dùng máy tính này làm bộ chuyển tiếp? Nó sẽ ngừng điều khiển bàn phím và báo cáo các cửa sổ của nó cho máy tính có bàn phím. Cách này dành cho máy tính không có bàn phím, được truy cập qua NoMachine hoặc Remote Desktop. Khởi động lại ngay?"
 
-#: polyhost/forwarder.py:923 polyhost/forwarder.py:963 polyhost/host.py:1641
+#: polyhost/forwarder.py:926 polyhost/forwarder.py:966 polyhost/host.py:1660
 msgid "The settings could not be saved to the settings file, so they will not take effect. Another program may be holding it open. Try again, or see the log."
 msgstr "Không thể lưu cài đặt vào tệp cài đặt nên chúng sẽ không có hiệu lực. Có thể một chương trình khác đang mở tệp này. Hãy thử lại hoặc xem nhật ký."
 
-#: polyhost/host.py:1743
+#: polyhost/host.py:1762
 #, python-brace-format
 msgid "{side}: unreadable record {record}"
 msgstr "{side}: bản ghi không đọc được {record}"
 
-#: polyhost/host.py:1746
+#: polyhost/host.py:1765
 msgid "Neither keyboard half holds a crash record."
 msgstr "Không nửa bàn phím nào có bản ghi sự cố."
 
-#: polyhost/host.py:1748
+#: polyhost/host.py:1767
 #, python-brace-format
 msgid ""
 "Could not read the crash record.\n"
@@ -5419,115 +5418,115 @@ msgstr ""
 "\n"
 "{errors}"
 
-#: polyhost/host.py:1750
+#: polyhost/host.py:1769
 msgid "Keyboard crash record"
 msgstr "Bản ghi sự cố bàn phím"
 
-#: polyhost/host.py:1759
+#: polyhost/host.py:1778
 #, python-brace-format
 msgid "Copied to the clipboard. Not read: {errors}"
 msgstr "Đã sao chép vào bộ nhớ tạm. Không đọc được: {errors}"
 
-#: polyhost/host.py:1842
+#: polyhost/host.py:1861
 msgid "MRU Cache"
 msgstr "Bộ đệm MRU"
 
-#: polyhost/host.py:1842
+#: polyhost/host.py:1861
 msgid "MRU cache is not active (device not connected or MRU mode disabled)."
 msgstr "Bộ đệm MRU không hoạt động (thiết bị chưa kết nối hoặc chế độ MRU bị tắt)."
 
-#: polyhost/host.py:1905
+#: polyhost/host.py:1924
 msgid "daemon client"
 msgstr "máy khách daemon"
 
-#: polyhost/host.py:1905
+#: polyhost/host.py:1924
 msgid "standalone"
 msgstr "độc lập"
 
 #. TRANSLATORS: keyboard connection state (adjective).
 #. TRANSLATORS: the forwarder's relay state, shown in brackets after its target
-#: polyhost/forwarder.py:995 polyhost/host.py:1961
+#: polyhost/forwarder.py:998 polyhost/host.py:1980
 msgid "paused"
 msgstr "đã tạm dừng"
 
-#: polyhost/host.py:1963
+#: polyhost/host.py:1982
 msgid "connected"
 msgstr "đã kết nối"
 
-#: polyhost/host.py:1964
+#: polyhost/host.py:1983
 msgid "present — not connected (protocol/version)"
 msgstr "có mặt — chưa kết nối (giao thức/phiên bản)"
 
-#: polyhost/host.py:1972
+#: polyhost/host.py:1991
 msgid "No keyboard connected."
 msgstr "Không có bàn phím nào được kết nối."
 
-#: polyhost/host.py:1976
+#: polyhost/host.py:1995
 msgid "⚠ mismatch"
 msgstr "⚠ không khớp"
 
-#: polyhost/host.py:1978
+#: polyhost/host.py:1997
 #, python-brace-format
 msgid "{n} languages loaded"
 msgid_plural "{n} languages loaded"
 msgstr[0] "Đã tải {n} ngôn ngữ"
 
-#: polyhost/host.py:1981
+#: polyhost/host.py:2000
 #, python-brace-format
 msgid "<b>Connected keyboard:</b> {name} {state}"
 msgstr "<b>Bàn phím đã kết nối:</b> {name} {state}"
 
-#: polyhost/host.py:1983
+#: polyhost/host.py:2002
 #, python-brace-format
 msgid "<b>Firmware:</b> {firmware} &nbsp;·&nbsp; protocol {protocol}"
 msgstr "<b>Firmware:</b> {firmware} &nbsp;·&nbsp; giao thức {protocol}"
 
-#: polyhost/host.py:1985
+#: polyhost/host.py:2004
 #, python-brace-format
 msgid "<b>Hardware:</b> {hardware}"
 msgstr "<b>Phần cứng:</b> {hardware}"
 
-#: polyhost/host.py:1986
+#: polyhost/host.py:2005
 #, python-brace-format
 msgid "<b>Language:</b> {language}"
 msgstr "<b>Ngôn ngữ:</b> {language}"
 
-#: polyhost/host.py:1989
+#: polyhost/host.py:2008
 #, python-brace-format
 msgid "<b>Link:</b> {link}"
 msgstr "<b>Liên kết:</b> {link}"
 
-#: polyhost/host.py:1996
+#: polyhost/host.py:2015
 #, python-brace-format
 msgid "<b>Uptime:</b> {uptime}"
 msgstr "<b>Thời gian hoạt động:</b> {uptime}"
 
-#: polyhost/host.py:1998
+#: polyhost/host.py:2017
 #, python-brace-format
 msgid "<b>Overlay mappings:</b> {n} apps"
 msgid_plural "<b>Overlay mappings:</b> {n} apps"
 msgstr[0] "<b>Ánh xạ lớp phủ:</b> {n} ứng dụng"
 
-#: polyhost/forwarder.py:1015 polyhost/host.py:2000
+#: polyhost/forwarder.py:1018 polyhost/host.py:2019
 #, python-brace-format
 msgid "<b>Config:</b> {path}"
 msgstr "<b>Cấu hình:</b> {path}"
 
-#: polyhost/forwarder.py:1016 polyhost/host.py:2001
+#: polyhost/forwarder.py:1019 polyhost/host.py:2020
 #, python-brace-format
 msgid "<b>Logs:</b> {path}"
 msgstr "<b>Nhật ký:</b> {path}"
 
-#: polyhost/forwarder.py:1029 polyhost/host.py:2049
+#: polyhost/forwarder.py:1032 polyhost/host.py:2068
 #, python-brace-format
 msgid "HID protocol P{protocol}"
 msgstr "Giao thức HID P{protocol}"
 
-#: polyhost/host.py:2054
+#: polyhost/host.py:2073
 msgid "Host software for the PolyKybd split keyboard with per-keycap OLED displays — tracks the active window and pushes overlays, language and keymap updates to the keyboard."
 msgstr "Phần mềm host cho bàn phím tách đôi PolyKybd với màn hình OLED trên từng mặt phím — theo dõi cửa sổ đang hoạt động và gửi lớp phủ, ngôn ngữ và cập nhật sơ đồ phím tới bàn phím."
 
-#: polyhost/host.py:2078
+#: polyhost/host.py:2097
 #, python-brace-format
 msgid ""
 "Changing input language to '{language}' failed with:\n"
@@ -5536,124 +5535,125 @@ msgstr ""
 "Đổi ngôn ngữ nhập sang '{language}' thất bại với lỗi:\n"
 "\"{error}\""
 
-#: polyhost/host.py:2097 polyhost/host.py:2114
+#: polyhost/host.py:2116 polyhost/host.py:2133
 #, python-brace-format
 msgid "Could not set {language}: {error}"
 msgstr "Không thể đặt {language}: {error}"
 
-#: polyhost/host.py:2127
+#: polyhost/host.py:2146
 msgid "Show on the Number Row"
 msgstr "Hiển thị trên hàng số"
 
-#: polyhost/host.py:2136
+#: polyhost/host.py:2155
 msgid "Remove Agent"
 msgstr "Gỡ tác tử"
 
-#: polyhost/host.py:2141
+#: polyhost/host.py:2160
 msgid "Set Up Hooks…"
 msgstr "Thiết lập hook…"
 
-#: polyhost/host.py:2146
+#: polyhost/host.py:2165
 msgid "Pair a Forwarder…"
 msgstr "Ghép đôi bộ chuyển tiếp…"
 
-#: polyhost/host.py:2150
+#: polyhost/host.py:2169
 msgid "Connect Cloud Sessions…"
 msgstr "Kết nối phiên đám mây…"
 
-#: polyhost/host.py:2165
+#: polyhost/host.py:2184
 msgid "No agents reported"
 msgstr "Không có tác tử nào báo cáo"
 
-#: polyhost/host.py:2168
+#: polyhost/host.py:2187
 msgid "working"
 msgstr "đang làm"
 
-#: polyhost/host.py:2168
+#: polyhost/host.py:2187
 msgid "waiting"
 msgstr "đang chờ"
 
-#: polyhost/host.py:2168
+#: polyhost/host.py:2187
 msgid "done"
 msgstr "xong"
 
-#: polyhost/host.py:2169
+#: polyhost/host.py:2188
 msgid "idle"
 msgstr "rảnh"
 
-#: polyhost/host.py:2172
+#: polyhost/host.py:2191
 #, python-brace-format
 msgid "Key {key}: {name}, {state}, {title}"
 msgstr "Phím {key}: {name}, {state}, {title}"
 
-#: polyhost/host.py:2177
+#: polyhost/host.py:2196
 #, python-brace-format
 msgid "Page {page}, {text}"
 msgstr "Trang {page}, {text}"
 
-#: polyhost/host.py:2200
+#: polyhost/host.py:2219
 msgid "Remove All Inactive"
 msgstr "Gỡ tất cả tác tử không hoạt động"
 
-#: polyhost/host.py:2261
+#: polyhost/host.py:2280
 msgid "Open Cloud Session"
 msgstr "Mở phiên đám mây"
 
-#: polyhost/host.py:2262
+#: polyhost/host.py:2281
 #, python-brace-format
 msgid "No browser tab or Claude app window shows the cloud session \"{title}\". Open it in the browser?"
 msgstr "Không có thẻ trình duyệt hay cửa sổ ứng dụng Claude nào hiển thị phiên đám mây “{title}”. Mở phiên này trong trình duyệt?"
 
-#: polyhost/host.py:2269
+#: polyhost/host.py:2288
 msgid "Open in Browser"
 msgstr "Mở trong trình duyệt"
 
 #. TRANSLATORS: file-dialog filter; keep "(*.poly.yaml)" unchanged.
-#: polyhost/host.py:2299
+#: polyhost/host.py:2318
 msgid "PolyKybd overlay mapping (*.poly.yaml)"
 msgstr "Ánh xạ lớp phủ PolyKybd (*.poly.yaml)"
 
-#: polyhost/host.py:2367 polyhost/host.py:2807 polyhost/host.py:2958
+#: polyhost/forwarder.py:1069 polyhost/forwarder.py:1080
+#: polyhost/forwarder.py:1086 polyhost/host.py:2401 polyhost/host.py:2530
+#: polyhost/host.py:2544
+msgid "Check for updates..."
+msgstr "Kiểm tra cập nhật..."
+
+#: polyhost/host.py:2458 polyhost/host.py:2855 polyhost/host.py:3000
+#: polyhost/host.py:3037
 #, python-brace-format
 msgid "Update firmware to v{version}…"
 msgstr "Cập nhật firmware lên v{version}…"
 
-#: polyhost/forwarder.py:1066 polyhost/forwarder.py:1077
-#: polyhost/forwarder.py:1083 polyhost/host.py:2384 polyhost/host.py:2496
-#: polyhost/host.py:2500
-msgid "Check for updates..."
-msgstr "Kiểm tra cập nhật..."
-
-#: polyhost/host.py:2449
+#: polyhost/host.py:2482 polyhost/host.py:2537
 #, python-brace-format
 msgid "Update to v{version} available"
 msgstr "Có bản cập nhật v{version}"
 
-#: polyhost/forwarder.py:1079 polyhost/forwarder.py:1085
-#: polyhost/forwarder.py:1096 polyhost/host.py:2460 polyhost/host.py:2494
-#: polyhost/host.py:2501 polyhost/host.py:2524
+#: polyhost/forwarder.py:1082 polyhost/forwarder.py:1088
+#: polyhost/forwarder.py:1099 polyhost/host.py:2493 polyhost/host.py:2528
+#: polyhost/host.py:2545 polyhost/host.py:2568
 msgid "PolyKybdHost Update"
 msgstr "Cập nhật PolyKybdHost"
 
-#: polyhost/host.py:2461
+#: polyhost/host.py:2494
 #, python-brace-format
 msgid "Version {version} is available. Click the tray icon to update."
 msgstr "Đã có phiên bản {version}. Nhấp vào biểu tượng trên khay hệ thống để cập nhật."
 
-#: polyhost/forwarder.py:1053 polyhost/host.py:2483
+#: polyhost/forwarder.py:1056 polyhost/host.py:2517
 msgid "Checking for updates..."
 msgstr "Đang kiểm tra cập nhật..."
 
-#: polyhost/host.py:2493
+#: polyhost/host.py:2527
 msgid "No updates available"
 msgstr "Không có bản cập nhật"
 
-#: polyhost/forwarder.py:1080 polyhost/host.py:2495
+#: polyhost/forwarder.py:1083 polyhost/host.py:2529
 #, python-brace-format
 msgid "You are running the latest version (v{version})."
 msgstr "Bạn đang dùng phiên bản mới nhất (v{version})."
 
-#: polyhost/forwarder.py:1086 polyhost/host.py:2502
+#: polyhost/forwarder.py:1089 polyhost/host.py:2546
 #, python-brace-format
 msgid ""
 "Could not check for updates:\n"
@@ -5668,69 +5668,69 @@ msgstr ""
 "\n"
 "Chạy với --dev 1 để xem chi tiết."
 
-#: polyhost/host.py:2507 polyhost/host.py:2878
+#: polyhost/host.py:2551 polyhost/host.py:2929
 #, python-brace-format
 msgid "Released: {date}"
 msgstr "Phát hành: {date}"
 
-#: polyhost/forwarder.py:1067 polyhost/host.py:2508
+#: polyhost/forwarder.py:1070 polyhost/host.py:2552
 #, python-brace-format
 msgid "Version {version} is available."
 msgstr "Đã có phiên bản {version}."
 
-#: polyhost/forwarder.py:1068 polyhost/host.py:2509
+#: polyhost/forwarder.py:1071 polyhost/host.py:2553
 msgid "Update PolyKybdHost"
 msgstr "Cập nhật PolyKybdHost"
 
-#: polyhost/host.py:2513
+#: polyhost/host.py:2557
 msgid "Download, install, and restart now?"
 msgstr "Tải xuống, cài đặt và khởi động lại ngay?"
 
-#: polyhost/forwarder.py:1095 polyhost/host.py:2524
+#: polyhost/forwarder.py:1098 polyhost/host.py:2568
 #, python-brace-format
 msgid "Downloading v{version}…"
 msgstr "Đang tải v{version}…"
 
-#: polyhost/forwarder.py:1137 polyhost/host.py:2630
+#: polyhost/forwarder.py:1141 polyhost/host.py:2677
 msgid "Could not start the update relay; the update is incomplete. See the log for details."
 msgstr "Không thể khởi động tiến trình chuyển tiếp cập nhật; bản cập nhật chưa hoàn tất. Xem nhật ký để biết chi tiết."
 
-#: polyhost/forwarder.py:1149 polyhost/host.py:2645
+#: polyhost/forwarder.py:1153 polyhost/host.py:2692
 msgid "Update failed"
 msgstr "Cập nhật thất bại"
 
-#: polyhost/forwarder.py:1149 polyhost/host.py:2645
+#: polyhost/forwarder.py:1153 polyhost/host.py:2692
 msgid "The update did not finish."
 msgstr "Bản cập nhật chưa hoàn tất."
 
-#: polyhost/host.py:2769
+#: polyhost/host.py:2816
 #, python-brace-format
 msgid "{n} keyboard font bundle is out of date, and Auto Flash is off. Use Updates → Update keyboard fonts."
 msgid_plural "{n} keyboard font bundles are out of date, and Auto Flash is off. Use Updates → Update keyboard fonts."
 msgstr[0] "{n} gói phông chữ bàn phím đã cũ và Tự động nạp đang tắt. Dùng Cập nhật → Cập nhật phông chữ bàn phím."
 
-#: polyhost/host.py:2818
+#: polyhost/host.py:2867
 msgid "PolyKybd Firmware Update"
 msgstr "Cập nhật firmware PolyKybd"
 
-#: polyhost/host.py:2819
+#: polyhost/host.py:2868
 #, python-brace-format
 msgid "New firmware v{version} is available. Click the tray icon to update."
 msgstr "Đã có firmware mới v{version}. Nhấp vào biểu tượng trên khay hệ thống để cập nhật."
 
-#: polyhost/host.py:2836 polyhost/host.py:2875
+#: polyhost/host.py:2882 polyhost/host.py:2926
 msgid "The keyboard must be connected to update the firmware."
 msgstr "Bàn phím phải được kết nối để cập nhật firmware."
 
-#: polyhost/host.py:2841
+#: polyhost/host.py:2888
 msgid "Checking for firmware update…"
 msgstr "Đang kiểm tra cập nhật firmware…"
 
-#: polyhost/host.py:2854 polyhost/host.py:2864 polyhost/host.py:2867
+#: polyhost/host.py:2903 polyhost/host.py:2913 polyhost/host.py:2916
 msgid "PolyKybd Firmware"
 msgstr "Firmware PolyKybd"
 
-#: polyhost/host.py:2855
+#: polyhost/host.py:2904
 #, python-brace-format
 msgid ""
 "Firmware v{version} has been released, but it does not include a downloadable firmware file, so it cannot be installed yet.\n"
@@ -5741,68 +5741,73 @@ msgstr ""
 "\n"
 "Bàn phím của bạn đang ở v{current}. Điều này thường có nghĩa là quá trình biên dịch bản phát hành thất bại — trang phát hành sẽ có firmware khi lỗi được khắc phục."
 
-#: polyhost/host.py:2865
+#: polyhost/host.py:2914
 msgid "No firmware release could be found."
 msgstr "Không tìm thấy bản phát hành firmware nào."
 
-#: polyhost/host.py:2868
+#: polyhost/host.py:2917
 #, python-brace-format
 msgid "You are running the latest firmware (v{version})."
 msgstr "Bạn đang dùng firmware mới nhất (v{version})."
 
-#: polyhost/host.py:2880
+#: polyhost/host.py:2931
 #, python-brace-format
 msgid "Installed: v{version}"
 msgstr "Đã cài đặt: v{version}"
 
-#: polyhost/host.py:2881
+#: polyhost/host.py:2932
 msgid "Installed: unknown (the keyboard did not report its version)"
 msgstr "Đã cài đặt: không rõ (bàn phím không báo phiên bản của nó)"
 
-#: polyhost/host.py:2882
+#: polyhost/host.py:2933
 #, python-brace-format
 msgid "Firmware {version} is available."
 msgstr "Đã có firmware {version}."
 
-#: polyhost/host.py:2884
+#: polyhost/host.py:2935
 msgid "Both halves update over HID and reboot automatically."
 msgstr "Cả hai nửa được cập nhật qua HID và tự động khởi động lại."
 
-#: polyhost/host.py:2889
+#: polyhost/host.py:2937
+#, python-brace-format
+msgid "You chose v{old}, but v{version} is the latest release now."
+msgstr "Bạn đã chọn v{old}, nhưng hiện tại v{version} là bản phát hành mới nhất."
+
+#: polyhost/host.py:2943
 #, python-brace-format
 msgid "Firmware v{newer} has been released without a firmware file, so this offers v{version}, the newest release that has one."
 msgstr "Firmware v{newer} đã được phát hành mà không kèm tệp firmware, nên ở đây cung cấp v{version}, bản phát hành mới nhất có tệp này."
 
-#: polyhost/host.py:2895
+#: polyhost/host.py:2949
 msgid "This update changes your stored keymap once:"
 msgstr "Bản cập nhật này thay đổi sơ đồ phím đã lưu của bạn một lần:"
 
-#: polyhost/host.py:2897
+#: polyhost/host.py:2951
 msgid "Keys you remapped and your macros stay as they are."
 msgstr "Các phím bạn đã gán lại và các macro của bạn vẫn giữ nguyên."
 
-#: polyhost/host.py:2898
+#: polyhost/host.py:2952
 msgid "Update PolyKybd Firmware"
 msgstr "Cập nhật firmware PolyKybd"
 
-#: polyhost/host.py:2902
+#: polyhost/host.py:2956
 msgid "Download and flash now?"
 msgstr "Tải xuống và nạp ngay?"
 
-#: polyhost/host.py:2913
+#: polyhost/host.py:2967
 #, python-brace-format
 msgid "Downloading firmware v{version}…"
 msgstr "Đang tải firmware v{version}…"
 
-#: polyhost/host.py:2934 polyhost/host.py:3198
+#: polyhost/host.py:3013 polyhost/host.py:3277
 msgid "Cancelling…"
 msgstr "Đang hủy…"
 
-#: polyhost/host.py:2969
+#: polyhost/host.py:3048
 msgid "Firmware Update Failed"
 msgstr "Cập nhật firmware thất bại"
 
-#: polyhost/host.py:2970
+#: polyhost/host.py:3049
 #, python-brace-format
 msgid ""
 "Could not download the firmware:\n"
@@ -5813,11 +5818,11 @@ msgstr ""
 "\n"
 "{error}"
 
-#: polyhost/host.py:3062 polyhost/host.py:3101 polyhost/host.py:3109
+#: polyhost/host.py:3141 polyhost/host.py:3180 polyhost/host.py:3188
 msgid "Allow access to the keyboard"
 msgstr "Cho phép truy cập bàn phím"
 
-#: polyhost/host.py:3063
+#: polyhost/host.py:3142
 msgid ""
 "On Linux a udev rule lets this app open the keyboard without root: its HID interface, and its serial port for faster firmware and font-pack updates. The rule file is /etc/udev/rules.d/99-hid.rules.\n"
 "\n"
@@ -5827,7 +5832,7 @@ msgstr ""
 "\n"
 "Hệ thống sẽ hỏi mật khẩu của bạn (PolicyKit). Sau đó, hãy rút bàn phím ra và cắm lại."
 
-#: polyhost/host.py:3102
+#: polyhost/host.py:3181
 msgid ""
 "The udev rule is installed.\n"
 "\n"
@@ -5837,11 +5842,11 @@ msgstr ""
 "\n"
 "Hãy rút bàn phím ra và cắm lại để quyền mới có hiệu lực."
 
-#: polyhost/host.py:3110
+#: polyhost/host.py:3189
 msgid "The udev rule was not installed."
 msgstr "Không cài đặt được quy tắc udev."
 
-#: polyhost/host.py:3111
+#: polyhost/host.py:3190
 #, python-brace-format
 msgid ""
 "{error}\n"
@@ -5854,12 +5859,12 @@ msgstr ""
 "Bạn cũng có thể chạy các lệnh sau trong terminal:\n"
 "{commands}"
 
-#: polyhost/host.py:3164 polyhost/host.py:3178 polyhost/host.py:3222
-#: polyhost/host.py:3231 polyhost/host.py:3237
+#: polyhost/host.py:3243 polyhost/host.py:3257 polyhost/host.py:3301
+#: polyhost/host.py:3310 polyhost/host.py:3316
 msgid "Install WinCompose"
 msgstr "Cài đặt WinCompose"
 
-#: polyhost/host.py:3165
+#: polyhost/host.py:3244
 msgid ""
 "WinCompose lets your PolyKybd type any unicode character on Windows — emoji, accents and the language layers all go through it. Without it the keyboard falls back to the far more limited native Windows input.\n"
 "\n"
@@ -5869,11 +5874,11 @@ msgstr ""
 "\n"
 "Bản WinCompose của PolyKybd sẽ được tải từ GitHub và trình cài đặt sẽ được khởi chạy (Windows sẽ yêu cầu bạn xác nhận)."
 
-#: polyhost/host.py:3178
+#: polyhost/host.py:3257
 msgid "Looking for the latest WinCompose release…"
 msgstr "Đang tìm bản phát hành WinCompose mới nhất…"
 
-#: polyhost/host.py:3223
+#: polyhost/host.py:3302
 msgid ""
 "No ready-made installer was found for download.\n"
 "\n"
@@ -5883,7 +5888,7 @@ msgstr ""
 "\n"
 "Trang phát hành sẽ mở trong trình duyệt — hãy tải và chạy trình cài đặt từ đó."
 
-#: polyhost/host.py:3232
+#: polyhost/host.py:3311
 #, python-brace-format
 msgid ""
 "The download failed:\n"
@@ -5894,7 +5899,7 @@ msgstr ""
 "\n"
 "{error}"
 
-#: polyhost/host.py:3238
+#: polyhost/host.py:3317
 #, python-brace-format
 msgid ""
 "The installer could not be started:\n"
@@ -5911,7 +5916,7 @@ msgstr ""
 "Tệp đã được lưu tại:\n"
 "{path}"
 
-#: polyhost/host.py:3245
+#: polyhost/host.py:3324
 msgid "The WinCompose installer has started. Once it finishes and WinCompose is running, PolyKybd will switch to it automatically."
 msgstr "Trình cài đặt WinCompose đã khởi chạy. Khi cài xong và WinCompose đang chạy, PolyKybd sẽ tự động chuyển sang dùng nó."
 

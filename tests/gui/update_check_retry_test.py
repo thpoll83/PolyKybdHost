@@ -306,6 +306,42 @@ class ClickChecksAgainTest(unittest.TestCase):
         self.assertIn("2.0.0", s.firmware_update_action.text)
         self.assertFalse(s._await_manual_fw_prompt)
 
+    def _download_finds_newer(self, cancelled=False):
+        s = self.stub
+        for name in ("_run_fw_up_downloader", "_on_fw_download_newer", "_prompt_and_flash",
+                     "_on_fw_download_done"):
+            setattr(s, name, getattr(self.host.PolyHost, name).__get__(s))
+        s._pending_fw_release = self.OLD
+        progress = mock.Mock()
+        with mock.patch.object(self.host, "FwUpDownloader") as downloader, \
+             mock.patch.object(self.host, "_progress_dlg", return_value=progress), \
+             mock.patch.object(self.host, "keymap_changes", return_value=[]), \
+             mock.patch.object(self.host, "dialog_release_name", return_value=""), \
+             mock.patch.object(self.host, "confirm_update", return_value=False) as confirm:
+            downloader.return_value.is_alive.return_value = False
+            downloader.return_value.release = self.OLD
+            s._run_fw_up_downloader(self.OLD)
+            self.assertEqual(downloader.call_args.kwargs["current_fw_version"], "1.0.0")
+            s._fw_download_cancel[0] = cancelled
+            s._on_fw_download_newer(self.NEW)
+        progress.close.assert_called_once_with()
+        self.assertIsNone(s._fw_up_progress)
+        return confirm
+
+    def test_firmware_released_while_the_dialog_was_open_asks_again(self):
+        confirm = self._download_finds_newer()
+        confirm.assert_called_once()
+        message = confirm.call_args.args[1]
+        self.assertIn("2.0.0", message)
+        self.assertIn("Firmware 2.1.0 is available.", message)
+        self.assertIs(self.stub._pending_fw_release, self.NEW)
+        self.assertIn("2.1.0", self.stub.firmware_update_action.text)
+        self.assertTrue(self.stub.firmware_update_action.enabled)
+
+    def test_cancel_wins_over_newer_firmware(self):
+        self._download_finds_newer(cancelled=True).assert_not_called()
+        self.assertTrue(self.stub.firmware_update_action.enabled)
+
     def test_firmware_click_during_a_check_is_answered_by_it(self):
         s = self.stub
         s._pending_fw_release = self.OLD

@@ -1876,6 +1876,11 @@ class FwUpDownloader(threading.Thread):
 
     - ``on_progress(int, str)``: percent + message
     - ``on_finished(bool, str, str)``: (ok, error_or_empty, bin_path_or_empty)
+    - ``on_newer(FwUpReleaseInfo)``: when given, the thread asks GitHub again before
+      the download (the confirm dialog can stay open for hours). If another release is
+      the one to install now, this fires INSTEAD of ``on_finished`` and nothing is
+      downloaded: the dialog the user accepted lists the keymap changes of one version,
+      so the caller must ask again. ``current_fw_version`` is the version to compare.
 
     ⚠️ **The detached signature is part of the download.** ``hid_fw_up`` looks
     for ``<bin>.sig`` beside the image; without it a signed release looks
@@ -1885,7 +1890,8 @@ class FwUpDownloader(threading.Thread):
     """
 
     def __init__(self, release: FwUpReleaseInfo, *,
-                 on_progress=None, on_finished=None, cancel_flag: list = None):
+                 on_progress=None, on_finished=None, cancel_flag: list = None,
+                 on_newer=None, current_fw_version: str = "0"):
         super().__init__(daemon=True)
         self.release = release
         self._on_progress = on_progress
@@ -1893,9 +1899,23 @@ class FwUpDownloader(threading.Thread):
         # Single-element list; cancel_flag[0] = True aborts. Only a temp file is
         # written, so aborting is always safe.
         self._cancel_flag = cancel_flag
+        self._on_newer = on_newer
+        self._current_fw_version = current_fw_version
 
     def _cancelled(self) -> bool:
         return self._cancel_flag is not None and self._cancel_flag[0]
+
+    def _other_release(self) -> Optional[FwUpReleaseInfo]:
+        """The release GitHub offers now, if it is not the accepted one. None after a
+        failed check or one that finds nothing flashable: the accepted one stays."""
+        try:
+            latest = check_fw_latest(self._current_fw_version)
+        except Exception as e:  # noqa: BLE001 — the accepted release is still usable
+            log.warning("Could not check for newer firmware before the download: %s", e)
+            return None
+        if not isinstance(latest, FwUpReleaseInfo) or latest.tag == self.release.tag:
+            return None
+        return latest
 
     def _fetch_signature(self, sig_url: str, sig_path: str):
         """Download the 64-byte detached signature to ``sig_path``.
@@ -1959,6 +1979,18 @@ class FwUpDownloader(threading.Thread):
                 raise _DownloadCancelled()
 
     def run(self):
+        if self._on_newer is not None:
+            _fire(self._on_progress, 0, MSG_CONNECTING)
+            newer = self._other_release()
+            if self._cancelled():
+                log.info("Firmware download cancelled by user.")
+                _fire(self._on_finished, False, MSG_DOWNLOAD_CANCELLED, "")
+                return
+            if newer is not None:
+                log.info("Firmware %s is the latest release now, not %s: asking again.",
+                         newer.version, self.release.version)
+                _fire(self._on_newer, newer)
+                return
         tmp_path = None
         try:
             with tempfile.NamedTemporaryFile(
