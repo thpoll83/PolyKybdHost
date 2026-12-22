@@ -2,7 +2,7 @@
 import json
 import os
 import unittest
-from unittest import mock
+import unittest.mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -136,7 +136,7 @@ class LanguagePickerTest(unittest.TestCase):
             self.assertIn("(en-US)", picker.lineEdit().text())
 
     def test_names_follow_the_ui_language_and_english_still_matches(self):
-        with mock.patch.object(i18n, "current_language", return_value="de"):
+        with unittest.mock.patch.object(i18n, "current_language", return_value="de"):
             picker = self._picker()
             self.assertEqual(lp.label("ko-KR"), "Koreanisch, Südkorea (ko-KR)")
             self.assertEqual(self._matches(picker, "sudkorea"), ["ko-KR"])
