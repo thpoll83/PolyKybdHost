@@ -9,7 +9,7 @@ from PyQt5.QtGui import QBrush, QGuiApplication, QCursor, QPixmap, QTransform
 from PyQt5.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel,
-    QToolButton, QButtonGroup, QComboBox,
+    QToolButton, QButtonGroup,
     QGraphicsScene,
 )
 
@@ -21,6 +21,7 @@ from polyhost.gui.layout_dialog.keycap_preview import (
     DEFAULT_LANG, KC_NO, KC_TRANSPARENT, KeycapPreview)
 from polyhost.gui import oled_look
 from polyhost.gui import theme as gui_theme
+from polyhost.gui.layout_dialog.language_picker import LanguagePicker
 from polyhost.gui.layout_dialog.macro_keycap_render import MacroKeycapRenderer
 from polyhost.gui.layout_dialog.macro_tab import QK_MACRO
 from polyhost.gui.layout_dialog.board_plate import add_board, set_screen_images
@@ -361,22 +362,22 @@ class KbLayoutDialog(QMainWindow):
         lay = QHBoxLayout(row)
         lay.setContentsMargins(8, 0, 8, 0)
         lay.addWidget(QLabel(_("Preview language:"), row))
-        self.preview_lang = QComboBox(row)
         langs = list(self._preview.languages)
-        self.preview_lang.addItems(langs)
+        self.preview_lang = LanguagePicker(langs, row)
         current = self._keyboard_lang()
         pick = (current if current in langs
                 else DEFAULT_LANG if DEFAULT_LANG in langs
                 else (langs[0] if langs else None))
         if pick is not None:
-            self.preview_lang.setCurrentIndex(langs.index(pick))
+            self.preview_lang.set_language(pick)
             self._preview.set_language(pick)
         self.preview_lang.setToolTip(
             _("The layout the previews draw their legends in. Only the preview "
-              "changes, not the keyboard.") if langs else
+              "changes, not the keyboard.")
+            + "\n" + _("Type a language, a country or a code to search the list.") if langs else
             _("Unavailable: the language table could not be loaded."))
         self._sync_preview_lang_enabled()
-        self.preview_lang.currentTextChanged.connect(self.set_preview_language)
+        self.preview_lang.languageChanged.connect(self.set_preview_language)
         lay.addWidget(self.preview_lang)
         return row
 

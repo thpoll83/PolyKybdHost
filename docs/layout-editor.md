@@ -638,6 +638,21 @@ tab by prefix. A name that matches no rule lands in "Additional", the second tab
 
 ---
 
+## The preview-language picker (`language_picker.py`)
+
+An editable combo box over the languages of the preview data (241 with firmware 1.24.1).
+Typing lists the languages where each typed word starts a word of the language name, the
+country or the code. Names in the UI language, in English and in the language itself match,
+without accents too. A match on the language name comes before a match on the country only,
+and the main layout of a language first, so Enter after "ger" picks `de-DE`.
+
+The names are in `res/language_names.json`, written from CLDR by
+`python scripts/build_language_names.py`. ⚠️ Run it after a language is added to
+`res/lang_sets.json` or a UI language to `i18n.py`; `tests/gui/language_picker_test.py`
+fails until then. A second layout of the same language and country needs an entry in
+`LAYOUT_VARIANTS`, or two rows read the same. ⚠️ `currentText()` of the picker is what the
+user has typed so far. Read `language()` and connect `languageChanged`.
+
 ## Real mode on the rendered photo (`real_board.py`)
 
 - **In Real mode the board is a PICTURE of the keyboard, not the drawn plate.**

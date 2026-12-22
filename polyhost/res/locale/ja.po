@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 06:17+0000\n"
+"POT-Creation-Date: 2026-12-22 07:00+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
@@ -1168,7 +1168,7 @@ msgid "Open file"
 msgstr "ファイルを開く"
 
 #: polyhost/gui/cmd_menu.py:515 polyhost/gui/cmd_menu.py:641
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:181
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:182
 msgid "Not Connected"
 msgstr "未接続"
 
@@ -2687,36 +2687,36 @@ msgstr "時間は {lo}～{hi} ms の範囲で、{step} ms 単位で指定して�
 msgid "Tap dance {n}"
 msgstr "タップダンス {n}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:77
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:78
 msgid "PolyKybd Split72 Layout"
 msgstr "PolyKybd Split72 レイアウト"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:182
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:183
 msgid "PolyKybd is not reachable. Please connect the keyboard and try again."
 msgstr "PolyKybd に接続できません。キーボードを接続してからもう一度お試しください。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:183
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:184
 msgid "Could not read layers from device"
 msgstr "デバイスからレイヤーを読み取れませんでした"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:196
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:197
 msgid "Layers:"
 msgstr "レイヤー:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:264
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:265
 msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
 msgstr "各キーを、キーボードに表示されるキーキャップとして描画します。凡例がここでモデル化されていないキーは、キーコードのテキストのままです。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:266
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:267
 msgid "Unavailable: the keycap fonts and layout tables could not be loaded, so keys show their keycode."
 msgstr "利用できません: キーキャップのフォントとレイアウト表を読み込めなかったため、キーにはキーコードが表示されます。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:272
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:273
 #, python-brace-format
 msgid "Partly unavailable — {reason}"
 msgstr "一部利用できません — {reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:277
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:278
 #, python-brace-format
 msgid ""
 "Legends read from:\n"
@@ -2726,34 +2726,34 @@ msgstr ""
 "{source}"
 
 #. TRANSLATORS: keycap display mode -- show the raw keycode text.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:294
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:295
 msgid "Symbol"
 msgstr "シンボル"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:294
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:295
 msgid "Every key shows its keycode."
 msgstr "すべてのキーにキーコードを表示します。"
 
 #. TRANSLATORS: keycap display mode -- the rendered keycap image.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:296
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:297
 msgid "Preview"
 msgstr "プレビュー"
 
 #. TRANSLATORS: keycap display mode -- the keycap through the panel simulation.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:298
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:299
 msgid "Real"
 msgstr "実物"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:298
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:299
 msgid "Through the panel simulation: emissive pixels, bloom and the diffusion of the clear keycap cover — how the key actually reads."
 msgstr "パネルのシミュレーション越しの表示: 発光ピクセル、にじみ、透明なキーキャップカバーによる拡散 — 実際のキーの見え方です。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:316
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:317
 #, python-brace-format
 msgid "Unavailable: {reason}"
 msgstr "利用できません: {reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:363
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:364
 msgid "Preview language:"
 msgstr "プレビューの言語:"
 
@@ -2762,14 +2762,18 @@ msgid "The layout the previews draw their legends in. Only the preview changes, 
 msgstr "プレビューの刻印を描画するレイアウトです。変わるのはプレビューだけで、キーボードは変わりません。"
 
 #: polyhost/gui/layout_dialog/kb_layout_dialog.py:377
+msgid "Type a language, a country or a code to search the list."
+msgstr "言語、国、またはコードを入力すると一覧を検索できます。"
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:378
 msgid "Unavailable: the language table could not be loaded."
 msgstr "利用できません: 言語テーブルを読み込めませんでした。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:629
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:630
 msgid "Error"
 msgstr "エラー"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:629
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:630
 #, python-brace-format
 msgid ""
 "Failed to load:\n"
