@@ -516,8 +516,8 @@ class PolyHost(QApplication):
         self._update_manual_retry = False
         # The same for a click on the firmware row.
         self._update_manual_fw_retry = False
-        # The check a firmware click started failed while a release was already known;
-        # `_on_update_check_finished` then offers that release.
+        # Part of the check a firmware click started failed. If the click has no answer
+        # when the check ends, `_on_update_check_finished` offers the known release.
         self._manual_fw_check_failed = False
         # Client mode: the firmware version the last status render knew, None without a
         # keyboard. See `_check_updates_on_connect`.
@@ -2381,16 +2381,11 @@ class PolyHost(QApplication):
             _error_seen[0] = True
             if first_error and on_check_error is not None:
                 on_check_error(msg)
-            # Reset firmware manual check regardless of which check failed — both
-            # host and firmware errors emit the same event, either can leave it stuck.
-            if self._await_manual_fw_prompt and self._pending_fw_release is not None:
-                # Decided when the check ends: after a failed host check the firmware
-                # check still runs and can answer the click.
+            # Host and firmware errors emit the same event. A firmware click is settled
+            # when the check ends (`_on_update_check_finished`): after a failed host check
+            # the firmware check still runs and can answer it.
+            if self._await_manual_fw_prompt:
                 self._manual_fw_check_failed = True
-            elif self._await_manual_fw_prompt:
-                self._await_manual_fw_prompt = False
-                self.firmware_update_action.setText(_("Check for firmware update…"))
-                self.firmware_update_action.setEnabled(self._fw_actions_allowed())
 
         def _host_no_update():
             if _error_seen[0]:

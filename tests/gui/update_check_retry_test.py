@@ -282,6 +282,21 @@ class ClickChecksAgainTest(unittest.TestCase):
             self._finish(("error", "host failed"), ("no_host", None), ("fw", self.NEW))
             self.assertEqual(self._prompts(), [(s._prompt_and_flash, self.NEW)])
 
+    def test_a_failed_host_half_leaves_the_firmware_click_to_the_firmware_half(self):
+        s = self.stub
+        s._on_fw_up_clicked()
+        self._finish(("error", "offline"), ("fw", self.NEW))
+        self.assertEqual(self._prompts(), [(s._prompt_and_flash, self.NEW)])
+        self.assertFalse(s._await_manual_fw_prompt)
+
+    def test_firmware_click_offline_without_a_known_release_resets_the_row(self):
+        s = self.stub
+        s._on_fw_up_clicked()
+        self._finish(("error", "offline"), ("error", "offline"))
+        self.assertEqual(self._prompts(), [])
+        self.assertFalse(s._await_manual_fw_prompt)
+        s._reset_fw_update_action.assert_called_once_with()
+
     def test_firmware_click_offline_offers_the_known_release(self):
         s = self.stub
         s._pending_fw_release = self.OLD
