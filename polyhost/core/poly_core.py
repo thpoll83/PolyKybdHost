@@ -4243,7 +4243,8 @@ class PolyCore(Observable):
 
     def user_languages_get(self, with_keys=False):
         """(ok, {"available", "typing": _language_typing(), "slots": [...]}). Each
-        slot: {"slot", "filled", "tag", "code", "override", "lang_number", "other_half"}, plus "keys" (the legends, as
+        slot: {"slot", "filled", "tag", "code", "override", "lang_number", "other_half"},
+        plus "keys" (the legends, as
         services/user_languages.decode() gives them, with their "output",
         services/user_lang_outputs.py) for a filled slot when `with_keys`."""
         if self.safe_mode:
