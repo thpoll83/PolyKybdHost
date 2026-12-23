@@ -590,9 +590,10 @@ function setLevel(kc,w,on){const v=lvChosen(kc);v[w]=on;v.other=false;if(!(v.a&&
 function setStack(kc,on){const v=lvChosen(kc);v.stack=on;if(on&&!v.up)v.up=stackGap(kc);applyLevel(kc);}
 function setGap(kc,d){const v=lvChosen(kc);v.up=Math.max(0,v.up+d);applyLevel(kc);}
 // the default gap: the AltGr glyph's height at the size it is drawn, plus 2px, in 2px steps
-function stackGap(kc){const d=lvData(kc),E=st[kc].altgr;
- const h=Math.max(0,...d.a.glyph.map(c=>(glyphOf(c)||{h:0}).h));
- const half=(E&&E.half)||!!AH[catOf(kc)];return Math.ceil(((half?h/2:h)+2)/2);}
+function stackGap(kc){const d=lvData(kc),E=st[kc].altgr,half=(E&&E.half)||!!AH[catOf(kc)];
+ // the same glyph as draw(): the hint-face one as it is, else the full-size one halved
+ const drawn=c=>{const n=half?hintGlyph(c):null,h=(n||glyphOf(c)||{h:0}).h;return half&&!n?(h+1)>>1:h;};
+ return Math.ceil((Math.max(0,...d.a.glyph.map(drawn))+2)/2);}
 function applyLevel(kc){const d=lvData(kc),v=STATE[LANG].lv[OS][kc];
  // in an OS view the choice is that OS's: copy the shared Windows cell first
  if(OS!=="windows"){const S=STATE[LANG],ov=S.osOv[OS],own=S.osOwn[OS];
