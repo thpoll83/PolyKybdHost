@@ -5,7 +5,7 @@ import traceback
 from PyQt5.QtCore import Qt, pyqtSignal
 from PyQt5.QtGui import QGuiApplication, QCursor
 from PyQt5.QtWidgets import (
-    QMenu, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
+    QBoxLayout, QMenu, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel,
     QToolButton, QButtonGroup, QComboBox,
     QGraphicsScene,
@@ -28,6 +28,7 @@ from polyhost.gui.layout_dialog.board_scene import (
 from polyhost.gui.layout_dialog import status_screen_render as ssr
 from polyhost.gui.layout_dialog.status_screen_render import StatusScreenRenderer
 from polyhost.gui.layout_dialog.keycode_browser import KeycodeBrowser
+from polyhost.gui.ui_kit import CHOICE_STYLE, px
 from polyhost.gui.user_lang_board import tap_keycode
 from polyhost.gui.zoomable_graphics_view import ZoomableGraphicsView
 from polyhost.i18n import _, _f
@@ -49,6 +50,50 @@ def _lang_code(value):
     if len(value) == 5 and value[2] == "-" and (value[:2] + value[3:]).isalpha():
         return value
     return None
+
+
+class HeaderRow(QWidget):
+    """The layer buttons, and the choices for the preview beside them. In a window too
+    narrow for both, the choices go to a line of their own, so no layer is hidden."""
+
+    def __init__(self, layers, language, modes):
+        super().__init__()
+        self.setStyleSheet(CHOICE_STYLE)
+        self.layers, self.view_choices = layers, QWidget()
+        # ⚠️ No width cap on the label: 50 px cut "Layers:" off.
+        self.label = QLabel(_("Layers:"))
+        self.label.setMinimumHeight(layers.minimumSizeHint().height())   # beside line one
+        first = QHBoxLayout()
+        first.addWidget(self.label, 0, Qt.AlignTop)
+        # The stretch factor is on the buttons. An addStretch() beside them would take the
+        # width, and the buttons would wrap one by one.
+        first.addWidget(layers, 1)
+        second = QHBoxLayout(self.view_choices)
+        second.setContentsMargins(0, 0, 0, 0)
+        second.addWidget(language)
+        second.addSpacing(px(8))
+        second.addStretch(1)
+        second.addWidget(modes)
+        self._lines = QBoxLayout(QBoxLayout.LeftToRight, self)
+        self._lines.setContentsMargins(0, 0, 0, 0)
+        self._lines.setSpacing(px(8))
+        self._lines.addLayout(first, 1)
+        self._lines.addWidget(self.view_choices)
+
+    def one_line_width(self) -> int:
+        """The width from which the layer buttons and the choices fit beside each other."""
+        gaps = 2 * self._lines.spacing()        # after the label, and after the buttons
+        return (self.label.sizeHint().width() + self.layers.one_line_width()
+                + self.view_choices.sizeHint().width() + gaps)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        one_line = self.width() >= self.one_line_width()
+        self._lines.setDirection(QBoxLayout.LeftToRight if one_line
+                                 else QBoxLayout.TopToBottom)
+        # A stretch factor acts along the direction. On two lines it would make the header
+        # take height from the keyboard picture.
+        self._lines.setStretch(0, 1 if one_line else 0)
 
 
 # The preview's OS list: an `OsType` name and its text (product names, not translated).
@@ -176,26 +221,11 @@ class KbLayoutDialog(BoardScene, QMainWindow):
                 hint = layer_names.get(idx)
                 my_options.append(f"{idx} {hint}" if hint else str(idx))
 
-        header_layout = QHBoxLayout()
         self.layers = ButtonArray(my_options)
-        self.layers.setMaximumHeight(40)
         self.layers.connect(self.layerChanged)
-        label = QLabel(_("Layers:"))
-        # ⚠️ NO width cap here. It carried setMaximumWidth(50) and the string needs
-        # 62 px, so the header read "Layer:" -- clipped in the app itself, and in
-        # every docs screenshot of it. The cap was there to stop the label eating
-        # width, which the stretch factor on the ButtonArray below already does.
-        header_layout.addWidget(label)
-        # ⚠️ The stretch factor goes ON the ButtonArray -- do NOT push the toggle
-        # right with an addStretch() between them. `self.layers` holds a FlowLayout
-        # and is capped at 40 px high, so a stretch that takes the spare width
-        # squeezes it to ~118 px, the flow wraps every layer onto its own row, and
-        # the cap hides all but the FIRST: eight layers render as one, with nothing
-        # clipped-looking to give it away.
-        header_layout.addWidget(self.layers, 1)
-        header_layout.addWidget(self._build_preview_language())
-        header_layout.addWidget(self._build_keycap_modes())
-        main_layout.addLayout(header_layout)
+        self.header = HeaderRow(self.layers, self._build_preview_language(),
+                                self._build_keycap_modes())
+        main_layout.addWidget(self.header)
         main_layout.addWidget(self.view)
         main_layout.addWidget(self.hint)
         main_layout.addWidget(self.keycode_browser)
@@ -352,10 +382,11 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         """
         row = QWidget()
         lay = QHBoxLayout(row)
-        lay.setContentsMargins(8, 0, 8, 0)
+        lay.setContentsMargins(0, 0, 0, 0)
         lay.addWidget(QLabel(_("Preview language:"), row))
         langs = list(self._preview.languages)
         self.preview_lang = LanguagePicker(langs, row)
+        self.preview_lang.setMinimumWidth(px(160))       # gives way in a narrow window
         current = self._keyboard_lang()
         pick = (current if current in langs
                 else DEFAULT_LANG if DEFAULT_LANG in langs

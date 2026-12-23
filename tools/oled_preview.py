@@ -51,7 +51,7 @@ HINT_3Q = 0x1B         # rest of the run at 3/4 scale (kdisp_write_gfx_char_3q);
                        # takes priority, so it acts where the \x10 is dropped (held view)
 HINT_CUT = 0x1C        # a SMALL run halves the full-size glyph also where a hint-face
                        # glyph exists; no effect without \x10
-ALTGR_HALF_MIN_INK_H = 7   # halve the AltGr hint only when its ink is taller than this
+ALTGR_HALF_MIN_INK_H = 8   # halve the AltGr hint only when its ink is taller than this
 HINT_MID = 0x16        # rest of the run from the standalone 19px UI face
 HINT_BASE = 0x17       # back to the caller pool at full size; clears SMALL, 3Q, MID and CUT
 CURSOR_OPS = frozenset({0x05, 0x06, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x18})
@@ -1261,8 +1261,8 @@ def place_altgr_hint(R, alt, half: int, h_off: int, v_off: int, big_ink_max=None
     `half` is `{letter|num|sym.altgrhalf}` in lang/lut/: 1 = the small font where it has the
     character, else cut to half; 2 = always cut to half.
     ⚠️ WHICH layouts is DATA, not a size test: AltGr ink height is about 20 px on Arabic and
-    Latin. The size test only guards marks, which halving destroys: the ink-height histogram
-    of the 318 AltGr cells is empty at 8 px."""
+    Latin. The size test only guards marks, which halving destroys: on the layouts that
+    halve, no Windows hint is 9 or 10 px tall."""
     top = keeps_top(alt)        # before the ½ prefix goes in front
     box = R.bbox(alt)
     if half and box[3] - box[2] + 1 > ALTGR_HALF_MIN_INK_H and alt[0] != HINT_SMALL:

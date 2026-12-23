@@ -1,8 +1,14 @@
 {
- "fw_version": "1.25.3",
+ "fw_version": "1.28.0",
  "named": {
   "ACUTE_ACCENT": [
    180
+  ],
+  "ARABIC_0609": [
+   1545
+  ],
+  "ARABIC_060B": [
+   1547
   ],
   "ARABIC_060C": [
    1548
@@ -130,6 +136,9 @@
   "ARABIC_066C": [
    1644
   ],
+  "ARABIC_066D": [
+   1645
+  ],
   "ARABIC_0670": [
    1648
   ],
@@ -250,6 +259,9 @@
   "ARABIC_06BC": [
    1724
   ],
+  "ARABIC_06C0": [
+   1728
+  ],
   "ARABIC_06C7": [
    1735
   ],
@@ -273,6 +285,9 @@
   ],
   "ARABIC_06D2": [
    1746
+  ],
+  "ARABIC_06D6": [
+   1750
   ],
   "ARABIC_06E1": [
    1761
@@ -402,6 +417,12 @@
   ],
   "ARABIC_FATHATAN": [
    1611
+  ],
+  "ARABIC_FDF2": [
+   65010
+  ],
+  "ARABIC_FDFC": [
+   65020
   ],
   "ARABIC_FEH": [
    1601
@@ -1426,6 +1447,30 @@
   "CHEROKEE_13F4": [
    5108
   ],
+  "CHEROKEE_SMALL_13A3": [
+   58208
+  ],
+  "CHEROKEE_SMALL_13A9": [
+   58209
+  ],
+  "CHEROKEE_SMALL_13B3": [
+   58210
+  ],
+  "CHEROKEE_SMALL_13CF": [
+   58211
+  ],
+  "CHEROKEE_SMALL_13D9": [
+   58212
+  ],
+  "CHEROKEE_SMALL_13E3": [
+   58213
+  ],
+  "CHEROKEE_SMALL_13E9": [
+   58214
+  ],
+  "CHEROKEE_SMALL_13F2": [
+   58215
+  ],
   "CHESS_B_BISHOP": [
    9821
   ],
@@ -1747,6 +1792,9 @@
   "CYRILLIC_SM_IO": [
    1105
   ],
+  "CYRILLIC_SM_IOTIFIED_BIG_YUS": [
+   1133
+  ],
   "CYRILLIC_SM_I_W_GRAVE": [
    1117
   ],
@@ -1896,6 +1944,9 @@
   ],
   "DBL_ANGLE_QMARK_R": [
    187
+  ],
+  "DBL_LOW_9_QUOTE": [
+   8222
   ],
   "DEGREE": [
    176
@@ -2173,6 +2224,9 @@
   "DEVANAGARI_0972": [
    2418
   ],
+  "DEVANAGARI_A8FB": [
+   43259
+  ],
   "DEVA_DC_0901": [
    57600
   ],
@@ -2257,8 +2311,26 @@
   "DK_CIRCUMFLEX": [
    1048657
   ],
+  "DK_DASIA": [
+   1048670
+  ],
+  "DK_DASIA_OXIA": [
+   1048675
+  ],
+  "DK_DASIA_PERISPOMENI": [
+   1048676
+  ],
+  "DK_DASIA_VARIA": [
+   1048674
+  ],
   "DK_DIAERESIS": [
    1048656
+  ],
+  "DK_DIALYTIKA_TONOS": [
+   1048677
+  ],
+  "DK_DIALYTIKA_VARIA": [
+   1048678
   ],
   "DK_DOT_ABOVE": [
    1048665
@@ -2275,11 +2347,29 @@
   "DK_OGONEK": [
    1048663
   ],
+  "DK_PERISPOMENI": [
+   1048667
+  ],
+  "DK_PSILI": [
+   1048669
+  ],
+  "DK_PSILI_OXIA": [
+   1048672
+  ],
+  "DK_PSILI_PERISPOMENI": [
+   1048673
+  ],
+  "DK_PSILI_VARIA": [
+   1048671
+  ],
   "DK_RING": [
    1048659
   ],
   "DK_TILDE": [
    1048658
+  ],
+  "DK_YPOGEGRAMMENI": [
+   1048668
   ],
   "DONG_SIGN": [
    8363
@@ -2663,6 +2753,9 @@
   "GREEK_KAPPA": [
    922
   ],
+  "GREEK_KOPPA": [
+   990
+  ],
   "GREEK_LAMDA": [
    923
   ],
@@ -2690,11 +2783,17 @@
   "GREEK_RHO": [
    929
   ],
+  "GREEK_SAMPI": [
+   992
+  ],
   "GREEK_SIGMA": [
    931
   ],
   "GREEK_SM_ALPHA": [
    945
+  ],
+  "GREEK_SM_ARCHAIC_KOPPA": [
+   985
   ],
   "GREEK_SM_BETA": [
    946
@@ -2704,6 +2803,9 @@
   ],
   "GREEK_SM_DELTA": [
    948
+  ],
+  "GREEK_SM_DIGAMMA": [
+   989
   ],
   "GREEK_SM_EPSILON": [
    949
@@ -2750,8 +2852,14 @@
   "GREEK_SM_RHO": [
    961
   ],
+  "GREEK_SM_SAMPI": [
+   993
+  ],
   "GREEK_SM_SIGMA": [
    963
+  ],
+  "GREEK_SM_STIGMA": [
+   987
   ],
   "GREEK_SM_TAU": [
    964
@@ -2767,6 +2875,9 @@
   ],
   "GREEK_SM_ZETA": [
    950
+  ],
+  "GREEK_STIGMA": [
+   986
   ],
   "GREEK_TAU": [
    932
@@ -3182,6 +3293,9 @@
   "GURMUKHI_0A73": [
    2675
   ],
+  "GURMUKHI_KHANDA": [
+   9772
+  ],
   "GURU_DC_0A01": [
    57824
   ],
@@ -3502,6 +3616,9 @@
   ],
   "HINT_BASE": [
    23
+  ],
+  "HINT_CUT": [
+   28
   ],
   "HINT_ERASE": [
    20
@@ -4960,6 +5077,102 @@
   "KHMER_17E9": [
    6121
   ],
+  "KHMER_19E0": [
+   6624
+  ],
+  "KHMER_19E1": [
+   6625
+  ],
+  "KHMER_19E2": [
+   6626
+  ],
+  "KHMER_19E3": [
+   6627
+  ],
+  "KHMER_19E4": [
+   6628
+  ],
+  "KHMER_19E5": [
+   6629
+  ],
+  "KHMER_19E6": [
+   6630
+  ],
+  "KHMER_19E7": [
+   6631
+  ],
+  "KHMER_19E8": [
+   6632
+  ],
+  "KHMER_19E9": [
+   6633
+  ],
+  "KHMER_19EA": [
+   6634
+  ],
+  "KHMER_19EB": [
+   6635
+  ],
+  "KHMER_19EC": [
+   6636
+  ],
+  "KHMER_19ED": [
+   6637
+  ],
+  "KHMER_19EE": [
+   6638
+  ],
+  "KHMER_19EF": [
+   6639
+  ],
+  "KHMER_19F0": [
+   6640
+  ],
+  "KHMER_19F1": [
+   6641
+  ],
+  "KHMER_19F2": [
+   6642
+  ],
+  "KHMER_19F3": [
+   6643
+  ],
+  "KHMER_19F4": [
+   6644
+  ],
+  "KHMER_19F5": [
+   6645
+  ],
+  "KHMER_19F6": [
+   6646
+  ],
+  "KHMER_19F7": [
+   6647
+  ],
+  "KHMER_19F8": [
+   6648
+  ],
+  "KHMER_19F9": [
+   6649
+  ],
+  "KHMER_19FA": [
+   6650
+  ],
+  "KHMER_19FB": [
+   6651
+  ],
+  "KHMER_19FC": [
+   6652
+  ],
+  "KHMER_19FD": [
+   6653
+  ],
+  "KHMER_19FE": [
+   6654
+  ],
+  "KHMER_19FF": [
+   6655
+  ],
   "KHMR_DC_17B6": [
    57984
   ],
@@ -6091,6 +6304,9 @@
   "LLENTICULAR_BRACKET": [
    12304
   ],
+  "LOW_9_QUOTE": [
+   8218
+  ],
   "LWCORNER_BRACKET": [
    12302
   ],
@@ -6300,6 +6516,12 @@
   ],
   "MASC_ORDINAL_IND": [
    186
+  ],
+  "MATH_ANGLE_BRACKET_L": [
+   10216
+  ],
+  "MATH_ANGLE_BRACKET_R": [
+   10217
   ],
   "MICRO_SIGN": [
    181
@@ -7690,6 +7912,9 @@
   ],
   "PRIVATE_WORLD": [
    127760
+  ],
+  "PUNCT_2013": [
+   8211
   ],
   "PUNCT_2018": [
    8216

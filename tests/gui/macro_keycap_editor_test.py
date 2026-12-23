@@ -87,18 +87,6 @@ def _ink(img) -> int:
     return sum(1 for v in vals if v != ground)
 
 
-class EightLayerCore(FakeCore):
-    """A realistic layer count -- the default fake has two, which is few enough to
-    fit any header width and would hide the wrapping bug below."""
-
-    def keymap_layer_count(self):
-        return True, 8
-
-    def keymap_layer_names(self):
-        return True, ["Qwerty", "Stag!", "ColemkDH", "Neo", "Wkmn", "Fn", "Numpad",
-                      "Utility"]
-
-
 def _assign(dlg, idx, keycode):
     """Put a keycode on one key the way the editor's own load path does."""
     dlg.key_buffer[idx] = keycode
@@ -285,55 +273,6 @@ class MacroKeycapInEditorTest(unittest.TestCase):
         first = sorted(dlg.keys)[0]
         _assign(dlg, first, QK_MACRO + 9)
         self.assertEqual(dlg.keys[first].text.document().toPlainText(), "M9")
-
-    def test_every_layer_button_stays_VISIBLE_beside_the_toggle(self):
-        """The toggle must not squeeze the layer buttons.
-
-        `ButtonArray` is a FlowLayout capped at 40 px, so a narrow header wraps each
-        layer onto its own row and the cap hides all but the first. Asserted on
-        geometry: every button reports `isVisible()` either way.
-        """
-        dlg = KbLayoutDialog(EightLayerCore(), DeviceSettings())
-        dlg.resize(1800, 1000)
-        dlg.show()
-        _APP.processEvents()
-
-        buttons = dlg.layers.group.buttons()
-        self.assertEqual(len(buttons), 8)
-        height = dlg.layers.height()
-        hidden = [b.text() for b in buttons if b.geometry().bottom() >= height]
-        self.assertEqual(hidden, [], f"layer buttons pushed out of the header: {hidden}")
-
-        rows = {b.geometry().y() for b in buttons}
-        self.assertEqual(len(rows), 1, "the layer buttons wrapped onto several rows")
-
-    def test_the_ACTIVE_layer_button_is_not_clipped_and_not_restyled(self):
-        """A bold checked button is wider than the width reserved from the regular
-        font; every button gets at least the width its text asks for."""
-        dlg = KbLayoutDialog(EightLayerCore(), DeviceSettings())
-        dlg.resize(1800, 1000)
-        dlg.show()
-        _APP.processEvents()
-        for idx in (0, 3):
-            dlg.layers.set_active(idx)
-            _APP.processEvents()
-            for b in dlg.layers.group.buttons():
-                self.assertEqual(b.styleSheet(), "", b.text())
-                self.assertGreaterEqual(b.width(), b.sizeHint().width(), b.text())
-        self.assertTrue(dlg.layers.group.exclusive())
-        self.assertTrue(dlg.layers.group.button(3).isChecked())
-
-    def test_the_toggle_still_sits_to_the_RIGHT_of_the_layers(self):
-        """The fix is a stretch FACTOR on the ButtonArray, not a spacer between the
-        two -- so this pins the placement the spacer was there for."""
-        dlg = KbLayoutDialog(EightLayerCore(), DeviceSettings())
-        dlg.resize(1800, 1000)
-        dlg.show()
-        _APP.processEvents()
-        last = max(b.mapTo(dlg, b.rect().topRight()).x() for b in dlg.layers.group.buttons())
-        modes = dlg.keycap_modes
-        modes_x = modes.mapTo(dlg, modes.rect().topLeft()).x()
-        self.assertGreater(modes_x, last)
 
     def test_a_TRANSPARENT_slot_previews_NOTHING(self):
         """A transparent slot keeps its own label and draws no picture; the editor

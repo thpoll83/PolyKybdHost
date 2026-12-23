@@ -306,6 +306,29 @@ def _resident_pack(pk: pathlib.Path, fonts_dir: str, op) -> bytes:
     return fr.encode_pack(out)
 
 
+def one_line_per_entry(obj: dict) -> str:
+    """JSON text with one line per entry of each table in `obj`.
+
+    `lang_lut.json` was one line of 720,000 characters, so a change to one legend put
+    the whole file in the diff, and a reviewer with an input limit rejected it.
+    """
+    def compact(value) -> str:
+        return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+    parts = []
+    for name in sorted(obj):
+        table = obj[name]
+        if table and isinstance(table, dict):
+            rows, (first, last) = [f"{compact(k)}:{compact(table[k])}" for k in sorted(table)], "{}"
+        elif table and isinstance(table, list):
+            rows, (first, last) = [compact(value) for value in table], "[]"
+        else:
+            parts.append(f"{compact(name)}:{compact(table)}")
+            continue
+        parts.append(f"{compact(name)}:{first}\n" + ",\n".join(rows) + f"\n{last}")
+    return "{\n" + ",\n".join(parts) + "\n}\n"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--firmware", help="<fw>/keyboards/polykybd (default: beside this repo)")
@@ -328,12 +351,8 @@ def main() -> int:
             old = path.read_bytes() if path.exists() else None
             text = None
         else:
-            # The 142-language table is a blob nobody reads in a diff, so it is
-            # written compact; the small files stay indented for review.
-            compact = name == "lang_lut.json"
-            text = json.dumps(obj, ensure_ascii=False, sort_keys=True,
-                              **({"separators": (",", ":")} if compact
-                                 else {"indent": 1})) + "\n"
+            text = (one_line_per_entry(obj) if name == "lang_lut.json" else
+                    json.dumps(obj, ensure_ascii=False, sort_keys=True, indent=1) + "\n")
             blob = text.encode("utf-8")
             old = path.read_text(encoding="utf-8") if path.exists() else None
             n = len(obj.get("legends") or obj.get("tags") or obj.get("grid")

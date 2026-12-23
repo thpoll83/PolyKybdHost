@@ -1039,9 +1039,13 @@
   "41198": "KCL_KWGB",
   "41199": "KCL_GVIM",
   "41200": "KCL_PZPL",
-  "41201": "KCL_END"
+  "41201": "KCL_RLRS",
+  "41202": "KCL_TFTR",
+  "41203": "KCL_BPBG",
+  "41204": "KCL_GPGR",
+  "41205": "KCL_END"
  },
- "fw_version": "1.25.3",
+ "fw_version": "1.28.0",
  "ime": {
   "families": {
    "en-AU": "RALT",
