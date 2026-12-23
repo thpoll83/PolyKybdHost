@@ -60,16 +60,27 @@ HOVER_ALPHA = 35
 _BY_NAME = {name: (light, dark) for name, light, dark in SLOTS + (NEUTRAL,)}
 
 
+def named_color(name, dark):
+    """The hex colour of a slot ("red", "green", ...) for the dark or the light theme."""
+    return _BY_NAME[name][bool(dark)]
+
+
 def section_color(section_id, dark):
     """The hex colour of ``section_id`` for the dark or the light theme."""
-    light_hex, dark_hex = _BY_NAME[SECTION_SLOTS.get(section_id, NEUTRAL[0])]
-    return dark_hex if dark else light_hex
+    return named_color(SECTION_SLOTS.get(section_id, NEUTRAL[0]), dark)
 
 
 def tint(hexcolor, alpha=TINT_ALPHA):
     """``hexcolor`` as an ``rgba()`` style sheet colour with ``alpha`` (0-255)."""
     r, g, b = (int(hexcolor[i:i + 2], 16) for i in (1, 3, 5))
     return f"rgba({r}, {g}, {b}, {alpha})"
+
+
+def mix(hexcolor, base, alpha=TINT_ALPHA):
+    """The colour that ``tint(hexcolor, alpha)`` has on the background ``base``."""
+    return "#" + "".join(
+        f"{round((int(hexcolor[i:i + 2], 16) * alpha + int(base[i:i + 2], 16) * (255 - alpha)) / 255):02x}"
+        for i in (1, 3, 5))
 
 
 def _luminance(hexcolor):

@@ -136,8 +136,9 @@ class UserLayoutDialogTest(unittest.TestCase):
         self.assertEqual(card.text.text(), "Installed.\nLog out and in once to use the layout.")
         self.assertEqual((card.install_button.text(), dialog.layout_button.text()),
                          ("Install again", "Layout on this computer…"))
-        self.assertEqual(dialog.status.text(), "Saved on the keyboard. The language uses the layout "
-                         "installed on this computer. Log out and in once to use the layout.")
+        self.assertEqual(dialog.status.detail.text(), "The language uses the layout installed on "
+                         "this computer. Log out and in once to use the layout.")
+        self.assertEqual(dialog.status.kind, "warning")
 
         dialog.core.slots[0]["keys"] = EO
         dialog.load()
@@ -313,7 +314,8 @@ class UserLayoutDialogTest(unittest.TestCase):
         dialog, card = self.open(("la-VA", LA))
         self.waiting = []
         card.install_button.click()
-        self.assertEqual(dialog.status.text(), "Installing the keyboard layout…")
+        self.assertEqual((dialog.status.kind, dialog.status.text()),
+                         ("busy", "Installing the keyboard layout…"))
         self.assertEqual(card.text.text(), "Installing the keyboard layout…")
         for button in (card.install_button, dialog.save_button, dialog.settings_button):
             self.assertFalse(button.isEnabled())

@@ -12,7 +12,7 @@ import copy
 import logging
 import sys
 
-from PyQt5.QtCore import QSize, Qt, pyqtSignal
+from PyQt5.QtCore import QSize, pyqtSignal
 from PyQt5.QtGui import QIcon
 from PyQt5.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QMessageBox, QPushButton,
                              QVBoxLayout, QWidget)
@@ -20,7 +20,7 @@ from PyQt5.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QMessageBox, QPush
 from polyhost.core import language_typing
 from polyhost.gui import file_dialogs, message_box
 from polyhost.gui.layout_dialog.keycap_preview import KeycapPreview
-from polyhost.gui.ui_kit import CARD_STYLE, CHOICE_STYLE, WrapLabel, set_button_icon
+from polyhost.gui.ui_kit import CARD_STYLE, CHOICE_STYLE, StateBox, set_button_icon
 from polyhost.gui.user_lang_board import UserLangBoard, tap_keycode
 from polyhost.gui.user_lang_draft import Draft, output_kind
 from polyhost.gui.user_lang_key_card import KeyCard
@@ -103,9 +103,9 @@ class UserLanguagesTab(QWidget):
         main.addWidget(self.card)
 
         self._on_layout_changed = on_layout_changed
-        self.typing, self._message, self._busy_text = {}, "", ""
-        self.status = WrapLabel("")
-        self.status.setTextFormat(Qt.PlainText)      # it shows names from imported files
+        self.typing, self._busy_text = {}, ""
+        self._message, self._message_kind = "", ""   # the result of the last action
+        self.status = StateBox()
         self.type_button = QPushButton(_("Type what the keys show"))
         self.type_button.setToolTip(_("Every legend without an output of its own types itself"))
         self.type_button.clicked.connect(self._type_legends)
@@ -127,7 +127,7 @@ class UserLanguagesTab(QWidget):
 
     # -- reading and writing the keyboard ------------------------------------------
 
-    def load(self, message="", then=lambda: None):
+    def load(self, message="", then=lambda: None, kind=""):
         """Read the user languages off the GUI thread; called after show(). Only the
         selected one with its keys: that takes about 3 s for each. `then` runs after a read
         that worked."""
@@ -137,7 +137,7 @@ class UserLanguagesTab(QWidget):
             self.run_async(self._read_layer, lambda ok, layer: self.board.set_layer(layer)
                            if ok else log.info("User languages: no keymap: %s", layer))
         self.run_async(lambda: self.core.user_languages_get(with_keys=True, keys_of=[slot]),
-                       lambda ok, found: self._loaded(ok, found, message, then))
+                       lambda ok, found: self._loaded(ok, found, message, then, kind))
 
     def refresh(self):
         """Read again when the tray opens the tab a second time: another keyboard can be
@@ -184,14 +184,15 @@ class UserLanguagesTab(QWidget):
         return {k: st[k] for k in ("tag", "override", "keys", "flag")
                 if k != "flag" or st.get("flag")}
 
-    def _loaded(self, ok, found, message, then):
+    def _loaded(self, ok, found, message, then, kind):
         log.info("User languages read: ok=%s, filled: %s", ok,
                  [st.get("tag") for st in found.get("slots") or [] if st.get("filled")]
                  if ok and isinstance(found, dict) else found)
         if not ok or not isinstance(found, dict):
-            self.slots, message = [], _f("Cannot read the custom languages: {error}", error=found)
+            self.slots, kind = [], "error"
+            message = _f("Cannot read the custom languages: {error}", error=found)
         elif not found.get("available"):
-            self.slots = []
+            self.slots, kind = [], "warning"
             message = _("This keyboard's firmware has no custom languages. "
                         "They need firmware protocol 48 or newer.")
         else:
@@ -199,14 +200,14 @@ class UserLanguagesTab(QWidget):
             self.typing = found.get("typing") or {}
             self.flags = found.get("flags") or []
             self.own_picture = bool(found.get("own_picture"))
-        self._message = message
+        self._message, self._message_kind = message, kind
         self._set_busy(None)
         # The selected one, else the first one on the keyboard, else a new one.
         filled = [i for i, st in enumerate(self.slots) if st.get("filled")]
         slot = self.slot if self.slot in filled else (filled or [0])[0]
         if filled and "keys" not in self.slots[slot]:
             self.slot = slot
-            self.load(message, then)
+            self.load(message, then, kind)
             return
         self._open_slot(slot)
         if self.slots:
@@ -286,7 +287,7 @@ class UserLanguagesTab(QWidget):
         on the keyboard."""
         text = _f("Could not save the custom language: {error}", error=error)
         log.warning("User language %d (%s) not saved: %s", self.slot + 1, self.draft.tag, error)
-        self._say(text)
+        self._say(text, "error")
         message_box.warning(self, _("Custom languages"), text)
 
     def _written(self, ok, result, then):
@@ -298,7 +299,7 @@ class UserLanguagesTab(QWidget):
             return
         missing = (result or {}).get("missing") if isinstance(result, dict) else None
         self.load(_f("The keyboard has no glyph for: {characters}", characters=" ".join(missing))
-                  if missing else "", then)
+                  if missing else "", then, "warning" if missing else "")
 
     def _clear(self):
         if message_box.question(
@@ -318,7 +319,7 @@ class UserLanguagesTab(QWidget):
         if ok:
             self.load(_("Emptied."))
         else:
-            self._say(_f("Could not empty the custom language: {error}", error=result))
+            self._say(_f("Could not empty the custom language: {error}", error=result), "error")
 
     def _always_tags(self):
         return language_typing.tags(self.core.settings_get(language_typing.SETTING))
@@ -329,7 +330,7 @@ class UserLanguagesTab(QWidget):
         ok, msg = self.core.settings_set(language_typing.SETTING, ",".join(sorted(found)),
                                          source="user languages window")
         self.always = on if ok else not on
-        self._say("" if ok else str(msg))
+        self._say("" if ok else str(msg), "" if ok else "error")
         self._on_layout_changed()
 
     # -- editing -------------------------------------------------------------------
@@ -431,7 +432,7 @@ class UserLanguagesTab(QWidget):
             with open(path, "rb") as f:
                 found = cldr_keyboard.read(f.read())
         except (OSError, UserLanguageError) as e:
-            self._say(_f("Could not import the file: {error}", error=e))
+            self._say(_f("Could not import the file: {error}", error=e), "error")
             return
         # Only changed keys are lost: the file replaces them. A tag typed first is no reason
         # to ask, because the import keeps it or asks for another one.
@@ -518,9 +519,10 @@ class UserLanguagesTab(QWidget):
         self.busy, self._busy_text = text is not None, text or ""
         self._enable()
 
-    def _say(self, message=""):
-        """Show the result of the last action in front of the state, until the next edit."""
-        self._message = message
+    def _say(self, message="", kind=""):
+        """Show the result of the last action until the next edit: above the state when it
+        is a `kind` "warning" or "error", else as a part of it."""
+        self._message, self._message_kind = message, kind
         self._enable()
 
     def _enable(self):
@@ -539,19 +541,34 @@ class UserLanguagesTab(QWidget):
             self.layout_button.setText(
                 _("Install on this computer…") if state is None or not state.installed
                 else _("Layout on this computer…") if state.current else _("Update the layout…"))
-        self.status.setText(self._busy_text if self.busy else " ".join(
-            filter(None, (self._message, *self._state_text()))))
+        self._show_state()
 
-    def _state_text(self):
-        """Is the language saved, and who types it."""
+    def _show_state(self):
+        if self.busy:
+            self.status.set_state("busy", self._busy_text)
+            return
+        kind, title, detail = self._state()
+        if self._message_kind:
+            # The end of a sentence, where the title of the state has none.
+            detail = " ".join(filter(None, (title and title + ".", detail)))
+            kind, title = self._message_kind, self._message
+        else:
+            detail = " ".join(filter(None, (self._message, detail)))
+        self.status.set_state(kind, title, detail)
+
+    def _state(self):
+        """(kind, title, detail) for the StateBox: is the language saved, and how the
+        computer gets what it types."""
         if not self.slots:
-            return []
+            return "info", "", ""
         if self.changed():
-            return [_("Not saved yet.")]
+            return "warning", _("Not saved yet"), \
+                _("The keyboard uses your changes after you save them.")
         if not self.saved.tag:
-            return [_("Click a key, then type what it shows. A key without a normal legend shows "
-                      "the US English one.")]
-        text = [_("Saved on the keyboard.")]
+            return "info", _("New custom language"), \
+                _("Click a key, then type what it shows. A key without a normal legend shows "
+                  "the US English one.")
+        kind, text = "ok", []
         state = self.layouts.state if self.layouts else None
         if not types_something(self.saved.keys):
             text.append(_("The keyboard layout of the computer decides what the keys type."))
@@ -561,11 +578,14 @@ class UserLanguagesTab(QWidget):
             if state.current:
                 text.append(_("The language uses the layout installed on this computer."))
             elif not state.error:
+                kind = "warning"
                 text.append(_("The language has changed since the installation. "
                               "Update the layout."))
             if state.login:
+                kind = "warning"
                 text.append(_("Log out and in once to use the layout."))
         elif not self.typing.get("supported"):
+            kind = "warning"
             text.append(_("What a key types is stored on this computer. A keyboard with "
                           "firmware protocol 52 or newer types it; with this one the keys type "
                           "it once the language is installed as a keyboard layout (Linux)."))
@@ -573,8 +593,9 @@ class UserLanguagesTab(QWidget):
             text.append(_("The language uses Unicode input, because this computer has no layout "
                           "for it."))
             if not self.typing.get("unicode_ready"):
+                kind = "warning"
                 text.append(_(NO_UNICODE.get(sys.platform, NO_UNICODE["linux"])))
-        return text
+        return kind, _("Saved on the keyboard"), " ".join(text)
 
     # -- unsaved changes ---------------------------------------------------------------
 

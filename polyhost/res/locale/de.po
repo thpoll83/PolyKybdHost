@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 11:54+0000\n"
+"POT-Creation-Date: 2026-12-23 12:01+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -2407,10 +2407,10 @@ msgstr "Tastenanordnung"
 #: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_lang_settings.py:247
 #: polyhost/gui/user_lang_settings.py:284
 #: polyhost/gui/user_lang_settings.py:291
-#: polyhost/gui/user_languages_tab.py:290
-#: polyhost/gui/user_languages_tab.py:305
-#: polyhost/gui/user_languages_tab.py:394
-#: polyhost/gui/user_languages_tab.py:583
+#: polyhost/gui/user_languages_tab.py:291
+#: polyhost/gui/user_languages_tab.py:306
+#: polyhost/gui/user_languages_tab.py:395
+#: polyhost/gui/user_languages_tab.py:604
 msgid "Custom languages"
 msgstr "Eigene Sprachen"
 
@@ -5376,178 +5376,186 @@ msgstr "In der Tastatur speichern"
 msgid "Reading the custom languages…"
 msgstr "Eigene Sprachen werden gelesen…"
 
-#: polyhost/gui/user_languages_tab.py:192
+#: polyhost/gui/user_languages_tab.py:193
 #, python-brace-format
 msgid "Cannot read the custom languages: {error}"
 msgstr "Die eigenen Sprachen können nicht gelesen werden: {error}"
 
-#: polyhost/gui/user_languages_tab.py:195
+#: polyhost/gui/user_languages_tab.py:196
 msgid "This keyboard's firmware has no custom languages. They need firmware protocol 48 or newer."
 msgstr "Die Firmware dieser Tastatur hat keine eigenen Sprachen. Sie benötigen Firmware-Protokoll 48 oder neuer."
 
-#: polyhost/gui/user_languages_tab.py:249
+#: polyhost/gui/user_languages_tab.py:250
 msgid "New custom language…"
 msgstr "Neue eigene Sprache…"
 
-#: polyhost/gui/user_languages_tab.py:257
+#: polyhost/gui/user_languages_tab.py:258
 msgid "Give at least one key a legend first."
 msgstr "Zuerst mindestens einer Taste eine Beschriftung geben."
 
-#: polyhost/gui/user_languages_tab.py:272
-#: polyhost/gui/user_languages_tab.py:311
+#: polyhost/gui/user_languages_tab.py:273
+#: polyhost/gui/user_languages_tab.py:312
 msgid "Writing to the keyboard…"
 msgstr "Tastatur wird beschrieben…"
 
-#: polyhost/gui/user_languages_tab.py:287
+#: polyhost/gui/user_languages_tab.py:288
 #, python-brace-format
 msgid "Could not save the custom language: {error}"
 msgstr "Die eigene Sprache konnte nicht gespeichert werden: {error}"
 
-#: polyhost/gui/user_languages_tab.py:300
-#: polyhost/gui/user_languages_tab.py:480
+#: polyhost/gui/user_languages_tab.py:301
+#: polyhost/gui/user_languages_tab.py:481
 #, python-brace-format
 msgid "The keyboard has no glyph for: {characters}"
 msgstr "Die Tastatur hat keine Glyphe für: {characters}"
 
-#: polyhost/gui/user_languages_tab.py:306
+#: polyhost/gui/user_languages_tab.py:307
 #, python-brace-format
 msgid "Empty this custom language? The keyboard then no longer has {language}."
 msgstr "Diese eigene Sprache leeren? Die Tastatur hat dann {language} nicht mehr."
 
-#: polyhost/gui/user_languages_tab.py:319
+#: polyhost/gui/user_languages_tab.py:320
 msgid "Emptied."
 msgstr "Geleert."
 
-#: polyhost/gui/user_languages_tab.py:321
+#: polyhost/gui/user_languages_tab.py:322
 #, python-brace-format
 msgid "Could not empty the custom language: {error}"
 msgstr "Die eigene Sprache konnte nicht geleert werden: {error}"
 
-#: polyhost/gui/user_languages_tab.py:395
+#: polyhost/gui/user_languages_tab.py:396
 msgid "The layout gets what is saved on the keyboard. Save your changes first?"
 msgstr "Das Layout erhält, was in der Tastatur gespeichert ist. Zuerst die Änderungen speichern?"
 
-#: polyhost/gui/user_languages_tab.py:427
+#: polyhost/gui/user_languages_tab.py:428
 msgid "CLDR keyboard files (*.xml)"
 msgstr "CLDR-Tastaturdateien (*.xml)"
 
-#: polyhost/gui/user_languages_tab.py:427
-#: polyhost/gui/user_languages_tab.py:439
-#: polyhost/gui/user_languages_tab.py:455
+#: polyhost/gui/user_languages_tab.py:428
+#: polyhost/gui/user_languages_tab.py:440
+#: polyhost/gui/user_languages_tab.py:456
 msgid "Import a CLDR keyboard"
 msgstr "CLDR-Tastatur importieren"
 
-#: polyhost/gui/user_languages_tab.py:434
+#: polyhost/gui/user_languages_tab.py:435
 #, python-brace-format
 msgid "Could not import the file: {error}"
 msgstr "Datei konnte nicht importiert werden: {error}"
 
-#: polyhost/gui/user_languages_tab.py:439
+#: polyhost/gui/user_languages_tab.py:440
 msgid "The file replaces these changes. Import it?"
 msgstr "Die Datei ersetzt diese Änderungen. Importieren?"
 
-#: polyhost/gui/user_languages_tab.py:452
+#: polyhost/gui/user_languages_tab.py:453
 #, python-brace-format
 msgid "Imported: {name}."
 msgstr "Importiert: {name}."
 
-#: polyhost/gui/user_languages_tab.py:461
+#: polyhost/gui/user_languages_tab.py:462
 msgid "The file does not say which country the language is for. Choose it in the language settings."
 msgstr "In der Datei steht nicht, für welches Land die Sprache ist. Das Land in den Spracheinstellungen auswählen."
 
-#: polyhost/gui/user_languages_tab.py:464
+#: polyhost/gui/user_languages_tab.py:465
 #, python-brace-format
 msgid "Keys left out because a custom language has no such level (Shift+AltGr, for example): {n}"
 msgstr "Ausgelassene Tasten, weil eine Benutzersprache diese Ebene nicht hat (zum Beispiel Umschalt+AltGr): {n}"
 
-#: polyhost/gui/user_languages_tab.py:467
+#: polyhost/gui/user_languages_tab.py:468
 #, python-brace-format
 msgid "Keys without an output, because their rules do more than add an accent: {keys}"
 msgstr "Tasten ohne Ausgabe, weil ihre Regeln mehr tun, als einen Akzent hinzuzufügen: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:469
+#: polyhost/gui/user_languages_tab.py:470
 #, python-brace-format
 msgid "Keys with more characters than one key can hold: {keys}"
 msgstr "Tasten mit mehr Zeichen, als eine Taste aufnehmen kann: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:475
+#: polyhost/gui/user_languages_tab.py:476
 msgid "The keyboard cannot do these replacements of the file:"
 msgstr "Diese Ersetzungen aus der Datei kann die Tastatur nicht ausführen:"
 
-#: polyhost/gui/user_languages_tab.py:540
+#: polyhost/gui/user_languages_tab.py:542
 msgid "Install on this computer…"
 msgstr "Auf diesem Rechner installieren…"
 
-#: polyhost/gui/user_languages_tab.py:541
+#: polyhost/gui/user_languages_tab.py:543
 msgid "Layout on this computer…"
 msgstr "Layout auf diesem Rechner…"
 
-#: polyhost/gui/user_languages_tab.py:541
+#: polyhost/gui/user_languages_tab.py:543
 msgid "Update the layout…"
 msgstr "Layout aktualisieren…"
 
-#: polyhost/gui/user_languages_tab.py:550
-msgid "Not saved yet."
-msgstr "Noch nicht gespeichert."
+#: polyhost/gui/user_languages_tab.py:565
+msgid "Not saved yet"
+msgstr "Noch nicht gespeichert"
 
-#: polyhost/gui/user_languages_tab.py:552
+#: polyhost/gui/user_languages_tab.py:566
+msgid "The keyboard uses your changes after you save them."
+msgstr "Die Tastatur verwendet die Änderungen erst nach dem Speichern."
+
+#: polyhost/gui/user_languages_tab.py:568
+msgid "New custom language"
+msgstr "Neue eigene Sprache"
+
+#: polyhost/gui/user_languages_tab.py:569
 msgid "Click a key, then type what it shows. A key without a normal legend shows the US English one."
 msgstr "Auf eine Taste klicken und dann eingeben, was sie zeigt. Eine Taste ohne normale Beschriftung zeigt die von US-Englisch."
 
-#: polyhost/gui/user_languages_tab.py:554
-msgid "Saved on the keyboard."
-msgstr "In der Tastatur gespeichert."
-
-#: polyhost/gui/user_languages_tab.py:557
+#: polyhost/gui/user_languages_tab.py:574
 msgid "The keyboard layout of the computer decides what the keys type."
 msgstr "Das Tastaturlayout des Rechners bestimmt, was die Tasten tippen."
 
-#: polyhost/gui/user_languages_tab.py:559
+#: polyhost/gui/user_languages_tab.py:576
 msgid "The language always uses Unicode input."
 msgstr "Die Sprache verwendet immer die Unicode-Eingabe."
 
-#: polyhost/gui/user_languages_tab.py:562
+#: polyhost/gui/user_languages_tab.py:579
 msgid "The language uses the layout installed on this computer."
 msgstr "Die Sprache verwendet das auf diesem Rechner installierte Layout."
 
-#: polyhost/gui/user_languages_tab.py:564
+#: polyhost/gui/user_languages_tab.py:582
 #: polyhost/gui/user_layout_dialog.py:246
 msgid "The language has changed since the installation. Update the layout."
 msgstr "Die Sprache wurde seit der Installation geändert. Das Layout aktualisieren."
 
-#: polyhost/gui/user_languages_tab.py:567
+#: polyhost/gui/user_languages_tab.py:586
 #: polyhost/gui/user_layout_dialog.py:252
 msgid "Log out and in once to use the layout."
 msgstr "Einmal ab- und wieder anmelden, um das Layout zu verwenden."
 
-#: polyhost/gui/user_languages_tab.py:569
+#: polyhost/gui/user_languages_tab.py:589
 msgid "What a key types is stored on this computer. A keyboard with firmware protocol 52 or newer types it; with this one the keys type it once the language is installed as a keyboard layout (Linux)."
 msgstr "Was eine Taste tippt, wird auf diesem Rechner gespeichert. Eine Tastatur mit Firmware-Protokoll 52 oder neuer tippt es; mit dieser hier tippen die Tasten es, sobald die Sprache als Tastaturlayout installiert ist (Linux)."
 
-#: polyhost/gui/user_languages_tab.py:573
+#: polyhost/gui/user_languages_tab.py:593
 msgid "The language uses Unicode input, because this computer has no layout for it."
 msgstr "Die Sprache verwendet die Unicode-Eingabe, weil dieser Rechner kein Layout dafür hat."
 
-#: polyhost/gui/user_languages_tab.py:583
+#: polyhost/gui/user_languages_tab.py:598
+msgid "Saved on the keyboard"
+msgstr "In der Tastatur gespeichert"
+
+#: polyhost/gui/user_languages_tab.py:604
 msgid "Discard the changes that are not saved?"
 msgstr "Die nicht gespeicherten Änderungen verwerfen?"
 
-#: polyhost/gui/user_languages_tab.py:589
+#: polyhost/gui/user_languages_tab.py:610
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "Sprach-Tag: {tag}"
 
-#: polyhost/gui/user_languages_tab.py:591
+#: polyhost/gui/user_languages_tab.py:612
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr "Flagge: {flag}"
 
-#: polyhost/gui/user_languages_tab.py:594
+#: polyhost/gui/user_languages_tab.py:615
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "Tasten: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:597
+#: polyhost/gui/user_languages_tab.py:618
 msgid "These changes are not on the keyboard yet:"
 msgstr "Diese Änderungen sind noch nicht auf der Tastatur:"
 

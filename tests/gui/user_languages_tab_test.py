@@ -8,7 +8,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 # Only a missing PyQt5 skips: a broken module must fail the run.
 try:
-    from PyQt5.QtCore import QEvent
+    from PyQt5.QtCore import QEvent, Qt
     from PyQt5.QtGui import QFocusEvent, QImage
     from PyQt5.QtWidgets import QApplication, QMessageBox
     _IMPORT_ERR = None
@@ -236,7 +236,8 @@ class UserLanguagesTabTest(unittest.TestCase):
         card.output.shift.click()
         self.assertEqual([row.types.text() for row in card.rows.values()],
                          ["ŧ", "Ŧ", "same as Shift", "Shift + 1"])
-        self.assertEqual(dialog.status.text(), "Not saved yet.")
+        self.assertEqual((dialog.status.kind, dialog.status.title.text()),
+                         ("warning", "Not saved yet"))
         self.assertTrue(dialog.save_button.isEnabled())
         dialog.save_button.click()
         self.assertEqual(core.calls, [("define", 0, "la-VA", False)])
@@ -244,7 +245,8 @@ class UserLanguagesTabTest(unittest.TestCase):
             "normal": "ŧ", "shift": "Ŧ", "output": {
                 "normal": "legend", "shift": "legend",
                 "altgr": {"remap": "KC_1", "mods": ["shift"]}}}})
-        self.assertTrue(dialog.status.text().startswith("Saved on the keyboard."))
+        self.assertEqual((dialog.status.kind, dialog.status.title.text()),
+                         ("ok", "Saved on the keyboard"))
         self.assertEqual(self.languages(dialog),
                          ["Latin, Vatican City (la-VA)", "New custom language…"])
         self.assertFalse(dialog.changed())
@@ -311,7 +313,8 @@ class UserLanguagesTabTest(unittest.TestCase):
         dialog._pick_key("KC_A")
         dialog.save_button.click()
         self.assertIn("KC_Q normal: unicode takes", self.warning.call_args.args[2])
-        self.assertIn("unicode takes", dialog.status.text())
+        self.assertIn("unicode takes", dialog.status.title.text())
+        self.assertEqual(dialog.status.kind, "error")
         self.assertEqual((dialog.key, core.calls), ("KC_Q", []))
         self.type_in(dialog.card.output.text, "ks")
         self.assertEqual(dialog.card.rows["normal"].types.text(), "ks")
@@ -325,7 +328,10 @@ class UserLanguagesTabTest(unittest.TestCase):
         self.settings(dialog, "la-VA")
         self.type_in(dialog.card.rows["normal"].legend, "a")
         dialog.save_button.click()
-        self.assertIn("safe mode", dialog.status.text())
+        self.assertIn("safe mode", dialog.status.title.text())
+        self.assertEqual((dialog.status.kind, dialog.status.detail.text()),
+                         ("error", "Not saved yet. The keyboard uses your changes after you save "
+                                   "them."))
         self.assertTrue(dialog.changed())
         self.assertTrue(dialog.save_button.isEnabled())
 
@@ -548,7 +554,8 @@ class UserLanguagesTabTest(unittest.TestCase):
         self.assertEqual(core.calls[-1], ("clear", 0))
         self.assertEqual(core.expected["tag"], "la-VA")
         self.assertEqual(self.changes, 1)
-        self.assertTrue(dialog.status.text().startswith("Emptied. Click a key"))
+        self.assertEqual(dialog.status.kind, "info")
+        self.assertTrue(dialog.status.detail.text().startswith("Emptied. Click a key"))
         self.assertEqual(self.languages(dialog), ["New custom language…"])
         dialog.settings_button.click()
         self.assertFalse(dialog.settings.empty_button.isEnabled())
@@ -568,7 +575,8 @@ class UserLanguagesTabTest(unittest.TestCase):
             dialog.settings_button.click()
             dialog.settings.always.click()
             dialog.settings.accept()
-        self.assertTrue(dialog.status.text().startswith("read only Saved on"))
+        self.assertEqual((dialog.status.kind, dialog.status.title.text()), ("error", "read only"))
+        self.assertTrue(dialog.status.detail.text().startswith("Saved on the keyboard. The "))
         with mock.patch.object(core, "settings_get") as read:  # an RPC in client mode
             dialog._pick_key("KC_A")
             self.type_in(dialog.card.rows["normal"].legend, "a")
@@ -657,7 +665,8 @@ class UserLanguagesTabTest(unittest.TestCase):
             self.assertEqual(dialog.draft.tag, tag)
             self.assertEqual(told.called, not tag)
         self.assertIn("<b>x", dialog.status.text())
-        self.assertEqual(dialog.status.textFormat(), uld.Qt.PlainText)
+        for label in (dialog.status.title, dialog.status.detail):
+            self.assertEqual(label.textFormat(), Qt.PlainText)
 
     def test_an_import_asks_only_when_it_replaces_changed_keys(self):
         """A tag typed before the import brought up "Discard ...?" (hardware test)."""
@@ -697,12 +706,12 @@ class UserLanguagesTabTest(unittest.TestCase):
 
     def test_the_board_is_not_mirrored_in_a_right_to_left_language(self):
         self.addCleanup(QApplication.setLayoutDirection, QApplication.layoutDirection())
-        QApplication.setLayoutDirection(uld.Qt.RightToLeft)
+        QApplication.setLayoutDirection(Qt.RightToLeft)
         dialog = self.open(_Core())
         self.app.processEvents()
         tile = dialog.board.tile
         self.assertLess(tile["KC_1"].x(), tile["KC_2"].x())
-        self.assertEqual(dialog.board.view.layoutDirection(), uld.Qt.LeftToRight)
+        self.assertEqual(dialog.board.view.layoutDirection(), Qt.LeftToRight)
 
     def test_the_board_shows_the_default_layer_of_the_keyboard(self):
         core = _Core()
