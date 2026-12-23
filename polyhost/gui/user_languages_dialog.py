@@ -601,13 +601,18 @@ class UserLanguagesDialog(QDialog):
         """Replace the draft with a CLDR Keyboard file. Nothing is written yet."""
         path, _filter = file_dialogs.get_open_file_name(
             self, _("Import a CLDR keyboard"), "", _("CLDR keyboard files (*.xml)"))
-        if not path or not self._may_discard():
+        if not path:
             return
         try:
             with open(path, "rb") as f:
                 found = cldr_keyboard.read(f.read())
         except (OSError, UserLanguageError) as e:
             self.status.setText(_f("Could not import the file: {error}", error=e))
+            return
+        # Only changed keys are lost: the file replaces them. A tag typed first is no reason
+        # to ask, because the import keeps it or asks for another one.
+        if self.draft.changed_keys(self.saved) and not self._ask_unsaved(
+                _("Import a CLDR keyboard"), _("The file replaces these changes. Import it?")):
             return
         tag, override = self.draft.tag, self.draft.override
         try:
@@ -711,8 +716,11 @@ class UserLanguagesDialog(QDialog):
     # -- closing -----------------------------------------------------------------------
 
     def _may_discard(self):
-        if not self.changed():
-            return True
+        return not self.changed() or self._ask_unsaved(
+            _("User languages"), _("Discard the changes that are not saved?"))
+
+    def _ask_unsaved(self, title, question):
+        """Name what is not saved and ask the question: True for yes."""
         what = []
         if (self.draft.tag, self.draft.override) != (self.saved.tag, self.saved.override):
             what.append(_f("Language tag: {tag}", tag=self.draft.tag or "-"))
@@ -720,9 +728,8 @@ class UserLanguagesDialog(QDialog):
         if keys:
             what.append(_f("Keys: {keys}", keys=", ".join(keys)))
         return message_box.question(
-            self, _("User languages"),
-            "\n".join([_("These changes are not on the keyboard yet:"), *what, "",
-                       _("Discard the changes that are not saved?")]),
+            self, title,
+            "\n".join([_("These changes are not on the keyboard yet:"), *what, "", question]),
             default=QMessageBox.No) == QMessageBox.Yes
 
     def reject(self):

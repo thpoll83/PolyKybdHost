@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 07:33+0000\n"
+"POT-Creation-Date: 2026-12-23 07:39+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
@@ -5044,7 +5044,7 @@ msgstr "AltGr"
 #: polyhost/gui/user_languages_dialog.py:275
 #: polyhost/gui/user_languages_dialog.py:497
 #: polyhost/gui/user_languages_dialog.py:515
-#: polyhost/gui/user_languages_dialog.py:723
+#: polyhost/gui/user_languages_dialog.py:720
 msgid "User languages"
 msgstr "ユーザー定義言語"
 
@@ -5139,7 +5139,7 @@ msgid "{n}: (empty)"
 msgstr "{n}: (空)"
 
 #: polyhost/gui/user_languages_dialog.py:473
-#: polyhost/gui/user_languages_dialog.py:631
+#: polyhost/gui/user_languages_dialog.py:636
 msgid "Give the language tag with a country, e.g. la-VA."
 msgstr "言語タグを国付きで入力してください (例: la-VA)。"
 
@@ -5202,7 +5202,8 @@ msgid "CLDR keyboard files (*.xml)"
 msgstr "CLDR キーボードファイル (*.xml)"
 
 #: polyhost/gui/user_languages_dialog.py:603
-#: polyhost/gui/user_languages_dialog.py:625
+#: polyhost/gui/user_languages_dialog.py:615
+#: polyhost/gui/user_languages_dialog.py:630
 msgid "Import a CLDR keyboard"
 msgstr "CLDR キーボードをインポート"
 
@@ -5211,58 +5212,62 @@ msgstr "CLDR キーボードをインポート"
 msgid "Could not import the file: {error}"
 msgstr "ファイルをインポートできませんでした: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:622
+#: polyhost/gui/user_languages_dialog.py:615
+msgid "The file replaces these changes. Import it?"
+msgstr "ファイルをインポートすると、これらの変更は置き換えられます。インポートしますか?"
+
+#: polyhost/gui/user_languages_dialog.py:627
 #, python-brace-format
 msgid "Imported: {name}. Not saved yet."
 msgstr "インポートしました: {name}。まだ保存されていません。"
 
-#: polyhost/gui/user_languages_dialog.py:633
+#: polyhost/gui/user_languages_dialog.py:638
 #, python-brace-format
 msgid "Keys left out because a user language has no such level (Shift+AltGr, for example): {n}"
 msgstr "ユーザー言語にないレベル (Shift+AltGr など) のため省略したキー: {n}"
 
-#: polyhost/gui/user_languages_dialog.py:636
+#: polyhost/gui/user_languages_dialog.py:641
 #, python-brace-format
 msgid "Keys without an output, because their rules do more than add an accent: {keys}"
 msgstr "規則がアクセントの追加だけではないため出力のないキー: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:638
+#: polyhost/gui/user_languages_dialog.py:643
 #, python-brace-format
 msgid "Keys with more characters than one key can hold: {keys}"
 msgstr "1 つのキーに入る文字数を超えるキー: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:642
+#: polyhost/gui/user_languages_dialog.py:647
 #, python-brace-format
 msgid "Rules of the file that the keyboard does not follow: {n}"
 msgstr "キーボードが適用しないファイル内の規則: {n}"
 
-#: polyhost/gui/user_languages_dialog.py:647
+#: polyhost/gui/user_languages_dialog.py:652
 #, python-brace-format
 msgid "The keyboard has no glyph for: {characters}"
 msgstr "キーボードに次の文字のグリフがありません: {characters}"
 
-#: polyhost/gui/user_languages_dialog.py:661
+#: polyhost/gui/user_languages_dialog.py:666
 #, python-brace-format
 msgid "Key {key}"
 msgstr "キー {key}"
 
-#: polyhost/gui/user_languages_dialog.py:718
+#: polyhost/gui/user_languages_dialog.py:720
+msgid "Discard the changes that are not saved?"
+msgstr "保存していない変更を破棄しますか?"
+
+#: polyhost/gui/user_languages_dialog.py:726
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "言語タグ: {tag}"
 
-#: polyhost/gui/user_languages_dialog.py:721
+#: polyhost/gui/user_languages_dialog.py:729
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "キー: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:724
+#: polyhost/gui/user_languages_dialog.py:732
 msgid "These changes are not on the keyboard yet:"
 msgstr "次の変更はまだキーボードに保存されていません:"
-
-#: polyhost/gui/user_languages_dialog.py:725
-msgid "Discard the changes that are not saved?"
-msgstr "保存していない変更を破棄しますか?"
 
 #: polyhost/gui/user_layout_card.py:20
 msgid "Caps Lock"

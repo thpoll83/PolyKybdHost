@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 07:33+0000\n"
+"POT-Creation-Date: 2026-12-23 07:39+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -5063,7 +5063,7 @@ msgstr "Alt Gr"
 #: polyhost/gui/user_languages_dialog.py:275
 #: polyhost/gui/user_languages_dialog.py:497
 #: polyhost/gui/user_languages_dialog.py:515
-#: polyhost/gui/user_languages_dialog.py:723
+#: polyhost/gui/user_languages_dialog.py:720
 msgid "User languages"
 msgstr "Idiomas personalizados"
 
@@ -5158,7 +5158,7 @@ msgid "{n}: (empty)"
 msgstr "{n}: (vacío)"
 
 #: polyhost/gui/user_languages_dialog.py:473
-#: polyhost/gui/user_languages_dialog.py:631
+#: polyhost/gui/user_languages_dialog.py:636
 msgid "Give the language tag with a country, e.g. la-VA."
 msgstr "Indica la etiqueta de idioma con un país, p. ej. la-VA."
 
@@ -5221,7 +5221,8 @@ msgid "CLDR keyboard files (*.xml)"
 msgstr "Archivos de teclado CLDR (*.xml)"
 
 #: polyhost/gui/user_languages_dialog.py:603
-#: polyhost/gui/user_languages_dialog.py:625
+#: polyhost/gui/user_languages_dialog.py:615
+#: polyhost/gui/user_languages_dialog.py:630
 msgid "Import a CLDR keyboard"
 msgstr "Importar un teclado CLDR"
 
@@ -5230,58 +5231,62 @@ msgstr "Importar un teclado CLDR"
 msgid "Could not import the file: {error}"
 msgstr "No se pudo importar el archivo: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:622
+#: polyhost/gui/user_languages_dialog.py:615
+msgid "The file replaces these changes. Import it?"
+msgstr "El archivo reemplaza estos cambios. ¿Importarlo?"
+
+#: polyhost/gui/user_languages_dialog.py:627
 #, python-brace-format
 msgid "Imported: {name}. Not saved yet."
 msgstr "Importado: {name}. Aún no se ha guardado."
 
-#: polyhost/gui/user_languages_dialog.py:633
+#: polyhost/gui/user_languages_dialog.py:638
 #, python-brace-format
 msgid "Keys left out because a user language has no such level (Shift+AltGr, for example): {n}"
 msgstr "Teclas omitidas porque un idioma de usuario no tiene ese nivel (Mayús+AltGr, por ejemplo): {n}"
 
-#: polyhost/gui/user_languages_dialog.py:636
+#: polyhost/gui/user_languages_dialog.py:641
 #, python-brace-format
 msgid "Keys without an output, because their rules do more than add an accent: {keys}"
 msgstr "Teclas sin salida porque sus reglas hacen más que añadir un acento: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:638
+#: polyhost/gui/user_languages_dialog.py:643
 #, python-brace-format
 msgid "Keys with more characters than one key can hold: {keys}"
 msgstr "Teclas con más caracteres de los que caben en una tecla: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:642
+#: polyhost/gui/user_languages_dialog.py:647
 #, python-brace-format
 msgid "Rules of the file that the keyboard does not follow: {n}"
 msgstr "Reglas del archivo que el teclado no aplica: {n}"
 
-#: polyhost/gui/user_languages_dialog.py:647
+#: polyhost/gui/user_languages_dialog.py:652
 #, python-brace-format
 msgid "The keyboard has no glyph for: {characters}"
 msgstr "El teclado no tiene ningún glifo para: {characters}"
 
-#: polyhost/gui/user_languages_dialog.py:661
+#: polyhost/gui/user_languages_dialog.py:666
 #, python-brace-format
 msgid "Key {key}"
 msgstr "Tecla {key}"
 
-#: polyhost/gui/user_languages_dialog.py:718
+#: polyhost/gui/user_languages_dialog.py:720
+msgid "Discard the changes that are not saved?"
+msgstr "¿Descartar los cambios que no se han guardado?"
+
+#: polyhost/gui/user_languages_dialog.py:726
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "Etiqueta de idioma: {tag}"
 
-#: polyhost/gui/user_languages_dialog.py:721
+#: polyhost/gui/user_languages_dialog.py:729
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "Teclas: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:724
+#: polyhost/gui/user_languages_dialog.py:732
 msgid "These changes are not on the keyboard yet:"
 msgstr "Estos cambios aún no están en el teclado:"
-
-#: polyhost/gui/user_languages_dialog.py:725
-msgid "Discard the changes that are not saved?"
-msgstr "¿Descartar los cambios que no se han guardado?"
 
 #: polyhost/gui/user_layout_card.py:20
 msgid "Caps Lock"

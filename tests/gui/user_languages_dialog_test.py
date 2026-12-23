@@ -348,13 +348,32 @@ class UserLanguagesDialogTest(unittest.TestCase):
                 f.write(f"""<keyboard3 locale="{locale}"><info name="&lt;b&gt;x"/>
                     <layers formId="iso"><layer modifiers="none"><row keys="1"/></layer>
                     </layers></keyboard3>""")
-            with mock.patch.object(uld.message_box, "information") as told, \
-                    mock.patch.object(dialog, "_may_discard", return_value=True):
+            with mock.patch.object(uld.message_box, "information") as told:
                 self._import(dialog, path)
             self.assertEqual(dialog.tag.text(), tag)
             self.assertEqual(told.called, not tag)
         self.assertIn("<b>x", dialog.status.text())
         self.assertEqual(dialog.status.textFormat(), uld.Qt.PlainText)
+
+    def test_an_import_asks_only_when_it_replaces_changed_keys(self):
+        """A tag typed before the import brought up "Discard ...?" (hardware test)."""
+        dialog = self.open(_Core())
+        path = os.path.join(os.environ["XDG_CONFIG_HOME"], "asks.xml")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("""<keyboard3 locale="pcm"><info name="Pijin"/><layers formId="iso">
+                       <layer modifiers="none"><row keys="1"/></layer></layers></keyboard3>""")
+        self.type_in(dialog.tag, "pcm-NG")
+        self._import(dialog, path)
+        self.question.assert_not_called()
+        self.assertEqual((dialog.tag.text(), dialog.draft.legend("KC_GRAVE", "normal")),
+                         ("pcm-NG", "1"))
+        self.type_in(dialog.rows["normal"].legend, "x")
+        before = dialog.draft.description()
+        self.question.return_value = QMessageBox.No
+        self._import(dialog, path)
+        self.assertIn("The file replaces", self.question.call_args.args[2])
+        self.assertEqual(dialog.draft.description(), before)
+        self.question.return_value = QMessageBox.Yes
 
     def test_no_keyboard_and_old_firmware(self):
         core = _Core(available=False)

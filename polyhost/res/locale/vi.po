@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 07:33+0000\n"
+"POT-Creation-Date: 2026-12-23 07:39+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: vi\n"
@@ -5044,7 +5044,7 @@ msgstr "AltGr"
 #: polyhost/gui/user_languages_dialog.py:275
 #: polyhost/gui/user_languages_dialog.py:497
 #: polyhost/gui/user_languages_dialog.py:515
-#: polyhost/gui/user_languages_dialog.py:723
+#: polyhost/gui/user_languages_dialog.py:720
 msgid "User languages"
 msgstr "Ngôn ngữ tự tạo"
 
@@ -5139,7 +5139,7 @@ msgid "{n}: (empty)"
 msgstr "{n}: (trống)"
 
 #: polyhost/gui/user_languages_dialog.py:473
-#: polyhost/gui/user_languages_dialog.py:631
+#: polyhost/gui/user_languages_dialog.py:636
 msgid "Give the language tag with a country, e.g. la-VA."
 msgstr "Hãy nhập thẻ ngôn ngữ kèm quốc gia, ví dụ la-VA."
 
@@ -5202,7 +5202,8 @@ msgid "CLDR keyboard files (*.xml)"
 msgstr "Tệp bàn phím CLDR (*.xml)"
 
 #: polyhost/gui/user_languages_dialog.py:603
-#: polyhost/gui/user_languages_dialog.py:625
+#: polyhost/gui/user_languages_dialog.py:615
+#: polyhost/gui/user_languages_dialog.py:630
 msgid "Import a CLDR keyboard"
 msgstr "Nhập bàn phím CLDR"
 
@@ -5211,58 +5212,62 @@ msgstr "Nhập bàn phím CLDR"
 msgid "Could not import the file: {error}"
 msgstr "Không thể nhập tệp: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:622
+#: polyhost/gui/user_languages_dialog.py:615
+msgid "The file replaces these changes. Import it?"
+msgstr "Tệp sẽ thay thế các thay đổi này. Nhập tệp?"
+
+#: polyhost/gui/user_languages_dialog.py:627
 #, python-brace-format
 msgid "Imported: {name}. Not saved yet."
 msgstr "Đã nhập: {name}. Chưa lưu."
 
-#: polyhost/gui/user_languages_dialog.py:633
+#: polyhost/gui/user_languages_dialog.py:638
 #, python-brace-format
 msgid "Keys left out because a user language has no such level (Shift+AltGr, for example): {n}"
 msgstr "Số phím bị bỏ qua vì ngôn ngữ người dùng không có mức đó (ví dụ Shift+AltGr): {n}"
 
-#: polyhost/gui/user_languages_dialog.py:636
+#: polyhost/gui/user_languages_dialog.py:641
 #, python-brace-format
 msgid "Keys without an output, because their rules do more than add an accent: {keys}"
 msgstr "Phím không có đầu ra vì quy tắc của chúng làm nhiều hơn việc thêm dấu: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:638
+#: polyhost/gui/user_languages_dialog.py:643
 #, python-brace-format
 msgid "Keys with more characters than one key can hold: {keys}"
 msgstr "Phím có nhiều ký tự hơn mức một phím chứa được: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:642
+#: polyhost/gui/user_languages_dialog.py:647
 #, python-brace-format
 msgid "Rules of the file that the keyboard does not follow: {n}"
 msgstr "Số quy tắc trong tệp mà bàn phím không áp dụng: {n}"
 
-#: polyhost/gui/user_languages_dialog.py:647
+#: polyhost/gui/user_languages_dialog.py:652
 #, python-brace-format
 msgid "The keyboard has no glyph for: {characters}"
 msgstr "Bàn phím không có glyph cho: {characters}"
 
-#: polyhost/gui/user_languages_dialog.py:661
+#: polyhost/gui/user_languages_dialog.py:666
 #, python-brace-format
 msgid "Key {key}"
 msgstr "Phím {key}"
 
-#: polyhost/gui/user_languages_dialog.py:718
+#: polyhost/gui/user_languages_dialog.py:720
+msgid "Discard the changes that are not saved?"
+msgstr "Bỏ các thay đổi chưa lưu?"
+
+#: polyhost/gui/user_languages_dialog.py:726
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "Thẻ ngôn ngữ: {tag}"
 
-#: polyhost/gui/user_languages_dialog.py:721
+#: polyhost/gui/user_languages_dialog.py:729
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "Phím: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:724
+#: polyhost/gui/user_languages_dialog.py:732
 msgid "These changes are not on the keyboard yet:"
 msgstr "Các thay đổi này chưa có trên bàn phím:"
-
-#: polyhost/gui/user_languages_dialog.py:725
-msgid "Discard the changes that are not saved?"
-msgstr "Bỏ các thay đổi chưa lưu?"
 
 #: polyhost/gui/user_layout_card.py:20
 msgid "Caps Lock"

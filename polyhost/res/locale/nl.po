@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 07:33+0000\n"
+"POT-Creation-Date: 2026-12-23 07:39+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -5063,7 +5063,7 @@ msgstr "AltGr"
 #: polyhost/gui/user_languages_dialog.py:275
 #: polyhost/gui/user_languages_dialog.py:497
 #: polyhost/gui/user_languages_dialog.py:515
-#: polyhost/gui/user_languages_dialog.py:723
+#: polyhost/gui/user_languages_dialog.py:720
 msgid "User languages"
 msgstr "Gebruikerstalen"
 
@@ -5158,7 +5158,7 @@ msgid "{n}: (empty)"
 msgstr "{n}: (leeg)"
 
 #: polyhost/gui/user_languages_dialog.py:473
-#: polyhost/gui/user_languages_dialog.py:631
+#: polyhost/gui/user_languages_dialog.py:636
 msgid "Give the language tag with a country, e.g. la-VA."
 msgstr "Geef de taaltag met een land op, bijv. la-VA."
 
@@ -5221,7 +5221,8 @@ msgid "CLDR keyboard files (*.xml)"
 msgstr "CLDR-toetsenbordbestanden (*.xml)"
 
 #: polyhost/gui/user_languages_dialog.py:603
-#: polyhost/gui/user_languages_dialog.py:625
+#: polyhost/gui/user_languages_dialog.py:615
+#: polyhost/gui/user_languages_dialog.py:630
 msgid "Import a CLDR keyboard"
 msgstr "Een CLDR-toetsenbord importeren"
 
@@ -5230,58 +5231,62 @@ msgstr "Een CLDR-toetsenbord importeren"
 msgid "Could not import the file: {error}"
 msgstr "Kan het bestand niet importeren: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:622
+#: polyhost/gui/user_languages_dialog.py:615
+msgid "The file replaces these changes. Import it?"
+msgstr "Het bestand vervangt deze wijzigingen. Importeren?"
+
+#: polyhost/gui/user_languages_dialog.py:627
 #, python-brace-format
 msgid "Imported: {name}. Not saved yet."
 msgstr "Geïmporteerd: {name}. Nog niet opgeslagen."
 
-#: polyhost/gui/user_languages_dialog.py:633
+#: polyhost/gui/user_languages_dialog.py:638
 #, python-brace-format
 msgid "Keys left out because a user language has no such level (Shift+AltGr, for example): {n}"
 msgstr "Toetsen weggelaten omdat een gebruikerstaal dat niveau niet heeft (bijvoorbeeld Shift+AltGr): {n}"
 
-#: polyhost/gui/user_languages_dialog.py:636
+#: polyhost/gui/user_languages_dialog.py:641
 #, python-brace-format
 msgid "Keys without an output, because their rules do more than add an accent: {keys}"
 msgstr "Toetsen zonder uitvoer, omdat hun regels meer doen dan een accent toevoegen: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:638
+#: polyhost/gui/user_languages_dialog.py:643
 #, python-brace-format
 msgid "Keys with more characters than one key can hold: {keys}"
 msgstr "Toetsen met meer tekens dan één toets kan bevatten: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:642
+#: polyhost/gui/user_languages_dialog.py:647
 #, python-brace-format
 msgid "Rules of the file that the keyboard does not follow: {n}"
 msgstr "Regels in het bestand die het toetsenbord niet volgt: {n}"
 
-#: polyhost/gui/user_languages_dialog.py:647
+#: polyhost/gui/user_languages_dialog.py:652
 #, python-brace-format
 msgid "The keyboard has no glyph for: {characters}"
 msgstr "Het toetsenbord heeft geen glyph voor: {characters}"
 
-#: polyhost/gui/user_languages_dialog.py:661
+#: polyhost/gui/user_languages_dialog.py:666
 #, python-brace-format
 msgid "Key {key}"
 msgstr "Toets {key}"
 
-#: polyhost/gui/user_languages_dialog.py:718
+#: polyhost/gui/user_languages_dialog.py:720
+msgid "Discard the changes that are not saved?"
+msgstr "De niet-opgeslagen wijzigingen verwerpen?"
+
+#: polyhost/gui/user_languages_dialog.py:726
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "Taaltag: {tag}"
 
-#: polyhost/gui/user_languages_dialog.py:721
+#: polyhost/gui/user_languages_dialog.py:729
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "Toetsen: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:724
+#: polyhost/gui/user_languages_dialog.py:732
 msgid "These changes are not on the keyboard yet:"
 msgstr "Deze wijzigingen staan nog niet op het toetsenbord:"
-
-#: polyhost/gui/user_languages_dialog.py:725
-msgid "Discard the changes that are not saved?"
-msgstr "De niet-opgeslagen wijzigingen verwerpen?"
 
 #: polyhost/gui/user_layout_card.py:20
 msgid "Caps Lock"
