@@ -4272,7 +4272,7 @@ class PolyCore(Observable):
         "flags" are the flags a slot can show (services/user_lang_flags.py), [] when the
         keyboard cannot take a choice (before protocol 53). "own_picture": it takes a picture
         as the flag (protocol 54); "flag" is then services/user_lang_picture.py's value, or
-        "picture" alone for a slot whose keys were not read."""
+        "picture" alone for a slot whose keys or whose picture were not read."""
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
         with self._user_lang_lock:
@@ -4299,9 +4299,13 @@ class PolyCore(Observable):
                     "user_lang_read", lambda c, s=slot: self.keeb.read_user_lang(s))
                 if not ok:
                     return False, cells
-                ok, entry["flag"] = self._user_lang_flag(slot, info)
-                if not ok:
-                    return False, entry["flag"]
+                ok, flag = self._user_lang_flag(slot, info)
+                if ok:
+                    entry["flag"] = flag
+                elif keys_of is None:           # the legends of the other slots still count
+                    self.log.warning("Cannot read the flag picture of %s: %s", info["tag"], flag)
+                else:
+                    return False, flag
                 entry["keys"] = user_languages.decode(cells)
                 try:
                     entry["keys"] = self._with_outputs(slot, info, cells, entry["keys"])

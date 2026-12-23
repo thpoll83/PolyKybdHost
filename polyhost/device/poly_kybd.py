@@ -1327,7 +1327,9 @@ class PolyKybd:
             number = int.from_bytes(bytes(reply[37:39]), "little")
             if filled and number < len(self._builtin_codes):
                 flag = self._builtin_codes[number] or None
-            elif filled and number == UserLang.PICTURE_FLAG and len(reply) >= 43:
+            elif filled and number == UserLang.PICTURE_FLAG:
+                if len(reply) < 43:
+                    return False, "The keyboard's user language info reply is too short"
                 flag = user_lang_picture.UNREAD
                 picture_crc = int.from_bytes(bytes(reply[39:43]), "little")
         return True, {
