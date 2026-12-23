@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 07:24+0000\n"
+"POT-Creation-Date: 2026-12-23 07:33+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fa\n"
@@ -637,7 +637,7 @@ msgstr "کپی در کلیپ‌بورد"
 #: polyhost/gui/hid_fw_up_dialog.py:490 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:100 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_languages_dialog.py:393
+#: polyhost/gui/user_languages_dialog.py:394
 #: polyhost/gui/user_overlays_dialog.py:146
 msgid "Close"
 msgstr "بستن"
@@ -5042,219 +5042,225 @@ msgid "AltGr"
 msgstr "AltGr"
 
 #: polyhost/gui/user_languages_dialog.py:275
-#: polyhost/gui/user_languages_dialog.py:486
-#: polyhost/gui/user_languages_dialog.py:504
-#: polyhost/gui/user_languages_dialog.py:706
+#: polyhost/gui/user_languages_dialog.py:497
+#: polyhost/gui/user_languages_dialog.py:515
+#: polyhost/gui/user_languages_dialog.py:723
 msgid "User languages"
 msgstr "زبان‌های کاربر"
 
-#: polyhost/gui/user_languages_dialog.py:285
+#: polyhost/gui/user_languages_dialog.py:284
+#, python-brace-format
+msgid "e.g. {tag}"
+msgstr "مثلاً {tag}"
+
+#: polyhost/gui/user_languages_dialog.py:286
 msgid "Language and country, e.g. la-VA, haw-US or sr-Latn-RS"
 msgstr "زبان و کشور، مثلاً la-VA، haw-US یا sr-Latn-RS"
 
-#: polyhost/gui/user_languages_dialog.py:287
+#: polyhost/gui/user_languages_dialog.py:288
 msgid "Replace the built-in language with this tag"
 msgstr "جایگزینی زبان داخلی دارای این برچسب"
 
-#: polyhost/gui/user_languages_dialog.py:290
+#: polyhost/gui/user_languages_dialog.py:291
 msgid "User language"
 msgstr "زبان کاربر"
 
-#: polyhost/gui/user_languages_dialog.py:293
+#: polyhost/gui/user_languages_dialog.py:294
 msgid "Language tag"
 msgstr "برچسب زبان"
 
-#: polyhost/gui/user_languages_dialog.py:310
+#: polyhost/gui/user_languages_dialog.py:311
 msgid "Always type this language from the keyboard"
 msgstr "این زبان همیشه از صفحه‌کلید تایپ شود"
 
-#: polyhost/gui/user_languages_dialog.py:311
+#: polyhost/gui/user_languages_dialog.py:312
 msgid "Also when a keyboard layout is installed for it on this computer"
 msgstr "حتی وقتی چیدمان صفحه‌کلیدی برای آن در این رایانه نصب شده است"
 
-#: polyhost/gui/user_languages_dialog.py:364
+#: polyhost/gui/user_languages_dialog.py:365
 msgid "Level"
 msgstr "سطح"
 
-#: polyhost/gui/user_languages_dialog.py:364
+#: polyhost/gui/user_languages_dialog.py:365
 msgid "Legend"
 msgstr "نوشته"
 
-#: polyhost/gui/user_languages_dialog.py:364
+#: polyhost/gui/user_languages_dialog.py:365
 msgid "Types"
 msgstr "تایپ می‌کند"
 
-#: polyhost/gui/user_languages_dialog.py:382
+#: polyhost/gui/user_languages_dialog.py:383
 msgid "Type what the keys show"
 msgstr "تایپ آنچه کلیدها نشان می‌دهند"
 
-#: polyhost/gui/user_languages_dialog.py:383
+#: polyhost/gui/user_languages_dialog.py:384
 msgid "Every legend without an output of its own types itself"
 msgstr "هر نوشته‌ای که خروجی جداگانه ندارد، خودش را تایپ می‌کند"
 
-#: polyhost/gui/user_languages_dialog.py:385
+#: polyhost/gui/user_languages_dialog.py:386
 msgid "Import a CLDR keyboard…"
 msgstr "وارد کردن صفحه‌کلید CLDR…"
 
-#: polyhost/gui/user_languages_dialog.py:386
+#: polyhost/gui/user_languages_dialog.py:387
 msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
 msgstr "یک پروندهٔ چیدمان صفحه‌کلید (.xml) از پروژهٔ Unicode CLDR را در این پنجره می‌خواند. ذخیره پس از آن انجام می‌شود."
 
-#: polyhost/gui/user_languages_dialog.py:389
+#: polyhost/gui/user_languages_dialog.py:390
 msgid "Empty this user language…"
 msgstr "خالی کردن این زبان کاربر…"
 
-#: polyhost/gui/user_languages_dialog.py:391
+#: polyhost/gui/user_languages_dialog.py:392
 msgid "Save to the keyboard"
 msgstr "ذخیره در صفحه‌کلید"
 
-#: polyhost/gui/user_languages_dialog.py:410
+#: polyhost/gui/user_languages_dialog.py:413
 msgid "Reading the user languages…"
 msgstr "در حال خواندن زبان‌های کاربر…"
 
-#: polyhost/gui/user_languages_dialog.py:431
+#: polyhost/gui/user_languages_dialog.py:434
 #, python-brace-format
 msgid "Cannot read the user languages: {error}"
 msgstr "خواندن زبان‌های کاربر ممکن نیست: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:434
+#: polyhost/gui/user_languages_dialog.py:437
 msgid "This keyboard's firmware has no user languages. They need firmware protocol 48 or newer."
 msgstr "میان‌افزار این صفحه‌کلید زبان‌های کاربر ندارد. این زبان‌ها به میان‌افزار با پروتکل 48 یا جدیدتر نیاز دارند."
 
-#: polyhost/gui/user_languages_dialog.py:443
+#: polyhost/gui/user_languages_dialog.py:446
 #, python-brace-format
 msgid "{n}: {language}"
 msgstr "{n}: {language}"
 
 #: polyhost/gui/layout_dialog/combo_tab.py:309
 #: polyhost/gui/layout_dialog/combo_tab.py:390
-#: polyhost/gui/user_languages_dialog.py:444
+#: polyhost/gui/user_languages_dialog.py:447
 #, python-brace-format
 msgid "{n}: (empty)"
 msgstr "{n}: (خالی)"
 
-#: polyhost/gui/user_languages_dialog.py:466
+#: polyhost/gui/user_languages_dialog.py:473
+#: polyhost/gui/user_languages_dialog.py:631
+msgid "Give the language tag with a country, e.g. la-VA."
+msgstr "برچسب زبان را همراه با کشور وارد کنید، مثلاً la-VA."
+
+#: polyhost/gui/user_languages_dialog.py:475
 msgid "Give at least one key a legend first."
 msgstr "ابتدا دست‌کم برای یک کلید نوشته‌ای تعیین کنید."
 
-#: polyhost/gui/user_languages_dialog.py:475
-#: polyhost/gui/user_languages_dialog.py:509
+#: polyhost/gui/user_languages_dialog.py:486
+#: polyhost/gui/user_languages_dialog.py:520
 msgid "Writing to the keyboard…"
 msgstr "در حال نوشتن روی صفحه‌کلید…"
 
-#: polyhost/gui/user_languages_dialog.py:483
+#: polyhost/gui/user_languages_dialog.py:494
 #, python-brace-format
 msgid "Could not save the user language: {error}"
 msgstr "ذخیرهٔ زبان کاربر ممکن نشد: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:495
+#: polyhost/gui/user_languages_dialog.py:506
 msgid "Saved."
 msgstr "ذخیره شد."
 
-#: polyhost/gui/user_languages_dialog.py:498
+#: polyhost/gui/user_languages_dialog.py:509
 #, python-brace-format
 msgid "Saved. The keyboard has no glyph for: {characters}"
 msgstr "ذخیره شد. صفحه‌کلید برای این نویسه‌ها گلیف ندارد: {characters}"
 
-#: polyhost/gui/user_languages_dialog.py:505
+#: polyhost/gui/user_languages_dialog.py:516
 #, python-brace-format
 msgid "Empty user language {n}? Its legends are deleted from the keyboard."
 msgstr "زبان کاربر {n} خالی شود؟ نوشته‌های آن از صفحه‌کلید حذف می‌شوند."
 
-#: polyhost/gui/user_languages_dialog.py:517
+#: polyhost/gui/user_languages_dialog.py:528
 msgid "Emptied."
 msgstr "خالی شد."
 
-#: polyhost/gui/user_languages_dialog.py:519
+#: polyhost/gui/user_languages_dialog.py:530
 #, python-brace-format
 msgid "Could not empty the user language: {error}"
 msgstr "خالی کردن زبان کاربر ممکن نشد: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:523
+#: polyhost/gui/user_languages_dialog.py:534
 msgid "A key without a normal legend shows the US English one."
 msgstr "کلیدی که نوشتهٔ عادی ندارد، نوشتهٔ انگلیسی آمریکا را نشان می‌دهد."
 
-#: polyhost/gui/user_languages_dialog.py:525
+#: polyhost/gui/user_languages_dialog.py:536
 msgid "What a key types is stored on this computer. A keyboard with firmware protocol 52 or newer types it; with this one the keys type it once the language is installed as a keyboard layout (Linux)."
 msgstr "آنچه کلید تایپ می‌کند در این رایانه ذخیره می‌شود. صفحه‌کلیدی با پروتکل میان‌افزار 52 یا جدیدتر آن را تایپ می‌کند؛ با این صفحه‌کلید، پس از نصب زبان به‌عنوان چیدمان صفحه‌کلید، کلیدها آن را تایپ می‌کنند (Linux)."
 
-#: polyhost/gui/user_languages_dialog.py:529
+#: polyhost/gui/user_languages_dialog.py:540
 msgid "The keyboard types what you set here while no keyboard layout is installed for the language."
 msgstr "تا زمانی که چیدمان صفحه‌کلیدی برای این زبان نصب نشده است، صفحه‌کلید آنچه را اینجا تنظیم شده تایپ می‌کند."
 
-#: polyhost/gui/user_languages_dialog.py:581
+#: polyhost/gui/user_languages_dialog.py:598
 #, python-brace-format
 msgid "Legends that now type themselves: {n}"
 msgstr "نوشته‌هایی که اکنون خودشان را تایپ می‌کنند: {n}"
 
-#: polyhost/gui/user_languages_dialog.py:586
+#: polyhost/gui/user_languages_dialog.py:603
 msgid "CLDR keyboard files (*.xml)"
 msgstr "پرونده‌های صفحه‌کلید CLDR (*.xml)"
 
-#: polyhost/gui/user_languages_dialog.py:586
-#: polyhost/gui/user_languages_dialog.py:608
+#: polyhost/gui/user_languages_dialog.py:603
+#: polyhost/gui/user_languages_dialog.py:625
 msgid "Import a CLDR keyboard"
 msgstr "وارد کردن صفحه‌کلید CLDR"
 
-#: polyhost/gui/user_languages_dialog.py:593
+#: polyhost/gui/user_languages_dialog.py:610
 #, python-brace-format
 msgid "Could not import the file: {error}"
 msgstr "وارد کردن پرونده ممکن نشد: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:605
+#: polyhost/gui/user_languages_dialog.py:622
 #, python-brace-format
 msgid "Imported: {name}. Not saved yet."
 msgstr "وارد شد: {name}. هنوز ذخیره نشده است."
 
-#: polyhost/gui/user_languages_dialog.py:614
-msgid "Give the language tag with a country, e.g. la-VA."
-msgstr "برچسب زبان را همراه با کشور وارد کنید، مثلاً la-VA."
-
-#: polyhost/gui/user_languages_dialog.py:616
+#: polyhost/gui/user_languages_dialog.py:633
 #, python-brace-format
 msgid "Keys left out because a user language has no such level (Shift+AltGr, for example): {n}"
 msgstr "کلیدهای کنارگذاشته‌شده، چون زبان کاربر چنین سطحی ندارد (مثلاً Shift+AltGr): {n}"
 
-#: polyhost/gui/user_languages_dialog.py:619
+#: polyhost/gui/user_languages_dialog.py:636
 #, python-brace-format
 msgid "Keys without an output, because their rules do more than add an accent: {keys}"
 msgstr "کلیدهای بدون خروجی، چون قاعده‌هایشان بیش از افزودن یک نشانه انجام می‌دهند: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:621
+#: polyhost/gui/user_languages_dialog.py:638
 #, python-brace-format
 msgid "Keys with more characters than one key can hold: {keys}"
 msgstr "کلیدهایی با نویسه‌های بیشتر از گنجایش یک کلید: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:625
+#: polyhost/gui/user_languages_dialog.py:642
 #, python-brace-format
 msgid "Rules of the file that the keyboard does not follow: {n}"
 msgstr "قاعده‌های پرونده که صفحه‌کلید اجرا نمی‌کند: {n}"
 
-#: polyhost/gui/user_languages_dialog.py:630
+#: polyhost/gui/user_languages_dialog.py:647
 #, python-brace-format
 msgid "The keyboard has no glyph for: {characters}"
 msgstr "صفحه‌کلید برای این نویسه‌ها گلیف ندارد: {characters}"
 
-#: polyhost/gui/user_languages_dialog.py:644
+#: polyhost/gui/user_languages_dialog.py:661
 #, python-brace-format
 msgid "Key {key}"
 msgstr "کلید {key}"
 
-#: polyhost/gui/user_languages_dialog.py:701
+#: polyhost/gui/user_languages_dialog.py:718
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "برچسب زبان: {tag}"
 
-#: polyhost/gui/user_languages_dialog.py:704
+#: polyhost/gui/user_languages_dialog.py:721
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "کلیدها: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:707
+#: polyhost/gui/user_languages_dialog.py:724
 msgid "These changes are not on the keyboard yet:"
 msgstr "این تغییرات هنوز روی صفحه‌کلید نیستند:"
 
-#: polyhost/gui/user_languages_dialog.py:708
+#: polyhost/gui/user_languages_dialog.py:725
 msgid "Discard the changes that are not saved?"
 msgstr "تغییرات ذخیره‌نشده کنار گذاشته شوند؟"
 

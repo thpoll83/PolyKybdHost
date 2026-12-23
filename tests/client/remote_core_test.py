@@ -368,7 +368,14 @@ class TestRpcTimeoutChoice(unittest.TestCase):
                        p.M_AGENTS_FORGET_INACTIVE):
             self.assertIn(method, remote_core.LONG_RPC_METHODS)
             self.assertEqual(self._timeouts(method), remote_core.RPC_LONG_TIMEOUT_S)
-        self.assertEqual(len(remote_core.LONG_RPC_METHODS), 7)
+        self.assertEqual(len(remote_core.LONG_RPC_METHODS), 9)
+
+    def test_a_user_language_write_fits_the_long_timeout(self):
+        from polyhost.core.poly_core import PolyCore
+        from polyhost.server import protocol as p
+        for method in (p.M_ULANG_DEFINE, p.M_ULANG_CLEAR):
+            self.assertEqual(self._timeouts(method), remote_core.RPC_LONG_TIMEOUT_S)
+        self.assertLess(PolyCore.USER_LANG_WRITE_TIMEOUT, remote_core.RPC_LONG_TIMEOUT_S)
 
     def test_the_values_stay_above_what_the_daemon_takes(self):
         from polyhost.core.poly_core import PolyCore

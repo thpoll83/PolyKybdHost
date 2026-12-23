@@ -64,7 +64,7 @@ class _Core:
                        "keys": keys} for i, (tag, keys) in enumerate(slots)]
         self.slots.append({"slot": len(slots), "filled": False})
 
-    def user_languages_get(self, with_keys=False):
+    def user_languages_get(self, with_keys=False, keys_of=None):
         return True, {"available": bool(self.slots), "slots": self.slots}
 
     def settings_get(self, _key):

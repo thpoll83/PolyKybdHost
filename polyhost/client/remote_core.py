@@ -29,12 +29,14 @@ RPC_TIMEOUT_S = 10.0
 #: of 5 s each) and cloud relay calls (HTTP_TIMEOUT_S, 15 s: connect, join, disconnect,
 #: forgetting a cloud agent). 20 s = relay bound + 5 s. ⚠️ Remove All Inactive deletes one
 #: session per cloud agent and can exceed this with a dead relay; the daemon finishes it.
-#: Add any new network-bound method here.
+#: Add any new network-bound method here. Two device calls are in it too: a user language is
+#: read (about 3 s) and written (up to 15 s, PolyCore.USER_LANG_WRITE_TIMEOUT) in one call.
 RPC_LONG_TIMEOUT_S = 20.0
 LONG_RPC_METHODS = frozenset({p.M_UPDATE_CHECK, p.M_UPDATE_INSTALL,
                               p.M_AGENTS_CLOUD_CONNECT, p.M_AGENTS_CLOUD_JOIN,
                               p.M_AGENTS_CLOUD_DISCONNECT, p.M_AGENTS_FORGET,
-                              p.M_AGENTS_FORGET_INACTIVE})
+                              p.M_AGENTS_FORGET_INACTIVE,
+                              p.M_ULANG_DEFINE, p.M_ULANG_CLEAR})
 
 
 def _close_quietly(*conns):
@@ -378,8 +380,11 @@ class RemoteCore(Observable):
     def combos_get(self):
         return self._device(p.M_COMBOS_GET)
 
-    def user_languages_get(self, with_keys=False):
-        return self._device(p.M_ULANG_GET, {"with_keys": bool(with_keys)})
+    def user_languages_get(self, with_keys=False, keys_of=None):
+        params = {"with_keys": bool(with_keys)}
+        if keys_of is not None:
+            params["keys_of"] = list(keys_of)
+        return self._device(p.M_ULANG_GET, params)
 
     # `expected` is sent only when the caller passes it: None says "the slot was empty".
     _OMITTED = object()

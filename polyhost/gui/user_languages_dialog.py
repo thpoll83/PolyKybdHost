@@ -280,7 +280,8 @@ class UserLanguagesDialog(QDialog):
         self.slot_box.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.slot_box.activated.connect(self._pick_slot)
         self.tag = QLineEdit()
-        self.tag.setPlaceholderText("la-VA")  # i18n: skip
+        # Not the tag alone: that looked like a tag that is already there.
+        self.tag.setPlaceholderText(_f("e.g. {tag}", tag="la-VA"))
         self.tag.setFixedWidth(130)
         self.tag.setToolTip(_("Language and country, e.g. la-VA, haw-US or sr-Latn-RS"))
         self.tag.textEdited.connect(self._tag_edited)
@@ -406,9 +407,11 @@ class UserLanguagesDialog(QDialog):
     # -- reading and writing the keyboard ------------------------------------------
 
     def load(self, status=""):
-        """Read the user languages off the GUI thread; called after show()."""
+        """Read the user languages off the GUI thread; called after show(). Only the
+        selected one with its keys: that takes about 3 s for each."""
+        slot = self.slot
         self._set_busy(_("Reading the user languages…"))
-        self.run_async(lambda: self.core.user_languages_get(with_keys=True),
+        self.run_async(lambda: self.core.user_languages_get(with_keys=True, keys_of=[slot]),
                        lambda ok, found: self._loaded(ok, found, status))
 
     def refresh(self):
@@ -442,7 +445,12 @@ class UserLanguagesDialog(QDialog):
             self.slot_box.addItem(
                 _f("{n}: {language}", n=i + 1, language=st.get("tag") or st.get("code"))
                 if st.get("filled") else _f("{n}: (empty)", n=i + 1))
-        self._open_slot(self.slot if self.slot < len(self.slots) else 0)
+        slot = self.slot if self.slot < len(self.slots) else 0
+        if self.slots and self.slots[slot].get("filled") and "keys" not in self.slots[slot]:
+            self.slot = slot                 # another keyboard, with fewer user languages
+            self.load(status)
+            return
+        self._open_slot(slot)
 
     def _open_slot(self, slot):
         self.slot = slot
@@ -462,12 +470,15 @@ class UserLanguagesDialog(QDialog):
     def _save(self):
         log.info("Saving user language %d (%s), keys: %s", self.slot + 1, self.draft.tag,
                  self.draft.changed_keys(self.saved))
-        error = (self.draft.error() if self.draft.description()
+        error = (_("Give the language tag with a country, e.g. la-VA.") if not self.draft.tag
+                 else self.draft.error() if self.draft.description()
                  else _("Give at least one key a legend first."))
         if error:
             wrong = next((k for k in self.tile if self.draft.key_error(k)), None)
             if wrong:
                 self._pick_key(wrong)
+            elif not self.draft.tag:
+                self.tag.setFocus()
             self._save_failed(error)
             return
         slot, tag, override = self.slot, self.draft.tag, self.draft.override
@@ -551,7 +562,13 @@ class UserLanguagesDialog(QDialog):
             return
         if self._may_discard():
             self.status.setText("")
-            self._open_slot(index)
+            st = self.slots[index]
+            if st.get("filled") and "keys" not in st:
+                self.slot = index
+                self.draft = copy.deepcopy(self.saved)     # discarded
+                self.load()
+            else:
+                self._open_slot(index)
         else:
             self.slot_box.setCurrentIndex(self.slot)
 

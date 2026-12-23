@@ -22,7 +22,7 @@ class _Core:
 
     def __init__(self, available=True):
         self.available, self.slots = available, {}
-        self.calls, self.refuse = [], None
+        self.calls, self.refuse, self.reads = [], None, []
         self.settings, self.typing = {}, {"supported": True, "unicode_ready": True}
 
     def settings_get(self, key):
@@ -32,9 +32,13 @@ class _Core:
         self.settings[key] = value
         return True, key
 
-    def user_languages_get(self, with_keys=False):
+    def user_languages_get(self, with_keys=False, keys_of=None):
+        self.reads.append(keys_of)
         slots = [{"slot": i, "filled": True, "code": "laVA", **self.slots[i]}
                  if i in self.slots else {"slot": i, "filled": False} for i in range(16)]
+        for st in slots:
+            if not with_keys or keys_of is not None and st["slot"] not in keys_of:
+                st.pop("keys", None)
         return True, {"available": self.available, "typing": self.typing,
                       "slots": slots if self.available else []}
 
@@ -209,6 +213,28 @@ class UserLanguagesDialogTest(unittest.TestCase):
         self.choose(dialog.rows["normal"].kind, "legend")
         self.assertEqual(dialog.draft.legend("KC_Q", "shift"), "")
 
+    def test_only_the_selected_language_is_read_with_its_keys(self):
+        """One takes about 3 s: with three, the window ran into the 10 s of an RPC."""
+        core = _Core()
+        for i, tag in enumerate(("la-VA", "haw-US", "sa-IN")):
+            core.user_language_define(i, tag, {"KC_Q": f"{i}"})
+        dialog = self.open(core)
+        self.assertEqual(core.reads, [[0]])
+        dialog._pick_slot(1)
+        self.assertEqual(core.reads, [[0], [1]])
+        self.assertEqual((dialog.tag.text(), dialog.draft.legend("KC_Q", "normal")),
+                         ("haw-US", "1"))
+        dialog._pick_slot(5)                                 # empty: nothing to read
+        self.assertEqual(len(core.reads), 2)
+
+    def test_a_missing_tag_is_asked_for(self):
+        """The grey example in the empty field looked like the tag (hardware test)."""
+        dialog = self.open(_Core())
+        self.assertNotEqual(dialog.tag.placeholderText(), "la-VA")
+        self.type_in(dialog.rows["normal"].legend, "q")
+        dialog.save_button.click()
+        self.assertIn("Give the language tag", self.warning.call_args.args[2])
+
     def test_a_save_that_the_window_refuses_is_a_message_and_shows_the_key(self):
         """The status line alone was missed on the hardware test."""
         core = _Core()
@@ -334,7 +360,7 @@ class UserLanguagesDialogTest(unittest.TestCase):
         core = _Core(available=False)
         dialog = self.open(core)
         self.assertIn("protocol 48", dialog.status.text())
-        core.user_languages_get = lambda with_keys: (False, "not connected")
+        core.user_languages_get = lambda **_: (False, "not connected")
         dialog.load()
         self.assertIn("not connected", dialog.status.text())
         for w in (dialog.body, dialog.save_button, dialog.clear_button, dialog.type_button):

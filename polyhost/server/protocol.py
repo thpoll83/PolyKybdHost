@@ -76,7 +76,7 @@ M_KEY_ATTENTION = "key.attention"  # {"row", "col", "count" (0 = until cancelled
 M_SCREEN_FX = "screen.fx"  # {"effect": preset | "custom" | "off", "seconds": 1..300, "spec": {...}} -> (ok, msg); protocol v42+
 M_COMBOS_GET = "combos.get"   # {} -> (ok, {"available", "combo_term_ms", "combos", "tap_dances"}) (v33+)
 M_COMBOS_SET = "combos.set"   # {"combos": [...]?, "tap_dances": [...]?} -> (ok, {"other_half"})
-M_ULANG_GET = "user_lang.get"        # {"with_keys"?} -> (ok, {"available", "typing", "slots"}) (v41+)
+M_ULANG_GET = "user_lang.get"        # {"with_keys"?, "keys_of"?: [slot]} -> (ok, {"available", "typing", "slots"}) (v41+)
 M_ULANG_DEFINE = "user_lang.define"  # {"slot", "tag", "keys", "override"?, "expected"?} -> (ok, {"slot", "tag", "override", "missing", "outputs"})
 M_LAYOUT_TYPES = "lang.layout_types"  # {"lang", "typed": bool, "us"?: bool} -> (ok, {"supported", "unicode_ready"})  (core/language_typing.py)
 M_ULANG_CLEAR = "user_lang.clear"    # {"slot", "expected"?} -> (ok, msg)

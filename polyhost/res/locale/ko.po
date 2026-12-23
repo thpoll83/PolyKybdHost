@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 07:24+0000\n"
+"POT-Creation-Date: 2026-12-23 07:33+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ko\n"
@@ -637,7 +637,7 @@ msgstr "클립보드에 복사"
 #: polyhost/gui/hid_fw_up_dialog.py:490 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:100 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_languages_dialog.py:393
+#: polyhost/gui/user_languages_dialog.py:394
 #: polyhost/gui/user_overlays_dialog.py:146
 msgid "Close"
 msgstr "닫기"
@@ -5042,219 +5042,225 @@ msgid "AltGr"
 msgstr "AltGr"
 
 #: polyhost/gui/user_languages_dialog.py:275
-#: polyhost/gui/user_languages_dialog.py:486
-#: polyhost/gui/user_languages_dialog.py:504
-#: polyhost/gui/user_languages_dialog.py:706
+#: polyhost/gui/user_languages_dialog.py:497
+#: polyhost/gui/user_languages_dialog.py:515
+#: polyhost/gui/user_languages_dialog.py:723
 msgid "User languages"
 msgstr "사용자 정의 언어"
 
-#: polyhost/gui/user_languages_dialog.py:285
+#: polyhost/gui/user_languages_dialog.py:284
+#, python-brace-format
+msgid "e.g. {tag}"
+msgstr "예: {tag}"
+
+#: polyhost/gui/user_languages_dialog.py:286
 msgid "Language and country, e.g. la-VA, haw-US or sr-Latn-RS"
 msgstr "언어 및 국가(예: la-VA, haw-US, sr-Latn-RS)"
 
-#: polyhost/gui/user_languages_dialog.py:287
+#: polyhost/gui/user_languages_dialog.py:288
 msgid "Replace the built-in language with this tag"
 msgstr "이 태그의 기본 제공 언어 대체"
 
-#: polyhost/gui/user_languages_dialog.py:290
+#: polyhost/gui/user_languages_dialog.py:291
 msgid "User language"
 msgstr "사용자 정의 언어"
 
-#: polyhost/gui/user_languages_dialog.py:293
+#: polyhost/gui/user_languages_dialog.py:294
 msgid "Language tag"
 msgstr "언어 태그"
 
-#: polyhost/gui/user_languages_dialog.py:310
+#: polyhost/gui/user_languages_dialog.py:311
 msgid "Always type this language from the keyboard"
 msgstr "이 언어를 항상 키보드에서 입력"
 
-#: polyhost/gui/user_languages_dialog.py:311
+#: polyhost/gui/user_languages_dialog.py:312
 msgid "Also when a keyboard layout is installed for it on this computer"
 msgstr "이 컴퓨터에 이 언어의 키보드 레이아웃이 설치되어 있을 때도 적용됩니다"
 
-#: polyhost/gui/user_languages_dialog.py:364
+#: polyhost/gui/user_languages_dialog.py:365
 msgid "Level"
 msgstr "레벨"
 
-#: polyhost/gui/user_languages_dialog.py:364
+#: polyhost/gui/user_languages_dialog.py:365
 msgid "Legend"
 msgstr "레전드"
 
-#: polyhost/gui/user_languages_dialog.py:364
+#: polyhost/gui/user_languages_dialog.py:365
 msgid "Types"
 msgstr "입력 내용"
 
-#: polyhost/gui/user_languages_dialog.py:382
+#: polyhost/gui/user_languages_dialog.py:383
 msgid "Type what the keys show"
 msgstr "키에 표시된 대로 입력"
 
-#: polyhost/gui/user_languages_dialog.py:383
+#: polyhost/gui/user_languages_dialog.py:384
 msgid "Every legend without an output of its own types itself"
 msgstr "입력 내용이 따로 지정되지 않은 모든 레전드는 표시된 문자를 그대로 입력합니다"
 
-#: polyhost/gui/user_languages_dialog.py:385
+#: polyhost/gui/user_languages_dialog.py:386
 msgid "Import a CLDR keyboard…"
 msgstr "CLDR 키보드 가져오기…"
 
-#: polyhost/gui/user_languages_dialog.py:386
+#: polyhost/gui/user_languages_dialog.py:387
 msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
 msgstr "Unicode CLDR 프로젝트의 키보드 레이아웃 파일(.xml)을 이 창으로 읽어옵니다. 저장은 그다음에 합니다."
 
-#: polyhost/gui/user_languages_dialog.py:389
+#: polyhost/gui/user_languages_dialog.py:390
 msgid "Empty this user language…"
 msgstr "이 사용자 정의 언어 비우기…"
 
-#: polyhost/gui/user_languages_dialog.py:391
+#: polyhost/gui/user_languages_dialog.py:392
 msgid "Save to the keyboard"
 msgstr "키보드에 저장"
 
-#: polyhost/gui/user_languages_dialog.py:410
+#: polyhost/gui/user_languages_dialog.py:413
 msgid "Reading the user languages…"
 msgstr "사용자 정의 언어를 읽는 중…"
 
-#: polyhost/gui/user_languages_dialog.py:431
+#: polyhost/gui/user_languages_dialog.py:434
 #, python-brace-format
 msgid "Cannot read the user languages: {error}"
 msgstr "사용자 정의 언어를 읽을 수 없음: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:434
+#: polyhost/gui/user_languages_dialog.py:437
 msgid "This keyboard's firmware has no user languages. They need firmware protocol 48 or newer."
 msgstr "이 키보드의 펌웨어는 사용자 정의 언어를 지원하지 않습니다. 프로토콜 48 이상의 펌웨어가 필요합니다."
 
-#: polyhost/gui/user_languages_dialog.py:443
+#: polyhost/gui/user_languages_dialog.py:446
 #, python-brace-format
 msgid "{n}: {language}"
 msgstr "{n}: {language}"
 
 #: polyhost/gui/layout_dialog/combo_tab.py:309
 #: polyhost/gui/layout_dialog/combo_tab.py:390
-#: polyhost/gui/user_languages_dialog.py:444
+#: polyhost/gui/user_languages_dialog.py:447
 #, python-brace-format
 msgid "{n}: (empty)"
 msgstr "{n}: (비어 있음)"
 
-#: polyhost/gui/user_languages_dialog.py:466
+#: polyhost/gui/user_languages_dialog.py:473
+#: polyhost/gui/user_languages_dialog.py:631
+msgid "Give the language tag with a country, e.g. la-VA."
+msgstr "언어 태그를 국가와 함께 입력하세요(예: la-VA)."
+
+#: polyhost/gui/user_languages_dialog.py:475
 msgid "Give at least one key a legend first."
 msgstr "먼저 하나 이상의 키에 레전드를 지정하십시오."
 
-#: polyhost/gui/user_languages_dialog.py:475
-#: polyhost/gui/user_languages_dialog.py:509
+#: polyhost/gui/user_languages_dialog.py:486
+#: polyhost/gui/user_languages_dialog.py:520
 msgid "Writing to the keyboard…"
 msgstr "키보드에 쓰는 중…"
 
-#: polyhost/gui/user_languages_dialog.py:483
+#: polyhost/gui/user_languages_dialog.py:494
 #, python-brace-format
 msgid "Could not save the user language: {error}"
 msgstr "사용자 정의 언어를 저장할 수 없음: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:495
+#: polyhost/gui/user_languages_dialog.py:506
 msgid "Saved."
 msgstr "저장했습니다."
 
-#: polyhost/gui/user_languages_dialog.py:498
+#: polyhost/gui/user_languages_dialog.py:509
 #, python-brace-format
 msgid "Saved. The keyboard has no glyph for: {characters}"
 msgstr "저장했습니다. 키보드에 다음 문자의 글리프가 없습니다: {characters}"
 
-#: polyhost/gui/user_languages_dialog.py:505
+#: polyhost/gui/user_languages_dialog.py:516
 #, python-brace-format
 msgid "Empty user language {n}? Its legends are deleted from the keyboard."
 msgstr "사용자 정의 언어 {n}을(를) 비우시겠습니까? 해당 레전드가 키보드에서 삭제됩니다."
 
-#: polyhost/gui/user_languages_dialog.py:517
+#: polyhost/gui/user_languages_dialog.py:528
 msgid "Emptied."
 msgstr "비웠습니다."
 
-#: polyhost/gui/user_languages_dialog.py:519
+#: polyhost/gui/user_languages_dialog.py:530
 #, python-brace-format
 msgid "Could not empty the user language: {error}"
 msgstr "사용자 정의 언어를 비울 수 없음: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:523
+#: polyhost/gui/user_languages_dialog.py:534
 msgid "A key without a normal legend shows the US English one."
 msgstr "일반 레전드가 없는 키에는 미국 영어 레전드가 표시됩니다."
 
-#: polyhost/gui/user_languages_dialog.py:525
+#: polyhost/gui/user_languages_dialog.py:536
 msgid "What a key types is stored on this computer. A keyboard with firmware protocol 52 or newer types it; with this one the keys type it once the language is installed as a keyboard layout (Linux)."
 msgstr "키의 입력 내용은 이 컴퓨터에 저장됩니다. 펌웨어 프로토콜 52 이상의 키보드는 그 내용을 입력합니다. 이 키보드에서는 언어를 키보드 레이아웃으로 설치하면 입력됩니다(Linux)."
 
-#: polyhost/gui/user_languages_dialog.py:529
+#: polyhost/gui/user_languages_dialog.py:540
 msgid "The keyboard types what you set here while no keyboard layout is installed for the language."
 msgstr "이 언어의 키보드 레이아웃이 설치되어 있지 않은 동안에는 여기서 설정한 내용을 키보드가 입력합니다."
 
-#: polyhost/gui/user_languages_dialog.py:581
+#: polyhost/gui/user_languages_dialog.py:598
 #, python-brace-format
 msgid "Legends that now type themselves: {n}"
 msgstr "이제 표시된 문자를 그대로 입력하는 레전드 수: {n}"
 
-#: polyhost/gui/user_languages_dialog.py:586
+#: polyhost/gui/user_languages_dialog.py:603
 msgid "CLDR keyboard files (*.xml)"
 msgstr "CLDR 키보드 파일 (*.xml)"
 
-#: polyhost/gui/user_languages_dialog.py:586
-#: polyhost/gui/user_languages_dialog.py:608
+#: polyhost/gui/user_languages_dialog.py:603
+#: polyhost/gui/user_languages_dialog.py:625
 msgid "Import a CLDR keyboard"
 msgstr "CLDR 키보드 가져오기"
 
-#: polyhost/gui/user_languages_dialog.py:593
+#: polyhost/gui/user_languages_dialog.py:610
 #, python-brace-format
 msgid "Could not import the file: {error}"
 msgstr "파일을 가져올 수 없음: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:605
+#: polyhost/gui/user_languages_dialog.py:622
 #, python-brace-format
 msgid "Imported: {name}. Not saved yet."
 msgstr "가져옴: {name}. 아직 저장되지 않았습니다."
 
-#: polyhost/gui/user_languages_dialog.py:614
-msgid "Give the language tag with a country, e.g. la-VA."
-msgstr "언어 태그를 국가와 함께 입력하세요(예: la-VA)."
-
-#: polyhost/gui/user_languages_dialog.py:616
+#: polyhost/gui/user_languages_dialog.py:633
 #, python-brace-format
 msgid "Keys left out because a user language has no such level (Shift+AltGr, for example): {n}"
 msgstr "사용자 언어에 없는 레벨(예: Shift+AltGr)이라 제외된 키: {n}"
 
-#: polyhost/gui/user_languages_dialog.py:619
+#: polyhost/gui/user_languages_dialog.py:636
 #, python-brace-format
 msgid "Keys without an output, because their rules do more than add an accent: {keys}"
 msgstr "규칙이 악센트 추가 이상의 일을 하여 출력이 없는 키: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:621
+#: polyhost/gui/user_languages_dialog.py:638
 #, python-brace-format
 msgid "Keys with more characters than one key can hold: {keys}"
 msgstr "한 키에 담을 수 있는 것보다 문자가 많은 키: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:625
+#: polyhost/gui/user_languages_dialog.py:642
 #, python-brace-format
 msgid "Rules of the file that the keyboard does not follow: {n}"
 msgstr "키보드가 따르지 않는 파일 규칙: {n}"
 
-#: polyhost/gui/user_languages_dialog.py:630
+#: polyhost/gui/user_languages_dialog.py:647
 #, python-brace-format
 msgid "The keyboard has no glyph for: {characters}"
 msgstr "키보드에 다음 문자의 글리프가 없습니다: {characters}"
 
-#: polyhost/gui/user_languages_dialog.py:644
+#: polyhost/gui/user_languages_dialog.py:661
 #, python-brace-format
 msgid "Key {key}"
 msgstr "키 {key}"
 
-#: polyhost/gui/user_languages_dialog.py:701
+#: polyhost/gui/user_languages_dialog.py:718
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "언어 태그: {tag}"
 
-#: polyhost/gui/user_languages_dialog.py:704
+#: polyhost/gui/user_languages_dialog.py:721
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "키: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:707
+#: polyhost/gui/user_languages_dialog.py:724
 msgid "These changes are not on the keyboard yet:"
 msgstr "다음 변경 사항은 아직 키보드에 없습니다:"
 
-#: polyhost/gui/user_languages_dialog.py:708
+#: polyhost/gui/user_languages_dialog.py:725
 msgid "Discard the changes that are not saved?"
 msgstr "저장하지 않은 변경 내용을 버리시겠습니까?"
 
