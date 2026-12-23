@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 11:28+0000\n"
+"POT-Creation-Date: 2026-12-23 11:46+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
@@ -638,6 +638,7 @@ msgstr "クリップボードにコピー"
 #: polyhost/gui/installed_layouts_dialog.py:55 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:100 polyhost/gui/tutorials_dialog.py:89
+#: polyhost/gui/user_layout_dialog.py:147
 #: polyhost/gui/user_overlays_dialog.py:146
 msgid "Close"
 msgstr "閉じる"
@@ -1527,7 +1528,7 @@ msgid "Re-render the preview automatically when an option changes"
 msgstr "オプションが変更されたらプレビューを自動的に再レンダリングします"
 
 #: polyhost/gui/fontpack_extend_dialog.py:213
-#: polyhost/gui/settings_dialog.py:59 polyhost/gui/user_layout_card.py:21
+#: polyhost/gui/settings_dialog.py:59 polyhost/gui/user_lang_key_card.py:17
 msgid "Normal"
 msgstr "標準"
 
@@ -2214,7 +2215,7 @@ msgid "Cancelling — waiting for current chunk to finish…"
 msgstr "キャンセル中 — 現在のチャンクの完了を待っています…"
 
 #: polyhost/gui/i18n_qt.py:89 polyhost/gui/settings_dialog.py:187
-#: polyhost/gui/user_languages_tab.py:434
+#: polyhost/gui/user_lang_settings.py:172
 msgid "Language"
 msgstr "言語"
 
@@ -2233,7 +2234,7 @@ msgstr "このコンピューターから削除するキーボードレイアウ
 #: polyhost/gui/installed_layouts_dialog.py:53
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:131
-#: polyhost/gui/user_layout_card.py:148
+#: polyhost/gui/user_layout_dialog.py:137
 #: polyhost/gui/user_overlays_dialog.py:270
 msgid "Remove"
 msgstr "削除"
@@ -2268,7 +2269,7 @@ msgid "You can add these again in the settings of the system."
 msgstr "これらはシステムの設定でもう一度追加できます。"
 
 #: polyhost/gui/installed_layouts_dialog.py:184
-#: polyhost/gui/user_layout_card.py:266
+#: polyhost/gui/user_layout_dialog.py:273
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "キーボードレイアウトを削除できませんでした: {error}"
@@ -2278,17 +2279,18 @@ msgid "Removed."
 msgstr "削除しました。"
 
 #: polyhost/gui/installed_layouts_dialog.py:187
-#: polyhost/gui/user_layout_card.py:265
+#: polyhost/gui/user_layout_dialog.py:272
 msgid "Removing the keyboard layout…"
 msgstr "キーボードレイアウトを削除しています…"
 
 #: polyhost/gui/installed_layouts_dialog.py:193
-#: polyhost/gui/user_layout_card.py:135 polyhost/gui/user_layout_card.py:271
+#: polyhost/gui/user_layout_dialog.py:145
+#: polyhost/gui/user_layout_dialog.py:278
 msgid "Remove the layout"
 msgstr "レイアウトを削除"
 
 #: polyhost/gui/installed_layouts_dialog.py:194
-#: polyhost/gui/user_layout_card.py:272
+#: polyhost/gui/user_layout_dialog.py:279
 #, python-brace-format
 msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
 msgstr "デスクトップのキーボード設定からレイアウト {name} を外しましたか？そこでまだ使用中のレイアウトを削除すると、デスクトップがどのレイアウトも読み込めなくなることがあります。"
@@ -2298,6 +2300,8 @@ msgid "Checking…"
 msgstr "確認しています…"
 
 #: polyhost/gui/integrations_dialog.py:116
+#: polyhost/gui/user_layout_dialog.py:143
+#: polyhost/gui/user_layout_dialog.py:212
 msgid "Install"
 msgstr "インストール"
 
@@ -2393,12 +2397,13 @@ msgstr "キーマップの設定"
 msgid "Key layout"
 msgstr "キー配置"
 
-#: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_languages_tab.py:686
-#: polyhost/gui/user_languages_tab.py:716
-#: polyhost/gui/user_languages_tab.py:734
-#: polyhost/gui/user_languages_tab.py:860
-#: polyhost/gui/user_languages_tab.py:867
-#: polyhost/gui/user_languages_tab.py:1014
+#: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_lang_settings.py:242
+#: polyhost/gui/user_lang_settings.py:279
+#: polyhost/gui/user_lang_settings.py:286
+#: polyhost/gui/user_languages_tab.py:290
+#: polyhost/gui/user_languages_tab.py:305
+#: polyhost/gui/user_languages_tab.py:394
+#: polyhost/gui/user_languages_tab.py:582
 msgid "Custom languages"
 msgstr "ユーザー定義言語"
 
@@ -2514,7 +2519,8 @@ msgid "Off"
 msgstr "オフ"
 
 #: polyhost/gui/keyboard_settings.py:326 polyhost/gui/settings_dialog.py:54
-#: polyhost/gui/user_languages_tab.py:815
+#: polyhost/gui/user_lang_settings.py:112
+#: polyhost/gui/user_lang_settings.py:249
 msgid "Automatic"
 msgstr "自動"
 
@@ -2663,6 +2669,12 @@ msgstr "キーを互いに {ms} ms 以内に押してください。キーはキ
 #: polyhost/gui/layout_dialog/combo_tab.py:299
 msgid "Press the keys at the same time. A key is written as on the keymap: KC_J, KC_ESC, S(KC_9), MO(1)."
 msgstr "キーを同時に押してください。キーはキーマップと同じ形式で書きます: KC_J, KC_ESC, S(KC_9), MO(1)。"
+
+#: polyhost/gui/layout_dialog/combo_tab.py:309
+#: polyhost/gui/layout_dialog/combo_tab.py:390
+#, python-brace-format
+msgid "{n}: (empty)"
+msgstr "{n}: (空)"
 
 #: polyhost/gui/layout_dialog/combo_tab.py:325
 #, python-brace-format
@@ -3716,7 +3728,7 @@ msgstr "今後確認しない"
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "設定は適用されましたが、設定ファイルに保存できませんでした。別のプログラムがファイルを開いている可能性があります。後で設定をもう一度変更して再試行するか、ログを確認してください。"
 
-#: polyhost/gui/os_layout_offer.py:183 polyhost/gui/user_layout_card.py:286
+#: polyhost/gui/os_layout_offer.py:183 polyhost/gui/user_layout_dialog.py:293
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "残りの手順が 1 つあります: {step}"
@@ -5102,460 +5114,530 @@ msgstr "実物"
 msgid "Unavailable: {reason}"
 msgstr "利用できません: {reason}"
 
-#: polyhost/gui/user_languages_tab.py:51
-msgid "This computer takes no Unicode input now because IBus is not running, so the keyboard sends only the other keys you chose, not the characters."
-msgstr "IBus が実行されていないため、このコンピューターは現在 Unicode 入力を受け付けません。キーボードは選択された別のキーだけを送信し、文字は送信しません。"
-
-#: polyhost/gui/user_languages_tab.py:53
-msgid "This computer takes no Unicode input now because WinCompose is not running, so the keyboard sends only the other keys you chose, not the characters."
-msgstr "WinCompose が実行されていないため、このコンピューターは現在 Unicode 入力を受け付けません。キーボードは選択された別のキーだけを送信し、文字は送信しません。"
-
-#: polyhost/gui/user_languages_tab.py:55
-msgid "This computer takes no Unicode input now because PolyHost has no Accessibility permission, so the keyboard sends only the other keys you chose, not the characters."
-msgstr "PolyHost にアクセシビリティの権限がないため、このコンピューターは現在 Unicode 入力を受け付けません。キーボードは選択された別のキーだけを送信し、文字は送信しません。"
-
-#: polyhost/gui/user_languages_tab.py:60
-msgid "Computer's layout"
-msgstr "コンピューターのレイアウト"
-
-#: polyhost/gui/user_languages_tab.py:60
-msgid "Characters"
-msgstr "文字"
-
-#: polyhost/gui/user_languages_tab.py:60 polyhost/gui/user_languages_tab.py:497
-msgid "Legend"
-msgstr "刻印"
-
-#: polyhost/gui/user_languages_tab.py:61
-msgid "Other key"
-msgstr "別のキー"
-
-#: polyhost/gui/user_languages_tab.py:61
-msgid "Dead key"
-msgstr "デッドキー"
-
-#: polyhost/gui/user_languages_tab.py:240
-#, python-brace-format
-msgid "A language of your own: {tag}"
-msgstr "独自の言語: {tag}"
-
-#: polyhost/gui/user_languages_tab.py:297
-msgid "What the computer's layout gives"
-msgstr "コンピューターのレイアウトに従う"
-
-#: polyhost/gui/user_languages_tab.py:320
-msgid "Up to three characters"
-msgstr "3 文字まで"
+#: polyhost/gui/user_lang_key_card.py:17
+msgid "Caps Lock"
+msgstr "Caps Lock"
 
 #: polyhost/gui/layout_dialog/keycode_composer.py:85
-#: polyhost/gui/user_languages_tab.py:330 polyhost/gui/user_layout_card.py:21
+#: polyhost/gui/user_lang_key_card.py:17 polyhost/gui/user_lang_key_card.py:110
 msgid "Shift"
 msgstr "Shift"
 
-#: polyhost/gui/user_languages_tab.py:330 polyhost/gui/user_layout_card.py:22
+#: polyhost/gui/user_lang_key_card.py:18 polyhost/gui/user_lang_key_card.py:110
 msgid "AltGr"
 msgstr "AltGr"
 
-#: polyhost/gui/user_languages_tab.py:420
-#, python-brace-format
-msgid "e.g. {tag}"
-msgstr "例: {tag}"
+#: polyhost/gui/user_lang_key_card.py:20
+msgid "Computer's layout"
+msgstr "コンピューターのレイアウト"
 
-#: polyhost/gui/user_languages_tab.py:422
-msgid "Type a language or a country and pick an entry. You can also type the tag, e.g. la-VA, haw-US or sr-Latn-RS."
-msgstr "言語または国を入力して項目を選んでください。la-VA、haw-US、sr-Latn-RS のようなタグも入力できます。"
+#: polyhost/gui/user_lang_key_card.py:20
+msgid "What it shows"
+msgstr "表示どおり"
 
-#: polyhost/gui/user_languages_tab.py:428
-msgid "Replace the built-in language with this tag"
-msgstr "このタグの内蔵言語を置き換える"
+#: polyhost/gui/user_lang_key_card.py:21
+msgid "Other characters"
+msgstr "別の文字"
 
-#: polyhost/gui/user_languages_tab.py:431
-msgid "Custom language"
-msgstr "ユーザー定義言語"
+#: polyhost/gui/user_lang_key_card.py:21
+msgid "Other key"
+msgstr "別のキー"
 
-#: polyhost/gui/user_languages_tab.py:438
-msgid "The flag that the keyboard shows for this language. Automatic is the flag of the country in the language tag."
-msgstr "この言語でキーボードに表示する旗です。「自動」は言語タグの国の旗です。"
+#: polyhost/gui/user_lang_key_card.py:21
+msgid "Dead key"
+msgstr "デッドキー"
 
-#: polyhost/gui/user_languages_tab.py:441
-msgid "Flag"
-msgstr "国旗"
+#: polyhost/gui/user_lang_key_card.py:100
+msgid "Up to three characters"
+msgstr "3 文字まで"
 
-#: polyhost/gui/user_languages_tab.py:451
-msgid "Always type this language from the keyboard"
-msgstr "この言語を常にキーボードから入力"
+#. TRANSLATORS: column heads: what the key shows, what the key types.
+#: polyhost/gui/user_lang_key_card.py:215
+msgid "Shows"
+msgstr "表示"
 
-#: polyhost/gui/user_languages_tab.py:452
-msgid "Also when a keyboard layout is installed for it on this computer"
-msgstr "このコンピューターにこの言語のキーボードレイアウトがインストールされている場合も含みます"
-
-#: polyhost/gui/user_languages_tab.py:497
-msgid "Level"
-msgstr "レベル"
-
-#: polyhost/gui/user_languages_tab.py:497
+#: polyhost/gui/user_lang_key_card.py:215
 msgid "Types"
 msgstr "入力内容"
 
-#: polyhost/gui/user_languages_tab.py:524
-msgid "Type what the keys show"
-msgstr "キーの表示どおりに入力"
-
-#: polyhost/gui/user_languages_tab.py:525
-msgid "Every legend without an output of its own types itself"
-msgstr "入力内容が個別に設定されていない刻印は、すべて刻印どおりの文字を入力します"
-
-#: polyhost/gui/user_languages_tab.py:527
-msgid "Import a CLDR keyboard…"
-msgstr "CLDR キーボードをインポート…"
-
-#: polyhost/gui/user_languages_tab.py:528
-msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
-msgstr "Unicode CLDR プロジェクトのキーボードレイアウトファイル (.xml) をこのウィンドウに読み込みます。保存はその後に行います。"
-
-#: polyhost/gui/user_languages_tab.py:531
-msgid "Empty this custom language…"
-msgstr "このユーザー定義言語を空にする…"
-
-#: polyhost/gui/user_languages_tab.py:533
-msgid "Save to the keyboard"
-msgstr "キーボードに保存"
-
-#: polyhost/gui/user_languages_tab.py:548
-msgid "Reading the custom languages…"
-msgstr "ユーザー定義言語を読み込み中…"
-
-#: polyhost/gui/user_languages_tab.py:607
-#, python-brace-format
-msgid "Cannot read the custom languages: {error}"
-msgstr "ユーザー定義言語を読み込めません: {error}"
-
-#: polyhost/gui/user_languages_tab.py:610
-msgid "This keyboard's firmware has no custom languages. They need firmware protocol 48 or newer."
-msgstr "このキーボードのファームウェアはユーザー定義言語に対応していません。プロトコル 48 以降のファームウェアが必要です。"
-
-#: polyhost/gui/user_languages_tab.py:620
-#, python-brace-format
-msgid "{n}: {language}"
-msgstr "{n}: {language}"
-
-#: polyhost/gui/layout_dialog/combo_tab.py:309
-#: polyhost/gui/layout_dialog/combo_tab.py:390
-#: polyhost/gui/user_languages_tab.py:621
-#, python-brace-format
-msgid "{n}: (empty)"
-msgstr "{n}: (空)"
-
-#: polyhost/gui/user_languages_tab.py:650
-#: polyhost/gui/user_languages_tab.py:923
-msgid "Give the language tag with a country, e.g. la-VA."
-msgstr "言語タグを国付きで入力してください (例: la-VA)。"
-
-#: polyhost/gui/user_languages_tab.py:652
-msgid "Give at least one key a legend first."
-msgstr "先に 1 つ以上のキーに刻印を設定してください。"
-
-#: polyhost/gui/user_languages_tab.py:667
-#: polyhost/gui/user_languages_tab.py:739
-msgid "Writing to the keyboard…"
-msgstr "キーボードに書き込み中…"
-
-#: polyhost/gui/user_languages_tab.py:688
-msgid "The computer and the keyboard use this language. Save it?"
-msgstr "コンピューターとキーボードはこの言語を使用します。保存しますか?"
-
-#: polyhost/gui/user_languages_tab.py:696
-msgid "Type a language, e.g. Latin, and pick an entry of the list."
-msgstr "言語 (例: Latin) を入力し、リストから項目を選んでください。"
-
-#: polyhost/gui/user_languages_tab.py:698
-#, python-brace-format
-msgid "{tag} is a language of your own. No real language has this tag."
-msgstr "{tag} は独自の言語です。このタグを持つ実在の言語はありません。"
-
-#: polyhost/gui/user_languages_tab.py:700
-#, python-brace-format
-msgid "{tag}: no language with the code {code} is known."
-msgstr "{tag}: コード {code} の言語は見つかりません。"
-
-#: polyhost/gui/user_languages_tab.py:703
-#, python-brace-format
-msgid "{tag}: no country with the code {code} is known."
-msgstr "{tag}: コード {code} の国は見つかりません。"
-
-#: polyhost/gui/user_languages_tab.py:705
-#, python-brace-format
-msgid "{tag} is {language}, {country}."
-msgstr "{tag} は {language}、{country} です。"
-
-#: polyhost/gui/user_languages_tab.py:708
-msgid "This language is not common there. Is it the one you mean?"
-msgstr "この言語はその国では一般的ではありません。この言語でよろしいですか?"
-
-#: polyhost/gui/user_languages_tab.py:713
-#, python-brace-format
-msgid "Could not save the custom language: {error}"
-msgstr "ユーザー定義言語を保存できませんでした: {error}"
-
-#: polyhost/gui/user_languages_tab.py:725
-msgid "Saved."
-msgstr "保存しました。"
-
-#: polyhost/gui/user_languages_tab.py:728
-#, python-brace-format
-msgid "Saved. The keyboard has no glyph for: {characters}"
-msgstr "保存しました。キーボードに次の文字のグリフがありません: {characters}"
-
-#: polyhost/gui/user_languages_tab.py:735
-#, python-brace-format
-msgid "Empty custom language {n}? Its legends are deleted from the keyboard."
-msgstr "ユーザー定義言語 {n} を空にしますか? この言語の刻印はキーボードから削除されます。"
-
-#: polyhost/gui/user_languages_tab.py:747
-msgid "Emptied."
-msgstr "空にしました。"
-
-#: polyhost/gui/user_languages_tab.py:749
-#, python-brace-format
-msgid "Could not empty the custom language: {error}"
-msgstr "ユーザー定義言語を空にできませんでした: {error}"
-
-#: polyhost/gui/user_languages_tab.py:753
+#: polyhost/gui/user_lang_key_card.py:227
 msgid "A key without a normal legend shows the US English one."
 msgstr "通常の刻印がないキーには、英語 (米国) の刻印が表示されます。"
 
-#: polyhost/gui/user_languages_tab.py:755
-msgid "What a key types is stored on this computer. A keyboard with firmware protocol 52 or newer types it; with this one the keys type it once the language is installed as a keyboard layout (Linux)."
-msgstr "キーで入力される内容はこのコンピューターに保存されます。ファームウェアプロトコル 52 以降のキーボードはその内容を入力します。このキーボードでは、言語をキーボードレイアウトとしてインストールすると入力されます (Linux)。"
-
-#: polyhost/gui/user_languages_tab.py:759
-msgid "The keyboard types what you set here while no keyboard layout is installed for the language."
-msgstr "この言語のキーボードレイアウトがインストールされていない間は、ここで設定した内容をキーボードが入力します。"
-
-#: polyhost/gui/user_languages_tab.py:827
-msgid "Choose a picture…"
-msgstr "画像を選択…"
-
-#: polyhost/gui/user_languages_tab.py:837
-msgid "Own picture"
-msgstr "独自の画像"
-
-#: polyhost/gui/user_languages_tab.py:853
-msgid "Choose a picture for the flag"
-msgstr "国旗に使う画像を選択"
-
-#: polyhost/gui/user_languages_tab.py:854
-msgid "Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
-msgstr "画像 (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
-
-#: polyhost/gui/user_languages_tab.py:861
-#, python-brace-format
-msgid "Could not read the picture: {error}"
-msgstr "画像を読み込めませんでした: {error}"
-
-#: polyhost/gui/user_languages_tab.py:868
-msgid "The keyboard shows the picture like this, with the language code at its right. Use it?"
-msgstr "キーボードには画像がこのように表示され、右側に言語コードが付きます。使用しますか?"
-
-#: polyhost/gui/user_languages_tab.py:884
-#, python-brace-format
-msgid "Legends that now type themselves: {n}"
-msgstr "刻印どおりに入力するようになった刻印の数: {n}"
-
-#: polyhost/gui/user_languages_tab.py:889
-msgid "CLDR keyboard files (*.xml)"
-msgstr "CLDR キーボードファイル (*.xml)"
-
-#: polyhost/gui/user_languages_tab.py:889
-#: polyhost/gui/user_languages_tab.py:901
-#: polyhost/gui/user_languages_tab.py:917
-msgid "Import a CLDR keyboard"
-msgstr "CLDR キーボードをインポート"
-
-#: polyhost/gui/user_languages_tab.py:896
-#, python-brace-format
-msgid "Could not import the file: {error}"
-msgstr "ファイルをインポートできませんでした: {error}"
-
-#: polyhost/gui/user_languages_tab.py:901
-msgid "The file replaces these changes. Import it?"
-msgstr "ファイルをインポートすると、これらの変更は置き換えられます。インポートしますか?"
-
-#: polyhost/gui/user_languages_tab.py:914
-#, python-brace-format
-msgid "Imported: {name}. Not saved yet."
-msgstr "インポートしました: {name}。まだ保存されていません。"
-
-#: polyhost/gui/user_languages_tab.py:925
-#, python-brace-format
-msgid "Keys left out because a custom language has no such level (Shift+AltGr, for example): {n}"
-msgstr "ユーザー定義言語にないレベル (Shift+AltGr など) のため省略したキー: {n}"
-
-#: polyhost/gui/user_languages_tab.py:928
-#, python-brace-format
-msgid "Keys without an output, because their rules do more than add an accent: {keys}"
-msgstr "規則がアクセントの追加だけではないため出力のないキー: {keys}"
-
-#: polyhost/gui/user_languages_tab.py:930
-#, python-brace-format
-msgid "Keys with more characters than one key can hold: {keys}"
-msgstr "1 つのキーに入る文字数を超えるキー: {keys}"
-
-#: polyhost/gui/user_languages_tab.py:936
-msgid "The keyboard cannot do these replacements of the file:"
-msgstr "ファイルの次の置き換えはキーボードでは実行できません:"
-
-#: polyhost/gui/user_languages_tab.py:941
-#, python-brace-format
-msgid "The keyboard has no glyph for: {characters}"
-msgstr "キーボードに次の文字のグリフがありません: {characters}"
-
-#: polyhost/gui/user_languages_tab.py:956
+#: polyhost/gui/user_lang_key_card.py:259
 #, python-brace-format
 msgid "Key {key}"
 msgstr "キー {key}"
 
-#: polyhost/gui/user_languages_tab.py:1014
+#: polyhost/gui/user_lang_key_card.py:278
+#, python-brace-format
+msgid "{keys} types"
+msgstr "{keys} の入力内容"
+
+#: polyhost/gui/user_lang_key_card.py:307
+#, python-brace-format
+msgid "accent {accent}"
+msgstr "アクセント {accent}"
+
+#: polyhost/gui/user_lang_key_card.py:312
+#, python-brace-format
+msgid "same as {level}"
+msgstr "{level}と同じ"
+
+#: polyhost/gui/user_lang_key_card.py:312
+msgid "computer's layout"
+msgstr "コンピューターのレイアウト"
+
+#: polyhost/gui/user_lang_key_card.py:321
+#, python-brace-format
+msgid "The key types what it shows: {characters}"
+msgstr "キーは表示どおりの文字を入力します: {characters}"
+
+#: polyhost/gui/user_lang_key_card.py:323
+msgid "Type the characters into the field."
+msgstr "欄に文字を入力してください。"
+
+#: polyhost/gui/user_lang_key_card.py:328
+msgid "The key types these characters."
+msgstr "キーはこれらの文字を入力します。"
+
+#: polyhost/gui/user_lang_key_card.py:330
+msgid "The key does what the chosen key does in the computer's layout."
+msgstr "キーは、コンピューターのレイアウトで選択したキーがする動作をします。"
+
+#: polyhost/gui/user_lang_key_card.py:332
+msgid "The key puts this accent on the next letter."
+msgstr "キーは次の文字にこのアクセントを付けます。"
+
+#: polyhost/gui/user_lang_key_card.py:335
+#, python-brace-format
+msgid "With Caps Lock the key types the same as {level}. Choose here to change that."
+msgstr "Caps Lock がオンのとき、キーは{level}と同じ内容を入力します。変更するには、ここで選択してください。"
+
+#: polyhost/gui/user_lang_key_card.py:337
+msgid "The keyboard layout of the computer decides what the key types."
+msgstr "キーが何を入力するかは、コンピューターのキーボードレイアウトで決まります。"
+
+#: polyhost/gui/user_lang_settings.py:28 polyhost/gui/user_lang_settings.py:135
+#, python-brace-format
+msgid "A language of your own: {tag}"
+msgstr "独自の言語: {tag}"
+
+#: polyhost/gui/user_lang_settings.py:40
+msgid "Type a language, e.g. Latin, and pick an entry of the list."
+msgstr "言語 (例: Latin) を入力し、リストから項目を選んでください。"
+
+#: polyhost/gui/user_lang_settings.py:42
+#, python-brace-format
+msgid "{tag} is a language of your own. No real language has this tag."
+msgstr "{tag} は独自の言語です。このタグを持つ実在の言語はありません。"
+
+#: polyhost/gui/user_lang_settings.py:44
+#, python-brace-format
+msgid "{tag}: no language with the code {code} is known."
+msgstr "{tag}: コード {code} の言語は見つかりません。"
+
+#: polyhost/gui/user_lang_settings.py:47
+#, python-brace-format
+msgid "{tag}: no country with the code {code} is known."
+msgstr "{tag}: コード {code} の国は見つかりません。"
+
+#: polyhost/gui/user_lang_settings.py:49
+#, python-brace-format
+msgid "{tag} is {language}, {country}."
+msgstr "{tag} は {language}、{country} です。"
+
+#: polyhost/gui/user_lang_settings.py:52
+msgid "This language is not common there. Is it the one you mean?"
+msgstr "この言語はその国では一般的ではありません。この言語でよろしいですか?"
+
+#: polyhost/gui/user_lang_settings.py:114
+msgid "Own picture"
+msgstr "独自の画像"
+
+#: polyhost/gui/user_lang_settings.py:155
+msgid "Language settings"
+msgstr "言語の設定"
+
+#: polyhost/gui/user_lang_settings.py:164
+#, python-brace-format
+msgid "e.g. {tag}"
+msgstr "例: {tag}"
+
+#: polyhost/gui/user_lang_settings.py:165
+msgid "Type a language or a country and pick an entry. You can also type the tag, e.g. la-VA, haw-US or sr-Latn-RS."
+msgstr "言語または国を入力して項目を選んでください。la-VA、haw-US、sr-Latn-RS のようなタグも入力できます。"
+
+#: polyhost/gui/user_lang_settings.py:177
+msgid "The flag that the keyboard shows for this language. Automatic is the flag of the country in the language tag."
+msgstr "この言語でキーボードに表示する旗です。「自動」は言語タグの国の旗です。"
+
+#: polyhost/gui/user_lang_settings.py:182
+msgid "Flag"
+msgstr "国旗"
+
+#: polyhost/gui/user_lang_settings.py:186
+msgid "Replace the built-in language with this tag"
+msgstr "このタグの内蔵言語を置き換える"
+
+#: polyhost/gui/user_lang_settings.py:189
+msgid "Always type this language from the keyboard"
+msgstr "この言語を常にキーボードから入力"
+
+#: polyhost/gui/user_lang_settings.py:191
+msgid "Also when a keyboard layout is installed for it on this computer"
+msgstr "このコンピューターにこの言語のキーボードレイアウトがインストールされている場合も含みます"
+
+#: polyhost/gui/user_lang_settings.py:196
+msgid "Import a CLDR keyboard…"
+msgstr "CLDR キーボードをインポート…"
+
+#: polyhost/gui/user_lang_settings.py:197
+msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
+msgstr "Unicode CLDR プロジェクトのキーボードレイアウトファイル (.xml) をこのウィンドウに読み込みます。保存はその後に行います。"
+
+#: polyhost/gui/user_lang_settings.py:200
+msgid "Empty this custom language…"
+msgstr "このユーザー定義言語を空にする…"
+
+#: polyhost/gui/user_lang_settings.py:243
+msgid "The computer and the keyboard use this tag. Is it right?"
+msgstr "コンピューターとキーボードはこのタグを使用します。これでよろしいですか?"
+
+#: polyhost/gui/user_lang_settings.py:251
+msgid "Choose a picture…"
+msgstr "画像を選択…"
+
+#: polyhost/gui/user_lang_settings.py:272
+msgid "Choose a picture for the flag"
+msgstr "国旗に使う画像を選択"
+
+#: polyhost/gui/user_lang_settings.py:273
+msgid "Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
+msgstr "画像 (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
+
+#: polyhost/gui/user_lang_settings.py:280
+#, python-brace-format
+msgid "Could not read the picture: {error}"
+msgstr "画像を読み込めませんでした: {error}"
+
+#: polyhost/gui/user_lang_settings.py:287
+msgid "The keyboard shows the picture like this, with the language code at its right. Use it?"
+msgstr "キーボードには画像がこのように表示され、右側に言語コードが付きます。使用しますか?"
+
+#: polyhost/gui/user_languages_tab.py:45
+msgid "This computer takes no Unicode input now because IBus is not running, so the keyboard sends only the other keys you chose, not the characters."
+msgstr "IBus が実行されていないため、このコンピューターは現在 Unicode 入力を受け付けません。キーボードは選択された別のキーだけを送信し、文字は送信しません。"
+
+#: polyhost/gui/user_languages_tab.py:47
+msgid "This computer takes no Unicode input now because WinCompose is not running, so the keyboard sends only the other keys you chose, not the characters."
+msgstr "WinCompose が実行されていないため、このコンピューターは現在 Unicode 入力を受け付けません。キーボードは選択された別のキーだけを送信し、文字は送信しません。"
+
+#: polyhost/gui/user_languages_tab.py:49
+msgid "This computer takes no Unicode input now because PolyHost has no Accessibility permission, so the keyboard sends only the other keys you chose, not the characters."
+msgstr "PolyHost にアクセシビリティの権限がないため、このコンピューターは現在 Unicode 入力を受け付けません。キーボードは選択された別のキーだけを送信し、文字は送信しません。"
+
+#: polyhost/gui/user_languages_tab.py:86
+msgid "Language settings…"
+msgstr "言語の設定…"
+
+#: polyhost/gui/user_languages_tab.py:109
+msgid "Type what the keys show"
+msgstr "キーの表示どおりに入力"
+
+#: polyhost/gui/user_languages_tab.py:110
+msgid "Every legend without an output of its own types itself"
+msgstr "入力内容が個別に設定されていない刻印は、すべて刻印どおりの文字を入力します"
+
+#: polyhost/gui/user_languages_tab.py:112
+msgid "Save to the keyboard"
+msgstr "キーボードに保存"
+
+#: polyhost/gui/user_languages_tab.py:135
+msgid "Reading the custom languages…"
+msgstr "ユーザー定義言語を読み込み中…"
+
+#: polyhost/gui/user_languages_tab.py:192
+#, python-brace-format
+msgid "Cannot read the custom languages: {error}"
+msgstr "ユーザー定義言語を読み込めません: {error}"
+
+#: polyhost/gui/user_languages_tab.py:195
+msgid "This keyboard's firmware has no custom languages. They need firmware protocol 48 or newer."
+msgstr "このキーボードのファームウェアはユーザー定義言語に対応していません。プロトコル 48 以降のファームウェアが必要です。"
+
+#: polyhost/gui/user_languages_tab.py:249
+msgid "New custom language…"
+msgstr "ユーザー定義言語を新規作成…"
+
+#: polyhost/gui/user_languages_tab.py:257
+msgid "Give at least one key a legend first."
+msgstr "先に 1 つ以上のキーに刻印を設定してください。"
+
+#: polyhost/gui/user_languages_tab.py:272
+#: polyhost/gui/user_languages_tab.py:311
+msgid "Writing to the keyboard…"
+msgstr "キーボードに書き込み中…"
+
+#: polyhost/gui/user_languages_tab.py:287
+#, python-brace-format
+msgid "Could not save the custom language: {error}"
+msgstr "ユーザー定義言語を保存できませんでした: {error}"
+
+#: polyhost/gui/user_languages_tab.py:300
+#: polyhost/gui/user_languages_tab.py:480
+#, python-brace-format
+msgid "The keyboard has no glyph for: {characters}"
+msgstr "キーボードに次の文字のグリフがありません: {characters}"
+
+#: polyhost/gui/user_languages_tab.py:306
+#, python-brace-format
+msgid "Empty this custom language? The keyboard then no longer has {language}."
+msgstr "このユーザー定義言語を空にしますか? キーボードから {language} がなくなります。"
+
+#: polyhost/gui/user_languages_tab.py:319
+msgid "Emptied."
+msgstr "空にしました。"
+
+#: polyhost/gui/user_languages_tab.py:321
+#, python-brace-format
+msgid "Could not empty the custom language: {error}"
+msgstr "ユーザー定義言語を空にできませんでした: {error}"
+
+#: polyhost/gui/user_languages_tab.py:395
+msgid "The layout gets what is saved on the keyboard. Save your changes first?"
+msgstr "レイアウトにはキーボードに保存されている内容が反映されます。先に変更を保存しますか?"
+
+#: polyhost/gui/user_languages_tab.py:427
+msgid "CLDR keyboard files (*.xml)"
+msgstr "CLDR キーボードファイル (*.xml)"
+
+#: polyhost/gui/user_languages_tab.py:427
+#: polyhost/gui/user_languages_tab.py:439
+#: polyhost/gui/user_languages_tab.py:455
+msgid "Import a CLDR keyboard"
+msgstr "CLDR キーボードをインポート"
+
+#: polyhost/gui/user_languages_tab.py:434
+#, python-brace-format
+msgid "Could not import the file: {error}"
+msgstr "ファイルをインポートできませんでした: {error}"
+
+#: polyhost/gui/user_languages_tab.py:439
+msgid "The file replaces these changes. Import it?"
+msgstr "ファイルをインポートすると、これらの変更は置き換えられます。インポートしますか?"
+
+#: polyhost/gui/user_languages_tab.py:452
+#, python-brace-format
+msgid "Imported: {name}."
+msgstr "インポートしました: {name}。"
+
+#: polyhost/gui/user_languages_tab.py:461
+msgid "The file does not say which country the language is for. Choose it in the language settings."
+msgstr "このファイルには、言語がどの国向けかが指定されていません。言語の設定で選択してください。"
+
+#: polyhost/gui/user_languages_tab.py:464
+#, python-brace-format
+msgid "Keys left out because a custom language has no such level (Shift+AltGr, for example): {n}"
+msgstr "ユーザー定義言語にないレベル (Shift+AltGr など) のため省略したキー: {n}"
+
+#: polyhost/gui/user_languages_tab.py:467
+#, python-brace-format
+msgid "Keys without an output, because their rules do more than add an accent: {keys}"
+msgstr "規則がアクセントの追加だけではないため出力のないキー: {keys}"
+
+#: polyhost/gui/user_languages_tab.py:469
+#, python-brace-format
+msgid "Keys with more characters than one key can hold: {keys}"
+msgstr "1 つのキーに入る文字数を超えるキー: {keys}"
+
+#: polyhost/gui/user_languages_tab.py:475
+msgid "The keyboard cannot do these replacements of the file:"
+msgstr "ファイルの次の置き換えはキーボードでは実行できません:"
+
+#: polyhost/gui/user_languages_tab.py:540
+msgid "Install on this computer…"
+msgstr "このコンピューターにインストール…"
+
+#: polyhost/gui/user_languages_tab.py:541
+msgid "Layout on this computer…"
+msgstr "このコンピューターのレイアウト…"
+
+#: polyhost/gui/user_languages_tab.py:541
+msgid "Update the layout…"
+msgstr "レイアウトを更新…"
+
+#: polyhost/gui/user_languages_tab.py:550
+msgid "Not saved yet."
+msgstr "まだ保存していません。"
+
+#: polyhost/gui/user_languages_tab.py:552
+msgid "Click a key, then type what it shows. A key without a normal legend shows the US English one."
+msgstr "キーをクリックしてから、キーに表示する文字を入力してください。通常の刻印がないキーには、英語 (米国) の刻印が表示されます。"
+
+#: polyhost/gui/user_languages_tab.py:554
+msgid "Saved on the keyboard."
+msgstr "キーボードに保存しました。"
+
+#: polyhost/gui/user_languages_tab.py:557
+msgid "The keyboard layout of the computer decides what the keys type."
+msgstr "各キーが何を入力するかは、コンピューターのキーボードレイアウトで決まります。"
+
+#: polyhost/gui/user_languages_tab.py:559
+msgid "The keyboard always types this language."
+msgstr "キーボードは常にこの言語を自分で入力します。"
+
+#: polyhost/gui/user_languages_tab.py:562
+msgid "The layout on this computer types it."
+msgstr "このコンピューターのレイアウトがこの言語を入力します。"
+
+#: polyhost/gui/user_languages_tab.py:564
+#: polyhost/gui/user_layout_dialog.py:246
+msgid "The language has changed since the installation. Update the layout."
+msgstr "インストール後に言語が変更されました。レイアウトを更新してください。"
+
+#: polyhost/gui/user_languages_tab.py:567
+#: polyhost/gui/user_layout_dialog.py:252
+msgid "Log out and in once to use the layout."
+msgstr "レイアウトを使うには、一度ログアウトしてログインし直してください。"
+
+#: polyhost/gui/user_languages_tab.py:569
+msgid "What a key types is stored on this computer. A keyboard with firmware protocol 52 or newer types it; with this one the keys type it once the language is installed as a keyboard layout (Linux)."
+msgstr "キーで入力される内容はこのコンピューターに保存されます。ファームウェアプロトコル 52 以降のキーボードはその内容を入力します。このキーボードでは、言語をキーボードレイアウトとしてインストールすると入力されます (Linux)。"
+
+#: polyhost/gui/user_languages_tab.py:573
+msgid "The keyboard types it while this computer has no layout for it."
+msgstr "このコンピューターにこの言語のレイアウトがない間は、キーボードが入力します。"
+
+#: polyhost/gui/user_languages_tab.py:582
 msgid "Discard the changes that are not saved?"
 msgstr "保存していない変更を破棄しますか?"
 
-#: polyhost/gui/user_languages_tab.py:1020
+#: polyhost/gui/user_languages_tab.py:588
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "言語タグ: {tag}"
 
-#: polyhost/gui/user_languages_tab.py:1022
+#: polyhost/gui/user_languages_tab.py:590
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr "国旗: {flag}"
 
-#: polyhost/gui/user_languages_tab.py:1025
+#: polyhost/gui/user_languages_tab.py:593
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "キー: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:1028
+#: polyhost/gui/user_languages_tab.py:596
 msgid "These changes are not on the keyboard yet:"
 msgstr "次の変更はまだキーボードに保存されていません:"
 
-#: polyhost/gui/user_layout_card.py:21
-msgid "Caps Lock"
-msgstr "Caps Lock"
-
-#: polyhost/gui/user_layout_card.py:24
+#: polyhost/gui/user_layout_dialog.py:25
 #, python-brace-format
 msgid "Linux types one character per key, not several: {keys}"
 msgstr "Linux では 1 つのキーで入力できるのは 1 文字だけです: {keys}"
 
-#: polyhost/gui/user_layout_card.py:25
+#: polyhost/gui/user_layout_dialog.py:26
 #, python-brace-format
 msgid "Linux has no dead key for this accent: {keys}"
 msgstr "Linux にはこのアクセントのデッドキーがありません: {keys}"
 
-#: polyhost/gui/user_layout_card.py:26
+#: polyhost/gui/user_layout_dialog.py:27
 #, python-brace-format
 msgid "The other key types nothing: {keys}"
 msgstr "割り当て先のキーでは何も入力されません: {keys}"
 
-#: polyhost/gui/user_layout_card.py:27
+#: polyhost/gui/user_layout_dialog.py:28
 #, python-brace-format
 msgid "Linux cannot tell this key from the one next to it: {keys}"
 msgstr "Linux ではこのキーと隣のキーを区別できません: {keys}"
 
-#: polyhost/gui/user_layout_card.py:28
+#: polyhost/gui/user_layout_dialog.py:29
 #, python-brace-format
 msgid "macOS cannot tell this key from the one next to it: {keys}"
 msgstr "macOS ではこのキーと隣のキーを区別できません: {keys}"
 
-#: polyhost/gui/user_layout_card.py:29
+#: polyhost/gui/user_layout_dialog.py:30
 #, python-brace-format
 msgid "Windows cannot tell this key from the one next to it: {keys}"
 msgstr "Windows ではこのキーと隣のキーを区別できません: {keys}"
 
-#: polyhost/gui/user_layout_card.py:30
+#: polyhost/gui/user_layout_dialog.py:31
 #, python-brace-format
 msgid "Too many characters for one key on Windows: {keys}"
 msgstr "Windows では 1 つのキーに対して文字数が多すぎます: {keys}"
 
-#: polyhost/gui/user_layout_card.py:31
+#: polyhost/gui/user_layout_dialog.py:32
 #, python-brace-format
 msgid "Windows cannot type this with Caps Lock: {keys}"
 msgstr "Windows では Caps Lock でこれを入力できません: {keys}"
 
-#: polyhost/gui/user_layout_card.py:115
+#: polyhost/gui/user_layout_dialog.py:114
 msgid "Keyboard layout of this computer"
 msgstr "このコンピューターのキーボードレイアウト"
 
-#: polyhost/gui/user_layout_card.py:123
-msgid "Name"
-msgstr "名前"
+#: polyhost/gui/user_layout_dialog.py:122
+msgid "Name in the list of layouts"
+msgstr "レイアウト一覧での名前"
 
-#: polyhost/gui/user_layout_card.py:125
+#: polyhost/gui/user_layout_dialog.py:124
 msgid "The name of the layout in the list of keyboard layouts of this computer. Leave it empty to use the name shown in grey."
 msgstr "このコンピューターのキーボードレイアウト一覧に表示されるレイアウトの名前です。空のままにすると、灰色で表示されている名前を使用します。"
 
-#: polyhost/gui/user_layout_card.py:132 polyhost/gui/user_layout_card.py:207
-msgid "Install as keyboard layout"
-msgstr "キーボードレイアウトとしてインストール"
-
-#: polyhost/gui/user_layout_card.py:145
+#: polyhost/gui/user_layout_dialog.py:134
 msgid "Other installed layouts:"
 msgstr "その他のインストール済みレイアウト:"
 
-#: polyhost/gui/user_layout_card.py:208
+#: polyhost/gui/user_layout_dialog.py:213
 msgid "Install again"
 msgstr "再インストール"
 
-#: polyhost/gui/user_layout_card.py:208
+#: polyhost/gui/user_layout_dialog.py:213
 msgid "Update the layout"
 msgstr "レイアウトを更新"
 
-#: polyhost/gui/user_layout_card.py:226
+#: polyhost/gui/user_layout_dialog.py:231
 msgid "Linux loads such a layout only in a Wayland session. This is an X11 session."
 msgstr "Linux では、このようなレイアウトは Wayland セッションでのみ読み込まれます。これは X11 セッションです。"
 
-#: polyhost/gui/user_layout_card.py:228
+#: polyhost/gui/user_layout_dialog.py:233
 msgid "Save a custom language first. It can then be installed as a keyboard layout."
 msgstr "先にユーザー定義言語を保存してください。その後、キーボードレイアウトとしてインストールできます。"
 
-#: polyhost/gui/user_layout_card.py:231
+#: polyhost/gui/user_layout_dialog.py:236
 #, python-brace-format
 msgid "There is no layout for this language: {error}"
 msgstr "この言語のレイアウトはありません: {error}"
 
-#: polyhost/gui/user_layout_card.py:233
+#: polyhost/gui/user_layout_dialog.py:238
 msgid "No key types anything of its own yet. Choose what the keys type, then save."
 msgstr "独自の入力内容が設定されたキーはまだありません。キーの入力内容を選んで保存してください。"
 
-#: polyhost/gui/user_layout_card.py:236
+#: polyhost/gui/user_layout_dialog.py:241
 msgid "Not installed. After the installation the keys type what you chose, in every application."
 msgstr "インストールされていません。インストールすると、すべてのアプリケーションで、選んだ内容がキーで入力されます。"
 
-#: polyhost/gui/user_layout_card.py:239
-msgid "The language has changed since the installation. Update the layout."
-msgstr "インストール後に言語が変更されました。レイアウトを更新してください。"
+#: polyhost/gui/user_layout_dialog.py:244
+msgid "Windows asks for the permission to run PowerShell."
+msgstr "Windows が PowerShell を実行する許可を求めます。"
 
-#: polyhost/gui/user_layout_card.py:241
+#: polyhost/gui/user_layout_dialog.py:248
 msgid "The name has changed since the installation. Update the layout."
 msgstr "インストール後に名前が変更されました。レイアウトを更新してください。"
 
-#: polyhost/gui/user_layout_card.py:243
+#: polyhost/gui/user_layout_dialog.py:250
 msgid "Installed."
 msgstr "インストール済みです。"
 
-#: polyhost/gui/user_layout_card.py:245
-msgid "Log out and in once to use the layout."
-msgstr "レイアウトを使うには、一度ログアウトしてログインし直してください。"
-
-#: polyhost/gui/user_layout_card.py:249
+#: polyhost/gui/user_layout_dialog.py:256
 msgid "Save your changes before you install the layout."
 msgstr "レイアウトをインストールする前に変更を保存してください。"
 
-#: polyhost/gui/user_layout_card.py:256
+#: polyhost/gui/user_layout_dialog.py:263
 msgid "Installing the keyboard layout…"
 msgstr "キーボードレイアウトをインストールしています…"
 
-#: polyhost/gui/user_layout_card.py:258
+#: polyhost/gui/user_layout_dialog.py:265
 #, python-brace-format
 msgid "Could not install the keyboard layout: {error}"
 msgstr "キーボードレイアウトをインストールできませんでした: {error}"

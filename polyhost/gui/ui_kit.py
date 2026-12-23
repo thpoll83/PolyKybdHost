@@ -292,6 +292,15 @@ QFrame#uiCard {
     border-radius: 8px;
 }
 """
+#: Tool buttons of which one is pressed: the native look of that is hard to see, above all in
+#: the dark theme.
+CHOICE_STYLE = """
+QToolButton:checked {
+    background: palette(highlight);
+    border: 1px solid palette(highlight);
+    color: palette(highlighted-text);
+}
+"""
 
 
 def card(parent=None):

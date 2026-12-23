@@ -31,7 +31,7 @@ _CONFIRM = M_("macOS asks to add the keyboard layout; confirm that, then choose 
               "the keyboard again")
 _BY_HAND = M_("add the layout {name} in the keyboard settings of your desktop")
 
-#: The names input_helper.InputHelper and gui/user_layout_card.py use, as in xkb_install.
+#: The names input_helper.InputHelper and gui/user_layout_dialog.py use, as in xkb_install.
 ERROR = MacLayoutError
 IN_THREAD = False
 #: The user cannot name a layout: the name is a part of the id of the input source.

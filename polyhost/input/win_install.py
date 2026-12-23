@@ -54,7 +54,7 @@ _KLID = re.compile(r"a[0-9a-f]{3}0409")
 _FIRST_KLID, _FIRST_ID, _COUNT = 0xA0C0, 0xC00, 0x400
 _CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
-#: The names input_helper.InputHelper and gui/user_layout_card.py use, as in xkb_install.
+#: The names input_helper.InputHelper and gui/user_layout_dialog.py use, as in xkb_install.
 ERROR = WinLayoutError
 IN_THREAD = True
 #: The user can name a layout: generate(title=) and installed_title().

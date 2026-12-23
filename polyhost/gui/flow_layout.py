@@ -1,4 +1,4 @@
-from PyQt5.QtWidgets import QLayout
+from PyQt5.QtWidgets import QLayout, QStyle
 from PyQt5.QtCore import QRect, QSize, Qt, QPoint
 
 
@@ -69,9 +69,10 @@ class FlowLayout(QLayout):
                 lineHeight = 0
 
             if not testOnly:
-                item.setGeometry(
-                    QRect(QPoint(x, y), item.sizeHint())
-                )
+                parent = self.parentWidget()
+                item.setGeometry(QStyle.visualRect(         # from the right in Arabic
+                    parent.layoutDirection() if parent else Qt.LeftToRight,
+                    rect, QRect(QPoint(x, y), item.sizeHint())))
 
             x = nextX
             lineHeight = max(lineHeight, item.sizeHint().height())
