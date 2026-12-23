@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 07:06+0000\n"
+"POT-Creation-Date: 2026-12-23 07:13+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: tr\n"
@@ -5042,9 +5042,9 @@ msgid "AltGr"
 msgstr "AltGr"
 
 #: polyhost/gui/user_languages_dialog.py:275
-#: polyhost/gui/user_languages_dialog.py:481
-#: polyhost/gui/user_languages_dialog.py:498
-#: polyhost/gui/user_languages_dialog.py:700
+#: polyhost/gui/user_languages_dialog.py:486
+#: polyhost/gui/user_languages_dialog.py:504
+#: polyhost/gui/user_languages_dialog.py:706
 msgid "User languages"
 msgstr "Kullanıcı dilleri"
 
@@ -5112,149 +5112,149 @@ msgstr "Klavyeye kaydet"
 msgid "Reading the user languages…"
 msgstr "Kullanıcı dilleri okunuyor…"
 
-#: polyhost/gui/user_languages_dialog.py:428
+#: polyhost/gui/user_languages_dialog.py:431
 #, python-brace-format
 msgid "Cannot read the user languages: {error}"
 msgstr "Kullanıcı dilleri okunamıyor: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:431
+#: polyhost/gui/user_languages_dialog.py:434
 msgid "This keyboard's firmware has no user languages. They need firmware protocol 48 or newer."
 msgstr "Bu klavyenin ürün yazılımında kullanıcı dilleri yok. Bunlar, protokol 48 veya daha yeni bir ürün yazılımı gerektirir."
 
-#: polyhost/gui/user_languages_dialog.py:440
+#: polyhost/gui/user_languages_dialog.py:443
 #, python-brace-format
 msgid "{n}: {language}"
 msgstr "{n}: {language}"
 
 #: polyhost/gui/layout_dialog/combo_tab.py:309
 #: polyhost/gui/layout_dialog/combo_tab.py:390
-#: polyhost/gui/user_languages_dialog.py:441
+#: polyhost/gui/user_languages_dialog.py:444
 #, python-brace-format
 msgid "{n}: (empty)"
 msgstr "{n}: (boş)"
 
-#: polyhost/gui/user_languages_dialog.py:461
+#: polyhost/gui/user_languages_dialog.py:466
 msgid "Give at least one key a legend first."
 msgstr "Önce en az bir tuşa etiket verin."
 
-#: polyhost/gui/user_languages_dialog.py:470
-#: polyhost/gui/user_languages_dialog.py:503
+#: polyhost/gui/user_languages_dialog.py:475
+#: polyhost/gui/user_languages_dialog.py:509
 msgid "Writing to the keyboard…"
 msgstr "Klavyeye yazılıyor…"
 
-#: polyhost/gui/user_languages_dialog.py:478
+#: polyhost/gui/user_languages_dialog.py:483
 #, python-brace-format
 msgid "Could not save the user language: {error}"
 msgstr "Kullanıcı dili kaydedilemedi: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:489
+#: polyhost/gui/user_languages_dialog.py:495
 msgid "Saved."
 msgstr "Kaydedildi."
 
-#: polyhost/gui/user_languages_dialog.py:492
+#: polyhost/gui/user_languages_dialog.py:498
 #, python-brace-format
 msgid "Saved. The keyboard has no glyph for: {characters}"
 msgstr "Kaydedildi. Klavyede şu karakterler için glif yok: {characters}"
 
-#: polyhost/gui/user_languages_dialog.py:499
+#: polyhost/gui/user_languages_dialog.py:505
 #, python-brace-format
 msgid "Empty user language {n}? Its legends are deleted from the keyboard."
 msgstr "Kullanıcı dili {n} boşaltılsın mı? Etiketleri klavyeden silinir."
 
-#: polyhost/gui/user_languages_dialog.py:511
+#: polyhost/gui/user_languages_dialog.py:517
 msgid "Emptied."
 msgstr "Boşaltıldı."
 
-#: polyhost/gui/user_languages_dialog.py:513
+#: polyhost/gui/user_languages_dialog.py:519
 #, python-brace-format
 msgid "Could not empty the user language: {error}"
 msgstr "Kullanıcı dili boşaltılamadı: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:517
+#: polyhost/gui/user_languages_dialog.py:523
 msgid "A key without a normal legend shows the US English one."
 msgstr "Normal etiketi olmayan bir tuş, ABD İngilizcesi etiketini gösterir."
 
-#: polyhost/gui/user_languages_dialog.py:519
+#: polyhost/gui/user_languages_dialog.py:525
 msgid "What a key types is stored on this computer. A keyboard with firmware protocol 52 or newer types it; with this one the keys type it once the language is installed as a keyboard layout (Linux)."
 msgstr "Bir tuşun ne yazdığı bu bilgisayarda saklanır. Donanım yazılımı protokolü 52 veya daha yeni olan bir klavye bunu yazar; bu klavyede ise dil klavye düzeni olarak yüklendiğinde tuşlar bunu yazar (Linux)."
 
-#: polyhost/gui/user_languages_dialog.py:523
+#: polyhost/gui/user_languages_dialog.py:529
 msgid "The keyboard types what you set here while no keyboard layout is installed for the language."
 msgstr "Bu dil için bir klavye düzeni yüklü olmadığı sürece klavye burada ayarlananı yazar."
 
-#: polyhost/gui/user_languages_dialog.py:575
+#: polyhost/gui/user_languages_dialog.py:581
 #, python-brace-format
 msgid "Legends that now type themselves: {n}"
 msgstr "Artık kendisini yazan etiketler: {n}"
 
-#: polyhost/gui/user_languages_dialog.py:580
+#: polyhost/gui/user_languages_dialog.py:586
 msgid "CLDR keyboard files (*.xml)"
 msgstr "CLDR klavye dosyaları (*.xml)"
 
-#: polyhost/gui/user_languages_dialog.py:580
-#: polyhost/gui/user_languages_dialog.py:602
+#: polyhost/gui/user_languages_dialog.py:586
+#: polyhost/gui/user_languages_dialog.py:608
 msgid "Import a CLDR keyboard"
 msgstr "CLDR klavyesi içe aktar"
 
-#: polyhost/gui/user_languages_dialog.py:587
+#: polyhost/gui/user_languages_dialog.py:593
 #, python-brace-format
 msgid "Could not import the file: {error}"
 msgstr "Dosya içe aktarılamadı: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:599
+#: polyhost/gui/user_languages_dialog.py:605
 #, python-brace-format
 msgid "Imported: {name}. Not saved yet."
 msgstr "İçe aktarıldı: {name}. Henüz kaydedilmedi."
 
-#: polyhost/gui/user_languages_dialog.py:608
+#: polyhost/gui/user_languages_dialog.py:614
 msgid "Give the language tag with a country, e.g. la-VA."
 msgstr "Dil etiketini bir ülkeyle birlikte girin, örn. la-VA."
 
-#: polyhost/gui/user_languages_dialog.py:610
+#: polyhost/gui/user_languages_dialog.py:616
 #, python-brace-format
 msgid "Keys left out because a user language has no such level (Shift+AltGr, for example): {n}"
 msgstr "Kullanıcı dilinde böyle bir düzey olmadığı için (örneğin Shift+AltGr) atlanan tuşlar: {n}"
 
-#: polyhost/gui/user_languages_dialog.py:613
+#: polyhost/gui/user_languages_dialog.py:619
 #, python-brace-format
 msgid "Keys without an output, because their rules do more than add an accent: {keys}"
 msgstr "Kuralları aksan eklemekten fazlasını yaptığı için çıktısı olmayan tuşlar: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:615
+#: polyhost/gui/user_languages_dialog.py:621
 #, python-brace-format
 msgid "Keys with more characters than one key can hold: {keys}"
 msgstr "Bir tuşun alabileceğinden fazla karakteri olan tuşlar: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:619
+#: polyhost/gui/user_languages_dialog.py:625
 #, python-brace-format
 msgid "Rules of the file that the keyboard does not follow: {n}"
 msgstr "Dosyanın klavye tarafından uygulanmayan kuralları: {n}"
 
-#: polyhost/gui/user_languages_dialog.py:624
+#: polyhost/gui/user_languages_dialog.py:630
 #, python-brace-format
 msgid "The keyboard has no glyph for: {characters}"
 msgstr "Klavyede şu karakterler için glif yok: {characters}"
 
-#: polyhost/gui/user_languages_dialog.py:638
+#: polyhost/gui/user_languages_dialog.py:644
 #, python-brace-format
 msgid "Key {key}"
 msgstr "Tuş {key}"
 
-#: polyhost/gui/user_languages_dialog.py:695
+#: polyhost/gui/user_languages_dialog.py:701
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "Dil kodu: {tag}"
 
-#: polyhost/gui/user_languages_dialog.py:698
+#: polyhost/gui/user_languages_dialog.py:704
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "Tuşlar: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:701
+#: polyhost/gui/user_languages_dialog.py:707
 msgid "These changes are not on the keyboard yet:"
 msgstr "Bu değişiklikler henüz klavyede değil:"
 
-#: polyhost/gui/user_languages_dialog.py:702
+#: polyhost/gui/user_languages_dialog.py:708
 msgid "Discard the changes that are not saved?"
 msgstr "Kaydedilmemiş değişiklikler atılsın mı?"
 

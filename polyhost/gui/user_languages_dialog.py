@@ -423,6 +423,9 @@ class UserLanguagesDialog(QDialog):
         return {k: st[k] for k in ("tag", "override", "keys")} if st.get("filled") else None
 
     def _loaded(self, ok, found, status):
+        log.info("User languages read: ok=%s, filled: %s", ok,
+                 [st.get("tag") for st in found.get("slots") or [] if st.get("filled")]
+                 if ok and isinstance(found, dict) else found)
         self._set_busy(None)
         if not ok or not isinstance(found, dict):
             self.slots, status = [], _f("Cannot read the user languages: {error}", error=found)
@@ -457,6 +460,8 @@ class UserLanguagesDialog(QDialog):
         self._enable()
 
     def _save(self):
+        log.info("Saving user language %d (%s), keys: %s", self.slot + 1, self.draft.tag,
+                 self.draft.changed_keys(self.saved))
         error = (self.draft.error() if self.draft.description()
                  else _("Give at least one key a legend first."))
         if error:
@@ -481,6 +486,7 @@ class UserLanguagesDialog(QDialog):
         message_box.warning(self, _("User languages"), text)
 
     def _written(self, ok, result):
+        log.info("User language write: ok=%s, %s", ok, result)
         self._set_busy(None)
         self._on_changed()
         if not ok:
