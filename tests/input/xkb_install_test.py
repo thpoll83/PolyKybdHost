@@ -9,7 +9,7 @@ import unittest
 import unittest.mock as mock
 import xml.etree.ElementTree as ET
 
-from polyhost.input import xkb_install
+from polyhost.input import layout_installer, xkb_install
 from polyhost.input.input_helper import NEEDS_LOGIN
 from polyhost.input.os_layouts import LayoutError
 from polyhost.services import xkb_layout
@@ -306,6 +306,9 @@ class GnomeInstallTest(_Desktop):
         self.assertFalse(helper.layout_installed("bn", "BD"))
         self.assertFalse(helper.set_generated_language("bn", "BD")[0])
         self._sources("[('xkb', 'us')]")
+        with mock.patch.object(layout_installer, "still_allowed", lambda: False), \
+                self.assertRaisesRegex(LayoutError, "turned off"):
+            helper.install_layout("bn", "BD")
         self.assertEqual(helper.install_layout("bn", "BD"), NEEDS_LOGIN)
         self.assertTrue(helper.layout_installed("bn", "BD"))
         self.assertEqual(xkb_install.installed_tags(), ["builtin-bn-BD"])

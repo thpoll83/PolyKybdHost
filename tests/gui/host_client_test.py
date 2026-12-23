@@ -224,6 +224,7 @@ class TestPolyHostModes(unittest.TestCase):
         self.assertEqual(_grab(proc.stdout, "LANG_MENU_AFTER_CHANGE"), "enUS,laVA")
         self.assertIn("LANG_MENU_ONLY_REGIONS True", proc.stdout)
         self.assertIn("CLIENT_SETTING True [('dev_win_layout_install', True)]", proc.stdout)
+        self.assertIn("INSTALL_ON [(True, True), (False, False), (False, False)]", proc.stdout)
         self.assertEqual(_grab(proc.stdout, "LAYOUT_CHANGED"), "['la-VA']")
         self.assertEqual(_grab(proc.stdout, "OS_SWITCH"),
                          "['la-VA', 'haw-US', 'de-DE'] "
@@ -849,6 +850,13 @@ def _smoke_client():
                 app.open_settings()
             print("CLIENT_SETTING", app.poly_settings.get("dev_win_layout_install"),
                   [c.args for c in stored.call_args_list])
+            # Turned off by another client since: asked again before a layout changes.
+            answers = []
+            for value in (True, False, None):
+                with mock.patch.object(app.core, "settings_get", return_value=value):
+                    answers.append((app._layout_install_on(),
+                                    app.poly_settings.get("dev_win_layout_install")))
+            print("INSTALL_ON", answers)
             # The language menu lists only regions of languages; the emoji
             # search language is in Settings > Keyboard.
             print("LANG_MENU_ONLY_REGIONS", app.keeb_lang_menu is not None and all(
