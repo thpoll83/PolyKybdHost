@@ -127,11 +127,15 @@ class KeyboardEditorTest(unittest.TestCase):
         QApplication.processEvents()
         bar = self.editor.pages.tabBar()
         image = bar.grab().toImage()
-        for tab in (bar.tabRect(ke.KEYS), bar.tabRect(ke.LANGUAGES)):
+        for page in (ke.KEYS, ke.LANGUAGES):
+            tab = bar.tabRect(page)
+            both = bar.iconSize().width() + bar.GAP + \
+                bar.fontMetrics().horizontalAdvance(bar.tabText(page))
+            self.assertGreater(tab.width(), both + 40)      # room to be apart
             row = range(tab.top(), tab.bottom() - 5)
             drawn = [x for x in range(tab.left(), tab.right())
                      if len({image.pixel(x, y) for y in row}) > 1]
-            self.assertLess(drawn[-1] - drawn[0], tab.width() / 2)
+            self.assertLessEqual(drawn[-1] - drawn[0], both + 2)
             self.assertAlmostEqual((drawn[0] + drawn[-1]) / 2, tab.center().x(), delta=4)
 
     def test_the_window_fits_a_small_screen(self):
