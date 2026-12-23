@@ -29,7 +29,8 @@ class LanguageTagsTest(unittest.TestCase):
         self.assertEqual((tags("test"), tags(" ")), ([], []))
 
     def test_the_own_names_that_cldr_does_not_have(self):
-        for name, tag in (("crnogorski", "cnr-ME"), ("gagana samoa", "sm-WS")):
+        for name, tag in (("crnogorski", "cnr-ME"), ("gagana samoa", "sm-WS"),
+                          ("qırımtatar tili", "crh-UA"), ("QIRIMTATAR TİLİ", "crh-UA")):
             self.assertIn(tag, [t for t, _label in language_tags.search(name)])
 
     def test_a_language_of_your_own(self):

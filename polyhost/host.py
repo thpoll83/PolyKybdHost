@@ -1246,9 +1246,7 @@ class PolyHost(QApplication):
         installed for it when there is one, else the OS layout of its code, else US
         English: the keyboard types what differs from that (core/language_typing.py). A
         language that the user chose to type from the keyboard takes US English."""
-        from polyhost.core import language_typing
-        chosen = self._keyboard_can_type() and language_typing.chosen(
-            self.core.settings_get(language_typing.SETTING), code, user_tag)
+        chosen = self._keyboard_types_by_choice(code, user_tag)
         language = get_lang_and_country(code)
         if chosen:
             ok, msg = False, "the keyboard types it (the user's choice)"
@@ -1270,6 +1268,12 @@ class PolyHost(QApplication):
         self._os_typing = typing if isinstance(typing, dict) else {}
         # The keyboard types every character as Unicode when US English is not active.
         return ok or chosen, msg
+
+    def _keyboard_types_by_choice(self, code, user_tag):
+        """Did the user choose that the keyboard types this language, and can it?"""
+        from polyhost.core import language_typing
+        return self._keyboard_can_type() and language_typing.chosen(
+            self.core.settings_get(language_typing.SETTING), code, user_tag)
 
     def _keyboard_can_type(self):
         """Can the connected keyboard type a language itself (protocol 52)?"""
@@ -1650,9 +1654,8 @@ class PolyHost(QApplication):
         """A layout was installed or removed: select the one of the active language again. For
         a built-in language only when the user chose to type it from the keyboard: that
         depends on the US English layout, which can be the one that was removed."""
-        from polyhost.core import language_typing
-        if self.current_lang and (self._os_user_tag or language_typing.chosen(
-                self.core.settings_get(language_typing.SETTING), self.current_lang, None)):
+        if self.current_lang and (self._os_user_tag
+                                  or self._keyboard_types_by_choice(self.current_lang, None)):
             ok, msg = self._switch_os_language(self.current_lang, self._os_user_tag)
             if not ok:
                 self.log.warning("Could not change OS language %s. (%s)", self.current_lang, msg)

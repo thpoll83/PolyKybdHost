@@ -32,8 +32,11 @@ and "Custom languages…" open it, each on its tab.
   (`gui/user_lang_key_card.py`) has a line for each level and one editor for what the selected
   level types. A new legend types itself. "Language settings…" (`gui/user_lang_settings.py`)
   and "Install on this computer…" (`gui/user_layout_dialog.py`) are windows of their own.
+  "Empty this custom language…" in the settings writes at once, after a question.
 
 A tab is made when it is shown for the first time, because making it reads the keyboard.
+A click on its tray entry reads it again (another keyboard can be connected by now): the
+key layout tab is made anew, the languages tab keeps unsaved edits.
 The selected key goes along: `selected_keycodes()` gives the languages tab the key of the
 layer shown, else of the default layer, and `index_of()` finds the way back. The languages
 tab takes the default layer from the first tab, so a changed key is there without a second

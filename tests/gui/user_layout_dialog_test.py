@@ -182,6 +182,12 @@ class UserLayoutDialogTest(unittest.TestCase):
         with mock.patch.object(ulc, "read_state", side_effect=OSError("busy")):
             dialog, card = self.open(("la-VA", LA))
             self.assertEqual(card.name.text(), "")
+            card.name.setText("Latin 2")
+            card.name.textEdited.emit("Latin 2")
+        dialog.load()
+        self.assertEqual(card.name.text(), "Latin 2")       # typed after the failed read
+        with mock.patch.object(ulc, "read_state", side_effect=OSError("busy")):
+            dialog, card = self.open(("la-VA", LA))
         dialog.load()
         self.assertEqual(card.name.text(), "My Latin")
 

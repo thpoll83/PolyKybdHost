@@ -110,9 +110,10 @@ class KeycodeBrowser(QWidget):
 
         For composable keycodes (layer switch / one-shot / mod-tap / layer-tap /
         modified key) the composer is populated and brought to the front so the
-        user sees the key's current setup. Plain keys leave the view unchanged.
+        user sees the key's current setup. Plain keys leave the view unchanged, and so does
+        every key while a button is marked (show_key): the user is told to click that one.
         """
-        if self.composer.load_from_keycode(keycode):
+        if self.composer.load_from_keycode(keycode) and self.wanted is None:
             self.tabs.setCurrentWidget(self.composer)
 
     def show_key(self, keycode):

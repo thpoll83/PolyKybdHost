@@ -102,11 +102,20 @@ class KeyboardEditor(QMainWindow):
         return self._page.get(LANGUAGES)
 
     def open(self, index):
-        """Show the window with this tab."""
+        """Show the window with this tab, read again: another keyboard can be connected
+        since the tab was made."""
+        selected = None
         if index == LANGUAGES and self.languages is not None:
             self.languages.refresh()
+        elif index == KEYS and self.keys is not None:
+            selected = self.keys.selected_index()
+            self._shown = None
+            self.pages.widget(KEYS).takeWidget()
+            self._page.pop(KEYS).deleteLater()
         self.pages.setCurrentIndex(index)
         self._show(index)                    # setCurrentIndex() is silent for the current tab
+        if selected is not None:
+            self.keys.select_index(selected)
         if not self.isVisible():
             self.showMaximized()             # the board wants the whole screen
         self.setWindowState(self.windowState() & ~Qt.WindowMinimized)
@@ -145,7 +154,9 @@ class KeyboardEditor(QMainWindow):
 
     def _to_languages(self):
         if self.keys is not None and self.keys.key_buffer is not None:
-            self.languages.set_layer(self.keys.default_layer_keycodes())
+            layer = self.keys.default_layer_keycodes()
+            if layer is not None:            # else the tab tries to read it
+                self.languages.set_layer(layer)
             self.languages.pick_keycodes(self.keys.selected_keycodes())
         self._came_with = self.languages.key
 

@@ -14,12 +14,14 @@ try:
     from polyhost.device.device_settings import DeviceSettings
     from polyhost.device.keys import KeyCode
     from polyhost.gui import keyboard_editor as ke, user_languages_tab as ult
+    from polyhost.gui.layout_dialog import kb_layout_dialog as kbl
     from polyhost.gui.layout_dialog.kb_layout_dialog import KbLayoutDialog
 except Exception as e:  # pragma: no cover
     _IMPORT_ERR = e
 
 Q, W, E, ESC = 9, 10, 11, 0         # matrix indexes
 SIZE = 80
+MO_1 = 0x5221
 
 
 class _Core:
@@ -106,12 +108,48 @@ class KeyboardEditorTest(unittest.TestCase):
 
     def test_the_tray_shows_the_other_tab_of_an_open_window(self):
         self.editor.open(ke.KEYS)
-        page = self.editor.keys
         self.editor.open(ke.LANGUAGES)
         self.assertEqual(self.editor.pages.currentIndex(), ke.LANGUAGES)
         self.editor.open(ke.KEYS)
-        self.assertIs(self.editor.keys, page)
         self.assertEqual(self.editor.pages.currentIndex(), ke.KEYS)
+
+    def test_the_tray_reads_the_key_layout_again(self):
+        """The window stays open while another keyboard is connected."""
+        with mock.patch.object(self.core, "keymap_buffer", return_value=(False, None)):
+            self.editor.open(ke.KEYS)
+        self.assertFalse(self.editor.keys.keycode_browser.isEnabled())
+        self.editor.open(ke.KEYS)
+        self.assertTrue(self.editor.keys.keycode_browser.isEnabled())
+        self.click(W)
+        self.core.keymap[SIZE + W] = KeyCode.KC_A.value
+        self.editor.open(ke.KEYS)
+        self.assertEqual(self.editor.keys.default_layer_keycodes(), self.core.keymap[SIZE:])
+        self.assertEqual(self.editor.keys.selected_index(), W)
+        self.assertTrue(self.editor.keys.isVisible())
+        self.app.sendPostedEvents(None, QEvent.DeferredDelete)
+        self.assertEqual(len(self.editor.findChildren(KbLayoutDialog)), 1)
+
+    def test_a_key_that_was_not_written_is_not_shown(self):
+        self.editor.open(ke.KEYS)
+        self.click(ESC)
+        keys = self.editor.keys
+        with mock.patch.object(self.core, "keymap_set", return_value=(False, "no answer")), \
+                mock.patch.object(kbl.message_box, "warning") as told, \
+                mock.patch.object(keys, "_show_key") as shown:
+            keys.keycodeSelected("A", "KC_A", KeyCode.KC_A.value, None)
+        told.assert_called_once()
+        shown.assert_not_called()
+        self.assertEqual(keys.default_layer_keycodes(), self.core.keymap[SIZE:])
+
+    def test_an_unknown_default_layer_is_not_layer_0(self):
+        with mock.patch.object(self.core, "keymap_default_layer", return_value=(False, None)):
+            self.editor.open(ke.KEYS)
+            self.click(Q)
+            self.show(ke.LANGUAGES)
+            self.assertIsNone(self.editor.languages.board.layer)
+            self.assertEqual(self.editor.languages.key, "KC_E")       # Q on the layer shown
+            self.editor.languages.place_wanted.emit("KC_X")
+            self.assertEqual(self.editor.keys.keycode_browser.wanted.name, "KC_X")
 
     def test_the_tabs_share_the_width(self):
         self.editor.open(ke.KEYS)
@@ -245,9 +283,14 @@ class KeyboardEditorTest(unittest.TestCase):
         self.assertTrue(wanted.isVisible())
         wanted.click()                                        # no place chosen: nothing changes
         self.assertEqual(keys.default_layer_keycodes(), self.core.keymap[SIZE:])
+        keys.key_buffer[SIZE + ESC] = MO_1                    # "Layers & Mods" is not opened
         self.click(ESC)
+        self.assertTrue(wanted.isVisible())
         wanted.click()
         self.assertEqual(keys.default_layer_keycodes()[ESC], KeyCode.KC_X.value)
+        keys.key_buffer[SIZE + W] = MO_1
+        self.click(W)
+        self.assertIs(keys.keycode_browser.tabs.currentWidget(), keys.keycode_browser.composer)
         self.assertFalse(keys.hint.isVisible())
         self.assertIsNone(keys.keycode_browser.wanted)
         self.show(ke.LANGUAGES)

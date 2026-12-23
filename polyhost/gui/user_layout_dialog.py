@@ -123,7 +123,7 @@ class UserLayoutDialog(QDialog):
         self.name = QLineEdit()
         self.name.setToolTip(_("The name of the layout in the list of keyboard layouts of this "
                                "computer. Leave it empty to use the name shown in grey."))
-        self.name.textEdited.connect(lambda _text: self._show(*self._shown))
+        self.name.textEdited.connect(self._name_edited)
         self._name_of = None                     # the tag whose name is in the box
         row.addWidget(self.name, 1)
         layout.addWidget(self.names)
@@ -187,6 +187,10 @@ class UserLayoutDialog(QDialog):
                 self.state_read.emit()
         self._show(*self._shown)
         self.run_async(lambda: _call(lambda: read_state(*language)), done)
+
+    def _name_edited(self):
+        self._name_of = self.language[0]         # also after a read that failed
+        self._show(*self._shown)
 
     def update_enabled(self, enabled, unsaved):
         self._show(enabled, unsaved)
