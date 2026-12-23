@@ -431,6 +431,8 @@ tab by prefix. A name that matches no rule lands in "Additional", the second tab
       builds `KeycapPreview(source="shipped")` for exactly that reason — confirmed by
       running it against the pre-regeneration export: green through the checkout, red
       against the shipped copy.
+    - **`lang_lut.json` has one line per entry**, about 25,000 lines, so the diff shows
+      which legends changed. A merge conflict in it: take either side, then export again.
     - **Regenerating catches up on everything else too, so expect a wide diff.** The
       0.17.2 → 0.19.1 pass moved ~200 `lang_lut` grid cells: the workbook had gained
       the `altgrhalf` settings rows (which renumber every row under them) and the
