@@ -28,6 +28,10 @@ class HeldFirstTest(unittest.TestCase):
         edits = parse_export('=== bn-BD ===\n[altgrhalf] letter = 2\n[altgrhalf] num = 1\n[altgrhalf] sym = 0\n')
         self.assertEqual([e[2] for e in edits["bn-BD"]], [2, 1, None])
 
+    def test_the_note_about_missing_glyphs_is_skipped(self):
+        edits = parse_export('=== ar-AE ===\nKC_A altgr: U"x"\n# no font has these glyphs yet: U+0610 x\n')
+        self.assertEqual(len(edits["ar-AE"]), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -407,6 +407,11 @@ def to_check(new: dict, marks: dict) -> list:
     "To check" row. These have a changed base or Shift legend, or a new AltGr hint that is a
     letter or a vowel sign. A new sign (– ™) or a removed hint alone has a green dot on its
     key and no button: it follows a rule and looks the same on every layout."""
+    # A sign on the dotted circle is a private codepoint: judge it by the sign itself.
+    bare = {el["glyph"][0]: el["alt"]["glyph"][0]
+            for lang in new["langs"].values()
+            for keys in (lang["keys"], *lang["os"].values()) for cells in keys.values()
+            for el in (cells.get(e) for e in ELEMENTS) if el and el.get("circ") and el.get("alt")}
     groups = {}
     for code, per_os in marks.items():
         if per_os == "new":
@@ -415,9 +420,12 @@ def to_check(new: dict, marks: dict) -> list:
         seen, look = [], False
         for os_name, keys in per_os.items():
             for kc, why in sorted(keys.items()):
-                altgr = _look(new, code, os_name, kc)["altgr"]
-                text = "".join(chr(c) for c in (altgr[1] if altgr else []) if c >= 0x20)
-                seen.append((os_name, kc, why, text))
+                drawn = {el: tuple(c for c in (cell[1] if cell else ()) if c >= 0x20)
+                         for el, cell in _look(new, code, os_name, kc).items()}
+                names = why.split(" changed")[0].split(", ") if "changed" in why else []
+                seen.append((os_name, kc, why, drawn["altgr"],
+                             tuple(drawn[el] for el, n in ELEMENTS.items() if n in names)))
+                text = "".join(chr(bare.get(c, c)) for c in drawn["altgr"])
                 if "changed" in why:   # not a mark that only points at the hint's level
                     look |= (not why.startswith("AltGr changed")
                              or any(unicodedata.category(c)[0] in "LM" for c in text))

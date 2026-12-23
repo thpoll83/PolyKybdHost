@@ -85,7 +85,7 @@ def parse_export(text):
     lang = None
     for raw in text.splitlines():
         line = raw.strip()
-        if not line:
+        if not line or line.startswith("#"):   # "#": Export's note about missing glyphs
             continue
         m = re.match(r'^===\s*(\S+)\s*===$', line)
         if m:

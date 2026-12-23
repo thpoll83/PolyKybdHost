@@ -368,11 +368,12 @@ const VIEWS=[["normal","Resting","the legend, the Shift preview (blue) and the A
 // The AltGr legend while Shift is held: translate_keycode_altgr_hint() in lang_lut.c, from
 // lang/shift_altgr.py. A cell changed here is judged by the same rule: one that shows the
 // AltGr character gets the Shift+AltGr one. The size and the "top" mark are the cell's, the
-// nudges are not. null: no legend.
-function shiftHint(kc){const E=(st[kc]||{}).altgr;if(!E||E.drop||E.hold)return E||null;
+// nudges are not. null: no legend. A held-only cell has no hint; `both` asks for the legend
+// with Shift and AltGr held, which it does have.
+function shiftHint(kc,both){const E=(st[kc]||{}).altgr;if(!E||E.drop||(E.hold&&!both))return E||null;
  const t=(((DATA.langs[LANG].sa||{})[OS])||{})[kc];let g=null;
  if(E.tok===E.otok){if(t===undefined)return E;g=t;}
- else{const d=lvData(kc);if(!d||!d.s||!lvOfCell(kc,E).a)return E;g=d.s.miss?[]:d.s.glyph;}
+ else{const d=lvData(kc);if(!d||!lvOfCell(kc,E).a)return E;g=!d.s||d.s.miss?[]:d.s.glyph;}
  return g.length?{...E,glyph:g,stack:null,struct:[],dx:0,dy:0}:null;}
 function setView(v){if(v==="shift"&&VIEW!=="shift")BACK=VIEW;VIEW=v;PEEK=false;
  for(const b of document.querySelectorAll(".shiftbtn")){b.classList.toggle("on",v==="shift");b.setAttribute("aria-pressed",v==="shift");};
@@ -396,7 +397,7 @@ function renderKey(kc,view){view=view||"normal";
  // rather than teleporting it. It differs from the hint only in being FULL size
  // (never the ALTGR_HALF), alone on the keycap, and clamped as a legend rather than
  // laid out around the base. HIDE on either axis falls through to the resting legend.
- const withShift=view==="both",A=withShift?shiftHint(kc):K.altgr;
+ const withShift=view==="both",A=withShift?shiftHint(kc,true):K.altgr;
  if((view==="altgr"||withShift)&&A&&!A.drop){
   const ao=OFF[cat],vh=ao.altgr.V;
   if(vh!==HIDE&&ao.altgr.H!==HIDE){
@@ -907,7 +908,7 @@ function exportLang(S){const out=[];
   for(const kc in S.lvSet[os]){const E=(sv[kc]||{}).altgr,
     fromData=((((DATA.langs[S.code].os||{})[os]||{})[kc]||{}).ov||[]).includes("altgr"),
     ref=fromData?(E&&!E.odrop?E.otok:""):tk(S.st[kc].altgr);
-   const cur=tk(E);if(cur===ref||(fromData&&E&&!E.drop&&E.tok===E.otok&&E.dx===E.odx&&E.dy===E.ody))continue;
+   const cur=tk(E);if(cur===ref||(fromData&&E&&!E.drop&&cur===E.ocell))continue;
    out.push(`[os ${os}] ${kc} altgr: `+(cur||"<drop / empty>"));}}
  // cells moved or changed in a Linux / macOS view (cellEd): an os_legends.yaml entry
  for(const os in S.osEd||{})for(const kc in S.osEd[os])for(const el in S.osEd[os][kc]){

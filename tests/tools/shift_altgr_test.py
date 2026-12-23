@@ -115,11 +115,25 @@ class ToCheckTest(unittest.TestCase):
     def test_a_new_sign_or_a_removed_hint_is_no_entry(self):
         self.assertEqual(self.check(a="™", b=None), [])
 
+    def test_different_base_legends_are_two_entries(self):
+        new, old = data(), data()
+        for d in (new, old):
+            lang = d["langs"].pop("xx-XX")
+            d["langs"], d["order"] = {c: copy.deepcopy(lang) for c in "abc"}, list("abc")
+        for code, char in zip("abc", "xyx"):
+            new["langs"][code]["keys"]["KC_A"]["base"] = cell(ord(char))
+        self.assertEqual(G.to_check(new, G.change_marks(new, old)), [["a", "c"], ["b"]])
+
+    def test_a_vowel_sign_on_the_dotted_circle_is_an_entry(self):
+        new = data()
+        new["langs"]["xx-XX"]["keys"]["KC_E"]["altgr"] = {
+            **cell(0xE10E), "circ": True, "alt": {"glyph": [0x948], "tok": ""}}
+        self.assertEqual(G.to_check(new, G.change_marks(new, data())), [["xx-XX"]])
+
     def test_a_changed_shift_legend_is_one(self):
         new = data()
         new["langs"]["xx-XX"]["keys"]["KC_A"]["base"] = cell(33)
         self.assertEqual(G.to_check(new, G.change_marks(new, data())), [["xx-XX"]])
-
 
     def test_a_hint_with_the_shift_altgr_character_alone_is_no_entry(self):
         new = data()
