@@ -1,4 +1,4 @@
-"""Tray > Maintenance > User languages: define a keycap language by hand.
+"""Tray > User languages: define a keycap language by hand.
 
 One user language at a time: its tag, the legends of the 49 keys that show a language
 legend, and what each legend types (services/user_lang_outputs.py). The keys are drawn

@@ -1,4 +1,4 @@
-"""Tray > Maintenance > User languages (gui/user_languages_dialog.py)."""
+"""Tray > User languages (gui/user_languages_dialog.py)."""
 import os
 import tempfile
 import unittest

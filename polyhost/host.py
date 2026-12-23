@@ -484,6 +484,14 @@ class PolyHost(QApplication):
         self.layout_editor.triggered.connect(self.open_layout_editor)
         self.menu.addAction(self.layout_editor)
 
+        # The dialog says so when no keyboard is connected or its firmware is too old.
+        self.user_languages_action = QAction(get_icon("translate.svg"),
+                                             _("User languages…"), parent=self)
+        # noinspection PyUnresolvedReferences
+        self.user_languages_action.triggered.connect(self.open_user_languages)
+        self.user_languages_dialog = None
+        self.menu.addAction(self.user_languages_action)
+
         # Tutorials (gui/tutorials_dialog.py): YAML scripts that point at keys with the
         # focus ring (cmd 47, v32+). Top level so new users find them.
         self.tutorials_action = QAction(get_icon("school.svg"), _("Tutorials…"), parent=self)
@@ -693,16 +701,9 @@ class PolyHost(QApplication):
         # noinspection PyUnresolvedReferences
         self.user_overlays_action.triggered.connect(self.open_user_overlays)
         self.user_overlays_dialog = None
-        # The dialog says so when no keyboard is connected or its firmware is too old.
-        self.user_languages_action = QAction(get_icon("translate.svg"),
-                                             _("User languages…"), parent=self)
-        # noinspection PyUnresolvedReferences
-        self.user_languages_action.triggered.connect(self.open_user_languages)
-        self.user_languages_dialog = None
         self.cmdMenu.add_always_enabled_maintenance_action(
             self.crash_record_action, self.open_config_action,
-            self.switch_to_forwarder_action, self.user_overlays_action,
-            self.user_languages_action)
+            self.switch_to_forwarder_action, self.user_overlays_action)
 
         if self.exit_with_daemon is not None:
             # Client mode: the GUI-only quit goes under Maintenance, because users clicked
