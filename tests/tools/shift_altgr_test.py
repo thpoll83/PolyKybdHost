@@ -1,5 +1,5 @@
 """The AltGr hint while Shift is held (oled_preview.altgr_hint) and the tuner's marks for
-changed keys (gen_keycap_tuner.change_marks)."""
+changed keys (gen_keycap_tuner.change_marks, to_check)."""
 import copy
 import os
 import sys
@@ -94,6 +94,38 @@ class MarksTest(unittest.TestCase):
         new, old = data(), data()
         old["langs"] = {}
         self.assertEqual(G.change_marks(new, old), {"xx-XX": "new"})
+
+
+class ToCheckTest(unittest.TestCase):
+    """The layouts of the tuner's "To check" row."""
+
+    def check(self, **hints):
+        """hints: the new AltGr character per layout."""
+        new, old = data(), data()
+        for d in (new, old):
+            lang = d["langs"].pop("xx-XX")
+            d["langs"], d["order"] = {c: copy.deepcopy(lang) for c in hints}, list(hints)
+        for code, char in hints.items():
+            new["langs"][code]["keys"]["KC_E"]["altgr"] = cell(ord(char)) if char else None
+        return G.to_check(new, G.change_marks(new, old))
+
+    def test_layouts_with_the_same_changes_are_one_entry(self):
+        self.assertEqual(self.check(a="é", b="è", c="é"), [["a", "c"], ["b"]])
+
+    def test_a_new_sign_or_a_removed_hint_is_no_entry(self):
+        self.assertEqual(self.check(a="™", b=None), [])
+
+    def test_a_changed_shift_legend_is_one(self):
+        new = data()
+        new["langs"]["xx-XX"]["keys"]["KC_A"]["base"] = cell(33)
+        self.assertEqual(G.to_check(new, G.change_marks(new, data())), [["xx-XX"]])
+
+
+class NamesTest(unittest.TestCase):
+    def test_every_layout_has_a_language_and_a_country(self):
+        name = G.layout_names()
+        self.assertEqual(name("es-MX"), "Spanish, Mexico")
+        self.assertEqual(name("pz-PL"), "Polish QWERTZ, Poland")
 
 
 class ChoicesTest(unittest.TestCase):

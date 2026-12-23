@@ -14,11 +14,9 @@ from PyQt5.QtCore import QEvent, QSortFilterProxyModel, Qt, QTimer, pyqtSignal
 from PyQt5.QtWidgets import QComboBox, QCompleter
 
 from polyhost import i18n
+from polyhost.services.lang_regions import LAYOUT_VARIANTS
 
 NAMES_FILE = pathlib.Path(__file__).parents[2] / "res" / "language_names.json"
-# The second layout of a language and country, named so the two rows differ.
-LAYOUT_VARIANTS = {"pz-PL": "QWERTZ", "rl-RS": "Latin", "tf-TR": "F",
-                   "bp-BG": "Phonetic", "gp-GR": "Polytonic"}
 
 SEARCH_ROLE = Qt.UserRole + 1
 MAIN_ROLE = Qt.UserRole + 2

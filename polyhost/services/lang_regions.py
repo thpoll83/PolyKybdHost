@@ -121,6 +121,10 @@ LANG_REGION_OVERRIDE = {
     "hwUS": "Oceania",   # Hawaiian: US country code, but Polynesian
 }
 
+# The second layout of a language and country, named so the two rows differ.
+LAYOUT_VARIANTS = {"pz-PL": "QWERTZ", "rl-RS": "Latin", "tf-TR": "F",
+                   "bp-BG": "Phonetic", "gp-GR": "Polytonic"}
+
 # Languages whose "YY" names the OS KEYBOARD LAYOUT rather than a place. Their
 # home country decides where they sort, which region they are listed under and
 # which flag they show, so ja-US sits beside ja-JP under Asia with Japan's flag.

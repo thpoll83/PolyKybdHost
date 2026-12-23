@@ -46,11 +46,16 @@ in a **shared pool keyed by codepoint** (Latin layouts reuse the same a/b/c bitm
 so the page stays a few MB even with every script. Switching keeps each layout's edits
 alive, and an edited layout's button turns **amber** (the current one is highlighted).
 A click on a layout closes the list. **Pin**, next to the layout's name, keeps it open.
+The button of the list shows the language and the country of the layout, and so does the
+tooltip of each layout.
 
 `--changed-since REF` compares the firmware checkout with an earlier git revision of it.
-The layouts with a changed key come first, in a **To check** row, with the system when it
-is not Windows. On the keyboard such a key has a **green dot**; the tooltip says which
-legend changed. The **changed keys** button dims the others. A hint that shows the
+The layouts to look at come first, in a **To check** row and with a green border: they have
+a changed base or Shift legend, or a new AltGr hint that is a letter or a vowel sign.
+Layouts with the same changes share one button (`ar-AE +14`; its tooltip names them), and a
+system behind the name means that Windows has no change. A layout where only signs were
+added or hints removed is not in the row. On the keyboard every changed key has a
+**green dot**; the tooltip says which legend changed. The **changed keys** button dims the others. A hint that shows the
 Shift+AltGr character at rest although AltGr types another gets the dot too. Caps Lock legends are not compared,
 because the tuner draws none.
 
@@ -150,8 +155,13 @@ The page has three parts: the bar, the keyboard and the editor.
   sentinel, exported as the cell string `HIDE`). A hidden axis shows blank. Stepping or
   typing into the negative also hides; the first step out of it starts at 0. The **base**
   is never hidden, so it has no such box.
-- **Size**, on the AltGr legend: the `{letter|num|sym.altgrhalf}` settings, **Original**
-  (0), **½** (2) or **Small font** (1). Where the category has no small-font glyph, 1 and 2
+- **Size**, on the AltGr and the Shift legend, for Windows, Linux and macOS at once. **¾**
+  puts `\x1B` (HINT_3Q) in the cell of every key; an AltGr hint with a size of its own keeps
+  it. For Shift, **½** and **Small font** go into the cells too, and a Shift legend without a
+  preview (a capital) stays as it is. At ¾ the legend is also smaller while Shift is held. One
+  key can get another size afterwards in its own tab. **Back to the loaded sizes** undoes it.
+- **Original**, **½** and **Small font** of the AltGr legend are the
+  `{letter|num|sym.altgrhalf}` settings 0, 2 and 1. Where the category has no small-font glyph, 1 and 2
   draw the same, and choosing **½** keeps the loaded value or writes 1. It is per **layout** *and* per **category**, the
   same split the H/V offsets use. With **Small font**, a character the small font does not
   have is halved. A glyph whose ink is `ALTGR_HALF_MIN_INK_H` (7) px tall or less keeps its

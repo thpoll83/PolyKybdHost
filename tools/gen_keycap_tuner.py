@@ -34,7 +34,7 @@ import oled_preview as op
 # from the host's table rather than re-typed here -- a second copy is a second thing
 # to keep in step, and this one already says "keep in sync with REGION_LANGS".
 from polyhost.services.lang_regions import (          # noqa: E402
-    LANG_REGION, LANG_REGION_ORDER, LANG_REGION_OVERRIDE)
+    LANG_REGION, LANG_REGION_ORDER, LANG_REGION_OVERRIDE, LAYOUT_VARIANTS)
 from gfx_font import font_dir  # noqa: E402
 
 
@@ -402,6 +402,42 @@ def change_marks(new: dict, old: dict) -> dict:
     return marks
 
 
+def to_check(new: dict, marks: dict) -> list:
+    """[[layout, more layouts with the same changes]]: the layouts to look at, for the tuner's
+    "To check" row. These have a changed base or Shift legend, or a new AltGr hint that is a
+    letter or a vowel sign. A new sign (– ™) or a removed hint alone has a green dot on its
+    key and no button: it follows a rule and looks the same on every layout."""
+    groups = {}
+    for code, per_os in marks.items():
+        if per_os == "new":
+            groups[code] = [code]
+            continue
+        seen, look = [], False
+        for os_name, keys in per_os.items():
+            for kc, why in sorted(keys.items()):
+                altgr = _look(new, code, os_name, kc)["altgr"]
+                text = "".join(chr(c) for c in (altgr[1] if altgr else []) if c >= 0x20)
+                seen.append((os_name, kc, why, text))
+                look |= not why.startswith("AltGr changed") or any(unicodedata.category(c)[0] in "LM" for c in text)
+        if look:
+            groups.setdefault(tuple(seen), []).append(code)
+    return sorted((sorted(codes) for codes in groups.values()), key=lambda c: c[0])
+
+
+def layout_names():
+    """A function from "es-MX" to "Spanish, Mexico", the English name the host shows."""
+    path = os.path.join(HERE, "..", "polyhost", "res", "language_names.json")
+    with open(path, encoding="utf-8") as f:
+        en = json.load(f)["ui"]["en"]
+
+    def name(code):
+        lang, country = code.split("-")
+        parts = [" ".join(x for x in (en["languages"].get(lang), LAYOUT_VARIANTS.get(code)) if x),
+                 en["countries"].get(country)]
+        return ", ".join(x for x in parts if x)
+    return name
+
+
 def checkout_of(qmk: str, ref: str, folder: str) -> str:
     """The PolyKybd files of git revision `ref` of the firmware checkout, in `folder`."""
     import io
@@ -466,7 +502,7 @@ def build_data(qmk: str, codes=None) -> dict:
     dc_of = {pairs_bare: dc for dc, pairs_bare in pairs.items() if dc in dc_cps}
     comp = {unicodedata.normalize("NFD", chr(cps[0])): cps[0] for cps in named.values()
             if len(cps) == 1 and len(unicodedata.normalize("NFD", chr(cps[0]))) > 1}
-    langs, used = {}, set()
+    langs, used, name_of = {}, set(), layout_names()
     for c in order:
         li = L.langs.index(c)
         keys, offsets, u = extract_lang(L, li, tok_for, pairs, dc_cps)
@@ -489,7 +525,7 @@ def build_data(qmk: str, codes=None) -> dict:
         # {letter|num|sym.altgrhalf} -- per-layout, per-CATEGORY size of the
         # AltGr hint (0 original, 1 small font, 2 half), round-tripped like an offset. `region` groups the
         # layout bar like the keyboard's language menu (from the host's table).
-        langs[c] = {"keys": keys, "offsets": offsets, "region": region_of(c), "os": per_os,
+        langs[c] = {"keys": keys, "offsets": offsets, "region": region_of(c), "name": name_of(c), "os": per_os,
                     "lv": lv, "sa": sa,
                     # clipping accepted in an earlier session (lang/bounds_accept.yaml):
                     # {keycode: {base|shift|altgr: px}}
@@ -536,6 +572,7 @@ def main():
         with tempfile.TemporaryDirectory() as tmp:
             old = build_data(checkout_of(a.qmk, a.changed_since, tmp))
         data["marks"] = change_marks(data, old)
+        data["check"] = to_check(data, data["marks"])
     for c in data["highlight"]:
         if c not in data["langs"]:
             sys.exit(f"--highlight: {c} is not in this file")
