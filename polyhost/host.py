@@ -1676,6 +1676,8 @@ class PolyHost(QApplication):
                         ok, _msg = self.core.settings_set(key, value,
                                                           source="Settings dialog")
                         saved = saved and ok
+                        if ok:       # the input helper reads this process's copy
+                            self.poly_settings.collection[key] = value
             else:
                 saved = self.poly_settings.set_all(updated, source="Settings dialog")
                 # In-process mode writes settings directly, so tell the core the changed keys:
