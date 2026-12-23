@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 11:52+0000\n"
+"POT-Creation-Date: 2026-12-23 11:54+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -2410,7 +2410,7 @@ msgstr "Disposition des touches"
 #: polyhost/gui/user_languages_tab.py:290
 #: polyhost/gui/user_languages_tab.py:305
 #: polyhost/gui/user_languages_tab.py:394
-#: polyhost/gui/user_languages_tab.py:582
+#: polyhost/gui/user_languages_tab.py:583
 msgid "Custom languages"
 msgstr "Langues personnalisées"
 
@@ -5300,8 +5300,8 @@ msgid "Replace the built-in language with this tag"
 msgstr "Remplacer la langue intégrée qui porte cette étiquette"
 
 #: polyhost/gui/user_lang_settings.py:189
-msgid "Always type this language from the keyboard"
-msgstr "Toujours taper cette langue depuis le clavier"
+msgid "Always use Unicode input"
+msgstr "Toujours utiliser la saisie Unicode"
 
 #: polyhost/gui/user_lang_settings.py:191
 msgid "Also when a keyboard layout is installed for it on this computer"
@@ -5503,12 +5503,12 @@ msgid "The keyboard layout of the computer decides what the keys type."
 msgstr "La disposition de clavier de l'ordinateur décide de ce que tapent les touches."
 
 #: polyhost/gui/user_languages_tab.py:559
-msgid "The keyboard always types this language."
-msgstr "Le clavier tape toujours lui-même cette langue."
+msgid "The language always uses Unicode input."
+msgstr "La langue utilise toujours la saisie Unicode."
 
 #: polyhost/gui/user_languages_tab.py:562
-msgid "The layout on this computer types it."
-msgstr "La disposition sur cet ordinateur la tape."
+msgid "The language uses the layout installed on this computer."
+msgstr "La langue utilise la disposition installée sur cet ordinateur."
 
 #: polyhost/gui/user_languages_tab.py:564
 #: polyhost/gui/user_layout_dialog.py:246
@@ -5525,29 +5525,29 @@ msgid "What a key types is stored on this computer. A keyboard with firmware pro
 msgstr "Ce qu'une touche tape est enregistré sur cet ordinateur. Un clavier avec le protocole de firmware 52 ou plus récent le tape ; avec celui-ci, les touches le tapent dès que la langue est installée comme disposition de clavier (Linux)."
 
 #: polyhost/gui/user_languages_tab.py:573
-msgid "The keyboard types it while this computer has no layout for it."
-msgstr "Le clavier la tape tant que cet ordinateur n'a pas de disposition pour elle."
+msgid "The language uses Unicode input, because this computer has no layout for it."
+msgstr "La langue utilise la saisie Unicode, car cet ordinateur n'a pas de disposition pour elle."
 
-#: polyhost/gui/user_languages_tab.py:582
+#: polyhost/gui/user_languages_tab.py:583
 msgid "Discard the changes that are not saved?"
 msgstr "Abandonner les modifications non enregistrées ?"
 
-#: polyhost/gui/user_languages_tab.py:588
+#: polyhost/gui/user_languages_tab.py:589
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "Étiquette de langue : {tag}"
 
-#: polyhost/gui/user_languages_tab.py:590
+#: polyhost/gui/user_languages_tab.py:591
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr "Drapeau : {flag}"
 
-#: polyhost/gui/user_languages_tab.py:593
+#: polyhost/gui/user_languages_tab.py:594
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "Touches : {keys}"
 
-#: polyhost/gui/user_languages_tab.py:596
+#: polyhost/gui/user_languages_tab.py:597
 msgid "These changes are not on the keyboard yet:"
 msgstr "Ces modifications ne sont pas encore sur le clavier :"
 

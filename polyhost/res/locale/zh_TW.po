@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 11:52+0000\n"
+"POT-Creation-Date: 2026-12-23 11:54+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hant_TW\n"
@@ -2403,7 +2403,7 @@ msgstr "按鍵佈局"
 #: polyhost/gui/user_languages_tab.py:290
 #: polyhost/gui/user_languages_tab.py:305
 #: polyhost/gui/user_languages_tab.py:394
-#: polyhost/gui/user_languages_tab.py:582
+#: polyhost/gui/user_languages_tab.py:583
 msgid "Custom languages"
 msgstr "自訂語言"
 
@@ -5281,8 +5281,8 @@ msgid "Replace the built-in language with this tag"
 msgstr "取代使用此標籤的內建語言"
 
 #: polyhost/gui/user_lang_settings.py:189
-msgid "Always type this language from the keyboard"
-msgstr "一律由鍵盤輸入此語言"
+msgid "Always use Unicode input"
+msgstr "一律使用 Unicode 輸入"
 
 #: polyhost/gui/user_lang_settings.py:191
 msgid "Also when a keyboard layout is installed for it on this computer"
@@ -5484,12 +5484,12 @@ msgid "The keyboard layout of the computer decides what the keys type."
 msgstr "各按鍵輸入什麼由電腦的鍵盤配置決定。"
 
 #: polyhost/gui/user_languages_tab.py:559
-msgid "The keyboard always types this language."
-msgstr "一律由鍵盤輸入此語言。"
+msgid "The language always uses Unicode input."
+msgstr "該語言一律使用 Unicode 輸入。"
 
 #: polyhost/gui/user_languages_tab.py:562
-msgid "The layout on this computer types it."
-msgstr "由這台電腦上的配置輸入。"
+msgid "The language uses the layout installed on this computer."
+msgstr "該語言使用這台電腦上安裝的配置。"
 
 #: polyhost/gui/user_languages_tab.py:564
 #: polyhost/gui/user_layout_dialog.py:246
@@ -5506,29 +5506,29 @@ msgid "What a key types is stored on this computer. A keyboard with firmware pro
 msgstr "按鍵的輸入內容儲存在這台電腦上。韌體協定 52 或更新版本的鍵盤會依其輸入；使用此鍵盤時，將該語言安裝為鍵盤配置後，按鍵才會依其輸入 (Linux)。"
 
 #: polyhost/gui/user_languages_tab.py:573
-msgid "The keyboard types it while this computer has no layout for it."
-msgstr "當這台電腦沒有該語言的配置時，由鍵盤輸入。"
+msgid "The language uses Unicode input, because this computer has no layout for it."
+msgstr "該語言使用 Unicode 輸入，因為這台電腦沒有它的配置。"
 
-#: polyhost/gui/user_languages_tab.py:582
+#: polyhost/gui/user_languages_tab.py:583
 msgid "Discard the changes that are not saved?"
 msgstr "要捨棄未儲存的變更嗎？"
 
-#: polyhost/gui/user_languages_tab.py:588
+#: polyhost/gui/user_languages_tab.py:589
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "語言標籤：{tag}"
 
-#: polyhost/gui/user_languages_tab.py:590
+#: polyhost/gui/user_languages_tab.py:591
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr "旗幟：{flag}"
 
-#: polyhost/gui/user_languages_tab.py:593
+#: polyhost/gui/user_languages_tab.py:594
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "按鍵：{keys}"
 
-#: polyhost/gui/user_languages_tab.py:596
+#: polyhost/gui/user_languages_tab.py:597
 msgid "These changes are not on the keyboard yet:"
 msgstr "以下變更尚未儲存到鍵盤："
 

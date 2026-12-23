@@ -129,15 +129,15 @@ class UserLayoutDialogTest(unittest.TestCase):
         self.assertFalse(card.remove_button.isVisible())
         self.assertEqual((card.install_button.text(), dialog.layout_button.text()),
                          ("Install", "Install on this computer…"))
-        self.assertIn("while this computer has no layout", dialog.status.text())
+        self.assertIn("because this computer has no layout", dialog.status.text())
         self.installer.login = True
         card.install_button.click()
         self.assertEqual(list(self.installer.layouts), ["la-VA"])
         self.assertEqual(card.text.text(), "Installed.\nLog out and in once to use the layout.")
         self.assertEqual((card.install_button.text(), dialog.layout_button.text()),
                          ("Install again", "Layout on this computer…"))
-        self.assertEqual(dialog.status.text(), "Saved on the keyboard. The layout on this computer "
-                         "types it. Log out and in once to use the layout.")
+        self.assertEqual(dialog.status.text(), "Saved on the keyboard. The language uses the layout "
+                         "installed on this computer. Log out and in once to use the layout.")
 
         dialog.core.slots[0]["keys"] = EO
         dialog.load()

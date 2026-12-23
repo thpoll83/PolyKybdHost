@@ -74,7 +74,7 @@ class UserLanguagesTab(QWidget):
         self._to_legend = False               # edit_legend() waits for the keyboard
         self.saved, self.draft = Draft(), Draft()
         self.slot, self.settings = 0, None    # settings: the open LanguageSettings
-        self.always = False                   # does the keyboard always type the saved one
+        self.always = False                   # does the saved one always use Unicode input
         self.key = canonical_name("KC_Q")
         self.setStyleSheet(CARD_STYLE + CHOICE_STYLE)
         main = QVBoxLayout(self)
@@ -556,10 +556,10 @@ class UserLanguagesTab(QWidget):
         if not types_something(self.saved.keys):
             text.append(_("The keyboard layout of the computer decides what the keys type."))
         elif self.typing.get("supported") and self.always:
-            text.append(_("The keyboard always types this language."))
+            text.append(_("The language always uses Unicode input."))
         elif state and state.installed:
             if state.current:
-                text.append(_("The layout on this computer types it."))
+                text.append(_("The language uses the layout installed on this computer."))
             elif not state.error:
                 text.append(_("The language has changed since the installation. "
                               "Update the layout."))
@@ -570,7 +570,8 @@ class UserLanguagesTab(QWidget):
                           "firmware protocol 52 or newer types it; with this one the keys type "
                           "it once the language is installed as a keyboard layout (Linux)."))
         else:
-            text.append(_("The keyboard types it while this computer has no layout for it."))
+            text.append(_("The language uses Unicode input, because this computer has no layout "
+                          "for it."))
             if not self.typing.get("unicode_ready"):
                 text.append(_(NO_UNICODE.get(sys.platform, NO_UNICODE["linux"])))
         return text

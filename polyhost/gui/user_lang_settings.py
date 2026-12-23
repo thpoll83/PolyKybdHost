@@ -149,7 +149,7 @@ class LanguageSettings(QDialog):
     def __init__(self, draft, own_tag, icons, flags=(), own_picture=False, always=None,
                  stored=False, parent=None):
         """`own_tag`: the tag for a made-up language. `flags`: what the keyboard has, empty
-        before protocol 53. `always`: does the keyboard always type this language, None
+        before protocol 53. `always`: does this language always use Unicode input, None
         when that cannot be chosen. `stored`: it is on the keyboard, so it can be emptied."""
         super().__init__(parent)
         self.setWindowTitle(_("Language settings"))
@@ -186,7 +186,7 @@ class LanguageSettings(QDialog):
         self.override = QCheckBox(_("Replace the built-in language with this tag"))
         self.override.setChecked(draft.override)
         main.addWidget(self.override)
-        self.always = QCheckBox(_("Always type this language from the keyboard"))
+        self.always = QCheckBox(_("Always use Unicode input"))
         self.always.setToolTip(
             _("Also when a keyboard layout is installed for it on this computer"))
         self.always.setChecked(bool(always))
@@ -223,7 +223,7 @@ class LanguageSettings(QDialog):
         return tag if is_tag(tag) else ""
 
     def always_value(self):
-        """The choice of "Always type this language", None when it was not offered."""
+        """The choice of "Always use Unicode input", None when it was not offered."""
         return self.always.isChecked() if self._always_offered else None
 
     def _show_meaning(self, *_args):

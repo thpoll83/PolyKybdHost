@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 11:52+0000\n"
+"POT-Creation-Date: 2026-12-23 11:54+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hans_CN\n"
@@ -2403,7 +2403,7 @@ msgstr "按键布局"
 #: polyhost/gui/user_languages_tab.py:290
 #: polyhost/gui/user_languages_tab.py:305
 #: polyhost/gui/user_languages_tab.py:394
-#: polyhost/gui/user_languages_tab.py:582
+#: polyhost/gui/user_languages_tab.py:583
 msgid "Custom languages"
 msgstr "自定义语言"
 
@@ -5281,8 +5281,8 @@ msgid "Replace the built-in language with this tag"
 msgstr "替换使用此标签的内置语言"
 
 #: polyhost/gui/user_lang_settings.py:189
-msgid "Always type this language from the keyboard"
-msgstr "始终由键盘输入此语言"
+msgid "Always use Unicode input"
+msgstr "始终使用 Unicode 输入"
 
 #: polyhost/gui/user_lang_settings.py:191
 msgid "Also when a keyboard layout is installed for it on this computer"
@@ -5484,12 +5484,12 @@ msgid "The keyboard layout of the computer decides what the keys type."
 msgstr "各按键输入什么由电脑的键盘布局决定。"
 
 #: polyhost/gui/user_languages_tab.py:559
-msgid "The keyboard always types this language."
-msgstr "始终由键盘输入此语言。"
+msgid "The language always uses Unicode input."
+msgstr "该语言始终使用 Unicode 输入。"
 
 #: polyhost/gui/user_languages_tab.py:562
-msgid "The layout on this computer types it."
-msgstr "由这台电脑上的布局输入。"
+msgid "The language uses the layout installed on this computer."
+msgstr "该语言使用这台电脑上安装的布局。"
 
 #: polyhost/gui/user_languages_tab.py:564
 #: polyhost/gui/user_layout_dialog.py:246
@@ -5506,29 +5506,29 @@ msgid "What a key types is stored on this computer. A keyboard with firmware pro
 msgstr "按键的输入内容存储在这台电脑上。固件协议 52 或更新版本的键盘会按其输入；使用此键盘时，将该语言安装为键盘布局后，按键才会按其输入 (Linux)。"
 
 #: polyhost/gui/user_languages_tab.py:573
-msgid "The keyboard types it while this computer has no layout for it."
-msgstr "当这台电脑没有该语言的布局时，由键盘输入。"
+msgid "The language uses Unicode input, because this computer has no layout for it."
+msgstr "该语言使用 Unicode 输入，因为这台电脑没有它的布局。"
 
-#: polyhost/gui/user_languages_tab.py:582
+#: polyhost/gui/user_languages_tab.py:583
 msgid "Discard the changes that are not saved?"
 msgstr "要放弃未保存的更改吗？"
 
-#: polyhost/gui/user_languages_tab.py:588
+#: polyhost/gui/user_languages_tab.py:589
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "语言标签：{tag}"
 
-#: polyhost/gui/user_languages_tab.py:590
+#: polyhost/gui/user_languages_tab.py:591
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr "旗帜：{flag}"
 
-#: polyhost/gui/user_languages_tab.py:593
+#: polyhost/gui/user_languages_tab.py:594
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "按键：{keys}"
 
-#: polyhost/gui/user_languages_tab.py:596
+#: polyhost/gui/user_languages_tab.py:597
 msgid "These changes are not on the keyboard yet:"
 msgstr "以下更改尚未保存到键盘："
 

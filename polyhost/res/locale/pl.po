@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 11:52+0000\n"
+"POT-Creation-Date: 2026-12-23 11:54+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: pl\n"
@@ -2417,7 +2417,7 @@ msgstr "Układ klawiszy"
 #: polyhost/gui/user_languages_tab.py:290
 #: polyhost/gui/user_languages_tab.py:305
 #: polyhost/gui/user_languages_tab.py:394
-#: polyhost/gui/user_languages_tab.py:582
+#: polyhost/gui/user_languages_tab.py:583
 msgid "Custom languages"
 msgstr "Języki użytkownika"
 
@@ -5319,8 +5319,8 @@ msgid "Replace the built-in language with this tag"
 msgstr "Zastąp wbudowany język o tym znaczniku"
 
 #: polyhost/gui/user_lang_settings.py:189
-msgid "Always type this language from the keyboard"
-msgstr "Zawsze wpisuj ten język z klawiatury"
+msgid "Always use Unicode input"
+msgstr "Zawsze używaj wprowadzania Unicode"
 
 #: polyhost/gui/user_lang_settings.py:191
 msgid "Also when a keyboard layout is installed for it on this computer"
@@ -5522,12 +5522,12 @@ msgid "The keyboard layout of the computer decides what the keys type."
 msgstr "O tym, co wpisują klawisze, decyduje układ klawiatury komputera."
 
 #: polyhost/gui/user_languages_tab.py:559
-msgid "The keyboard always types this language."
-msgstr "Klawiatura zawsze sama wpisuje ten język."
+msgid "The language always uses Unicode input."
+msgstr "Język zawsze używa wprowadzania Unicode."
 
 #: polyhost/gui/user_languages_tab.py:562
-msgid "The layout on this computer types it."
-msgstr "Wpisuje go układ na tym komputerze."
+msgid "The language uses the layout installed on this computer."
+msgstr "Język używa układu zainstalowanego na tym komputerze."
 
 #: polyhost/gui/user_languages_tab.py:564
 #: polyhost/gui/user_layout_dialog.py:246
@@ -5544,29 +5544,29 @@ msgid "What a key types is stored on this computer. A keyboard with firmware pro
 msgstr "To, co wpisuje klawisz, jest zapisane na tym komputerze. Klawiatura z protokołem firmware 52 lub nowszym wpisuje to sama; z tą klawiaturą klawisze wpisują to, gdy język jest zainstalowany jako układ klawiatury (Linux)."
 
 #: polyhost/gui/user_languages_tab.py:573
-msgid "The keyboard types it while this computer has no layout for it."
-msgstr "Dopóki ten komputer nie ma układu dla tego języka, wpisuje go klawiatura."
+msgid "The language uses Unicode input, because this computer has no layout for it."
+msgstr "Język używa wprowadzania Unicode, ponieważ ten komputer nie ma dla niego układu."
 
-#: polyhost/gui/user_languages_tab.py:582
+#: polyhost/gui/user_languages_tab.py:583
 msgid "Discard the changes that are not saved?"
 msgstr "Odrzucić niezapisane zmiany?"
 
-#: polyhost/gui/user_languages_tab.py:588
+#: polyhost/gui/user_languages_tab.py:589
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "Znacznik języka: {tag}"
 
-#: polyhost/gui/user_languages_tab.py:590
+#: polyhost/gui/user_languages_tab.py:591
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr "Flaga: {flag}"
 
-#: polyhost/gui/user_languages_tab.py:593
+#: polyhost/gui/user_languages_tab.py:594
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "Klawisze: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:596
+#: polyhost/gui/user_languages_tab.py:597
 msgid "These changes are not on the keyboard yet:"
 msgstr "Tych zmian nie ma jeszcze na klawiaturze:"
 

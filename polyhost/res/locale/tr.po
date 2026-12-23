@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 11:52+0000\n"
+"POT-Creation-Date: 2026-12-23 11:54+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: tr\n"
@@ -2403,7 +2403,7 @@ msgstr "Tuş düzeni"
 #: polyhost/gui/user_languages_tab.py:290
 #: polyhost/gui/user_languages_tab.py:305
 #: polyhost/gui/user_languages_tab.py:394
-#: polyhost/gui/user_languages_tab.py:582
+#: polyhost/gui/user_languages_tab.py:583
 msgid "Custom languages"
 msgstr "Özel diller"
 
@@ -5281,8 +5281,8 @@ msgid "Replace the built-in language with this tag"
 msgstr "Bu koda sahip yerleşik dilin yerine kullan"
 
 #: polyhost/gui/user_lang_settings.py:189
-msgid "Always type this language from the keyboard"
-msgstr "Bu dili her zaman klavyeden yaz"
+msgid "Always use Unicode input"
+msgstr "Her zaman Unicode girişini kullan"
 
 #: polyhost/gui/user_lang_settings.py:191
 msgid "Also when a keyboard layout is installed for it on this computer"
@@ -5484,12 +5484,12 @@ msgid "The keyboard layout of the computer decides what the keys type."
 msgstr "Tuşların ne yazacağını bilgisayarın klavye düzeni belirler."
 
 #: polyhost/gui/user_languages_tab.py:559
-msgid "The keyboard always types this language."
-msgstr "Bu dili her zaman klavye yazar."
+msgid "The language always uses Unicode input."
+msgstr "Dil her zaman Unicode girişini kullanır."
 
 #: polyhost/gui/user_languages_tab.py:562
-msgid "The layout on this computer types it."
-msgstr "Bunu bu bilgisayardaki düzen yazar."
+msgid "The language uses the layout installed on this computer."
+msgstr "Dil, bu bilgisayarda yüklü olan düzeni kullanır."
 
 #: polyhost/gui/user_languages_tab.py:564
 #: polyhost/gui/user_layout_dialog.py:246
@@ -5506,29 +5506,29 @@ msgid "What a key types is stored on this computer. A keyboard with firmware pro
 msgstr "Bir tuşun ne yazdığı bu bilgisayarda saklanır. Donanım yazılımı protokolü 52 veya daha yeni olan bir klavye bunu yazar; bu klavyede ise dil klavye düzeni olarak yüklendiğinde tuşlar bunu yazar (Linux)."
 
 #: polyhost/gui/user_languages_tab.py:573
-msgid "The keyboard types it while this computer has no layout for it."
-msgstr "Bu bilgisayarda bu dil için bir düzen olmadığı sürece dili klavye yazar."
+msgid "The language uses Unicode input, because this computer has no layout for it."
+msgstr "Bu bilgisayarda dil için bir düzen olmadığından dil Unicode girişini kullanır."
 
-#: polyhost/gui/user_languages_tab.py:582
+#: polyhost/gui/user_languages_tab.py:583
 msgid "Discard the changes that are not saved?"
 msgstr "Kaydedilmemiş değişiklikler atılsın mı?"
 
-#: polyhost/gui/user_languages_tab.py:588
+#: polyhost/gui/user_languages_tab.py:589
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "Dil kodu: {tag}"
 
-#: polyhost/gui/user_languages_tab.py:590
+#: polyhost/gui/user_languages_tab.py:591
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr "Bayrak: {flag}"
 
-#: polyhost/gui/user_languages_tab.py:593
+#: polyhost/gui/user_languages_tab.py:594
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "Tuşlar: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:596
+#: polyhost/gui/user_languages_tab.py:597
 msgid "These changes are not on the keyboard yet:"
 msgstr "Bu değişiklikler henüz klavyede değil:"
 

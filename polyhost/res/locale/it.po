@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 11:52+0000\n"
+"POT-Creation-Date: 2026-12-23 11:54+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: it\n"
@@ -2410,7 +2410,7 @@ msgstr "Disposizione dei tasti"
 #: polyhost/gui/user_languages_tab.py:290
 #: polyhost/gui/user_languages_tab.py:305
 #: polyhost/gui/user_languages_tab.py:394
-#: polyhost/gui/user_languages_tab.py:582
+#: polyhost/gui/user_languages_tab.py:583
 msgid "Custom languages"
 msgstr "Lingue personalizzate"
 
@@ -5300,8 +5300,8 @@ msgid "Replace the built-in language with this tag"
 msgstr "Sostituisci la lingua integrata che ha questo tag"
 
 #: polyhost/gui/user_lang_settings.py:189
-msgid "Always type this language from the keyboard"
-msgstr "Digitare sempre questa lingua dalla tastiera"
+msgid "Always use Unicode input"
+msgstr "Usa sempre input Unicode"
 
 #: polyhost/gui/user_lang_settings.py:191
 msgid "Also when a keyboard layout is installed for it on this computer"
@@ -5503,12 +5503,12 @@ msgid "The keyboard layout of the computer decides what the keys type."
 msgstr "Il layout di tastiera del computer decide che cosa digitano i tasti."
 
 #: polyhost/gui/user_languages_tab.py:559
-msgid "The keyboard always types this language."
-msgstr "La tastiera digita sempre da sola questa lingua."
+msgid "The language always uses Unicode input."
+msgstr "La lingua usa sempre input Unicode."
 
 #: polyhost/gui/user_languages_tab.py:562
-msgid "The layout on this computer types it."
-msgstr "La digita il layout su questo computer."
+msgid "The language uses the layout installed on this computer."
+msgstr "La lingua usa il layout installato su questo computer."
 
 #: polyhost/gui/user_languages_tab.py:564
 #: polyhost/gui/user_layout_dialog.py:246
@@ -5525,29 +5525,29 @@ msgid "What a key types is stored on this computer. A keyboard with firmware pro
 msgstr "Ciò che un tasto digita viene salvato su questo computer. Una tastiera con protocollo firmware 52 o più recente lo digita; con questa i tasti lo digitano quando la lingua è installata come layout di tastiera (Linux)."
 
 #: polyhost/gui/user_languages_tab.py:573
-msgid "The keyboard types it while this computer has no layout for it."
-msgstr "La tastiera la digita finché questo computer non ha un layout per essa."
+msgid "The language uses Unicode input, because this computer has no layout for it."
+msgstr "La lingua usa input Unicode perché questo computer non ha un layout per essa."
 
-#: polyhost/gui/user_languages_tab.py:582
+#: polyhost/gui/user_languages_tab.py:583
 msgid "Discard the changes that are not saved?"
 msgstr "Scartare le modifiche non salvate?"
 
-#: polyhost/gui/user_languages_tab.py:588
+#: polyhost/gui/user_languages_tab.py:589
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "Tag della lingua: {tag}"
 
-#: polyhost/gui/user_languages_tab.py:590
+#: polyhost/gui/user_languages_tab.py:591
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr "Bandiera: {flag}"
 
-#: polyhost/gui/user_languages_tab.py:593
+#: polyhost/gui/user_languages_tab.py:594
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "Tasti: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:596
+#: polyhost/gui/user_languages_tab.py:597
 msgid "These changes are not on the keyboard yet:"
 msgstr "Queste modifiche non sono ancora sulla tastiera:"
 

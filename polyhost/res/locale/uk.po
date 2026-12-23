@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 11:52+0000\n"
+"POT-Creation-Date: 2026-12-23 11:54+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -2417,7 +2417,7 @@ msgstr "Розташування клавіш"
 #: polyhost/gui/user_languages_tab.py:290
 #: polyhost/gui/user_languages_tab.py:305
 #: polyhost/gui/user_languages_tab.py:394
-#: polyhost/gui/user_languages_tab.py:582
+#: polyhost/gui/user_languages_tab.py:583
 msgid "Custom languages"
 msgstr "Користувацькі мови"
 
@@ -5319,8 +5319,8 @@ msgid "Replace the built-in language with this tag"
 msgstr "Замінити вбудовану мову з цим тегом"
 
 #: polyhost/gui/user_lang_settings.py:189
-msgid "Always type this language from the keyboard"
-msgstr "Завжди друкувати цією мовою з клавіатури"
+msgid "Always use Unicode input"
+msgstr "Завжди використовувати введення Unicode"
 
 #: polyhost/gui/user_lang_settings.py:191
 msgid "Also when a keyboard layout is installed for it on this computer"
@@ -5522,12 +5522,12 @@ msgid "The keyboard layout of the computer decides what the keys type."
 msgstr "Що друкують клавіші, визначає розкладка клавіатури комп’ютера."
 
 #: polyhost/gui/user_languages_tab.py:559
-msgid "The keyboard always types this language."
-msgstr "Клавіатура завжди друкує цю мову сама."
+msgid "The language always uses Unicode input."
+msgstr "Мова завжди використовує введення Unicode."
 
 #: polyhost/gui/user_languages_tab.py:562
-msgid "The layout on this computer types it."
-msgstr "Її друкує розкладка на цьому комп’ютері."
+msgid "The language uses the layout installed on this computer."
+msgstr "Мова використовує розкладку, встановлену на цьому комп’ютері."
 
 #: polyhost/gui/user_languages_tab.py:564
 #: polyhost/gui/user_layout_dialog.py:246
@@ -5544,29 +5544,29 @@ msgid "What a key types is stored on this computer. A keyboard with firmware pro
 msgstr "Те, що друкує клавіша, зберігається на цьому комп’ютері. Клавіатура з протоколом прошивки 52 або новішим друкує це сама; з цією клавіатурою клавіші друкують це, коли мову встановлено як розкладку клавіатури (Linux)."
 
 #: polyhost/gui/user_languages_tab.py:573
-msgid "The keyboard types it while this computer has no layout for it."
-msgstr "Поки на цьому комп’ютері немає розкладки для цієї мови, її друкує клавіатура."
+msgid "The language uses Unicode input, because this computer has no layout for it."
+msgstr "Мова використовує введення Unicode, бо на цьому комп’ютері немає розкладки для неї."
 
-#: polyhost/gui/user_languages_tab.py:582
+#: polyhost/gui/user_languages_tab.py:583
 msgid "Discard the changes that are not saved?"
 msgstr "Відкинути незбережені зміни?"
 
-#: polyhost/gui/user_languages_tab.py:588
+#: polyhost/gui/user_languages_tab.py:589
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "Тег мови: {tag}"
 
-#: polyhost/gui/user_languages_tab.py:590
+#: polyhost/gui/user_languages_tab.py:591
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr "Прапор: {flag}"
 
-#: polyhost/gui/user_languages_tab.py:593
+#: polyhost/gui/user_languages_tab.py:594
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "Клавіші: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:596
+#: polyhost/gui/user_languages_tab.py:597
 msgid "These changes are not on the keyboard yet:"
 msgstr "Цих змін ще немає на клавіатурі:"
 

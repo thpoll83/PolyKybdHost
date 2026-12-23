@@ -563,7 +563,7 @@ class UserLanguagesTabTest(unittest.TestCase):
             self.assertEqual(self.always(core), not on)
             dialog.settings.accept()
             self.assertEqual(self.always(core), on)
-            self.assertEqual("always types" in dialog.status.text(), on)
+            self.assertEqual("always uses Unicode input" in dialog.status.text(), on)
         with mock.patch.object(core, "settings_set", return_value=(False, "read only")):
             dialog.settings_button.click()
             dialog.settings.always.click()

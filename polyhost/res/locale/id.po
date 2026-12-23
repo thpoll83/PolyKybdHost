@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 11:52+0000\n"
+"POT-Creation-Date: 2026-12-23 11:54+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: id\n"
@@ -2410,7 +2410,7 @@ msgstr "Tata letak tombol"
 #: polyhost/gui/user_languages_tab.py:290
 #: polyhost/gui/user_languages_tab.py:305
 #: polyhost/gui/user_languages_tab.py:394
-#: polyhost/gui/user_languages_tab.py:582
+#: polyhost/gui/user_languages_tab.py:583
 msgid "Custom languages"
 msgstr "Bahasa buatan sendiri"
 
@@ -5300,8 +5300,8 @@ msgid "Replace the built-in language with this tag"
 msgstr "Ganti bahasa bawaan yang memiliki tag ini"
 
 #: polyhost/gui/user_lang_settings.py:189
-msgid "Always type this language from the keyboard"
-msgstr "Selalu ketik bahasa ini dari keyboard"
+msgid "Always use Unicode input"
+msgstr "Selalu gunakan input Unicode"
 
 #: polyhost/gui/user_lang_settings.py:191
 msgid "Also when a keyboard layout is installed for it on this computer"
@@ -5503,12 +5503,12 @@ msgid "The keyboard layout of the computer decides what the keys type."
 msgstr "Tata letak keyboard komputer menentukan apa yang diketik tombol-tombol."
 
 #: polyhost/gui/user_languages_tab.py:559
-msgid "The keyboard always types this language."
-msgstr "Keyboard selalu mengetik bahasa ini."
+msgid "The language always uses Unicode input."
+msgstr "Bahasa ini selalu memakai input Unicode."
 
 #: polyhost/gui/user_languages_tab.py:562
-msgid "The layout on this computer types it."
-msgstr "Tata letak di komputer ini yang mengetiknya."
+msgid "The language uses the layout installed on this computer."
+msgstr "Bahasa ini memakai tata letak yang terpasang di komputer ini."
 
 #: polyhost/gui/user_languages_tab.py:564
 #: polyhost/gui/user_layout_dialog.py:246
@@ -5525,29 +5525,29 @@ msgid "What a key types is stored on this computer. A keyboard with firmware pro
 msgstr "Apa yang diketik tombol disimpan di komputer ini. Keyboard dengan protokol firmware 52 atau lebih baru mengetiknya; dengan keyboard ini, tombol mengetiknya setelah bahasa dipasang sebagai tata letak keyboard (Linux)."
 
 #: polyhost/gui/user_languages_tab.py:573
-msgid "The keyboard types it while this computer has no layout for it."
-msgstr "Keyboard yang mengetiknya selama komputer ini tidak punya tata letak untuk bahasa itu."
+msgid "The language uses Unicode input, because this computer has no layout for it."
+msgstr "Bahasa ini memakai input Unicode karena komputer ini tidak punya tata letak untuknya."
 
-#: polyhost/gui/user_languages_tab.py:582
+#: polyhost/gui/user_languages_tab.py:583
 msgid "Discard the changes that are not saved?"
 msgstr "Buang perubahan yang belum disimpan?"
 
-#: polyhost/gui/user_languages_tab.py:588
+#: polyhost/gui/user_languages_tab.py:589
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "Tag bahasa: {tag}"
 
-#: polyhost/gui/user_languages_tab.py:590
+#: polyhost/gui/user_languages_tab.py:591
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr "Bendera: {flag}"
 
-#: polyhost/gui/user_languages_tab.py:593
+#: polyhost/gui/user_languages_tab.py:594
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "Tombol: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:596
+#: polyhost/gui/user_languages_tab.py:597
 msgid "These changes are not on the keyboard yet:"
 msgstr "Perubahan ini belum ada di keyboard:"
 

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 11:52+0000\n"
+"POT-Creation-Date: 2026-12-23 11:54+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
@@ -2403,7 +2403,7 @@ msgstr "キー配置"
 #: polyhost/gui/user_languages_tab.py:290
 #: polyhost/gui/user_languages_tab.py:305
 #: polyhost/gui/user_languages_tab.py:394
-#: polyhost/gui/user_languages_tab.py:582
+#: polyhost/gui/user_languages_tab.py:583
 msgid "Custom languages"
 msgstr "ユーザー定義言語"
 
@@ -5281,8 +5281,8 @@ msgid "Replace the built-in language with this tag"
 msgstr "このタグの内蔵言語を置き換える"
 
 #: polyhost/gui/user_lang_settings.py:189
-msgid "Always type this language from the keyboard"
-msgstr "この言語を常にキーボードから入力"
+msgid "Always use Unicode input"
+msgstr "常に Unicode 入力を使う"
 
 #: polyhost/gui/user_lang_settings.py:191
 msgid "Also when a keyboard layout is installed for it on this computer"
@@ -5484,12 +5484,12 @@ msgid "The keyboard layout of the computer decides what the keys type."
 msgstr "各キーが何を入力するかは、コンピューターのキーボードレイアウトで決まります。"
 
 #: polyhost/gui/user_languages_tab.py:559
-msgid "The keyboard always types this language."
-msgstr "キーボードは常にこの言語を自分で入力します。"
+msgid "The language always uses Unicode input."
+msgstr "この言語は常に Unicode 入力を使います。"
 
 #: polyhost/gui/user_languages_tab.py:562
-msgid "The layout on this computer types it."
-msgstr "このコンピューターのレイアウトがこの言語を入力します。"
+msgid "The language uses the layout installed on this computer."
+msgstr "この言語は、このコンピューターにインストールされたレイアウトを使います。"
 
 #: polyhost/gui/user_languages_tab.py:564
 #: polyhost/gui/user_layout_dialog.py:246
@@ -5506,29 +5506,29 @@ msgid "What a key types is stored on this computer. A keyboard with firmware pro
 msgstr "キーで入力される内容はこのコンピューターに保存されます。ファームウェアプロトコル 52 以降のキーボードはその内容を入力します。このキーボードでは、言語をキーボードレイアウトとしてインストールすると入力されます (Linux)。"
 
 #: polyhost/gui/user_languages_tab.py:573
-msgid "The keyboard types it while this computer has no layout for it."
-msgstr "このコンピューターにこの言語のレイアウトがない間は、キーボードが入力します。"
+msgid "The language uses Unicode input, because this computer has no layout for it."
+msgstr "このコンピューターにこの言語のレイアウトがないため、Unicode 入力を使います。"
 
-#: polyhost/gui/user_languages_tab.py:582
+#: polyhost/gui/user_languages_tab.py:583
 msgid "Discard the changes that are not saved?"
 msgstr "保存していない変更を破棄しますか?"
 
-#: polyhost/gui/user_languages_tab.py:588
+#: polyhost/gui/user_languages_tab.py:589
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "言語タグ: {tag}"
 
-#: polyhost/gui/user_languages_tab.py:590
+#: polyhost/gui/user_languages_tab.py:591
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr "国旗: {flag}"
 
-#: polyhost/gui/user_languages_tab.py:593
+#: polyhost/gui/user_languages_tab.py:594
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "キー: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:596
+#: polyhost/gui/user_languages_tab.py:597
 msgid "These changes are not on the keyboard yet:"
 msgstr "次の変更はまだキーボードに保存されていません:"
 

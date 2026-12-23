@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 11:52+0000\n"
+"POT-Creation-Date: 2026-12-23 11:54+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2337,7 +2337,7 @@ msgstr ""
 #: polyhost/gui/user_languages_tab.py:290
 #: polyhost/gui/user_languages_tab.py:305
 #: polyhost/gui/user_languages_tab.py:394
-#: polyhost/gui/user_languages_tab.py:582
+#: polyhost/gui/user_languages_tab.py:583
 msgid "Custom languages"
 msgstr ""
 
@@ -5207,7 +5207,7 @@ msgid "Replace the built-in language with this tag"
 msgstr ""
 
 #: polyhost/gui/user_lang_settings.py:189
-msgid "Always type this language from the keyboard"
+msgid "Always use Unicode input"
 msgstr ""
 
 #: polyhost/gui/user_lang_settings.py:191
@@ -5410,11 +5410,11 @@ msgid "The keyboard layout of the computer decides what the keys type."
 msgstr ""
 
 #: polyhost/gui/user_languages_tab.py:559
-msgid "The keyboard always types this language."
+msgid "The language always uses Unicode input."
 msgstr ""
 
 #: polyhost/gui/user_languages_tab.py:562
-msgid "The layout on this computer types it."
+msgid "The language uses the layout installed on this computer."
 msgstr ""
 
 #: polyhost/gui/user_languages_tab.py:564
@@ -5432,29 +5432,29 @@ msgid "What a key types is stored on this computer. A keyboard with firmware pro
 msgstr ""
 
 #: polyhost/gui/user_languages_tab.py:573
-msgid "The keyboard types it while this computer has no layout for it."
+msgid "The language uses Unicode input, because this computer has no layout for it."
 msgstr ""
 
-#: polyhost/gui/user_languages_tab.py:582
+#: polyhost/gui/user_languages_tab.py:583
 msgid "Discard the changes that are not saved?"
 msgstr ""
 
-#: polyhost/gui/user_languages_tab.py:588
+#: polyhost/gui/user_languages_tab.py:589
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr ""
 
-#: polyhost/gui/user_languages_tab.py:590
+#: polyhost/gui/user_languages_tab.py:591
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr ""
 
-#: polyhost/gui/user_languages_tab.py:593
+#: polyhost/gui/user_languages_tab.py:594
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr ""
 
-#: polyhost/gui/user_languages_tab.py:596
+#: polyhost/gui/user_languages_tab.py:597
 msgid "These changes are not on the keyboard yet:"
 msgstr ""
 
