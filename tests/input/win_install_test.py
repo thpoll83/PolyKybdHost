@@ -3,6 +3,7 @@ It runs in CI only: it writes to System32, and win32k.sys reads the file."""
 import ctypes
 import os
 import re
+import subprocess
 import sys
 import unittest
 import unittest.mock as mock
@@ -49,7 +50,7 @@ class InstallTest(unittest.TestCase):
             self.entries[new[1]] = dict(re.findall(r"\$k\.SetValue\('([^']*)','([^']*)'\)", script))
         return 0
 
-    def _change_list(self, new, old):
+    def _change_list(self, new, old, _tag):
         self.user = self.user - set(old) | ({new} if new else set())
 
     def test_install_update_and_remove(self):
@@ -189,6 +190,26 @@ class WindowsTest(unittest.TestCase):
         user32.UnloadKeyboardLayout(hkl)
         win_install.remove("la-VA")
         self.assertEqual((win_install.klids("la-VA"), win_install.installed("la-VA")), ([], None))
+
+    def test_the_layout_is_in_a_language_of_its_own(self):
+        def languages():
+            out = subprocess.run(
+                ["powershell", "-NoProfile", "-Command",
+                 "Get-WinUserLanguageList | ForEach-Object { $_.LanguageTag + '=' + "
+                 "($_.InputMethodTips -join ',') }"], capture_output=True, check=True).stdout
+            return dict(line.split("=") for line in out.decode().split())
+        before = languages()
+        for tag, language in (("la-VA", "la-VA"), ("pcm-NG", "pcm-Latn-NG"), ("xx-YY", None)):
+            with self.subTest(tag=tag):
+                self.addCleanup(win_install.remove, tag)
+                win_install.install(win_install.generate(tag, LA))
+                klid, = win_install.klids(tag)
+                now = languages()
+                self.assertEqual(set(now) - set(before), {language} - {None})
+                tips = now[language or next(iter(before))]
+                self.assertEqual(tips.lower().split(",")[-1].split(":")[1], klid)
+                win_install.remove(tag)
+                self.assertEqual(languages(), before)
 
     def test_the_base_layout_is_read(self):
         us = win_install.read_layout("00000409")

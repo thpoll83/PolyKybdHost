@@ -194,8 +194,13 @@ Per-platform implementations:
     contents for a number that it has loaded.
     An update deletes the old version, but on a computer with several user accounts it
     keeps it: another account can have it in its language list.
-  - Windows lists our layout under the user's first language, so the language of the layout
-    handle says nothing: `win_helper.py` asks `win_install.is_ours()` first.
+  - Windows lists our layout under the language of its tag, which is what the taskbar shows
+    (LAT for `la-VA`). `win_install._LIST` adds that language when it is not in the list
+    (`pcm-NG` as `pcm-Latn-NG`; Windows refuses the short form) and records it in
+    `HKCU\Software\PolyKybd\AddedLanguages`. A recorded language goes when no layout of ours
+    is left in it. A tag that Windows refuses (`xx-YY`) goes under the first language.
+  - So the language of the layout handle can be another one than the tag: `win_helper.py`
+    asks `win_install.is_ours()` first.
 - `mac_install.py` — the same on macOS, without administrator rights: one bundle for each
   language in `~/Library/Keyboard Layouts`, written by `services/mac_layout.py`.
   `layout_installer.installer()` gives the module of the running system.

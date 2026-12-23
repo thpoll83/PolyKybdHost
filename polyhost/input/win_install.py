@@ -352,27 +352,73 @@ def _run_elevated(script):
 
 # ---- Install and remove -------------------------------------------------------------------
 
-#: The user's language list: the layouts `old` out, the layout `new` in, all in the first
-#: language, as win_helper._TURN_ON does.
-_LIST = """$ErrorActionPreference = 'Stop'
-$list = Get-WinUserLanguageList
+#: The user's language list: the layouts `old` out, the layout `new` in. It goes into the
+#: language of its own tag, so the taskbar shows that language and not the first one of the
+#: list. Windows accepts pcm-Latn-NG, not pcm-NG, and numbers such a language only once it is
+#: in the list. A language that Windows refuses: into the first one, as win_helper._TURN_ON
+#: does. The key AddedLanguages has each language added here with the layouts Windows gave it:
+#: it is removed when no other layout is left in it, and one the user added never is.
+_LIST = r"""$ErrorActionPreference = 'Stop'
 $old = @(%s)
-foreach ($language in $list) {
-  foreach ($tip in @($language.InputMethodTips)) {
-    if ($old -contains $tip.Split(':')[1]) { [void]$language.InputMethodTips.Remove($tip) } } }
 $new = '%s'
-if ($new) {
-  $first = $list | Where-Object { $_.InputMethodTips.Count } | Select-Object -First 1
-  if (-not $first) { $first = $list[0]; $language = '0409' }
-  else { $language = $first.InputMethodTips[0].Split(':')[0] }
-  $first.InputMethodTips.Add($language + ':' + $new) }
+$tag = %s
+$key = 'HKCU:\Software\PolyKybd\AddedLanguages'
+if (-not (Test-Path $key)) { [void](New-Item $key -Force) }
+$list = Get-WinUserLanguageList
+foreach ($language in @($list)) {
+  foreach ($tip in @($language.InputMethodTips)) {
+    if ($old -contains $tip.Split(':')[1]) { [void]$language.InputMethodTips.Remove($tip) } }
+  $given = (Get-Item $key).GetValue($language.LanguageTag)
+  if ($given -ne $null -and $list.Count -gt 1 -and
+      -not @($language.InputMethodTips | Where-Object { $given.Split(' ') -notcontains $_ }).Count) {
+    [void]$list.Remove($language) } }
 Set-WinUserLanguageList $list -Force
-if ($new -and -not ((Get-WinUserLanguageList).InputMethodTips -match $new)) {
+$list = Get-WinUserLanguageList
+foreach ($name in (Get-Item $key).GetValueNames()) {
+  if (@($list | ForEach-Object { $_.LanguageTag }) -notcontains $name) { Remove-ItemProperty $key $name } }
+if (-not $new) { exit 0 }
+$forms = @($tag)
+try {
+  $null = [Windows.Globalization.Language,Windows.Globalization,ContentType=WindowsRuntime]
+  $script = [Windows.Globalization.Language]::new($tag).Script
+  if (-not $script -or $script -eq 'Zyyy') { $script = 'Latn' }       # Zyyy: not known
+  $forms += $tag.Split('-')[0] + '-' + $script + '-' + $tag.Split('-')[-1] } catch { }
+$done = $false
+foreach ($form in $forms) {
+  if ($done) { break }
+  try {
+    $before = @($list | ForEach-Object { $_.LanguageTag })
+    $name = (New-WinUserLanguageList $form)[0].LanguageTag
+    $own = $list | Where-Object { $_.LanguageTag -eq $name } | Select-Object -First 1
+    $added = -not $own
+    if ($added) {
+      $list.Add($form)
+      Set-WinUserLanguageList $list -Force
+      $list = Get-WinUserLanguageList
+      $own = $list | Where-Object { $before -notcontains $_.LanguageTag } | Select-Object -First 1
+      if (-not $own) { continue }
+      Set-ItemProperty $key $own.LanguageTag ($own.InputMethodTips -join ' ') }
+    $number = $own.InputMethodTips[0].Split(':')[0]
+    if ($added) { $own.InputMethodTips.Clear() }
+    $own.InputMethodTips.Add($number + ':' + $new)
+    Set-WinUserLanguageList $list -Force
+    $done = [bool]((Get-WinUserLanguageList).InputMethodTips -match $new) } catch { }
+  if (-not $done) {
+    $list = Get-WinUserLanguageList
+    foreach ($language in @($list)) {
+      if ($before -notcontains $language.LanguageTag) { [void]$list.Remove($language) } } } }
+if ($done) { exit 0 }
+$first = $list | Where-Object { $_.InputMethodTips.Count } | Select-Object -First 1
+if (-not $first) { $first = $list[0]; $language = '0409' }
+else { $language = $first.InputMethodTips[0].Split(':')[0] }
+$first.InputMethodTips.Add($language + ':' + $new)
+Set-WinUserLanguageList $list -Force
+if (-not ((Get-WinUserLanguageList).InputMethodTips -match $new)) {
   throw 'the layout is not in the list afterwards' }"""
 
 
-def _change_list(new, old):
-    script = _LIST % (",".join(f"'{k}'" for k in old), new)
+def _change_list(new, old, tag):
+    script = _LIST % (",".join(f"'{k}'" for k in old), new, _quote(tag))
     try:
         done = subprocess.run([_powershell(), "-NoProfile", "-NonInteractive", "-WindowStyle",
                                "Hidden", "-Command", script], stdout=subprocess.PIPE,
@@ -400,7 +446,7 @@ def install(layout) -> str:
     same = [k for k in old if ours[k].get(_VERSION) == layout.text]
     if same:                             # another user of this computer has it
         if same[0] not in _user_klids():
-            _change_list(same[0], [])
+            _change_list(same[0], [], layout.tag)
         return ""
     n = _free_number(layout.text)
     klid = f"{_FIRST_KLID + n:04x}0409"
@@ -419,7 +465,7 @@ def install(layout) -> str:
         _run_elevated(_script(files, (klid, values), gone, [ours[k]["Layout File"] for k in gone]))
     finally:
         shutil.rmtree(folder, ignore_errors=True)
-    _change_list(klid, old)
+    _change_list(klid, old, layout.tag)
     return ""
 
 
@@ -430,4 +476,4 @@ def remove(tag) -> None:
     if not old:
         return
     _run_elevated(_script([], None, old, [ours[k]["Layout File"] for k in old]))
-    _change_list("", old)
+    _change_list("", old, tag)
