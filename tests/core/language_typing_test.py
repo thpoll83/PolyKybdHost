@@ -141,7 +141,7 @@ class LanguageTypingTest(unittest.TestCase):
 
     def test_outputs_kept_on_this_computer_move_to_the_keyboard(self):
         cells = user_languages.encode({"KC_A": "ŧ"})
-        data = user_lang_outputs.encode({0: (user_lang_outputs.UNICODE, None)})
+        data = user_lang_outputs.encode({0: (user_lang_outputs.UNICODE, None)}, {})
         user_lang_outputs.save("la-VA", cells, data)
         self.typing.move_stored_outputs()
         self.assertEqual(self.core.keeb.read_user_lang_outputs(0, len(data)), (True, data))
@@ -149,8 +149,8 @@ class LanguageTypingTest(unittest.TestCase):
 
     def test_the_outputs_of_the_keyboard_are_not_replaced(self):
         cells = user_languages.encode({"KC_A": "ŧ"})
-        data = user_lang_outputs.encode({0: (user_lang_outputs.UNICODE, None)})
-        other = user_lang_outputs.encode({0: (user_lang_outputs.UNICODE, "x")})
+        data = user_lang_outputs.encode({0: (user_lang_outputs.UNICODE, None)}, {})
+        other = user_lang_outputs.encode({0: (user_lang_outputs.UNICODE, "x")}, {})
         self.core.keeb.write_user_lang_outputs(0, data)
         user_lang_outputs.save("la-VA", cells, other)
         self.typing.move_stored_outputs()

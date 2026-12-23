@@ -1146,6 +1146,8 @@ class MockFirmware:
             user_lang_outputs.decode(data)
         except UserLanguageError:
             return answer(11)
+        if user_lang_outputs.has_shift_altgr(data) and self.protocol < 55:
+            return answer(11)
         st["outputs"] = data
         return answer(UserLang.OK)
 

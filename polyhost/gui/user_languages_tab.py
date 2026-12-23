@@ -499,7 +499,7 @@ class UserLanguagesTab(QWidget):
                            "the language settings."))
         if found.left_out:
             notes.append(_f("Keys left out because a custom language has no such level "
-                            "(Shift+AltGr, for example): {n}", n=found.left_out))
+                            "(Shift+Caps Lock, for example): {n}", n=found.left_out))
         for text, names in (
                 (N_("Keys without an output, because their rules do more than add an accent: {keys}"),
                  found.no_accent),

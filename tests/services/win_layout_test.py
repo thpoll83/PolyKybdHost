@@ -167,6 +167,20 @@ class WinLayoutTest(unittest.TestCase):
                 self.assertEqual(keys.dll.name, layout.file)
                 self.assertRegex(layout.file, r"^pk[0-9a-f]{6}\.dll$")
 
+    def test_shift_altgr(self):
+        keys, layout = self._keys({
+            "KC_E": {"altgr": "ę", "shift_altgr": "Ę", "output": "legend"},
+            "KC_Q": {"output": {"shift_altgr": {"unicode": "abc"}}},
+            "KC_1": {"output": {"shift_altgr": {"dead": "\u0301"}}},
+            "KC_W": {"output": {"shift_altgr": {"remap": "KC_1", "mods": ["shift"]}}},
+            "KC_A": {"output": {"shift_altgr": {"unicode": "😀😀😀"}}}})
+        self.assertEqual([keys.press((E, lv)) for lv in range(5)], ["e", "E", "E", "ę", "Ę"])
+        self.assertEqual([keys.press((Q, SHIFT_OPTION)), keys.press((W, SHIFT_OPTION)),
+                          keys.press((ONE, SHIFT_OPTION), (E, BASE))], ["abc", "!", "é"])
+        self.assertEqual(layout.skipped, [("KC_A", "shift_altgr", win_layout.TOO_LONG)])
+        # Right Alt is AltGr when a character is on Shift+AltGr only.
+        self.assertEqual(self._keys({"KC_Q": {"shift_altgr": "@", "output": "legend"}})[0].altgr, 1)
+
     def test_right_alt_stays_alt_without_a_character_on_it(self):
         self.assertEqual(self._keys({"KC_Q": {"normal": "ŧ", "output": "legend"}})[0].altgr, 0)
         self.assertEqual(self._keys({"KC_Q": {"altgr": "@", "output": "legend"}})[0].altgr, 1)

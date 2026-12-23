@@ -396,7 +396,7 @@ class UserLangWireTest(unittest.TestCase):
     def test_outputs_round_trip(self):
         cells = ul.encode({"KC_A": "ŧ"})
         data = user_lang_outputs.encode({0: (user_lang_outputs.UNICODE, None),
-                                         4: (user_lang_outputs.REMAP, (0x1D, 2))})
+                                         4: (user_lang_outputs.REMAP, (0x1D, 2))}, {})
         self.assertTrue(self.keeb.write_user_lang(3, "la-VA", cells, False, data)[0])
         info = self.keeb.get_user_lang_info(3)[1]
         self.assertEqual((info["output_length"], info["output_crc"]),
@@ -407,6 +407,20 @@ class UserLangWireTest(unittest.TestCase):
         # New legends drop the outputs of the old ones.
         self.assertTrue(self.keeb.write_user_lang(3, "la-VA", cells)[0])
         self.assertEqual(self.keeb.get_user_lang_info(3)[1]["output_length"], 0)
+
+    def test_shift_altgr_needs_protocol_55(self):
+        keys = {"KC_A": {"altgr": "ą", "shift_altgr": "Ą", "output": "legend"}}
+        legends, outputs = user_lang_outputs.split(keys)
+        cells, data = ul.encode(legends), user_lang_outputs.encode(outputs, legends)
+        self.assertTrue(self.keeb.write_user_lang(3, "la-VA", cells, False, data)[0])
+        self.assertEqual(self.keeb.read_user_lang_outputs(3, len(data)), (True, data))
+        self.keeb.protocol_version = 54
+        self.sent.clear()
+        for ok, msg in (self.keeb.write_user_lang(3, "la-VA", cells, False, data),
+                        self.keeb.write_user_lang_outputs(3, data)):
+            self.assertFalse(ok)
+            self.assertIn("v55", msg)
+        self.assertEqual(self.sent, [])                # the slot keeps what it has
 
     def test_damaged_outputs_and_an_empty_slot_are_refused(self):
         ok, msg = self.keeb.write_user_lang_outputs(3, bytes(70))

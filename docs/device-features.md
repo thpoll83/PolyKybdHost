@@ -310,6 +310,11 @@ full wiring, the preview rendering and the label-measurement rules are in
   kept in `user_language_outputs/` for an older keyboard move to the keyboard on the
   first connect at v52. The largest firmware image is
   `FW_UP_MAX_SIZE` 0x1D3000 bytes from v52.
+- **A user language has a Shift+AltGr level from v55 (`"user_lang_shift_altgr"`).** The level
+  is `shift_altgr` next to `normal`, `shift`, `caps` and `altgr`. The output section then has
+  version 2: 54 more kinds and the 54 Shift+AltGr legends. A language without that level
+  still gets version 1. On v52 to v54 the device layer refuses a language with it; before
+  v52 the host keeps the section in its file, and an installed layout types the level.
 - **A user language can show a chosen flag from v53 (`"user_lang_flag"`).** cmd 51 op 1 with
   flag bit 1 takes the number of a built-in language after the tag, and op 0 reports it at
   `[37..38]` (`0xFFFF`: none). The host names it by that language's code

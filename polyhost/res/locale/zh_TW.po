@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 13:19+0000\n"
+"POT-Creation-Date: 2026-12-23 14:20+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hant_TW\n"
@@ -5125,6 +5125,10 @@ msgstr "Caps Lock"
 msgid "Shift"
 msgstr "Shift"
 
+#: polyhost/gui/user_lang_key_card.py:18
+msgid "Shift + AltGr"
+msgstr "Shift + AltGr"
+
 #: polyhost/gui/user_lang_key_card.py:18 polyhost/gui/user_lang_key_card.py:110
 msgid "AltGr"
 msgstr "AltGr"
@@ -5445,8 +5449,8 @@ msgstr "此檔案未指明該語言用於哪個國家。請在語言設定中選
 
 #: polyhost/gui/user_languages_tab.py:501
 #, python-brace-format
-msgid "Keys left out because a custom language has no such level (Shift+AltGr, for example): {n}"
-msgstr "因自訂語言沒有該層級（例如 Shift+AltGr）而略過的按鍵：{n}"
+msgid "Keys left out because a custom language has no such level (Shift+Caps Lock, for example): {n}"
+msgstr "因自訂語言沒有該層級（例如 Shift+Caps Lock）而略過的按鍵：{n}"
 
 #: polyhost/gui/user_languages_tab.py:504
 #, python-brace-format
@@ -6684,7 +6688,7 @@ msgstr "macOS 會詢問是否加入鍵盤配置；請確認，然後在鍵盤上
 msgid "macOS did not turn on the input source ({error})"
 msgstr "macOS 未啟用該輸入來源（{error}）"
 
-#: polyhost/input/win_helper.py:38 polyhost/input/win_install.py:41
+#: polyhost/input/win_helper.py:56 polyhost/input/win_install.py:41
 #, python-brace-format
 msgid "Windows did not add the layout ({error})"
 msgstr "Windows 未加入該配置（{error}）"

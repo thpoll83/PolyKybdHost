@@ -56,6 +56,14 @@ class MacLayoutTest(unittest.TestCase):
         self.assertEqual((keys.press((mac_layout.SPACE, BASE)), keys.press((36, SHIFT)),
                           keys.press((83, BASE))), (" ", "\r", "1"))
 
+    def test_shift_altgr(self):
+        keys, layout = self._keys({
+            "KC_E": {"altgr": "ę", "shift_altgr": "Ę", "output": "legend"},
+            "KC_1": {"output": {"shift_altgr": {"dead": "\u0301"}}}})
+        self.assertEqual([keys.press((E, lv)) for lv in range(5)], ["e", "E", "E", "ę", "Ę"])
+        self.assertEqual(keys.press((ONE, SHIFT_OPTION), (E, BASE)), "é")
+        self.assertEqual(layout.skipped, [])
+
     def test_every_table_has_every_key(self):
         keys, _ = self._keys({"KC_Q": {"normal": "ŧ", "output": "legend"}})
         self.assertEqual(len(keys.maps), 7)

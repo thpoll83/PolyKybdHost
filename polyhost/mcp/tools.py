@@ -876,7 +876,7 @@ OUTPUT_NOTE = ("A keyboard with firmware protocol 52 or newer types the outputs 
                "On Linux with Wayland the user can install the language as a keyboard "
                "layout instead (tray menu > Custom languages). No tool can install it. "
                "With older firmware only that layout types the outputs.")
-_LANG_VARIANTS = ("normal", "shift", "caps", "altgr")
+_LANG_LEVELS = ("normal", "shift", "caps", "altgr", "shift_altgr")
 _OUTPUT_SCHEMA = {"oneOf": [
     {"type": "string", "enum": ["legend"]},
     {"type": "object", "additionalProperties": False, "required": ["unicode"],
@@ -1723,12 +1723,13 @@ TOOLS = {
                         "KC_LEFT_BRACKET, KC_RIGHT_BRACKET, KC_BACKSLASH, KC_NONUS_HASH, "
                         "KC_SEMICOLON, KC_QUOTE, KC_GRAVE, KC_COMMA, KC_DOT, KC_SLASH, "
                         "KC_NONUS_BACKSLASH) to a legend string, or to {normal, shift, "
-                        "caps, altgr}. A legend is up to 3 characters (a letter and up to "
+                        "caps, altgr, shift_altgr} (shift_altgr needs firmware protocol 55). "
+                        "A legend is up to 3 characters (a letter and up to "
                         "two combining marks). One lower-case letter also sets its "
                         "upper case as the Shift legend. missing lists characters the "
                         "keyboard has no glyph for. output says what a key types when that "
                         "is not what the computer's layout gives: \"legend\" (the "
-                        "characters shown), or per variant \"legend\", {unicode: "
+                        "characters shown), or per level \"legend\", {unicode: "
                         "text}, {remap: key name, mods} or {dead: combining mark, "
                         "U+0300 to U+036F}. The note of the result says who types them.",
                         _schema({"slot": {"type": "integer", "minimum": 0, "maximum": LANG_SLOTS - 1},
@@ -1737,11 +1738,11 @@ TOOLS = {
                                  "keys": {"type": "object", "additionalProperties": {"oneOf": [{"type": "string", "maxLength": 3},
                                    {"type": "object", "additionalProperties": False,
                                     "properties": {
-                                        **{v: {"type": "string", "maxLength": 3} for v in _LANG_VARIANTS},
+                                        **{v: {"type": "string", "maxLength": 3} for v in _LANG_LEVELS},
                                         "output": {"oneOf": [
                                             {"type": "string", "enum": ["legend"]},
                                             {"type": "object", "additionalProperties": False,
-                                             "properties": {v: _OUTPUT_SCHEMA for v in _LANG_VARIANTS}}]}}}]}},
+                                             "properties": {v: _OUTPUT_SCHEMA for v in _LANG_LEVELS}}]}}}]}},
                                  "override": {"type": "boolean", "default": False}},
                                 ["slot", "tag", "keys"]), _WRITE),
     "clear_language_slot": (clear_language_slot,

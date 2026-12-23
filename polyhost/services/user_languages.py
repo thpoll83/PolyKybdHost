@@ -9,7 +9,8 @@ A string gives the normal legend; when it is one letter with an upper-case form 
 characters (a letter and up to two combining marks) of U+0020 and above. A legend that
 is left out or empty falls back to en-US on the keyboard, and an empty Caps legend
 means "Caps acts as Shift", as in the built-in languages. What a key types can differ
-from its legend: "output", services/user_lang_outputs.py.
+from its legend: "output", services/user_lang_outputs.py. That module also stores the
+"shift_altgr" legend (Shift+AltGr, protocol v55): the table here has the first four.
 
 The keys are the 54 a built-in language covers: KC_A..KC_SLASH (keycodes 0x04..0x38,
 index = keycode - 0x04) and KC_NONUS_BACKSLASH (index 53). Firmware
@@ -25,6 +26,8 @@ from polyhost.device.command_ids import UserLang
 from polyhost.services import lang_sets
 
 VARIANT_NAMES = ("normal", "shift", "caps", "altgr")   # the firmware's VAR_* order
+SHIFT_ALTGR = "shift_altgr"
+LEVEL_NAMES = (*VARIANT_NAMES, SHIFT_ALTGR)
 MAX_CODEPOINTS = UserLang.CELL_WORDS - 1
 _KC_A = 0x04
 _KC_SLASH = 0x38
@@ -95,11 +98,11 @@ def variants(spec, key: str) -> dict:
         spec = {"normal": spec}
     if not isinstance(spec, dict):
         raise UserLanguageError(f"{key}: give a string or an object with "
-                                f"{', '.join(VARIANT_NAMES)}")
-    unknown = set(spec) - set(VARIANT_NAMES)
+                                f"{', '.join(LEVEL_NAMES)}")
+    unknown = set(spec) - set(LEVEL_NAMES)
     if unknown:
         raise UserLanguageError(f"{key}: unknown legend {sorted(unknown)[0]!r}; use "
-                                f"{', '.join(VARIANT_NAMES)}")
+                                f"{', '.join(LEVEL_NAMES)}")
     out = dict(spec)
     normal = out.get("normal")
     if ("shift" not in out and isinstance(normal, str) and len(normal) == 1
@@ -109,7 +112,8 @@ def variants(spec, key: str) -> dict:
 
 
 def encode(keys: dict) -> bytes:
-    """The UserLang.CELLS_BYTES legend bytes of a language description."""
+    """The UserLang.CELLS_BYTES legend bytes of a language description, without its
+    Shift+AltGr legends (user_lang_outputs.encode() has them)."""
     if not isinstance(keys, dict) or not keys:
         raise UserLanguageError("keys maps key names to legends, e.g. {\"KC_Q\": \"q\"}")
     cells = [[0] * UserLang.CELL_WORDS for _ in range(UserLang.KEYS * UserLang.VARIANTS)]
@@ -122,6 +126,7 @@ def encode(keys: dict) -> bytes:
         for v, variant in enumerate(VARIANT_NAMES):
             cps = check_legend(variants(spec, name).get(variant), f"{name} {variant}")
             cells[row * UserLang.VARIANTS + v][:len(cps)] = cps
+        check_legend(variants(spec, name).get(SHIFT_ALTGR), f"{name} {SHIFT_ALTGR}")
     return b"".join(struct.pack("<4I", *cell) for cell in cells)
 
 

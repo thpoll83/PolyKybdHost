@@ -155,9 +155,9 @@ class LanguageTyping:
                 continue
             try:
                 data = user_lang_outputs.load(info["tag"], cells)
-                keys = user_lang_outputs.merge(user_languages.decode(cells),
-                                               user_lang_outputs.decode(data))
-                data = user_lang_outputs.encode(user_lang_outputs.split(keys)[1])
+                keys = user_lang_outputs.merge(user_languages.decode(cells), data)
+                legends, outputs = user_lang_outputs.split(keys)
+                data = user_lang_outputs.encode(outputs, legends)
                 ok, msg = core.keeb.write_user_lang_outputs(slot, data)
                 if ok:
                     user_lang_outputs.save(info["tag"], cells, b"")
