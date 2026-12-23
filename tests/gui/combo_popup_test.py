@@ -54,7 +54,9 @@ class ComboPopupTest(unittest.TestCase):
                     rect.moveTopLeft(view.viewport().mapTo(popup, rect.topLeft()))
                     left.append(self.text_left(image, rect, image.devicePixelRatio()))
                 box.hidePopup()
-                self.assertEqual(left[1], left[0])
+                # Not equal: the edge of a letter is blended with the row's colour, so in some
+                # fonts the text starts one pixel later on the accent colour.
+                self.assertAlmostEqual(left[1], left[0], delta=image.devicePixelRatio())
                 self.assertEqual(colour.name(), theme.ACCENT_COLOR.name())
 
 
