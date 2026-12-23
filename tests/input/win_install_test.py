@@ -210,13 +210,15 @@ class WindowsTest(unittest.TestCase):
 
     def test_the_layout_is_in_a_language_of_its_own(self):
         def languages():
+            # A loop over the variable: in a pipe the whole list is one object.
             out = subprocess.run(
                 ["powershell", "-NoProfile", "-Command",
-                 "$WarningPreference='SilentlyContinue';"
-                 "Get-WinUserLanguageList | ForEach-Object { $_.LanguageTag + '=' + "
-                 "($_.InputMethodTips -join ',') }"], capture_output=True, check=True).stdout
-            # Not the warning about the display language that can come first.
-            return dict(re.findall(r"^([\w-]+)=(\S*)\s*$", out.decode(), re.M))
+                 "$WarningPreference='SilentlyContinue'; $list = Get-WinUserLanguageList;"
+                 "foreach ($l in $list) { $l.LanguageTag + '=' + ($l.InputMethodTips -join ',') }"],
+                capture_output=True, check=True).stdout.decode()
+            tags = dict(re.findall(r"^([\w-]+)=(\S*)\s*$", out, re.M))
+            self.assertTrue(tags, out)
+            return tags
         before = languages()
         for tag, language in (("la-VA", "la-VA"), ("pcm-NG", "pcm-Latn-NG"),
                               ("qaa-ZZ", "qaa-Latn-ZZ"), ("xx-YY", None)):
