@@ -218,7 +218,8 @@ class WindowsTest(unittest.TestCase):
             # Not the warning about the display language that can come first.
             return dict(re.findall(r"^([\w-]+)=(\S*)\s*$", out.decode(), re.M))
         before = languages()
-        for tag, language in (("la-VA", "la-VA"), ("pcm-NG", "pcm-Latn-NG"), ("xx-YY", None)):
+        for tag, language in (("la-VA", "la-VA"), ("pcm-NG", "pcm-Latn-NG"),
+                              ("qaa-ZZ", "qaa-Latn-ZZ"), ("xx-YY", None)):
             with self.subTest(tag=tag):
                 self.addCleanup(win_install.remove, tag)
                 win_install.install(win_install.generate(tag, LA))
@@ -230,6 +231,14 @@ class WindowsTest(unittest.TestCase):
                 win_install.remove(tag)
                 self.assertEqual(languages(), before)
                 self.assertEqual(win_layout_list.leftovers(), [])
+
+    def test_the_users_own_name_is_stored(self):
+        self.addCleanup(win_install.remove, "la-VA")
+        title = "Mein 'Latein' {;ŧ;} – $x"            # nothing PowerShell replaces or ends at
+        win_install.install(win_install.generate("la-VA", LA, title=title))
+        klid, = win_install.klids("la-VA")
+        self.assertEqual(win_install._entries()[klid]["Layout Display Name"], title)
+        self.assertEqual(win_install.installed_title("la-VA"), title)
 
     def test_the_base_layout_is_read(self):
         us = win_install.read_layout("00000409")
