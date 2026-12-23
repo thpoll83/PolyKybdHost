@@ -383,8 +383,8 @@ class UserLanguagesTab(QWidget):
         self._list_languages()
         self._show_draft()                # the legends stand where those of a replaced one do
         self._say()
-        if self.saved.tag and dialog.always.isChecked() != self.always:
-            self._set_always(dialog.always.isChecked())
+        if dialog.always_value() not in (None, self.always):
+            self._set_always(dialog.always_value())
 
     def _open_layouts(self):
         """The layout is made from the language on the keyboard."""

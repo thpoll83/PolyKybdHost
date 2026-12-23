@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 11:46+0000\n"
+"POT-Creation-Date: 2026-12-23 11:52+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hans_CN\n"
@@ -2397,9 +2397,9 @@ msgstr "配置键位映射"
 msgid "Key layout"
 msgstr "按键布局"
 
-#: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_lang_settings.py:242
-#: polyhost/gui/user_lang_settings.py:279
-#: polyhost/gui/user_lang_settings.py:286
+#: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_lang_settings.py:247
+#: polyhost/gui/user_lang_settings.py:284
+#: polyhost/gui/user_lang_settings.py:291
 #: polyhost/gui/user_languages_tab.py:290
 #: polyhost/gui/user_languages_tab.py:305
 #: polyhost/gui/user_languages_tab.py:394
@@ -2520,7 +2520,7 @@ msgstr "关"
 
 #: polyhost/gui/keyboard_settings.py:326 polyhost/gui/settings_dialog.py:54
 #: polyhost/gui/user_lang_settings.py:112
-#: polyhost/gui/user_lang_settings.py:249
+#: polyhost/gui/user_lang_settings.py:254
 msgid "Automatic"
 msgstr "自动"
 
@@ -5288,40 +5288,40 @@ msgstr "始终由键盘输入此语言"
 msgid "Also when a keyboard layout is installed for it on this computer"
 msgstr "即使这台电脑上已为其安装键盘布局"
 
-#: polyhost/gui/user_lang_settings.py:196
+#: polyhost/gui/user_lang_settings.py:197
 msgid "Import a CLDR keyboard…"
 msgstr "导入 CLDR 键盘…"
 
-#: polyhost/gui/user_lang_settings.py:197
+#: polyhost/gui/user_lang_settings.py:198
 msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
 msgstr "将 Unicode CLDR 项目的键盘布局文件 (.xml) 读入此窗口。之后由您保存。"
 
-#: polyhost/gui/user_lang_settings.py:200
+#: polyhost/gui/user_lang_settings.py:201
 msgid "Empty this custom language…"
 msgstr "清空此自定义语言…"
 
-#: polyhost/gui/user_lang_settings.py:243
+#: polyhost/gui/user_lang_settings.py:248
 msgid "The computer and the keyboard use this tag. Is it right?"
 msgstr "电脑和键盘使用此标签。是否正确？"
 
-#: polyhost/gui/user_lang_settings.py:251
+#: polyhost/gui/user_lang_settings.py:256
 msgid "Choose a picture…"
 msgstr "选择图片…"
 
-#: polyhost/gui/user_lang_settings.py:272
+#: polyhost/gui/user_lang_settings.py:277
 msgid "Choose a picture for the flag"
 msgstr "选择用作旗帜的图片"
 
-#: polyhost/gui/user_lang_settings.py:273
+#: polyhost/gui/user_lang_settings.py:278
 msgid "Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 msgstr "图片 (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 
-#: polyhost/gui/user_lang_settings.py:280
+#: polyhost/gui/user_lang_settings.py:285
 #, python-brace-format
 msgid "Could not read the picture: {error}"
 msgstr "无法读取图片：{error}"
 
-#: polyhost/gui/user_lang_settings.py:287
+#: polyhost/gui/user_lang_settings.py:292
 msgid "The keyboard shows the picture like this, with the language code at its right. Use it?"
 msgstr "键盘将这样显示图片，右侧是语言代码。要使用吗？"
 

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 11:46+0000\n"
+"POT-Creation-Date: 2026-12-23 11:52+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: vi\n"
@@ -2397,9 +2397,9 @@ msgstr "Cấu hình sơ đồ phím"
 msgid "Key layout"
 msgstr "Bố trí phím"
 
-#: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_lang_settings.py:242
-#: polyhost/gui/user_lang_settings.py:279
-#: polyhost/gui/user_lang_settings.py:286
+#: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_lang_settings.py:247
+#: polyhost/gui/user_lang_settings.py:284
+#: polyhost/gui/user_lang_settings.py:291
 #: polyhost/gui/user_languages_tab.py:290
 #: polyhost/gui/user_languages_tab.py:305
 #: polyhost/gui/user_languages_tab.py:394
@@ -2520,7 +2520,7 @@ msgstr "Tắt"
 
 #: polyhost/gui/keyboard_settings.py:326 polyhost/gui/settings_dialog.py:54
 #: polyhost/gui/user_lang_settings.py:112
-#: polyhost/gui/user_lang_settings.py:249
+#: polyhost/gui/user_lang_settings.py:254
 msgid "Automatic"
 msgstr "Tự động"
 
@@ -5288,40 +5288,40 @@ msgstr "Luôn gõ ngôn ngữ này từ bàn phím"
 msgid "Also when a keyboard layout is installed for it on this computer"
 msgstr "Kể cả khi máy tính này đã cài bố cục bàn phím cho ngôn ngữ"
 
-#: polyhost/gui/user_lang_settings.py:196
+#: polyhost/gui/user_lang_settings.py:197
 msgid "Import a CLDR keyboard…"
 msgstr "Nhập bàn phím CLDR…"
 
-#: polyhost/gui/user_lang_settings.py:197
+#: polyhost/gui/user_lang_settings.py:198
 msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
 msgstr "Đọc tệp bố cục bàn phím (.xml) của dự án Unicode CLDR vào cửa sổ này. Bạn lưu sau đó."
 
-#: polyhost/gui/user_lang_settings.py:200
+#: polyhost/gui/user_lang_settings.py:201
 msgid "Empty this custom language…"
 msgstr "Làm trống ngôn ngữ tự tạo này…"
 
-#: polyhost/gui/user_lang_settings.py:243
+#: polyhost/gui/user_lang_settings.py:248
 msgid "The computer and the keyboard use this tag. Is it right?"
 msgstr "Máy tính và bàn phím dùng thẻ này. Thẻ đã đúng chưa?"
 
-#: polyhost/gui/user_lang_settings.py:251
+#: polyhost/gui/user_lang_settings.py:256
 msgid "Choose a picture…"
 msgstr "Chọn hình ảnh…"
 
-#: polyhost/gui/user_lang_settings.py:272
+#: polyhost/gui/user_lang_settings.py:277
 msgid "Choose a picture for the flag"
 msgstr "Chọn hình ảnh cho lá cờ"
 
-#: polyhost/gui/user_lang_settings.py:273
+#: polyhost/gui/user_lang_settings.py:278
 msgid "Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 msgstr "Hình ảnh (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 
-#: polyhost/gui/user_lang_settings.py:280
+#: polyhost/gui/user_lang_settings.py:285
 #, python-brace-format
 msgid "Could not read the picture: {error}"
 msgstr "Không thể đọc hình ảnh: {error}"
 
-#: polyhost/gui/user_lang_settings.py:287
+#: polyhost/gui/user_lang_settings.py:292
 msgid "The keyboard shows the picture like this, with the language code at its right. Use it?"
 msgstr "Bàn phím hiển thị hình ảnh như thế này, với mã ngôn ngữ ở bên phải. Dùng hình ảnh này?"
 

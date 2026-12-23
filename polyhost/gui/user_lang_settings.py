@@ -190,7 +190,8 @@ class LanguageSettings(QDialog):
         self.always.setToolTip(
             _("Also when a keyboard layout is installed for it on this computer"))
         self.always.setChecked(bool(always))
-        if always is not None:
+        self._always_offered = always is not None
+        if self._always_offered:
             main.addWidget(self.always)
 
         self.import_button = QPushButton(_("Import a CLDR keyboard…"))
@@ -220,6 +221,10 @@ class LanguageSettings(QDialog):
         """The tag, "" while there is none."""
         tag = self.tag.text().strip()
         return tag if is_tag(tag) else ""
+
+    def always_value(self):
+        """The choice of "Always type this language", None when it was not offered."""
+        return self.always.isChecked() if self._always_offered else None
 
     def _show_meaning(self, *_args):
         self.meaning.setText(meaning_text(self.tag.text().strip()))

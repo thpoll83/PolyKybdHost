@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 11:46+0000\n"
+"POT-Creation-Date: 2026-12-23 11:52+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -2404,9 +2404,9 @@ msgstr "Configurer le mappage des touches"
 msgid "Key layout"
 msgstr "Disposition des touches"
 
-#: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_lang_settings.py:242
-#: polyhost/gui/user_lang_settings.py:279
-#: polyhost/gui/user_lang_settings.py:286
+#: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_lang_settings.py:247
+#: polyhost/gui/user_lang_settings.py:284
+#: polyhost/gui/user_lang_settings.py:291
 #: polyhost/gui/user_languages_tab.py:290
 #: polyhost/gui/user_languages_tab.py:305
 #: polyhost/gui/user_languages_tab.py:394
@@ -2527,7 +2527,7 @@ msgstr "Désactivée"
 
 #: polyhost/gui/keyboard_settings.py:326 polyhost/gui/settings_dialog.py:54
 #: polyhost/gui/user_lang_settings.py:112
-#: polyhost/gui/user_lang_settings.py:249
+#: polyhost/gui/user_lang_settings.py:254
 msgid "Automatic"
 msgstr "Automatique"
 
@@ -5307,40 +5307,40 @@ msgstr "Toujours taper cette langue depuis le clavier"
 msgid "Also when a keyboard layout is installed for it on this computer"
 msgstr "Même quand une disposition de clavier est installée pour elle sur cet ordinateur"
 
-#: polyhost/gui/user_lang_settings.py:196
+#: polyhost/gui/user_lang_settings.py:197
 msgid "Import a CLDR keyboard…"
 msgstr "Importer un clavier CLDR…"
 
-#: polyhost/gui/user_lang_settings.py:197
+#: polyhost/gui/user_lang_settings.py:198
 msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
 msgstr "Lit dans cette fenêtre un fichier de disposition de clavier (.xml) du projet Unicode CLDR. Vous l'enregistrez ensuite."
 
-#: polyhost/gui/user_lang_settings.py:200
+#: polyhost/gui/user_lang_settings.py:201
 msgid "Empty this custom language…"
 msgstr "Vider cette langue personnalisée…"
 
-#: polyhost/gui/user_lang_settings.py:243
+#: polyhost/gui/user_lang_settings.py:248
 msgid "The computer and the keyboard use this tag. Is it right?"
 msgstr "L'ordinateur et le clavier utilisent cette étiquette. Est-elle correcte ?"
 
-#: polyhost/gui/user_lang_settings.py:251
+#: polyhost/gui/user_lang_settings.py:256
 msgid "Choose a picture…"
 msgstr "Choisir une image…"
 
-#: polyhost/gui/user_lang_settings.py:272
+#: polyhost/gui/user_lang_settings.py:277
 msgid "Choose a picture for the flag"
 msgstr "Choisir une image pour le drapeau"
 
-#: polyhost/gui/user_lang_settings.py:273
+#: polyhost/gui/user_lang_settings.py:278
 msgid "Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 msgstr "Images (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 
-#: polyhost/gui/user_lang_settings.py:280
+#: polyhost/gui/user_lang_settings.py:285
 #, python-brace-format
 msgid "Could not read the picture: {error}"
 msgstr "Impossible de lire l'image : {error}"
 
-#: polyhost/gui/user_lang_settings.py:287
+#: polyhost/gui/user_lang_settings.py:292
 msgid "The keyboard shows the picture like this, with the language code at its right. Use it?"
 msgstr "Le clavier affiche l'image ainsi, avec le code de langue à sa droite. L'utiliser ?"
 

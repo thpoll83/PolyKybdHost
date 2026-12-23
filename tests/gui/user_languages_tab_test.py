@@ -577,6 +577,18 @@ class UserLanguagesTabTest(unittest.TestCase):
         self.pick(dialog, 1)                                   # not on the keyboard yet
         self.assertFalse(dialog.settings.always.isVisible())
 
+    def test_a_choice_that_was_not_offered_stays(self):
+        """The setting is one for all keyboards; this keyboard cannot type a language."""
+        core = _Core()
+        core.typing = {"supported": False}
+        core.settings[uld.language_typing.SETTING] = "la-VA"
+        core.user_language_define(0, "la-VA", {"KC_Q": {"normal": "q", "output": "legend"}})
+        dialog = self.open(core)
+        dialog.settings_button.click()
+        self.assertFalse(dialog.settings.always.isVisible())
+        dialog.settings.accept()
+        self.assertTrue(self.always(core))
+
     @staticmethod
     def always(core):
         return "la-VA" in (core.settings.get(uld.language_typing.SETTING) or "")
