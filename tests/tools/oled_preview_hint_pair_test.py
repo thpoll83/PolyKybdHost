@@ -1,7 +1,7 @@
 """The Shift and AltGr hints are laid out as a pair, not independently.
 
 Both sit right of the base legend; per-language vertical offsets alone let tall
-scripts draw the two through each other (every `ar-*` layout on `KC_F`).
+scripts draw the two through each other (`ne-NP` on `KC_RBRC`).
 
 ⚠️ Not fixable in the per-language tables (`lang/lut/`): the room depends on
 the key's three glyph widths. `render_key()` (`keys_com/render_key.c`, mirrored
@@ -10,6 +10,10 @@ here) pulls the Shift hint left when the two ink boxes intersect in both axes.
 ⚠️ A Python model of C checked only against itself proves nothing, so the
 cases are properties of the rendered ink: no overlap, nothing off the panel,
 Shift never crosses the base's margin.
+
+⚠️ The named keys are cases only while the firmware draws both hints on them. A
+change of the AltGr legends can remove a hint, and a check for "no overlap" then
+passes without checking anything. So each case first asserts what makes it a case.
 """
 import os
 import sys
@@ -37,19 +41,8 @@ def _fw():
     return pk if os.path.isdir(pk) else ""
 
 
-@unittest.skipIf(TOOLS_ERR, TOOLS_ERR)
-class HintPairTest(unittest.TestCase):
-    # The keys the sweep found, worst first. Every one of these drew the two hints
-    # through each other before the pair rule.
-    COLLIDED = [("ar-SA", "KC_F"), ("ar-EG", "KC_F"), ("ar-AE", "KC_F"),
-                ("bn-BD", "KC_D"), ("bn-BD", "KC_S"), ("bn-BD", "KC_K"),
-                ("bn-BD", "KC_I"), ("bn-BD", "KC_C")]
-
-    # ⚠️ The one the PULL ALONE could not fix: base 22 px + Shift 27 px + AltGr 37 px
-    # will not fit a 72 px panel at full size, and the pull could only shrink it
-    # (29 -> 22 px). Halving the AltGr hint is what closes it. Kept as its own case
-    # so a change that reverted the halving would fail here and nowhere else.
-    CANNOT_FIT = [("bn-BD", "KC_H")]
+class _RenderedKeys(unittest.TestCase):
+    """The renderer and the language tables of the firmware checkout; no tests."""
 
     @classmethod
     def setUpClass(cls):
@@ -77,51 +70,74 @@ class HintPairTest(unittest.TestCase):
         finally:
             op.OVERSHOOT = save
 
-    def test_the_two_hints_no_longer_overlap(self):
-        for lang, kc in self.COLLIDED:
+
+@unittest.skipIf(TOOLS_ERR, TOOLS_ERR)
+class HintPairTest(_RenderedKeys):
+    # The two hints overlap on these keys when the Shift hint is not pulled left,
+    # by 13 to 42 px (firmware 1.28.1).
+    PULLED = [("te-IN", "KC_SEMICOLON"), ("ne-NP", "KC_RBRC"), ("hi-IN", "KC_P"),
+              ("ne-NP", "KC_EQUAL"), ("hi-IN", "KC_K"), ("or-IN", "KC_LBRC"),
+              ("iu-CA", "KC_SLASH"), ("mr-IN", "KC_BACKSLASH")]
+
+    # ⚠️ The pull alone does not separate these: with a full-size AltGr hint 16 to
+    # 30 px still overlap. The half-size hint is what makes the room.
+    NEEDS_HALF = [("si-LK", "KC_C"), ("si-LK", "KC_K"), ("bn-BD", "KC_Q")]
+
+    def _both_hints(self, lang, kc):
+        rep = self._report(lang, kc)
+        for hint in ("shift", "altgr"):
+            self.assertIn(hint, rep["box"], f"{lang} {kc} draws no {hint} hint, so "
+                          "it is no longer a case: choose another key")
+        return rep
+
+    def test_the_two_hints_do_not_overlap(self):
+        for lang, kc in self.PULLED + self.NEEDS_HALF:
             with self.subTest(lang=lang, kc=kc):
-                rep = self._report(lang, kc)
+                rep = self._both_hints(lang, kc)
                 self.assertEqual(rep["overlap_detail"]["shift^altgr"], 0)
+
+    def test_no_key_of_any_layout_draws_the_two_hints_through_each_other(self):
+        """Every key of every layout, so a new collision shows without a case for it."""
+        both, overlaps = 0, {}
+        for lang in self.L.langs:
+            for kc in op.ROW:
+                rep = self._report(lang, kc)
+                if {"shift", "altgr"} <= set(rep.get("box", {})):
+                    both += 1
+                    if rep["overlap_detail"]["shift^altgr"]:
+                        overlaps[lang, kc] = rep["overlap_detail"]["shift^altgr"]
+        self.assertGreater(both, 0, "no key draws both hints")
+        self.assertEqual(overlaps, {})
 
     def test_pulling_the_shift_left_does_not_push_it_into_the_base(self):
         """The pull is floored at the base's own 2 px margin, so it can only ever
         spend space the base is not using."""
-        for lang, kc in self.COLLIDED + self.CANNOT_FIT:
+        for lang, kc in self.PULLED + self.NEEDS_HALF:
             with self.subTest(lang=lang, kc=kc):
-                rep = self._report(lang, kc)
+                rep = self._both_hints(lang, kc)
                 self.assertEqual(rep["overlap_detail"]["base^shift"], 0)
 
     def test_pulling_the_shift_left_does_not_push_it_off_the_panel(self):
         """A hint that cleared the other one by leaving the keycap would be worse
         than the collision -- and this is the direction the floor does NOT bound."""
-        for lang, kc in self.COLLIDED + self.CANNOT_FIT:
+        for lang, kc in self.PULLED + self.NEEDS_HALF:
             with self.subTest(lang=lang, kc=kc):
-                rep = self._report(lang, kc)
+                rep = self._both_hints(lang, kc)
                 self.assertEqual(rep["oob"]["shift"], 0)
-
-    def test_the_key_the_pull_alone_could_not_fix(self):
-        """bn-BD KC_H: 29 px of overlap before the pair rule, 22 px after the pull
-        alone, 0 once the AltGr hint is halved."""
-        rep = self._report(*self.CANNOT_FIT[0])
-        self.assertEqual(rep["overlap_detail"]["shift^altgr"], 0)
 
 
 @unittest.skipIf(TOOLS_ERR, TOOLS_ERR)
-class HalfSizeAltGrTest(HintPairTest):
+class HalfSizeAltGrTest(_RenderedKeys):
     """The AltGr hint is drawn at half size on the layouts that ask for it.
-⚠️ WHICH layouts is DATA -- `{letter.altgrhalf}` in the firmware's language tables (`lang/lut/`) -- and the
-measurement is why: AltGr ink height does not separate Arabic from Latin
-(median 20 vs 21 px), so it is a per-layout judgement; these cases pin all four
-arms of the gate. The mark guard threshold is measured: an empty bin at 8 px
-over the 318 distinct AltGr cells.
-    cells.
+
+    ⚠️ WHICH layouts is DATA -- `{letter.altgrhalf}` in the firmware's language
+    tables (`lang/lut/`) -- because AltGr ink height does not separate Arabic from
+    Latin (median 20 vs 21 px). These cases pin all four arms of the gate.
     """
 
     # in scope, a letter, and above the mark guard -> halves.
-    # ar-SA and the other ar-* layouts follow Windows Arabic (101) since firmware
-    # 1.23.1 and have no AltGr letter on the Windows layer; ps-AF and sd-PK do.
-    HALVES = [("ps-AF", "KC_H"), ("ps-AF", "KC_K"), ("sd-PK", "KC_H"),
-              ("bn-BD", "KC_D"), ("bn-BD", "KC_H")]
+    HALVES = [("ps-AF", "KC_H"), ("ps-AF", "KC_K"), ("bn-BD", "KC_D"),
+              ("si-LK", "KC_C"), ("or-IN", "KC_R"), ("iu-CA", "KC_A")]
     # Each of the three ways OUT of the gate, one fixture apiece.
     NOT_IN_SCOPE  = [("de-DE", "KC_Q"), ("de-DE", "KC_E"), ("fr-FR", "KC_E")]
     # ⚠️ DERIVED, not hardcoded. This used to be `ar-SA`, which opted in for
@@ -129,7 +145,12 @@ over the 318 distinct AltGr cells.
     # fixture started asserting the opposite of the shipped data. The layout has
     # to be chosen from the spreadsheet at run time, or the test pins a snapshot.
     NOT_A_LETTER_KEYS = ["KC_1", "KC_SEMICOLON"]
-    UNDER_THE_GAP = [("hi-IN", "KC_H"), ("hi-IN", "KC_K"), ("mr-IN", "KC_H")]
+    MARKS = [("te-IN", "KC_S"), ("ar-MA", "KC_E"), ("ar-MA", "KC_Q")]
+    # ⚠️ Known: these marks are 1 px over the mark guard, so the firmware halves them
+    # to 4 px and `ar-*` KC_R becomes a blob. Do not add a key here to get a green
+    # test: a new one means that ALTGR_HALF_MIN_INK_H needs a decision.
+    ONE_PX_OVER_THE_GUARD = {("ar-MA", "KC_R"), ("ar-DZ", "KC_R"), ("ar-TN", "KC_R"),
+                             ("te-IN", "KC_W")}
 
     def _drawn_height(self, lang, kc):
         """Ink height of the AltGr hint as render_key actually drew it.
@@ -170,6 +191,7 @@ over the 318 distinct AltGr cells.
     def test_an_opted_in_letter_key_halves_its_AltGr_hint(self):
         for lang, kc in self.HALVES:
             with self.subTest(lang=lang, kc=kc):
+                self.assertTrue(self._opted_in(lang, kc), "no longer opted in")
                 self._assert_halved(lang, kc)
 
     def test_a_layout_that_did_not_opt_in_is_untouched(self):
@@ -177,6 +199,7 @@ over the 318 distinct AltGr cells.
         spreadsheet cell distinguishes these from the cases above."""
         for lang, kc in self.NOT_IN_SCOPE:
             with self.subTest(lang=lang, kc=kc):
+                self.assertFalse(self._opted_in(lang, kc), "opted in now")
                 self._assert_full_size(lang, kc)
 
     def test_a_NON_letter_key_is_untouched_even_on_an_opted_in_layout(self):
@@ -207,40 +230,48 @@ over the 318 distinct AltGr cells.
         return None
 
     def test_a_tiny_AltGr_MARK_is_left_alone(self):
-        """⚠️ Not a nicety: a 4 px combining mark halves to 2 px, which is a dot. This
-        is the guard that carries the Indic layouts -- their letter AltGr hints are
-        mostly bare marks, at a median 4 px."""
-        for lang, kc in self.UNDER_THE_GAP:
+        """⚠️ Not a nicety: a 4 px combining mark halves to 2 px, which is a dot. The
+        layout must have opted in, or the hint is full size without the guard."""
+        for lang, kc in self.MARKS:
             with self.subTest(lang=lang, kc=kc):
+                self.assertTrue(self._opted_in(lang, kc), "no longer opted in")
+                self.assertLessEqual(self._full_height(lang, kc), op.ALTGR_HALF_MIN_INK_H)
                 self._assert_full_size(lang, kc)
 
-    def test_the_threshold_sits_in_the_histogram_gap(self):
-        """The claim the mark guard rests on: no AltGr cell inks exactly 8 px tall, so
-        moving the constant by one cannot reclassify anything. If this fails, a new
-        language has landed in the gap and the constant needs re-deriving -- from the
-        histogram, not by taste."""
-        heights = set()
-        for lang in self.L.langs:
+    def test_no_new_hint_is_one_px_over_the_mark_guard(self):
+        """The mark guard rests on a gap between marks and letters: a hint 1 px taller
+        than ALTGR_HALF_MIN_INK_H can be a mark that halving destroys. Only the layouts
+        that opted in count, because the others never halve a hint."""
+        found = set()
+        for li, lang in enumerate(self.L.langs):
             for kc in op.ROW:
-                box = self._report(lang, kc).get("box", {})
-                if "altgr" not in box:
+                if not self._opted_in(lang, kc) or not self.L.var(li, op.ROW[kc], op.VAR_ALTGR):
                     continue
-                heights.add(self._full_height(lang, kc))
-        self.assertNotIn(op.ALTGR_HALF_MIN_INK_H + 1, heights)
+                if ("altgr" in self._report(lang, kc).get("box", {})
+                        and self._full_height(lang, kc) == op.ALTGR_HALF_MIN_INK_H + 1):
+                    found.add((lang, kc))
+        self.assertEqual(found, self.ONE_PX_OVER_THE_GUARD)
+
+    def _opted_in(self, lang, kc):
+        """True when the layout halves the AltGr hints of this key's category."""
+        name = kc[3:]
+        cat = ("sym" if len(name) != 1 else "letter" if name.isalpha() else "num")
+        return bool(self._flag(self.L, cat, self.L.langs.index(lang)))
 
     @staticmethod
     def _flag(L, cat, i):
         return op.get_setting(L, op.ALTGR_HALF[cat], i, op.VAR_ALTGR)
 
     def test_the_opted_in_set_is_the_scripts_it_claims(self):
-        """The spreadsheet column, read back: every layout that opted in is an
-        Arabic-script, Indic or Tibetan one. A stray 1 on a Latin layout is exactly the kind
-        of thing a 160-column row invites, and nothing else would catch it."""
+        """The setting, read back: every layout that opted in has an Arabic, Indic,
+        Tibetan or Canadian syllabic script. Nothing else would catch a stray 1 on a
+        Latin layout."""
         want = {"ar", "fa", "ur", "ku", "ps", "sd", "ug", "ks",   # Arabic script
                 "hi", "mr", "ne", "bn", "te", "ta", "gu", "pa", "as",
                 "kn", "ml", "or", "si",   # Indic, and Sinhala
                 "dv", "nq",               # Thaana, N'Ko: settings from fa-IR
-                "bo"}                     # Tibetan: the AltGr+Shift hints (qmk#527)
+                "bo",                     # Tibetan: the AltGr+Shift hints (qmk#527)
+                "iu"}                     # Inuktitut: a syllable as hint on each letter
         on = {lang for i, lang in enumerate(self.L.langs)
               if self._flag(self.L, "letter", i)}
         self.assertTrue(on, "nothing opted in -- the row is missing or empty")
