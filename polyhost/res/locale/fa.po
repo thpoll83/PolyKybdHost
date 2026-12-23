@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 11:26+0000\n"
+"POT-Creation-Date: 2026-12-23 11:28+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fa\n"
@@ -2383,17 +2383,17 @@ msgstr "یکپارچه‌سازی‌ها"
 msgid "Changes apply to the program after it restarts."
 msgstr "تغییرات پس از راه‌اندازی دوبارهٔ برنامه اعمال می‌شوند."
 
-#: polyhost/gui/keyboard_editor.py:33 polyhost/host.py:483
+#: polyhost/gui/keyboard_editor.py:71 polyhost/host.py:483
 msgid "Configure Keymap"
 msgstr "پیکربندی نقشهٔ کلید"
 
 #. TRANSLATORS: tab where the user chooses which key is at which place of the
 #. keyboard.
-#: polyhost/gui/keyboard_editor.py:49
+#: polyhost/gui/keyboard_editor.py:88
 msgid "Key layout"
 msgstr "چیدمان کلیدها"
 
-#: polyhost/gui/keyboard_editor.py:49 polyhost/gui/user_languages_tab.py:686
+#: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_languages_tab.py:686
 #: polyhost/gui/user_languages_tab.py:716
 #: polyhost/gui/user_languages_tab.py:734
 #: polyhost/gui/user_languages_tab.py:860

@@ -121,6 +121,19 @@ class KeyboardEditorTest(unittest.TestCase):
         self.assertLessEqual(abs(sum(widths) - self.editor.pages.width()), 2)
         self.assertLessEqual(abs(widths[0] - widths[1]), 2)
 
+    def test_the_icon_is_beside_the_text(self):
+        self.editor.open(ke.KEYS)
+        self.editor.resize(1500, 900)
+        QApplication.processEvents()
+        bar = self.editor.pages.tabBar()
+        image = bar.grab().toImage()
+        for tab in (bar.tabRect(ke.KEYS), bar.tabRect(ke.LANGUAGES)):
+            row = range(tab.top(), tab.bottom() - 5)
+            drawn = [x for x in range(tab.left(), tab.right())
+                     if len({image.pixel(x, y) for y in row}) > 1]
+            self.assertLess(drawn[-1] - drawn[0], tab.width() / 2)
+            self.assertAlmostEqual((drawn[0] + drawn[-1]) / 2, tab.center().x(), delta=4)
+
     def test_the_window_fits_a_small_screen(self):
         self.editor.open(ke.LANGUAGES)
         self.show(ke.KEYS)

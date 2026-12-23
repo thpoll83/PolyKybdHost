@@ -46,7 +46,7 @@ from polyhost.gui.icon_state_manager import IconStateManager
 from polyhost.gui.qt_crash import install_qt_message_handler
 from polyhost.gui.tray_wait import TrayVisibilityWaiter
 from polyhost.gui.log_viewer import LogViewerDialog
-from polyhost.gui.keyboard_editor import KEYS, LANGUAGES, KeyboardEditor
+from polyhost.gui.keyboard_editor import ICONS, KEYS, LANGUAGES, KeyboardEditor
 from polyhost.gui.layout_dialog.kb_layout_dialog import KbLayoutDialog
 from polyhost.gui.settings_dialog import SettingsDialog
 from polyhost.gui.cmd_menu import CommandsSubMenu
@@ -480,13 +480,13 @@ class PolyHost(QApplication):
         self.agents_menu.aboutToShow.connect(self.refresh_agents_menu)
 
         # Drives the device through core.keymap_*, so it works in both modes.
-        self.layout_editor = QAction(get_icon("keyboard.svg"), _("Configure Keymap"), parent=self)
+        self.layout_editor = QAction(get_icon(ICONS[KEYS]), _("Configure Keymap"), parent=self)
         # noinspection PyUnresolvedReferences
         self.layout_editor.triggered.connect(self.open_layout_editor)
         self.menu.addAction(self.layout_editor)
 
         # The dialog says so when no keyboard is connected or its firmware is too old.
-        self.user_languages_action = QAction(get_icon("translate.svg"),
+        self.user_languages_action = QAction(get_icon(ICONS[LANGUAGES]),
                                              _("Custom languages…"), parent=self)
         # noinspection PyUnresolvedReferences
         self.user_languages_action.triggered.connect(self.open_user_languages)
