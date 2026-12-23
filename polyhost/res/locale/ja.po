@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 09:56+0000\n"
+"POT-Creation-Date: 2026-12-23 09:59+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
@@ -3647,7 +3647,7 @@ msgid "The system has a layout for it: {layout}. Install it? It is added to your
 msgstr "システムに対応するレイアウトがあります: {layout}。インストールしますか？キーボードレイアウトに追加され、システムの設定で削除できます。"
 
 #: polyhost/gui/os_layout_offer.py:79
-msgid "The system has no layout for it. PolyHost can install one that types what the keycaps show. You can remove it in the User languages window."
+msgid "The system has no layout for it. PolyHost can install one that types what the keycaps show. You can remove it in the Custom languages window."
 msgstr "システムに対応するレイアウトがありません。PolyHost は、キーに表示された文字を入力するレイアウトをインストールできます。「ユーザー定義言語」ウィンドウで削除できます。"
 
 #: polyhost/gui/os_layout_offer.py:83
@@ -4494,7 +4494,7 @@ msgid "Windows only, experimental. Switches the input language with Win32 calls 
 msgstr "Windows のみ、試験的。標準の方法の代わりに Win32 呼び出しで入力言語を切り替え、失敗した場合は標準の方法に戻ります。"
 
 #: polyhost/gui/settings_dialog.py:446
-msgid "Windows only, experimental. Offers to install a keyboard layout for a user language, or for a language that Windows has no layout for. Windows asks for an administrator. Not tested on every version of Windows."
+msgid "Windows only, experimental. Offers to install a keyboard layout for a custom language, or for a language that Windows has no layout for. Windows asks for an administrator. Not tested on every version of Windows."
 msgstr "Windows のみ、試験的機能。ユーザー言語、または Windows にレイアウトがない言語のキーボードレイアウトのインストールを提案します。Windows が管理者の許可を求めます。すべての Windows バージョンでテストされているわけではありません。"
 
 #: polyhost/gui/settings_dialog.py:450
@@ -5125,7 +5125,7 @@ msgstr "AltGr"
 #: polyhost/gui/user_languages_dialog.py:759
 #: polyhost/gui/user_languages_dialog.py:766
 #: polyhost/gui/user_languages_dialog.py:912
-msgid "User languages"
+msgid "Custom languages"
 msgstr "ユーザー定義言語"
 
 #: polyhost/gui/user_languages_dialog.py:383
@@ -5142,7 +5142,7 @@ msgid "Replace the built-in language with this tag"
 msgstr "このタグの内蔵言語を置き換える"
 
 #: polyhost/gui/user_languages_dialog.py:390
-msgid "User language"
+msgid "Custom language"
 msgstr "ユーザー定義言語"
 
 #: polyhost/gui/user_languages_dialog.py:393
@@ -5190,7 +5190,7 @@ msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this
 msgstr "Unicode CLDR プロジェクトのキーボードレイアウトファイル (.xml) をこのウィンドウに読み込みます。保存はその後に行います。"
 
 #: polyhost/gui/user_languages_dialog.py:488
-msgid "Empty this user language…"
+msgid "Empty this custom language…"
 msgstr "このユーザー定義言語を空にする…"
 
 #: polyhost/gui/user_languages_dialog.py:490
@@ -5198,16 +5198,16 @@ msgid "Save to the keyboard"
 msgstr "キーボードに保存"
 
 #: polyhost/gui/user_languages_dialog.py:511
-msgid "Reading the user languages…"
+msgid "Reading the custom languages…"
 msgstr "ユーザー定義言語を読み込み中…"
 
 #: polyhost/gui/user_languages_dialog.py:550
 #, python-brace-format
-msgid "Cannot read the user languages: {error}"
+msgid "Cannot read the custom languages: {error}"
 msgstr "ユーザー定義言語を読み込めません: {error}"
 
 #: polyhost/gui/user_languages_dialog.py:553
-msgid "This keyboard's firmware has no user languages. They need firmware protocol 48 or newer."
+msgid "This keyboard's firmware has no custom languages. They need firmware protocol 48 or newer."
 msgstr "このキーボードのファームウェアはユーザー定義言語に対応していません。プロトコル 48 以降のファームウェアが必要です。"
 
 #: polyhost/gui/user_languages_dialog.py:563
@@ -5238,7 +5238,7 @@ msgstr "キーボードに書き込み中…"
 
 #: polyhost/gui/user_languages_dialog.py:613
 #, python-brace-format
-msgid "Could not save the user language: {error}"
+msgid "Could not save the custom language: {error}"
 msgstr "ユーザー定義言語を保存できませんでした: {error}"
 
 #: polyhost/gui/user_languages_dialog.py:625
@@ -5252,7 +5252,7 @@ msgstr "保存しました。キーボードに次の文字のグリフがあり
 
 #: polyhost/gui/user_languages_dialog.py:635
 #, python-brace-format
-msgid "Empty user language {n}? Its legends are deleted from the keyboard."
+msgid "Empty custom language {n}? Its legends are deleted from the keyboard."
 msgstr "ユーザー定義言語 {n} を空にしますか? この言語の刻印はキーボードから削除されます。"
 
 #: polyhost/gui/user_languages_dialog.py:647
@@ -5261,7 +5261,7 @@ msgstr "空にしました。"
 
 #: polyhost/gui/user_languages_dialog.py:649
 #, python-brace-format
-msgid "Could not empty the user language: {error}"
+msgid "Could not empty the custom language: {error}"
 msgstr "ユーザー定義言語を空にできませんでした: {error}"
 
 #: polyhost/gui/user_languages_dialog.py:653
@@ -5332,7 +5332,7 @@ msgstr "インポートしました: {name}。まだ保存されていません�
 
 #: polyhost/gui/user_languages_dialog.py:824
 #, python-brace-format
-msgid "Keys left out because a user language has no such level (Shift+AltGr, for example): {n}"
+msgid "Keys left out because a custom language has no such level (Shift+AltGr, for example): {n}"
 msgstr "ユーザー言語にないレベル (Shift+AltGr など) のため省略したキー: {n}"
 
 #: polyhost/gui/user_languages_dialog.py:827
@@ -5451,7 +5451,7 @@ msgid "Linux loads such a layout only in a Wayland session. This is an X11 sessi
 msgstr "Linux では、このようなレイアウトは Wayland セッションでのみ読み込まれます。これは X11 セッションです。"
 
 #: polyhost/gui/user_layout_card.py:201
-msgid "Save a user language first. It can then be installed as a keyboard layout."
+msgid "Save a custom language first. It can then be installed as a keyboard layout."
 msgstr "先にユーザー定義言語を保存してください。その後、キーボードレイアウトとしてインストールできます。"
 
 #: polyhost/gui/user_layout_card.py:204
@@ -5790,7 +5790,7 @@ msgid "Configure Keymap"
 msgstr "キーマップの設定"
 
 #: polyhost/host.py:489
-msgid "User languages…"
+msgid "Custom languages…"
 msgstr "ユーザー定義言語…"
 
 #: polyhost/host.py:497

@@ -486,7 +486,7 @@ class PolyHost(QApplication):
 
         # The dialog says so when no keyboard is connected or its firmware is too old.
         self.user_languages_action = QAction(get_icon("translate.svg"),
-                                             _("User languages…"), parent=self)
+                                             _("Custom languages…"), parent=self)
         # noinspection PyUnresolvedReferences
         self.user_languages_action.triggered.connect(self.open_user_languages)
         self.user_languages_dialog = None

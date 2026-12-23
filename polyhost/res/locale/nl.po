@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 09:56+0000\n"
+"POT-Creation-Date: 2026-12-23 09:59+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -3663,8 +3663,8 @@ msgid "The system has a layout for it: {layout}. Install it? It is added to your
 msgstr "Het systeem heeft er een indeling voor: {layout}. Installeren? De indeling wordt aan je toetsenbordindelingen toegevoegd en je kunt haar in de instellingen van het systeem verwijderen."
 
 #: polyhost/gui/os_layout_offer.py:79
-msgid "The system has no layout for it. PolyHost can install one that types what the keycaps show. You can remove it in the User languages window."
-msgstr "Het systeem heeft er geen indeling voor. PolyHost kan er een installeren die typt wat de toetsen tonen. Je kunt haar verwijderen in het venster Gebruikerstalen."
+msgid "The system has no layout for it. PolyHost can install one that types what the keycaps show. You can remove it in the Custom languages window."
+msgstr "Het systeem heeft er geen indeling voor. PolyHost kan er een installeren die typt wat de toetsen tonen. Je kunt haar verwijderen in het venster Eigen talen."
 
 #: polyhost/gui/os_layout_offer.py:83
 msgid "The keyboard can type the characters itself, as Unicode. That installs nothing, but some programs do not accept it. You can change it later in Settings > Keyboard. The computer then uses its US English layout, if it has one."
@@ -4511,8 +4511,8 @@ msgid "Windows only, experimental. Switches the input language with Win32 calls 
 msgstr "Alleen Windows, experimenteel. Wisselt de invoertaal met Win32-aanroepen in plaats van de standaardmethode, en valt bij een fout terug op die methode."
 
 #: polyhost/gui/settings_dialog.py:446
-msgid "Windows only, experimental. Offers to install a keyboard layout for a user language, or for a language that Windows has no layout for. Windows asks for an administrator. Not tested on every version of Windows."
-msgstr "Alleen Windows, experimenteel. Biedt aan een toetsenbordindeling te installeren voor een gebruikerstaal, of voor een taal waarvoor Windows geen indeling heeft. Windows vraagt om een beheerder. Niet op elke Windows-versie getest."
+msgid "Windows only, experimental. Offers to install a keyboard layout for a custom language, or for a language that Windows has no layout for. Windows asks for an administrator. Not tested on every version of Windows."
+msgstr "Alleen Windows, experimenteel. Biedt aan een toetsenbordindeling te installeren voor een eigen taal, of voor een taal waarvoor Windows geen indeling heeft. Windows vraagt om een beheerder. Niet op elke Windows-versie getest."
 
 #: polyhost/gui/settings_dialog.py:450
 msgid "Uses the USB HID channel only, as if the keyboard had no fast link: firmware updates go over HID. For testing the HID path by hand."
@@ -5144,8 +5144,8 @@ msgstr "AltGr"
 #: polyhost/gui/user_languages_dialog.py:759
 #: polyhost/gui/user_languages_dialog.py:766
 #: polyhost/gui/user_languages_dialog.py:912
-msgid "User languages"
-msgstr "Gebruikerstalen"
+msgid "Custom languages"
+msgstr "Eigen talen"
 
 #: polyhost/gui/user_languages_dialog.py:383
 #, python-brace-format
@@ -5161,8 +5161,8 @@ msgid "Replace the built-in language with this tag"
 msgstr "De ingebouwde taal met deze tag vervangen"
 
 #: polyhost/gui/user_languages_dialog.py:390
-msgid "User language"
-msgstr "Gebruikerstaal"
+msgid "Custom language"
+msgstr "Eigen taal"
 
 #: polyhost/gui/user_languages_dialog.py:393
 msgid "Language tag"
@@ -5209,25 +5209,25 @@ msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this
 msgstr "Leest een toetsenbordindelingsbestand (.xml) van het Unicode CLDR-project in dit venster. Opslaan doe je daarna."
 
 #: polyhost/gui/user_languages_dialog.py:488
-msgid "Empty this user language…"
-msgstr "Deze gebruikerstaal leegmaken…"
+msgid "Empty this custom language…"
+msgstr "Deze eigen taal leegmaken…"
 
 #: polyhost/gui/user_languages_dialog.py:490
 msgid "Save to the keyboard"
 msgstr "Opslaan op het toetsenbord"
 
 #: polyhost/gui/user_languages_dialog.py:511
-msgid "Reading the user languages…"
-msgstr "Gebruikerstalen lezen…"
+msgid "Reading the custom languages…"
+msgstr "Eigen talen lezen…"
 
 #: polyhost/gui/user_languages_dialog.py:550
 #, python-brace-format
-msgid "Cannot read the user languages: {error}"
-msgstr "Kan de gebruikerstalen niet lezen: {error}"
+msgid "Cannot read the custom languages: {error}"
+msgstr "Kan de eigen talen niet lezen: {error}"
 
 #: polyhost/gui/user_languages_dialog.py:553
-msgid "This keyboard's firmware has no user languages. They need firmware protocol 48 or newer."
-msgstr "De firmware van dit toetsenbord heeft geen gebruikerstalen. Daarvoor is firmwareprotocol 48 of nieuwer nodig."
+msgid "This keyboard's firmware has no custom languages. They need firmware protocol 48 or newer."
+msgstr "De firmware van dit toetsenbord heeft geen eigen talen. Daarvoor is firmwareprotocol 48 of nieuwer nodig."
 
 #: polyhost/gui/user_languages_dialog.py:563
 #, python-brace-format
@@ -5257,8 +5257,8 @@ msgstr "Schrijven naar het toetsenbord…"
 
 #: polyhost/gui/user_languages_dialog.py:613
 #, python-brace-format
-msgid "Could not save the user language: {error}"
-msgstr "Kan de gebruikerstaal niet opslaan: {error}"
+msgid "Could not save the custom language: {error}"
+msgstr "Kan de eigen taal niet opslaan: {error}"
 
 #: polyhost/gui/user_languages_dialog.py:625
 msgid "Saved."
@@ -5271,8 +5271,8 @@ msgstr "Opgeslagen. Het toetsenbord heeft geen glyph voor: {characters}"
 
 #: polyhost/gui/user_languages_dialog.py:635
 #, python-brace-format
-msgid "Empty user language {n}? Its legends are deleted from the keyboard."
-msgstr "Gebruikerstaal {n} leegmaken? De opschriften ervan worden van het toetsenbord verwijderd."
+msgid "Empty custom language {n}? Its legends are deleted from the keyboard."
+msgstr "Eigen taal {n} leegmaken? De opschriften ervan worden van het toetsenbord verwijderd."
 
 #: polyhost/gui/user_languages_dialog.py:647
 msgid "Emptied."
@@ -5280,8 +5280,8 @@ msgstr "Leeggemaakt."
 
 #: polyhost/gui/user_languages_dialog.py:649
 #, python-brace-format
-msgid "Could not empty the user language: {error}"
-msgstr "Kan de gebruikerstaal niet leegmaken: {error}"
+msgid "Could not empty the custom language: {error}"
+msgstr "Kan de eigen taal niet leegmaken: {error}"
 
 #: polyhost/gui/user_languages_dialog.py:653
 msgid "A key without a normal legend shows the US English one."
@@ -5351,8 +5351,8 @@ msgstr "Geïmporteerd: {name}. Nog niet opgeslagen."
 
 #: polyhost/gui/user_languages_dialog.py:824
 #, python-brace-format
-msgid "Keys left out because a user language has no such level (Shift+AltGr, for example): {n}"
-msgstr "Toetsen weggelaten omdat een gebruikerstaal dat niveau niet heeft (bijvoorbeeld Shift+AltGr): {n}"
+msgid "Keys left out because a custom language has no such level (Shift+AltGr, for example): {n}"
+msgstr "Toetsen weggelaten omdat een eigen taal dat niveau niet heeft (bijvoorbeeld Shift+AltGr): {n}"
 
 #: polyhost/gui/user_languages_dialog.py:827
 #, python-brace-format
@@ -5470,8 +5470,8 @@ msgid "Linux loads such a layout only in a Wayland session. This is an X11 sessi
 msgstr "Linux laadt zo'n indeling alleen in een Wayland-sessie. Dit is een X11-sessie."
 
 #: polyhost/gui/user_layout_card.py:201
-msgid "Save a user language first. It can then be installed as a keyboard layout."
-msgstr "Sla eerst een gebruikerstaal op. Daarna kan die als toetsenbordindeling worden geïnstalleerd."
+msgid "Save a custom language first. It can then be installed as a keyboard layout."
+msgstr "Sla eerst een eigen taal op. Daarna kan die als toetsenbordindeling worden geïnstalleerd."
 
 #: polyhost/gui/user_layout_card.py:204
 #, python-brace-format
@@ -5809,8 +5809,8 @@ msgid "Configure Keymap"
 msgstr "Keymap configureren"
 
 #: polyhost/host.py:489
-msgid "User languages…"
-msgstr "Gebruikerstalen…"
+msgid "Custom languages…"
+msgstr "Eigen talen…"
 
 #: polyhost/host.py:497
 msgid "Tutorials…"

@@ -443,7 +443,7 @@ SETTING_DESCRIPTIONS = {
         "Windows only, experimental. Switches the input language with Win32 calls "
         "instead of the standard method, and falls back to it on a failure."),
     "dev_win_layout_install": N_(
-        "Windows only, experimental. Offers to install a keyboard layout for a user "
+        "Windows only, experimental. Offers to install a keyboard layout for a custom "
         "language, or for a language that Windows has no layout for. Windows asks for an "
         "administrator. Not tested on every version of Windows."),
     "dev_force_hid_link": N_(

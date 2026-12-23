@@ -370,7 +370,7 @@ class UserLanguagesDialog(QDialog):
         self.saved, self.draft = Draft(), Draft()
         self.slot = 0
         self.key = canonical_name("KC_Q")
-        self.setWindowTitle(_("User languages"))
+        self.setWindowTitle(_("Custom languages"))
         self.setWindowFlag(Qt.WindowMaximizeButtonHint)       # a larger board is easier to read
         self.setStyleSheet(CARD_STYLE)
         main = QVBoxLayout(self)
@@ -387,7 +387,7 @@ class UserLanguagesDialog(QDialog):
         self.override = QCheckBox(_("Replace the built-in language with this tag"))
         self.override.clicked.connect(self._tag_edited)
         top = QHBoxLayout()
-        top.addWidget(QLabel(_("User language")))
+        top.addWidget(QLabel(_("Custom language")))
         top.addWidget(self.slot_box)
         top.addSpacing(12)
         top.addWidget(QLabel(_("Language tag")))
@@ -485,7 +485,7 @@ class UserLanguagesDialog(QDialog):
         self.import_button.setToolTip(_("Reads a keyboard layout file (.xml) of the Unicode CLDR "
                                         "project into this window. You save it afterwards."))
         self.import_button.clicked.connect(self._import)
-        self.clear_button = set_button_icon(QPushButton(_("Empty this user language…")), "delete")
+        self.clear_button = set_button_icon(QPushButton(_("Empty this custom language…")), "delete")
         self.clear_button.clicked.connect(self._clear)
         self.save_button = set_button_icon(QPushButton(_("Save to the keyboard")), "save")
         self.save_button.clicked.connect(self._save)
@@ -508,7 +508,7 @@ class UserLanguagesDialog(QDialog):
         """Read the user languages off the GUI thread; called after show(). Only the
         selected one with its keys: that takes about 3 s for each."""
         slot = self.slot
-        self._set_busy(_("Reading the user languages…"))
+        self._set_busy(_("Reading the custom languages…"))
         if self.board.layer is None:
             self.run_async(self._read_layer, lambda ok, layer: self.board.set_layer(layer)
                            if ok else log.info("User languages: no keymap: %s", layer))
@@ -547,10 +547,10 @@ class UserLanguagesDialog(QDialog):
                  if ok and isinstance(found, dict) else found)
         self._set_busy(None)
         if not ok or not isinstance(found, dict):
-            self.slots, status = [], _f("Cannot read the user languages: {error}", error=found)
+            self.slots, status = [], _f("Cannot read the custom languages: {error}", error=found)
         elif not found.get("available"):
             self.slots = []
-            status = _("This keyboard's firmware has no user languages. "
+            status = _("This keyboard's firmware has no custom languages. "
                        "They need firmware protocol 48 or newer.")
         else:
             self.slots = found.get("slots") or []
@@ -610,10 +610,10 @@ class UserLanguagesDialog(QDialog):
     def _save_failed(self, error):
         """A window of its own: the status line alone was missed, and the language was not
         on the keyboard."""
-        text = _f("Could not save the user language: {error}", error=error)
+        text = _f("Could not save the custom language: {error}", error=error)
         log.warning("User language %d (%s) not saved: %s", self.slot + 1, self.draft.tag, error)
         self.status.setText(text)
-        message_box.warning(self, _("User languages"), text)
+        message_box.warning(self, _("Custom languages"), text)
 
     def _written(self, ok, result):
         log.info("User language write: ok=%s, %s", ok, result)
@@ -631,8 +631,8 @@ class UserLanguagesDialog(QDialog):
 
     def _clear(self):
         if message_box.question(
-                self, _("User languages"),
-                _f("Empty user language {n}? Its legends are deleted from the keyboard.",
+                self, _("Custom languages"),
+                _f("Empty custom language {n}? Its legends are deleted from the keyboard.",
                    n=self.slot + 1), default=QMessageBox.No) != QMessageBox.Yes:
             return
         slot, shown = self.slot, self._shown()
@@ -646,7 +646,7 @@ class UserLanguagesDialog(QDialog):
         if ok:
             self.load(_("Emptied."))
         else:
-            self.status.setText(_f("Could not empty the user language: {error}", error=result))
+            self.status.setText(_f("Could not empty the custom language: {error}", error=result))
 
     def _note(self):
         """Who types the outputs of this language, and what is missing for it."""
@@ -756,14 +756,14 @@ class UserLanguagesDialog(QDialog):
         try:
             flag = user_lang_picture.to_flag(user_lang_picture.convert_file(path))
         except UserLanguageError as e:
-            message_box.warning(self, _("User languages"),
+            message_box.warning(self, _("Custom languages"),
                                 _f("Could not read the picture: {error}", error=e))
             return None
         return flag if self._confirm_picture(flag) else None
 
     def _confirm_picture(self, flag):
         box = message_box.MessageBox(
-            QMessageBox.Question, _("User languages"),
+            QMessageBox.Question, _("Custom languages"),
             _("The keyboard shows the picture like this, with the language code at its right. "
               "Use it?"), QMessageBox.Yes | QMessageBox.No, self)
         box.set_picture(_picture_pixmap(flag, 4))
@@ -821,7 +821,7 @@ class UserLanguagesDialog(QDialog):
         if not self.draft.tag:
             notes.append(_("Give the language tag with a country, e.g. la-VA."))
         if found.left_out:
-            notes.append(_f("Keys left out because a user language has no such level "
+            notes.append(_f("Keys left out because a custom language has no such level "
                             "(Shift+AltGr, for example): {n}", n=found.left_out))
         for text, names in (
                 (N_("Keys without an output, because their rules do more than add an accent: {keys}"),
@@ -909,7 +909,7 @@ class UserLanguagesDialog(QDialog):
 
     def _may_discard(self):
         return not self.changed() or self._ask_unsaved(
-            _("User languages"), _("Discard the changes that are not saved?"))
+            _("Custom languages"), _("Discard the changes that are not saved?"))
 
     def _ask_unsaved(self, title, question):
         """Name what is not saved and ask the question: True for yes."""

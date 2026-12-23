@@ -874,7 +874,7 @@ OUTPUT_NOTE = ("A keyboard with firmware protocol 52 or newer types the outputs 
                "Characters need Unicode input on the computer: WinCompose on Windows, IBus on "
                "Linux, PolyHost's Accessibility permission on macOS. "
                "On Linux with Wayland the user can install the language as a keyboard "
-               "layout instead (tray menu > User languages). No tool can install it. "
+               "layout instead (tray menu > Custom languages). No tool can install it. "
                "With older firmware only that layout types the outputs.")
 _LANG_VARIANTS = ("normal", "shift", "caps", "altgr")
 _OUTPUT_SCHEMA = {"oneOf": [

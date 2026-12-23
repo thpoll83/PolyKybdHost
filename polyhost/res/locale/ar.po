@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 09:56+0000\n"
+"POT-Creation-Date: 2026-12-23 09:59+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ar\n"
@@ -3727,8 +3727,8 @@ msgid "The system has a layout for it: {layout}. Install it? It is added to your
 msgstr "لدى النظام تخطيط لها: {layout}. هل تريد تثبيته؟ سيُضاف إلى تخطيطات لوحة المفاتيح لديك، ويمكنك إزالته من إعدادات النظام."
 
 #: polyhost/gui/os_layout_offer.py:79
-msgid "The system has no layout for it. PolyHost can install one that types what the keycaps show. You can remove it in the User languages window."
-msgstr "ليس لدى النظام تخطيط لها. يمكن لـ PolyHost تثبيت تخطيط يكتب ما تعرضه المفاتيح. يمكنك إزالته من نافذة لغات المستخدم."
+msgid "The system has no layout for it. PolyHost can install one that types what the keycaps show. You can remove it in the Custom languages window."
+msgstr "ليس لدى النظام تخطيط لها. يمكن لـ PolyHost تثبيت تخطيط يكتب ما تعرضه المفاتيح. يمكنك إزالته من نافذة اللغات المخصصة."
 
 #: polyhost/gui/os_layout_offer.py:83
 msgid "The keyboard can type the characters itself, as Unicode. That installs nothing, but some programs do not accept it. You can change it later in Settings > Keyboard. The computer then uses its US English layout, if it has one."
@@ -4579,8 +4579,8 @@ msgid "Windows only, experimental. Switches the input language with Win32 calls 
 msgstr "Windows فقط، تجريبي. يغيّر لغة الإدخال باستدعاءات Win32 بدلًا من الطريقة القياسية، ويعود إليها عند الفشل."
 
 #: polyhost/gui/settings_dialog.py:446
-msgid "Windows only, experimental. Offers to install a keyboard layout for a user language, or for a language that Windows has no layout for. Windows asks for an administrator. Not tested on every version of Windows."
-msgstr "لنظام Windows فقط، تجريبي. يعرض تثبيت تخطيط لوحة مفاتيح للغة مستخدم، أو للغة لا يملك Windows تخطيطًا لها. يطلب Windows مسؤولًا. لم يُختبر على كل إصدارات Windows."
+msgid "Windows only, experimental. Offers to install a keyboard layout for a custom language, or for a language that Windows has no layout for. Windows asks for an administrator. Not tested on every version of Windows."
+msgstr "لنظام Windows فقط، تجريبي. يعرض تثبيت تخطيط لوحة مفاتيح للغة مخصصة، أو للغة لا يملك Windows تخطيطًا لها. يطلب Windows مسؤولًا. لم يُختبر على كل إصدارات Windows."
 
 #: polyhost/gui/settings_dialog.py:450
 msgid "Uses the USB HID channel only, as if the keyboard had no fast link: firmware updates go over HID. For testing the HID path by hand."
@@ -5220,8 +5220,8 @@ msgstr "AltGr"
 #: polyhost/gui/user_languages_dialog.py:759
 #: polyhost/gui/user_languages_dialog.py:766
 #: polyhost/gui/user_languages_dialog.py:912
-msgid "User languages"
-msgstr "لغات المستخدم"
+msgid "Custom languages"
+msgstr "اللغات المخصصة"
 
 #: polyhost/gui/user_languages_dialog.py:383
 #, python-brace-format
@@ -5237,8 +5237,8 @@ msgid "Replace the built-in language with this tag"
 msgstr "استبدال اللغة المدمجة التي تحمل هذه العلامة"
 
 #: polyhost/gui/user_languages_dialog.py:390
-msgid "User language"
-msgstr "لغة المستخدم"
+msgid "Custom language"
+msgstr "اللغة المخصصة"
 
 #: polyhost/gui/user_languages_dialog.py:393
 msgid "Language tag"
@@ -5285,25 +5285,25 @@ msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this
 msgstr "يقرأ ملف تخطيط لوحة مفاتيح (.xml) من مشروع Unicode CLDR إلى هذه النافذة. الحفظ يتم بعد ذلك."
 
 #: polyhost/gui/user_languages_dialog.py:488
-msgid "Empty this user language…"
-msgstr "إفراغ لغة المستخدم هذه…"
+msgid "Empty this custom language…"
+msgstr "إفراغ اللغة المخصصة هذه…"
 
 #: polyhost/gui/user_languages_dialog.py:490
 msgid "Save to the keyboard"
 msgstr "حفظ في لوحة المفاتيح"
 
 #: polyhost/gui/user_languages_dialog.py:511
-msgid "Reading the user languages…"
-msgstr "جارٍ قراءة لغات المستخدم…"
+msgid "Reading the custom languages…"
+msgstr "جارٍ قراءة اللغات المخصصة…"
 
 #: polyhost/gui/user_languages_dialog.py:550
 #, python-brace-format
-msgid "Cannot read the user languages: {error}"
-msgstr "تعذّرت قراءة لغات المستخدم: {error}"
+msgid "Cannot read the custom languages: {error}"
+msgstr "تعذّرت قراءة اللغات المخصصة: {error}"
 
 #: polyhost/gui/user_languages_dialog.py:553
-msgid "This keyboard's firmware has no user languages. They need firmware protocol 48 or newer."
-msgstr "البرنامج الثابت للوحة المفاتيح هذه لا يدعم لغات المستخدم. فهي تحتاج إلى برنامج ثابت بالبروتوكول 48 أو أحدث."
+msgid "This keyboard's firmware has no custom languages. They need firmware protocol 48 or newer."
+msgstr "البرنامج الثابت للوحة المفاتيح هذه لا يدعم اللغات المخصصة. فهي تحتاج إلى برنامج ثابت بالبروتوكول 48 أو أحدث."
 
 #: polyhost/gui/user_languages_dialog.py:563
 #, python-brace-format
@@ -5333,8 +5333,8 @@ msgstr "جارٍ الكتابة إلى لوحة المفاتيح…"
 
 #: polyhost/gui/user_languages_dialog.py:613
 #, python-brace-format
-msgid "Could not save the user language: {error}"
-msgstr "تعذّر حفظ لغة المستخدم: {error}"
+msgid "Could not save the custom language: {error}"
+msgstr "تعذّر حفظ اللغة المخصصة: {error}"
 
 #: polyhost/gui/user_languages_dialog.py:625
 msgid "Saved."
@@ -5347,8 +5347,8 @@ msgstr "تم الحفظ. لا يوجد في لوحة المفاتيح رمز ل�
 
 #: polyhost/gui/user_languages_dialog.py:635
 #, python-brace-format
-msgid "Empty user language {n}? Its legends are deleted from the keyboard."
-msgstr "هل تريد إفراغ لغة المستخدم {n}؟ ستُحذف تسمياتها من لوحة المفاتيح."
+msgid "Empty custom language {n}? Its legends are deleted from the keyboard."
+msgstr "هل تريد إفراغ اللغة المخصصة {n}؟ ستُحذف تسمياتها من لوحة المفاتيح."
 
 #: polyhost/gui/user_languages_dialog.py:647
 msgid "Emptied."
@@ -5356,8 +5356,8 @@ msgstr "تم الإفراغ."
 
 #: polyhost/gui/user_languages_dialog.py:649
 #, python-brace-format
-msgid "Could not empty the user language: {error}"
-msgstr "تعذّر إفراغ لغة المستخدم: {error}"
+msgid "Could not empty the custom language: {error}"
+msgstr "تعذّر إفراغ اللغة المخصصة: {error}"
 
 #: polyhost/gui/user_languages_dialog.py:653
 msgid "A key without a normal legend shows the US English one."
@@ -5427,8 +5427,8 @@ msgstr "تم الاستيراد: {name}. لم يُحفظ بعد."
 
 #: polyhost/gui/user_languages_dialog.py:824
 #, python-brace-format
-msgid "Keys left out because a user language has no such level (Shift+AltGr, for example): {n}"
-msgstr "مفاتيح متروكة لأن لغة المستخدم لا تملك هذا المستوى (Shift+AltGr مثلًا): {n}"
+msgid "Keys left out because a custom language has no such level (Shift+AltGr, for example): {n}"
+msgstr "مفاتيح متروكة لأن اللغة المخصصة لا تملك هذا المستوى (Shift+AltGr مثلًا): {n}"
 
 #: polyhost/gui/user_languages_dialog.py:827
 #, python-brace-format
@@ -5546,8 +5546,8 @@ msgid "Linux loads such a layout only in a Wayland session. This is an X11 sessi
 msgstr "لا يحمّل Linux مثل هذا التخطيط إلا في جلسة Wayland. هذه جلسة X11."
 
 #: polyhost/gui/user_layout_card.py:201
-msgid "Save a user language first. It can then be installed as a keyboard layout."
-msgstr "احفظ لغة مستخدم أولًا. يمكن بعد ذلك تثبيتها كتخطيط للوحة المفاتيح."
+msgid "Save a custom language first. It can then be installed as a keyboard layout."
+msgstr "احفظ لغة مخصصة أولًا. يمكن بعد ذلك تثبيتها كتخطيط للوحة المفاتيح."
 
 #: polyhost/gui/user_layout_card.py:204
 #, python-brace-format
@@ -5885,8 +5885,8 @@ msgid "Configure Keymap"
 msgstr "تكوين مخطط المفاتيح"
 
 #: polyhost/host.py:489
-msgid "User languages…"
-msgstr "لغات المستخدم…"
+msgid "Custom languages…"
+msgstr "اللغات المخصصة…"
 
 #: polyhost/host.py:497
 msgid "Tutorials…"

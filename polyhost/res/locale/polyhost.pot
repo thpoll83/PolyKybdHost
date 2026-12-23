@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 09:56+0000\n"
+"POT-Creation-Date: 2026-12-23 09:59+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3576,7 +3576,7 @@ msgid "The system has a layout for it: {layout}. Install it? It is added to your
 msgstr ""
 
 #: polyhost/gui/os_layout_offer.py:79
-msgid "The system has no layout for it. PolyHost can install one that types what the keycaps show. You can remove it in the User languages window."
+msgid "The system has no layout for it. PolyHost can install one that types what the keycaps show. You can remove it in the Custom languages window."
 msgstr ""
 
 #: polyhost/gui/os_layout_offer.py:83
@@ -4424,7 +4424,7 @@ msgid "Windows only, experimental. Switches the input language with Win32 calls 
 msgstr ""
 
 #: polyhost/gui/settings_dialog.py:446
-msgid "Windows only, experimental. Offers to install a keyboard layout for a user language, or for a language that Windows has no layout for. Windows asks for an administrator. Not tested on every version of Windows."
+msgid "Windows only, experimental. Offers to install a keyboard layout for a custom language, or for a language that Windows has no layout for. Windows asks for an administrator. Not tested on every version of Windows."
 msgstr ""
 
 #: polyhost/gui/settings_dialog.py:450
@@ -5051,7 +5051,7 @@ msgstr ""
 #: polyhost/gui/user_languages_dialog.py:759
 #: polyhost/gui/user_languages_dialog.py:766
 #: polyhost/gui/user_languages_dialog.py:912
-msgid "User languages"
+msgid "Custom languages"
 msgstr ""
 
 #: polyhost/gui/user_languages_dialog.py:383
@@ -5068,7 +5068,7 @@ msgid "Replace the built-in language with this tag"
 msgstr ""
 
 #: polyhost/gui/user_languages_dialog.py:390
-msgid "User language"
+msgid "Custom language"
 msgstr ""
 
 #: polyhost/gui/user_languages_dialog.py:393
@@ -5116,7 +5116,7 @@ msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this
 msgstr ""
 
 #: polyhost/gui/user_languages_dialog.py:488
-msgid "Empty this user language…"
+msgid "Empty this custom language…"
 msgstr ""
 
 #: polyhost/gui/user_languages_dialog.py:490
@@ -5124,16 +5124,16 @@ msgid "Save to the keyboard"
 msgstr ""
 
 #: polyhost/gui/user_languages_dialog.py:511
-msgid "Reading the user languages…"
+msgid "Reading the custom languages…"
 msgstr ""
 
 #: polyhost/gui/user_languages_dialog.py:550
 #, python-brace-format
-msgid "Cannot read the user languages: {error}"
+msgid "Cannot read the custom languages: {error}"
 msgstr ""
 
 #: polyhost/gui/user_languages_dialog.py:553
-msgid "This keyboard's firmware has no user languages. They need firmware protocol 48 or newer."
+msgid "This keyboard's firmware has no custom languages. They need firmware protocol 48 or newer."
 msgstr ""
 
 #: polyhost/gui/user_languages_dialog.py:563
@@ -5164,7 +5164,7 @@ msgstr ""
 
 #: polyhost/gui/user_languages_dialog.py:613
 #, python-brace-format
-msgid "Could not save the user language: {error}"
+msgid "Could not save the custom language: {error}"
 msgstr ""
 
 #: polyhost/gui/user_languages_dialog.py:625
@@ -5178,7 +5178,7 @@ msgstr ""
 
 #: polyhost/gui/user_languages_dialog.py:635
 #, python-brace-format
-msgid "Empty user language {n}? Its legends are deleted from the keyboard."
+msgid "Empty custom language {n}? Its legends are deleted from the keyboard."
 msgstr ""
 
 #: polyhost/gui/user_languages_dialog.py:647
@@ -5187,7 +5187,7 @@ msgstr ""
 
 #: polyhost/gui/user_languages_dialog.py:649
 #, python-brace-format
-msgid "Could not empty the user language: {error}"
+msgid "Could not empty the custom language: {error}"
 msgstr ""
 
 #: polyhost/gui/user_languages_dialog.py:653
@@ -5258,7 +5258,7 @@ msgstr ""
 
 #: polyhost/gui/user_languages_dialog.py:824
 #, python-brace-format
-msgid "Keys left out because a user language has no such level (Shift+AltGr, for example): {n}"
+msgid "Keys left out because a custom language has no such level (Shift+AltGr, for example): {n}"
 msgstr ""
 
 #: polyhost/gui/user_languages_dialog.py:827
@@ -5377,7 +5377,7 @@ msgid "Linux loads such a layout only in a Wayland session. This is an X11 sessi
 msgstr ""
 
 #: polyhost/gui/user_layout_card.py:201
-msgid "Save a user language first. It can then be installed as a keyboard layout."
+msgid "Save a custom language first. It can then be installed as a keyboard layout."
 msgstr ""
 
 #: polyhost/gui/user_layout_card.py:204
@@ -5716,7 +5716,7 @@ msgid "Configure Keymap"
 msgstr ""
 
 #: polyhost/host.py:489
-msgid "User languages…"
+msgid "Custom languages…"
 msgstr ""
 
 #: polyhost/host.py:497

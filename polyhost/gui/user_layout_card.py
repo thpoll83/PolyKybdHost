@@ -198,7 +198,7 @@ class UserLayoutCard(QWidget):
         if refused:
             return _("Linux loads such a layout only in a Wayland session. This is an X11 session.")
         if not state.tag:
-            return _("Save a user language first. It can then be installed as a keyboard layout.")
+            return _("Save a custom language first. It can then be installed as a keyboard layout.")
         lines = []
         if state.error:
             lines.append(_f("There is no layout for this language: {error}", error=state.error))

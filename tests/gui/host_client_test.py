@@ -69,7 +69,7 @@ class TestPolyHostModes(unittest.TestCase):
         self.assertEqual(
             top.split("|"),
             ["Waiting for PolyKybd...", "Pause", "AI Agents",
-             "Configure Keymap", "User languages…", "Tutorials…",
+             "Configure Keymap", "Custom languages…", "Tutorials…",
              "Updates", "Maintenance",
              "Integrations\u2026", "Settings...", "Help && About", "Quit"])
         # The flat command dump is gone, and so is the demo overlay sender.

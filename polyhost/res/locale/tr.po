@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 09:56+0000\n"
+"POT-Creation-Date: 2026-12-23 09:59+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: tr\n"
@@ -3647,8 +3647,8 @@ msgid "The system has a layout for it: {layout}. Install it? It is added to your
 msgstr "Sistemde bunun için bir düzen var: {layout}. Yüklensin mi? Klavye düzenlerinize eklenir ve sistem ayarlarından kaldırabilirsiniz."
 
 #: polyhost/gui/os_layout_offer.py:79
-msgid "The system has no layout for it. PolyHost can install one that types what the keycaps show. You can remove it in the User languages window."
-msgstr "Sistemde bunun için bir düzen yok. PolyHost, tuşların gösterdiğini yazan bir düzen yükleyebilir. Düzeni Kullanıcı dilleri penceresinden kaldırabilirsiniz."
+msgid "The system has no layout for it. PolyHost can install one that types what the keycaps show. You can remove it in the Custom languages window."
+msgstr "Sistemde bunun için bir düzen yok. PolyHost, tuşların gösterdiğini yazan bir düzen yükleyebilir. Düzeni Özel diller penceresinden kaldırabilirsiniz."
 
 #: polyhost/gui/os_layout_offer.py:83
 msgid "The keyboard can type the characters itself, as Unicode. That installs nothing, but some programs do not accept it. You can change it later in Settings > Keyboard. The computer then uses its US English layout, if it has one."
@@ -4494,8 +4494,8 @@ msgid "Windows only, experimental. Switches the input language with Win32 calls 
 msgstr "Yalnızca Windows, deneysel. Giriş dilini standart yöntem yerine Win32 çağrılarıyla değiştirir ve başarısız olursa standart yönteme geri döner."
 
 #: polyhost/gui/settings_dialog.py:446
-msgid "Windows only, experimental. Offers to install a keyboard layout for a user language, or for a language that Windows has no layout for. Windows asks for an administrator. Not tested on every version of Windows."
-msgstr "Yalnızca Windows, deneysel. Bir kullanıcı dili veya Windows'ta düzeni olmayan bir dil için klavye düzeni yüklemeyi önerir. Windows yönetici izni ister. Her Windows sürümünde denenmedi."
+msgid "Windows only, experimental. Offers to install a keyboard layout for a custom language, or for a language that Windows has no layout for. Windows asks for an administrator. Not tested on every version of Windows."
+msgstr "Yalnızca Windows, deneysel. Bir özel dil veya Windows'ta düzeni olmayan bir dil için klavye düzeni yüklemeyi önerir. Windows yönetici izni ister. Her Windows sürümünde denenmedi."
 
 #: polyhost/gui/settings_dialog.py:450
 msgid "Uses the USB HID channel only, as if the keyboard had no fast link: firmware updates go over HID. For testing the HID path by hand."
@@ -5125,8 +5125,8 @@ msgstr "AltGr"
 #: polyhost/gui/user_languages_dialog.py:759
 #: polyhost/gui/user_languages_dialog.py:766
 #: polyhost/gui/user_languages_dialog.py:912
-msgid "User languages"
-msgstr "Kullanıcı dilleri"
+msgid "Custom languages"
+msgstr "Özel diller"
 
 #: polyhost/gui/user_languages_dialog.py:383
 #, python-brace-format
@@ -5142,8 +5142,8 @@ msgid "Replace the built-in language with this tag"
 msgstr "Bu koda sahip yerleşik dilin yerine kullan"
 
 #: polyhost/gui/user_languages_dialog.py:390
-msgid "User language"
-msgstr "Kullanıcı dili"
+msgid "Custom language"
+msgstr "Özel dil"
 
 #: polyhost/gui/user_languages_dialog.py:393
 msgid "Language tag"
@@ -5190,25 +5190,25 @@ msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this
 msgstr "Unicode CLDR projesinin bir klavye düzeni dosyasını (.xml) bu pencereye okur. Kaydetme sonra yapılır."
 
 #: polyhost/gui/user_languages_dialog.py:488
-msgid "Empty this user language…"
-msgstr "Bu kullanıcı dilini boşalt…"
+msgid "Empty this custom language…"
+msgstr "Bu özel dili boşalt…"
 
 #: polyhost/gui/user_languages_dialog.py:490
 msgid "Save to the keyboard"
 msgstr "Klavyeye kaydet"
 
 #: polyhost/gui/user_languages_dialog.py:511
-msgid "Reading the user languages…"
-msgstr "Kullanıcı dilleri okunuyor…"
+msgid "Reading the custom languages…"
+msgstr "Özel diller okunuyor…"
 
 #: polyhost/gui/user_languages_dialog.py:550
 #, python-brace-format
-msgid "Cannot read the user languages: {error}"
-msgstr "Kullanıcı dilleri okunamıyor: {error}"
+msgid "Cannot read the custom languages: {error}"
+msgstr "Özel diller okunamıyor: {error}"
 
 #: polyhost/gui/user_languages_dialog.py:553
-msgid "This keyboard's firmware has no user languages. They need firmware protocol 48 or newer."
-msgstr "Bu klavyenin ürün yazılımında kullanıcı dilleri yok. Bunlar, protokol 48 veya daha yeni bir ürün yazılımı gerektirir."
+msgid "This keyboard's firmware has no custom languages. They need firmware protocol 48 or newer."
+msgstr "Bu klavyenin ürün yazılımında özel diller yok. Bunlar, protokol 48 veya daha yeni bir ürün yazılımı gerektirir."
 
 #: polyhost/gui/user_languages_dialog.py:563
 #, python-brace-format
@@ -5238,8 +5238,8 @@ msgstr "Klavyeye yazılıyor…"
 
 #: polyhost/gui/user_languages_dialog.py:613
 #, python-brace-format
-msgid "Could not save the user language: {error}"
-msgstr "Kullanıcı dili kaydedilemedi: {error}"
+msgid "Could not save the custom language: {error}"
+msgstr "Özel dil kaydedilemedi: {error}"
 
 #: polyhost/gui/user_languages_dialog.py:625
 msgid "Saved."
@@ -5252,8 +5252,8 @@ msgstr "Kaydedildi. Klavyede şu karakterler için glif yok: {characters}"
 
 #: polyhost/gui/user_languages_dialog.py:635
 #, python-brace-format
-msgid "Empty user language {n}? Its legends are deleted from the keyboard."
-msgstr "Kullanıcı dili {n} boşaltılsın mı? Etiketleri klavyeden silinir."
+msgid "Empty custom language {n}? Its legends are deleted from the keyboard."
+msgstr "Özel dil {n} boşaltılsın mı? Etiketleri klavyeden silinir."
 
 #: polyhost/gui/user_languages_dialog.py:647
 msgid "Emptied."
@@ -5261,8 +5261,8 @@ msgstr "Boşaltıldı."
 
 #: polyhost/gui/user_languages_dialog.py:649
 #, python-brace-format
-msgid "Could not empty the user language: {error}"
-msgstr "Kullanıcı dili boşaltılamadı: {error}"
+msgid "Could not empty the custom language: {error}"
+msgstr "Özel dil boşaltılamadı: {error}"
 
 #: polyhost/gui/user_languages_dialog.py:653
 msgid "A key without a normal legend shows the US English one."
@@ -5332,8 +5332,8 @@ msgstr "İçe aktarıldı: {name}. Henüz kaydedilmedi."
 
 #: polyhost/gui/user_languages_dialog.py:824
 #, python-brace-format
-msgid "Keys left out because a user language has no such level (Shift+AltGr, for example): {n}"
-msgstr "Kullanıcı dilinde böyle bir düzey olmadığı için (örneğin Shift+AltGr) atlanan tuşlar: {n}"
+msgid "Keys left out because a custom language has no such level (Shift+AltGr, for example): {n}"
+msgstr "Özel dilde böyle bir düzey olmadığı için (örneğin Shift+AltGr) atlanan tuşlar: {n}"
 
 #: polyhost/gui/user_languages_dialog.py:827
 #, python-brace-format
@@ -5451,8 +5451,8 @@ msgid "Linux loads such a layout only in a Wayland session. This is an X11 sessi
 msgstr "Linux böyle bir düzeni yalnızca Wayland oturumunda yükler. Bu bir X11 oturumu."
 
 #: polyhost/gui/user_layout_card.py:201
-msgid "Save a user language first. It can then be installed as a keyboard layout."
-msgstr "Önce bir kullanıcı dili kaydedin. Ardından klavye düzeni olarak yüklenebilir."
+msgid "Save a custom language first. It can then be installed as a keyboard layout."
+msgstr "Önce bir özel dil kaydedin. Ardından klavye düzeni olarak yüklenebilir."
 
 #: polyhost/gui/user_layout_card.py:204
 #, python-brace-format
@@ -5790,8 +5790,8 @@ msgid "Configure Keymap"
 msgstr "Tuş Haritasını Yapılandır"
 
 #: polyhost/host.py:489
-msgid "User languages…"
-msgstr "Kullanıcı dilleri…"
+msgid "Custom languages…"
+msgstr "Özel diller…"
 
 #: polyhost/host.py:497
 msgid "Tutorials…"
