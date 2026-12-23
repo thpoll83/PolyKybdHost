@@ -471,6 +471,9 @@ class UserLangWireTest(unittest.TestCase):
         info = self.keeb.get_user_lang_info(2)[1]
         self.assertEqual((info["flag"], info["picture_crc"]), ("picture", ul.crc(data)))
         self.assertEqual(self.keeb.read_user_lang_picture(2), (True, flag))
+        ask = self.keeb._user_lang_cmd
+        with mock.patch.object(self.keeb, "_user_lang_cmd", lambda *a: (ask(*a)[0], ask(*a)[1][:42])):
+            self.assertFalse(self.keeb.get_user_lang_info(2)[0])      # not "no flag"
         self.assertEqual(self.keeb.read_user_lang(2), (True, cells))
         self.assertTrue(self.keeb.write_user_lang(2, "haw-NZ", cells)[0])
         info = self.keeb.get_user_lang_info(2)[1]

@@ -531,6 +531,13 @@ class AssistantToolsTest(unittest.TestCase):
         self.assertTrue(with_picture["own_picture"])
         self.assertEqual(with_picture["slots"][0]["flag"], own)
         self.assertEqual(flag(), "picture")                 # not read without the keys
+        listed = self.run_tool("list_language_slots", with_keys=True)["slots"][0]
+        self.assertEqual((listed["flag"], "KC_Q" in listed["keys"]), ("picture", True))   # no pixels
+        with mock.patch.object(self.core.keeb, "read_user_lang_picture", lambda _slot: (False, "damaged")):
+            some = core.user_languages_get(with_keys=True)[1]["slots"][0]
+            self.assertEqual((some["flag"], some["keys"]), ("picture", with_picture["slots"][0]["keys"]))
+            # The window reads one slot: it must not show a picture that it does not have.
+            self.assertFalse(core.user_languages_get(with_keys=True, keys_of=[0])[0])
         self.assertFalse(core.user_language_define(0, "la-VA", old, expected={**shown(), "flag": other})[0])
         seen = {**shown(), "flag": own}
         calls.clear()

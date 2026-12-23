@@ -71,6 +71,16 @@ class PictureTest(unittest.TestCase):
             with self.assertRaises(UserLanguageError):
                 pic.from_flag(bad)
 
+    def test_a_photo_that_is_stored_rotated(self):
+        upright = Image.new("L", (300, 200))
+        upright.paste(255, (0, 100, 300, 200))
+        exif = Image.Exif()
+        exif[0x0112] = 6                                    # turn 90 degrees clockwise to view
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "photo.png")
+            upright.transpose(Image.Transpose.ROTATE_90).save(path, exif=exif)
+            self.assertEqual(pic.convert_file(path), pic.convert(upright))
+
     def test_a_file_that_is_no_picture(self):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "x.png")

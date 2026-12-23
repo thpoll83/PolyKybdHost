@@ -112,9 +112,9 @@ def _wave(grey):
 
 
 def convert_file(path) -> bytes:
-    from PIL import Image
+    from PIL import Image, ImageOps
     try:
         with Image.open(path) as image:
-            return convert(image)
+            return convert(ImageOps.exif_transpose(image))      # a photo can be stored rotated
     except (OSError, ValueError, Image.DecompressionBombError) as e:
         raise UserLanguageError(str(e)) from e
