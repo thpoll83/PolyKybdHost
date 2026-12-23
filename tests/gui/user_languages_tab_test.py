@@ -422,6 +422,17 @@ class UserLanguagesTabTest(unittest.TestCase):
         dialog.save_button.click()
         self.assertIn(core.refuse, self.warning.call_args.args[2])
 
+    def test_the_large_picture_follows_the_override(self):
+        core = _Core()
+        core.slots[0] = {"tag": "ru-RU", "override": False,
+                         "keys": {"KC_Q": {"normal": "q", "altgr": "x"}}}
+        dialog = self.open(core)
+        dialog.resize(1600, 1000)
+        before = dialog.picture.pixmap().toImage()
+        dialog.override.click()
+        self.assertNotEqual(dialog.board.picture("KC_Q").toImage(), before)
+        self.assertEqual(dialog.picture.pixmap().toImage(), dialog.board.picture("KC_Q").toImage())
+
     def test_the_question_names_what_is_not_saved(self):
         core = _Core()
         core.user_language_define(0, "la-VA", {"KC_Q": "q", "KC_A": "a"})

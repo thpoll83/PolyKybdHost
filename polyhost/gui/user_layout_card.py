@@ -175,7 +175,7 @@ class UserLayoutCard(QWidget):
             if asked == self._asked:           # else another slot is shown by now
                 self.state = state if ok else State(language[0], error=str(state))
                 if self.state.tag != self._name_of:    # else it is what the user typed
-                    self._name_of = self.state.tag
+                    self._name_of = self.state.tag if ok else None
                     self.name.setText(self.state.title)
                     self.name.setPlaceholderText(
                         xkb_layout.description(self.state.tag) if self.state.tag else "")

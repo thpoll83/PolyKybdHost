@@ -425,6 +425,13 @@ def _cmd_lang(client, args):
             except UserLanguageError as e:
                 print(f"cannot read {args.picture}: {e}", file=sys.stderr)
                 return 1
+        if flag:
+            # A PolyHost from before protocol 53 stores the language and drops the flag.
+            now = client.call(protocol.M_ULANG_GET, {"with_keys": False}) or {}
+            if now.get("available") and "flags" not in now:
+                print("the running PolyHost cannot set a flag: restart it and try again",
+                      file=sys.stderr)
+                return 1
         res = client.call(protocol.M_ULANG_DEFINE, {
             "slot": args.slot, "tag": args.tag, "keys": keys, "override": args.override,
             **({"flag": flag} if flag else {})})

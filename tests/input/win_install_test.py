@@ -234,6 +234,28 @@ class WindowsTest(unittest.TestCase):
                 self.assertEqual(languages(), before)
                 self.assertEqual(win_layout_list.leftovers(), [])
 
+    def test_a_language_the_user_added_again_stays(self):
+        """The mark of the first installation is still there: nothing removed it."""
+        def powershell(command):
+            subprocess.run(["powershell", "-NoProfile", "-Command", "$ErrorActionPreference='Stop';"
+                            "$list = Get-WinUserLanguageList;" + command], check=True)
+
+        def has_latin():
+            return subprocess.run(
+                ["powershell", "-NoProfile", "-Command", "foreach ($l in Get-WinUserLanguageList) "
+                 "{ if ($l.LanguageTag -eq 'la-VA') { exit 7 } }"]).returncode == 7
+        remove = ("foreach ($l in @($list)) { if ($l.LanguageTag -eq 'la-VA') "
+                  "{ [void]$list.Remove($l) } } Set-WinUserLanguageList $list -Force")
+        self.addCleanup(powershell, remove)
+        self.addCleanup(win_install.remove, "la-VA")
+        win_install.install(win_install.generate("la-VA", LA))
+        powershell(remove)
+        powershell("$list.Add('la-VA'); Set-WinUserLanguageList $list -Force")
+        self.addCleanup(win_install.remove, "haw-US")
+        win_install.install(win_install.generate("haw-US", LA))
+        win_install.remove("haw-US")
+        self.assertTrue(has_latin())
+
     def test_the_users_own_name_is_stored(self):
         self.addCleanup(win_install.remove, "la-VA")
         title = "Mein 'Latein' {;ŧ;} – $x"            # nothing PowerShell replaces or ends at

@@ -162,6 +162,14 @@ class UserLayoutCardTest(unittest.TestCase):
         card.install_button.click()
         self.assertEqual(self.installer.titles["la-VA"], "")
 
+    def test_the_name_is_read_again_after_a_failed_read(self):
+        self.installer.layouts["la-VA"], self.installer.titles["la-VA"] = "x", "My Latin"
+        with mock.patch.object(ulc, "read_state", side_effect=OSError("busy")):
+            dialog, card = self.open(("la-VA", LA))
+            self.assertEqual(card.name.text(), "")
+        dialog.load()
+        self.assertEqual(card.name.text(), "My Latin")
+
     def test_no_name_box_where_a_layout_cannot_be_named(self):
         self.installer.NAMES = False
         self.installer.generate = lambda tag, keys, override: self.generate(tag, keys, override)

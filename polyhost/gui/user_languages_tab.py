@@ -801,6 +801,7 @@ class UserLanguagesTab(QWidget):
         self.draft.override = self.override.isChecked()
         if self.draft.override or self.sender() is self.override:
             self._draw_board()        # the legends stand where that built-in's do
+            self._show_picture()
         self._enable()
 
     def _list_flags(self, flags, own_picture=False):

@@ -1647,8 +1647,12 @@ class PolyHost(QApplication):
         return bool(value)
 
     def _user_layout_changed(self):
-        """A layout was installed or removed: select the one of the active language again."""
-        if self.current_lang and self._os_user_tag:
+        """A layout was installed or removed: select the one of the active language again. For
+        a built-in language only when the user chose to type it from the keyboard: that
+        depends on the US English layout, which can be the one that was removed."""
+        from polyhost.core import language_typing
+        if self.current_lang and (self._os_user_tag or language_typing.chosen(
+                self.core.settings_get(language_typing.SETTING), self.current_lang, None)):
             ok, msg = self._switch_os_language(self.current_lang, self._os_user_tag)
             if not ok:
                 self.log.warning("Could not change OS language %s. (%s)", self.current_lang, msg)

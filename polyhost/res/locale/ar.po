@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 11:11+0000\n"
+"POT-Creation-Date: 2026-12-23 11:21+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ar\n"
@@ -559,7 +559,7 @@ msgstr ""
 "(هذا الحاسوب)"
 
 #: polyhost/gui/about_dialog.py:200 polyhost/gui/settings_dialog.py:80
-#: polyhost/host.py:2153
+#: polyhost/host.py:2157
 msgid "Keyboard"
 msgstr "لوحة المفاتيح"
 
@@ -1149,7 +1149,7 @@ msgid "ok"
 msgstr "سليم"
 
 #. TRANSLATORS: font-pack bundle state in a status table
-#: polyhost/gui/cmd_menu.py:474 polyhost/host.py:2351
+#: polyhost/gui/cmd_menu.py:474 polyhost/host.py:2355
 msgid "stale"
 msgstr "قديمة"
 
@@ -1169,7 +1169,7 @@ msgstr "المرفقة"
 msgid "PolyKybd commands (*.poly.cmd)"
 msgstr "أوامر PolyKybd (*.poly.cmd)"
 
-#: polyhost/gui/cmd_menu.py:485 polyhost/host.py:2482
+#: polyhost/gui/cmd_menu.py:485 polyhost/host.py:2486
 msgid "Open file"
 msgstr "فتح ملف"
 
@@ -2212,8 +2212,8 @@ msgstr "سجّل الخروج ثم سجّل الدخول مرة أخرى لتش�
 msgid "Log out and back in: GNOME starts a new extension only at login."
 msgstr "سجّل الخروج ثم سجّل الدخول مرة أخرى: لا يشغّل GNOME إضافة جديدة إلا عند تسجيل الدخول."
 
-#: polyhost/gui/hid_fw_up_dialog.py:170 polyhost/host.py:3044
-#: polyhost/host.py:3088 polyhost/host.py:3131
+#: polyhost/gui/hid_fw_up_dialog.py:170 polyhost/host.py:3048
+#: polyhost/host.py:3092 polyhost/host.py:3135
 msgid "Firmware Update"
 msgstr "تحديث البرنامج الثابت"
 
@@ -2431,9 +2431,9 @@ msgstr "توزيع المفاتيح"
 #: polyhost/gui/keyboard_editor.py:49 polyhost/gui/user_languages_tab.py:686
 #: polyhost/gui/user_languages_tab.py:716
 #: polyhost/gui/user_languages_tab.py:734
-#: polyhost/gui/user_languages_tab.py:859
-#: polyhost/gui/user_languages_tab.py:866
-#: polyhost/gui/user_languages_tab.py:1013
+#: polyhost/gui/user_languages_tab.py:860
+#: polyhost/gui/user_languages_tab.py:867
+#: polyhost/gui/user_languages_tab.py:1014
 msgid "Custom languages"
 msgstr "اللغات المخصصة"
 
@@ -2549,7 +2549,7 @@ msgid "Off"
 msgstr "إيقاف"
 
 #: polyhost/gui/keyboard_settings.py:326 polyhost/gui/settings_dialog.py:54
-#: polyhost/gui/user_languages_tab.py:814
+#: polyhost/gui/user_languages_tab.py:815
 msgid "Automatic"
 msgstr "تلقائي"
 
@@ -2911,7 +2911,7 @@ msgstr "لا توجد بيانات معاينة (مرفقة أو من نسخة �
 msgid "the shipped language table is missing"
 msgstr "جدول اللغات المرفق مفقود"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:621 polyhost/host.py:3062
+#: polyhost/gui/layout_dialog/keycap_preview.py:621 polyhost/host.py:3066
 msgid "unknown"
 msgstr "غير معروف"
 
@@ -3596,7 +3596,7 @@ msgstr "لا توجد تطابقات"
 msgid "{index} of {total}"
 msgstr "{index} من {total}"
 
-#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:2045
+#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:2049
 msgid "Mock keyboard"
 msgstr "لوحة مفاتيح وهمية (mock)"
 
@@ -3792,7 +3792,7 @@ msgid "Don't ask again"
 msgstr "عدم السؤال مجددًا"
 
 #: polyhost/gui/os_layout_offer.py:136 polyhost/gui/os_layout_offer.py:149
-#: polyhost/host.py:1733
+#: polyhost/host.py:1737
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "تم تطبيق الإعدادات، لكن تعذّر حفظها في ملف الإعدادات. قد يكون برنامج آخر يُبقي الملف مفتوحًا. غيّر أحد الإعدادات لاحقًا لإعادة المحاولة، أو راجع السجل."
 
@@ -3963,11 +3963,11 @@ msgstr "أغطية المفاتيح"
 msgid "Language flags"
 msgstr "أعلام اللغات"
 
-#: polyhost/gui/settings_dialog.py:84 polyhost/host.py:1803
+#: polyhost/gui/settings_dialog.py:84 polyhost/host.py:1807
 msgid "Tap-Hold Timing"
 msgstr "توقيت النقر والضغط المطوّل"
 
-#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1799
+#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1803
 msgid "Key lighting"
 msgstr "إضاءة المفاتيح"
 
@@ -4064,7 +4064,7 @@ msgstr "استخدام إدخال Unicode دائمًا للغات"
 msgid "Send Unicode input mode"
 msgstr "إرسال وضع إدخال Unicode"
 
-#: polyhost/gui/settings_dialog.py:151 polyhost/host.py:1795
+#: polyhost/gui/settings_dialog.py:151 polyhost/host.py:1799
 msgid "Keycap brightness"
 msgstr "سطوع أغطية المفاتيح"
 
@@ -4072,23 +4072,23 @@ msgstr "سطوع أغطية المفاتيح"
 msgid "Idle animation"
 msgstr "رسوم الخمول المتحركة"
 
-#: polyhost/gui/settings_dialog.py:153 polyhost/host.py:1758
+#: polyhost/gui/settings_dialog.py:153 polyhost/host.py:1762
 msgid "Idle After"
 msgstr "الخمول بعد"
 
-#: polyhost/gui/settings_dialog.py:154 polyhost/host.py:1759
+#: polyhost/gui/settings_dialog.py:154 polyhost/host.py:1763
 msgid "Displays off after"
 msgstr "إيقاف الشاشات بعد"
 
-#: polyhost/gui/settings_dialog.py:155 polyhost/host.py:1760
+#: polyhost/gui/settings_dialog.py:155 polyhost/host.py:1764
 msgid "Keycap Script"
 msgstr "نص أغطية المفاتيح"
 
-#: polyhost/gui/settings_dialog.py:156 polyhost/host.py:1761
+#: polyhost/gui/settings_dialog.py:156 polyhost/host.py:1765
 msgid "Script placement"
 msgstr "موضع النص"
 
-#: polyhost/gui/settings_dialog.py:157 polyhost/host.py:1762
+#: polyhost/gui/settings_dialog.py:157 polyhost/host.py:1766
 msgid "Keycap Size"
 msgstr "حجم أغطية المفاتيح"
 
@@ -4705,7 +4705,7 @@ msgstr "متقدّم"
 msgid "Shows the settings that most people never change."
 msgstr "يعرض الإعدادات التي لا يغيّرها معظم الناس أبدًا."
 
-#: polyhost/gui/settings_dialog.py:1048 polyhost/host.py:1776
+#: polyhost/gui/settings_dialog.py:1048 polyhost/host.py:1780
 msgid "PolyKybd Settings"
 msgstr "إعدادات PolyKybd"
 
@@ -5342,7 +5342,7 @@ msgid "{n}: (empty)"
 msgstr "{n}: (فارغ)"
 
 #: polyhost/gui/user_languages_tab.py:650
-#: polyhost/gui/user_languages_tab.py:922
+#: polyhost/gui/user_languages_tab.py:923
 msgid "Give the language tag with a country, e.g. la-VA."
 msgstr "أدخل علامة اللغة مع البلد، مثل la-VA."
 
@@ -5427,109 +5427,109 @@ msgstr "يُخزَّن ما يكتبه المفتاح على هذا الحاسو
 msgid "The keyboard types what you set here while no keyboard layout is installed for the language."
 msgstr "تكتب لوحة المفاتيح ما يُضبط هنا ما دام لم يُثبَّت تخطيط لوحة مفاتيح لهذه اللغة."
 
-#: polyhost/gui/user_languages_tab.py:826
+#: polyhost/gui/user_languages_tab.py:827
 msgid "Choose a picture…"
 msgstr "اختيار صورة…"
 
-#: polyhost/gui/user_languages_tab.py:836
+#: polyhost/gui/user_languages_tab.py:837
 msgid "Own picture"
 msgstr "صورة خاصة"
 
-#: polyhost/gui/user_languages_tab.py:852
+#: polyhost/gui/user_languages_tab.py:853
 msgid "Choose a picture for the flag"
 msgstr "اختيار صورة للعلم"
 
-#: polyhost/gui/user_languages_tab.py:853
+#: polyhost/gui/user_languages_tab.py:854
 msgid "Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 msgstr "الصور (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 
-#: polyhost/gui/user_languages_tab.py:860
+#: polyhost/gui/user_languages_tab.py:861
 #, python-brace-format
 msgid "Could not read the picture: {error}"
 msgstr "تعذرت قراءة الصورة: {error}"
 
-#: polyhost/gui/user_languages_tab.py:867
+#: polyhost/gui/user_languages_tab.py:868
 msgid "The keyboard shows the picture like this, with the language code at its right. Use it?"
 msgstr "تعرض لوحة المفاتيح الصورة هكذا، ورمز اللغة على يمينها. هل تريد استخدامها؟"
 
-#: polyhost/gui/user_languages_tab.py:883
+#: polyhost/gui/user_languages_tab.py:884
 #, python-brace-format
 msgid "Legends that now type themselves: {n}"
 msgstr "التسميات التي تكتب نفسها الآن: {n}"
 
-#: polyhost/gui/user_languages_tab.py:888
+#: polyhost/gui/user_languages_tab.py:889
 msgid "CLDR keyboard files (*.xml)"
 msgstr "ملفات لوحات مفاتيح CLDR (*.xml)"
 
-#: polyhost/gui/user_languages_tab.py:888
-#: polyhost/gui/user_languages_tab.py:900
-#: polyhost/gui/user_languages_tab.py:916
+#: polyhost/gui/user_languages_tab.py:889
+#: polyhost/gui/user_languages_tab.py:901
+#: polyhost/gui/user_languages_tab.py:917
 msgid "Import a CLDR keyboard"
 msgstr "استيراد لوحة مفاتيح CLDR"
 
-#: polyhost/gui/user_languages_tab.py:895
+#: polyhost/gui/user_languages_tab.py:896
 #, python-brace-format
 msgid "Could not import the file: {error}"
 msgstr "تعذر استيراد الملف: {error}"
 
-#: polyhost/gui/user_languages_tab.py:900
+#: polyhost/gui/user_languages_tab.py:901
 msgid "The file replaces these changes. Import it?"
 msgstr "سيستبدل الملف هذه التغييرات. هل تريد استيراده؟"
 
-#: polyhost/gui/user_languages_tab.py:913
+#: polyhost/gui/user_languages_tab.py:914
 #, python-brace-format
 msgid "Imported: {name}. Not saved yet."
 msgstr "تم الاستيراد: {name}. لم يُحفظ بعد."
 
-#: polyhost/gui/user_languages_tab.py:924
+#: polyhost/gui/user_languages_tab.py:925
 #, python-brace-format
 msgid "Keys left out because a custom language has no such level (Shift+AltGr, for example): {n}"
 msgstr "مفاتيح متروكة لأن اللغة المخصصة لا تملك هذا المستوى (Shift+AltGr مثلًا): {n}"
 
-#: polyhost/gui/user_languages_tab.py:927
+#: polyhost/gui/user_languages_tab.py:928
 #, python-brace-format
 msgid "Keys without an output, because their rules do more than add an accent: {keys}"
 msgstr "مفاتيح بلا إخراج لأن قواعدها تفعل أكثر من إضافة علامة تشكيل: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:929
+#: polyhost/gui/user_languages_tab.py:930
 #, python-brace-format
 msgid "Keys with more characters than one key can hold: {keys}"
 msgstr "مفاتيح بها أحرف أكثر مما يتسع له مفتاح واحد: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:935
+#: polyhost/gui/user_languages_tab.py:936
 msgid "The keyboard cannot do these replacements of the file:"
 msgstr "لا تستطيع لوحة المفاتيح إجراء هذه الاستبدالات الواردة في الملف:"
 
-#: polyhost/gui/user_languages_tab.py:940
+#: polyhost/gui/user_languages_tab.py:941
 #, python-brace-format
 msgid "The keyboard has no glyph for: {characters}"
 msgstr "لا يوجد في لوحة المفاتيح رمز لما يلي: {characters}"
 
-#: polyhost/gui/user_languages_tab.py:955
+#: polyhost/gui/user_languages_tab.py:956
 #, python-brace-format
 msgid "Key {key}"
 msgstr "المفتاح {key}"
 
-#: polyhost/gui/user_languages_tab.py:1013
+#: polyhost/gui/user_languages_tab.py:1014
 msgid "Discard the changes that are not saved?"
 msgstr "هل تريد تجاهل التغييرات غير المحفوظة؟"
 
-#: polyhost/gui/user_languages_tab.py:1019
+#: polyhost/gui/user_languages_tab.py:1020
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "علامة اللغة: {tag}"
 
-#: polyhost/gui/user_languages_tab.py:1021
+#: polyhost/gui/user_languages_tab.py:1022
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr "العلم: {flag}"
 
-#: polyhost/gui/user_languages_tab.py:1024
+#: polyhost/gui/user_languages_tab.py:1025
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "المفاتيح: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:1027
+#: polyhost/gui/user_languages_tab.py:1028
 msgid "These changes are not on the keyboard yet:"
 msgstr "هذه التغييرات ليست على لوحة المفاتيح بعد:"
 
@@ -5960,7 +5960,7 @@ msgstr "الدروس التعليمية…"
 msgid "Check for host update..."
 msgstr "التحقق من وجود تحديث للمضيف..."
 
-#: polyhost/host.py:553 polyhost/host.py:3059 polyhost/host.py:3262
+#: polyhost/host.py:553 polyhost/host.py:3063 polyhost/host.py:3266
 msgid "Check for firmware update…"
 msgstr "التحقق من وجود تحديث للبرنامج الثابت…"
 
@@ -6132,41 +6132,41 @@ msgstr "فشلت كتابة البرنامج الثابت"
 msgid "Selected Language: {language} {country}"
 msgstr "اللغة المحددة: {language} {country}"
 
-#: polyhost/host.py:1732
+#: polyhost/host.py:1736
 msgid "PolyHost settings"
 msgstr "إعدادات PolyHost"
 
-#: polyhost/host.py:1757
+#: polyhost/host.py:1761
 msgid "Idle Display"
 msgstr "شاشة الخمول"
 
-#: polyhost/host.py:1777
+#: polyhost/host.py:1781
 #, python-brace-format
 msgid "The keyboard did not accept this setting: {setting}"
 msgstr "لم تقبل لوحة المفاتيح هذا الإعداد: {setting}"
 
-#: polyhost/host.py:1813 polyhost/host.py:1822
+#: polyhost/host.py:1817 polyhost/host.py:1826
 msgid "Switch to Forwarder"
 msgstr "التبديل إلى مُعيد التوجيه"
 
-#: polyhost/host.py:1814
+#: polyhost/host.py:1818
 msgid "Use this computer as a forwarder? It will stop controlling a keyboard, and report its windows to the keyboard computer instead. This is for a computer with no keyboard, reached through NoMachine or Remote Desktop. Restart now?"
 msgstr "هل تريد استخدام هذا الحاسوب كمُعيد توجيه؟ سيتوقف عن التحكم في لوحة مفاتيح، وسيُبلغ حاسوب لوحة المفاتيح بنوافذه بدلًا من ذلك. هذا لحاسوب بلا لوحة مفاتيح، يُتصل به عبر NoMachine أو Remote Desktop. هل تريد إعادة التشغيل الآن؟"
 
-#: polyhost/forwarder.py:928 polyhost/forwarder.py:968 polyhost/host.py:1823
+#: polyhost/forwarder.py:928 polyhost/forwarder.py:968 polyhost/host.py:1827
 msgid "The settings could not be saved to the settings file, so they will not take effect. Another program may be holding it open. Try again, or see the log."
 msgstr "تعذّر حفظ الإعدادات في ملف الإعدادات، لذا لن تسري. قد يكون برنامج آخر يُبقي الملف مفتوحًا. حاول مرة أخرى، أو راجع السجل."
 
-#: polyhost/host.py:1925
+#: polyhost/host.py:1929
 #, python-brace-format
 msgid "{side}: unreadable record {record}"
 msgstr "{side}: سجل غير قابل للقراءة {record}"
 
-#: polyhost/host.py:1928
+#: polyhost/host.py:1932
 msgid "Neither keyboard half holds a crash record."
 msgstr "لا يحمل أي من نصفي لوحة المفاتيح سجل انهيار."
 
-#: polyhost/host.py:1930
+#: polyhost/host.py:1934
 #, python-brace-format
 msgid ""
 "Could not read the crash record.\n"
@@ -6177,54 +6177,54 @@ msgstr ""
 "\n"
 "{errors}"
 
-#: polyhost/host.py:1932
+#: polyhost/host.py:1936
 msgid "Keyboard crash record"
 msgstr "سجل انهيار لوحة المفاتيح"
 
-#: polyhost/host.py:1941
+#: polyhost/host.py:1945
 #, python-brace-format
 msgid "Copied to the clipboard. Not read: {errors}"
 msgstr "تم النسخ إلى الحافظة. لم تُقرأ: {errors}"
 
-#: polyhost/host.py:2024
+#: polyhost/host.py:2028
 msgid "MRU Cache"
 msgstr "ذاكرة MRU المؤقتة"
 
-#: polyhost/host.py:2024
+#: polyhost/host.py:2028
 msgid "MRU cache is not active (device not connected or MRU mode disabled)."
 msgstr "ذاكرة MRU المؤقتة غير نشطة (الجهاز غير متصل أو وضع MRU معطّل)."
 
-#: polyhost/host.py:2087
+#: polyhost/host.py:2091
 msgid "daemon client"
 msgstr "عميل للخدمة الخلفية"
 
-#: polyhost/host.py:2087
+#: polyhost/host.py:2091
 msgid "standalone"
 msgstr "مستقل"
 
 #. TRANSLATORS: keyboard connection state (adjective).
 #. TRANSLATORS: the forwarder's relay state, shown in brackets after its target
-#: polyhost/forwarder.py:1000 polyhost/host.py:2143
+#: polyhost/forwarder.py:1000 polyhost/host.py:2147
 msgid "paused"
 msgstr "متوقف مؤقتًا"
 
-#: polyhost/host.py:2145
+#: polyhost/host.py:2149
 msgid "connected"
 msgstr "متصل"
 
-#: polyhost/host.py:2146
+#: polyhost/host.py:2150
 msgid "present — not connected (protocol/version)"
 msgstr "موجود — غير متصل (البروتوكول/الإصدار)"
 
-#: polyhost/host.py:2154
+#: polyhost/host.py:2158
 msgid "No keyboard connected."
 msgstr "لا توجد لوحة مفاتيح متصلة."
 
-#: polyhost/host.py:2158
+#: polyhost/host.py:2162
 msgid "⚠ mismatch"
 msgstr "⚠ عدم تطابق"
 
-#: polyhost/host.py:2160
+#: polyhost/host.py:2164
 #, python-brace-format
 msgid "{n} languages loaded"
 msgid_plural "{n} languages loaded"
@@ -6235,37 +6235,37 @@ msgstr[3] "تم تحميل {n} لغات"
 msgstr[4] "تم تحميل {n} لغة"
 msgstr[5] "تم تحميل {n} لغةً"
 
-#: polyhost/host.py:2163
+#: polyhost/host.py:2167
 #, python-brace-format
 msgid "<b>Connected keyboard:</b> {name} {state}"
 msgstr "<b>لوحة المفاتيح المتصلة:</b> {name} {state}"
 
-#: polyhost/host.py:2165
+#: polyhost/host.py:2169
 #, python-brace-format
 msgid "<b>Firmware:</b> {firmware} &nbsp;·&nbsp; protocol {protocol}"
 msgstr "<b>البرنامج الثابت:</b> {firmware} &nbsp;·&nbsp; البروتوكول {protocol}"
 
-#: polyhost/host.py:2167
+#: polyhost/host.py:2171
 #, python-brace-format
 msgid "<b>Hardware:</b> {hardware}"
 msgstr "<b>العتاد:</b> {hardware}"
 
-#: polyhost/host.py:2168
+#: polyhost/host.py:2172
 #, python-brace-format
 msgid "<b>Language:</b> {language}"
 msgstr "<b>اللغة:</b> {language}"
 
-#: polyhost/host.py:2171
+#: polyhost/host.py:2175
 #, python-brace-format
 msgid "<b>Link:</b> {link}"
 msgstr "<b>الوصلة:</b> {link}"
 
-#: polyhost/host.py:2178
+#: polyhost/host.py:2182
 #, python-brace-format
 msgid "<b>Uptime:</b> {uptime}"
 msgstr "<b>مدة التشغيل:</b> {uptime}"
 
-#: polyhost/host.py:2180
+#: polyhost/host.py:2184
 #, python-brace-format
 msgid "<b>Overlay mappings:</b> {n} apps"
 msgid_plural "<b>Overlay mappings:</b> {n} apps"
@@ -6276,26 +6276,26 @@ msgstr[3] "<b>تعيينات التراكبات:</b> {n} تطبيقات"
 msgstr[4] "<b>تعيينات التراكبات:</b> {n} تطبيق"
 msgstr[5] "<b>تعيينات التراكبات:</b> {n} تطبيقًا"
 
-#: polyhost/forwarder.py:1020 polyhost/host.py:2182
+#: polyhost/forwarder.py:1020 polyhost/host.py:2186
 #, python-brace-format
 msgid "<b>Config:</b> {path}"
 msgstr "<b>التكوين:</b> {path}"
 
-#: polyhost/forwarder.py:1021 polyhost/host.py:2183
+#: polyhost/forwarder.py:1021 polyhost/host.py:2187
 #, python-brace-format
 msgid "<b>Logs:</b> {path}"
 msgstr "<b>السجلات:</b> {path}"
 
-#: polyhost/forwarder.py:1034 polyhost/host.py:2231
+#: polyhost/forwarder.py:1034 polyhost/host.py:2235
 #, python-brace-format
 msgid "HID protocol P{protocol}"
 msgstr "بروتوكول HID P{protocol}"
 
-#: polyhost/host.py:2236
+#: polyhost/host.py:2240
 msgid "Host software for the PolyKybd split keyboard with per-keycap OLED displays — tracks the active window and pushes overlays, language and keymap updates to the keyboard."
 msgstr "برنامج المضيف للوحة المفاتيح المنقسمة PolyKybd ذات شاشات OLED في كل غطاء مفتاح — يتتبّع النافذة النشطة ويرسل التراكبات واللغة وتحديثات مخطط المفاتيح إلى لوحة المفاتيح."
 
-#: polyhost/host.py:2260
+#: polyhost/host.py:2264
 #, python-brace-format
 msgid ""
 "Changing input language to '{language}' failed with:\n"
@@ -6304,125 +6304,125 @@ msgstr ""
 "فشل تغيير لغة الإدخال إلى '{language}' مع الخطأ:\n"
 "\"{error}\""
 
-#: polyhost/host.py:2279 polyhost/host.py:2296
+#: polyhost/host.py:2283 polyhost/host.py:2300
 #, python-brace-format
 msgid "Could not set {language}: {error}"
 msgstr "تعذّر ضبط {language}: {error}"
 
-#: polyhost/host.py:2309
+#: polyhost/host.py:2313
 msgid "Show on the Number Row"
 msgstr "العرض على صف الأرقام"
 
-#: polyhost/host.py:2318
+#: polyhost/host.py:2322
 msgid "Remove Agent"
 msgstr "إزالة وكيل"
 
-#: polyhost/host.py:2323
+#: polyhost/host.py:2327
 msgid "Set Up Hooks…"
 msgstr "إعداد الخطافات…"
 
-#: polyhost/host.py:2328
+#: polyhost/host.py:2332
 msgid "Pair a Forwarder…"
 msgstr "إقران مُعيد توجيه…"
 
-#: polyhost/host.py:2332
+#: polyhost/host.py:2336
 msgid "Connect Cloud Sessions…"
 msgstr "ربط جلسات السحابة…"
 
-#: polyhost/host.py:2347
+#: polyhost/host.py:2351
 msgid "No agents reported"
 msgstr "لم يُبلغ أي وكيل"
 
-#: polyhost/host.py:2350
+#: polyhost/host.py:2354
 msgid "working"
 msgstr "يعمل"
 
-#: polyhost/host.py:2350
+#: polyhost/host.py:2354
 msgid "waiting"
 msgstr "ينتظر"
 
-#: polyhost/host.py:2350
+#: polyhost/host.py:2354
 msgid "done"
 msgstr "انتهى"
 
-#: polyhost/host.py:2351
+#: polyhost/host.py:2355
 msgid "idle"
 msgstr "خامل"
 
-#: polyhost/host.py:2354
+#: polyhost/host.py:2358
 #, python-brace-format
 msgid "Key {key}: {name}, {state}, {title}"
 msgstr "المفتاح {key}: {name}، {state}، {title}"
 
-#: polyhost/host.py:2359
+#: polyhost/host.py:2363
 #, python-brace-format
 msgid "Page {page}, {text}"
 msgstr "الصفحة {page}، {text}"
 
-#: polyhost/host.py:2382
+#: polyhost/host.py:2386
 msgid "Remove All Inactive"
 msgstr "إزالة كل الوكلاء غير النشطين"
 
-#: polyhost/host.py:2443
+#: polyhost/host.py:2447
 msgid "Open Cloud Session"
 msgstr "فتح جلسة السحابة"
 
-#: polyhost/host.py:2444
+#: polyhost/host.py:2448
 #, python-brace-format
 msgid "No browser tab or Claude app window shows the cloud session \"{title}\". Open it in the browser?"
 msgstr "لا تعرض أي علامة تبويب في المتصفح ولا أي نافذة لتطبيق Claude جلسة السحابة «{title}». هل تريد فتحها في المتصفح؟"
 
-#: polyhost/host.py:2451
+#: polyhost/host.py:2455
 msgid "Open in Browser"
 msgstr "فتح في المتصفح"
 
 #. TRANSLATORS: file-dialog filter; keep "(*.poly.yaml)" unchanged.
-#: polyhost/host.py:2481
+#: polyhost/host.py:2485
 msgid "PolyKybd overlay mapping (*.poly.yaml)"
 msgstr "تعيين تراكبات PolyKybd (*.poly.yaml)"
 
 #: polyhost/forwarder.py:1071 polyhost/forwarder.py:1082
-#: polyhost/forwarder.py:1088 polyhost/host.py:2564 polyhost/host.py:2693
-#: polyhost/host.py:2707
+#: polyhost/forwarder.py:1088 polyhost/host.py:2568 polyhost/host.py:2697
+#: polyhost/host.py:2711
 msgid "Check for updates..."
 msgstr "التحقق من وجود تحديثات..."
 
-#: polyhost/host.py:2621 polyhost/host.py:3018 polyhost/host.py:3163
-#: polyhost/host.py:3200
+#: polyhost/host.py:2625 polyhost/host.py:3022 polyhost/host.py:3167
+#: polyhost/host.py:3204
 #, python-brace-format
 msgid "Update firmware to v{version}…"
 msgstr "تحديث البرنامج الثابت إلى v{version}…"
 
-#: polyhost/host.py:2645 polyhost/host.py:2700
+#: polyhost/host.py:2649 polyhost/host.py:2704
 #, python-brace-format
 msgid "Update to v{version} available"
 msgstr "يتوفر تحديث إلى v{version}"
 
 #: polyhost/forwarder.py:1084 polyhost/forwarder.py:1090
-#: polyhost/forwarder.py:1101 polyhost/host.py:2656 polyhost/host.py:2691
-#: polyhost/host.py:2708 polyhost/host.py:2731
+#: polyhost/forwarder.py:1101 polyhost/host.py:2660 polyhost/host.py:2695
+#: polyhost/host.py:2712 polyhost/host.py:2735
 msgid "PolyKybdHost Update"
 msgstr "تحديث PolyKybdHost"
 
-#: polyhost/host.py:2657
+#: polyhost/host.py:2661
 #, python-brace-format
 msgid "Version {version} is available. Click the tray icon to update."
 msgstr "يتوفر الإصدار {version}. انقر على أيقونة علبة النظام للتحديث."
 
-#: polyhost/forwarder.py:1058 polyhost/host.py:2680
+#: polyhost/forwarder.py:1058 polyhost/host.py:2684
 msgid "Checking for updates..."
 msgstr "جارٍ التحقق من وجود تحديثات..."
 
-#: polyhost/host.py:2690
+#: polyhost/host.py:2694
 msgid "No updates available"
 msgstr "لا توجد تحديثات متاحة"
 
-#: polyhost/forwarder.py:1085 polyhost/host.py:2692
+#: polyhost/forwarder.py:1085 polyhost/host.py:2696
 #, python-brace-format
 msgid "You are running the latest version (v{version})."
 msgstr "أنت تستخدم أحدث إصدار (v{version})."
 
-#: polyhost/forwarder.py:1091 polyhost/host.py:2709
+#: polyhost/forwarder.py:1091 polyhost/host.py:2713
 #, python-brace-format
 msgid ""
 "Could not check for updates:\n"
@@ -6437,42 +6437,42 @@ msgstr ""
 "\n"
 "شغّل مع --dev 1 لمزيد من التفاصيل."
 
-#: polyhost/host.py:2714 polyhost/host.py:3092
+#: polyhost/host.py:2718 polyhost/host.py:3096
 #, python-brace-format
 msgid "Released: {date}"
 msgstr "تاريخ الإصدار: {date}"
 
-#: polyhost/forwarder.py:1072 polyhost/host.py:2715
+#: polyhost/forwarder.py:1072 polyhost/host.py:2719
 #, python-brace-format
 msgid "Version {version} is available."
 msgstr "يتوفر الإصدار {version}."
 
-#: polyhost/forwarder.py:1073 polyhost/host.py:2716
+#: polyhost/forwarder.py:1073 polyhost/host.py:2720
 msgid "Update PolyKybdHost"
 msgstr "تحديث PolyKybdHost"
 
-#: polyhost/host.py:2720
+#: polyhost/host.py:2724
 msgid "Download, install, and restart now?"
 msgstr "هل تريد التنزيل والتثبيت وإعادة التشغيل الآن؟"
 
-#: polyhost/forwarder.py:1100 polyhost/host.py:2731
+#: polyhost/forwarder.py:1100 polyhost/host.py:2735
 #, python-brace-format
 msgid "Downloading v{version}…"
 msgstr "جارٍ تنزيل v{version}…"
 
-#: polyhost/forwarder.py:1143 polyhost/host.py:2840
+#: polyhost/forwarder.py:1143 polyhost/host.py:2844
 msgid "Could not start the update relay; the update is incomplete. See the log for details."
 msgstr "تعذّر بدء مُرحِّل التحديث؛ التحديث غير مكتمل. راجع السجل لمزيد من التفاصيل."
 
-#: polyhost/forwarder.py:1155 polyhost/host.py:2855
+#: polyhost/forwarder.py:1155 polyhost/host.py:2859
 msgid "Update failed"
 msgstr "فشل التحديث"
 
-#: polyhost/forwarder.py:1155 polyhost/host.py:2855
+#: polyhost/forwarder.py:1155 polyhost/host.py:2859
 msgid "The update did not finish."
 msgstr "لم يكتمل التحديث."
 
-#: polyhost/host.py:2979
+#: polyhost/host.py:2983
 #, python-brace-format
 msgid "{n} keyboard font bundle is out of date, and Auto Flash is off. Use Updates → Update keyboard fonts."
 msgid_plural "{n} keyboard font bundles are out of date, and Auto Flash is off. Use Updates → Update keyboard fonts."
@@ -6483,28 +6483,28 @@ msgstr[3] "{n} حزم خطوط للوحة المفاتيح قديمة، والك
 msgstr[4] "{n} حزمة خطوط للوحة المفاتيح قديمة، والكتابة التلقائية متوقفة. استخدم التحديثات ← تحديث خطوط لوحة المفاتيح."
 msgstr[5] "{n} حزمة خطوط للوحة المفاتيح قديمة، والكتابة التلقائية متوقفة. استخدم التحديثات ← تحديث خطوط لوحة المفاتيح."
 
-#: polyhost/host.py:3030
+#: polyhost/host.py:3034
 msgid "PolyKybd Firmware Update"
 msgstr "تحديث البرنامج الثابت لـ PolyKybd"
 
-#: polyhost/host.py:3031
+#: polyhost/host.py:3035
 #, python-brace-format
 msgid "New firmware v{version} is available. Click the tray icon to update."
 msgstr "يتوفر برنامج ثابت جديد v{version}. انقر على أيقونة علبة النظام للتحديث."
 
-#: polyhost/host.py:3045 polyhost/host.py:3089
+#: polyhost/host.py:3049 polyhost/host.py:3093
 msgid "The keyboard must be connected to update the firmware."
 msgstr "يجب توصيل لوحة المفاتيح لتحديث البرنامج الثابت."
 
-#: polyhost/host.py:3051
+#: polyhost/host.py:3055
 msgid "Checking for firmware update…"
 msgstr "جارٍ التحقق من وجود تحديث للبرنامج الثابت…"
 
-#: polyhost/host.py:3066 polyhost/host.py:3076 polyhost/host.py:3079
+#: polyhost/host.py:3070 polyhost/host.py:3080 polyhost/host.py:3083
 msgid "PolyKybd Firmware"
 msgstr "البرنامج الثابت لـ PolyKybd"
 
-#: polyhost/host.py:3067
+#: polyhost/host.py:3071
 #, python-brace-format
 msgid ""
 "Firmware v{version} has been released, but it does not include a downloadable firmware file, so it cannot be installed yet.\n"
@@ -6515,73 +6515,73 @@ msgstr ""
 "\n"
 "لوحة مفاتيحك على الإصدار v{current}. يعني هذا عادةً أن بناء الإصدار فشل — وستحصل صفحة الإصدار على برنامجها الثابت بمجرد إصلاح ذلك."
 
-#: polyhost/host.py:3077
+#: polyhost/host.py:3081
 msgid "No firmware release could be found."
 msgstr "تعذّر العثور على إصدار للبرنامج الثابت."
 
-#: polyhost/host.py:3080
+#: polyhost/host.py:3084
 #, python-brace-format
 msgid "You are running the latest firmware (v{version})."
 msgstr "أنت تستخدم أحدث برنامج ثابت (v{version})."
 
-#: polyhost/host.py:3094
+#: polyhost/host.py:3098
 #, python-brace-format
 msgid "Installed: v{version}"
 msgstr "المثبّت: v{version}"
 
-#: polyhost/host.py:3095
+#: polyhost/host.py:3099
 msgid "Installed: unknown (the keyboard did not report its version)"
 msgstr "المثبّت: غير معروف (لم تُبلغ لوحة المفاتيح عن إصدارها)"
 
-#: polyhost/host.py:3096
+#: polyhost/host.py:3100
 #, python-brace-format
 msgid "Firmware {version} is available."
 msgstr "يتوفر البرنامج الثابت {version}."
 
-#: polyhost/host.py:3098
+#: polyhost/host.py:3102
 msgid "Both halves update over HID and reboot automatically."
 msgstr "يتم تحديث كلا النصفين عبر HID ويُعاد تشغيلهما تلقائيًا."
 
-#: polyhost/host.py:3100
+#: polyhost/host.py:3104
 #, python-brace-format
 msgid "You chose v{old}, but v{version} is the latest release now."
 msgstr "لقد اخترت الإصدار v{old}، لكن أحدث إصدار الآن هو v{version}."
 
-#: polyhost/host.py:3106
+#: polyhost/host.py:3110
 #, python-brace-format
 msgid "Firmware v{newer} has been released without a firmware file, so this offers v{version}, the newest release that has one."
 msgstr "صدر البرنامج الثابت v{newer} بدون ملف برنامج ثابت، لذا يُعرض هنا v{version}، وهو أحدث إصدار يتضمن ملفًا."
 
-#: polyhost/host.py:3112
+#: polyhost/host.py:3116
 msgid "This update changes your stored keymap once:"
 msgstr "يغيّر هذا التحديث مخطط المفاتيح المحفوظ مرة واحدة:"
 
-#: polyhost/host.py:3114
+#: polyhost/host.py:3118
 msgid "Keys you remapped and your macros stay as they are."
 msgstr "تبقى المفاتيح التي أعدت تعيينها ووحدات الماكرو كما هي."
 
-#: polyhost/host.py:3115
+#: polyhost/host.py:3119
 msgid "Update PolyKybd Firmware"
 msgstr "تحديث البرنامج الثابت لـ PolyKybd"
 
-#: polyhost/host.py:3119
+#: polyhost/host.py:3123
 msgid "Download and flash now?"
 msgstr "هل تريد التنزيل والكتابة الآن؟"
 
-#: polyhost/host.py:3130
+#: polyhost/host.py:3134
 #, python-brace-format
 msgid "Downloading firmware v{version}…"
 msgstr "جارٍ تنزيل البرنامج الثابت v{version}…"
 
-#: polyhost/host.py:3176 polyhost/host.py:3440
+#: polyhost/host.py:3180 polyhost/host.py:3444
 msgid "Cancelling…"
 msgstr "جارٍ الإلغاء…"
 
-#: polyhost/host.py:3211
+#: polyhost/host.py:3215
 msgid "Firmware Update Failed"
 msgstr "فشل تحديث البرنامج الثابت"
 
-#: polyhost/host.py:3212
+#: polyhost/host.py:3216
 #, python-brace-format
 msgid ""
 "Could not download the firmware:\n"
@@ -6592,11 +6592,11 @@ msgstr ""
 "\n"
 "{error}"
 
-#: polyhost/host.py:3304 polyhost/host.py:3343 polyhost/host.py:3351
+#: polyhost/host.py:3308 polyhost/host.py:3347 polyhost/host.py:3355
 msgid "Allow access to the keyboard"
 msgstr "السماح بالوصول إلى لوحة المفاتيح"
 
-#: polyhost/host.py:3305
+#: polyhost/host.py:3309
 msgid ""
 "On Linux a udev rule lets this app open the keyboard without root: its HID interface, and its serial port for faster firmware and font-pack updates. The rule file is /etc/udev/rules.d/99-hid.rules.\n"
 "\n"
@@ -6606,7 +6606,7 @@ msgstr ""
 "\n"
 "سيطلب النظام كلمة المرور الخاصة بك (PolicyKit). بعد ذلك، افصل لوحة المفاتيح وأعد توصيلها."
 
-#: polyhost/host.py:3344
+#: polyhost/host.py:3348
 msgid ""
 "The udev rule is installed.\n"
 "\n"
@@ -6616,11 +6616,11 @@ msgstr ""
 "\n"
 "افصل لوحة المفاتيح وأعد توصيلها لكي تسري الأذونات الجديدة."
 
-#: polyhost/host.py:3352
+#: polyhost/host.py:3356
 msgid "The udev rule was not installed."
 msgstr "لم يتم تثبيت قاعدة udev."
 
-#: polyhost/host.py:3353
+#: polyhost/host.py:3357
 #, python-brace-format
 msgid ""
 "{error}\n"
@@ -6633,12 +6633,12 @@ msgstr ""
 "يمكنك أيضًا تنفيذ هذه الأوامر في الطرفية:\n"
 "{commands}"
 
-#: polyhost/host.py:3406 polyhost/host.py:3420 polyhost/host.py:3464
-#: polyhost/host.py:3473 polyhost/host.py:3479
+#: polyhost/host.py:3410 polyhost/host.py:3424 polyhost/host.py:3468
+#: polyhost/host.py:3477 polyhost/host.py:3483
 msgid "Install WinCompose"
 msgstr "تثبيت WinCompose"
 
-#: polyhost/host.py:3407
+#: polyhost/host.py:3411
 msgid ""
 "WinCompose lets your PolyKybd type any unicode character on Windows — emoji, accents and the language layers all go through it. Without it the keyboard falls back to the far more limited native Windows input.\n"
 "\n"
@@ -6648,11 +6648,11 @@ msgstr ""
 "\n"
 "سيتم تنزيل إصدار PolyKybd من WinCompose من GitHub وتشغيل برنامج تثبيته (سيطلب منك Windows التأكيد)."
 
-#: polyhost/host.py:3420
+#: polyhost/host.py:3424
 msgid "Looking for the latest WinCompose release…"
 msgstr "جارٍ البحث عن أحدث إصدار من WinCompose…"
 
-#: polyhost/host.py:3465
+#: polyhost/host.py:3469
 msgid ""
 "No ready-made installer was found for download.\n"
 "\n"
@@ -6662,7 +6662,7 @@ msgstr ""
 "\n"
 "ستُفتح صفحة الإصدارات في متصفحك — نزّل برنامج الإعداد وشغّله من هناك."
 
-#: polyhost/host.py:3474
+#: polyhost/host.py:3478
 #, python-brace-format
 msgid ""
 "The download failed:\n"
@@ -6673,7 +6673,7 @@ msgstr ""
 "\n"
 "{error}"
 
-#: polyhost/host.py:3480
+#: polyhost/host.py:3484
 #, python-brace-format
 msgid ""
 "The installer could not be started:\n"
@@ -6690,7 +6690,7 @@ msgstr ""
 "تم حفظه في:\n"
 "{path}"
 
-#: polyhost/host.py:3487
+#: polyhost/host.py:3491
 msgid "The WinCompose installer has started. Once it finishes and WinCompose is running, PolyKybd will switch to it automatically."
 msgstr "بدأ برنامج تثبيت WinCompose. بمجرد انتهائه وتشغيل WinCompose، ستنتقل PolyKybd إليه تلقائيًا."
 
