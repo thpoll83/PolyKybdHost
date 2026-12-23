@@ -18,9 +18,10 @@ import sys
 import unicodedata
 
 from PyQt5.QtCore import QLocale, QSize, Qt, pyqtSignal
-from PyQt5.QtGui import QColor, QGuiApplication, QIcon, QImage, QPainter, QPixmap
-from PyQt5.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QGridLayout,
-                             QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
+from PyQt5.QtGui import (QColor, QGuiApplication, QIcon, QImage, QPainter, QPixmap, QStandardItem,
+                         QStandardItemModel)
+from PyQt5.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QCompleter, QDialog,
+                             QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
                              QSizePolicy, QStackedWidget, QToolButton, QVBoxLayout, QWidget)
 
 from polyhost.core import language_typing
@@ -31,7 +32,8 @@ from polyhost.gui.ui_kit import CARD_STYLE, WrapLabel, card, muted, set_button_i
 from polyhost.gui.user_lang_board import UserLangBoard
 from polyhost.gui.user_layout_card import LEVELS, UserLayoutCard, offered
 from polyhost.i18n import N_, _, _f
-from polyhost.services import cldr_keyboard, user_lang_outputs, user_lang_picture, user_languages
+from polyhost.services import (cldr_keyboard, language_tags, user_lang_outputs, user_lang_picture,
+                               user_languages)
 from polyhost.services.unicode_cache import UnicodeCache
 from polyhost.services.user_languages import VARIANT_NAMES, UserLanguageError
 
@@ -217,6 +219,29 @@ def _shrinkable(box, letters):
     box.view().setMinimumWidth(box.view().sizeHintForColumn(0) + 40)
 
 
+class TagCompleter(QCompleter):
+    """The languages that fit what the user types in the tag field, by name or by tag."""
+
+    def __init__(self, field):
+        super().__init__(field)
+        self.setModel(QStandardItemModel(self))
+        self.setCompletionMode(QCompleter.UnfilteredPopupCompletion)   # search() filters
+        self.setMaxVisibleItems(12)
+        self.popup().setMinimumWidth(360)
+        field.textEdited.connect(self.search)          # before the field opens the list
+        field.setCompleter(self)
+
+    def search(self, text):
+        self.model().clear()
+        for tag, label in language_tags.search(text):
+            item = QStandardItem(label)
+            item.setData(tag, Qt.UserRole)
+            self.model().appendRow(item)
+
+    def pathFromIndex(self, index):
+        return index.data(Qt.UserRole)
+
+
 class WhenItFits(QWidget):
     """Shows `child`, which has a fixed size, only when there is room for all of it. The
     window can then be narrower than with it."""
@@ -380,17 +405,21 @@ class UserLanguagesDialog(QDialog):
         self.slot_box.activated.connect(self._pick_slot)
         self.tag = QLineEdit()
         # Not the tag alone: that looked like a tag that is already there.
-        self.tag.setPlaceholderText(_f("e.g. {tag}", tag="la-VA"))
+        self.tag.setPlaceholderText(_f("e.g. {tag}", tag="Latin"))
         self.tag.setFixedWidth(130)
-        self.tag.setToolTip(_("Language and country, e.g. la-VA, haw-US or sr-Latn-RS"))
+        self.tag.setToolTip(_("Type a language or a country and pick an entry. You can also type "
+                              "the tag, e.g. la-VA, haw-US or sr-Latn-RS."))
         self.tag.textEdited.connect(self._tag_edited)
+        completer = TagCompleter(self.tag)
+        for signal in (completer.activated, completer.highlighted):    # these set the text
+            signal[str].connect(self._tag_edited)
         self.override = QCheckBox(_("Replace the built-in language with this tag"))
         self.override.clicked.connect(self._tag_edited)
         top = QHBoxLayout()
         top.addWidget(QLabel(_("Custom language")))
         top.addWidget(self.slot_box)
         top.addSpacing(12)
-        top.addWidget(QLabel(_("Language tag")))
+        top.addWidget(QLabel(_("Language")))
         top.addWidget(self.tag)
         self.flag = QComboBox()
         self.flag.setMaxVisibleItems(20)
@@ -405,6 +434,8 @@ class UserLanguagesDialog(QDialog):
         top.addWidget(self.flag)
         top.addStretch(1)
         main.addLayout(top)
+        self.meaning = WrapLabel("")
+        main.addWidget(self.meaning)
         self.always = QCheckBox(_("Always type this language from the keyboard"))
         self.always.setToolTip(_("Also when a keyboard layout is installed for it on this computer"))
         self.always.clicked.connect(self._set_always)
@@ -599,6 +630,9 @@ class UserLanguagesDialog(QDialog):
                 self.tag.setFocus()
             self._save_failed(error)
             return
+        if self.draft.tag != self.saved.tag and not self._tag_is_meant():
+            self.tag.setFocus()
+            return
         slot, tag, override = self.slot, self.draft.tag, self.draft.override
         flag = {"flag": self.draft.flag} if self.draft.flag else {}
         keys, shown = self.draft.description(), self._shown()
@@ -606,6 +640,35 @@ class UserLanguagesDialog(QDialog):
         self.run_async(lambda: self.core.user_language_define(
             slot, tag, keys, override, expected=shown, **flag),
                        self._written)
+
+    def _tag_is_meant(self):
+        """False when the tag stands for a language and a country that do not belong
+        together, and the user did not mean it."""
+        found = language_tags.meaning(self.draft.tag)
+        if found and found.in_use:
+            return True
+        return message_box.question(
+            self, _("Custom languages"),
+            self._meaning_text() + "\n\n"
+            + _("The computer and the keyboard use this language. Save it?"),
+            default=QMessageBox.No) == QMessageBox.Yes
+
+    def _meaning_text(self):
+        """What the tag in the field stands for, in words."""
+        tag = self.draft.tag
+        found = language_tags.meaning(tag)
+        if found is None:
+            return _("Type a language, e.g. Latin, and pick an entry of the list.")
+        if not found.language:
+            return _f("{tag}: no language with the code {code} is known.",
+                      tag=tag, code=tag.split("-")[0])
+        if not found.country:
+            return _f("{tag}: no country with the code {code} is known.",
+                      tag=tag, code=tag.split("-")[-1])
+        text = _f("{tag} is {language}, {country}.", tag=tag, language=found.language,
+                  country=found.country)
+        return text if found.in_use else \
+            text + " " + _("This language is not common there. Is it the one you mean?")
 
     def _save_failed(self, error):
         """A window of its own: the status line alone was missed, and the language was not
@@ -897,6 +960,7 @@ class UserLanguagesDialog(QDialog):
         for w in (self.slot_box, self.tag, self.override, self.flag, self.board, self.body, self.type_button,
                   self.import_button):
             w.setEnabled(ready)
+        self.meaning.setText(self._meaning_text() if ready else "")
         self.save_button.setEnabled(ready and self.changed())
         self.clear_button.setEnabled(ready and bool(self.slots[self.slot].get("filled")))
         self.note.setText(self._note())

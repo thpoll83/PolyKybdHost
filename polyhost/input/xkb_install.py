@@ -66,6 +66,8 @@ _LOGIN = M_("the layout is in the list of KDE; log out and in once to use it")
 #: The names input_helper.InputHelper uses; the module of another system has them too.
 ERROR = XkbError
 IN_THREAD = True                 # the calls may run in a worker thread
+#: The user can name a layout: generate(title=) and installed_title().
+NAMES = True
 generate = xkb_layout.generate
 layout_name = xkb_layout.layout_name
 
@@ -167,7 +169,7 @@ def _added(text, name) -> int | None:
     return int(stamp.group(1)) if stamp else None
 
 
-def rules_with(text, name, tag):
+def rules_with(text, name, tag, title=""):
     """The text of an evdev.xml (None: no file) with an entry for layout `name`. An
     entry that was there keeps its time."""
     added = _added(text, name) or int(time.time())
@@ -178,7 +180,7 @@ def rules_with(text, name, tag):
         if len(language) == 3 else ""
     entry = (f"    <layout>\n      <configItem>\n        <name>{name}</name>\n"
              f"        <shortDescription>{escape(language)}</shortDescription>\n"
-             f"        <description>{escape(xkb_layout.description(tag))}</description>{codes}\n"
+             f"        <description>{escape(title or xkb_layout.description(tag))}</description>{codes}\n"
              f"      </configItem>\n      <!-- PolyKybdHost: added {added} -->\n    </layout>\n")
     for end, new in ((r"[ \t]*</layoutList>", entry + "  </layoutList>"),
                      (r"[ \t]*<layoutList\s*/>", f"  <layoutList>\n{entry}  </layoutList>"),
@@ -215,6 +217,11 @@ def installed(tag) -> str | None:
     """The text of the installed layout for a language tag, None without one. It differs
     from generate()'s text when the language has changed since the installation."""
     return _read(_symbols_path(xkb_layout.layout_name(tag)))
+
+
+def installed_title(tag) -> str:
+    """The user's own name of the installed layout, "" without one."""
+    return xkb_layout.title_of(installed(tag) or "")
 
 
 def installed_tags() -> list[str]:
@@ -447,7 +454,7 @@ def install(layout) -> str:
     xkb_layout.verify(layout)
     symbols, rules = _symbols_path(layout.name), _rules_path()
     old_symbols, old_rules = _read(symbols), _read(rules)
-    new_rules = rules_with(old_rules, layout.name, layout.tag)
+    new_rules = rules_with(old_rules, layout.name, layout.tag, layout.title)
     try:
         _write(symbols, layout.text)
         _write(rules, new_rules)

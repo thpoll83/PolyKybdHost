@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 
 from polyhost.services import builtin_layout, layout_levels, user_lang_outputs, user_languages
 from polyhost.services.layout_levels import BASE, CAPS, OPTION, SHIFT, SHIFT_OPTION, description
+from polyhost.services.xkb_layout import clean_title
 
 SAME_KEY = "same_key_windows"          # KC_NONUS_HASH: Windows sees KC_BACKSLASH
 TOO_LONG = "too_long_windows"
@@ -108,6 +109,7 @@ class Layout:
     expected: dict = field(default_factory=dict)
     skipped: list = field(default_factory=list)    # [(key name, variant, reason)]
     tables: dict = field(default_factory=dict)     # for dll()
+    title: str = ""              # the user's own name for it
 
     @property
     def file(self):
@@ -141,8 +143,9 @@ def _units(text):
     return struct.unpack(f"<{len(raw) // 2}H", raw)
 
 
-def generate(tag: str, keys: dict, override: bool = False, read=us_keys) -> Layout:
-    """The Layout of a user language description. `read(KLID)` gives what a system layout
+def generate(tag: str, keys: dict, override: bool = False, read=us_keys,
+             title: str = "") -> Layout:
+    """The Layout of a user language description. `title` is the user's own name for it. `read(KLID)` gives what a system layout
     types, as us_keys() does. UserLanguageError for a bad description."""
     if not user_lang_outputs.split(keys)[1]:
         raise WinLayoutError("this language types nothing of its own: no key has an output")
@@ -151,13 +154,16 @@ def generate(tag: str, keys: dict, override: bool = False, read=us_keys) -> Layo
         from polyhost.input.os_layouts import layout_of
         base = layout_of(tag.split("-")[0], tag.split("-")[-1], "windows") or base
     system = {code: tuple(levels) for code, levels in read(base).items()}
-    layout = Layout(description(tag), tag, base, "")
+    title = clean_title(title)
+    layout = Layout(title or description(tag), tag, base, "", title=title)
     typed, expected, layout.skipped = layout_levels.levels(
         keys, system, CODES | _SPECIAL, _FIXED, SAME_KEY)
     layout.tables = _tables(typed, expected, layout.skipped)
     layout.expected = {(code, level): layout.tables["typed"][code][level]
                        for code, level in expected}
-    layout.text = hashlib.sha256(repr((tag, sorted(layout.tables.items()))).encode()).hexdigest()
+    # A new name is a new version: Windows keeps showing the old one for the same number.
+    contents = (tag, sorted(layout.tables.items()), *([title] if title else []))
+    layout.text = hashlib.sha256(repr(contents).encode()).hexdigest()
     return layout
 
 

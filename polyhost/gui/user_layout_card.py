@@ -7,8 +7,8 @@ the same in client mode; the slow calls still go through ``run_async``.
 """
 from typing import NamedTuple
 
-from PyQt5.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QMessageBox, QPushButton,
-                             QVBoxLayout, QWidget)
+from PyQt5.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
+                             QPushButton, QVBoxLayout, QWidget)
 
 from polyhost.gui import message_box
 from polyhost.gui.ui_kit import WrapLabel, card, set_button_icon
@@ -40,6 +40,7 @@ class State(NamedTuple):
     login: bool = False           # installed, but the desktop loads it after a login
     skipped: tuple = ()           # Layout.skipped
     others: tuple = ()            # the tags of the other installed layouts
+    title: str = ""               # the user's own name of the installed layout
     error: str = ""               # why there is no layout for this language
 
 
@@ -57,14 +58,20 @@ def read_state(tag, keys, override):
         return State(others=others)
     text = system.installed(tag)
     state = State(tag, text is not None, others=others,
-                  login=text is not None and system.needs_login(tag))
+                  login=text is not None and system.needs_login(tag),
+                  title=system.installed_title(tag) if text is not None and system.NAMES else "")
     if not types_something(keys):
         return state
     try:
-        layout = system.generate(tag, keys, override)
+        layout = system.generate(tag, keys, override, **_named(state.title))
     except (system.ERROR, UserLanguageError) as e:
         return state._replace(error=str(e))
     return state._replace(current=text == layout.text, skipped=tuple(layout.skipped))
+
+
+def _named(title):
+    """The argument of generate() for the user's own name, none on a system without."""
+    return {"title": title} if installer().NAMES else {}
 
 
 def types_something(keys):
@@ -110,6 +117,17 @@ class UserLayoutCard(QWidget):
         layout.addWidget(title)
         self.text = WrapLabel("")
         layout.addWidget(self.text)
+        self.names = QWidget()
+        row = QHBoxLayout(self.names)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(QLabel(_("Name")))
+        self.name = QLineEdit()
+        self.name.setToolTip(_("The name of the layout in the list of keyboard layouts of this "
+                               "computer. Leave it empty to use the name shown in grey."))
+        self.name.textEdited.connect(lambda _text: self._show(*self._shown))
+        self._name_of = None                     # the tag whose name is in the box
+        row.addWidget(self.name, 1)
+        layout.addWidget(self.names)
         row = QHBoxLayout()
         self.install_button = set_button_icon(QPushButton(_("Install as keyboard layout")),
                                               "install")
@@ -156,6 +174,11 @@ class UserLayoutCard(QWidget):
         def done(ok, state):
             if asked == self._asked:           # else another slot is shown by now
                 self.state = state if ok else State(language[0], error=str(state))
+                if self.state.tag != self._name_of:    # else it is what the user typed
+                    self._name_of = self.state.tag
+                    self.name.setText(self.state.title)
+                    self.name.setPlaceholderText(
+                        xkb_layout.description(self.state.tag) if self.state.tag else "")
                 self._show(*self._shown)
         self._show(*self._shown)
         self.run_async(lambda: _call(lambda: read_state(*language)), done)
@@ -168,17 +191,21 @@ class UserLayoutCard(QWidget):
         # Being read, or Windows with the setting turned off since the window was opened:
         # keep the text, allow no click.
         if self.state is None or installer() is None:
-            for b in (self.install_button, self.remove_button, self.other_button):
-                b.setEnabled(False)
+            for w in (self.name, self.install_button, self.remove_button, self.other_button):
+                w.setEnabled(False)
             return
         state = self.state
         refused = installer().unsupported()
         types = bool(state.tag) and types_something(self.language[1])
         self.install_button.setEnabled(enabled and types and not unsaved and not refused
                                        and not state.error)
+        self.names.setVisible(installer().NAMES and types)
+        self.name.setEnabled(enabled and types)
+        renamed = state.installed and installer().NAMES \
+            and xkb_layout.clean_title(self.name.text()) != state.title
         self.install_button.setText(
             _("Install as keyboard layout") if not state.installed
-            else _("Install again") if state.current else _("Update the layout"))
+            else _("Install again") if state.current and not renamed else _("Update the layout"))
         self.remove_button.setVisible(state.installed)
         self.remove_button.setEnabled(enabled)
         known = {installer().layout_name(t) for t in self.known}
@@ -189,10 +216,10 @@ class UserLayoutCard(QWidget):
         self.others.setVisible(bool(others))
         self.other_button.setEnabled(enabled)
         self.text.setText("\n".join(filter(None, (
-            self._message, self._describe(state, types, unsaved, refused)))))
+            self._message, self._describe(state, types, unsaved, refused, renamed)))))
 
     @staticmethod
-    def _describe(state, types, unsaved, refused):
+    def _describe(state, types, unsaved, refused, renamed=False):
         if refused and "x11" not in refused.lower():
             return translate_message(refused)
         if refused:
@@ -210,6 +237,8 @@ class UserLayoutCard(QWidget):
                            "in every application."))
         elif not state.current:
             lines.append(_("The language has changed since the installation. Update the layout."))
+        elif renamed:
+            lines.append(_("The name has changed since the installation. Update the layout."))
         else:
             lines.append(_("Installed."))
         if state.installed and state.login:
@@ -223,9 +252,9 @@ class UserLayoutCard(QWidget):
     # -- changes -------------------------------------------------------------------
 
     def _install(self):
-        language = self.language
+        language, title = self.language, self.name.text()
         self._change(_("Installing the keyboard layout…"),
-                     lambda: installer().install(installer().generate(*language)),
+                     lambda: installer().install(installer().generate(*language, **_named(title))),
                      N_("Could not install the keyboard layout: {error}"))
 
     def _remove(self, tag):

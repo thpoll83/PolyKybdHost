@@ -71,6 +71,23 @@ class InstallTest(unittest.TestCase):
         win_install.remove("la-VA")
         self.assertEqual((self.entries, self.user), (FOREIGN, {"00000409"}))
 
+    def test_the_users_own_name(self):
+        plain = win_install.generate("la-VA", LA)
+        win_install.install(plain)
+        klid, = win_install.klids("la-VA")
+        self.assertNotIn("Layout Display Name", self.entries[klid])
+        self.assertEqual((plain.name, win_install.installed_title("la-VA")), ("PolyKybd la-VA", ""))
+        named = win_install.generate("la-VA", LA, title=" Mein {;Latein;} ŧ\n ")
+        self.assertEqual(named.tables, plain.tables)
+        self.assertNotEqual(named.file, plain.file)      # a new number: Windows keeps the old name
+        win_install.install(named)
+        self.assertEqual(win_install.installed("la-VA"), named.text)
+        self.assertEqual(win_install.installed_title("la-VA"), "Mein {;Latein;} ŧ")
+        # Windows reads "@file,-1" as a text in that file; the script has no double quotes.
+        self.assertEqual(win_install.generate("la-VA", LA, title='@x.dll,-1 "a"').title,
+                         "x.dll,-1 'a'")
+        self.assertEqual(win_install.generate("la-VA", LA, title=" @ ").text, plain.text)
+
     def test_a_layout_of_another_user_needs_no_administrator(self):
         layout = win_install.generate("la-VA", LA)
         win_install.install(layout)

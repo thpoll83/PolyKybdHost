@@ -44,6 +44,8 @@ _KEY = KEYBOARD_LAYOUTS_KEY
 _LEFT = r"SOFTWARE\PolyKybd\OldKeyboardLayouts"
 #: Values of our own in the registry key of a layout.
 _TAG, _VERSION = "PolyKybd Tag", "PolyKybd Version"
+#: The switcher of Windows shows this one. Without it, it shows the text or the language.
+_TITLE = "Layout Display Name"
 _FILE_NAME = re.compile(r"pk[0-9a-f]{6}\.dll")
 _KLID = re.compile(r"a[0-9a-f]{3}0409")
 #: Our layouts are a0c00409 with the Layout Id 0c00, a0c10409 with 0c01 and so on.
@@ -53,6 +55,8 @@ _CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 #: The names input_helper.InputHelper and gui/user_layout_card.py use, as in xkb_install.
 ERROR = WinLayoutError
 IN_THREAD = True
+#: The user can name a layout: generate(title=) and installed_title().
+NAMES = True
 layout_name = win_layout.layout_name
 
 
@@ -141,11 +145,11 @@ def _mark(char):
     return next((("dead", m) for m in DEAD_GLYPHS if win_layout.accent(m) == char), "")
 
 
-def generate(tag, keys, override=False):
+def generate(tag, keys, override=False, title=""):
     """The win_layout.Layout of a language, on the base layout of this system."""
     def read(klid):
         return (read_layout(klid) if klid != "00000409" else None) or us_keys()
-    return win_layout.generate(tag, keys, override, read)
+    return win_layout.generate(tag, keys, override, read, title)
 
 
 # ---- The registry -------------------------------------------------------------------------
@@ -202,6 +206,12 @@ def installed(tag) -> str | None:
         if klid in _user_klids():
             return str(ours[klid].get(_VERSION, ""))
     return None
+
+
+def installed_title(tag) -> str:
+    """The user's own name of the installed layout, "" without one."""
+    ours, used = _ours(), _user_klids()
+    return next((str(ours[k].get(_TITLE, "")) for k in klids(tag) if k in used), "")
 
 
 def installed_tags() -> list[str]:
@@ -291,7 +301,8 @@ def _script(files, new, old, old_files) -> str:
     lines += ["foreach($n in $left.GetValueNames()){if($n -cnotmatch '^pk[0-9a-f]{6}\\.dll$'){continue}",
               "try{foreach($d in $sys,$x86){[IO.File]::Delete([IO.Path]::Combine($d,$n))}",
               "$left.DeleteValue($n)}catch{}}", "exit 0", "}catch{exit $step}"]
-    return ";".join(lines).replace("{;", "{").replace(";}", "}")
+    # No ";" next to a brace: PowerShell cannot read "};elseif". A name can hold "{;".
+    return "\0".join(lines).replace("{\0", "{").replace("\0}", "}").replace("\0", ";")
 
 
 class _ShellExecuteInfo(ctypes.Structure):
@@ -455,6 +466,8 @@ def install(layout) -> str:
     klid = f"{_FIRST_KLID + n:04x}0409"
     values = {"Layout File": layout.file, "Layout Id": f"{_FIRST_ID + n:04x}",
               "Layout Text": layout.name, _TAG: layout.tag, _VERSION: layout.text}
+    if layout.title:
+        values[_TITLE] = layout.title
     folder = tempfile.mkdtemp(prefix="polykybd-layout-")
     try:
         files = []
