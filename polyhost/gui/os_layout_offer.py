@@ -12,7 +12,7 @@ import logging
 import threading
 
 from PyQt5.QtCore import QObject, Qt, QTimer, pyqtSignal
-from PyQt5.QtWidgets import QMessageBox
+from PyQt5.QtWidgets import QApplication, QMessageBox
 
 from polyhost.gui import message_box
 from polyhost.core import language_typing
@@ -24,6 +24,8 @@ from polyhost.input.os_layouts import LayoutError
 SETTING = "os_layout_never_offer"
 #: The window that had the focus gets it back in this time; the switch acts on it.
 _FOCUS_BACK_MS = 400
+#: How often to look whether the window that blocks the question is closed.
+_BLOCKED_MS = 500
 
 
 def declined(core):
@@ -43,6 +45,9 @@ class OsLayoutOffer(QObject):
         self._helper, self._core, self._switch = helper, core, switch
         self._log = logging.getLogger("PolyHost")
         self._not_now = set()
+        self._waiting = None             # (code, from_keyboard) until no window blocks it
+        self._retry = QTimer(self, singleShot=True, interval=_BLOCKED_MS)
+        self._retry.timeout.connect(self._ask_again)
         # Each system keeps one list that is read, extended and written back.
         self._one_at_a_time = threading.Lock()
         self.box = self.failure = None
@@ -54,7 +59,14 @@ class OsLayoutOffer(QObject):
         layout = self._helper.os_layout(code[:2], code[2:]) if self._helper.can_turn_on() else None
         install = not layout and self._helper.can_install(code[:2], code[2:])
         self.close()                     # the question about the language before this one
+        if layout and self._helper.layout_active(layout):
+            return                       # only the switch failed: the layout is there
         if not (layout or install or from_keyboard) or code in self._not_now or code in declined(self._core):
+            return
+        if QApplication.activeModalWidget() is not None:
+            # The Settings window blocks every other window: nobody could click this one.
+            self._waiting = (code, from_keyboard)
+            self._retry.start()
             return
         text = []
         if layout:
@@ -92,9 +104,15 @@ class OsLayoutOffer(QObject):
 
     def close(self):
         """Close the open question without an answer."""
+        self._waiting = None
+        self._retry.stop()
         box, self.box = self.box, None
         if box is not None:
             box.close()
+
+    def _ask_again(self):
+        if self._waiting is not None:
+            self.offer(*self._waiting)
 
     def _answered(self, box, code, layout):
         if self.box is not box:

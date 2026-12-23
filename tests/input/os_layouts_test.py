@@ -1,6 +1,7 @@
 """res/os_layouts.json, and how each helper turns one of its layouts on and selects it."""
 import json
 import os
+import subprocess
 import sys
 import unittest
 import unittest.mock as mock
@@ -16,6 +17,32 @@ from polyhost.services.lang_sets import PATH as LANG_SETS  # noqa: E402
 US, DE_UNDER_US = 0x04090409, 0x04070409
 POLISH_214_UNDER_US = 0xF0070409
 IDS = {0x0007: "00010415"}
+#: Prints [handles the requests?, language, switched?, message, layout] for each switch.
+_OWN_WINDOW = """
+import json
+from unittest.mock import patch
+from PyQt5.QtTest import QTest
+from PyQt5.QtWidgets import QApplication, QLineEdit
+from polyhost.input import win_helper
+app = QApplication([])
+helper = win_helper.WindowsInputHelper()
+window = QLineEdit()
+window.show()
+window.raise_()
+window.activateWindow()
+active = QTest.qWaitForWindowActive(window, 10000)
+out = []
+def switch(handled):
+    for lang in (("de", "DE"), ("en", "US")):
+        ok, msg = helper.set_language(*lang)
+        out.append([handled, lang[0], ok, msg, hex(helper.foreground_hkl() or 0)])
+with patch.object(win_helper, "apply_layout_requests"):
+    switch(False)
+QTest.qWait(1000)
+switch(True)
+print("active", active, helper.foreground_hkl(), [hex(h) for h in helper.installed_hkls()])
+print(json.dumps(out))
+"""
 LIVE = os.environ.get("GITHUB_ACTIONS") == "true"
 
 
@@ -135,12 +162,29 @@ class WindowsLiveTest(unittest.TestCase):
         self.assertEqual(helper.layout_title("00000407"), "German")
         klids = {win_helper.klid_from_hkl(h, helper._ids()) for h in helper.installed_hkls()}
         self.assertIn("00000407", klids, [hex(h) for h in before])
+        self.assertTrue(helper.layout_active("00000407"))
+        self.assertFalse(helper.layout_active("0000040c"))
+        count = len(helper.installed_hkls())
+        helper.turn_on_layout("00000407")
+        self.assertEqual(len(helper.installed_hkls()), count)
         added = next(h for h in helper.installed_hkls()
                      if win_helper.klid_from_hkl(h, helper._ids()) == "00000407")
         self.assertEqual(win_helper.foreign_klid(added, helper.installed_hkls(), helper._ids()),
                          "00000407")
         with self.assertRaises(LayoutError):
             helper.turn_on_layout("0000ffff")
+
+    def test_a_window_of_this_program_takes_the_switch(self):
+        """The Settings window has the focus while its thread waits for the switch."""
+        win_helper.WindowsInputHelper().turn_on_layout("00000407")
+        self.addCleanup(self._remove)
+        # A process of its own: other tests select the offscreen platform of Qt.
+        done = subprocess.run([sys.executable, "-c", _OWN_WINDOW], capture_output=True, text=True,
+                              timeout=120, env={**os.environ, "QT_QPA_PLATFORM": "windows"}, check=False)
+        print("OWN WINDOW", done.stdout, done.stderr, flush=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        results = json.loads(done.stdout.splitlines()[-1])
+        self.assertEqual([r[2] for r in results if r[0]], [True, True], results)
 
     @staticmethod
     def _remove():

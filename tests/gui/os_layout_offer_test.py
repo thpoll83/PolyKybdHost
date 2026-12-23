@@ -7,7 +7,7 @@ import unittest.mock as mock
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt5.QtCore import Qt  # noqa: E402
-from PyQt5.QtWidgets import QApplication  # noqa: E402
+from PyQt5.QtWidgets import QApplication, QDialog  # noqa: E402
 
 from polyhost.gui import os_layout_offer  # noqa: E402
 from polyhost.input.input_helper import NEEDS_LOGIN  # noqa: E402
@@ -22,6 +22,7 @@ class OfferTest(unittest.TestCase):
         self.helper = mock.Mock(TURN_ON_IN_THREAD=True)
         self.helper.os_layout.side_effect = lambda lang, _country: {"de": "de", "ru": "ru"}.get(lang)
         self.helper.can_install.return_value = False
+        self.helper.layout_active.return_value = False
         self.helper.layout_title.side_effect = lambda layout: {"de": "German"}.get(layout, layout)
         self.saved = {os_layout_offer.SETTING: ""}
         self.core = mock.Mock()
@@ -134,6 +135,32 @@ class OfferTest(unittest.TestCase):
         self.offer.offer("deDE")
         self.assertIsNotNone(self.offer.box)
         self.offer.offer("jaJP")         # no layout: an input method
+        self.assertIsNone(self.offer.box)
+
+    def test_no_question_about_a_layout_that_is_there(self):
+        """Only the switch failed: "Turn on" would add the layout a second time."""
+        self.helper.layout_active.return_value = True
+        self.offer.offer("deDE", from_keyboard=True)
+        self.assertIsNone(self.offer.box)
+
+    def test_the_question_waits_for_a_window_that_blocks_it(self):
+        self.offer._retry.setInterval(1)
+        settings = QDialog()
+        settings.open()
+        self.addCleanup(settings.close)
+        self.offer.offer("deDE")
+        time.sleep(0.01)
+        _APP.processEvents()
+        self.assertIsNone(self.offer.box)
+        settings.close()
+        self._wait(lambda: self.offer.box)
+        self.assertIn("German", self.offer.box.text.text())
+        settings.open()
+        self.offer.offer("ruRU")
+        self.offer.close()               # the keyboard switched to another language
+        settings.close()
+        time.sleep(0.01)
+        _APP.processEvents()
         self.assertIsNone(self.offer.box)
 
     def test_no_question_on_a_desktop_that_cannot(self):

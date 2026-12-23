@@ -1,5 +1,6 @@
 """The keyboard layouts of Windows as numbers: handles (HKL) and registry names (KLID)."""
 import ctypes
+from ctypes import wintypes
 
 KEYBOARD_LAYOUTS_KEY = r"SYSTEM\CurrentControlSet\Control\Keyboard Layouts"
 
@@ -58,6 +59,26 @@ def read_layout_ids():
             except (OSError, ValueError):
                 continue
     return out
+
+
+def apply_layout_requests():
+    """Let the windows of this thread take a layout switch that waits for them.
+
+    Windows posts WM_INPUTLANGCHANGEREQUEST to the window with the focus. A switch runs on
+    the GUI thread, so a window of PolyHost itself cannot take it before the switch gives
+    up. Only that message and WM_INPUTLANGCHANGE are handled here: nothing else of the
+    program runs in the middle of the switch."""
+    try:
+        user32 = ctypes.WinDLL("user32")     # own signatures: windll is shared
+    except (AttributeError, OSError):        # not Windows
+        return
+    msg = wintypes.MSG()
+    user32.PeekMessageW.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint,
+                                    ctypes.c_uint, ctypes.c_uint]
+    user32.DispatchMessageW.argtypes = [ctypes.c_void_p]
+    user32.DispatchMessageW.restype = ctypes.c_ssize_t
+    while user32.PeekMessageW(ctypes.byref(msg), None, 0x0050, 0x0051, 1):
+        user32.DispatchMessageW(ctypes.byref(msg))
 
 
 def loaded_hkls():
