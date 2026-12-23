@@ -368,14 +368,17 @@ class TestRpcTimeoutChoice(unittest.TestCase):
                        p.M_AGENTS_FORGET_INACTIVE):
             self.assertIn(method, remote_core.LONG_RPC_METHODS)
             self.assertEqual(self._timeouts(method), remote_core.RPC_LONG_TIMEOUT_S)
-        self.assertEqual(len(remote_core.LONG_RPC_METHODS), 9)
+        self.assertEqual(len(remote_core.LONG_RPC_METHODS), 7)
 
-    def test_a_user_language_write_fits_the_long_timeout(self):
+    def test_a_user_language_write_fits_its_timeout(self):
         from polyhost.core.poly_core import PolyCore
         from polyhost.server import protocol as p
         for method in (p.M_ULANG_DEFINE, p.M_ULANG_CLEAR):
-            self.assertEqual(self._timeouts(method), remote_core.RPC_LONG_TIMEOUT_S)
-        self.assertLess(PolyCore.USER_LANG_WRITE_TIMEOUT, remote_core.RPC_LONG_TIMEOUT_S)
+            self.assertEqual(self._timeouts(method), remote_core.RPC_USER_LANG_TIMEOUT_S)
+        # Before the write: the info report twice, the legends and the outputs. After a
+        # failed write: the info report again.
+        self.assertGreaterEqual(remote_core.RPC_USER_LANG_TIMEOUT_S,
+                                5 * PolyCore.DEVICE_CALL_TIMEOUT + PolyCore.USER_LANG_WRITE_TIMEOUT)
 
     def test_the_values_stay_above_what_the_daemon_takes(self):
         from polyhost.core.poly_core import PolyCore

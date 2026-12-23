@@ -223,7 +223,7 @@ class TestPolyHostModes(unittest.TestCase):
         self.assertIn("LANG_MENU_BUILT True", proc.stdout)
         self.assertEqual(_grab(proc.stdout, "LANG_MENU_AFTER_CHANGE"), "enUS,laVA")
         self.assertIn("LANG_MENU_ONLY_REGIONS True", proc.stdout)
-        self.assertIn("CLIENT_SETTING True", proc.stdout)
+        self.assertIn("CLIENT_SETTING True [('dev_win_layout_install', True)]", proc.stdout)
         self.assertEqual(_grab(proc.stdout, "LAYOUT_CHANGED"), "['la-VA']")
         self.assertEqual(_grab(proc.stdout, "OS_SWITCH"),
                          "['la-VA', 'haw-US', 'de-DE'] "
@@ -837,16 +837,18 @@ def _smoke_client():
             # A setting saved in the dialog counts in this process too, not only in the
             # daemon: the input helper reads it here (dev_win_layout_install).
             from PyQt5.QtWidgets import QDialog
+            app.poly_settings.mirror("dev_win_layout_install", False)
             now = dict(app.poly_settings.get_all())
             with mock.patch("polyhost.host.SettingsDialog") as D, \
                     mock.patch.object(app.core, "settings_list", return_value=now), \
-                    mock.patch.object(app.core, "settings_set", return_value=(True, "")):
+                    mock.patch.object(app.core, "settings_set", return_value=(True, "")) as stored:
                 D.return_value.exec_.return_value = QDialog.Accepted
                 D.return_value.keyboard_changes.return_value = {}
                 D.return_value.get_updated_settings.return_value = {
                     **now, "dev_win_layout_install": True}
                 app.open_settings()
-            print("CLIENT_SETTING", app.poly_settings.get("dev_win_layout_install"))
+            print("CLIENT_SETTING", app.poly_settings.get("dev_win_layout_install"),
+                  [c.args for c in stored.call_args_list])
             # The language menu lists only regions of languages; the emoji
             # search language is in Settings > Keyboard.
             print("LANG_MENU_ONLY_REGIONS", app.keeb_lang_menu is not None and all(

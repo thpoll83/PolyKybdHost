@@ -149,7 +149,8 @@ class _File:
             break
         self.rules = [el for group in root.findall("transforms") if group.get("type") == "simple"
                       for part in _children(group) for el in _children(part)]
-        self.other_rules = [self._describe(el, group.get("type") == "backspace")
+        self.other_rules = [self._describe(self.text(el.get("from")), self.text(el.get("to")),
+                                           group.get("type") == "backspace")
                             for group in root.findall("transforms")
                             if group.get("type") != "simple" for el in group.iter()
                             if el.tag in ("transform", "reorder")]
@@ -176,30 +177,31 @@ class _File:
             return ""
         return output
 
-    def _describe(self, rule, backspace=False) -> str:
-        """A rule for a person to read: what is typed → what it becomes."""
+    @staticmethod
+    def _describe(source: str, to: str, backspace=False) -> str:
+        """A rule (its texts from text()) for a person to read: what is typed → what it becomes."""
         def plain(text):
-            text = re.sub(r"\\m\{([^}]*)\}", r"‹\1›", self.text(text))
+            text = re.sub(r"\\m\{([^}]*)\}", r"‹\1›", text)
             text = re.sub(r"\(?\$\[[^\]]*\]\)?|\$\d", "…", text)     # one of a set
             text = re.sub(r"\\(.)", r"\1", text)
             return "".join(_DOTTED_CIRCLE + c if unicodedata.combining(c) and
                            (i == 0 or text[i - 1] == "…") else c for i, c in enumerate(text))
-        return f"{plain(rule.get('from'))}{' ⌫' if backspace else ''} → {plain(rule.get('to'))}".strip()
+        return f"{plain(source)}{' ⌫' if backspace else ''} → {plain(to)}".strip()
 
     def accents(self) -> tuple[dict, list]:
         """({start of a rule: combining mark}, rules that are not of that kind)."""
         votes, start_of = collections.defaultdict(collections.Counter), []
         for rule in self.rules:
             start = mark = None
-            if rule.tag == "transform":
-                source = self.text(rule.get("from"))
-                m = _START.match(source)
-                if m:
-                    start = m[0]
-                    mark = self._mark(source[m.end():], self.text(rule.get("to")))
-                    if mark:
-                        votes[start][mark] += 1
-            start_of.append((start, mark, rule))
+            # Once per rule: text() counts what the variables add.
+            source, to = self.text(rule.get("from")), self.text(rule.get("to"))
+            m = _START.match(source) if rule.tag == "transform" else None
+            if m:
+                start = m[0]
+                mark = self._mark(source[m.end():], to)
+                if mark:
+                    votes[start][mark] += 1
+            start_of.append((start, mark, (source, to)))
         marks = {start: c.most_common(1)[0][0] for start, c in votes.items()}
         # A marker without any rule (pt-t-k0-abnt2.xml) is the accent it displays.
         starts = {start for start, _mark, _rule in start_of}
@@ -208,7 +210,7 @@ class _File:
                 mark = _ACCENTS.get(shown) or unicodedata.normalize("NFKD", shown)[1:]
                 if len(mark) == 1 and "\u0300" <= mark <= "\u036F":
                     marks[output] = mark
-        return marks, [self._describe(rule) for start, mark, rule in start_of
+        return marks, [self._describe(*rule) for start, mark, rule in start_of
                        if mark is None or marks[start] != mark] + self.other_rules
 
     def _mark(self, rest: str, to: str):
