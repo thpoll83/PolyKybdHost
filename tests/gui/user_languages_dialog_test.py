@@ -361,16 +361,23 @@ class UserLanguagesDialogTest(unittest.TestCase):
         path = os.path.join(os.environ["XDG_CONFIG_HOME"], "asks.xml")
         with open(path, "w", encoding="utf-8") as f:
             f.write("""<keyboard3 locale="pcm"><info name="Pijin"/><layers formId="iso">
-                       <layer modifiers="none"><row keys="1"/></layer></layers></keyboard3>""")
+                       <layer modifiers="none"><row keys="1"/></layer></layers>
+                       <transforms type="simple"><transformGroup>""" + "".join(
+                           f'<transform from="a{i}" to="x{i}"/>' for i in range(12)) +
+                    "</transformGroup></transforms></keyboard3>")
         self.type_in(dialog.tag, "pcm-NG")
-        self._import(dialog, path)
+        with mock.patch.object(uld.message_box, "information") as told:
+            self._import(dialog, path)
+        self.assertIn("\na0 → x0\n", told.call_args.args[2])
+        self.assertTrue(told.call_args.args[2].endswith("a9 → x9\n… (+2)"))
         self.question.assert_not_called()
         self.assertEqual((dialog.tag.text(), dialog.draft.legend("KC_GRAVE", "normal")),
                          ("pcm-NG", "1"))
         self.type_in(dialog.rows["normal"].legend, "x")
         before = dialog.draft.description()
         self.question.return_value = QMessageBox.No
-        self._import(dialog, path)
+        with mock.patch.object(uld.message_box, "information"):
+            self._import(dialog, path)
         self.assertIn("The file replaces", self.question.call_args.args[2])
         self.assertEqual(dialog.draft.description(), before)
         self.question.return_value = QMessageBox.Yes

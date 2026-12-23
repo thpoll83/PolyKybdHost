@@ -68,6 +68,10 @@ def _output_kind(output):
         k for k in ("unicode", "remap", "dead") if k in output)
 
 
+#: Rules that the note after an import names; a file can have hundreds.
+_RULES_SHOWN = 10
+
+
 class Draft:
     """The user language being edited."""
 
@@ -644,8 +648,10 @@ class UserLanguagesDialog(QDialog):
             if names:
                 notes.append(_f(text, keys=", ".join(names)))
         if found.rules:
-            notes.append(_f("Rules of the file that the keyboard does not follow: {n}",
-                            n=found.rules))
+            more = len(found.rules) - _RULES_SHOWN
+            notes.append("\n".join([
+                _("The keyboard cannot do these replacements of the file:"),
+                *found.rules[:_RULES_SHOWN], *([f"… (+{more})"] if more > 0 else [])]))
         missing = user_languages.missing_glyphs(user_languages.characters(
             user_lang_outputs.split(found.keys)[0]))
         if missing:
