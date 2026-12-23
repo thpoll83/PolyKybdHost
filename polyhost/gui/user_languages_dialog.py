@@ -223,7 +223,7 @@ class WhenItFits(QWidget):
 
     def __init__(self, child):
         super().__init__()
-        self.child = child
+        self.child, self.wanted = child, True
         child.setParent(self)
         self.setFixedHeight(child.height())
         self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
@@ -234,9 +234,17 @@ class WhenItFits(QWidget):
     def minimumSizeHint(self):
         return QSize(0, self.child.height())
 
+    def set_wanted(self, wanted):
+        """False hides the child however much room there is."""
+        self.wanted = wanted
+        self._update()
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        self.child.setVisible(self.width() >= self.child.width())
+        self._update()
+
+    def _update(self):
+        self.child.setVisible(self.wanted and self.width() >= self.child.width())
 
 
 class KindButtons(QWidget):
@@ -471,7 +479,8 @@ class UserLanguagesDialog(QDialog):
         row = QHBoxLayout()
         row.addLayout(grid, 1)
         row.addSpacing(12)
-        row.addWidget(WhenItFits(self.picture))
+        self.picture_place = WhenItFits(self.picture)
+        row.addWidget(self.picture_place)
         layout.addLayout(row)
         layout.addStretch(1)
         return frame
@@ -860,7 +869,7 @@ class UserLanguagesDialog(QDialog):
 
     def _show_picture(self):
         pixmap = self.board.picture(self.key)
-        self.picture.setVisible(pixmap is not None)
+        self.picture_place.set_wanted(pixmap is not None)
         if pixmap is not None:
             self.picture.setPixmap(pixmap)
 
