@@ -60,8 +60,8 @@ Shift+AltGr character at rest although AltGr types another gets the dot too. Cap
 because the tuner draws none.
 
 The **Shift** buttons on both sides of the keyboard draw every key with Shift held, so
-the hints show the Shift+AltGr characters. They do so while the mouse is on one. A click
-keeps that view, and the next click goes back to the view from before. The Shift picture of
+the hints show the Shift+AltGr characters, also on a key without a hint at rest. They do
+so while the mouse is on a button. A click keeps that view, and the next click goes back to the view from before. The Shift picture of
 a key sets the same view.
 
 Every layout is **scanned at load** (~1 s for all 160, chunked so the page stays
@@ -219,6 +219,8 @@ An amber `*` marks everything that differs from the loaded layout.
     **1148 (67%)** now land exactly on the hint's position and the rest are pulled
     back a median **5 px**, worst the `ar-*` `KC_F` letters at 34–38 px where a wide
     script glyph cannot fit at `x=+55`.
+    The Shift+AltGr character is in the upper right, in blue, in the place of the Shift
+    preview. A key without an AltGr legend keeps its base legend and gets that corner too.
 - ⚠️ A key whose Shift preview the firmware **suppresses** as a case pair carries a
   blue **no preview** badge while the keyboard shows Shift held, and a note in the
   editor. The cell is still live — it is the uppercase — it is just not
