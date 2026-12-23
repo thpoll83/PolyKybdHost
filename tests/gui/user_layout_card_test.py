@@ -64,7 +64,7 @@ class _Core:
                        "keys": keys} for i, (tag, keys) in enumerate(slots)]
         self.slots.append({"slot": len(slots), "filled": False})
 
-    def user_languages_get(self, with_keys=False):
+    def user_languages_get(self, with_keys=False, keys_of=None):
         return True, {"available": bool(self.slots), "slots": self.slots}
 
     def settings_get(self, _key):
@@ -214,6 +214,13 @@ class UserLayoutCardTest(unittest.TestCase):
             card.set_language("la-VA", LA, False, ())
         self.assertFalse(card.install_button.isEnabled())
         self.assertEqual(self.installer.layouts, {})
+
+    def test_another_client_turned_the_setting_off(self):
+        _dialog, card = self.open(("la-VA", LA))
+        with mock.patch.object(layout_installer, "still_allowed", lambda: False):
+            card.install_button.click()
+        self.assertEqual(self.installer.layouts, {})
+        self.assertIn(layout_installer.OFF, card.text.text())
 
     def test_the_window_is_locked_during_a_change(self):
         dialog, card = self.open(("la-VA", LA))

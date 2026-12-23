@@ -13,6 +13,7 @@ import time
 from pynput.keyboard import Key, Controller
 
 from polyhost.i18n import M_
+from polyhost.input import layout_installer
 from polyhost.input.os_layouts import LayoutError, layout_of
 from polyhost.lang.lang_compat import LangComp
 from polyhost.services import builtin_layout
@@ -116,6 +117,8 @@ class InputHelper:
     def install_layout(self, lang, country):
         """Install the generated layout of a built-in language. Returns "" or what the user
         has to do before it works. Raises LayoutError. ⚠️ Only for the user's own click."""
+        if not layout_installer.still_allowed():
+            raise LayoutError(layout_installer.OFF)
         tag = builtin_layout.tag(lang, country)
         try:
             left = self.INSTALLER.install(

@@ -183,6 +183,9 @@ QComboBox::drop-down {{
     border: none;
 }}
 QComboBox::down-arrow {{ image: url("{down}"); width: {arrow}px; height: {arrow}px; }}
+/* The open list draws its selected row with these. Without them the row keeps the field's
+   background under the white text of a selection. A rule for ::item:selected moves the text. */
+QComboBox {{ selection-background-color: {accent}; selection-color: {HIGHLIGHT_TEXT_COLOR.name()}; }}
 
 QAbstractSpinBox {{ padding-right: {px(20)}px; }}
 QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {{

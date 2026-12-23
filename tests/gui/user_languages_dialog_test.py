@@ -22,7 +22,7 @@ class _Core:
 
     def __init__(self, available=True):
         self.available, self.slots = available, {}
-        self.calls, self.refuse = [], None
+        self.calls, self.refuse, self.reads = [], None, []
         self.settings, self.typing = {}, {"supported": True, "unicode_ready": True}
 
     def settings_get(self, key):
@@ -32,9 +32,13 @@ class _Core:
         self.settings[key] = value
         return True, key
 
-    def user_languages_get(self, with_keys=False):
+    def user_languages_get(self, with_keys=False, keys_of=None):
+        self.reads.append(keys_of)
         slots = [{"slot": i, "filled": True, "code": "laVA", **self.slots[i]}
                  if i in self.slots else {"slot": i, "filled": False} for i in range(16)]
+        for st in slots:
+            if not with_keys or keys_of is not None and st["slot"] not in keys_of:
+                st.pop("keys", None)
         return True, {"available": self.available, "typing": self.typing,
                       "slots": slots if self.available else []}
 
@@ -64,6 +68,9 @@ class UserLanguagesDialogTest(unittest.TestCase):
     def setUp(self):
         patch = mock.patch.object(uld.message_box, "question", return_value=QMessageBox.Yes)
         self.question = patch.start()
+        self.addCleanup(patch.stop)
+        patch = mock.patch.object(uld.message_box, "warning")
+        self.warning = patch.start()
         self.addCleanup(patch.stop)
         # The layout card is tested in user_layout_card_test.py; no real folder is read.
         config = tempfile.TemporaryDirectory()
@@ -206,6 +213,60 @@ class UserLanguagesDialogTest(unittest.TestCase):
         self.choose(dialog.rows["normal"].kind, "legend")
         self.assertEqual(dialog.draft.legend("KC_Q", "shift"), "")
 
+    def test_only_the_selected_language_is_read_with_its_keys(self):
+        """One takes about 3 s: with three, the window ran into the 10 s of an RPC."""
+        core = _Core()
+        for i, tag in enumerate(("la-VA", "haw-US", "sa-IN")):
+            core.user_language_define(i, tag, {"KC_Q": f"{i}"})
+        dialog = self.open(core)
+        self.assertEqual(core.reads, [[0]])
+        dialog._pick_slot(1)
+        self.assertEqual(core.reads, [[0], [1]])
+        self.assertEqual((dialog.tag.text(), dialog.draft.legend("KC_Q", "normal")),
+                         ("haw-US", "1"))
+        dialog._pick_slot(5)                                 # empty: nothing to read
+        self.assertEqual(len(core.reads), 2)
+
+    def test_a_missing_tag_is_asked_for(self):
+        """The grey example in the empty field looked like the tag (hardware test)."""
+        dialog = self.open(_Core())
+        self.assertNotEqual(dialog.tag.placeholderText(), "la-VA")
+        self.type_in(dialog.rows["normal"].legend, "q")
+        dialog.save_button.click()
+        self.assertIn("Give the language tag", self.warning.call_args.args[2])
+
+    def test_a_save_that_the_window_refuses_is_a_message_and_shows_the_key(self):
+        """The status line alone was missed on the hardware test."""
+        core = _Core()
+        dialog = self.open(core)
+        self.type_in(dialog.tag, "la-VA")
+        self.type_in(dialog.rows["normal"].legend, "q")
+        self.choose(dialog.rows["normal"].kind, "unicode")        # and no characters
+        dialog._pick_key("KC_A")
+        dialog.save_button.click()
+        self.assertEqual(core.calls, [])
+        self.assertIn("KC_Q", self.warning.call_args.args[2])
+        self.assertEqual(dialog.key, "KC_Q")
+
+    def test_a_save_that_the_keyboard_refuses_is_a_message(self):
+        core = _Core()
+        core.refuse = "The keyboard did not answer"
+        dialog = self.open(core)
+        self.type_in(dialog.tag, "la-VA")
+        self.type_in(dialog.rows["normal"].legend, "q")
+        dialog.save_button.click()
+        self.assertIn(core.refuse, self.warning.call_args.args[2])
+
+    def test_the_question_names_what_is_not_saved(self):
+        core = _Core()
+        core.user_language_define(0, "la-VA", {"KC_Q": "q", "KC_A": "a"})
+        dialog = self.open(core)
+        self.type_in(dialog.rows["normal"].legend, "w")
+        dialog.close()
+        text = self.question.call_args.args[2]
+        self.assertIn("Keys: Q\n", text)
+        self.assertNotIn("la-VA", text)
+
     def test_unsaved_edits_are_not_lost_without_a_question(self):
         dialog = self.open(_Core())
         self.type_in(dialog.rows["normal"].legend, "a")
@@ -287,19 +348,45 @@ class UserLanguagesDialogTest(unittest.TestCase):
                 f.write(f"""<keyboard3 locale="{locale}"><info name="&lt;b&gt;x"/>
                     <layers formId="iso"><layer modifiers="none"><row keys="1"/></layer>
                     </layers></keyboard3>""")
-            with mock.patch.object(uld.message_box, "information") as told, \
-                    mock.patch.object(dialog, "_may_discard", return_value=True):
+            with mock.patch.object(uld.message_box, "information") as told:
                 self._import(dialog, path)
             self.assertEqual(dialog.tag.text(), tag)
             self.assertEqual(told.called, not tag)
         self.assertIn("<b>x", dialog.status.text())
         self.assertEqual(dialog.status.textFormat(), uld.Qt.PlainText)
 
+    def test_an_import_asks_only_when_it_replaces_changed_keys(self):
+        """A tag typed before the import brought up "Discard ...?" (hardware test)."""
+        dialog = self.open(_Core())
+        path = os.path.join(os.environ["XDG_CONFIG_HOME"], "asks.xml")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("""<keyboard3 locale="pcm"><info name="Pijin"/><layers formId="iso">
+                       <layer modifiers="none"><row keys="1"/></layer></layers>
+                       <transforms type="simple"><transformGroup>""" + "".join(
+                           f'<transform from="a{i}" to="x{i}"/>' for i in range(12)) +
+                    "</transformGroup></transforms></keyboard3>")
+        self.type_in(dialog.tag, "pcm-NG")
+        with mock.patch.object(uld.message_box, "information") as told:
+            self._import(dialog, path)
+        self.assertIn("\na0 → x0\n", told.call_args.args[2])
+        self.assertTrue(told.call_args.args[2].endswith("a9 → x9\n… (+2)"))
+        self.question.assert_not_called()
+        self.assertEqual((dialog.tag.text(), dialog.draft.legend("KC_GRAVE", "normal")),
+                         ("pcm-NG", "1"))
+        self.type_in(dialog.rows["normal"].legend, "x")
+        before = dialog.draft.description()
+        self.question.return_value = QMessageBox.No
+        with mock.patch.object(uld.message_box, "information"):
+            self._import(dialog, path)
+        self.assertIn("The file replaces", self.question.call_args.args[2])
+        self.assertEqual(dialog.draft.description(), before)
+        self.question.return_value = QMessageBox.Yes
+
     def test_no_keyboard_and_old_firmware(self):
         core = _Core(available=False)
         dialog = self.open(core)
         self.assertIn("protocol 48", dialog.status.text())
-        core.user_languages_get = lambda with_keys: (False, "not connected")
+        core.user_languages_get = lambda **_: (False, "not connected")
         dialog.load()
         self.assertIn("not connected", dialog.status.text())
         for w in (dialog.body, dialog.save_button, dialog.clear_button, dialog.type_button):

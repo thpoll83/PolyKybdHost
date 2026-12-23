@@ -386,6 +386,13 @@ class PolySettings:
     def get_all(self):
         return self.collection
 
+    def mirror(self, name, value):
+        """Take over a value that another process (the daemon) stored. It is not a change
+        of this process: the baseline moves too, so a later save() here does not write it
+        over a newer value in the file."""
+        self.collection[name] = value
+        self._baseline[name] = value
+
     def set_all(self, new_settings, source=None):
         """Replace the settings and persist them. Returns whether they reached disk.
 

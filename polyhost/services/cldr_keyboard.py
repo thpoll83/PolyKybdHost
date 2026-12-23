@@ -8,7 +8,7 @@ and level.
 - The legend is the file's `display`, else the output (tr35 part 7, Element: display).
 - A dead key is a key whose output starts rules (`transform`) that put one accent on a
   letter. A marker (`\\m{name}`) or a character (`~`) can be such an output.
-- The other rules need an input method. They are counted, not kept.
+- The other rules need an input method. They are named, not kept.
 
 `res/cldr_keyboard/` holds the files that every layout imports (CLDR keyboards/import).
 """
@@ -52,7 +52,7 @@ class Layout(NamedTuple):
     left_out: int         # keys on levels that a user language does not have
     too_long: list        # names of keys with more characters than a cell takes
     no_accent: list       # names of keys whose rules put no single accent on a letter
-    rules: int            # rules that the keyboard does not follow
+    rules: list           # rules that the keyboard does not follow, as "ab → c"
 
 
 def _check(data: bytes) -> None:
@@ -149,9 +149,11 @@ class _File:
             break
         self.rules = [el for group in root.findall("transforms") if group.get("type") == "simple"
                       for part in _children(group) for el in _children(part)]
-        self.other_rules = sum(el.tag in ("transform", "reorder")
-                               for group in root.findall("transforms")
-                               if group.get("type") != "simple" for el in group.iter())
+        self.other_rules = [self._describe(self.text(el.get("from")), self.text(el.get("to")),
+                                           group.get("type") == "backspace")
+                            for group in root.findall("transforms")
+                            if group.get("type") != "simple" for el in group.iter()
+                            if el.tag in ("transform", "reorder")]
 
     def _grow(self, n: int) -> None:
         self.room -= n
@@ -175,30 +177,41 @@ class _File:
             return ""
         return output
 
-    def accents(self) -> tuple[dict, int]:
+    @staticmethod
+    def _describe(source: str, to: str, backspace=False) -> str:
+        """A rule (its texts from text()) for a person to read: what is typed → what it becomes."""
+        def plain(text):
+            text = re.sub(r"\\m\{([^}]*)\}", r"‹\1›", text)
+            text = re.sub(r"\(?\$\[[^\]]*\]\)?|\$\d", "…", text)     # one of a set
+            text = re.sub(r"\\(.)", r"\1", text)
+            return "".join(_DOTTED_CIRCLE + c if unicodedata.combining(c) and
+                           (i == 0 or text[i - 1] == "…") else c for i, c in enumerate(text))
+        return f"{plain(source)}{' ⌫' if backspace else ''} → {plain(to)}".strip()
+
+    def accents(self) -> tuple[dict, list]:
         """({start of a rule: combining mark}, rules that are not of that kind)."""
         votes, start_of = collections.defaultdict(collections.Counter), []
         for rule in self.rules:
             start = mark = None
-            if rule.tag == "transform":
-                source = self.text(rule.get("from"))
-                m = _START.match(source)
-                if m:
-                    start = m[0]
-                    mark = self._mark(source[m.end():], self.text(rule.get("to")))
-                    if mark:
-                        votes[start][mark] += 1
-            start_of.append((start, mark))
+            # Once per rule: text() counts what the variables add.
+            source, to = self.text(rule.get("from")), self.text(rule.get("to"))
+            m = _START.match(source) if rule.tag == "transform" else None
+            if m:
+                start = m[0]
+                mark = self._mark(source[m.end():], to)
+                if mark:
+                    votes[start][mark] += 1
+            start_of.append((start, mark, (source, to)))
         marks = {start: c.most_common(1)[0][0] for start, c in votes.items()}
         # A marker without any rule (pt-t-k0-abnt2.xml) is the accent it displays.
-        starts = {start for start, _mark in start_of}
+        starts = {start for start, _mark, _rule in start_of}
         for (kind, output), shown in self.display.items():
             if kind == "output" and _MARKER.fullmatch(output) and output not in starts:
                 mark = _ACCENTS.get(shown) or unicodedata.normalize("NFKD", shown)[1:]
                 if len(mark) == 1 and "\u0300" <= mark <= "\u036F":
                     marks[output] = mark
-        return marks, self.other_rules + sum(mark is None or marks[start] != mark
-                                             for start, mark in start_of)
+        return marks, [self._describe(*rule) for start, mark, rule in start_of
+                       if mark is None or marks[start] != mark] + self.other_rules
 
     def _mark(self, rest: str, to: str):
         """The combining mark the rule puts on every letter it takes, or None."""

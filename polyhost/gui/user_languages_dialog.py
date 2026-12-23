@@ -11,6 +11,7 @@ without blocking the GUI thread.
 user_lang_outputs.split() takes it.
 """
 import copy
+import logging
 import sys
 import unicodedata
 
@@ -29,6 +30,8 @@ from polyhost.gui.user_layout_card import LEVELS, UserLayoutCard, offered
 from polyhost.i18n import N_, _, _f
 from polyhost.services import cldr_keyboard, user_lang_outputs, user_languages
 from polyhost.services.user_languages import VARIANT_NAMES, UserLanguageError
+
+log = logging.getLogger("PolyHost")
 
 #: The keys with a language legend, as they stand on an ISO board.
 BOARD = (
@@ -65,6 +68,10 @@ def _output_kind(output):
         k for k in ("unicode", "remap", "dead") if k in output)
 
 
+#: Rules that the note after an import names; a file can have hundreds.
+_RULES_SHOWN = 10
+
+
 class Draft:
     """The user language being edited."""
 
@@ -82,6 +89,11 @@ class Draft:
     def same_as(self, other):
         return (self.tag, self.override, self.description()) == \
             (other.tag, other.override, other.description())
+
+    def changed_keys(self, other):
+        """The keys that differ from `other`, in its order and then this one's."""
+        mine, theirs = self.description(), other.description()
+        return [k for k in {**theirs, **mine} if mine.get(k) != theirs.get(k)]
 
     def legend(self, key, level):
         return self.keys.get(key, {}).get(level) or ""
@@ -272,7 +284,8 @@ class UserLanguagesDialog(QDialog):
         self.slot_box.setSizeAdjustPolicy(QComboBox.AdjustToContents)
         self.slot_box.activated.connect(self._pick_slot)
         self.tag = QLineEdit()
-        self.tag.setPlaceholderText("la-VA")  # i18n: skip
+        # Not the tag alone: that looked like a tag that is already there.
+        self.tag.setPlaceholderText(_f("e.g. {tag}", tag="la-VA"))
         self.tag.setFixedWidth(130)
         self.tag.setToolTip(_("Language and country, e.g. la-VA, haw-US or sr-Latn-RS"))
         self.tag.textEdited.connect(self._tag_edited)
@@ -398,9 +411,11 @@ class UserLanguagesDialog(QDialog):
     # -- reading and writing the keyboard ------------------------------------------
 
     def load(self, status=""):
-        """Read the user languages off the GUI thread; called after show()."""
+        """Read the user languages off the GUI thread; called after show(). Only the
+        selected one with its keys: that takes about 3 s for each."""
+        slot = self.slot
         self._set_busy(_("Reading the user languages…"))
-        self.run_async(lambda: self.core.user_languages_get(with_keys=True),
+        self.run_async(lambda: self.core.user_languages_get(with_keys=True, keys_of=[slot]),
                        lambda ok, found: self._loaded(ok, found, status))
 
     def refresh(self):
@@ -415,6 +430,9 @@ class UserLanguagesDialog(QDialog):
         return {k: st[k] for k in ("tag", "override", "keys")} if st.get("filled") else None
 
     def _loaded(self, ok, found, status):
+        log.info("User languages read: ok=%s, filled: %s", ok,
+                 [st.get("tag") for st in found.get("slots") or [] if st.get("filled")]
+                 if ok and isinstance(found, dict) else found)
         self._set_busy(None)
         if not ok or not isinstance(found, dict):
             self.slots, status = [], _f("Cannot read the user languages: {error}", error=found)
@@ -431,7 +449,12 @@ class UserLanguagesDialog(QDialog):
             self.slot_box.addItem(
                 _f("{n}: {language}", n=i + 1, language=st.get("tag") or st.get("code"))
                 if st.get("filled") else _f("{n}: (empty)", n=i + 1))
-        self._open_slot(self.slot if self.slot < len(self.slots) else 0)
+        slot = self.slot if self.slot < len(self.slots) else 0
+        if self.slots and self.slots[slot].get("filled") and "keys" not in self.slots[slot]:
+            self.slot = slot                 # another keyboard, with fewer user languages
+            self.load(status)
+            return
+        self._open_slot(slot)
 
     def _open_slot(self, slot):
         self.slot = slot
@@ -449,10 +472,18 @@ class UserLanguagesDialog(QDialog):
         self._enable()
 
     def _save(self):
-        error = (self.draft.error() if self.draft.description()
+        log.info("Saving user language %d (%s), keys: %s", self.slot + 1, self.draft.tag,
+                 self.draft.changed_keys(self.saved))
+        error = (_("Give the language tag with a country, e.g. la-VA.") if not self.draft.tag
+                 else self.draft.error() if self.draft.description()
                  else _("Give at least one key a legend first."))
         if error:
-            self.status.setText(error)
+            wrong = next((k for k in self.tile if self.draft.key_error(k)), None)
+            if wrong:
+                self._pick_key(wrong)
+            elif not self.draft.tag:
+                self.tag.setFocus()
+            self._save_failed(error)
             return
         slot, tag, override = self.slot, self.draft.tag, self.draft.override
         keys, shown = self.draft.description(), self._shown()
@@ -461,11 +492,20 @@ class UserLanguagesDialog(QDialog):
             slot, tag, keys, override, expected=shown),
                        self._written)
 
+    def _save_failed(self, error):
+        """A window of its own: the status line alone was missed, and the language was not
+        on the keyboard."""
+        text = _f("Could not save the user language: {error}", error=error)
+        log.warning("User language %d (%s) not saved: %s", self.slot + 1, self.draft.tag, error)
+        self.status.setText(text)
+        message_box.warning(self, _("User languages"), text)
+
     def _written(self, ok, result):
+        log.info("User language write: ok=%s, %s", ok, result)
         self._set_busy(None)
         self._on_changed()
         if not ok:
-            self.status.setText(_f("Could not save the user language: {error}", error=result))
+            self._save_failed(result)
             return
         text = _("Saved.")
         missing = (result or {}).get("missing") if isinstance(result, dict) else None
@@ -526,7 +566,13 @@ class UserLanguagesDialog(QDialog):
             return
         if self._may_discard():
             self.status.setText("")
-            self._open_slot(index)
+            st = self.slots[index]
+            if st.get("filled") and "keys" not in st:
+                self.slot = index
+                self.draft = copy.deepcopy(self.saved)     # discarded
+                self.load()
+            else:
+                self._open_slot(index)
         else:
             self.slot_box.setCurrentIndex(self.slot)
 
@@ -559,13 +605,18 @@ class UserLanguagesDialog(QDialog):
         """Replace the draft with a CLDR Keyboard file. Nothing is written yet."""
         path, _filter = file_dialogs.get_open_file_name(
             self, _("Import a CLDR keyboard"), "", _("CLDR keyboard files (*.xml)"))
-        if not path or not self._may_discard():
+        if not path:
             return
         try:
             with open(path, "rb") as f:
                 found = cldr_keyboard.read(f.read())
         except (OSError, UserLanguageError) as e:
             self.status.setText(_f("Could not import the file: {error}", error=e))
+            return
+        # Only changed keys are lost: the file replaces them. A tag typed first is no reason
+        # to ask, because the import keeps it or asks for another one.
+        if self.draft.changed_keys(self.saved) and not self._ask_unsaved(
+                _("Import a CLDR keyboard"), _("The file replaces these changes. Import it?")):
             return
         tag, override = self.draft.tag, self.draft.override
         try:
@@ -597,8 +648,10 @@ class UserLanguagesDialog(QDialog):
             if names:
                 notes.append(_f(text, keys=", ".join(names)))
         if found.rules:
-            notes.append(_f("Rules of the file that the keyboard does not follow: {n}",
-                            n=found.rules))
+            more = len(found.rules) - _RULES_SHOWN
+            notes.append("\n".join([
+                _("The keyboard cannot do these replacements of the file:"),
+                *found.rules[:_RULES_SHOWN], *([f"… (+{more})"] if more > 0 else [])]))
         missing = user_languages.missing_glyphs(user_languages.characters(
             user_lang_outputs.split(found.keys)[0]))
         if missing:
@@ -669,8 +722,20 @@ class UserLanguagesDialog(QDialog):
     # -- closing -----------------------------------------------------------------------
 
     def _may_discard(self):
-        return not self.changed() or message_box.question(
-            self, _("User languages"), _("Discard the changes that are not saved?"),
+        return not self.changed() or self._ask_unsaved(
+            _("User languages"), _("Discard the changes that are not saved?"))
+
+    def _ask_unsaved(self, title, question):
+        """Name what is not saved and ask the question: True for yes."""
+        what = []
+        if (self.draft.tag, self.draft.override) != (self.saved.tag, self.saved.override):
+            what.append(_f("Language tag: {tag}", tag=self.draft.tag or "-"))
+        keys = [k.removeprefix("KC_") for k in self.draft.changed_keys(self.saved)]
+        if keys:
+            what.append(_f("Keys: {keys}", keys=", ".join(keys)))
+        return message_box.question(
+            self, title,
+            "\n".join([_("These changes are not on the keyboard yet:"), *what, "", question]),
             default=QMessageBox.No) == QMessageBox.Yes
 
     def reject(self):

@@ -3525,6 +3525,9 @@ class PolyCore(Observable):
     # ------------------------------------------------------------------
 
     DEVICE_CALL_TIMEOUT = 5  # seconds for a bounded run_sync device command
+    # The write of a user language is one job of up to 131 reports. A Split72 took 2.7 s for
+    # the 62 of the legends (2026-12-23); a failed write is followed by one of the old language.
+    USER_LANG_WRITE_TIMEOUT = 15
 
     # ---- AI agents on the number row (services/agents, cmd 45/46, v31+) --------
 
@@ -3956,14 +3959,14 @@ class PolyCore(Observable):
         for k in keys:
             cloud_relay.delete_session(channel, k)
 
-    def _device_call(self, name, fn):
+    def _device_call(self, name, fn, timeout=None):
         """run_sync wrapper returning a uniform (ok, payload) result.
 
         Normalizes the two operational failure modes into a clean error
         instead of an exception: worker suspended (paused / firmware flash
         holds exclusive()) and timeout."""
         try:
-            result = self.worker.run_sync(name, fn, timeout=self.DEVICE_CALL_TIMEOUT)
+            result = self.worker.run_sync(name, fn, timeout=timeout or self.DEVICE_CALL_TIMEOUT)
         except RuntimeError as e:       # suspended / stopping
             return False, str(e)
         except TimeoutError as e:
@@ -4242,18 +4245,19 @@ class PolyCore(Observable):
         return {"supported": self._keyboard_stores_outputs(),
                 "unicode_ready": self._typing.unicode_ready()}
 
-    def user_languages_get(self, with_keys=False):
+    def user_languages_get(self, with_keys=False, keys_of=None):
         """(ok, {"available", "typing": _language_typing(), "slots": [...]}). Each
         slot: {"slot", "filled", "tag", "code", "override", "lang_number", "other_half"},
         plus "keys" (the legends, as
         services/user_languages.decode() gives them, with their "output",
-        services/user_lang_outputs.py) for a filled slot when `with_keys`."""
+        services/user_lang_outputs.py) for a filled slot when `with_keys`. `keys_of`: the
+        slots to read them for, None for all. One slot takes about 3 s on a keyboard."""
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
         with self._user_lang_lock:
-            return self._user_languages_get_locked(with_keys)
+            return self._user_languages_get_locked(with_keys, keys_of)
 
-    def _user_languages_get_locked(self, with_keys):
+    def _user_languages_get_locked(self, with_keys, keys_of):
         """user_languages_get with _user_lang_lock held: a slot's code and legends
         are read without another client's write between them."""
         from polyhost.services import user_languages
@@ -4269,7 +4273,7 @@ class PolyCore(Observable):
                 return True, {"available": False, "slots": []}
             entry = {k: info[k] for k in ("slot", "filled", "tag", "code", "override",
                                           "lang_number", "other_half")}
-            if with_keys and info["filled"]:
+            if with_keys and info["filled"] and (keys_of is None or slot in keys_of):
                 ok, cells = self._device_call(
                     "user_lang_read", lambda c, s=slot: self.keeb.read_user_lang(s))
                 if not ok:
@@ -4433,7 +4437,8 @@ class PolyCore(Observable):
                 slot, pin,
                 lambda: self.keeb.write_user_lang(slot, tag, cells, bool(override),
                                                   *((data,) if stores else ())), c, old,
-                int.from_bytes(data[-4:], "little") if stores and data else None))
+                int.from_bytes(data[-4:], "little") if stores and data else None),
+            timeout=self.USER_LANG_WRITE_TIMEOUT)
         if not ok:
             if data != kept:
                 read_ok, now = (True, False) if held else self._user_lang_holds(slot, tag, cells)

@@ -76,7 +76,7 @@ class CldrKeyboardTest(unittest.TestCase):
         self.assertEqual(found.no_accent, ["3"])
         # No rule at all (pt-t-k0-abnt2.xml): the accent the keycap shows.
         self.assertEqual(keys["KC_4"]["output"], {"normal": {"dead": "\u0308"}})
-        self.assertEqual(found.rules, 2)                 # dotless i and alpha
+        self.assertEqual(found.rules, ["‹dot›i → ı", "‹other›(a) → α"])
 
     def test_a_mark_shows_the_glyph_with_a_circle(self):
         found = self._read(r'<key id="e" output="\u{0947}"/><key id="f" output="\u{093E}"/>',
@@ -111,14 +111,26 @@ class CldrKeyboardTest(unittest.TestCase):
                              <transform from="\m{cedilla}á" to="á\u{0327}"/>
                            </transformGroup></transforms>""")
         self.assertEqual(found.keys["KC_GRAVE"]["output"], {"normal": {"dead": "\u0327"}})
-        self.assertEqual(found.rules, 0)
+        self.assertEqual(found.rules, [])
 
-    def test_rules_for_backspace_are_counted(self):
+    def test_rules_that_the_keyboard_cannot_do_are_named(self):
         found = self._read("", '<layer modifiers="none"><row keys="1"/></layer>',
-                           """<transforms type="backspace"><transformGroup>
-                             <transform from="ab"/><transform from="cd"/>
+                           r"""<transforms type="backspace"><transformGroup>
+                             <transform from="ab"/><transform from="cd" to="c"/>
+                           </transformGroup></transforms>
+                           <transforms type="simple"><transformGroup>
+                             <transform from="\'\'" to="\u{323}"/>
+                             <transform from="x($[v])\|" to="$1\u{301}"/>
                            </transformGroup></transforms>""")
-        self.assertEqual(found.rules, 2)
+        self.assertEqual(found.rules, ["'' → ◌\u0323", "x…| → …◌\u0301", "ab ⌫ →", "cd ⌫ → c"])
+
+    def test_a_rule_counts_its_variables_once(self):
+        layer = '<layer modifiers="none"><row keys="1"/></layer>'
+        found = cldr_keyboard.read(_file("", layer, f"""
+            <variables><string id="v" value="{'a' * 1500}"/></variables>
+            <transforms type="simple"><transformGroup><transform from="${{v}}b" to="c"/>
+            </transformGroup></transforms>"""))
+        self.assertEqual(found.rules, ["a" * 1500 + "b → c"])
 
     def test_variables_that_double(self):
         layer = '<layer modifiers="none"><row keys="1"/></layer>'

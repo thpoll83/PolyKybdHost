@@ -13,6 +13,7 @@ from PyQt5.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QMessageBox, QPushB
 from polyhost.gui import message_box
 from polyhost.gui.ui_kit import WrapLabel, card, set_button_icon
 from polyhost.i18n import N_, _, _f, translate_message
+from polyhost.input import layout_installer
 from polyhost.input.layout_installer import installer
 from polyhost.services import mac_layout, win_layout, xkb_layout
 from polyhost.services.user_languages import UserLanguageError
@@ -258,4 +259,5 @@ class UserLayoutCard(QWidget):
             self._read()
             self._on_changed()
         self._set_busy(busy)
-        self.run_async(lambda: _call(fn), done)
+        self.run_async(lambda: _call(fn) if layout_installer.still_allowed()
+                       else (False, layout_installer.OFF), done)
