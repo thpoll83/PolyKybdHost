@@ -27,9 +27,12 @@ and "Custom languages…" open it, each on its tab.
 - **Key layout** (`KbLayoutDialog`, the rest of this file) says which key sits where, for
   every language, and writes each change at once.
 - **Custom languages** (`gui/user_languages_tab.py`) says what a key shows and types in one
-  language, and writes on "Save to the keyboard".
+  language, and writes on "Save to the keyboard". "Empty this custom language…" writes at
+  once, after a question.
 
 A tab is made when it is shown for the first time, because making it reads the keyboard.
+A click on its tray entry reads it again (another keyboard can be connected by now): the
+key layout tab is made anew, the languages tab keeps unsaved edits.
 The selected key goes along: `selected_keycodes()` gives the languages tab the key of the
 layer shown, else of the default layer, and `index_of()` finds the way back. The languages
 tab takes the default layer from the first tab, so a changed key is there without a second
