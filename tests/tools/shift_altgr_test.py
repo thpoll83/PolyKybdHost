@@ -121,6 +121,15 @@ class ToCheckTest(unittest.TestCase):
         self.assertEqual(G.to_check(new, G.change_marks(new, data())), [["xx-XX"]])
 
 
+    def test_a_hint_with_the_shift_altgr_character_alone_is_no_entry(self):
+        new = data()
+        new["langs"]["xx-XX"]["lv"]["linux"] = {
+            "KC_A": {"a": cell(97), "s": cell(98), "init": [False, True]}}
+        marks = G.change_marks(new, data())
+        self.assertEqual(list(marks), ["xx-XX"])
+        self.assertEqual(G.to_check(new, marks), [])
+
+
 class NamesTest(unittest.TestCase):
     def test_every_layout_has_a_language_and_a_country(self):
         name = G.layout_names()

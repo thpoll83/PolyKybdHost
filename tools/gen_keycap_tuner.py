@@ -418,7 +418,9 @@ def to_check(new: dict, marks: dict) -> list:
                 altgr = _look(new, code, os_name, kc)["altgr"]
                 text = "".join(chr(c) for c in (altgr[1] if altgr else []) if c >= 0x20)
                 seen.append((os_name, kc, why, text))
-                look |= not why.startswith("AltGr changed") or any(unicodedata.category(c)[0] in "LM" for c in text)
+                if "changed" in why:   # not a mark that only points at the hint's level
+                    look |= (not why.startswith("AltGr changed")
+                             or any(unicodedata.category(c)[0] in "LM" for c in text))
         if look:
             groups.setdefault(tuple(seen), []).append(code)
     return sorted((sorted(codes) for codes in groups.values()), key=lambda c: c[0])
