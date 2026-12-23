@@ -12,6 +12,7 @@ import io
 import json
 import os
 import sys
+import tempfile
 import threading
 import time
 import unittest
@@ -158,6 +159,19 @@ class PolyctlTest(unittest.TestCase):
         params = dict(server.received)[protocol.M_LANG_SET]
         self.assertEqual(params, {"lang": "deDE"})
         self.assertIn("language set to deDE", out)
+
+    def test_a_flag_needs_a_host_that_knows_flags(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            f.write('{"KC_Q": "q"}')
+        self.addCleanup(os.unlink, f.name)
+        for found, want in (({"available": True, "slots": []}, 1),
+                            ({"available": True, "slots": [], "flags": []}, 0)):
+            rc, _out, err, server = run_main(
+                ["lang", "define", "0", "la-VA", f.name, "--flag", "deDE"],
+                {protocol.M_ULANG_GET: found, protocol.M_ULANG_DEFINE: {"slot": 0}})
+            self.assertEqual(rc, want, err)
+            sent = [p for m, p in server.received if m == protocol.M_ULANG_DEFINE]
+            self.assertEqual([p.get("flag") for p in sent], ["deDE"] if want == 0 else [])
 
     def test_newer_policy_sends_choice(self):
         rc, out, err, server = run_main(

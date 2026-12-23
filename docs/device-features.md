@@ -357,9 +357,10 @@ full wiring, the preview rendering and the label-measurement rules are in
   (`gui/user_layout_card.py`) call it, never a tool of the MCP server. `user_lang_tag` in the core's status is the
   tag of the active language when it is a user language, and the GUI's
   `_switch_os_language()` selects the layout of that tag first, then the OS layout of the
-  code. Tray menu → Custom languages
-  (`gui/user_languages_dialog.py`) edits one slot at a time: tag, legends and outputs. It
-  shows the board of the keymap editor (`gui/user_lang_board.py`; both build it with
+  code. Tray menu → Custom languages opens the
+  second tab of the keymap window (`gui/keyboard_editor.py`; [`layout-editor.md`](layout-editor.md)
+  → *The window*). That tab (`gui/user_languages_tab.py`) edits one slot at a time: tag,
+  legends and outputs. It shows the board of the keymap editor (`gui/user_lang_board.py`; both build it with
   `gui/layout_dialog/board_scene.py`) with the default layer of the keyboard. Its
   keycaps come from `KeycapPreview.render_user_key()`, which follows the firmware's
   `get_setting()`: the offsets of the built-in a slot overrides, or en-US's, and de-DE's

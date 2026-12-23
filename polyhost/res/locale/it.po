@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 10:48+0000\n"
+"POT-Creation-Date: 2026-12-23 12:16+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: it\n"
@@ -559,7 +559,7 @@ msgstr ""
 "(questo computer)"
 
 #: polyhost/gui/about_dialog.py:200 polyhost/gui/settings_dialog.py:80
-#: polyhost/host.py:2150
+#: polyhost/host.py:2160
 msgid "Keyboard"
 msgstr "Tastiera"
 
@@ -568,7 +568,7 @@ msgid "About PolyKybdHost"
 msgstr "Informazioni su PolyKybdHost"
 
 #: polyhost/forwarder.py:334 polyhost/gui/about_dialog.py:284
-#: polyhost/host.py:365
+#: polyhost/host.py:366
 msgid "About"
 msgstr "Informazioni"
 
@@ -638,7 +638,6 @@ msgstr "Copia negli Appunti"
 #: polyhost/gui/installed_layouts_dialog.py:55 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:100 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_languages_dialog.py:536
 #: polyhost/gui/user_overlays_dialog.py:146
 msgid "Close"
 msgstr "Chiudi"
@@ -1071,7 +1070,7 @@ msgstr "Destro"
 #: polyhost/gui/cmd_menu.py:325 polyhost/gui/fontpack_extend_dialog.py:242
 #: polyhost/gui/fontpack_extend_dialog.py:827
 #: polyhost/gui/hid_fw_up_dialog.py:211 polyhost/gui/log_viewer.py:309
-#: polyhost/host.py:132
+#: polyhost/host.py:133
 msgid "Cancel"
 msgstr "Annulla"
 
@@ -1146,7 +1145,7 @@ msgid "ok"
 msgstr "ok"
 
 #. TRANSLATORS: font-pack bundle state in a status table
-#: polyhost/gui/cmd_menu.py:474 polyhost/host.py:2348
+#: polyhost/gui/cmd_menu.py:474 polyhost/host.py:2358
 msgid "stale"
 msgstr "obsoleto"
 
@@ -1166,12 +1165,13 @@ msgstr "fornito"
 msgid "PolyKybd commands (*.poly.cmd)"
 msgstr "Comandi PolyKybd (*.poly.cmd)"
 
-#: polyhost/gui/cmd_menu.py:485 polyhost/host.py:2479
+#: polyhost/gui/cmd_menu.py:485 polyhost/host.py:2489
 msgid "Open file"
 msgstr "Apri file"
 
 #: polyhost/gui/cmd_menu.py:515 polyhost/gui/cmd_menu.py:641
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:157
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:168
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:744
 msgid "Not Connected"
 msgstr "Non connessa"
 
@@ -2185,8 +2185,8 @@ msgstr "Esci e accedi di nuovo per avviare l'estensione."
 msgid "Log out and back in: GNOME starts a new extension only at login."
 msgstr "Esci e accedi di nuovo: GNOME avvia una nuova estensione solo all'accesso."
 
-#: polyhost/gui/hid_fw_up_dialog.py:170 polyhost/host.py:3041
-#: polyhost/host.py:3085 polyhost/host.py:3128
+#: polyhost/gui/hid_fw_up_dialog.py:170 polyhost/host.py:3051
+#: polyhost/host.py:3095 polyhost/host.py:3138
 msgid "Firmware Update"
 msgstr "Aggiornamento firmware"
 
@@ -2222,7 +2222,7 @@ msgid "Cancelling — waiting for current chunk to finish…"
 msgstr "Annullamento: attesa del completamento del blocco corrente…"
 
 #: polyhost/gui/i18n_qt.py:89 polyhost/gui/settings_dialog.py:187
-#: polyhost/gui/user_languages_dialog.py:434
+#: polyhost/gui/user_languages_tab.py:434
 msgid "Language"
 msgstr "Lingua"
 
@@ -2276,7 +2276,7 @@ msgid "You can add these again in the settings of the system."
 msgstr "Puoi aggiungerli di nuovo nelle impostazioni del sistema."
 
 #: polyhost/gui/installed_layouts_dialog.py:184
-#: polyhost/gui/user_layout_card.py:266
+#: polyhost/gui/user_layout_card.py:270
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "Impossibile rimuovere il layout di tastiera: {error}"
@@ -2286,17 +2286,17 @@ msgid "Removed."
 msgstr "Rimosso."
 
 #: polyhost/gui/installed_layouts_dialog.py:187
-#: polyhost/gui/user_layout_card.py:265
+#: polyhost/gui/user_layout_card.py:269
 msgid "Removing the keyboard layout…"
 msgstr "Rimozione del layout di tastiera…"
 
 #: polyhost/gui/installed_layouts_dialog.py:193
-#: polyhost/gui/user_layout_card.py:135 polyhost/gui/user_layout_card.py:271
+#: polyhost/gui/user_layout_card.py:135 polyhost/gui/user_layout_card.py:275
 msgid "Remove the layout"
 msgstr "Rimuovi il layout"
 
 #: polyhost/gui/installed_layouts_dialog.py:194
-#: polyhost/gui/user_layout_card.py:272
+#: polyhost/gui/user_layout_card.py:276
 #, python-brace-format
 msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
 msgstr "Hai tolto il layout {name} dalle impostazioni della tastiera del tuo desktop? Se un layout viene rimosso mentre è ancora in uso lì, il desktop potrebbe non caricare più alcun layout."
@@ -2390,6 +2390,25 @@ msgstr "Integrazioni"
 #: polyhost/gui/integrations_dialog.py:502
 msgid "Changes apply to the program after it restarts."
 msgstr "Le modifiche si applicano al programma dopo il suo riavvio."
+
+#: polyhost/gui/keyboard_editor.py:71 polyhost/host.py:483
+msgid "Configure Keymap"
+msgstr "Configura mappatura tasti"
+
+#. TRANSLATORS: tab where the user chooses which key is at which place of the
+#. keyboard.
+#: polyhost/gui/keyboard_editor.py:88
+msgid "Key layout"
+msgstr "Disposizione dei tasti"
+
+#: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_languages_tab.py:686
+#: polyhost/gui/user_languages_tab.py:716
+#: polyhost/gui/user_languages_tab.py:734
+#: polyhost/gui/user_languages_tab.py:860
+#: polyhost/gui/user_languages_tab.py:867
+#: polyhost/gui/user_languages_tab.py:1014
+msgid "Custom languages"
+msgstr "Lingue personalizzate"
 
 #: polyhost/gui/keyboard_settings.py:31
 msgid "Standard (normal legends)"
@@ -2503,7 +2522,7 @@ msgid "Off"
 msgstr "Spenta"
 
 #: polyhost/gui/keyboard_settings.py:326 polyhost/gui/settings_dialog.py:54
-#: polyhost/gui/user_languages_dialog.py:799
+#: polyhost/gui/user_languages_tab.py:815
 msgid "Automatic"
 msgstr "Automatico"
 
@@ -2757,36 +2776,37 @@ msgstr "Il tempo deve essere tra {lo} e {hi} ms, a passi di {step} ms."
 msgid "Tap dance {n}"
 msgstr "Tap dance {n}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:59
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:65
 msgid "PolyKybd Split72 Layout"
 msgstr "Layout PolyKybd Split72"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:158
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:169
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:745
 msgid "PolyKybd is not reachable. Please connect the keyboard and try again."
 msgstr "PolyKybd non è raggiungibile. Collega la tastiera e riprova."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:159
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:170
 msgid "Could not read layers from device"
 msgstr "Impossibile leggere i livelli dal dispositivo"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:172
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:183
 msgid "Layers:"
 msgstr "Livelli:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:240
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:252
 msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
 msgstr "Disegna ogni tasto come il keycap mostrato dalla tastiera. Un tasto la cui legenda non è modellata qui mantiene il testo del keycode."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:242
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:254
 msgid "Unavailable: the keycap fonts and layout tables could not be loaded, so keys show their keycode."
 msgstr "Non disponibile: impossibile caricare i font dei keycap e le tabelle di layout, quindi i tasti mostrano il loro keycode."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:248
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:260
 #, python-brace-format
 msgid "Partly unavailable — {reason}"
 msgstr "Parzialmente non disponibile: {reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:253
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:265
 #, python-brace-format
 msgid ""
 "Legends read from:\n"
@@ -2796,49 +2816,49 @@ msgstr ""
 "{source}"
 
 #. TRANSLATORS: keycap display mode -- show the raw keycode text.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:270
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:282
 msgid "Symbol"
 msgstr "Simbolo"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:270
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:282
 msgid "Every key shows its keycode."
 msgstr "Ogni tasto mostra il suo keycode."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:274
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:286
 msgid "Through the panel simulation: emissive pixels, bloom and the diffusion of the clear keycap cover — how the key actually reads."
 msgstr "Attraverso la simulazione del pannello: pixel emissivi, bagliore e diffusione della copertura trasparente del keycap, cioè come si legge davvero il tasto."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:344
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:356
 msgid "Preview language:"
 msgstr "Lingua dell'anteprima:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:355
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:367
 msgid "The layout the previews draw their legends in. Only the preview changes, not the keyboard."
 msgstr "Il layout in cui le anteprime disegnano le legende. Cambia solo l'anteprima, non la tastiera."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:357
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:369
 msgid "Type a language, a country or a code to search the list."
 msgstr "Digita una lingua, un paese o un codice per cercare nell'elenco."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:358
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:370
 msgid "Unavailable: the language table could not be loaded."
 msgstr "Non disponibile: impossibile caricare la tabella delle lingue."
 
 #. TRANSLATORS: label of a drop-down with Windows, macOS and Linux (operating
 #. system).
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:362
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:374
 msgid "OS:"
 msgstr "Sistema:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:369
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:381
 msgid "The operating system the previews draw their legends for. Only the preview changes, not the keyboard."
 msgstr "Il sistema operativo per cui le anteprime disegnano le legende. Cambia solo l'anteprima, non la tastiera."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:600
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:612
 msgid "Error"
 msgstr "Errore"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:600
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:612
 #, python-brace-format
 msgid ""
 "Failed to load:\n"
@@ -2849,6 +2869,14 @@ msgstr ""
 "{error}\n"
 "{details}"
 
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:651
+msgid "Edit legend…"
+msgstr "Modifica legenda…"
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:678
+msgid "Click the place on the keyboard first, then the marked key below."
+msgstr "Fai clic prima sulla posizione sulla tastiera, poi sul tasto evidenziato qui sotto."
+
 #: polyhost/gui/layout_dialog/keycap_preview.py:416
 msgid "no preview data (shipped or checkout)"
 msgstr "nessun dato di anteprima (né fornito né da checkout)"
@@ -2857,7 +2885,7 @@ msgstr "nessun dato di anteprima (né fornito né da checkout)"
 msgid "the shipped language table is missing"
 msgstr "la tabella delle lingue fornita è mancante"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:621 polyhost/host.py:3059
+#: polyhost/gui/layout_dialog/keycap_preview.py:621 polyhost/host.py:3069
 msgid "unknown"
 msgstr "sconosciuto"
 
@@ -2874,15 +2902,15 @@ msgstr ""
 msgid "(a firmware checkout is present but is not newer)"
 msgstr "(è presente un checkout del firmware, ma non è più recente)"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:66
+#: polyhost/gui/layout_dialog/keycode_browser.py:67
 msgid "Layers && Mods"
 msgstr "Livelli && modificatori"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:87
+#: polyhost/gui/layout_dialog/keycode_browser.py:88
 msgid "Combos"
 msgstr "Combo"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:90
+#: polyhost/gui/layout_dialog/keycode_browser.py:91
 msgid "Tap Dance"
 msgstr "Tap Dance"
 
@@ -3510,7 +3538,7 @@ msgstr "Nessuna corrispondenza"
 msgid "{index} of {total}"
 msgstr "{index} di {total}"
 
-#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:2042
+#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:2052
 msgid "Mock keyboard"
 msgstr "Tastiera simulata"
 
@@ -3702,11 +3730,11 @@ msgid "Don't ask again"
 msgstr "Non chiedere più"
 
 #: polyhost/gui/os_layout_offer.py:136 polyhost/gui/os_layout_offer.py:149
-#: polyhost/host.py:1730
+#: polyhost/host.py:1740
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "Le impostazioni sono state applicate, ma non è stato possibile salvarle nel file delle impostazioni. Un altro programma potrebbe tenerlo aperto. Modifica di nuovo un'impostazione più tardi per riprovare, oppure consulta il log."
 
-#: polyhost/gui/os_layout_offer.py:183 polyhost/gui/user_layout_card.py:286
+#: polyhost/gui/os_layout_offer.py:183 polyhost/gui/user_layout_card.py:290
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "Manca un passaggio: {step}"
@@ -3869,11 +3897,11 @@ msgstr "Keycap"
 msgid "Language flags"
 msgstr "Bandiere delle lingue"
 
-#: polyhost/gui/settings_dialog.py:84 polyhost/host.py:1800
+#: polyhost/gui/settings_dialog.py:84 polyhost/host.py:1810
 msgid "Tap-Hold Timing"
 msgstr "Tempi tocco-pressione"
 
-#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1796
+#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1806
 msgid "Key lighting"
 msgstr "Illuminazione dei tasti"
 
@@ -3949,7 +3977,7 @@ msgstr "Rilevamento dei problemi"
 msgid "Logs"
 msgstr "Log"
 
-#: polyhost/gui/settings_dialog.py:125 polyhost/host.py:632
+#: polyhost/gui/settings_dialog.py:125 polyhost/host.py:633
 msgid "Developer"
 msgstr "Sviluppatore"
 
@@ -3970,7 +3998,7 @@ msgstr "Usare sempre input Unicode per"
 msgid "Send Unicode input mode"
 msgstr "Invia modalità di input Unicode"
 
-#: polyhost/gui/settings_dialog.py:151 polyhost/host.py:1792
+#: polyhost/gui/settings_dialog.py:151 polyhost/host.py:1802
 msgid "Keycap brightness"
 msgstr "Luminosità dei keycap"
 
@@ -3978,23 +4006,23 @@ msgstr "Luminosità dei keycap"
 msgid "Idle animation"
 msgstr "Animazione di inattività"
 
-#: polyhost/gui/settings_dialog.py:153 polyhost/host.py:1755
+#: polyhost/gui/settings_dialog.py:153 polyhost/host.py:1765
 msgid "Idle After"
 msgstr "Inattività dopo"
 
-#: polyhost/gui/settings_dialog.py:154 polyhost/host.py:1756
+#: polyhost/gui/settings_dialog.py:154 polyhost/host.py:1766
 msgid "Displays off after"
 msgstr "Display spenti dopo"
 
-#: polyhost/gui/settings_dialog.py:155 polyhost/host.py:1757
+#: polyhost/gui/settings_dialog.py:155 polyhost/host.py:1767
 msgid "Keycap Script"
 msgstr "Scrittura dei keycap"
 
-#: polyhost/gui/settings_dialog.py:156 polyhost/host.py:1758
+#: polyhost/gui/settings_dialog.py:156 polyhost/host.py:1768
 msgid "Script placement"
 msgstr "Posizione della scrittura"
 
-#: polyhost/gui/settings_dialog.py:157 polyhost/host.py:1759
+#: polyhost/gui/settings_dialog.py:157 polyhost/host.py:1769
 msgid "Keycap Size"
 msgstr "Dimensione dei keycap"
 
@@ -4513,7 +4541,7 @@ msgstr "Solo Windows, sperimentale. Cambia la lingua di input con chiamate Win32
 
 #: polyhost/gui/settings_dialog.py:446
 msgid "Windows only, experimental. Offers to install a keyboard layout for a custom language, or for a language that Windows has no layout for. Windows asks for an administrator. Not tested on every version of Windows."
-msgstr "Solo Windows, sperimentale. Propone di installare un layout di tastiera per una lingua utente o per una lingua senza layout in Windows. Windows chiede un amministratore. Non provato su tutte le versioni di Windows."
+msgstr "Solo Windows, sperimentale. Propone di installare un layout di tastiera per una lingua personalizzata o per una lingua senza layout in Windows. Windows chiede un amministratore. Non provato su tutte le versioni di Windows."
 
 #: polyhost/gui/settings_dialog.py:450
 msgid "Uses the USB HID channel only, as if the keyboard had no fast link: firmware updates go over HID. For testing the HID path by hand."
@@ -4611,7 +4639,7 @@ msgstr "Avanzate"
 msgid "Shows the settings that most people never change."
 msgstr "Mostra le impostazioni che la maggior parte delle persone non cambia mai."
 
-#: polyhost/gui/settings_dialog.py:1048 polyhost/host.py:1773
+#: polyhost/gui/settings_dialog.py:1048 polyhost/host.py:1783
 msgid "PolyKybd Settings"
 msgstr "Impostazioni PolyKybd"
 
@@ -4939,7 +4967,7 @@ msgid "{prefix} — firmware v{fw_version} available"
 msgstr "{prefix} — disponibile firmware v{fw_version}"
 
 #: polyhost/forwarder.py:283 polyhost/gui/tray_notify.py:75
-#: polyhost/host.py:508
+#: polyhost/host.py:509
 msgid "Updates"
 msgstr "Aggiornamenti"
 
@@ -5065,374 +5093,369 @@ msgstr "Riavvio per completare l'aggiornamento…"
 msgid "Updating from v{current} to v{version}"
 msgstr "Aggiornamento da v{current} a v{version}"
 
-#: polyhost/gui/user_lang_board.py:55
+#: polyhost/gui/user_lang_board.py:56
 msgid "Not on the default layer:"
 msgstr "Non presenti nel livello predefinito:"
 
+#: polyhost/gui/user_lang_board.py:57
+msgid "Put it on the keyboard…"
+msgstr "Metti sulla tastiera…"
+
+#: polyhost/gui/user_lang_board.py:58
+msgid "Opens the key layout, where you choose the key that gets it"
+msgstr "Apre la disposizione dei tasti, dove scegli il tasto che lo riceve"
+
 #. TRANSLATORS: keycap display mode -- the rendered keycap image.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:272
-#: polyhost/gui/user_lang_board.py:79
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:284
+#: polyhost/gui/user_lang_board.py:87
 msgid "Preview"
 msgstr "Anteprima"
 
 #. TRANSLATORS: keycap display mode -- the keycap through the panel simulation.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:274
-#: polyhost/gui/user_lang_board.py:79
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:286
+#: polyhost/gui/user_lang_board.py:87
 msgid "Real"
 msgstr "Reale"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:292
-#: polyhost/gui/user_lang_board.py:91
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:304
+#: polyhost/gui/user_lang_board.py:99
 #, python-brace-format
 msgid "Unavailable: {reason}"
 msgstr "Non disponibile: {reason}"
 
-#: polyhost/gui/user_languages_dialog.py:51
+#: polyhost/gui/user_languages_tab.py:51
 msgid "This computer takes no Unicode input now because IBus is not running, so the keyboard sends only the other keys you chose, not the characters."
 msgstr "Questo computer ora non accetta input Unicode perché IBus non è in esecuzione, quindi la tastiera invia solo gli altri tasti scelti, non i caratteri."
 
-#: polyhost/gui/user_languages_dialog.py:53
+#: polyhost/gui/user_languages_tab.py:53
 msgid "This computer takes no Unicode input now because WinCompose is not running, so the keyboard sends only the other keys you chose, not the characters."
 msgstr "Questo computer ora non accetta input Unicode perché WinCompose non è in esecuzione, quindi la tastiera invia solo gli altri tasti scelti, non i caratteri."
 
-#: polyhost/gui/user_languages_dialog.py:55
+#: polyhost/gui/user_languages_tab.py:55
 msgid "This computer takes no Unicode input now because PolyHost has no Accessibility permission, so the keyboard sends only the other keys you chose, not the characters."
 msgstr "Questo computer ora non accetta input Unicode perché PolyHost non ha il permesso Accessibilità, quindi la tastiera invia solo gli altri tasti scelti, non i caratteri."
 
-#: polyhost/gui/user_languages_dialog.py:60
+#: polyhost/gui/user_languages_tab.py:60
 msgid "Computer's layout"
 msgstr "Layout del computer"
 
-#: polyhost/gui/user_languages_dialog.py:60
+#: polyhost/gui/user_languages_tab.py:60
 msgid "Characters"
 msgstr "Caratteri"
 
-#: polyhost/gui/user_languages_dialog.py:60
-#: polyhost/gui/user_languages_dialog.py:498
+#: polyhost/gui/user_languages_tab.py:60 polyhost/gui/user_languages_tab.py:497
 msgid "Legend"
 msgstr "Legenda"
 
-#: polyhost/gui/user_languages_dialog.py:61
+#: polyhost/gui/user_languages_tab.py:61
 msgid "Other key"
 msgstr "Altro tasto"
 
-#: polyhost/gui/user_languages_dialog.py:61
+#: polyhost/gui/user_languages_tab.py:61
 msgid "Dead key"
 msgstr "Tasto morto"
 
-#: polyhost/gui/user_languages_dialog.py:240
+#: polyhost/gui/user_languages_tab.py:240
 #, python-brace-format
 msgid "A language of your own: {tag}"
 msgstr "Una lingua tua: {tag}"
 
-#: polyhost/gui/user_languages_dialog.py:297
+#: polyhost/gui/user_languages_tab.py:297
 msgid "What the computer's layout gives"
 msgstr "Ciò che produce il layout del computer"
 
-#: polyhost/gui/user_languages_dialog.py:320
+#: polyhost/gui/user_languages_tab.py:320
 msgid "Up to three characters"
 msgstr "Fino a tre caratteri"
 
 #: polyhost/gui/layout_dialog/keycode_composer.py:85
-#: polyhost/gui/user_languages_dialog.py:330
-#: polyhost/gui/user_layout_card.py:21
+#: polyhost/gui/user_languages_tab.py:330 polyhost/gui/user_layout_card.py:21
 msgid "Shift"
 msgstr "Shift"
 
-#: polyhost/gui/user_languages_dialog.py:330
-#: polyhost/gui/user_layout_card.py:22
+#: polyhost/gui/user_languages_tab.py:330 polyhost/gui/user_layout_card.py:22
 msgid "AltGr"
 msgstr "AltGr"
 
-#: polyhost/gui/user_languages_dialog.py:410
-#: polyhost/gui/user_languages_dialog.py:671
-#: polyhost/gui/user_languages_dialog.py:701
-#: polyhost/gui/user_languages_dialog.py:719
-#: polyhost/gui/user_languages_dialog.py:844
-#: polyhost/gui/user_languages_dialog.py:851
-#: polyhost/gui/user_languages_dialog.py:998
-msgid "Custom languages"
-msgstr "Lingue personalizzate"
-
-#: polyhost/gui/user_languages_dialog.py:420
+#: polyhost/gui/user_languages_tab.py:420
 #, python-brace-format
 msgid "e.g. {tag}"
 msgstr "ad es. {tag}"
 
-#: polyhost/gui/user_languages_dialog.py:422
+#: polyhost/gui/user_languages_tab.py:422
 msgid "Type a language or a country and pick an entry. You can also type the tag, e.g. la-VA, haw-US or sr-Latn-RS."
 msgstr "Scrivi una lingua o un paese e scegli una voce. Puoi anche scrivere il tag, ad es. la-VA, haw-US o sr-Latn-RS."
 
-#: polyhost/gui/user_languages_dialog.py:428
+#: polyhost/gui/user_languages_tab.py:428
 msgid "Replace the built-in language with this tag"
 msgstr "Sostituisci la lingua integrata che ha questo tag"
 
-#: polyhost/gui/user_languages_dialog.py:431
+#: polyhost/gui/user_languages_tab.py:431
 msgid "Custom language"
 msgstr "Lingua personalizzata"
 
-#: polyhost/gui/user_languages_dialog.py:438
+#: polyhost/gui/user_languages_tab.py:438
 msgid "The flag that the keyboard shows for this language. Automatic is the flag of the country in the language tag."
 msgstr "La bandiera che la tastiera mostra per questa lingua. Automatico è la bandiera del paese nel tag della lingua."
 
-#: polyhost/gui/user_languages_dialog.py:441
+#: polyhost/gui/user_languages_tab.py:441
 msgid "Flag"
 msgstr "Bandiera"
 
-#: polyhost/gui/user_languages_dialog.py:451
+#: polyhost/gui/user_languages_tab.py:451
 msgid "Always type this language from the keyboard"
 msgstr "Digitare sempre questa lingua dalla tastiera"
 
-#: polyhost/gui/user_languages_dialog.py:452
+#: polyhost/gui/user_languages_tab.py:452
 msgid "Also when a keyboard layout is installed for it on this computer"
 msgstr "Anche quando su questo computer è installato un layout di tastiera per essa"
 
-#: polyhost/gui/user_languages_dialog.py:498
+#: polyhost/gui/user_languages_tab.py:497
 msgid "Level"
 msgstr "Livello"
 
-#: polyhost/gui/user_languages_dialog.py:498
+#: polyhost/gui/user_languages_tab.py:497
 msgid "Types"
 msgstr "Digita"
 
-#: polyhost/gui/user_languages_dialog.py:525
+#: polyhost/gui/user_languages_tab.py:524
 msgid "Type what the keys show"
 msgstr "Digita ciò che mostrano i tasti"
 
-#: polyhost/gui/user_languages_dialog.py:526
+#: polyhost/gui/user_languages_tab.py:525
 msgid "Every legend without an output of its own types itself"
 msgstr "Ogni legenda senza un output proprio digita se stessa"
 
-#: polyhost/gui/user_languages_dialog.py:528
+#: polyhost/gui/user_languages_tab.py:527
 msgid "Import a CLDR keyboard…"
 msgstr "Importa una tastiera CLDR…"
 
-#: polyhost/gui/user_languages_dialog.py:529
+#: polyhost/gui/user_languages_tab.py:528
 msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
 msgstr "Legge in questa finestra un file di layout di tastiera (.xml) del progetto Unicode CLDR. Il salvataggio avviene dopo."
 
-#: polyhost/gui/user_languages_dialog.py:532
+#: polyhost/gui/user_languages_tab.py:531
 msgid "Empty this custom language…"
 msgstr "Svuota questa lingua personalizzata…"
 
-#: polyhost/gui/user_languages_dialog.py:534
+#: polyhost/gui/user_languages_tab.py:533
 msgid "Save to the keyboard"
 msgstr "Salva nella tastiera"
 
-#: polyhost/gui/user_languages_dialog.py:555
+#: polyhost/gui/user_languages_tab.py:548
 msgid "Reading the custom languages…"
 msgstr "Lettura delle lingue personalizzate…"
 
-#: polyhost/gui/user_languages_dialog.py:594
+#: polyhost/gui/user_languages_tab.py:607
 #, python-brace-format
 msgid "Cannot read the custom languages: {error}"
 msgstr "Impossibile leggere le lingue personalizzate: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:597
+#: polyhost/gui/user_languages_tab.py:610
 msgid "This keyboard's firmware has no custom languages. They need firmware protocol 48 or newer."
 msgstr "Il firmware di questa tastiera non ha lingue personalizzate. Richiedono il protocollo firmware 48 o successivo."
 
-#: polyhost/gui/user_languages_dialog.py:607
+#: polyhost/gui/user_languages_tab.py:620
 #, python-brace-format
 msgid "{n}: {language}"
 msgstr "{n}: {language}"
 
 #: polyhost/gui/layout_dialog/combo_tab.py:309
 #: polyhost/gui/layout_dialog/combo_tab.py:390
-#: polyhost/gui/user_languages_dialog.py:608
+#: polyhost/gui/user_languages_tab.py:621
 #, python-brace-format
 msgid "{n}: (empty)"
 msgstr "{n}: (vuoto)"
 
-#: polyhost/gui/user_languages_dialog.py:635
-#: polyhost/gui/user_languages_dialog.py:907
+#: polyhost/gui/user_languages_tab.py:650
+#: polyhost/gui/user_languages_tab.py:923
 msgid "Give the language tag with a country, e.g. la-VA."
 msgstr "Indica il tag della lingua con un paese, ad es. la-VA."
 
-#: polyhost/gui/user_languages_dialog.py:637
+#: polyhost/gui/user_languages_tab.py:652
 msgid "Give at least one key a legend first."
 msgstr "Assegna prima una legenda ad almeno un tasto."
 
-#: polyhost/gui/user_languages_dialog.py:652
-#: polyhost/gui/user_languages_dialog.py:724
+#: polyhost/gui/user_languages_tab.py:667
+#: polyhost/gui/user_languages_tab.py:739
 msgid "Writing to the keyboard…"
 msgstr "Scrittura sulla tastiera…"
 
-#: polyhost/gui/user_languages_dialog.py:673
+#: polyhost/gui/user_languages_tab.py:688
 msgid "The computer and the keyboard use this language. Save it?"
 msgstr "Il computer e la tastiera usano questa lingua. Salvarla?"
 
-#: polyhost/gui/user_languages_dialog.py:681
+#: polyhost/gui/user_languages_tab.py:696
 msgid "Type a language, e.g. Latin, and pick an entry of the list."
 msgstr "Scrivi una lingua, ad es. Latin, e scegli una voce dell'elenco."
 
-#: polyhost/gui/user_languages_dialog.py:683
+#: polyhost/gui/user_languages_tab.py:698
 #, python-brace-format
 msgid "{tag} is a language of your own. No real language has this tag."
 msgstr "{tag} è una lingua tua. Nessuna lingua reale ha questo tag."
 
-#: polyhost/gui/user_languages_dialog.py:685
+#: polyhost/gui/user_languages_tab.py:700
 #, python-brace-format
 msgid "{tag}: no language with the code {code} is known."
 msgstr "{tag}: non è nota nessuna lingua con il codice {code}."
 
-#: polyhost/gui/user_languages_dialog.py:688
+#: polyhost/gui/user_languages_tab.py:703
 #, python-brace-format
 msgid "{tag}: no country with the code {code} is known."
 msgstr "{tag}: non è noto nessun paese con il codice {code}."
 
-#: polyhost/gui/user_languages_dialog.py:690
+#: polyhost/gui/user_languages_tab.py:705
 #, python-brace-format
 msgid "{tag} is {language}, {country}."
 msgstr "{tag} è {language}, {country}."
 
-#: polyhost/gui/user_languages_dialog.py:693
+#: polyhost/gui/user_languages_tab.py:708
 msgid "This language is not common there. Is it the one you mean?"
 msgstr "Questa lingua non è comune lì. È quella che intendi?"
 
-#: polyhost/gui/user_languages_dialog.py:698
+#: polyhost/gui/user_languages_tab.py:713
 #, python-brace-format
 msgid "Could not save the custom language: {error}"
 msgstr "Impossibile salvare la lingua personalizzata: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:710
+#: polyhost/gui/user_languages_tab.py:725
 msgid "Saved."
 msgstr "Salvato."
 
-#: polyhost/gui/user_languages_dialog.py:713
+#: polyhost/gui/user_languages_tab.py:728
 #, python-brace-format
 msgid "Saved. The keyboard has no glyph for: {characters}"
 msgstr "Salvato. La tastiera non ha un glifo per: {characters}"
 
-#: polyhost/gui/user_languages_dialog.py:720
+#: polyhost/gui/user_languages_tab.py:735
 #, python-brace-format
 msgid "Empty custom language {n}? Its legends are deleted from the keyboard."
 msgstr "Svuotare la lingua personalizzata {n}? Le sue legende vengono eliminate dalla tastiera."
 
-#: polyhost/gui/user_languages_dialog.py:732
+#: polyhost/gui/user_languages_tab.py:747
 msgid "Emptied."
 msgstr "Svuotata."
 
-#: polyhost/gui/user_languages_dialog.py:734
+#: polyhost/gui/user_languages_tab.py:749
 #, python-brace-format
 msgid "Could not empty the custom language: {error}"
 msgstr "Impossibile svuotare la lingua personalizzata: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:738
+#: polyhost/gui/user_languages_tab.py:753
 msgid "A key without a normal legend shows the US English one."
 msgstr "Un tasto senza legenda normale mostra quella dell'inglese USA."
 
-#: polyhost/gui/user_languages_dialog.py:740
+#: polyhost/gui/user_languages_tab.py:755
 msgid "What a key types is stored on this computer. A keyboard with firmware protocol 52 or newer types it; with this one the keys type it once the language is installed as a keyboard layout (Linux)."
 msgstr "Ciò che un tasto digita viene salvato su questo computer. Una tastiera con protocollo firmware 52 o più recente lo digita; con questa i tasti lo digitano quando la lingua è installata come layout di tastiera (Linux)."
 
-#: polyhost/gui/user_languages_dialog.py:744
+#: polyhost/gui/user_languages_tab.py:759
 msgid "The keyboard types what you set here while no keyboard layout is installed for the language."
 msgstr "La tastiera digita ciò che è impostato qui finché per la lingua non è installato un layout di tastiera."
 
-#: polyhost/gui/user_languages_dialog.py:811
+#: polyhost/gui/user_languages_tab.py:827
 msgid "Choose a picture…"
 msgstr "Scegli un'immagine…"
 
-#: polyhost/gui/user_languages_dialog.py:821
+#: polyhost/gui/user_languages_tab.py:837
 msgid "Own picture"
 msgstr "Immagine personale"
 
-#: polyhost/gui/user_languages_dialog.py:837
+#: polyhost/gui/user_languages_tab.py:853
 msgid "Choose a picture for the flag"
 msgstr "Scegli un'immagine per la bandiera"
 
-#: polyhost/gui/user_languages_dialog.py:838
+#: polyhost/gui/user_languages_tab.py:854
 msgid "Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 msgstr "Immagini (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 
-#: polyhost/gui/user_languages_dialog.py:845
+#: polyhost/gui/user_languages_tab.py:861
 #, python-brace-format
 msgid "Could not read the picture: {error}"
 msgstr "Impossibile leggere l'immagine: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:852
+#: polyhost/gui/user_languages_tab.py:868
 msgid "The keyboard shows the picture like this, with the language code at its right. Use it?"
 msgstr "La tastiera mostra l'immagine così, con il codice della lingua a destra. Usarla?"
 
-#: polyhost/gui/user_languages_dialog.py:868
+#: polyhost/gui/user_languages_tab.py:884
 #, python-brace-format
 msgid "Legends that now type themselves: {n}"
 msgstr "Legende che ora digitano se stesse: {n}"
 
-#: polyhost/gui/user_languages_dialog.py:873
+#: polyhost/gui/user_languages_tab.py:889
 msgid "CLDR keyboard files (*.xml)"
 msgstr "File di tastiera CLDR (*.xml)"
 
-#: polyhost/gui/user_languages_dialog.py:873
-#: polyhost/gui/user_languages_dialog.py:885
-#: polyhost/gui/user_languages_dialog.py:901
+#: polyhost/gui/user_languages_tab.py:889
+#: polyhost/gui/user_languages_tab.py:901
+#: polyhost/gui/user_languages_tab.py:917
 msgid "Import a CLDR keyboard"
 msgstr "Importa una tastiera CLDR"
 
-#: polyhost/gui/user_languages_dialog.py:880
+#: polyhost/gui/user_languages_tab.py:896
 #, python-brace-format
 msgid "Could not import the file: {error}"
 msgstr "Impossibile importare il file: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:885
+#: polyhost/gui/user_languages_tab.py:901
 msgid "The file replaces these changes. Import it?"
 msgstr "Il file sostituisce queste modifiche. Importarlo?"
 
-#: polyhost/gui/user_languages_dialog.py:898
+#: polyhost/gui/user_languages_tab.py:914
 #, python-brace-format
 msgid "Imported: {name}. Not saved yet."
 msgstr "Importato: {name}. Non ancora salvato."
 
-#: polyhost/gui/user_languages_dialog.py:909
+#: polyhost/gui/user_languages_tab.py:925
 #, python-brace-format
 msgid "Keys left out because a custom language has no such level (Shift+AltGr, for example): {n}"
 msgstr "Tasti omessi perché una lingua utente non ha quel livello (Maiusc+AltGr, per esempio): {n}"
 
-#: polyhost/gui/user_languages_dialog.py:912
+#: polyhost/gui/user_languages_tab.py:928
 #, python-brace-format
 msgid "Keys without an output, because their rules do more than add an accent: {keys}"
 msgstr "Tasti senza output, perché le loro regole fanno più che aggiungere un accento: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:914
+#: polyhost/gui/user_languages_tab.py:930
 #, python-brace-format
 msgid "Keys with more characters than one key can hold: {keys}"
 msgstr "Tasti con più caratteri di quanti ne contenga un tasto: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:920
+#: polyhost/gui/user_languages_tab.py:936
 msgid "The keyboard cannot do these replacements of the file:"
 msgstr "La tastiera non può eseguire queste sostituzioni del file:"
 
-#: polyhost/gui/user_languages_dialog.py:925
+#: polyhost/gui/user_languages_tab.py:941
 #, python-brace-format
 msgid "The keyboard has no glyph for: {characters}"
 msgstr "La tastiera non ha un glifo per: {characters}"
 
-#: polyhost/gui/user_languages_dialog.py:940
+#: polyhost/gui/user_languages_tab.py:956
 #, python-brace-format
 msgid "Key {key}"
 msgstr "Tasto {key}"
 
-#: polyhost/gui/user_languages_dialog.py:998
+#: polyhost/gui/user_languages_tab.py:1014
 msgid "Discard the changes that are not saved?"
 msgstr "Scartare le modifiche non salvate?"
 
-#: polyhost/gui/user_languages_dialog.py:1004
+#: polyhost/gui/user_languages_tab.py:1020
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "Tag della lingua: {tag}"
 
-#: polyhost/gui/user_languages_dialog.py:1006
+#: polyhost/gui/user_languages_tab.py:1022
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr "Bandiera: {flag}"
 
-#: polyhost/gui/user_languages_dialog.py:1009
+#: polyhost/gui/user_languages_tab.py:1025
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "Tasti: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:1012
+#: polyhost/gui/user_languages_tab.py:1028
 msgid "These changes are not on the keyboard yet:"
 msgstr "Queste modifiche non sono ancora sulla tastiera:"
 
@@ -5492,7 +5515,7 @@ msgstr "Nome"
 msgid "The name of the layout in the list of keyboard layouts of this computer. Leave it empty to use the name shown in grey."
 msgstr "Il nome del layout nell'elenco dei layout di tastiera di questo computer. Lascialo vuoto per usare il nome mostrato in grigio."
 
-#: polyhost/gui/user_layout_card.py:132 polyhost/gui/user_layout_card.py:207
+#: polyhost/gui/user_layout_card.py:132 polyhost/gui/user_layout_card.py:211
 msgid "Install as keyboard layout"
 msgstr "Installa come layout di tastiera"
 
@@ -5500,60 +5523,60 @@ msgstr "Installa come layout di tastiera"
 msgid "Other installed layouts:"
 msgstr "Altri layout installati:"
 
-#: polyhost/gui/user_layout_card.py:208
+#: polyhost/gui/user_layout_card.py:212
 msgid "Install again"
 msgstr "Installa di nuovo"
 
-#: polyhost/gui/user_layout_card.py:208
+#: polyhost/gui/user_layout_card.py:212
 msgid "Update the layout"
 msgstr "Aggiorna il layout"
 
-#: polyhost/gui/user_layout_card.py:226
+#: polyhost/gui/user_layout_card.py:230
 msgid "Linux loads such a layout only in a Wayland session. This is an X11 session."
 msgstr "Linux carica un layout di questo tipo solo in una sessione Wayland. Questa è una sessione X11."
 
-#: polyhost/gui/user_layout_card.py:228
+#: polyhost/gui/user_layout_card.py:232
 msgid "Save a custom language first. It can then be installed as a keyboard layout."
 msgstr "Salva prima una lingua personalizzata. Poi puoi installarla come layout di tastiera."
 
-#: polyhost/gui/user_layout_card.py:231
+#: polyhost/gui/user_layout_card.py:235
 #, python-brace-format
 msgid "There is no layout for this language: {error}"
 msgstr "Non c'è un layout per questa lingua: {error}"
 
-#: polyhost/gui/user_layout_card.py:233
+#: polyhost/gui/user_layout_card.py:237
 msgid "No key types anything of its own yet. Choose what the keys type, then save."
 msgstr "Nessun tasto digita ancora qualcosa di proprio. Scegli che cosa digitano i tasti, poi salva."
 
-#: polyhost/gui/user_layout_card.py:236
+#: polyhost/gui/user_layout_card.py:240
 msgid "Not installed. After the installation the keys type what you chose, in every application."
 msgstr "Non installato. Dopo l'installazione i tasti digitano ciò che hai scelto, in ogni applicazione."
 
-#: polyhost/gui/user_layout_card.py:239
+#: polyhost/gui/user_layout_card.py:243
 msgid "The language has changed since the installation. Update the layout."
 msgstr "La lingua è cambiata dopo l'installazione. Aggiorna il layout."
 
-#: polyhost/gui/user_layout_card.py:241
+#: polyhost/gui/user_layout_card.py:245
 msgid "The name has changed since the installation. Update the layout."
 msgstr "Il nome è cambiato dopo l'installazione. Aggiorna il layout."
 
-#: polyhost/gui/user_layout_card.py:243
+#: polyhost/gui/user_layout_card.py:247
 msgid "Installed."
 msgstr "Installato."
 
-#: polyhost/gui/user_layout_card.py:245
+#: polyhost/gui/user_layout_card.py:249
 msgid "Log out and in once to use the layout."
 msgstr "Esci e accedi di nuovo una volta per usare il layout."
 
-#: polyhost/gui/user_layout_card.py:249
+#: polyhost/gui/user_layout_card.py:253
 msgid "Save your changes before you install the layout."
 msgstr "Salva le modifiche prima di installare il layout."
 
-#: polyhost/gui/user_layout_card.py:256
+#: polyhost/gui/user_layout_card.py:260
 msgid "Installing the keyboard layout…"
 msgstr "Installazione del layout di tastiera…"
 
-#: polyhost/gui/user_layout_card.py:258
+#: polyhost/gui/user_layout_card.py:262
 #, python-brace-format
 msgid "Could not install the keyboard layout: {error}"
 msgstr "Impossibile installare il layout di tastiera: {error}"
@@ -5655,7 +5678,7 @@ msgstr "Passaggi: {n}"
 msgid "Remove the tutorial {title}."
 msgstr "Rimuovi il tutorial {title}."
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:83
+#: polyhost/gui/layout_dialog/keycode_browser.py:84
 #: polyhost/gui/user_overlays_dialog.py:194
 msgid "Macros"
 msgstr "Macro"
@@ -5731,239 +5754,235 @@ msgstr "Dimentica tutto"
 msgid "Cannot remove it: {error}"
 msgstr "Impossibile rimuoverlo: {error}"
 
-#: polyhost/host.py:157
+#: polyhost/host.py:158
 msgid "Updating keyboard font pack — please wait, do not unplug…"
 msgstr "Aggiornamento del pacchetto font della tastiera in corso: attendi e non scollegare…"
 
-#: polyhost/host.py:158
+#: polyhost/host.py:159
 #, python-brace-format
 msgid "PolyKybd — updating font pack ({percent}%)"
 msgstr "PolyKybd — aggiornamento del pacchetto font ({percent}%)"
 
-#: polyhost/host.py:159
+#: polyhost/host.py:160
 msgid "Keyboard font pack is up to date."
 msgstr "Il pacchetto font della tastiera è aggiornato."
 
-#: polyhost/host.py:160
+#: polyhost/host.py:161
 #, python-brace-format
 msgid "Font pack update failed: {error}"
 msgstr "Aggiornamento del pacchetto font non riuscito: {error}"
 
-#: polyhost/host.py:163
+#: polyhost/host.py:164
 msgid "Updating keyboard game data — please wait, do not unplug…"
 msgstr "Aggiornamento dei dati di gioco della tastiera in corso: attendi e non scollegare…"
 
-#: polyhost/host.py:164
+#: polyhost/host.py:165
 #, python-brace-format
 msgid "PolyKybd — updating game data ({percent}%)"
 msgstr "PolyKybd — aggiornamento dei dati di gioco ({percent}%)"
 
-#: polyhost/host.py:165
+#: polyhost/host.py:166
 msgid "Keyboard game data is up to date."
 msgstr "I dati di gioco della tastiera sono aggiornati."
 
-#: polyhost/host.py:166
+#: polyhost/host.py:167
 #, python-brace-format
 msgid "Game data update failed: {error}"
 msgstr "Aggiornamento dei dati di gioco non riuscito: {error}"
 
-#: polyhost/host.py:169
+#: polyhost/host.py:170
 msgid "Updating keyboard engine pack — please wait, do not unplug…"
 msgstr "Aggiornamento del pacchetto motore della tastiera in corso: attendi e non scollegare…"
 
-#: polyhost/host.py:170
+#: polyhost/host.py:171
 #, python-brace-format
 msgid "PolyKybd — updating engine pack ({percent}%)"
 msgstr "PolyKybd — aggiornamento del pacchetto motore ({percent}%)"
 
-#: polyhost/host.py:171
+#: polyhost/host.py:172
 msgid "Keyboard engine pack is up to date."
 msgstr "Il pacchetto motore della tastiera è aggiornato."
 
-#: polyhost/host.py:172
+#: polyhost/host.py:173
 #, python-brace-format
 msgid "Engine pack update failed: {error}"
 msgstr "Aggiornamento del pacchetto motore non riuscito: {error}"
 
-#: polyhost/host.py:348 polyhost/host.py:1389
+#: polyhost/host.py:349 polyhost/host.py:1394
 msgid "Waiting for PolyKybd..."
 msgstr "In attesa di PolyKybd..."
 
-#: polyhost/host.py:349 polyhost/host.py:1158
+#: polyhost/host.py:350 polyhost/host.py:1159
 msgid "Press to pause connection"
 msgstr "Premi per sospendere la connessione"
 
-#: polyhost/forwarder.py:367 polyhost/host.py:352
+#: polyhost/forwarder.py:367 polyhost/host.py:353
 msgid "Quit"
 msgstr "Esci"
 
-#: polyhost/host.py:360
+#: polyhost/host.py:361
 msgid "Quit && stop background daemon"
 msgstr "Esci && arresta il daemon in background"
 
-#: polyhost/forwarder.py:319 polyhost/host.py:371
+#: polyhost/forwarder.py:319 polyhost/host.py:372
 msgid "Integrations…"
 msgstr "Integrazioni…"
 
-#: polyhost/forwarder.py:325 polyhost/host.py:376
+#: polyhost/forwarder.py:325 polyhost/host.py:377
 msgid "Settings..."
 msgstr "Impostazioni..."
 
-#: polyhost/forwarder.py:338 polyhost/host.py:380
+#: polyhost/forwarder.py:338 polyhost/host.py:381
 msgid "Log file..."
 msgstr "File di log..."
 
-#: polyhost/forwarder.py:344 polyhost/host.py:388
+#: polyhost/forwarder.py:344 polyhost/host.py:389
 msgid "Report a Problem..."
 msgstr "Segnala un problema..."
 
-#: polyhost/forwarder.py:350 polyhost/host.py:404
+#: polyhost/forwarder.py:350 polyhost/host.py:405
 msgid "Collect logs..."
 msgstr "Raccogli log..."
 
-#: polyhost/host.py:412
+#: polyhost/host.py:413
 msgid "Read keyboard crash record"
 msgstr "Leggi registro dei crash della tastiera"
 
-#: polyhost/host.py:414
+#: polyhost/host.py:415
 msgid "Read the keyboard's last crash record from both halves and copy it to the clipboard."
 msgstr "Legge l'ultimo registro dei crash della tastiera da entrambe le metà e lo copia negli Appunti."
 
-#: polyhost/host.py:419
+#: polyhost/host.py:420
 msgid "Inspect Font Packs..."
 msgstr "Ispeziona pacchetti font..."
 
 #. TRANSLATORS: menu action (verb): pause the keyboard connection.
-#: polyhost/forwarder.py:271 polyhost/forwarder.py:434 polyhost/host.py:434
-#: polyhost/host.py:1160
+#: polyhost/forwarder.py:271 polyhost/forwarder.py:434 polyhost/host.py:435
+#: polyhost/host.py:1161
 msgid "Pause"
 msgstr "Pausa"
 
-#: polyhost/host.py:441
+#: polyhost/host.py:442
 msgid "Firmware newer than this app — safe mode…"
 msgstr "Firmware più recente di questa app: modalità provvisoria…"
 
-#: polyhost/host.py:443
+#: polyhost/host.py:444
 msgid "Choose how to handle a keyboard whose firmware is newer than this host app."
 msgstr "Scegli come gestire una tastiera il cui firmware è più recente di questa app host."
 
-#: polyhost/host.py:473
+#: polyhost/host.py:474
 msgid "AI Agents"
 msgstr "Agenti IA"
 
-#: polyhost/host.py:482
-msgid "Configure Keymap"
-msgstr "Configura mappatura tasti"
-
-#: polyhost/host.py:489
+#: polyhost/host.py:490
 msgid "Custom languages…"
 msgstr "Lingue personalizzate…"
 
-#: polyhost/host.py:497
+#: polyhost/host.py:498
 msgid "Tutorials…"
 msgstr "Tutorial…"
 
-#: polyhost/host.py:510
+#: polyhost/host.py:511
 msgid "Check for host update..."
 msgstr "Verifica aggiornamenti dell'host..."
 
-#: polyhost/host.py:552 polyhost/host.py:3056 polyhost/host.py:3259
+#: polyhost/host.py:553 polyhost/host.py:3066 polyhost/host.py:3269
 msgid "Check for firmware update…"
 msgstr "Verifica aggiornamenti del firmware…"
 
-#: polyhost/host.py:560
+#: polyhost/host.py:561
 msgid "Keyboard fonts"
 msgstr "Font della tastiera"
 
-#: polyhost/host.py:592
+#: polyhost/host.py:593
 msgid "Install WinCompose…"
 msgstr "Installa WinCompose…"
 
-#: polyhost/host.py:609
+#: polyhost/host.py:610
 msgid "Allow access to the keyboard (udev rule)…"
 msgstr "Consenti l'accesso alla tastiera (regola udev)…"
 
-#: polyhost/host.py:634
+#: polyhost/host.py:635
 msgid "Change System Input Language"
 msgstr "Cambia lingua di input del sistema"
 
-#: polyhost/host.py:640
+#: polyhost/host.py:641
 msgid "Inspect MRU Cache..."
 msgstr "Ispeziona cache MRU..."
 
-#: polyhost/host.py:646
+#: polyhost/host.py:647
 msgid "Mock Keyboard..."
 msgstr "Tastiera simulata..."
 
-#: polyhost/host.py:652
+#: polyhost/host.py:653
 msgid "Keycap tuner..."
 msgstr "Regolazione keycap..."
 
-#: polyhost/host.py:659
+#: polyhost/host.py:660
 msgid "Refresh unicode input mode"
 msgstr "Aggiorna modalità di input Unicode"
 
-#: polyhost/host.py:663
+#: polyhost/host.py:664
 msgid "Save MRU cache now"
 msgstr "Salva ora la cache MRU"
 
-#: polyhost/forwarder.py:360 polyhost/host.py:678
+#: polyhost/forwarder.py:360 polyhost/host.py:679
 msgid "Help && About"
 msgstr "Guida && informazioni"
 
-#: polyhost/forwarder.py:356 polyhost/host.py:686
+#: polyhost/forwarder.py:356 polyhost/host.py:687
 msgid "Open config folder"
 msgstr "Apri cartella di configurazione"
 
-#: polyhost/host.py:693
+#: polyhost/host.py:694
 msgid "Switch to Forwarder…"
 msgstr "Passa al forwarder…"
 
-#: polyhost/host.py:700
+#: polyhost/host.py:701
 msgid "Made by AI assistants…"
 msgstr "Creato dagli assistenti IA…"
 
-#: polyhost/host.py:706
+#: polyhost/host.py:707
 msgid "Remove keyboard layouts…"
 msgstr "Rimuovi layout di tastiera…"
 
-#: polyhost/host.py:718
+#: polyhost/host.py:719
 msgid "Only quit GUI"
 msgstr "Esci solo dall’interfaccia"
 
-#: polyhost/host.py:822
+#: polyhost/host.py:823
 msgid "System language query not supported for this platform."
 msgstr "Rilevamento della lingua di sistema non supportato su questa piattaforma."
 
-#: polyhost/host.py:997
+#: polyhost/host.py:998
 #, python-brace-format
 msgid "Retry keyboard fonts ({n} failed)…"
 msgid_plural "Retry keyboard fonts ({n} failed)…"
 msgstr[0] "Riprova font della tastiera ({n} non riuscito)…"
 msgstr[1] "Riprova font della tastiera ({n} non riusciti)…"
 
-#: polyhost/host.py:999
+#: polyhost/host.py:1000
 #, python-brace-format
 msgid "Re-flash the font bundles whose last attempt failed: {bundles}"
 msgstr "Riscrivi i bundle dei font il cui ultimo tentativo non è riuscito: {bundles}"
 
-#: polyhost/host.py:1005
+#: polyhost/host.py:1006
 #, python-brace-format
 msgid "Update keyboard fonts ({n})…"
 msgid_plural "Update keyboard fonts ({n})…"
 msgstr[0] "Aggiorna font della tastiera ({n})…"
 msgstr[1] "Aggiorna font della tastiera ({n})…"
 
-#: polyhost/host.py:1007
+#: polyhost/host.py:1008
 #, python-brace-format
 msgid "Flash the font bundles the keyboard is missing, behind on, or failed to take: {bundles}"
 msgstr "Scrivi i bundle dei font mancanti, non aggiornati o non accettati dalla tastiera: {bundles}"
 
-#: polyhost/host.py:1012
+#: polyhost/host.py:1013
 msgid "Keyboard fonts: up to date"
 msgstr "Font della tastiera: aggiornati"
 
-#: polyhost/host.py:1013
+#: polyhost/host.py:1014
 msgid ""
 "Every shipped font bundle is already on the keyboard.\n"
 "Developer → Font Pack → Re-flash all bundles forces a re-send if the keycaps still render wrong."
@@ -5971,101 +5990,101 @@ msgstr ""
 "Tutti i bundle dei font forniti sono già sulla tastiera.\n"
 "Sviluppatore → Pacchetto font → Riscrivi TUTTI i bundle forza un nuovo invio se i keycap vengono ancora visualizzati in modo errato."
 
-#: polyhost/forwarder.py:894 polyhost/host.py:1049
+#: polyhost/forwarder.py:894 polyhost/host.py:1050
 msgid "Config folder"
 msgstr "Cartella di configurazione"
 
 #. TRANSLATORS: {rate} is like "0.6 MB/s"; the fast USB link's measured speed.
-#: polyhost/host.py:1127
+#: polyhost/host.py:1128
 #, python-brace-format
 msgid "{rate} link"
 msgstr "collegamento a {rate}"
 
 #. TRANSLATORS: {kbps} is the HID channel's ceiling in KB/s (64).
-#: polyhost/host.py:1129
+#: polyhost/host.py:1130
 #, python-brace-format
 msgid "HID link, up to {kbps} KB/s"
 msgstr "collegamento HID, fino a {kbps} KB/s"
 
 #. TRANSLATORS: tray tooltip line; {link} is "0.6 MB/s link" or "HID link, up
 #. to 64 KB/s".
-#: polyhost/host.py:1136
+#: polyhost/host.py:1137
 #, python-brace-format
 msgid "Connected: {link}"
 msgstr "Connesso: {link}"
 
 #. TRANSLATORS: status row while paused; clicking it reconnects (verb).
-#: polyhost/host.py:1152
+#: polyhost/host.py:1153
 msgid "Reconnect"
 msgstr "Riconnetti"
 
 #. TRANSLATORS: menu action (verb): resume the keyboard connection.
-#: polyhost/forwarder.py:434 polyhost/host.py:1155
+#: polyhost/forwarder.py:434 polyhost/host.py:1156
 msgid "Resume"
 msgstr "Riprendi"
 
-#: polyhost/host.py:1233 polyhost/host.py:1316 polyhost/host.py:1371
+#: polyhost/host.py:1234 polyhost/host.py:1321 polyhost/host.py:1376
 #, python-brace-format
 msgid "Could not change OS language {language}."
 msgstr "Impossibile cambiare la lingua del sistema operativo {language}."
 
 #. TRANSLATORS: file-dialog filter; keep "(*.bin)" unchanged.
-#: polyhost/host.py:1404
+#: polyhost/host.py:1409
 msgid "Firmware image (*.bin)"
 msgstr "Immagine firmware (*.bin)"
 
-#: polyhost/host.py:1405
+#: polyhost/host.py:1410
 msgid "Select firmware .bin"
 msgstr "Seleziona firmware .bin"
 
-#: polyhost/host.py:1454
+#: polyhost/host.py:1459
 msgid "Firmware apply failed"
 msgstr "Applicazione del firmware non riuscita"
 
-#: polyhost/host.py:1455
+#: polyhost/host.py:1460
 msgid "Firmware flash failed"
 msgstr "Scrittura del firmware non riuscita"
 
-#: polyhost/host.py:1526 polyhost/host.py:1577
+#: polyhost/host.py:1531 polyhost/host.py:1582
 #, python-brace-format
 msgid "Selected Language: {language} {country}"
 msgstr "Lingua selezionata: {language} {country}"
 
-#: polyhost/host.py:1729
+#: polyhost/host.py:1739
 msgid "PolyHost settings"
 msgstr "Impostazioni di PolyHost"
 
-#: polyhost/host.py:1754
+#: polyhost/host.py:1764
 msgid "Idle Display"
 msgstr "Display inattivo"
 
-#: polyhost/host.py:1774
+#: polyhost/host.py:1784
 #, python-brace-format
 msgid "The keyboard did not accept this setting: {setting}"
 msgstr "La tastiera non ha accettato questa impostazione: {setting}"
 
-#: polyhost/host.py:1810 polyhost/host.py:1819
+#: polyhost/host.py:1820 polyhost/host.py:1829
 msgid "Switch to Forwarder"
 msgstr "Passa al forwarder"
 
-#: polyhost/host.py:1811
+#: polyhost/host.py:1821
 msgid "Use this computer as a forwarder? It will stop controlling a keyboard, and report its windows to the keyboard computer instead. This is for a computer with no keyboard, reached through NoMachine or Remote Desktop. Restart now?"
 msgstr "Usare questo computer come forwarder? Non controllerà più una tastiera e segnalerà le sue finestre al computer della tastiera. Serve per un computer senza tastiera, raggiunto tramite NoMachine o Desktop remoto. Riavviare ora?"
 
-#: polyhost/forwarder.py:928 polyhost/forwarder.py:968 polyhost/host.py:1820
+#: polyhost/forwarder.py:928 polyhost/forwarder.py:968 polyhost/host.py:1830
 msgid "The settings could not be saved to the settings file, so they will not take effect. Another program may be holding it open. Try again, or see the log."
 msgstr "Impossibile salvare le impostazioni nel file delle impostazioni, quindi non avranno effetto. Un altro programma potrebbe tenerlo aperto. Riprova o consulta il log."
 
-#: polyhost/host.py:1922
+#: polyhost/host.py:1932
 #, python-brace-format
 msgid "{side}: unreadable record {record}"
 msgstr "{side}: registro illeggibile {record}"
 
-#: polyhost/host.py:1925
+#: polyhost/host.py:1935
 msgid "Neither keyboard half holds a crash record."
 msgstr "Nessuna delle due metà della tastiera contiene un registro dei crash."
 
-#: polyhost/host.py:1927
+#: polyhost/host.py:1937
 #, python-brace-format
 msgid ""
 "Could not read the crash record.\n"
@@ -6076,117 +6095,117 @@ msgstr ""
 "\n"
 "{errors}"
 
-#: polyhost/host.py:1929
+#: polyhost/host.py:1939
 msgid "Keyboard crash record"
 msgstr "Registro dei crash della tastiera"
 
-#: polyhost/host.py:1938
+#: polyhost/host.py:1948
 #, python-brace-format
 msgid "Copied to the clipboard. Not read: {errors}"
 msgstr "Copiato negli Appunti. Non letti: {errors}"
 
-#: polyhost/host.py:2021
+#: polyhost/host.py:2031
 msgid "MRU Cache"
 msgstr "Cache MRU"
 
-#: polyhost/host.py:2021
+#: polyhost/host.py:2031
 msgid "MRU cache is not active (device not connected or MRU mode disabled)."
 msgstr "La cache MRU non è attiva (dispositivo non connesso o modalità MRU disattivata)."
 
-#: polyhost/host.py:2084
+#: polyhost/host.py:2094
 msgid "daemon client"
 msgstr "client del daemon"
 
-#: polyhost/host.py:2084
+#: polyhost/host.py:2094
 msgid "standalone"
 msgstr "autonomo"
 
 #. TRANSLATORS: keyboard connection state (adjective).
 #. TRANSLATORS: the forwarder's relay state, shown in brackets after its target
-#: polyhost/forwarder.py:1000 polyhost/host.py:2140
+#: polyhost/forwarder.py:1000 polyhost/host.py:2150
 msgid "paused"
 msgstr "in pausa"
 
-#: polyhost/host.py:2142
+#: polyhost/host.py:2152
 msgid "connected"
 msgstr "connessa"
 
-#: polyhost/host.py:2143
+#: polyhost/host.py:2153
 msgid "present — not connected (protocol/version)"
 msgstr "presente, non connessa (protocollo/versione)"
 
-#: polyhost/host.py:2151
+#: polyhost/host.py:2161
 msgid "No keyboard connected."
 msgstr "Nessuna tastiera connessa."
 
-#: polyhost/host.py:2155
+#: polyhost/host.py:2165
 msgid "⚠ mismatch"
 msgstr "⚠ non corrisponde"
 
-#: polyhost/host.py:2157
+#: polyhost/host.py:2167
 #, python-brace-format
 msgid "{n} languages loaded"
 msgid_plural "{n} languages loaded"
 msgstr[0] "{n} lingua caricata"
 msgstr[1] "{n} lingue caricate"
 
-#: polyhost/host.py:2160
+#: polyhost/host.py:2170
 #, python-brace-format
 msgid "<b>Connected keyboard:</b> {name} {state}"
 msgstr "<b>Tastiera connessa:</b> {name} {state}"
 
-#: polyhost/host.py:2162
+#: polyhost/host.py:2172
 #, python-brace-format
 msgid "<b>Firmware:</b> {firmware} &nbsp;·&nbsp; protocol {protocol}"
 msgstr "<b>Firmware:</b> {firmware} &nbsp;·&nbsp; protocollo {protocol}"
 
-#: polyhost/host.py:2164
+#: polyhost/host.py:2174
 #, python-brace-format
 msgid "<b>Hardware:</b> {hardware}"
 msgstr "<b>Hardware:</b> {hardware}"
 
-#: polyhost/host.py:2165
+#: polyhost/host.py:2175
 #, python-brace-format
 msgid "<b>Language:</b> {language}"
 msgstr "<b>Lingua:</b> {language}"
 
-#: polyhost/host.py:2168
+#: polyhost/host.py:2178
 #, python-brace-format
 msgid "<b>Link:</b> {link}"
 msgstr "<b>Collegamento:</b> {link}"
 
-#: polyhost/host.py:2175
+#: polyhost/host.py:2185
 #, python-brace-format
 msgid "<b>Uptime:</b> {uptime}"
 msgstr "<b>Tempo di attività:</b> {uptime}"
 
-#: polyhost/host.py:2177
+#: polyhost/host.py:2187
 #, python-brace-format
 msgid "<b>Overlay mappings:</b> {n} apps"
 msgid_plural "<b>Overlay mappings:</b> {n} apps"
 msgstr[0] "<b>Mappature degli overlay:</b> {n} app"
 msgstr[1] "<b>Mappature degli overlay:</b> {n} app"
 
-#: polyhost/forwarder.py:1020 polyhost/host.py:2179
+#: polyhost/forwarder.py:1020 polyhost/host.py:2189
 #, python-brace-format
 msgid "<b>Config:</b> {path}"
 msgstr "<b>Configurazione:</b> {path}"
 
-#: polyhost/forwarder.py:1021 polyhost/host.py:2180
+#: polyhost/forwarder.py:1021 polyhost/host.py:2190
 #, python-brace-format
 msgid "<b>Logs:</b> {path}"
 msgstr "<b>Log:</b> {path}"
 
-#: polyhost/forwarder.py:1034 polyhost/host.py:2228
+#: polyhost/forwarder.py:1034 polyhost/host.py:2238
 #, python-brace-format
 msgid "HID protocol P{protocol}"
 msgstr "Protocollo HID P{protocol}"
 
-#: polyhost/host.py:2233
+#: polyhost/host.py:2243
 msgid "Host software for the PolyKybd split keyboard with per-keycap OLED displays — tracks the active window and pushes overlays, language and keymap updates to the keyboard."
 msgstr "Software host per la tastiera split PolyKybd con display OLED su ogni keycap: rileva la finestra attiva e invia alla tastiera overlay, lingua e aggiornamenti della mappatura tasti."
 
-#: polyhost/host.py:2257
+#: polyhost/host.py:2267
 #, python-brace-format
 msgid ""
 "Changing input language to '{language}' failed with:\n"
@@ -6195,125 +6214,125 @@ msgstr ""
 "Il cambio della lingua di input in '{language}' non è riuscito:\n"
 "\"{error}\""
 
-#: polyhost/host.py:2276 polyhost/host.py:2293
+#: polyhost/host.py:2286 polyhost/host.py:2303
 #, python-brace-format
 msgid "Could not set {language}: {error}"
 msgstr "Impossibile impostare {language}: {error}"
 
-#: polyhost/host.py:2306
+#: polyhost/host.py:2316
 msgid "Show on the Number Row"
 msgstr "Mostra sulla riga dei numeri"
 
-#: polyhost/host.py:2315
+#: polyhost/host.py:2325
 msgid "Remove Agent"
 msgstr "Rimuovi agente"
 
-#: polyhost/host.py:2320
+#: polyhost/host.py:2330
 msgid "Set Up Hooks…"
 msgstr "Configura gli hook…"
 
-#: polyhost/host.py:2325
+#: polyhost/host.py:2335
 msgid "Pair a Forwarder…"
 msgstr "Associa un forwarder…"
 
-#: polyhost/host.py:2329
+#: polyhost/host.py:2339
 msgid "Connect Cloud Sessions…"
 msgstr "Collega sessioni cloud…"
 
-#: polyhost/host.py:2344
+#: polyhost/host.py:2354
 msgid "No agents reported"
 msgstr "Nessun agente segnalato"
 
-#: polyhost/host.py:2347
+#: polyhost/host.py:2357
 msgid "working"
 msgstr "al lavoro"
 
-#: polyhost/host.py:2347
+#: polyhost/host.py:2357
 msgid "waiting"
 msgstr "in attesa"
 
-#: polyhost/host.py:2347
+#: polyhost/host.py:2357
 msgid "done"
 msgstr "completato"
 
-#: polyhost/host.py:2348
+#: polyhost/host.py:2358
 msgid "idle"
 msgstr "inattivo"
 
-#: polyhost/host.py:2351
+#: polyhost/host.py:2361
 #, python-brace-format
 msgid "Key {key}: {name}, {state}, {title}"
 msgstr "Tasto {key}: {name}, {state}, {title}"
 
-#: polyhost/host.py:2356
+#: polyhost/host.py:2366
 #, python-brace-format
 msgid "Page {page}, {text}"
 msgstr "Pagina {page}, {text}"
 
-#: polyhost/host.py:2379
+#: polyhost/host.py:2389
 msgid "Remove All Inactive"
 msgstr "Rimuovi tutti gli inattivi"
 
-#: polyhost/host.py:2440
+#: polyhost/host.py:2450
 msgid "Open Cloud Session"
 msgstr "Apri sessione cloud"
 
-#: polyhost/host.py:2441
+#: polyhost/host.py:2451
 #, python-brace-format
 msgid "No browser tab or Claude app window shows the cloud session \"{title}\". Open it in the browser?"
 msgstr "Nessuna scheda del browser né finestra dell'app Claude mostra la sessione cloud «{title}». Vuoi aprirla nel browser?"
 
-#: polyhost/host.py:2448
+#: polyhost/host.py:2458
 msgid "Open in Browser"
 msgstr "Apri nel browser"
 
 #. TRANSLATORS: file-dialog filter; keep "(*.poly.yaml)" unchanged.
-#: polyhost/host.py:2478
+#: polyhost/host.py:2488
 msgid "PolyKybd overlay mapping (*.poly.yaml)"
 msgstr "Mappatura degli overlay PolyKybd (*.poly.yaml)"
 
 #: polyhost/forwarder.py:1071 polyhost/forwarder.py:1082
-#: polyhost/forwarder.py:1088 polyhost/host.py:2561 polyhost/host.py:2690
-#: polyhost/host.py:2704
+#: polyhost/forwarder.py:1088 polyhost/host.py:2571 polyhost/host.py:2700
+#: polyhost/host.py:2714
 msgid "Check for updates..."
 msgstr "Verifica aggiornamenti..."
 
-#: polyhost/host.py:2618 polyhost/host.py:3015 polyhost/host.py:3160
-#: polyhost/host.py:3197
+#: polyhost/host.py:2628 polyhost/host.py:3025 polyhost/host.py:3170
+#: polyhost/host.py:3207
 #, python-brace-format
 msgid "Update firmware to v{version}…"
 msgstr "Aggiorna il firmware alla v{version}…"
 
-#: polyhost/host.py:2642 polyhost/host.py:2697
+#: polyhost/host.py:2652 polyhost/host.py:2707
 #, python-brace-format
 msgid "Update to v{version} available"
 msgstr "Aggiornamento alla v{version} disponibile"
 
 #: polyhost/forwarder.py:1084 polyhost/forwarder.py:1090
-#: polyhost/forwarder.py:1101 polyhost/host.py:2653 polyhost/host.py:2688
-#: polyhost/host.py:2705 polyhost/host.py:2728
+#: polyhost/forwarder.py:1101 polyhost/host.py:2663 polyhost/host.py:2698
+#: polyhost/host.py:2715 polyhost/host.py:2738
 msgid "PolyKybdHost Update"
 msgstr "Aggiornamento di PolyKybdHost"
 
-#: polyhost/host.py:2654
+#: polyhost/host.py:2664
 #, python-brace-format
 msgid "Version {version} is available. Click the tray icon to update."
 msgstr "È disponibile la versione {version}. Fai clic sull'icona nell'area di notifica per aggiornare."
 
-#: polyhost/forwarder.py:1058 polyhost/host.py:2677
+#: polyhost/forwarder.py:1058 polyhost/host.py:2687
 msgid "Checking for updates..."
 msgstr "Verifica degli aggiornamenti..."
 
-#: polyhost/host.py:2687
+#: polyhost/host.py:2697
 msgid "No updates available"
 msgstr "Nessun aggiornamento disponibile"
 
-#: polyhost/forwarder.py:1085 polyhost/host.py:2689
+#: polyhost/forwarder.py:1085 polyhost/host.py:2699
 #, python-brace-format
 msgid "You are running the latest version (v{version})."
 msgstr "Stai usando la versione più recente (v{version})."
 
-#: polyhost/forwarder.py:1091 polyhost/host.py:2706
+#: polyhost/forwarder.py:1091 polyhost/host.py:2716
 #, python-brace-format
 msgid ""
 "Could not check for updates:\n"
@@ -6328,70 +6347,70 @@ msgstr ""
 "\n"
 "Esegui con --dev 1 per i dettagli."
 
-#: polyhost/host.py:2711 polyhost/host.py:3089
+#: polyhost/host.py:2721 polyhost/host.py:3099
 #, python-brace-format
 msgid "Released: {date}"
 msgstr "Rilasciata il: {date}"
 
-#: polyhost/forwarder.py:1072 polyhost/host.py:2712
+#: polyhost/forwarder.py:1072 polyhost/host.py:2722
 #, python-brace-format
 msgid "Version {version} is available."
 msgstr "È disponibile la versione {version}."
 
-#: polyhost/forwarder.py:1073 polyhost/host.py:2713
+#: polyhost/forwarder.py:1073 polyhost/host.py:2723
 msgid "Update PolyKybdHost"
 msgstr "Aggiorna PolyKybdHost"
 
-#: polyhost/host.py:2717
+#: polyhost/host.py:2727
 msgid "Download, install, and restart now?"
 msgstr "Scaricare, installare e riavviare ora?"
 
-#: polyhost/forwarder.py:1100 polyhost/host.py:2728
+#: polyhost/forwarder.py:1100 polyhost/host.py:2738
 #, python-brace-format
 msgid "Downloading v{version}…"
 msgstr "Download della v{version}…"
 
-#: polyhost/forwarder.py:1143 polyhost/host.py:2837
+#: polyhost/forwarder.py:1143 polyhost/host.py:2847
 msgid "Could not start the update relay; the update is incomplete. See the log for details."
 msgstr "Impossibile avviare il relay di aggiornamento; l'aggiornamento è incompleto. Consulta il log per i dettagli."
 
-#: polyhost/forwarder.py:1155 polyhost/host.py:2852
+#: polyhost/forwarder.py:1155 polyhost/host.py:2862
 msgid "Update failed"
 msgstr "Aggiornamento non riuscito"
 
-#: polyhost/forwarder.py:1155 polyhost/host.py:2852
+#: polyhost/forwarder.py:1155 polyhost/host.py:2862
 msgid "The update did not finish."
 msgstr "L’aggiornamento non è stato completato."
 
-#: polyhost/host.py:2976
+#: polyhost/host.py:2986
 #, python-brace-format
 msgid "{n} keyboard font bundle is out of date, and Auto Flash is off. Use Updates → Update keyboard fonts."
 msgid_plural "{n} keyboard font bundles are out of date, and Auto Flash is off. Use Updates → Update keyboard fonts."
 msgstr[0] "{n} pacchetto di font della tastiera non è aggiornato e la scrittura automatica è disattivata. Usa Aggiornamenti → Aggiorna font della tastiera."
 msgstr[1] "{n} pacchetti di font della tastiera non sono aggiornati e la scrittura automatica è disattivata. Usa Aggiornamenti → Aggiorna font della tastiera."
 
-#: polyhost/host.py:3027
+#: polyhost/host.py:3037
 msgid "PolyKybd Firmware Update"
 msgstr "Aggiornamento firmware PolyKybd"
 
-#: polyhost/host.py:3028
+#: polyhost/host.py:3038
 #, python-brace-format
 msgid "New firmware v{version} is available. Click the tray icon to update."
 msgstr "È disponibile il nuovo firmware v{version}. Fai clic sull'icona nell'area di notifica per aggiornare."
 
-#: polyhost/host.py:3042 polyhost/host.py:3086
+#: polyhost/host.py:3052 polyhost/host.py:3096
 msgid "The keyboard must be connected to update the firmware."
 msgstr "Per aggiornare il firmware la tastiera deve essere connessa."
 
-#: polyhost/host.py:3048
+#: polyhost/host.py:3058
 msgid "Checking for firmware update…"
 msgstr "Verifica degli aggiornamenti del firmware…"
 
-#: polyhost/host.py:3063 polyhost/host.py:3073 polyhost/host.py:3076
+#: polyhost/host.py:3073 polyhost/host.py:3083 polyhost/host.py:3086
 msgid "PolyKybd Firmware"
 msgstr "Firmware PolyKybd"
 
-#: polyhost/host.py:3064
+#: polyhost/host.py:3074
 #, python-brace-format
 msgid ""
 "Firmware v{version} has been released, but it does not include a downloadable firmware file, so it cannot be installed yet.\n"
@@ -6402,73 +6421,73 @@ msgstr ""
 "\n"
 "La tua tastiera è alla v{current}. Di solito significa che la build della release non è riuscita: la pagina della release riceverà il firmware una volta risolto il problema."
 
-#: polyhost/host.py:3074
+#: polyhost/host.py:3084
 msgid "No firmware release could be found."
 msgstr "Nessuna release del firmware trovata."
 
-#: polyhost/host.py:3077
+#: polyhost/host.py:3087
 #, python-brace-format
 msgid "You are running the latest firmware (v{version})."
 msgstr "Stai usando il firmware più recente (v{version})."
 
-#: polyhost/host.py:3091
+#: polyhost/host.py:3101
 #, python-brace-format
 msgid "Installed: v{version}"
 msgstr "Installato: v{version}"
 
-#: polyhost/host.py:3092
+#: polyhost/host.py:3102
 msgid "Installed: unknown (the keyboard did not report its version)"
 msgstr "Installato: sconosciuto (la tastiera non ha comunicato la sua versione)"
 
-#: polyhost/host.py:3093
+#: polyhost/host.py:3103
 #, python-brace-format
 msgid "Firmware {version} is available."
 msgstr "È disponibile il firmware {version}."
 
-#: polyhost/host.py:3095
+#: polyhost/host.py:3105
 msgid "Both halves update over HID and reboot automatically."
 msgstr "Entrambe le metà si aggiornano tramite HID e si riavviano automaticamente."
 
-#: polyhost/host.py:3097
+#: polyhost/host.py:3107
 #, python-brace-format
 msgid "You chose v{old}, but v{version} is the latest release now."
 msgstr "Hai scelto la v{old}, ma ora la versione più recente è la v{version}."
 
-#: polyhost/host.py:3103
+#: polyhost/host.py:3113
 #, python-brace-format
 msgid "Firmware v{newer} has been released without a firmware file, so this offers v{version}, the newest release that has one."
 msgstr "Il firmware v{newer} è stato rilasciato senza file del firmware, quindi viene proposta la v{version}, la versione più recente che lo include."
 
-#: polyhost/host.py:3109
+#: polyhost/host.py:3119
 msgid "This update changes your stored keymap once:"
 msgstr "Questo aggiornamento modifica una sola volta la tua mappatura tasti salvata:"
 
-#: polyhost/host.py:3111
+#: polyhost/host.py:3121
 msgid "Keys you remapped and your macros stay as they are."
 msgstr "I tasti che hai riassegnato e le tue macro restano come sono."
 
-#: polyhost/host.py:3112
+#: polyhost/host.py:3122
 msgid "Update PolyKybd Firmware"
 msgstr "Aggiorna firmware PolyKybd"
 
-#: polyhost/host.py:3116
+#: polyhost/host.py:3126
 msgid "Download and flash now?"
 msgstr "Scaricare e scrivere ora?"
 
-#: polyhost/host.py:3127
+#: polyhost/host.py:3137
 #, python-brace-format
 msgid "Downloading firmware v{version}…"
 msgstr "Download del firmware v{version}…"
 
-#: polyhost/host.py:3173 polyhost/host.py:3437
+#: polyhost/host.py:3183 polyhost/host.py:3447
 msgid "Cancelling…"
 msgstr "Annullamento…"
 
-#: polyhost/host.py:3208
+#: polyhost/host.py:3218
 msgid "Firmware Update Failed"
 msgstr "Aggiornamento del firmware non riuscito"
 
-#: polyhost/host.py:3209
+#: polyhost/host.py:3219
 #, python-brace-format
 msgid ""
 "Could not download the firmware:\n"
@@ -6479,11 +6498,11 @@ msgstr ""
 "\n"
 "{error}"
 
-#: polyhost/host.py:3301 polyhost/host.py:3340 polyhost/host.py:3348
+#: polyhost/host.py:3311 polyhost/host.py:3350 polyhost/host.py:3358
 msgid "Allow access to the keyboard"
 msgstr "Consenti l'accesso alla tastiera"
 
-#: polyhost/host.py:3302
+#: polyhost/host.py:3312
 msgid ""
 "On Linux a udev rule lets this app open the keyboard without root: its HID interface, and its serial port for faster firmware and font-pack updates. The rule file is /etc/udev/rules.d/99-hid.rules.\n"
 "\n"
@@ -6493,7 +6512,7 @@ msgstr ""
 "\n"
 "Il sistema ti chiederà la password (PolicyKit). Dopo, scollega la tastiera e ricollegala."
 
-#: polyhost/host.py:3341
+#: polyhost/host.py:3351
 msgid ""
 "The udev rule is installed.\n"
 "\n"
@@ -6503,11 +6522,11 @@ msgstr ""
 "\n"
 "Scollega la tastiera e ricollegala perché i nuovi permessi abbiano effetto."
 
-#: polyhost/host.py:3349
+#: polyhost/host.py:3359
 msgid "The udev rule was not installed."
 msgstr "La regola udev non è stata installata."
 
-#: polyhost/host.py:3350
+#: polyhost/host.py:3360
 #, python-brace-format
 msgid ""
 "{error}\n"
@@ -6520,12 +6539,12 @@ msgstr ""
 "Puoi anche eseguire questi comandi in un terminale:\n"
 "{commands}"
 
-#: polyhost/host.py:3403 polyhost/host.py:3417 polyhost/host.py:3461
-#: polyhost/host.py:3470 polyhost/host.py:3476
+#: polyhost/host.py:3413 polyhost/host.py:3427 polyhost/host.py:3471
+#: polyhost/host.py:3480 polyhost/host.py:3486
 msgid "Install WinCompose"
 msgstr "Installa WinCompose"
 
-#: polyhost/host.py:3404
+#: polyhost/host.py:3414
 msgid ""
 "WinCompose lets your PolyKybd type any unicode character on Windows — emoji, accents and the language layers all go through it. Without it the keyboard falls back to the far more limited native Windows input.\n"
 "\n"
@@ -6535,11 +6554,11 @@ msgstr ""
 "\n"
 "La build di WinCompose di PolyKybd verrà scaricata da GitHub e ne verrà avviato il programma di installazione (Windows ti chiederà di confermare)."
 
-#: polyhost/host.py:3417
+#: polyhost/host.py:3427
 msgid "Looking for the latest WinCompose release…"
 msgstr "Ricerca dell'ultima versione di WinCompose…"
 
-#: polyhost/host.py:3462
+#: polyhost/host.py:3472
 msgid ""
 "No ready-made installer was found for download.\n"
 "\n"
@@ -6549,7 +6568,7 @@ msgstr ""
 "\n"
 "La pagina delle release si aprirà nel browser: scarica ed esegui il setup da lì."
 
-#: polyhost/host.py:3471
+#: polyhost/host.py:3481
 #, python-brace-format
 msgid ""
 "The download failed:\n"
@@ -6560,7 +6579,7 @@ msgstr ""
 "\n"
 "{error}"
 
-#: polyhost/host.py:3477
+#: polyhost/host.py:3487
 #, python-brace-format
 msgid ""
 "The installer could not be started:\n"
@@ -6577,7 +6596,7 @@ msgstr ""
 "È stato salvato in:\n"
 "{path}"
 
-#: polyhost/host.py:3484
+#: polyhost/host.py:3494
 msgid "The WinCompose installer has started. Once it finishes and WinCompose is running, PolyKybd will switch to it automatically."
 msgstr "Il programma di installazione di WinCompose è stato avviato. Al termine, quando WinCompose sarà in esecuzione, PolyKybd passerà automaticamente a usarlo."
 

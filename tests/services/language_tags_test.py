@@ -28,6 +28,11 @@ class LanguageTagsTest(unittest.TestCase):
         self.assertEqual(tags("nig")[0], "pcm-NG")       # a language before a country
         self.assertEqual((tags("test"), tags(" ")), ([], []))
 
+    def test_the_own_names_that_cldr_does_not_have(self):
+        for name, tag in (("crnogorski", "cnr-ME"), ("gagana samoa", "sm-WS"),
+                          ("qırımtatar tili", "crh-UA"), ("QIRIMTATAR TİLİ", "crh-UA")):
+            self.assertIn(tag, [t for t, _label in language_tags.search(name)])
+
     def test_a_language_of_your_own(self):
         self.assertEqual(language_tags.own_tag([]), "qaa-ZZ")
         self.assertEqual(language_tags.own_tag(["qaa-AT", "", "la-VA", "qab-ZZ"]), "qac-ZZ")

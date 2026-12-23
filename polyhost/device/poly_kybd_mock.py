@@ -462,6 +462,8 @@ class PolyKybdMock:
 
     @property
     def builtin_codes(self) -> list:
+        if not self._wire.builtin_codes:      # enumerate_lang() here does not ask the wire
+            self._wire.enumerate_lang()
         return self._wire.builtin_codes
 
     def get_user_lang_info(self, slot) -> tuple[bool, dict | str]:

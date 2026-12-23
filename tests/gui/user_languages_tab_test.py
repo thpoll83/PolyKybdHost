@@ -1,4 +1,4 @@
-"""Tray > User languages (gui/user_languages_dialog.py)."""
+"""The Custom languages tab (gui/user_languages_tab.py)."""
 import os
 import tempfile
 import unittest
@@ -14,7 +14,7 @@ try:
 except ImportError as e:  # pragma: no cover - no PyQt5
     _IMPORT_ERR = e
 if _IMPORT_ERR is None:
-    from polyhost.gui import user_languages_dialog as uld
+    from polyhost.gui import user_languages_tab as uld
 from polyhost.services import user_lang_outputs, user_lang_picture, user_languages
 
 
@@ -73,7 +73,7 @@ class _Core:
 
 
 @unittest.skipIf(_IMPORT_ERR, f"PyQt5/offscreen unavailable: {_IMPORT_ERR}")
-class UserLanguagesDialogTest(unittest.TestCase):
+class UserLanguagesTabTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
@@ -97,7 +97,7 @@ class UserLanguagesDialogTest(unittest.TestCase):
         self.changes = 0
         def changed():
             self.changes += 1
-        dialog = uld.UserLanguagesDialog(core, lambda fn, done: done(*fn()), on_changed=changed)
+        dialog = uld.UserLanguagesTab(core, lambda fn, done: done(*fn()), on_changed=changed)
         self.addCleanup(dialog.deleteLater)
         dialog.show()
         dialog.load()
@@ -136,7 +136,7 @@ class UserLanguagesDialogTest(unittest.TestCase):
         self.choose(dialog.flag, "deDE")
         self.assertTrue(dialog.changed())
         self.question.return_value = QMessageBox.No
-        dialog.reject()
+        self.assertFalse(dialog.may_discard())
         self.assertIn("Flag: Germany (DE)", self.question.call_args[0][2])
         dialog.save_button.click()
         self.assertEqual(core.slots[0]["flag"], "deDE")
@@ -422,12 +422,23 @@ class UserLanguagesDialogTest(unittest.TestCase):
         dialog.save_button.click()
         self.assertIn(core.refuse, self.warning.call_args.args[2])
 
+    def test_the_large_picture_follows_the_override(self):
+        core = _Core()
+        core.slots[0] = {"tag": "ru-RU", "override": False,
+                         "keys": {"KC_Q": {"normal": "q", "altgr": "x"}}}
+        dialog = self.open(core)
+        dialog.resize(1600, 1000)
+        before = dialog.picture.pixmap().toImage()
+        dialog.override.click()
+        self.assertNotEqual(dialog.board.picture("KC_Q").toImage(), before)
+        self.assertEqual(dialog.picture.pixmap().toImage(), dialog.board.picture("KC_Q").toImage())
+
     def test_the_question_names_what_is_not_saved(self):
         core = _Core()
         core.user_language_define(0, "la-VA", {"KC_Q": "q", "KC_A": "a"})
         dialog = self.open(core)
         self.type_in(dialog.rows["normal"].legend, "w")
-        dialog.close()
+        dialog.may_discard()
         text = self.question.call_args.args[2]
         self.assertIn("Keys: Q\n", text)
         self.assertNotIn("la-VA", text)
@@ -439,12 +450,10 @@ class UserLanguagesDialogTest(unittest.TestCase):
         dialog.slot_box.setCurrentIndex(1)
         dialog._pick_slot(1)
         self.assertEqual((dialog.slot, dialog.slot_box.currentIndex()), (0, 0))
-        dialog.close()
-        self.assertTrue(dialog.isVisible())
+        self.assertFalse(dialog.may_discard())
         self.assertEqual(self.question.call_count, 2)
         self.question.return_value = QMessageBox.Yes
-        dialog.close()
-        self.assertFalse(dialog.isVisible())
+        self.assertTrue(dialog.may_discard())
         self.assertEqual(self.question.call_count, 3)
 
     def test_empty_a_slot(self):

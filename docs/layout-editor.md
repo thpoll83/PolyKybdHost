@@ -19,6 +19,29 @@ and two rounds were spent inferring that from the symptoms instead of asking.
 
 ---
 
+## The window
+
+`gui/keyboard_editor.py` is one window with two tabs. The tray entries "Configure Keymap"
+and "Custom languages…" open it, each on its tab.
+
+- **Key layout** (`KbLayoutDialog`, the rest of this file) says which key sits where, for
+  every language, and writes each change at once.
+- **Custom languages** (`gui/user_languages_tab.py`) says what a key shows and types in one
+  language, and writes on "Save to the keyboard". "Empty this custom language…" writes at
+  once, after a question.
+
+A tab is made when it is shown for the first time, because making it reads the keyboard.
+A click on its tray entry reads it again (another keyboard can be connected by now): the
+key layout tab is made anew, the languages tab keeps unsaved edits.
+The selected key goes along: `selected_keycodes()` gives the languages tab the key of the
+layer shown, else of the default layer, and `index_of()` finds the way back. The languages
+tab takes the default layer from the first tab, so a changed key is there without a second
+read. "Edit legend…" (right-click) goes to the second tab. "Put it on the keyboard…", next
+to a key that is not on the default layer, goes to the first one and marks that key.
+
+Each tab is in a scroll area, so the minimum width of one (1386 px for Custom languages in
+English, 1512 px in German) does not become the minimum of the window.
+
 ## What the editor is
 
 - **Layout dialog** (`polyhost/gui/layout_dialog/`): fully implemented — layer switching re-renders all key labels from the cached buffer; clicking a key then selecting from the browser writes immediately to the device via `set_dynamic_keycode()` and keeps the local buffer in sync. `RenderableKey` carries `matrix_index` for row/col derivation.

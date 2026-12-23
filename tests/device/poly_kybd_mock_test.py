@@ -38,6 +38,9 @@ class TestPolyKybdMockIdentity(unittest.TestCase):
     def test_get_sw_version_number(self):
         self.assertEqual(self.mock.get_sw_version_number(), [2, 3, 4])
 
+    def test_the_built_in_languages_are_known_after_a_connect(self):
+        self.assertIn("enUS", self.mock.builtin_codes)
+
     def test_get_hw_version(self):
         self.assertEqual(self.mock.get_hw_version(), "2.3.4")
 

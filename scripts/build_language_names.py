@@ -102,6 +102,7 @@ def build_tags():
             name = Locale(lang).languages.get(lang)
         except UnknownLocaleError:
             name = None
+        name = name or NATIVE.get(lang)
         if name and name != languages[lang]:
             native[lang] = name
     return {"languages": languages, "countries": {**countries, **ENGLISH_COUNTRIES},

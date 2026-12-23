@@ -46,6 +46,7 @@ from polyhost.gui.icon_state_manager import IconStateManager
 from polyhost.gui.qt_crash import install_qt_message_handler
 from polyhost.gui.tray_wait import TrayVisibilityWaiter
 from polyhost.gui.log_viewer import LogViewerDialog
+from polyhost.gui.keyboard_editor import ICONS, KEYS, LANGUAGES, KeyboardEditor
 from polyhost.gui.layout_dialog.kb_layout_dialog import KbLayoutDialog
 from polyhost.gui.settings_dialog import SettingsDialog
 from polyhost.gui.cmd_menu import CommandsSubMenu
@@ -479,17 +480,17 @@ class PolyHost(QApplication):
         self.agents_menu.aboutToShow.connect(self.refresh_agents_menu)
 
         # Drives the device through core.keymap_*, so it works in both modes.
-        self.layout_editor = QAction(get_icon("keyboard.svg"), _("Configure Keymap"), parent=self)
+        self.layout_editor = QAction(get_icon(ICONS[KEYS]), _("Configure Keymap"), parent=self)
         # noinspection PyUnresolvedReferences
         self.layout_editor.triggered.connect(self.open_layout_editor)
         self.menu.addAction(self.layout_editor)
 
         # The dialog says so when no keyboard is connected or its firmware is too old.
-        self.user_languages_action = QAction(get_icon("translate.svg"),
+        self.user_languages_action = QAction(get_icon(ICONS[LANGUAGES]),
                                              _("Custom languages…"), parent=self)
         # noinspection PyUnresolvedReferences
         self.user_languages_action.triggered.connect(self.open_user_languages)
-        self.user_languages_dialog = None
+        self.keyboard_editor = None          # the window of both entries
         self.menu.addAction(self.user_languages_action)
 
         # Tutorials (gui/tutorials_dialog.py): YAML scripts that point at keys with the
@@ -1245,9 +1246,7 @@ class PolyHost(QApplication):
         installed for it when there is one, else the OS layout of its code, else US
         English: the keyboard types what differs from that (core/language_typing.py). A
         language that the user chose to type from the keyboard takes US English."""
-        from polyhost.core import language_typing
-        chosen = self._keyboard_can_type() and language_typing.chosen(
-            self.core.settings_get(language_typing.SETTING), code, user_tag)
+        chosen = self._keyboard_types_by_choice(code, user_tag)
         language = get_lang_and_country(code)
         if chosen:
             ok, msg = False, "the keyboard types it (the user's choice)"
@@ -1269,6 +1268,12 @@ class PolyHost(QApplication):
         self._os_typing = typing if isinstance(typing, dict) else {}
         # The keyboard types every character as Unicode when US English is not active.
         return ok or chosen, msg
+
+    def _keyboard_types_by_choice(self, code, user_tag):
+        """Did the user choose that the keyboard types this language, and can it?"""
+        from polyhost.core import language_typing
+        return self._keyboard_can_type() and language_typing.chosen(
+            self.core.settings_get(language_typing.SETTING), code, user_tag)
 
     def _keyboard_can_type(self):
         """Can the connected keyboard type a language itself (protocol 52)?"""
@@ -1587,8 +1592,23 @@ class PolyHost(QApplication):
     def open_layout_editor(self):
         # Driven through the core's keymap_* methods, so it works in-process
         # (worker run_sync) and in client mode (RPC) alike.
-        self.layout_dialog = KbLayoutDialog(self.core, self.device_settings)
-        self.layout_dialog.showMaximized()      # the board wants the whole screen
+        self._open_keyboard_editor(KEYS)
+
+    def open_user_languages(self):
+        self._open_keyboard_editor(LANGUAGES)
+
+    def _open_keyboard_editor(self, tab):
+        if self.keyboard_editor is None or not self.keyboard_editor.isVisible():
+            # New each time: another keyboard can be connected by now.
+            self.keyboard_editor = KeyboardEditor(
+                lambda: KbLayoutDialog(self.core, self.device_settings), self._user_languages_tab)
+        self.keyboard_editor.open(tab)
+
+    def _user_languages_tab(self):
+        from polyhost.gui.user_languages_tab import UserLanguagesTab
+        return UserLanguagesTab(
+            self.core, self._core_click, on_changed=self._reload_language_menu,
+            on_layout_changed=self._user_layout_changed)
 
     def open_tutorials(self):
         from polyhost.gui.tutorials_dialog import TutorialsDialog
@@ -1611,19 +1631,6 @@ class PolyHost(QApplication):
         self.user_overlays_dialog.show()
         self.user_overlays_dialog.load()
 
-    def open_user_languages(self):
-        from polyhost.gui.user_languages_dialog import UserLanguagesDialog
-        if self.user_languages_dialog is not None and self.user_languages_dialog.isVisible():
-            self.user_languages_dialog.raise_()
-            self.user_languages_dialog.activateWindow()
-            self.user_languages_dialog.refresh()
-            return
-        self.user_languages_dialog = UserLanguagesDialog(
-            self.core, self._core_click, on_changed=self._reload_language_menu,
-            on_layout_changed=self._user_layout_changed)
-        self.user_languages_dialog.show()
-        self.user_languages_dialog.load()
-
     def open_installed_layouts(self):
         from polyhost.gui.installed_layouts_dialog import InstalledLayoutsDialog
         if self.installed_layouts_dialog is None:
@@ -1644,8 +1651,11 @@ class PolyHost(QApplication):
         return bool(value)
 
     def _user_layout_changed(self):
-        """A layout was installed or removed: select the one of the active language again."""
-        if self.current_lang and self._os_user_tag:
+        """A layout was installed or removed: select the one of the active language again. For
+        a built-in language only when the user chose to type it from the keyboard: that
+        depends on the US English layout, which can be the one that was removed."""
+        if self.current_lang and (self._os_user_tag
+                                  or self._keyboard_types_by_choice(self.current_lang, None)):
             ok, msg = self._switch_os_language(self.current_lang, self._os_user_tag)
             if not ok:
                 self.log.warning("Could not change OS language %s. (%s)", self.current_lang, msg)

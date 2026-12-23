@@ -243,7 +243,24 @@ class HostTest(unittest.TestCase):
         app.helper.set_generated_language.return_value = (False, "none")
         app.helper.us_layout_active.return_value = us
         app._keyboard_can_type = lambda: PolyHost._keyboard_can_type(app)
+        app._keyboard_types_by_choice = \
+            lambda code, tag: PolyHost._keyboard_types_by_choice(app, code, tag)
         return app, lambda code, tag=None: PolyHost._switch_os_language(app, code, tag)
+
+    def test_a_removed_layout_and_a_language_the_keyboard_types(self):
+        from polyhost.host import PolyHost
+        app, _switch = self._switch_app()
+        app._switch_os_language.return_value = (True, "")
+        for code, tag, again in (("deDE", None, True), ("frFR", None, False), ("qaZZ", "la-VA", True)):
+            app.current_lang, app._os_user_tag = code, tag
+            app._switch_os_language.reset_mock()
+            PolyHost._user_layout_changed(app)
+            self.assertEqual(app._switch_os_language.called, again, code)
+        app.keeb.protocol_version = 51           # firmware that cannot type a language
+        app.current_lang, app._os_user_tag = "deDE", None
+        app._switch_os_language.reset_mock()
+        PolyHost._user_layout_changed(app)
+        app._switch_os_language.assert_not_called()
 
     def test_a_language_the_keyboard_types_takes_us_english(self):
         app, switch = self._switch_app(installed=("en", "de", "fr"))

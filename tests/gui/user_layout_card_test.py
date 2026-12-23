@@ -13,7 +13,7 @@ try:
 except ImportError as e:  # pragma: no cover - no PyQt5
     _IMPORT_ERR = e
 if _IMPORT_ERR is None:
-    from polyhost.gui import user_languages_dialog as uld, user_layout_card as ulc
+    from polyhost.gui import user_languages_tab as uld, user_layout_card as ulc
 from polyhost import i18n
 from polyhost.input import layout_installer, xkb_install
 from polyhost.services.xkb_layout import SEVERAL_CHARACTERS, Layout, XkbError, layout_name
@@ -109,7 +109,7 @@ class UserLayoutCardTest(unittest.TestCase):
 
         def switched():
             self.switches += 1
-        dialog = uld.UserLanguagesDialog(core or _Core(*slots), self.run_async,
+        dialog = uld.UserLanguagesTab(core or _Core(*slots), self.run_async,
                                          on_layout_changed=switched)
         self.addCleanup(dialog.deleteLater)
         dialog.show()
@@ -161,6 +161,20 @@ class UserLayoutCardTest(unittest.TestCase):
         name("")
         card.install_button.click()
         self.assertEqual(self.installer.titles["la-VA"], "")
+
+    def test_the_name_is_read_again_after_a_failed_read(self):
+        self.installer.layouts["la-VA"], self.installer.titles["la-VA"] = "x", "My Latin"
+        with mock.patch.object(ulc, "read_state", side_effect=OSError("busy")):
+            dialog, card = self.open(("la-VA", LA))
+            self.assertEqual(card.name.text(), "")
+            card.name.setText("Latin 2")
+            card.name.textEdited.emit("Latin 2")
+        dialog.load()
+        self.assertEqual(card.name.text(), "Latin 2")       # typed after the failed read
+        with mock.patch.object(ulc, "read_state", side_effect=OSError("busy")):
+            dialog, card = self.open(("la-VA", LA))
+        dialog.load()
+        self.assertEqual(card.name.text(), "My Latin")
 
     def test_no_name_box_where_a_layout_cannot_be_named(self):
         self.installer.NAMES = False

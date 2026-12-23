@@ -208,6 +208,13 @@ class WindowsTest(unittest.TestCase):
         win_install.remove("la-VA")
         self.assertEqual((win_install.klids("la-VA"), win_install.installed("la-VA")), ([], None))
 
+    @staticmethod
+    def change_list(command):
+        return subprocess.run(
+            ["powershell", "-NoProfile", "-Command", "$ErrorActionPreference='Stop';"
+             "$WarningPreference='SilentlyContinue'; $list = Get-WinUserLanguageList;" + command],
+            capture_output=True, check=True).stdout.decode().strip()
+
     def test_the_layout_is_in_a_language_of_its_own(self):
         def languages():
             # A loop over the variable: in a pipe the whole list is one object.
@@ -233,6 +240,38 @@ class WindowsTest(unittest.TestCase):
                 win_install.remove(tag)
                 self.assertEqual(languages(), before)
                 self.assertEqual(win_layout_list.leftovers(), [])
+
+    def test_a_language_the_user_added_again_stays(self):
+        """The mark of the first installation is still there: nothing removed it."""
+        powershell = self.change_list
+        remove = ("foreach ($l in @($list)) { if ($l.LanguageTag -eq 'la-VA') "
+                  "{ [void]$list.Remove($l) } } Set-WinUserLanguageList $list -Force")
+        self.addCleanup(powershell, remove)
+        self.addCleanup(win_install.remove, "la-VA")
+        win_install.install(win_install.generate("la-VA", LA))
+        powershell(remove)
+        powershell("$list.Add('la-VA'); Set-WinUserLanguageList $list -Force")
+        self.addCleanup(win_install.remove, "haw-US")
+        win_install.install(win_install.generate("haw-US", LA))
+        win_install.remove("haw-US")
+        self.assertEqual(powershell("foreach ($l in $list) "
+                                    "{ if ($l.LanguageTag -eq 'la-VA') { 'there' } }"), "there")
+
+    def test_the_first_language_keeps_a_layout(self):
+        """Ours was the only one left in it, and Windows gives the language one again."""
+        tips = self.change_list("$list[0].InputMethodTips -join ' '").split()
+        self.addCleanup(self.change_list, "$list[0].InputMethodTips.Clear();" + "".join(
+            f"$list[0].InputMethodTips.Add('{t}');" for t in tips)
+            + "Set-WinUserLanguageList $list -Force")
+        self.addCleanup(win_install.remove, "xx-YY")
+        win_install.install(win_install.generate("xx-YY", LA))
+        self.change_list("".join(f"[void]$list[0].InputMethodTips.Remove('{t}');" for t in tips)
+                         + "Set-WinUserLanguageList $list -Force")
+        klid, = win_install.klids("xx-YY")
+        left = self.change_list("$list[0].InputMethodTips -join ' '").split()
+        self.assertEqual([t.split(":")[1].lower() for t in left], [klid])
+        win_install.remove("xx-YY")
+        self.assertTrue(self.change_list("$list[0].InputMethodTips -join ' '"))
 
     def test_the_users_own_name_is_stored(self):
         self.addCleanup(win_install.remove, "la-VA")

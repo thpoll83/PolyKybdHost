@@ -57,9 +57,10 @@ def own_tag(used) -> str:
 
 
 def _plain(text):
-    """Lower case, without accents."""
+    """Lower case, without accents. The Turkic dotless i counts as an i: its capital is the
+    same I."""
     return "".join(c for c in unicodedata.normalize("NFKD", text.casefold())
-                   if not unicodedata.combining(c))
+                   if not unicodedata.combining(c)).replace("ı", "i")
 
 
 @functools.lru_cache(maxsize=1)

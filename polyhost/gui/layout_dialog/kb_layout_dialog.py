@@ -2,9 +2,10 @@ import json
 import logging
 import traceback
 
+from PyQt5.QtCore import Qt, pyqtSignal
 from PyQt5.QtGui import QGuiApplication, QCursor
 from PyQt5.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
+    QMenu, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel,
     QToolButton, QButtonGroup, QComboBox,
     QGraphicsScene,
@@ -12,6 +13,7 @@ from PyQt5.QtWidgets import (
 
 from polyhost.gui import message_box
 from polyhost.device.device_settings import DeviceSettings
+from polyhost.device.keys import KeyCode
 from polyhost.gui.button_array import ButtonArray
 from polyhost.gui.layout_dialog.qmk_keycode_helper import describe_keycode, parse_layer_names
 from polyhost.gui.layout_dialog.keycap_preview import (
@@ -26,12 +28,14 @@ from polyhost.gui.layout_dialog.board_scene import (
 from polyhost.gui.layout_dialog import status_screen_render as ssr
 from polyhost.gui.layout_dialog.status_screen_render import StatusScreenRenderer
 from polyhost.gui.layout_dialog.keycode_browser import KeycodeBrowser
+from polyhost.gui.user_lang_board import tap_keycode
 from polyhost.gui.zoomable_graphics_view import ZoomableGraphicsView
 from polyhost.i18n import _, _f
 from polyhost.input.unicode_input import get_host_os
 from polyhost.kle.kle_praser import parse_kle
 from polyhost.services import macro_label as ml
 from polyhost.services import macro_look as mkl
+from polyhost.services.lang_legends import LANGUAGE_KEYCODES
 
 def _lang_code(value):
     """`value` as an `xx-YY` language code, or None when it is not one.
@@ -52,6 +56,8 @@ PREVIEW_OS = (("WINDOWS", "Windows"), ("MACOS", "macOS"), ("LINUX", "Linux"))
 
 
 class KbLayoutDialog(BoardScene, QMainWindow):
+    legend_wanted = pyqtSignal()              # "Edit legend…" for the selected key
+
     def __init__(self, core, settings: DeviceSettings, parent=None):
         super().__init__(parent)
         self.log = logging.getLogger('PolyHost')
@@ -71,6 +77,7 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         self.selected_key = None
         self.keys = {}
         self.current_layer = 0
+        self.default_layer = None                 # not known until the keyboard says it
         self.key_buffer = None
         # A macro key draws its real keycap rather than reading `MACRO(3)`, so the
         # editor needs the same fonts and the macro list the Macros tab uses. Loaded
@@ -143,6 +150,10 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         self.scene = QGraphicsScene()
         self.view = ZoomableGraphicsView(zoom_callback=self.zoom, fit_scene=True)
         self.view.setScene(self.scene)
+        self.view.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.view.customContextMenuRequested.connect(self._show_key_menu)
+        self.hint = QLabel("")
+        self.hint.hide()
 
         self.keycode_browser = KeycodeBrowser(core=self.core)
         self.keycode_browser.keycodeSelected.connect(self.keycodeSelected)
@@ -186,6 +197,7 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         header_layout.addWidget(self._build_keycap_modes())
         main_layout.addLayout(header_layout)
         main_layout.addWidget(self.view)
+        main_layout.addWidget(self.hint)
         main_layout.addWidget(self.keycode_browser)
         central.setLayout(main_layout)
         self.setCentralWidget(central)
@@ -200,7 +212,7 @@ class KbLayoutDialog(BoardScene, QMainWindow):
             self.log.info("Received dynamic key buffer: %d", len(self.key_buffer))
             ok, default_layer = self.core.keymap_default_layer()
             if ok and self.num_layers and 0 <= default_layer < self.num_layers:
-                self.current_layer = default_layer
+                self.current_layer = self.default_layer = default_layer
                 self.layers.set_active(default_layer)
             # BEFORE the first paint: `_keycap_for` reads this list, so drawing the
             # layer first leaves every macro key showing MACRO(3) until something
@@ -609,6 +621,85 @@ class KbLayoutDialog(BoardScene, QMainWindow):
             max_idx = self.settings.MATRIX_COLUMNS * self.settings.MATRIX_ROWS
             self.keycode_browser.show_keycode(self.key_buffer[idx + self.current_layer * max_idx])
 
+    # -- the selected key, for the other tab of gui/keyboard_editor.py ----------------
+
+    def _layer_keycodes(self, layer):
+        size = self.settings.MATRIX_COLUMNS * self.settings.MATRIX_ROWS
+        return list(self.key_buffer[layer * size:(layer + 1) * size])
+
+    def default_layer_keycodes(self):
+        """None when the keyboard did not say which layer it is."""
+        return None if self.default_layer is None else self._layer_keycodes(self.default_layer)
+
+    def _layers_to_search(self):
+        """The layer shown, then the default one."""
+        return [n for n in (self.current_layer, self.default_layer) if n is not None]
+
+    def selected_index(self):
+        return getattr(self.selected_key, "matrix_index", None)
+
+    def selected_keycodes(self):
+        """What the selected key is on the layer shown, then on the default layer."""
+        index = self.selected_index()
+        if index is None or self.key_buffer is None:
+            return []
+        return [self._layer_keycodes(layer)[index] for layer in self._layers_to_search()]
+
+    def key_menu(self):
+        """The menu of the selected key."""
+        menu = QMenu(self)
+        action = menu.addAction(_("Edit legend…"))
+        action.setEnabled(any(tap_keycode(k) in LANGUAGE_KEYCODES
+                              for k in self.selected_keycodes()))
+        action.triggered.connect(self.legend_wanted)
+        return menu
+
+    def _show_key_menu(self, pos):
+        item = self.view.itemAt(pos)
+        while item is not None and item not in self.keys.values():
+            item = item.parentItem()         # the text on a key is an item of its own
+        if item is not None and self.key_buffer is not None:
+            self.select_index(item.matrix_index)
+            menu = self.key_menu()
+            menu.exec_(self.view.viewport().mapToGlobal(pos))
+            menu.deleteLater()              # else it stays a child of the window
+
+    def find_place_for(self, name):
+        """Show the default layer and the button of the key `name` (KC_Q), for the user to
+        put it on the keyboard."""
+        if self.key_buffer is None:
+            return
+        if self.default_layer is not None:
+            self.layers.set_active(self.default_layer)
+            self.set_keycodes_for_layer(self.default_layer)
+        self.scene.clearSelection()          # no key loses its place to a single click
+        self.selected_key = None
+        self.keycode_browser.show_key(KeyCode[name].value)
+        self.hint.setText(_("Click the place on the keyboard first, then the marked key below."))
+        self.hint.show()
+
+    def _place_found(self):
+        self.hint.hide()
+        self.keycode_browser.show_key(None)
+
+    def index_of(self, name):
+        """Where the key `name` (KC_Q) is: on the layer shown, else on the default layer."""
+        if self.key_buffer is None:
+            return None
+        for layer in self._layers_to_search():
+            for index, keycode in enumerate(self._layer_keycodes(layer)):
+                if index in self.keys and tap_keycode(keycode) == KeyCode[name].value:
+                    return index
+        return None
+
+    def select_index(self, index):
+        """Select a key as a click on it does."""
+        item = self.keys.get(index)
+        if item is not None:
+            self.scene.clearSelection()
+            item.setSelected(True)
+            self.mouseClickEvent(item)
+
     def _show_key(self, item, idx, keycode, preview_keycode, mapping, photo):
         """Draw one key: its tile text and its keycap picture.
 
@@ -638,26 +729,29 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         if self.key_buffer is None:
             self.log.warning("Cannot write keycode: key buffer not initialized")
             return
-        mapping = self.keycode_browser.get_keycode_to_name_mapping()
+        idx = self.selected_key.matrix_index
+        layer = self.current_layer
+        if idx is not None:
+            # Single-key write via the core (a quick HID write in-process, or an RPC
+            # round-trip in client mode). Before the buffer and the drawing: the other tab
+            # and the user take those for what the keyboard has.
+            row, col = divmod(idx, self.settings.MATRIX_COLUMNS)
+            ok, _unused = self.core.keymap_set(layer, row, col, keycode)
+            if not ok:
+                self.log.warning("Failed to write keycode 0x%04x to device (layer=%d row=%d "
+                                 "col=%d)", keycode, layer, row, col)
+                message_box.warning(
+                    self, _("Not Connected"),
+                    _("PolyKybd is not reachable. Please connect the keyboard and try again."))
+                return
+            size = self.settings.MATRIX_COLUMNS * self.settings.MATRIX_ROWS
+            self.key_buffer[idx + layer * size] = keycode
+            self._place_found()
         # the same drawing rules as a whole-layer redraw, so an edit looks right at
         # once rather than after the next layer or mode switch
-        self._show_key(self.selected_key, self.selected_key.matrix_index, keycode, keycode,
-                       mapping, self._real_board() is not None)
-        idx = self.selected_key.matrix_index
-        if idx is None:
-            return
-        max_idx = self.settings.MATRIX_COLUMNS * self.settings.MATRIX_ROWS
-        self.key_buffer[idx + self.current_layer * max_idx] = keycode
-        row = idx // self.settings.MATRIX_COLUMNS
-        col = idx % self.settings.MATRIX_COLUMNS
-        layer = self.current_layer
-
-        # Single-key write via the core (a quick HID write in-process, or an RPC
-        # round-trip in client mode); keeps the local buffer in sync above.
-        ok, _unused = self.core.keymap_set(layer, row, col, keycode)
-        if not ok:
-            self.log.warning("Failed to write keycode 0x%04x to device (layer=%d row=%d col=%d)",
-                             keycode, layer, row, col)
+        self._show_key(self.selected_key, idx, keycode, keycode,
+                       self.keycode_browser.get_keycode_to_name_mapping(),
+                       self._real_board() is not None)
 
             
     def _refresh_screens(self, layer):

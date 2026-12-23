@@ -109,8 +109,8 @@ CALLS = {
     "set_combo_record": [(0, 3, [0x0D, 0x0E, 0, 0, 0x29]), (1, 0, [0x29, 0x5221, 0x39, 0, 250])],
     "commit_combos": [()],
     "get_user_lang_info": [(0,)],
-    "write_user_lang": [(1, "laVA", bytes(3456)), (0, "deAT", bytes(3456), True),
-                        (0, "la-VA", bytes(3456), False, b"", "deDE"),
+    "write_user_lang": [(1, "la-VA", bytes(3456)), (0, "de-AT", bytes(3456), True),
+                        (0, "la-VA", bytes(3456), False, b"", "deAT"),
                         (0, "la-VA", bytes(3456), False, b"",
                          user_lang_picture.to_flag(bytes(280)))],
     "read_user_lang_picture": [(0,)],
@@ -197,7 +197,7 @@ def _keyboard(protocol):
     kb = PolyKybd(DeviceSettings(), _Settings())
     kb.hid = MockHidHelper(fw)
     kb.protocol_version = protocol          # what a connect leaves behind
-    kb.all_languages = ["enUS", "deAT"]
+    kb.all_languages = kb._builtin_codes = ["enUS", "deAT"]
     return kb, fw
 
 
@@ -254,6 +254,13 @@ class ProtocolGateSweepTest(unittest.TestCase):
                 for r in fw.refused:
                     refused.setdefault(name, []).append(f"v{protocol}: {r.reason}")
         self.assertEqual(refused, {})
+
+    def test_every_language_write_reaches_the_keyboard(self):
+        """A refusal in the host sends nothing, and the sweep then checks nothing."""
+        for args in CALLS["write_user_lang"]:
+            kb, _fw = _keyboard(__protocol__)
+            ok, message = kb.write_user_lang(*args)
+            self.assertTrue(ok, message)
 
     def test_the_sweep_can_see_a_missing_gate(self):
         # Positive control: an ungated GLYPH_SIZE on a v12 keyboard is refused.

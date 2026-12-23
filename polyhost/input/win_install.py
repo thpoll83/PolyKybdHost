@@ -363,7 +363,8 @@ def _run_elevated(script):
 #: list. Windows accepts pcm-Latn-NG, not pcm-NG, and numbers such a language only once it is
 #: in the list. A language that Windows refuses: into the first one, as win_helper._TURN_ON
 #: does. The key AddedLanguages has each language added here with the layouts Windows gave it:
-#: it is removed when no other layout is left in it, and one the user added never is.
+#: it is removed when this run takes our layout out and no other one is left in it. A language
+#: without our layout stays: the user can have removed it and added it again.
 _LIST = r"""$ErrorActionPreference = 'Stop'
 $old = @(%s)
 $new = '%s'
@@ -372,10 +373,12 @@ $key = 'HKCU:\Software\PolyKybd\AddedLanguages'
 if (-not (Test-Path $key)) { [void](New-Item $key -Force) }
 $list = Get-WinUserLanguageList
 foreach ($language in @($list)) {
+  $ours = $false
   foreach ($tip in @($language.InputMethodTips)) {
-    if ($old -contains $tip.Split(':')[1]) { [void]$language.InputMethodTips.Remove($tip) } }
+    if ($old -contains $tip.Split(':')[1]) {
+      $ours = $true; [void]$language.InputMethodTips.Remove($tip) } }
   $given = (Get-Item $key).GetValue($language.LanguageTag)
-  if ($given -ne $null -and $list.Count -gt 1 -and
+  if ($ours -and $given -ne $null -and $list.Count -gt 1 -and
       -not @($language.InputMethodTips | Where-Object { $given.Split(' ') -notcontains $_ }).Count) {
     [void]$list.Remove($language) } }
 Set-WinUserLanguageList $list -Force
