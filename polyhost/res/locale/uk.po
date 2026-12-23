@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 06:24+0000\n"
+"POT-Creation-Date: 2026-12-23 06:56+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -2239,7 +2239,7 @@ msgstr "Нова мова застосується після перезапус
 msgid "Checking…"
 msgstr "Перевірка…"
 
-#: polyhost/gui/integrations_dialog.py:116 polyhost/gui/os_layout_offer.py:92
+#: polyhost/gui/integrations_dialog.py:116
 msgid "Install"
 msgstr "Інсталювати"
 
@@ -3622,58 +3622,63 @@ msgstr "Виявлено новішу мікропрограму клавіат�
 msgid "Pillow is unavailable: {error}"
 msgstr "Pillow недоступна: {error}"
 
-#: polyhost/gui/os_layout_offer.py:73
+#: polyhost/gui/os_layout_offer.py:75
 #, python-brace-format
-msgid "The system has a layout for it: {layout}. Turn it on? It is added to your keyboard layouts, and you can remove it in the settings of the system."
-msgstr "Система має розкладку для неї: {layout}. Увімкнути її? Її буде додано до ваших розкладок клавіатури, і її можна вилучити в налаштуваннях системи."
+msgid "The system has a layout for it: {layout}. Install it? It is added to your keyboard layouts, and you can remove it in the settings of the system."
+msgstr "Система має розкладку для неї: {layout}. Інсталювати її? Її буде додано до ваших розкладок клавіатури, і її можна вилучити в налаштуваннях системи."
 
-#: polyhost/gui/os_layout_offer.py:77
+#: polyhost/gui/os_layout_offer.py:79
 msgid "The system has no layout for it. PolyHost can install one that types what the keycaps show. You can remove it in the User languages window."
 msgstr "Система не має розкладки для неї. PolyHost може інсталювати розкладку, яка вводить те, що показано на клавішах. Її можна вилучити у вікні «Користувацькі мови»."
 
-#: polyhost/gui/os_layout_offer.py:81
+#: polyhost/gui/os_layout_offer.py:83
 msgid "The keyboard can type the characters itself, as Unicode. That installs nothing, but some programs do not accept it. You can change it later in Settings > Keyboard. The computer then uses its US English layout, if it has one."
 msgstr "Клавіатура може сама друкувати символи як Unicode. При цьому нічого не встановлюється, але деякі програми це не приймають. Це можна змінити пізніше в розділі «Параметри > Клавіатура». Комп’ютер тоді використовує свою розкладку «англійська (США)», якщо вона є."
 
-#: polyhost/gui/os_layout_offer.py:86 polyhost/gui/os_layout_offer.py:194
+#: polyhost/gui/os_layout_offer.py:88 polyhost/gui/os_layout_offer.py:197
 msgid "Keyboard layout"
 msgstr "Розкладка клавіатури"
 
-#: polyhost/gui/os_layout_offer.py:87
+#: polyhost/gui/os_layout_offer.py:89
 #, python-brace-format
 msgid "The keyboard shows {language}, but no active keyboard layout of this computer types it."
 msgstr "Клавіатура показує {language}, але жодна активна розкладка цього комп’ютера не друкує цією мовою."
 
-#: polyhost/gui/os_layout_offer.py:91
-msgid "Turn on"
-msgstr "Увімкнути"
+#: polyhost/gui/os_layout_offer.py:93
+#, python-brace-format
+msgid "Install {system} layout"
+msgstr "Інсталювати розкладку {system}"
 
-#: polyhost/gui/os_layout_offer.py:94
-msgid "Type from the keyboard"
-msgstr "Друкувати з клавіатури"
+#: polyhost/gui/os_layout_offer.py:95
+msgid "Install PolyKybd layout"
+msgstr "Інсталювати розкладку PolyKybd"
 
-#: polyhost/gui/os_layout_offer.py:96
+#: polyhost/gui/os_layout_offer.py:97
+msgid "Use Unicode input"
+msgstr "Використовувати введення Unicode"
+
+#: polyhost/gui/os_layout_offer.py:99
 msgid "Not now"
 msgstr "Не зараз"
 
-#: polyhost/gui/os_layout_offer.py:97
+#: polyhost/gui/os_layout_offer.py:100
 msgid "Don't ask again"
 msgstr "Більше не запитувати"
 
-#: polyhost/gui/os_layout_offer.py:133 polyhost/gui/os_layout_offer.py:146
+#: polyhost/gui/os_layout_offer.py:136 polyhost/gui/os_layout_offer.py:149
 #: polyhost/host.py:1697
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "Параметри застосовано, але не вдалося зберегти їх у файл параметрів. Можливо, файл тримає відкритим інша програма. Змініть параметр пізніше, щоб повторити спробу, або перегляньте журнал."
 
-#: polyhost/gui/os_layout_offer.py:180 polyhost/gui/user_layout_card.py:256
+#: polyhost/gui/os_layout_offer.py:183 polyhost/gui/user_layout_card.py:256
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "Залишився один крок: {step}"
 
-#: polyhost/gui/os_layout_offer.py:186
+#: polyhost/gui/os_layout_offer.py:189
 #, python-brace-format
-msgid "The layout could not be turned on: {error}"
-msgstr "Не вдалося ввімкнути розкладку: {error}"
+msgid "The layout could not be installed: {error}"
+msgstr "Не вдалося інсталювати розкладку: {error}"
 
 #: polyhost/gui/problem_alert_dialog.py:37
 msgid "PolyKybd — a problem was detected"
@@ -3923,8 +3928,8 @@ msgid "Never offer a layout for"
 msgstr "Ніколи не пропонувати розкладку для"
 
 #: polyhost/gui/settings_dialog.py:149
-msgid "Always type from the keyboard"
-msgstr "Завжди друкувати з клавіатури"
+msgid "Always use Unicode input for"
+msgstr "Завжди використовувати введення Unicode для"
 
 #: polyhost/gui/settings_dialog.py:150
 msgid "Send Unicode input mode"
@@ -4357,7 +4362,7 @@ msgstr "Коли клавіатура перемикається на мову, 
 
 #: polyhost/gui/settings_dialog.py:338
 msgid "Languages that the keyboard types itself, even when a keyboard layout is installed for them on this computer, for example de-DE,haw-US. The keyboard types what its keycaps show, with this computer's Unicode input method. Not for Japanese, Korean and Chinese. While such a language is active, the app selects the US English layout on this computer. Letters and shortcuts then work as normal key presses, and only characters such as ü are sent as Unicode. Without a US English layout, every character is sent as Unicode: held keys do not repeat, and some programs do not accept it."
-msgstr "Мови, які клавіатура друкує сама, навіть якщо на цьому комп’ютері для них встановлено розкладку, наприклад de-DE,haw-US. Клавіатура друкує те, що показують її клавіші, методом введення Unicode цього комп’ютера. Не для японської, корейської та китайської. Поки така мова активна, застосунок вибирає на цьому комп’ютері розкладку «англійська (США)». Літери та сполучення клавіш тоді працюють як звичайні натискання, і лише символи на кшталт ü надсилаються як Unicode. Без цієї розкладки кожен символ надсилається як Unicode: клавіші не повторюються під час утримання, і деякі програми це не приймають."
+msgstr "Мови, які клавіатура друкує сама, навіть якщо на цьому комп’ютері для них встановлено розкладку, наприклад de-DE,haw-US. Клавіатура друкує те, що показують її клавіші, методом введення Unicode цього комп’ютера. Не для японської, корейської та китайської. Поки така мова активна, застосунок вибирає на цьому комп’ютері розкладку «англійська (США)». Літери та скорочення тоді працюють як звичайні натискання, і лише символи на кшталт ü надсилаються як Unicode. Без цієї розкладки кожен символ надсилається як Unicode: клавіші не повторюються під час утримання, і деякі програми це не приймають."
 
 #: polyhost/gui/settings_dialog.py:347
 msgid "Sets the keycap brightness from the daylight at your location, every ten minutes."

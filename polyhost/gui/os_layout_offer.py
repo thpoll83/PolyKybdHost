@@ -9,6 +9,7 @@ user can be typing in another program, and a click is required anyway.
 ⚠️ That click is the only thing that installs a layout. No MCP tool does it.
 """
 import logging
+import sys
 import threading
 
 from PyQt5.QtCore import QObject, Qt, QTimer, pyqtSignal
@@ -26,6 +27,7 @@ SETTING = "os_layout_never_offer"
 _FOCUS_BACK_MS = 400
 #: How often to look whether the window that blocks the question is closed.
 _BLOCKED_MS = 500
+_SYSTEM = {"win32": "Windows", "darwin": "macOS"}.get(sys.platform, "Linux")
 
 
 def declined(core):
@@ -70,7 +72,7 @@ class OsLayoutOffer(QObject):
             return
         text = []
         if layout:
-            text.append(_f("The system has a layout for it: {layout}. Turn it on? It is added "
+            text.append(_f("The system has a layout for it: {layout}. Install it? It is added "
                            "to your keyboard layouts, and you can remove it in the settings "
                            "of the system.", layout=self._helper.layout_title(layout)))
         if install:
@@ -88,10 +90,11 @@ class OsLayoutOffer(QObject):
                "computer types it.", language=label(f"{code[:2]}-{code[2:]}")),
             QMessageBox.NoButton,
             informative="\n\n".join(text))
-        on = box.add_button(_("Turn on"), QMessageBox.AcceptRole, "accept") if layout \
-            else box.add_button(_("Install"), QMessageBox.AcceptRole, "install") if install \
+        on = box.add_button(_f("Install {system} layout", system=_SYSTEM), QMessageBox.AcceptRole,
+                            "install") if layout \
+            else box.add_button(_("Install PolyKybd layout"), QMessageBox.AcceptRole, "install") if install \
             else None
-        keyboard = box.add_button(_("Type from the keyboard"), QMessageBox.AcceptRole, "accept") \
+        keyboard = box.add_button(_("Use Unicode input"), QMessageBox.AcceptRole, "accept") \
             if from_keyboard else None
         later = box.add_button(_("Not now"), QMessageBox.RejectRole, "cancel")
         never = box.add_button(_("Don't ask again"), QMessageBox.DestructiveRole, "close")
@@ -183,7 +186,7 @@ class OsLayoutOffer(QObject):
             QTimer.singleShot(_FOCUS_BACK_MS, lambda: self._switch(code))
             return
         # The next switch to this language asks again: the user can have made room for it.
-        self._warn(_f("The layout could not be turned on: {error}",
+        self._warn(_f("The layout could not be installed: {error}",
                       error=translate_message(error)))
 
     def _warn(self, text):

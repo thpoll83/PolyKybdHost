@@ -146,7 +146,7 @@ ADVANCED_SETTINGS = frozenset((
 
 SETTING_LABELS = {
     "os_layout_never_offer": N_("Never offer a layout for"),
-    "type_as_unicode": N_("Always type from the keyboard"),
+    "type_as_unicode": N_("Always use Unicode input for"),
     "unicode_send_composition_mode": N_("Send Unicode input mode"),
     kbd.BRIGHTNESS: N_("Keycap brightness"),
     kbd.IDLE_STYLE: N_("Idle animation"),

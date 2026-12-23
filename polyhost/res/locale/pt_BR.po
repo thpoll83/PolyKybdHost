@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 06:24+0000\n"
+"POT-Creation-Date: 2026-12-23 06:56+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: pt_BR\n"
@@ -2232,7 +2232,7 @@ msgstr "O novo idioma será usado após reiniciar. Reiniciar agora?"
 msgid "Checking…"
 msgstr "Verificando…"
 
-#: polyhost/gui/integrations_dialog.py:116 polyhost/gui/os_layout_offer.py:92
+#: polyhost/gui/integrations_dialog.py:116
 msgid "Install"
 msgstr "Instalar"
 
@@ -3606,58 +3606,63 @@ msgstr "Firmware de teclado mais recente detectado"
 msgid "Pillow is unavailable: {error}"
 msgstr "Pillow não está disponível: {error}"
 
-#: polyhost/gui/os_layout_offer.py:73
+#: polyhost/gui/os_layout_offer.py:75
 #, python-brace-format
-msgid "The system has a layout for it: {layout}. Turn it on? It is added to your keyboard layouts, and you can remove it in the settings of the system."
-msgstr "O sistema tem um layout para esse idioma: {layout}. Ativar? Ele é adicionado aos seus layouts de teclado, e você pode removê-lo nas configurações do sistema."
+msgid "The system has a layout for it: {layout}. Install it? It is added to your keyboard layouts, and you can remove it in the settings of the system."
+msgstr "O sistema tem um layout para esse idioma: {layout}. Instalar? Ele é adicionado aos seus layouts de teclado, e você pode removê-lo nas configurações do sistema."
 
-#: polyhost/gui/os_layout_offer.py:77
+#: polyhost/gui/os_layout_offer.py:79
 msgid "The system has no layout for it. PolyHost can install one that types what the keycaps show. You can remove it in the User languages window."
 msgstr "O sistema não tem um layout para esse idioma. O PolyHost pode instalar um que digita o que as teclas mostram. Você pode removê-lo na janela Idiomas personalizados."
 
-#: polyhost/gui/os_layout_offer.py:81
+#: polyhost/gui/os_layout_offer.py:83
 msgid "The keyboard can type the characters itself, as Unicode. That installs nothing, but some programs do not accept it. You can change it later in Settings > Keyboard. The computer then uses its US English layout, if it has one."
 msgstr "O teclado pode digitar os caracteres por conta própria, como Unicode. Isso não instala nada, mas alguns programas não aceitam. Você pode mudar isso depois em Configurações > Teclado. O computador usa então seu layout de inglês dos EUA, se tiver um."
 
-#: polyhost/gui/os_layout_offer.py:86 polyhost/gui/os_layout_offer.py:194
+#: polyhost/gui/os_layout_offer.py:88 polyhost/gui/os_layout_offer.py:197
 msgid "Keyboard layout"
 msgstr "Layout de teclado"
 
-#: polyhost/gui/os_layout_offer.py:87
+#: polyhost/gui/os_layout_offer.py:89
 #, python-brace-format
 msgid "The keyboard shows {language}, but no active keyboard layout of this computer types it."
 msgstr "O teclado mostra {language}, mas nenhum layout de teclado ativo deste computador digita esse idioma."
 
-#: polyhost/gui/os_layout_offer.py:91
-msgid "Turn on"
-msgstr "Ativar"
+#: polyhost/gui/os_layout_offer.py:93
+#, python-brace-format
+msgid "Install {system} layout"
+msgstr "Instalar layout do {system}"
 
-#: polyhost/gui/os_layout_offer.py:94
-msgid "Type from the keyboard"
-msgstr "Digitar pelo teclado"
+#: polyhost/gui/os_layout_offer.py:95
+msgid "Install PolyKybd layout"
+msgstr "Instalar layout do PolyKybd"
 
-#: polyhost/gui/os_layout_offer.py:96
+#: polyhost/gui/os_layout_offer.py:97
+msgid "Use Unicode input"
+msgstr "Usar entrada Unicode"
+
+#: polyhost/gui/os_layout_offer.py:99
 msgid "Not now"
 msgstr "Agora não"
 
-#: polyhost/gui/os_layout_offer.py:97
+#: polyhost/gui/os_layout_offer.py:100
 msgid "Don't ask again"
 msgstr "Não perguntar novamente"
 
-#: polyhost/gui/os_layout_offer.py:133 polyhost/gui/os_layout_offer.py:146
+#: polyhost/gui/os_layout_offer.py:136 polyhost/gui/os_layout_offer.py:149
 #: polyhost/host.py:1697
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "As configurações foram aplicadas, mas não puderam ser salvas no arquivo de configurações. Outro programa pode estar com o arquivo aberto. Altere uma configuração novamente mais tarde para tentar de novo ou consulte o log."
 
-#: polyhost/gui/os_layout_offer.py:180 polyhost/gui/user_layout_card.py:256
+#: polyhost/gui/os_layout_offer.py:183 polyhost/gui/user_layout_card.py:256
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "Falta uma etapa: {step}"
 
-#: polyhost/gui/os_layout_offer.py:186
+#: polyhost/gui/os_layout_offer.py:189
 #, python-brace-format
-msgid "The layout could not be turned on: {error}"
-msgstr "Não foi possível ativar o layout: {error}"
+msgid "The layout could not be installed: {error}"
+msgstr "Não foi possível instalar o layout: {error}"
 
 #: polyhost/gui/problem_alert_dialog.py:37
 msgid "PolyKybd — a problem was detected"
@@ -3906,8 +3911,8 @@ msgid "Never offer a layout for"
 msgstr "Nunca oferecer um layout para"
 
 #: polyhost/gui/settings_dialog.py:149
-msgid "Always type from the keyboard"
-msgstr "Sempre digitar pelo teclado"
+msgid "Always use Unicode input for"
+msgstr "Sempre usar entrada Unicode para"
 
 #: polyhost/gui/settings_dialog.py:150
 msgid "Send Unicode input mode"

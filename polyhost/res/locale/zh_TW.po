@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 06:24+0000\n"
+"POT-Creation-Date: 2026-12-23 06:56+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hant_TW\n"
@@ -2225,7 +2225,7 @@ msgstr "新語言會在重新啟動後使用。要立即重新啟動嗎？"
 msgid "Checking…"
 msgstr "正在檢查…"
 
-#: polyhost/gui/integrations_dialog.py:116 polyhost/gui/os_layout_offer.py:92
+#: polyhost/gui/integrations_dialog.py:116
 msgid "Install"
 msgstr "安裝"
 
@@ -3590,58 +3590,63 @@ msgstr "偵測到較新的鍵盤韌體"
 msgid "Pillow is unavailable: {error}"
 msgstr "無法使用 Pillow：{error}"
 
-#: polyhost/gui/os_layout_offer.py:73
+#: polyhost/gui/os_layout_offer.py:75
 #, python-brace-format
-msgid "The system has a layout for it: {layout}. Turn it on? It is added to your keyboard layouts, and you can remove it in the settings of the system."
-msgstr "系統中有適用的配置：{layout}。要啟用嗎？它會加入您的鍵盤配置，您可以在系統設定中將其移除。"
+msgid "The system has a layout for it: {layout}. Install it? It is added to your keyboard layouts, and you can remove it in the settings of the system."
+msgstr "系統中有適用的配置：{layout}。要安裝嗎？它會加入您的鍵盤配置，您可以在系統設定中將其移除。"
 
-#: polyhost/gui/os_layout_offer.py:77
+#: polyhost/gui/os_layout_offer.py:79
 msgid "The system has no layout for it. PolyHost can install one that types what the keycaps show. You can remove it in the User languages window."
 msgstr "系統中沒有適用的配置。PolyHost 可以安裝一個依鍵帽顯示內容輸入的配置。您可以在「自訂語言」視窗中將其移除。"
 
-#: polyhost/gui/os_layout_offer.py:81
+#: polyhost/gui/os_layout_offer.py:83
 msgid "The keyboard can type the characters itself, as Unicode. That installs nothing, but some programs do not accept it. You can change it later in Settings > Keyboard. The computer then uses its US English layout, if it has one."
 msgstr "鍵盤也可以自行以 Unicode 輸入這些字元。這不會安裝任何內容，但有些程式不接受。之後可以在「設定 > 鍵盤」中變更。此時電腦會使用其英語（美國）配置（如果有）。"
 
-#: polyhost/gui/os_layout_offer.py:86 polyhost/gui/os_layout_offer.py:194
+#: polyhost/gui/os_layout_offer.py:88 polyhost/gui/os_layout_offer.py:197
 msgid "Keyboard layout"
 msgstr "鍵盤配置"
 
-#: polyhost/gui/os_layout_offer.py:87
+#: polyhost/gui/os_layout_offer.py:89
 #, python-brace-format
 msgid "The keyboard shows {language}, but no active keyboard layout of this computer types it."
 msgstr "鍵盤顯示的是 {language}，但這台電腦上沒有已啟用的鍵盤配置能輸入該語言。"
 
-#: polyhost/gui/os_layout_offer.py:91
-msgid "Turn on"
-msgstr "啟用"
+#: polyhost/gui/os_layout_offer.py:93
+#, python-brace-format
+msgid "Install {system} layout"
+msgstr "安裝 {system} 配置"
 
-#: polyhost/gui/os_layout_offer.py:94
-msgid "Type from the keyboard"
-msgstr "由鍵盤輸入"
+#: polyhost/gui/os_layout_offer.py:95
+msgid "Install PolyKybd layout"
+msgstr "安裝 PolyKybd 配置"
 
-#: polyhost/gui/os_layout_offer.py:96
+#: polyhost/gui/os_layout_offer.py:97
+msgid "Use Unicode input"
+msgstr "使用 Unicode 輸入"
+
+#: polyhost/gui/os_layout_offer.py:99
 msgid "Not now"
 msgstr "暫時不要"
 
-#: polyhost/gui/os_layout_offer.py:97
+#: polyhost/gui/os_layout_offer.py:100
 msgid "Don't ask again"
 msgstr "不要再詢問"
 
-#: polyhost/gui/os_layout_offer.py:133 polyhost/gui/os_layout_offer.py:146
+#: polyhost/gui/os_layout_offer.py:136 polyhost/gui/os_layout_offer.py:149
 #: polyhost/host.py:1697
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "設定已套用，但無法儲存到設定檔。可能有其他程式正開啟該檔案。請稍後再次變更設定以重試，或查看記錄檔。"
 
-#: polyhost/gui/os_layout_offer.py:180 polyhost/gui/user_layout_card.py:256
+#: polyhost/gui/os_layout_offer.py:183 polyhost/gui/user_layout_card.py:256
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "還剩一個步驟：{step}"
 
-#: polyhost/gui/os_layout_offer.py:186
+#: polyhost/gui/os_layout_offer.py:189
 #, python-brace-format
-msgid "The layout could not be turned on: {error}"
-msgstr "無法啟用該配置：{error}"
+msgid "The layout could not be installed: {error}"
+msgstr "無法安裝該配置：{error}"
 
 #: polyhost/gui/problem_alert_dialog.py:37
 msgid "PolyKybd — a problem was detected"
@@ -3889,8 +3894,8 @@ msgid "Never offer a layout for"
 msgstr "永不為下列語言提供配置"
 
 #: polyhost/gui/settings_dialog.py:149
-msgid "Always type from the keyboard"
-msgstr "一律由鍵盤輸入"
+msgid "Always use Unicode input for"
+msgstr "一律使用 Unicode 輸入的語言"
 
 #: polyhost/gui/settings_dialog.py:150
 msgid "Send Unicode input mode"
