@@ -47,7 +47,7 @@ PREFER = {
 #: unrelated language (Setswana for Afrikaans, Danish for Dutch on macOS).
 CHOICE = {
     "windows": dict.fromkeys(("tl-PH", "en-PH", "af-ZA", "en-ZA", "en-CA", "en-LK", "ee-GH", "ff-GH",
-                              "ki-KE", "nv-US"), "00000409") | {"rr-CK": "00000481"},
+                              "ki-KE", "nv-US"), "00000409") | {"rr-CK": "00000481", "tg-TJ": "00000428"},
     "macos": dict.fromkeys(("tl-PH", "en-PH", "af-ZA", "en-ZA", "en-LK", "ee-GH", "ff-GH", "ki-KE",
                             "nv-US", "tn-BW"), "US")
     | dict.fromkeys(("nl-NL", "fy-NL"), "Dutch") | dict.fromkeys(("tt-RU", "ba-RU"), "RussianWin")
@@ -94,7 +94,9 @@ def main():
     sys.path[:0] = [os.path.join(lang, "scripts"), lang]
     import yaml  # noqa: PLC0415
     import check_legends_os as legends  # noqa: PLC0415 - from the qmk checkout
-    gal = legends.gal
+    import gen_altgr_levels as gal  # noqa: PLC0415
+    # {position on the keyboard: row of the language tables}; C12 is the key at Enter.
+    iso_row = {("C12" if iso == "BKSL" else iso): row for iso, row in gal.ISO_KC.items()}
 
     names, tables = legends.names_to_cp(), legends.tables()
     with open(os.path.join(lang, "os_legends.yaml"), encoding="utf-8") as f:
@@ -105,11 +107,7 @@ def main():
     def drawn(tag, os_name):
         """{iso: {level: legend}}, with the key's own AltGr cell."""
         out = legends.drawn(tag, os_name, tables[tag], english, overrides, names)
-        own = (overrides.get(tag) or {}).get(os_name) or {}
-        for iso, row in legends.ISO_ROW.items():
-            cell = (own.get(row) or {}).get("altgr", (tables[tag].get(row) or [None] * 4)[3])
-            out[iso]["altgr"] = legends.text(cell, names)
-        return out
+        return {iso: out[row] for iso, row in iso_row.items()}
 
     def norm(value):
         # A combining sign is drawn on a dotted circle.
@@ -122,7 +120,7 @@ def main():
     def differences(mine, keys, levels):
         """[(iso, level, the OS types, the keycap shows)]"""
         out = []
-        for iso in legends.ISO_ROW:
+        for iso in iso_row:
             for lv in levels:
                 types, shows = norm((keys.get(iso) or {}).get(lv)), norm(mine[iso][lv])
                 if drawn_sign(shows):
@@ -137,7 +135,7 @@ def main():
                 for c in norm(row.get(lv)) or "" if c.isalpha()}
 
     def usable(mine, keys):
-        compared = [i for i in legends.LETTERS if not drawn_sign(norm(mine[i]["base"]))]
+        compared = [i for i, row in iso_row.items() if len(row) == 4 and not drawn_sign(norm(mine[i]["base"]))]
         off = [d for d in differences(mine, keys, ("base",)) if d[0] in compared]
         return len(off) * 3 <= len(compared)
 

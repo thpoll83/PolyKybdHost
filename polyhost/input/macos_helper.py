@@ -61,6 +61,11 @@ class MacOSInputHelper(InputHelper):
         source, error = tis.current_input_source()
         return not error and source.get("id") in (_PREFIX + "US", _PREFIX + "ABC")
 
+    def active_layout(self):
+        source, error = tis.current_input_source()
+        name = "" if error else source.get("id") or ""
+        return name.removeprefix(_PREFIX) if name.startswith(_PREFIX) else None
+
     def can_turn_on(self):
         return tis.bridge_error() is None
 

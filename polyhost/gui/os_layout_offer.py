@@ -1,10 +1,11 @@
 """The offer to make this computer type the keyboard's language.
 
 It opens when the keyboard switches to a language that no active layout of this computer
-types. The choices: turn on the system's layout, when it has one (input/os_layouts.py), else
-install a layout made of the keycap legends (services/builtin_layout.py), or let the keyboard
-type the characters itself (core/language_typing.py). The window does not take the focus: the
-user can be typing in another program, and a click is required anyway.
+types, or only a related one that lacks letters (Russian for Bashkir). The choices: turn on
+the system's layout, when it has one (input/os_layouts.py), else install a layout made of the
+keycap legends (services/builtin_layout.py), or let the keyboard type the characters itself
+(core/language_typing.py), or keep the related layout. The window does not take the focus:
+the user can be typing in another program, and a click is required anyway.
 
 ⚠️ That click is the only thing that installs a layout. No MCP tool does it.
 """
@@ -47,7 +48,7 @@ class OsLayoutOffer(QObject):
         self._helper, self._core, self._switch = helper, core, switch
         self._log = logging.getLogger("PolyHost")
         self._not_now = set()
-        self._waiting = None             # (code, from_keyboard) until no window blocks it
+        self._waiting = None             # the arguments of offer() until no window blocks it
         self._retry = QTimer(self, singleShot=True, interval=_BLOCKED_MS)
         self._retry.timeout.connect(self._ask_again)
         # Each system keeps one list that is read, extended and written back.
@@ -55,10 +56,12 @@ class OsLayoutOffer(QObject):
         self.box = self.failure = None
         self._done.connect(self._finished)
 
-    def offer(self, code, from_keyboard=False):
+    def offer(self, code, from_keyboard=False, related=None):
         """Ask about the language `code` ("deDE"), unless there is nothing to offer or the
-        user answered already. `from_keyboard`: the keyboard can type it on this computer."""
-        layout = self._helper.os_layout(code[:2], code[2:]) if self._helper.can_turn_on() else None
+        user answered already. `from_keyboard`: the keyboard can type it on this computer.
+        `related`: (layout, letters it cannot type) when a layout of another language is
+        active for it (InputHelper.related_layout())."""
+        layout = self._helper.full_layout(code[:2], code[2:]) if self._helper.can_turn_on() else None
         install = not layout and self._helper.can_install(code[:2], code[2:])
         self.close()                     # the question about the language before this one
         if layout and self._helper.layout_active(layout):
@@ -67,10 +70,14 @@ class OsLayoutOffer(QObject):
             return
         if QApplication.activeModalWidget() is not None:
             # The Settings window blocks every other window: nobody could click this one.
-            self._waiting = (code, from_keyboard)
+            self._waiting = (code, from_keyboard, related)
             self._retry.start()
             return
         text = []
+        if related:
+            active = self._helper.layout_title(related[0])
+            text.append(_f("{layout} cannot type these letters: {letters}",
+                           layout=active, letters=" ".join(related[1])))
         if layout:
             text.append(_f("The system has a layout for it: {layout}. Install it? It is added "
                            "to your keyboard layouts, and you can remove it in the settings "
@@ -84,10 +91,13 @@ class OsLayoutOffer(QObject):
                           "installs nothing, but some programs do not accept it. You can "
                           "change it later in Settings > Keyboard. The computer then uses its "
                           "US English layout, if it has one."))
+        language = label(f"{code[:2]}-{code[2:]}")
         box = message_box.MessageBox(
             QMessageBox.Question, _("Keyboard layout"),
+            _f("The keyboard shows {language}, but this computer uses the layout {layout} "
+               "for it.", language=language, layout=active) if related else
             _f("The keyboard shows {language}, but no active keyboard layout of this "
-               "computer types it.", language=label(f"{code[:2]}-{code[2:]}")),
+               "computer types it.", language=language),
             QMessageBox.NoButton,
             informative="\n\n".join(text))
         on = box.add_button(_f("Install {system} layout", system=_SYSTEM), QMessageBox.AcceptRole,
@@ -96,8 +106,10 @@ class OsLayoutOffer(QObject):
             else None
         keyboard = box.add_button(_("Use Unicode input"), QMessageBox.AcceptRole, "accept") \
             if from_keyboard else None
-        later = box.add_button(_("Not now"), QMessageBox.RejectRole, "cancel")
-        never = box.add_button(_("Don't ask again"), QMessageBox.DestructiveRole, "close")
+        # Closing the window without a button is "Not now".
+        later = None if related else box.add_button(_("Not now"), QMessageBox.RejectRole, "cancel")
+        never = box.add_button(_f("Keep {layout}", layout=active) if related
+                               else _("Don't ask again"), QMessageBox.DestructiveRole, "close")
         box.setWindowFlag(Qt.WindowStaysOnTopHint, True)
         box.setAttribute(Qt.WA_ShowWithoutActivating, True)
         box.setAttribute(Qt.WA_DeleteOnClose, True)

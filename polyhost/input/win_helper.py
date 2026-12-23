@@ -249,9 +249,12 @@ class WindowsInputHelper(InputHelper):
                 return {}
         return self._layout_ids
 
-    def us_layout_active(self):
+    def active_layout(self):
         hkl = self.foreground_hkl()
-        return bool(hkl) and klid_from_hkl(hkl, self._ids()) == "00000409"
+        return klid_from_hkl(hkl, self._ids()) if hkl else None
+
+    def us_layout_active(self):
+        return self.active_layout() == "00000409"
 
     def _may_install(self):
         """⚠️ Off by default until the layouts are tested on a real Windows 11 computer."""

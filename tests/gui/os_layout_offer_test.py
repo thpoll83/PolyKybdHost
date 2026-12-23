@@ -20,7 +20,7 @@ class OfferTest(unittest.TestCase):
 
     def setUp(self):
         self.helper = mock.Mock(TURN_ON_IN_THREAD=True)
-        self.helper.os_layout.side_effect = lambda lang, _country: {"de": "de", "ru": "ru"}.get(lang)
+        self.helper.full_layout.side_effect = lambda lang, _country: {"de": "de", "ru": "ru"}.get(lang)
         self.helper.can_install.return_value = False
         self.helper.layout_active.return_value = False
         self.helper.layout_title.side_effect = lambda layout: {"de": "German"}.get(layout, layout)
@@ -97,6 +97,29 @@ class OfferTest(unittest.TestCase):
         self.helper.install_layout.assert_called_once_with("ne", "NP")
         self.helper.turn_on_layout.assert_not_called()
         self.switch.assert_called_once_with("neNP")
+
+    def test_a_related_layout_that_lacks_letters(self):
+        self.helper.layout_title.side_effect = {"RussianWin": "Russian – PC", "de": "German"}.get
+        self.helper.can_install.side_effect = lambda lang, _country: lang == "ba"
+        self.offer.offer("baRU", from_keyboard=True, related=("RussianWin", "ғҙ"))
+        box = self.offer.box
+        self.assertIn("Russian – PC", box.text.text())
+        self.assertIn("ғ ҙ", box.informative.text())
+        self.assertEqual([b.text() for b in (box.on, box.keyboard, box.never)],
+                         ["Install PolyKybd layout", "Use Unicode input", "Keep Russian – PC"])
+        self.assertIsNone(box.later)
+        box.reject()                                      # closed without an answer
+        self.assertEqual(self.saved[os_layout_offer.SETTING], "")
+        self.offer.offer("baRU", from_keyboard=True, related=("RussianWin", "ғҙ"))
+        self.assertIsNone(self.offer.box)                 # not again in this run
+        self.offer.offer("deDE", related=("RussianWin", "ä"))
+        self.offer.box.never.click()
+        self.assertEqual(self.saved[os_layout_offer.SETTING], "deDE")
+        self.switch.assert_not_called()
+
+    def test_no_question_when_the_related_layout_is_the_only_choice(self):
+        self.offer.offer("baRU", related=("RussianWin", "ғҙ"))
+        self.assertIsNone(self.offer.box)
 
     def test_a_step_that_is_left_is_shown_once(self):
         self.helper.can_install.return_value = True
@@ -294,6 +317,51 @@ class HostTest(unittest.TestCase):
         app, switch = self._switch_app(setting="")
         self.assertFalse(switch("deDE")[0])
         app.helper.set_language.assert_called_once_with("de", "DE")
+
+    def test_a_related_layout_is_noted_for_a_built_in_language_only(self):
+        app, switch = self._switch_app(setting="", installed=("de", "en"))
+        app.helper.related_layout.return_value = related = ("de", "ñ")
+        switch("deDE")
+        self.assertEqual(app._related_layout, related)
+        for code, tag, chosen in (("frFR", None, ""), ("deDE", "de-AT", ""), ("deDE", None, "de-DE")):
+            app.core.settings_get.return_value = chosen
+            switch(code, tag)
+            self.assertIsNone(app._related_layout, (code, tag, chosen))
+        app.core.settings_get.return_value = ""
+        app.helper.set_generated_language.return_value = (True, "x")
+        switch("deDE")
+        self.assertIsNone(app._related_layout)
+
+    def test_the_question_after_a_switch_to_a_related_layout(self):
+        from polyhost.host import PolyHost
+        for related, asked in ((None, False), (("RussianWin", "ғ"), True)):
+            app = mock.Mock(current_lang="deDE", _os_user_tag=None, _related_layout=related,
+                            _os_typing={"supported": True, "unicode_ready": True})
+            PolyHost._offer_os_layout(app, "baRU", None)
+            app.os_layout_offer.offer.assert_called_once_with(
+                "baRU", from_keyboard=True, related=related)
+
+    def test_when_a_switch_opens_the_question(self):
+        """In this process (the keyboard's probe) and in client mode (the daemon's status)."""
+        from polyhost import host
+        related = ("RussianWin", "ғ")
+        for success, layout, asked in ((True, None, 0), (True, related, 1), (False, None, 1)):
+            for client in (False, True):
+                with self.subTest(success=success, layout=layout, client=client), \
+                        mock.patch.object(host, "get_icon"):
+                    app = mock.Mock(current_lang="deDE", _os_user_tag=None, paused=False,
+                                    connected=True, _related_layout=layout)
+                    app._switch_os_language.return_value = (success, "")
+                    app.keeb.user_lang_tag.return_value = None
+                    app.core.apply_reconnect.return_value = {
+                        "connected_now": True, "lang": "baRU", "decision": None,
+                        "do_overlay_reset": False}
+                    if client:
+                        host.PolyHost._render_remote_status(
+                            app, {"connected": True, "lang": "baRU", "text": "x"})
+                    else:
+                        host.PolyHost._apply_reconnect_result(app, {})
+                    self.assertEqual(app._offer_os_layout.call_count, asked)
 
     def test_an_installed_layout_takes_priority_over_a_related_one(self):
         app, switch = self._switch_app(setting="", installed=("bn",))
