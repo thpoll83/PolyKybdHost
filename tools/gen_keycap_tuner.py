@@ -343,11 +343,13 @@ def level_choices(L: "op.Lang", li: int, code: str, levels: dict, legends: dict,
     return out
 
 
-def shift_hints(L: "op.Lang", code: str) -> dict:
-    """{os: {keycode: glyph codepoints}}: what the AltGr hint shows while Shift is held,
-    [] for no hint. The cell's size codes are left out, the template has them already."""
+def level_glyphs(table: dict, code: str) -> dict:
+    """{os: {keycode: glyph codepoints}} of a layout, from op.shift_altgr_table() (what the
+    AltGr hint shows while Shift is held, [] for no hint) or op.altgr_held_table() (what
+    AltGr types on a key without a hint). The cell's size codes are left out, the template
+    has them already."""
     return {os_name: {kc: [c for c in cps if c >= 0x20] for kc, cps in keys.items()}
-            for os_name, keys in (op.shift_altgr_table(L).get(code) or {}).items()}
+            for os_name, keys in (table.get(code) or {}).items()}
 
 
 ELEMENTS = {"base": "Base", "shift": "Shift", "altgr": "AltGr"}
@@ -523,8 +525,8 @@ def build_data(qmk: str, codes=None) -> dict:
                 for el in (e["a"], e["s"]):
                     if el and not el["miss"]:
                         u.update(x for x in el["glyph"] if x >= 0x20)
-        sa = shift_hints(L, c)
-        u.update(x for k in sa.values() for cps in k.values() for x in cps)
+        sa, ha = level_glyphs(op.shift_altgr_table(L), c), level_glyphs(op.altgr_held_table(L), c)
+        u.update(x for t in (sa, ha) for k in t.values() for cps in k.values() for x in cps)
         for k in per_os.values():
             for e in k.values():
                 for n, el in e.items():
@@ -536,7 +538,7 @@ def build_data(qmk: str, codes=None) -> dict:
         # AltGr hint (0 original, 1 small font, 2 half), round-tripped like an offset. `region` groups the
         # layout bar like the keyboard's language menu (from the host's table).
         langs[c] = {"keys": keys, "offsets": offsets, "region": region_of(c), "name": name_of(c), "os": per_os,
-                    "lv": lv, "sa": sa,
+                    "lv": lv, "sa": sa, "ha": ha,
                     # clipping accepted in an earlier session (lang/bounds_accept.yaml):
                     # {keycode: {base|shift|altgr: px}}
                     "accept": accept.get(c) or {},

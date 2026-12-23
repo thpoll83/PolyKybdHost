@@ -1225,10 +1225,39 @@ def altgr_hint(L: Lang, li: int, row: int, shift: bool):
     return alt
 
 
+def altgr_held_table(L: Lang) -> dict:
+    """{lang: {os: {keycode: codepoints}}}: what AltGr types on the keys without an AltGr
+    cell, from the firmware's lang/shift_altgr.py --held. {} on a checkout that cannot say."""
+    table = getattr(L, "altgr_held", None)
+    if table is None:
+        path = os.path.join(getattr(L, "lang_dir", None) or "", "shift_altgr.py")
+        table = {}
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                known = "def held_entries" in f.read()      # an older one ignores --held
+            if known:
+                import subprocess
+                # nosemgrep
+                out = subprocess.run([sys.executable, path, "--held"], capture_output=True, check=True)
+                table = json.loads(out.stdout)
+        L.altgr_held = table
+    return table
+
+
+def altgr_legend(L: Lang, li: int, row: int, shift: bool):
+    """The legend while AltGr is held, or None: translate_keycode_altgr_held() in
+    lang/lang_lut.c. The hint, or what AltGr types on a key without one."""
+    alt = altgr_hint(L, li, row, shift)
+    if alt or shift:
+        return alt
+    kc = next((k for k, r in ROW.items() if r == row), None)
+    return ((altgr_held_table(L).get(L.langs[li]) or {}).get(L._os_name) or {}).get(kc)
+
+
 def altgr_corner(L: Lang, li: int, row: int):
     """The Shift+AltGr character while AltGr is held alone, or None when there is none or
-    the AltGr cell shows it already: altgr_corner() in keys_com/render_key.c."""
-    alt, both = altgr_hint(L, li, row, False), altgr_hint(L, li, row, True)
+    the legend shows it already: altgr_corner() in keys_com/render_key.c."""
+    alt, both = altgr_legend(L, li, row, False), altgr_hint(L, li, row, True)
     return None if not both or (alt and list(alt) == list(both)) else both
 
 
@@ -1299,7 +1328,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
     Shift->blue, AltGr->red - so any overlap between them mixes (base+Shift=cyan,
     base+AltGr=yellow, Shift+AltGr=magenta, all three=white) and is easy to spot.
 
-    altgr=True is the view while AltGr is held: the AltGr legend at full size, with the
+    altgr=True is the view while AltGr is held: what AltGr types at full size, with the
     Shift+AltGr character in the corner. `report` is not filled in there.
     """
     li = L.langs.index(lang); row = ROW[kc]
@@ -1315,26 +1344,27 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
     if base is None:
         return img
 
-    held = altgr_hint(L, li, row, shift) if altgr else None
+    held = altgr_legend(L, li, row, shift) if altgr else None
     if held is not None:
-        v_off, h_off = get_setting(L, vrow, li, VAR_ALTGR), get_setting(L, hrow, li, VAR_ALTGR)
+        # a key without an AltGr cell: the character takes the place of the base legend
+        no_cell = L.var(li, row, VAR_ALTGR) is None
+        v_off, h_off = (get_setting(L, r, li, VAR_SMALL if no_cell else VAR_ALTGR) for r in (vrow, hrow))
         if v_off != HIDE and h_off != HIDE:
             top = keeps_top(held)
             held = unstack_held(list(skip_preview_prefix(held)))
             marks = [c for c in held if c >= 0x20]
             if marks in ([0x093C], [0x09BC]):       # a bare nukta is drawn on the base
                 held = list(base) + marks
-            dv, dh = (get_setting(L, r, li, VAR_ALTGR) for r in HELD[cat])
+            dv, dh = (0 if no_cell else get_setting(L, r, li, VAR_ALTGR) for r in HELD[cat])
             box = R.bbox(held)
             x, y = clamp_legend(28 + h_off + (0 if dh == HIDE else dh),
                                 BASELINE + v_off + (0 if dv == HIDE else dv), *box, top)
             corner = None if shift or caps else altgr_corner(L, li, row)
+            corner_at = None        # bound in the branch that places the corner (CodeQL)
             h_pv, v_pv = shift_preview_offsets(L, li, is_letter, hrow, vrow)
             if corner is not None and HIDE not in (h_pv, v_pv):
-                x, y, cx, cy = place_shift_preview(x, y, box, True, R.bbox(corner), h_pv, v_pv,
-                                                   keeps_top(corner))
-            else:
-                corner = None
+                x, y, *corner_at = place_shift_preview(x, y, box, True, R.bbox(corner), h_pv, v_pv,
+                                                       keeps_top(corner))
 
             def setter(ci):
                 def plot(vx, vy):
@@ -1342,8 +1372,8 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
                     px[pos] = tuple(255 if i == ci else v for i, v in enumerate(px[pos])) if channels else 255
                 return plot
             R.draw(setter(0), held, x, y)
-            if corner is not None:
-                R.draw(setter(2), corner, cx, cy)
+            if corner_at is not None:
+                R.draw(setter(2), corner, *corner_at)
             return img
 
     # base / shift selection mirrors translate_keycode for the requested view

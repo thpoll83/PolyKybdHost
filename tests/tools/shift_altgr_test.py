@@ -16,8 +16,9 @@ class _Lang:
     langs = ["xx-XX"]
     _os_name = "windows"
 
-    def __init__(self, table):
+    def __init__(self, table, held=None):
         self.shift_altgr = table
+        self.altgr_held = held or {}
 
     def var(self, li, row, var):
         return [0x101] if row in (A, E) else None
@@ -43,6 +44,18 @@ class HintTest(unittest.TestCase):
     def test_altgr_held_has_it_in_the_corner(self):
         self.assertEqual(op.altgr_corner(self.L, 0, A), [0x100])
         self.assertEqual(op.altgr_corner(self.L, 0, op.ROW["KC_Q"]), [0x21])
+
+    def test_altgr_held_shows_what_it_types_without_a_hint(self):
+        q = op.ROW["KC_Q"]
+        L = _Lang(self.L.shift_altgr, {"xx-XX": {"windows": {"KC_Q": [0x3C], "KC_A": [0x3D]}}})
+        self.assertIsNone(op.altgr_hint(L, 0, q, False))
+        self.assertEqual(op.altgr_legend(L, 0, q, False), [0x3C])
+        self.assertEqual(op.altgr_legend(L, 0, A, False), [0x101])     # the cell has priority
+        self.assertEqual(op.altgr_corner(L, 0, q), [0x21])
+
+    def test_no_corner_with_the_character_of_the_legend(self):
+        L = _Lang(self.L.shift_altgr, {"xx-XX": {"windows": {"KC_Q": [0x21]}}})
+        self.assertIsNone(op.altgr_corner(L, 0, op.ROW["KC_Q"]))
 
     def test_no_corner_without_a_character_of_its_own(self):
         self.assertIsNone(op.altgr_corner(self.L, 0, E))

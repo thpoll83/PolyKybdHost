@@ -363,7 +363,7 @@ let PEEK=false,BACK="normal";
  b.onclick=()=>setView(VIEW==="shift"?BACK:"shift");}}
 const VIEWS=[["normal","Resting","the legend, the Shift preview (blue) and the AltGr hint (red)"],
  ["shift","Shift","Shift held: the Shift legend, or the base where the layout has none, at the base offsets; the hint shows the Shift+AltGr character, and nothing where Shift+AltGr types nothing"],
- ["altgr","AltGr","AltGr held: the AltGr legend at the original size, at the offsets of the hint plus the held offsets; the Shift+AltGr character in the corner (blue)"],
+ ["altgr","AltGr","AltGr held: what AltGr types at the original size, at the offsets of the hint plus the held offsets, or in the place of the base legend on a key without a hint; the Shift+AltGr character in the corner (blue)"],
  ["both","Shift+AltGr","Shift and AltGr held: the Shift+AltGr character at the original size, or the Shift legend where Shift+AltGr types nothing"]];
 // The AltGr legend while Shift is held: translate_keycode_altgr_hint() in lang_lut.c, from
 // lang/shift_altgr.py. A cell changed here is judged by the same rule: one that shows the
@@ -382,9 +382,16 @@ function shiftHint(kc,both){const E=(st[kc]||{}).altgr;
  if(E.tok===E.otok){if(t===undefined)return E;g=t;}
  else{const d=lvData(kc);if(!d||!lvOfCell(kc,E).a)return E;g=!d.s||d.s.miss?[]:d.s.glyph;}
  return g.length?{...E,glyph:g,stack:null,struct:[],dx:0,dy:0}:null;}
+// translate_keycode_altgr_held() in lang_lut.c: the legend while AltGr is held, the cell or
+// what AltGr types on a key without one. A cell dropped here makes such a key.
+function heldEl(kc){const k=st[kc]||{},E=k.altgr;if(E&&!E.drop)return E;
+ let g=(((DATA.langs[LANG].ha||{})[OS])||{})[kc];
+ if(E&&!E.odrop){const d=lvData(kc),b=k.base&&!k.base.drop?glyphsOf(k.base).filter(c=>c>=0x20).join():"";
+  g=d&&d.a&&!d.a.miss&&d.a.glyph.join()!==b?d.a.glyph:null;}
+ return g&&g.length?{...PLAIN,glyph:g,nocell:true}:null;}
 // altgr_corner() in render_key.c: the Shift+AltGr character while AltGr is held alone, null
-// when there is none or the AltGr cell shows it already.
-function altgrCorner(kc){const E=(st[kc]||{}).altgr||null,h=shiftHint(kc,true);return !h||h===E||h.drop?null:h;}
+// when there is none or the legend shows it already.
+function altgrCorner(kc){const E=heldEl(kc),h=shiftHint(kc,true);return !h||h===E||h.drop||(E&&E.nocell&&E.glyph.join()===h.glyph.join())?null:h;}
 // place_shift_preview() in render_key.c: [main x, main y, preview x, preview y]. The preview
 // goes to the upper right, clear of the main legend; if they must still overlap, the legend
 // is lifted and the preview dropped. Both moves are clamped again: the panel edge takes
@@ -420,10 +427,12 @@ function renderKey(kc,view){view=view||"normal";
  // rather than teleporting it. It differs from the hint only in being FULL size
  // (never the ALTGR_HALF), alone on the keycap, and clamped as a legend rather than
  // laid out around the base. HIDE on either axis falls through to the resting legend.
- const withShift=view==="both",A=withShift?shiftHint(kc,true):K.altgr;
+ const withShift=view==="both",A=withShift?shiftHint(kc,true):heldEl(kc);
+ // a key without an AltGr cell: the character takes the place of the base legend
+ const noCell=!K.altgr||K.altgr.drop;
  if((view==="altgr"||withShift)&&A&&!A.drop){
-  const ao=OFF[cat],vh=ao.altgr.V;
-  if(vh!==HIDE&&ao.altgr.H!==HIDE){
+  const ao=OFF[cat],at=noCell?ao.small:ao.altgr,vh=at.V;
+  if(vh!==HIDE&&at.H!==HIDE){
    let acps=heldCpsOf(A);
    // A bare nukta is invisible on its own, so the held view composes it onto the
    // base consonant the way the firmware does. Same two codepoints it tests.
@@ -439,9 +448,9 @@ function renderKey(kc,view){view=view||"normal";
    // default 0. HIDE is the "hide this variation" sentinel and is meaningless for a
    // delta -- taken literally it would fling the glyph 128px off the panel -- so it
    // reads as 0 here, exactly as the firmware does.
-   const hd=ao.held||{H:0,V:0};
+   const hd=noCell?{H:0,V:0}:ao.held||{H:0,V:0};
    const hdH=hd.H===HIDE?0:hd.H, hdV=hd.V===HIDE?0:hd.V;
-   let ax=28+ao.altgr.H+hdH,ay=BL+vh+hdV;
+   let ax=28+at.H+hdH,ay=BL+vh+hdV;
    const [axmn,axmx,aymn,aymx]=bbox(acps);
    [ax,ay]=clampLegend(ax,ay,axmn,axmx,aymn,aymx,!!A.top);
    const map={},sets=newSets();

@@ -194,9 +194,9 @@ An amber `*` marks everything that differs from the loaded layout.
     key's own category, `VAR_ALTGR` — so holding AltGr enlarges the glyph *in place*
     rather than moving it. It differs from the hint only in being full size (never
     the ½-AltGr), alone on the keycap, and clamped as a legend rather than laid out
-    around the base. A key with no AltGr cell, or a `HIDE` on either axis, falls
-    through to the resting legend — so this view always shows what the key would
-    actually type. A bare nukta (U+093C / U+09BC) is composed onto the base
+    around the base. A key with no AltGr cell shows the character AltGr types in the
+    place of the base legend. A key on which AltGr types nothing, or a `HIDE` on
+    either axis, keeps the resting legend. A bare nukta (U+093C / U+09BC) is composed onto the base
     consonant, as the firmware does.
     **Shift+AltGr held** draws the Shift+AltGr character the same way.
     **So the AltGr position of an All tab moves the hint and the held glyph together**, which is
