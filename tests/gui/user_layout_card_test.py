@@ -13,7 +13,7 @@ try:
 except ImportError as e:  # pragma: no cover - no PyQt5
     _IMPORT_ERR = e
 if _IMPORT_ERR is None:
-    from polyhost.gui import user_languages_dialog as uld, user_layout_card as ulc
+    from polyhost.gui import user_languages_tab as uld, user_layout_card as ulc
 from polyhost import i18n
 from polyhost.input import layout_installer, xkb_install
 from polyhost.services.xkb_layout import SEVERAL_CHARACTERS, Layout, XkbError, layout_name
@@ -109,7 +109,7 @@ class UserLayoutCardTest(unittest.TestCase):
 
         def switched():
             self.switches += 1
-        dialog = uld.UserLanguagesDialog(core or _Core(*slots), self.run_async,
+        dialog = uld.UserLanguagesTab(core or _Core(*slots), self.run_async,
                                          on_layout_changed=switched)
         self.addCleanup(dialog.deleteLater)
         dialog.show()

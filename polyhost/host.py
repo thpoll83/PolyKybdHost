@@ -46,6 +46,7 @@ from polyhost.gui.icon_state_manager import IconStateManager
 from polyhost.gui.qt_crash import install_qt_message_handler
 from polyhost.gui.tray_wait import TrayVisibilityWaiter
 from polyhost.gui.log_viewer import LogViewerDialog
+from polyhost.gui.keyboard_editor import KEYS, LANGUAGES, KeyboardEditor
 from polyhost.gui.layout_dialog.kb_layout_dialog import KbLayoutDialog
 from polyhost.gui.settings_dialog import SettingsDialog
 from polyhost.gui.cmd_menu import CommandsSubMenu
@@ -489,7 +490,7 @@ class PolyHost(QApplication):
                                              _("Custom languages…"), parent=self)
         # noinspection PyUnresolvedReferences
         self.user_languages_action.triggered.connect(self.open_user_languages)
-        self.user_languages_dialog = None
+        self.keyboard_editor = None          # the window of both entries
         self.menu.addAction(self.user_languages_action)
 
         # Tutorials (gui/tutorials_dialog.py): YAML scripts that point at keys with the
@@ -1587,8 +1588,23 @@ class PolyHost(QApplication):
     def open_layout_editor(self):
         # Driven through the core's keymap_* methods, so it works in-process
         # (worker run_sync) and in client mode (RPC) alike.
-        self.layout_dialog = KbLayoutDialog(self.core, self.device_settings)
-        self.layout_dialog.showMaximized()      # the board wants the whole screen
+        self._open_keyboard_editor(KEYS)
+
+    def open_user_languages(self):
+        self._open_keyboard_editor(LANGUAGES)
+
+    def _open_keyboard_editor(self, tab):
+        if self.keyboard_editor is None or not self.keyboard_editor.isVisible():
+            # New each time: another keyboard can be connected by now.
+            self.keyboard_editor = KeyboardEditor(
+                lambda: KbLayoutDialog(self.core, self.device_settings), self._user_languages_tab)
+        self.keyboard_editor.open(tab)
+
+    def _user_languages_tab(self):
+        from polyhost.gui.user_languages_tab import UserLanguagesTab
+        return UserLanguagesTab(
+            self.core, self._core_click, on_changed=self._reload_language_menu,
+            on_layout_changed=self._user_layout_changed)
 
     def open_tutorials(self):
         from polyhost.gui.tutorials_dialog import TutorialsDialog
@@ -1610,19 +1626,6 @@ class PolyHost(QApplication):
         self.user_overlays_dialog = UserOverlaysDialog(self.core, self._core_click)
         self.user_overlays_dialog.show()
         self.user_overlays_dialog.load()
-
-    def open_user_languages(self):
-        from polyhost.gui.user_languages_dialog import UserLanguagesDialog
-        if self.user_languages_dialog is not None and self.user_languages_dialog.isVisible():
-            self.user_languages_dialog.raise_()
-            self.user_languages_dialog.activateWindow()
-            self.user_languages_dialog.refresh()
-            return
-        self.user_languages_dialog = UserLanguagesDialog(
-            self.core, self._core_click, on_changed=self._reload_language_menu,
-            on_layout_changed=self._user_layout_changed)
-        self.user_languages_dialog.show()
-        self.user_languages_dialog.load()
 
     def open_installed_layouts(self):
         from polyhost.gui.installed_layouts_dialog import InstalledLayoutsDialog

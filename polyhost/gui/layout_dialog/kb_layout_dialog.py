@@ -12,6 +12,7 @@ from PyQt5.QtWidgets import (
 
 from polyhost.gui import message_box
 from polyhost.device.device_settings import DeviceSettings
+from polyhost.device.keys import KeyCode
 from polyhost.gui.button_array import ButtonArray
 from polyhost.gui.layout_dialog.qmk_keycode_helper import describe_keycode, parse_layer_names
 from polyhost.gui.layout_dialog.keycap_preview import (
@@ -26,6 +27,7 @@ from polyhost.gui.layout_dialog.board_scene import (
 from polyhost.gui.layout_dialog import status_screen_render as ssr
 from polyhost.gui.layout_dialog.status_screen_render import StatusScreenRenderer
 from polyhost.gui.layout_dialog.keycode_browser import KeycodeBrowser
+from polyhost.gui.user_lang_board import tap_keycode
 from polyhost.gui.zoomable_graphics_view import ZoomableGraphicsView
 from polyhost.i18n import _, _f
 from polyhost.input.unicode_input import get_host_os
@@ -71,6 +73,7 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         self.selected_key = None
         self.keys = {}
         self.current_layer = 0
+        self.default_layer = 0
         self.key_buffer = None
         # A macro key draws its real keycap rather than reading `MACRO(3)`, so the
         # editor needs the same fonts and the macro list the Macros tab uses. Loaded
@@ -200,7 +203,7 @@ class KbLayoutDialog(BoardScene, QMainWindow):
             self.log.info("Received dynamic key buffer: %d", len(self.key_buffer))
             ok, default_layer = self.core.keymap_default_layer()
             if ok and self.num_layers and 0 <= default_layer < self.num_layers:
-                self.current_layer = default_layer
+                self.current_layer = self.default_layer = default_layer
                 self.layers.set_active(default_layer)
             # BEFORE the first paint: `_keycap_for` reads this list, so drawing the
             # layer first leaves every macro key showing MACRO(3) until something
@@ -608,6 +611,44 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         if idx is not None and self.key_buffer:
             max_idx = self.settings.MATRIX_COLUMNS * self.settings.MATRIX_ROWS
             self.keycode_browser.show_keycode(self.key_buffer[idx + self.current_layer * max_idx])
+
+    # -- the selected key, for the other tab of gui/keyboard_editor.py ----------------
+
+    def _layer_keycodes(self, layer):
+        size = self.settings.MATRIX_COLUMNS * self.settings.MATRIX_ROWS
+        return list(self.key_buffer[layer * size:(layer + 1) * size])
+
+    def default_layer_keycodes(self):
+        return self._layer_keycodes(self.default_layer)
+
+    def selected_index(self):
+        return getattr(self.selected_key, "matrix_index", None)
+
+    def selected_keycodes(self):
+        """What the selected key is on the layer shown, then on the default layer."""
+        index = self.selected_index()
+        if index is None or self.key_buffer is None:
+            return []
+        return [self._layer_keycodes(layer)[index]
+                for layer in (self.current_layer, self.default_layer)]
+
+    def index_of(self, name):
+        """Where the key `name` (KC_Q) is: on the layer shown, else on the default layer."""
+        if self.key_buffer is None:
+            return None
+        for layer in (self.current_layer, self.default_layer):
+            for index, keycode in enumerate(self._layer_keycodes(layer)):
+                if index in self.keys and tap_keycode(keycode) == KeyCode[name].value:
+                    return index
+        return None
+
+    def select_index(self, index):
+        """Select a key as a click on it does."""
+        item = self.keys.get(index)
+        if item is not None:
+            self.scene.clearSelection()
+            item.setSelected(True)
+            self.mouseClickEvent(item)
 
     def _show_key(self, item, idx, keycode, preview_keycode, mapping, photo):
         """Draw one key: its tile text and its keycap picture.

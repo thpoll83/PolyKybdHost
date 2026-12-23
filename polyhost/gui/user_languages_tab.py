@@ -1,4 +1,4 @@
-"""Tray > User languages: define a keycap language by hand.
+"""The "Custom languages" tab of gui/keyboard_editor.py: define a keycap language by hand.
 
 One user language at a time: its tag, the legends of the 49 keys that show a language
 legend, and what each legend types (services/user_lang_outputs.py). The keys are drawn
@@ -18,7 +18,7 @@ import sys
 import unicodedata
 
 from PyQt5.QtCore import QLocale, QSize, Qt, pyqtSignal
-from PyQt5.QtGui import (QColor, QGuiApplication, QIcon, QImage, QPainter, QPixmap, QStandardItem,
+from PyQt5.QtGui import (QColor, QIcon, QImage, QPainter, QPixmap, QStandardItem,
                          QStandardItemModel)
 from PyQt5.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QCompleter, QDialog,
                              QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
@@ -29,7 +29,7 @@ from polyhost.device.keys import KeyCode
 from polyhost.gui import file_dialogs, message_box
 from polyhost.gui.layout_dialog.keycap_preview import KeycapPreview
 from polyhost.gui.ui_kit import CARD_STYLE, WrapLabel, card, muted, set_button_icon
-from polyhost.gui.user_lang_board import UserLangBoard
+from polyhost.gui.user_lang_board import UserLangBoard, tap_keycode
 from polyhost.gui.user_layout_card import LEVELS, UserLayoutCard, offered
 from polyhost.i18n import N_, _, _f
 from polyhost.services import (cldr_keyboard, language_tags, user_lang_outputs, user_lang_picture,
@@ -395,7 +395,7 @@ class OutputRow(QWidget):
         self._changed(self.level, self.legend.text(), self.output())
 
 
-class UserLanguagesDialog(QDialog):
+class UserLanguagesTab(QWidget):
 
     def __init__(self, core, run_async, parent=None, on_changed=lambda: None,
                  on_layout_changed=lambda: None):
@@ -407,8 +407,6 @@ class UserLanguagesDialog(QDialog):
         self.saved, self.draft = Draft(), Draft()
         self.slot = 0
         self.key = canonical_name("KC_Q")
-        self.setWindowTitle(_("Custom languages"))
-        self.setWindowFlag(Qt.WindowMaximizeButtonHint)       # a larger board is easier to read
         self.setStyleSheet(CARD_STYLE)
         main = QVBoxLayout(self)
 
@@ -484,8 +482,6 @@ class UserLanguagesDialog(QDialog):
         main.addLayout(self._build_buttons())
         self._show_draft()
         self._enable()
-        room = QGuiApplication.primaryScreen().availableGeometry()
-        self.resize(min(1600, room.width() - 40), min(1000, room.height() - 60))
 
     # -- building ----------------------------------------------------------------
 
@@ -533,17 +529,11 @@ class UserLanguagesDialog(QDialog):
         self.clear_button.clicked.connect(self._clear)
         self.save_button = set_button_icon(QPushButton(_("Save to the keyboard")), "save")
         self.save_button.clicked.connect(self._save)
-        self.close_button = set_button_icon(QPushButton(_("Close")), "close")
-        self.close_button.clicked.connect(self.close)
         row.addWidget(self.type_button)
         row.addWidget(self.import_button)
         row.addWidget(self.clear_button)
         row.addStretch(1)
         row.addWidget(self.save_button)
-        row.addWidget(self.close_button)
-        for b in (self.type_button, self.import_button, self.clear_button, self.save_button,
-                  self.close_button):
-            b.setAutoDefault(False)       # Enter in a legend field must not press one
         return row
 
     # -- reading and writing the keyboard ------------------------------------------
@@ -560,11 +550,24 @@ class UserLanguagesDialog(QDialog):
                        lambda ok, found: self._loaded(ok, found, status))
 
     def refresh(self):
-        """Read again when the window is opened a second time: another keyboard can be
+        """Read again when the tray opens the tab a second time: another keyboard can be
         connected by now. Unsaved edits stay."""
         if not self.busy and not self.changed():
             self.board.set_layer(None)       # it can have another keymap too
             self.load()
+
+    def set_layer(self, layer):
+        """The default layer as the key layout tab has it now."""
+        if layer != self.board.layer:
+            self.board.set_layer(layer)
+
+    def pick_keycodes(self, keycodes):
+        """Select the first of these keys that has a language legend, if any."""
+        for keycode in keycodes:
+            name = self.board.names.get(tap_keycode(keycode))
+            if name:
+                self._pick_key(name)
+                return
 
     def _read_layer(self):
         """The keycodes of the keyboard's default layer. Not on the GUI thread."""
@@ -764,7 +767,7 @@ class UserLanguagesDialog(QDialog):
     def _pick_slot(self, index):
         if index == self.slot:
             return
-        if self._may_discard():
+        if self.may_discard():
             self.status.setText("")
             st = self.slots[index]
             if st.get("filled") and "keys" not in st:
@@ -991,9 +994,9 @@ class UserLanguagesDialog(QDialog):
         if self.layout_card:              # usable without a keyboard: a layout can be removed
             self.layout_card.update_enabled(not self.busy, self.changed())
 
-    # -- closing -----------------------------------------------------------------------
+    # -- unsaved changes ---------------------------------------------------------------
 
-    def _may_discard(self):
+    def may_discard(self):
         return not self.changed() or self._ask_unsaved(
             _("Custom languages"), _("Discard the changes that are not saved?"))
 
@@ -1011,9 +1014,3 @@ class UserLanguagesDialog(QDialog):
             self, title,
             "\n".join([_("These changes are not on the keyboard yet:"), *what, "", question]),
             default=QMessageBox.No) == QMessageBox.Yes
-
-    def reject(self):
-        # QDialog.closeEvent() calls this too, and keeps the window open when it stays
-        # visible.
-        if self._may_discard():
-            super().reject()

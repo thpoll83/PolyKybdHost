@@ -873,8 +873,8 @@ def _smoke_client():
             # Layout editor over RPC (keymap_* via the daemon) — must construct.
             app.open_layout_editor()
             app.processEvents()
-            print("LAYOUT_OK layers=%s" % app.layout_dialog.num_layers)
-            app.layout_dialog.close()
+            print("LAYOUT_OK layers=%s" % app.keyboard_editor.keys.num_layers)
+            app.keyboard_editor.close()
             # Client mode offers an explicit "stop the daemon too" entry.
             print("DAEMON_QUIT_ACTION", "present" if app.exit_with_daemon is not None else "absent")
             # Two quit rows: only the daemon one stays at the top level; the
