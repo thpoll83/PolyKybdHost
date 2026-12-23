@@ -29,14 +29,18 @@ RPC_TIMEOUT_S = 10.0
 #: of 5 s each) and cloud relay calls (HTTP_TIMEOUT_S, 15 s: connect, join, disconnect,
 #: forgetting a cloud agent). 20 s = relay bound + 5 s. ⚠️ Remove All Inactive deletes one
 #: session per cloud agent and can exceed this with a dead relay; the daemon finishes it.
-#: Add any new network-bound method here. Two device calls are in it too: a user language is
-#: read (about 3 s) and written (up to 15 s, PolyCore.USER_LANG_WRITE_TIMEOUT) in one call.
+#: Add any new network-bound method here.
 RPC_LONG_TIMEOUT_S = 20.0
 LONG_RPC_METHODS = frozenset({p.M_UPDATE_CHECK, p.M_UPDATE_INSTALL,
                               p.M_AGENTS_CLOUD_CONNECT, p.M_AGENTS_CLOUD_JOIN,
                               p.M_AGENTS_CLOUD_DISCONNECT, p.M_AGENTS_FORGET,
-                              p.M_AGENTS_FORGET_INACTIVE,
-                              p.M_ULANG_DEFINE, p.M_ULANG_CLEAR})
+                              p.M_AGENTS_FORGET_INACTIVE})
+#: Storing or emptying a user language is up to five device calls (the slot is compared
+#: before it is written) and one write: 5 * PolyCore.DEVICE_CALL_TIMEOUT +
+#: PolyCore.USER_LANG_WRITE_TIMEOUT. A client that gave up earlier would report a failure
+#: for a language the daemon still stores.
+RPC_USER_LANG_TIMEOUT_S = 40.0
+USER_LANG_RPC_METHODS = frozenset({p.M_ULANG_DEFINE, p.M_ULANG_CLEAR})
 
 
 def _close_quietly(*conns):
@@ -279,7 +283,8 @@ class RemoteCore(Observable):
             return False
 
     def _rpc_call(self, method, params=None):
-        timeout = RPC_LONG_TIMEOUT_S if method in LONG_RPC_METHODS else RPC_TIMEOUT_S
+        timeout = (RPC_USER_LANG_TIMEOUT_S if method in USER_LANG_RPC_METHODS
+                   else RPC_LONG_TIMEOUT_S if method in LONG_RPC_METHODS else RPC_TIMEOUT_S)
         with self._rpc_lock:
             if self._rpc is None:
                 # Deferred mode: the background connector hasn't dialed through

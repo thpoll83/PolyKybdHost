@@ -107,6 +107,25 @@ class ConcurrentWriterTest(unittest.TestCase):
             settings.read_setting("telemetry_install_id"),
             "d54c3950600b426fa5d7e3fa65f14ca3")
 
+    def test_a_mirrored_value_is_not_a_change_of_this_process(self):
+        daemon = settings.PolySettings()
+        gui = settings.PolySettings()
+        daemon.collection["ui_theme"] = "dark"       # set by the GUI over RPC
+        daemon.save()
+        gui.mirror("ui_theme", "dark")
+        self.assertEqual(gui.get("ui_theme"), "dark")
+
+        daemon.collection["ui_theme"] = "light"      # then by another client
+        daemon.save()
+        gui.collection["browser_report_port"] = 10000
+        gui.save()
+        self.assertEqual(settings.read_setting("ui_theme"), "light")
+
+        gui.mirror("ui_theme", "dark")
+        gui.collection["ui_theme"] = "auto"          # a change after it still counts
+        gui.save()
+        self.assertEqual(settings.read_setting("ui_theme"), "auto")
+
     def test_each_process_keeps_its_own_change(self):
         """A merge per key, not per file: both writers' edits survive."""
         daemon = settings.PolySettings()

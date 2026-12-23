@@ -124,6 +124,14 @@ class CldrKeyboardTest(unittest.TestCase):
                            </transformGroup></transforms>""")
         self.assertEqual(found.rules, ["'' → ◌\u0323", "x…| → …◌\u0301", "ab ⌫ →", "cd ⌫ → c"])
 
+    def test_a_rule_counts_its_variables_once(self):
+        layer = '<layer modifiers="none"><row keys="1"/></layer>'
+        found = cldr_keyboard.read(_file("", layer, f"""
+            <variables><string id="v" value="{'a' * 1500}"/></variables>
+            <transforms type="simple"><transformGroup><transform from="${{v}}b" to="c"/>
+            </transformGroup></transforms>"""))
+        self.assertEqual(found.rules, ["a" * 1500 + "b → c"])
+
     def test_variables_that_double(self):
         layer = '<layer modifiers="none"><row keys="1"/></layer>'
         for first, again in (('<string id="v0" value="aaaaaaaa"/>',
