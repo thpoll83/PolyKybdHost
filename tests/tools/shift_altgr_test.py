@@ -93,5 +93,29 @@ class MarksTest(unittest.TestCase):
         self.assertEqual(G.change_marks(new, old), {"xx-XX": "new"})
 
 
+class ChoicesTest(unittest.TestCase):
+    def test_reference_characters_replace_those_of_the_file(self):
+        old = {"xx-XX": {"windows": {"KC_A": {"altgr": "x", "shift_altgr": "X"}, "note": "n"},
+                         "macos": {"KC_Q": {"altgr": "q", "shift_altgr": "Q"}}}}
+        before = copy.deepcopy(old)
+        new = G.with_typed(old, {"xx-XX": {"windows": {"KC_E": ("e", "")}}, "yy-YY": {"linux": {}}})
+        self.assertEqual(new["xx-XX"]["windows"], {"note": "n", "KC_E": {"altgr": "e", "shift_altgr": ""}})
+        self.assertEqual(new["xx-XX"]["macos"], old["xx-XX"]["macos"])
+        self.assertEqual(new["yy-YY"], {"linux": {}})
+        self.assertEqual(old, before)
+
+    def test_a_missing_character_gets_a_box(self):
+        el = lambda cp, miss: {"glyph": [cp], "miss": miss}
+        langs = {"x": {"lv": {"linux": {"KC_A": {"a": el(0x41, []), "s": el(0x2BC, [0x2BC])},
+                                        "KC_B": {"a": None, "s": None}}}}}
+        glyphs = {"65": {"w": 1}}
+        G.add_boxes(glyphs, langs, 40)
+        self.assertEqual(glyphs["65"], {"w": 1})
+        box = glyphs["700"]
+        self.assertEqual(box["none"], 1)
+        self.assertEqual(len(box["bits"]), box["w"] * box["cb"])
+        self.assertNotIn("66", glyphs)
+
+
 if __name__ == "__main__":
     unittest.main()

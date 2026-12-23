@@ -48,8 +48,9 @@
  #kbdrow{display:flex}
  #kbd{overflow-x:auto;padding:12px 14px;flex:1 1 0;min-width:0}
  /* beside the scrolling part, so it is in view at every width */
- #shiftbtn{flex:none;writing-mode:vertical-rl;margin:12px 14px 12px 0;padding:8px 7px;color:#9cc4ff}
- #shiftbtn:hover{border-color:#59616a}#shiftbtn.on{background:#243a4a;border-color:#74b3ff;color:#fff;box-shadow:inset 0 2px 6px #0008}
+ .shiftbtn{flex:none;writing-mode:vertical-rl;margin:12px 14px 12px 0;padding:8px 7px;color:#9cc4ff}
+ .shiftbtn.left{margin:12px 0 12px 14px;transform:rotate(180deg)}
+ .shiftbtn:hover{border-color:#59616a}.shiftbtn.on{background:#243a4a;border-color:#74b3ff;color:#fff;box-shadow:inset 0 2px 6px #0008}
  #grid{min-width:1130px;max-width:1400px;margin:0 auto;display:flex;flex-direction:column;gap:var(--gap)}
  .krow{display:flex;gap:var(--gap);justify-content:center}
  .key{flex:0 0 calc((100% - 12*var(--gap))/13);background:#000;border:2px solid #2c3035;border-radius:8px;cursor:pointer;overflow:hidden;position:relative}
@@ -94,7 +95,7 @@
   #bar{position:relative;padding:8px 10px;gap:8px}#badbtn:disabled{display:none}#bar .seg{order:5;flex:1 1 100%}#badbtn,#chgbtn{order:6;flex:1 1 40%}#chgbtn[hidden]{display:none}
   #menu{position:static}#menu>div{left:10px;right:10px;width:auto}
   #langs,#kbd,#expbox{padding-left:10px;padding-right:10px}.langrow{flex-direction:column;gap:4px}.langreg{flex:none}.langbtn{padding:7px 8px}
-  #kbd{padding-right:6px}#shiftbtn{margin-right:6px;padding:8px 5px}
+  #kbd{padding-left:6px;padding-right:6px}.shiftbtn{margin-right:6px;padding:8px 3px}.shiftbtn.left{margin:12px 0 12px 6px}
   #edit{padding:0 0 20px}#panel{border-radius:0;border-left:0;border-right:0;padding:12px 10px}
   #scope{padding:0 6px}#scope button{flex:1 1 0;padding:10px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   /* the chosen state large, the other two beside it */
@@ -123,8 +124,8 @@
 <div id="langs"><div id="langbar"></div><div id="scanmsg" class="dim">scanning every layout…</div></div>
 <div id="expbox" hidden><span id="expmsg"></span> <button class="b" onclick="document.getElementById('expbox').hidden=true">Close</button>
  <textarea id="exp" readonly></textarea></div>
-<div id="kbdrow"><div id="kbd"><div id="grid"></div></div>
-<button class="b" id="shiftbtn" aria-pressed="false" title="every key with Shift held, the hint shows the Shift+AltGr character: point at it for a look, click to keep it, click again to go back">Shift</button></div>
+<div id="kbdrow"><button class="b shiftbtn left" aria-pressed="false" title="every key with Shift held, the hint shows the Shift+AltGr character: point at it for a look, click to keep it, click again to go back">Shift</button><div id="kbd"><div id="grid"></div></div>
+<button class="b shiftbtn" aria-pressed="false" title="every key with Shift held, the hint shows the Shift+AltGr character: point at it for a look, click to keep it, click again to go back">Shift</button></div>
 <div id="edit"><div id="scope"></div><div id="panel"><div id="views"></div><div id="info"></div><div id="ctls"></div><div class="dim" id="lvnote"></div></div></div>
 <script>
 const DATA=__DATA__;
@@ -352,13 +353,13 @@ function unstackHeld(c){if(!c.includes(24)||c.length>=24)return c;const o=[];
 // see e.g. that the Shift-held glyph sits at the VAR_SMALL offsets and not the
 // VAR_SHIFT ones the preview uses.
 let VIEW="normal";
-// The button beside the keyboard. Pushed is VIEW==="shift", the same state as a click on the
+// The buttons on both sides of the keyboard. Pushed is VIEW==="shift", the same state as a click on the
 // Shift picture; BACK is the view it returns to. PEEK draws the keyboard that way only
-// while the mouse is on the button. A touch has no hover, so it does not start one.
+// while the mouse is on one. A touch has no hover, so it does not start one.
 let PEEK=false,BACK="normal";
-{const b=document.getElementById("shiftbtn"),peek=on=>{if(on!==PEEK&&(!on||VIEW!=="shift")){PEEK=on;buildGrid();}};
- b.onpointerenter=e=>{if(e.pointerType==="mouse")peek(true);};b.onpointerleave=()=>peek(false);
- b.onclick=()=>setView(VIEW==="shift"?BACK:"shift");}
+{const peek=on=>{if(on!==PEEK&&(!on||VIEW!=="shift")){PEEK=on;buildGrid();}};
+ for(const b of document.querySelectorAll(".shiftbtn")){b.onpointerenter=e=>{if(e.pointerType==="mouse")peek(true);};b.onpointerleave=()=>peek(false);
+ b.onclick=()=>setView(VIEW==="shift"?BACK:"shift");}}
 const VIEWS=[["normal","Resting","the legend, the Shift preview (blue) and the AltGr hint (red)"],
  ["shift","Shift","Shift held: the Shift legend, or the base where the layout has none, at the base offsets; the hint shows the Shift+AltGr character, and nothing where Shift+AltGr types nothing"],
  ["altgr","AltGr","AltGr held: the AltGr legend at the original size, at the offsets of the hint plus the held offsets"],
@@ -373,7 +374,7 @@ function shiftHint(kc){const E=(st[kc]||{}).altgr;if(!E||E.drop||E.hold)return E
  else{const d=lvData(kc);if(!d||!d.s||!lvOfCell(kc,E).a)return E;g=d.s.miss?[]:d.s.glyph;}
  return g.length?{...E,glyph:g,stack:null,struct:[],dx:0,dy:0}:null;}
 function setView(v){if(v==="shift"&&VIEW!=="shift")BACK=VIEW;VIEW=v;PEEK=false;
- const b=document.getElementById("shiftbtn");b.classList.toggle("on",v==="shift");b.setAttribute("aria-pressed",v==="shift");
+ for(const b of document.querySelectorAll(".shiftbtn")){b.classList.toggle("on",v==="shift");b.setAttribute("aria-pressed",v==="shift");};
  buildGrid();buildEditor();}
 function finishKey(map,sets,origins,ahalf){
  const oob={base:0,shift:0,altgr:0};
@@ -648,7 +649,9 @@ function catEditor(c){const S=STATE[LANG],t=HELD?"held":activeEl==="base"?"small
  if(m.length){const on=m.filter(E=>E.circ).length;
   x+=`<p class="dim">Dotted circle ◌ on ${on} of ${m.length} marks of the whole layout${mk(m.some(E=>E.circ!==E.ocirc))}</p><button class="b" onclick="setCircAll(true)">All ◌</button> <button class="b" onclick="setCircAll(false)">No ◌</button>`;}
  if(x)h+=block("Options",x);
- document.getElementById("ctls").innerHTML=h;}
+ h+=levelAllCtl();
+ document.getElementById("ctls").innerHTML=h;
+ for(const e of document.querySelectorAll("#ctls input.part"))e.indeterminate=true;}
 // ── AltGr / Shift+AltGr choice (lang/altgr_levels.yaml) ────────────────────────
 // The AltGr legend has one cell, and many OS layouts type a second character with
 // Shift+AltGr. Per OS and key, tick which one the AltGr legend shows; both draws them
@@ -661,7 +664,7 @@ function lvData(kc){return(((DATA.langs[LANG].lv||{})[OS])||{})[kc]||null;}
 function lvState(){const S=STATE[LANG];S.lv=S.lv||{};
  if(!S.lv[OS]){const L=(DATA.langs[LANG].lv||{})[OS]||{},o={};
   for(const kc in L){const i=L[kc].init,E=(st[kc]||{}).altgr,k=E&&E.ostack;
-   o[kc]={a:i?i[0]:false,s:i?i[1]:false,a0:i?i[0]:false,s0:i?i[1]:false,other:!i,
+   o[kc]={a:i?i[0]:false,s:i?i[1]:false,a0:i?i[0]:false,s0:i?i[1]:false,other:!i,other0:!i,
           stack:!!k,up:k?k.up:0,stack0:!!k,up0:k?k.up:0};}
   S.lv[OS]=o;}
  // In an OS view, a key not chosen there shares its AltGr cell with the Windows view,
@@ -679,8 +682,8 @@ function lvOfCell(kc,E){const d=lvData(kc);
   :A&&S&&g===A+","+S?{a:true,s:true,other:false}:{a:false,s:false,other:true};}
 function lvGlyph(e){return e?e.glyph.filter(c=>c>=0x20).map(c=>String.fromCodePoint(c)).join(""):"";}
 function levelCtl(kc){const d=lvData(kc);if(!d)return"";const v=lvState()[kc];
- const box=(w,e,lbl)=>e?sw(v[w],`${lbl}: <span class="g">\u00a0${escHtml(lvGlyph(e))}</span>`,e.miss?"No font has this glyph":escHtml(e.tok),`setLevel('${kc}','${w}',this.checked)`,v[w]!==v[w+"0"],e.miss?"off":"")
-  :sw(false,`${lbl}: none`,`Types nothing on ${OSNAME[OS]}`,"",false,"off");
+ const box=(w,e,lbl)=>e?sw(v[w],`${lbl}: <span class="g">\u00a0${escHtml(lvGlyph(e))}</span>`,e.miss?"No font has this glyph yet: drawn as a box here, and Export lists it":escHtml(e.tok),`setLevel('${kc}','${w}',this.checked)`,v[w]!==v[w+"0"],"")
+  :sw(false,`${lbl}: none`,`Types nothing of its own on ${OSNAME[OS]}`,"",false,"off");
  // both ticked: side by side ("ab") or stacked, Shift+AltGr on top
  const stk=v.a&&v.s&&d.a&&d.s?sw(v.stack,"Stacked","Shift+AltGr above AltGr, not beside it",`setStack('${kc}',this.checked)`)
   +(v.stack?`<span>gap <button class="b" onclick="setGap('${kc}',-1)">−</button> <span class="gapv">${2*v.up} px</span> <button class="b" onclick="setGap('${kc}',1)">+</button></span>`:""):"";
@@ -693,9 +696,43 @@ function lvTok(parts){if(parts.length===1)return/^[A-Z][A-Z0-9_]+$/.test(parts[0
 // chosen BEFORE its box changes, or the refresh would undo the change
 function lvChosen(kc){const v=lvState()[kc];
  if(OS!=="windows"){const S=STATE[LANG];S.lvSet=S.lvSet||{};(S.lvSet[OS]=S.lvSet[OS]||{})[kc]=true;}return v;}
-function setLevel(kc,w,on){const v=lvChosen(kc);v[w]=on;v.other=false;if(!(v.a&&v.s))v.stack=false;applyLevel(kc);}
-function setStack(kc,on){const v=lvChosen(kc);v.stack=on;if(on&&!v.up)v.up=stackGap(kc);applyLevel(kc);}
-function setGap(kc,d){const v=lvChosen(kc);v.up=Math.max(0,v.up+d);applyLevel(kc);}
+function putLevel(kc,w,on){const v=lvChosen(kc);v[w]=on;v.other=false;if(!(v.a&&v.s))v.stack=false;applyLevel(kc);}
+function redraw(){buildGrid();buildEditor();}
+function setLevel(kc,w,on){putLevel(kc,w,on);redraw();}
+function setStack(kc,on){const v=lvChosen(kc);v.stack=on;if(on&&!v.up)v.up=stackGap(kc);applyLevel(kc);redraw();}
+function setGap(kc,d){const v=lvChosen(kc);v.up=Math.max(0,v.up+d);applyLevel(kc);redraw();}
+// ── the same choice for every key at once ──
+// LVALL: every key of the layout, or only the category of the tab. A key whose legend is
+// another character (a kana, a Latin letter for orientation, an undecided difference) stays
+// as it is unless LVOTHER is ticked.
+let LVALL=true,LVOTHER=false;
+function lvKeys(){const L=(DATA.langs[LANG].lv||{})[OS]||{};return Object.keys(L).filter(kc=>st[kc]&&(LVALL||catOf(kc)===SCOPE));}
+function lvOther(kc,v){const E=st[kc].altgr;return v.other&&!v.a&&!v.s&&!!E&&!E.drop;}
+function levelAllCtl(){const S=lvState(),K=lvKeys();
+ const other=K.filter(kc=>lvOther(kc,S[kc])),use=LVOTHER?K:K.filter(kc=>!other.includes(kc));
+ const box=(w,lbl,help)=>{const k=use.filter(kc=>lvData(kc)[w]),n=k.filter(kc=>S[kc][w]).length;
+  return k.length?sw(n===k.length,`${lbl}: ${n} of ${k.length} keys`,help,`setLevelAll('${w}',this.checked)`,false).replace("<input","<input "+(n&&n<k.length?'class="part" ':""))
+   :sw(false,`${lbl}: none`,`No key types one of its own on ${OSNAME[OS]}`,"",false,"off");};
+ return block(`AltGr hints on ${OSNAME[OS]}, all at once`,
+  `<div class="seg"><button class="${LVALL?"on":""}" onclick="LVALL=true;buildEditor()">Whole layout</button><button class="${LVALL?"":"on"}" onclick="LVALL=false;buildEditor()">Only ${CATNAME[SCOPE]}</button></div>`
+  +box("a","AltGr","The character AltGr types")
+  +box("s","Shift+AltGr","Shown at rest too. With Shift held the hint shows it anyway")
+  +(other.length||LVOTHER?sw(LVOTHER,`Also keys with another hint: ${other.length}`,"Their hint is not what AltGr types. Off: they stay as they are","LVOTHER=this.checked;buildEditor()",false):"")
+  +`<button class="b" onclick="resetLevelAll()">Back to the loaded hints</button>`);}
+function setLevelAll(w,on){const S=lvState();
+ for(const kc of lvKeys()){const v=S[kc];if(!lvData(kc)[w]||v[w]===on||(!LVOTHER&&lvOther(kc,v)))continue;putLevel(kc,w,on);}redraw();}
+function resetLevelAll(){const S=lvState();for(const kc of lvKeys()){const v=S[kc],E=st[kc].altgr;
+  if(E&&(E.tok!==E.otok||E.drop!==E.odrop||v.stack!==v.stack0||v.up!==v.up0))levelBack(kc,E);}
+ for(const c in OFF)if(!O0[c].altgr.H&&!O0[c].altgr.V&&!hasHint(c))Object.assign(OFF[c].altgr,O0[c].altgr);redraw();}
+// the legend and the boxes of one key as loaded
+function levelBack(kc,E){if(E.tok!==E.otok){E.glyph=E.oglyph;E.tok=E.otok;E.circ=E.ocirc;E.alt=E.oalt?{...E.oalt}:null;}
+ E.stack=E.ostack;E.drop=E.odrop;const v=lvData(kc)&&lvState()[kc];
+ if(v){v.a=v.a0;v.s=v.s0;v.stack=v.stack0;v.up=v.up0;v.other=v.other0;}}
+// A layout that never had an AltGr hint has no position for one: 0,0 is on top of the base
+// legend. Its first hint gets the position most layouts use.
+function firstHint(kc){const c=catOf(kc),o=OFF[c].altgr;
+ if(!o.H&&!o.V&&!hasHint(c,kc)){o.H=50;o.V=12;}}
+function hasHint(c,not){return Object.keys(st).some(k=>k!==not&&catOf(k)===c&&st[k].altgr&&!st[k].altgr.drop);}
 // the default gap: the AltGr glyph's height at the size it is drawn, plus 2px, in 2px steps
 function stackGap(kc){const d=lvData(kc),E=st[kc].altgr,own=E?E.half:0,half=own===3?0:own||AH[catOf(kc)];
  // the same glyph as draw(): the hint-face one as it is, else the full-size one halved
@@ -707,6 +744,7 @@ function applyLevel(kc){const d=lvData(kc),v=STATE[LANG].lv[OS][kc];
   if(!(ov[kc]||[]).includes("altgr")){(ov[kc]=ov[kc]||[]).push("altgr");own[kc]=own[kc]||{};
    own[kc].altgr=st[kc].altgr?JSON.parse(JSON.stringify(st[kc].altgr)):null;st[kc]={...st[kc],altgr:own[kc].altgr};}}
  const parts=[];if(v.a&&d.a)parts.push(d.a);if(v.s&&d.s)parts.push(d.s);
+ if(parts.length)firstHint(kc);
  let E=st[kc].altgr;
  if(!parts.length){if(E)E.drop=true;}
  else{if(!E)E=st[kc].altgr={dx:0,dy:0,half:false,hold:false,struct:[],glyph:[],tok:"",oglyph:[],otok:"",oalt:null,fb:false,sup:false,
@@ -717,8 +755,7 @@ function applyLevel(kc){const d=lvData(kc),v=STATE[LANG].lv[OS][kc];
    E.tok=`${E.stack.ta} U"\\x18${"\\f".repeat(v.up)}" ${E.stack.ts}`;}
   // the ◌ switch belongs to the loaded glyph; a chosen level has its own form
   E.circ=E.ocirc;E.alt=E.tok===E.otok&&E.oalt?{...E.oalt}:null;}
- if(OS!=="windows")STATE[LANG].osOwn[OS][kc].altgr=st[kc].altgr;
- buildGrid();buildEditor();}
+ if(OS!=="windows")STATE[LANG].osOwn[OS][kc].altgr=st[kc].altgr;}
 // The size of a legend, one of three: the original, ½ of the original, or the small font.
 // The small font is offered only where it has a character of the legend.
 // sizeOf(): which one is drawn, from the stored 0 | 1 | 2 | 3 (1 without a small
@@ -779,7 +816,7 @@ function cellEd(kc,el){if(OS==="windows")return st[kc][el];
  markOsEd(S,OS,kc,el);(link[kc]=link[kc]||{})[el]=false;   // changed here: its own position now
  return st[kc][el];}
 function nudge(kc,el,dx,dy){const E=cellEd(kc,el),b=posOf(E);E.dx+=dx;E.dy+=dy;carry(kc,el,b);activeEl=el;buildGrid();buildEditor();}
-function reset1(kc,el){const E=cellEd(kc,el),b=posOf(E);if(el==="altgr"&&E.tok!==E.otok){E.glyph=E.oglyph;E.tok=E.otok;E.circ=E.ocirc;E.alt=E.oalt?{...E.oalt}:null;}if(el==="altgr"){E.stack=E.ostack;const v=lvData(kc)&&lvState()[kc];if(v){v.a=v.a0;v.s=v.s0;v.stack=v.stack0;v.up=v.up0;v.other=false;}}E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.top=E.otop;E.tq=E.otq;E.drop=E.odrop;swapKey(kc,el,E.ocirc);carry(kc,el,b);buildGrid();buildEditor();}
+function reset1(kc,el){const E=cellEd(kc,el),b=posOf(E);if(el==="altgr")levelBack(kc,E);E.dx=E.odx;E.dy=E.ody;E.half=E.ohalf;E.hold=E.ohold;E.top=E.otop;E.tq=E.otq;E.drop=E.odrop;swapKey(kc,el,E.ocirc);carry(kc,el,b);buildGrid();buildEditor();}
 function sethalf(kc,el,v){const E=cellEd(kc,el),b=posOf(E);E.half=v;carry(kc,el,b);buildGrid();buildEditor();}
 function sethold(kc,el,v){const E=cellEd(kc,el),b=posOf(E);E.hold=v;carry(kc,el,b);buildGrid();buildEditor();}
 function settq(kc,el,v){const E=cellEd(kc,el),b=posOf(E);E.tq=v;carry(kc,el,b);buildGrid();buildEditor();}
@@ -854,9 +891,14 @@ function exportLang(S){const out=[];
   if(S.off[c][t][ax]!==S.o0[c][t][ax])out.push(`[offset] ${c} ${t} ${ax} = ${S.off[c][t][ax]}`);
  for(const c of ['letter','num','sym'])if(S.ah[c]!==S.ah0[c])out.push(`[altgrhalf] ${c} = ${S.ah[c]}`);
  return out;}
+// characters of the chosen legends that no font has: drawn as a box here, "!" on the keyboard
+function noGlyph(S){const r=new Set(),see=E=>{if(E&&!E.drop&&E.tok!==E.otok)for(const c of E.glyph)if((glyphOf(c)||{}).none)r.add(c);};
+ for(const kc in S.st)see(S.st[kc].altgr);for(const os in S.osOwn||{})for(const kc in S.osOwn[os])see(S.osOwn[os][kc].altgr);
+ return[...r].map(c=>`U+${c.toString(16).toUpperCase().padStart(4,"0")} ${String.fromCodePoint(c)}`);}
 function exportAll(){const out=[];
  for(const code of DATA.order){const S=STATE[code];if(!S)continue;
-  const lines=exportLang(S);if(lines.length){out.push(`=== ${code} ===`,...lines);}}
+  const lines=exportLang(S);if(lines.length){out.push(`=== ${code} ===`,...lines);const no=noGlyph(S);
+   if(no.length)out.push("# no font has these glyphs yet: "+no.join(" "));}}
  const t=document.getElementById("exp"),m=document.getElementById("expmsg"),done=ok=>m.textContent=ok?"Copied. Paste it to Claude, or give it to apply_tuner.py.":"Copy this text, then paste it to Claude or give it to apply_tuner.py.";
  t.value=out.join("\n");document.getElementById("expbox").hidden=false;done(false);
  if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(()=>done(true),()=>{});}
@@ -983,7 +1025,7 @@ function scanAll(){let i=0;const step=()=>{
  setTimeout(step,0);}
 function refreshLangBar(){for(const b of document.querySelectorAll("#langbar .langbtn")){const code=b.dataset.code;
  b.classList.toggle("cur",code===LANG);
- const LV=((DATA.langs[code].lv||{})[OS])||{},nlv=Object.keys(LV).length,
+ const LV=((DATA.langs[code].lv||{})[OS])||{},nlv=Object.values(LV).filter(e=>e.s).length,
   nonly=Object.values(LV).filter(e=>!e.a&&e.s).length;
  b.classList.toggle("lvl",nlv>0);b.classList.toggle("lvonly",nonly>0);
  // the colour grades with the share of the 48 character keys that have one

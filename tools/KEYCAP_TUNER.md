@@ -54,8 +54,8 @@ legend changed. The **changed keys** button dims the others. A hint that shows t
 Shift+AltGr character at rest gets the dot too. Caps Lock legends are not compared,
 because the tuner draws none.
 
-The **Shift** button at the right edge of the keyboard draws every key with Shift held, so
-the hints show the Shift+AltGr characters. It does so while the mouse is on it. A click
+The **Shift** buttons on both sides of the keyboard draw every key with Shift held, so
+the hints show the Shift+AltGr characters. They do so while the mouse is on one. A click
 keeps that view, and the next click goes back to the view from before. The Shift picture of
 a key sets the same view.
 
@@ -245,8 +245,11 @@ An amber `*` marks everything that differs from the loaded layout.
   by side. The choice is per OS. Windows writes the layout's AltGr cell (a normal
   Export line). Linux and macOS write an `altgr` entry in `os_legends.yaml`
   (Export line `[os linux] KC_M altgr: ...`), which is what the firmware draws on
-  that OS. A character no font has is shown as "no glyph" and cannot be ticked.
-  The characters come from `lang/altgr_levels.yaml` in the firmware
+  that OS. A character no font has can be ticked too: the tuner draws a box, and Export
+  lists the character in a `#` line. The keyboard would draw `!`, so the glyph has to be
+  added to the fonts before the change is merged (`check_glyph_coverage.py` fails).
+  The characters come from the layout's reference on Windows and Linux
+  (`lang/shift_altgr.py --typed`), else from `lang/altgr_levels.yaml` in the firmware
   (`lang/scripts/gen_altgr_levels.py`: CLDR for Windows, xkb for Linux, the macOS
   layout dumps for macOS). A key whose Shift+AltGr character is not on the keycap
   has a red **⇧AltGr** badge with that character. In the
@@ -254,6 +257,12 @@ An amber `*` marks everything that differs from the loaded layout.
   shown is underlined in red; the more keys, the stronger the red. A solid line
   means some key types a character only with Shift+AltGr (AltGr alone types
   nothing there).
+- **All hints at once.** On a tab for all letters, digits or signs, two boxes set the
+  AltGr or the Shift+AltGr characters of every key: of the whole layout, or of the tab's
+  keys only. A key whose hint is another character (the kana, the Latin letters of
+  Cherokee, a difference that is not decided) stays as it is unless **Also keys with
+  another hint** is ticked. **Back to the loaded hints** undoes it. A layout without any
+  AltGr hint gets the position most layouts use (50, 12).
 - **Is Shift+AltGr really used?** The first line at the end of the editor says how often
   everyday writing in the language needs the Shift+AltGr characters on that OS:
   **daily**, **often**, **sometimes**, **rarely** or **no**, with one sentence that

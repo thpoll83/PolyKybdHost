@@ -256,6 +256,34 @@ def load_altgr_levels(lang_dir: str) -> dict:
         return yaml.safe_load(f) or {}
 
 
+def with_typed(levels: dict, typed: dict) -> dict:
+    """altgr_levels.yaml with the characters replaced by those of the reference layouts,
+    where a layout has one: that file lists only keys whose two characters differ, so a key
+    with an AltGr character alone would have no choice in the tuner."""
+    out = {code: dict(oses or {}) for code, oses in levels.items()}
+    for code, oses in typed.items():
+        for os_name, keys in oses.items():
+            old = out.setdefault(code, {}).get(os_name) or {}
+            out[code][os_name] = {**{k: v for k, v in old.items() if not k.startswith("KC_")},
+                                  **{kc: {"altgr": a, "shift_altgr": s} for kc, (a, s) in keys.items()}}
+    return out
+
+
+def add_boxes(glyphs: dict, langs: dict, yadv: int) -> None:
+    """A box for each AltGr or Shift+AltGr character no font has, so the tuner can show it
+    ticked. The keyboard has no such glyph: Export lists the character as missing."""
+    w, h = 13, 20
+    full, edge = [0xFF, 0xFF, 0x0F], [0x01, 0x00, 0x08]
+    box = {"w": w, "h": h, "cb": 3, "xadv": w + 2, "xo": 1, "yo": -h, "yadv": yadv, "none": 1,
+           "bits": full + edge * (w - 2) + full}
+    for x in langs.values():
+        for keys in x["lv"].values():
+            for e in keys.values():
+                for el in (e["a"], e["s"]):
+                    for cp in el["glyph"] if el and el["miss"] else ():
+                        glyphs.setdefault(str(cp), box)
+
+
 def level_choices(L: "op.Lang", li: int, code: str, levels: dict, legends: dict,
                   tok_for, R: "op.Renderer", dc_of: dict, comp: dict) -> dict:
     """{os: {keycode: {a, s, init}}}: the AltGr legend choices of one layout.
@@ -427,7 +455,8 @@ def build_data(qmk: str, codes=None) -> dict:
             sys.exit(f"unknown lang {c}; have {len(L.langs)} langs ({', '.join(L.langs[:6])} ...)")
 
     legends = load_os_legends(os.path.join(pk, 'lang'))
-    levels = load_altgr_levels(os.path.join(pk, 'lang'))
+    levels = with_typed(load_altgr_levels(os.path.join(pk, 'lang')),
+                        op.typed_levels(os.path.join(pk, 'lang')))
     accept = op.load_bounds_accept(os.path.join(pk, 'lang'))
     dc_of = {pairs_bare: dc for dc, pairs_bare in pairs.items() if dc in dc_cps}
     comp = {unicodedata.normalize("NFD", chr(cps[0])): cps[0] for cps in named.values()
@@ -468,7 +497,9 @@ def build_data(qmk: str, codes=None) -> dict:
                                   for cat, row in op.ALTGR_HALF.items()}}
         used |= u
 
-    return {"order": order, "langs": langs, "glyphs": glyph_pool(R, used), "rows": op.SHEET,
+    pool = glyph_pool(R, used)
+    add_boxes(pool, langs, R.fonts[0].yAdvance)
+    return {"order": order, "langs": langs, "glyphs": pool, "rows": op.SHEET,
             "base_yadv": R.fonts[0].yAdvance, "HIDE": op.HIDE,
             "regions": LANG_REGION_ORDER + ["Other"],
             "consts": {"BASELINE": op.BASELINE, "BUFFER_X": op.BUFFER_X, "OLED_W": op.OLED_W,

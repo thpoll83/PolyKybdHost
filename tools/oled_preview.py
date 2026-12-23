@@ -1201,6 +1201,18 @@ def shift_altgr_table(L: Lang) -> dict:
     return table
 
 
+def typed_levels(lang_dir: str) -> dict:
+    """{lang: {os: {keycode: [altgr, shift+altgr]}}}: every character these levels type, from
+    the firmware's lang/shift_altgr.py --typed. {} on a checkout that cannot say."""
+    path = os.path.join(lang_dir, "shift_altgr.py")
+    if not os.path.exists(path):
+        return {}
+    import subprocess
+    # nosemgrep
+    out = subprocess.run([sys.executable, path, "--typed"], capture_output=True, check=True)
+    return json.loads(out.stdout)
+
+
 def altgr_hint(L: Lang, li: int, row: int, shift: bool):
     """The AltGr legend for the modifiers held now, or None:
     translate_keycode_altgr_hint() in lang/lang_lut.c."""
