@@ -219,8 +219,8 @@ An amber `*` marks everything that differs from the loaded layout.
     **1148 (67%)** now land exactly on the hint's position and the rest are pulled
     back a median **5 px**, worst the `ar-*` `KC_F` letters at 34–38 px where a wide
     script glyph cannot fit at `x=+55`.
-    The Shift+AltGr character is in the upper right, in blue, in the place of the Shift
-    preview. A key without an AltGr legend keeps its base legend and gets that corner too.
+    The Shift+AltGr character is in the lower right, in blue: in the place and at the size
+    of the AltGr hint, the same as while Shift is held.
 - ⚠️ A key whose Shift preview the firmware **suppresses** as a case pair carries a
   blue **no preview** badge while the keyboard shows Shift held, and a note in the
   editor. The cell is still live — it is the uppercase — it is just not

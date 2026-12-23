@@ -1254,6 +1254,28 @@ def altgr_legend(L: Lang, li: int, row: int, shift: bool):
     return ((altgr_held_table(L).get(L.langs[li]) or {}).get(L._os_name) or {}).get(kc)
 
 
+def place_altgr_hint(R, alt, half: int, h_off: int, v_off: int, big_ink_max=None):
+    """(text to draw, x, y, ink box) of an AltGr hint: place_altgr_hint() in
+    keys_com/render_key.c. `big_ink_max` is the right edge of a big legend beside it.
+
+    `half` is `{letter|num|sym.altgrhalf}` in lang/lut/: 1 = the small font where it has the
+    character, else cut to half; 2 = always cut to half.
+    ⚠️ WHICH layouts is DATA, not a size test: AltGr ink height is about 20 px on Arabic and
+    Latin. The size test only guards marks, which halving destroys: the ink-height histogram
+    of the 318 AltGr cells is empty at 8 px."""
+    top = keeps_top(alt)        # before the ½ prefix goes in front
+    box = R.bbox(alt)
+    if half and box[3] - box[2] + 1 > ALTGR_HALF_MIN_INK_H and alt[0] != HINT_SMALL:
+        alt = (HINT_SMALL,) + ((HINT_CUT,) if half == 2 else ()) + tuple(alt)
+        box = R.bbox(alt)
+    x = 28 + h_off
+    # A big legend fills the height, so separate horizontally.
+    if big_ink_max is not None and x + box[0] < big_ink_max + 2:
+        x = big_ink_max + 2 - box[0]
+    x, y = clamp_legend(x, BASELINE + v_off, *box, top)
+    return alt, x, y, box
+
+
 def altgr_corner(L: Lang, li: int, row: int):
     """The Shift+AltGr character while AltGr is held alone, or None when there is none or
     the legend shows it already: altgr_corner() in keys_com/render_key.c."""
@@ -1329,7 +1351,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
     base+AltGr=yellow, Shift+AltGr=magenta, all three=white) and is easy to spot.
 
     altgr=True is the view while AltGr is held: what AltGr types at full size, with the
-    Shift+AltGr character in the corner. `report` is not filled in there.
+    Shift+AltGr character in the place of the AltGr hint. `report` is not filled in there.
     """
     li = L.langs.index(lang); row = ROW[kc]
     is_letter = kc[:3] == "KC_" and len(kc) == 4 and kc[3] in LETTERS
@@ -1359,21 +1381,19 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
             box = R.bbox(held)
             x, y = clamp_legend(28 + h_off + (0 if dh == HIDE else dh),
                                 BASELINE + v_off + (0 if dv == HIDE else dv), *box, top)
-            corner = None if shift or caps else altgr_corner(L, li, row)
-            corner_at = None        # bound in the branch that places the corner (CodeQL)
-            h_pv, v_pv = shift_preview_offsets(L, li, is_letter, hrow, vrow)
-            if corner is not None and HIDE not in (h_pv, v_pv):
-                x, y, *corner_at = place_shift_preview(x, y, box, True, R.bbox(corner), h_pv, v_pv,
-                                                       keeps_top(corner))
-
             def setter(ci):
                 def plot(vx, vy):
                     pos = vx + OVERSHOOT, vy + OVERSHOOT
                     px[pos] = tuple(255 if i == ci else v for i, v in enumerate(px[pos])) if channels else 255
                 return plot
             R.draw(setter(0), held, x, y)
-            if corner_at is not None:
-                R.draw(setter(2), corner, *corner_at)
+            # the corner: in the place and at the size of the AltGr hint, as with Shift held
+            corner = None if shift or caps else altgr_corner(L, li, row)
+            v_off, h_off = (get_setting(L, r, li, VAR_ALTGR) for r in (vrow, hrow))
+            if corner is not None and HIDE not in (h_off, v_off):
+                corner, cx, cy, _ = place_altgr_hint(
+                    R, corner, get_setting(L, ALTGR_HALF[cat], li, VAR_ALTGR), h_off, v_off)
+                R.draw(setter(2), corner, cx, cy)
             return img
 
     # base / shift selection mirrors translate_keycode for the requested view
@@ -1413,11 +1433,13 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
         base_ink_max = base_x + _bxmx
 
     shift_letter = None; preview_x = 0; preview_y = BASELINE; shift_top = False
-    if not shift and not caps:
+    # AltGr held on a key where it types nothing: the hint shows the Shift+AltGr character,
+    # and there is no Shift preview beside it.
+    corner = altgr_corner(L, li, row) if altgr and not shift_held and not caps else None
+    if not shift and not caps and corner is None:
         h_pv, v_pv = shift_preview_offsets(L, li, is_letter, hrow, vrow)
         if v_pv != HIDE and h_pv != HIDE:
-            # AltGr held on a key without an AltGr legend: the corner shows Shift+AltGr
-            shift_letter = (altgr_corner(L, li, row) if altgr else None) or shift_preview(L, li, row)
+            shift_letter = shift_preview(L, li, row)
             if shift_letter and shift_letter[0] == HINT_HELD:
                 shift_letter = None     # held-only: no preview (cell_is_held_only)
             shift_top = keeps_top(shift_letter)
@@ -1441,33 +1463,16 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
     v_off = get_setting(L, vrow, li, VAR_ALTGR); h_off = get_setting(L, hrow, li, VAR_ALTGR)
     if v_off != HIDE and h_off != HIDE:
         alt = L.var(li, row, VAR_ALTGR)
-        if alt and alt[0] == HINT_HELD:
+        if corner is not None:
+            alt = corner
+        elif alt and alt[0] == HINT_HELD:
             alt = None              # held-only: no hint
         elif shift_held:
             alt = altgr_hint(L, li, row, True)
-        alt_top = keeps_top(alt)    # before the ½ prefix goes in front
         if alt is not None:
-            amin, amax, aymn, aymx = R.bbox(alt)
-            # Half-size AltGr hint on crowded layouts.
-            #
-            # ⚠️ WHICH layouts is DATA (`{letter|num|sym.altgrhalf}` in lang/lut/),
-            # not a size test: AltGr ink height is about 20 px on Arabic and Latin.
-            #
-            # ⚠️ The remaining size test only guards marks, which halving destroys:
-            # the ink-height histogram of the 318 AltGr cells is empty at 8 px.
-            #
-            # 1 = the small font where it has the character, else cut to half;
-            # 2 = always cut to half.
-            half = get_setting(L, ALTGR_HALF[cat], li, VAR_ALTGR)
-            if (half
-                    and aymx - aymn + 1 > ALTGR_HALF_MIN_INK_H and alt[0] != HINT_SMALL):
-                alt = (HINT_SMALL,) + ((HINT_CUT,) if half == 2 else ()) + tuple(alt)
-                amin, amax, aymn, aymx = R.bbox(alt)
-            alt_x = 28 + h_off
-            # A big legend fills the height, so separate horizontally (keymap.c).
-            if big is not None and alt_x + amin < base_ink_max + 2:
-                alt_x = base_ink_max + 2 - amin
-            alt_x, alt_y = clamp_legend(alt_x, BASELINE + v_off, amin, amax, aymn, aymx, alt_top)
+            alt, alt_x, alt_y, (amin, amax, aymn, aymx) = place_altgr_hint(
+                R, alt, get_setting(L, ALTGR_HALF[cat], li, VAR_ALTGR), h_off, v_off,
+                None if big is None else base_ink_max)
 
     # --- keep the two hints off EACH OTHER ---------------------------------
     # Vertical offsets alone fail on tall scripts (ar-* KC_F), and the free room

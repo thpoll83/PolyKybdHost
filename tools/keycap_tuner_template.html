@@ -363,7 +363,7 @@ let PEEK=false,BACK="normal";
  b.onclick=()=>setView(VIEW==="shift"?BACK:"shift");}}
 const VIEWS=[["normal","Resting","the legend, the Shift preview (blue) and the AltGr hint (red)"],
  ["shift","Shift","Shift held: the Shift legend, or the base where the layout has none, at the base offsets; the hint shows the Shift+AltGr character, and nothing where Shift+AltGr types nothing"],
- ["altgr","AltGr","AltGr held: what AltGr types at the original size, at the offsets of the hint plus the held offsets, or in the place of the base legend on a key without a hint; the Shift+AltGr character in the corner (blue)"],
+ ["altgr","AltGr","AltGr held: what AltGr types at the original size, at the offsets of the hint plus the held offsets, or in the place of the base legend on a key without a hint; the Shift+AltGr character in the place of the hint (blue), as while Shift is held"],
  ["both","Shift+AltGr","Shift and AltGr held: the Shift+AltGr character at the original size, or the Shift legend where Shift+AltGr types nothing"]];
 // The AltGr legend while Shift is held: translate_keycode_altgr_hint() in lang_lut.c, from
 // lang/shift_altgr.py. A cell changed here is judged by the same rule: one that shows the
@@ -407,6 +407,17 @@ function setView(v){if(v==="shift"&&VIEW!=="shift")BACK=VIEW;VIEW=v;PEEK=false;
 // shift_preview_offsets() in render_key.c: a letter key whose layout hides the letter Shift
 // preview still previews a Shift legend that is not the capital (AZERTY M , ?), at the
 // symbol keys' preview position. The capitals are already dropped (sEl.sup).
+// place_altgr_hint() in render_key.c: text, origin and ink box of an AltGr hint, null where
+// the layout hides the hints of the category.
+function placeHint(H,cat){const o=OFF[cat].altgr;if(o.H===HIDE||o.V===HIDE)return null;
+ let cps=cpsOf(H),half=false,box=bbox(cps);
+ // {letter|num|sym.altgrhalf}: the AltGr glyph is a HINT, so on an opted-in layout
+ // the keys of that CATEGORY draw it half size. The remaining size test is only the
+ // mark guard -- halving a 2x3px nikud makes it a dot.
+ if(AH[cat]&&(box[3]-box[2]+1)>HALF_MIN_INK_H&&cps[0]!==HINT_SMALL){
+  half=true;cps=[HINT_SMALL].concat(AH[cat]===2?[HINT_CUT]:[],cps);box=bbox(cps);}
+ const[x,y]=clampLegend(28+o.H,BL+o.V,...box,!!H.top);
+ return{cps,x,y,box,half};}
 function previewOff(cat){const o=OFF[cat].shift;return cat==="letter"&&(o.H===HIDE||o.V===HIDE)?OFF.sym.shift:o;}
 function finishKey(map,sets,origins,ahalf){
  const oob={base:0,shift:0,altgr:0};
@@ -455,13 +466,12 @@ function renderKey(kc,view){view=view||"normal";
    [ax,ay]=clampLegend(ax,ay,axmn,axmx,aymn,aymx,!!A.top);
    const map={},sets=newSets();
    const mk=(ch,nm)=>(vx,vy)=>{const k=vx+","+vy;map[k]=(map[k]||0)|ch;sets[nm].add(k);};
-   // The corner shows what Shift adds, as at rest: the Shift+AltGr character.
-   const C=withShift?null:altgrCorner(kc),so=previewOff(cat);let cp=null;
-   if(C&&so.H!==HIDE&&so.V!==HIDE){const cc=cpsOf(C);
-    const p=placePreview(ax,ay,[axmn,axmx,aymn,aymx],bbox(cc),so,!!C.top);[ax,ay]=p;cp=[p[2],p[3]];
-    draw(cc,p[2],p[3],mk(4,"shift"));}
+   // The corner shows what Shift adds: the Shift+AltGr character, in the place and at the
+   // size of the AltGr hint, as while Shift is held.
+   const C=withShift?null:altgrCorner(kc),h=C&&placeHint(C,cat);
+   if(h)draw(h.cps,h.x,h.y,mk(4,"shift"));
    draw(acps,ax,ay,mk(1,"altgr"));
-   return finishKey(map,sets,{base:null,shift:cp&&[cp[0]-BX,cp[1]],altgr:[ax-BX,ay]},false);}}
+   return finishKey(map,sets,{base:null,shift:h&&[h.x-BX,h.y],altgr:[ax-BX,ay]},false);}}
  // ── resting / Shift HELD ──────────────────────────────────────────────────
  // Shift held is the SAME path with translate_keycode(shift=true): the Shift cell
  // becomes the legend (falling back to the base where the layout has none), the
@@ -469,7 +479,7 @@ function renderKey(kc,view){view=view||"normal";
  // Shift+AltGr character. This
  // is why a SUPPRESSED preview still has to be carried rather than dropped: the
  // cell it suppresses is exactly what this view draws.
- const held=view==="shift"||withShift,H=held?shiftHint(kc):K.altgr;
+ const held=view==="shift"||withShift,corner=view==="altgr"?altgrCorner(kc):null,H=corner||(held?shiftHint(kc):K.altgr);
  const sEl=(K.shift&&!K.shift.drop)?K.shift:null;
  const mainIsShift=held&&!!sEl;
  const mainNm=mainIsShift?"shift":"base",mainCh=mainIsShift?4:2;
@@ -481,19 +491,14 @@ function renderKey(kc,view){view=view||"normal";
  // (legend_plan_main's small path). It was not, for years: 305 of 420 clipped
  // elements were small base legends sliding off the north or west edge.
  [bx,by]=clampLegend(bx,by,bxmn,bmax,bymn,bymx);
- // AltGr held on a key without an AltGr legend: the corner shows Shift+AltGr
- const so=previewOff(cat),corner=view==="altgr"?altgrCorner(kc):null,pEl=corner||(sEl&&!sEl.sup&&!sEl.hold?sEl:null);
+ // AltGr held on a key where it types nothing: the hint shows the Shift+AltGr character, and
+ // there is no Shift preview beside it.
+ const so=previewOff(cat),pEl=!corner&&sEl&&!sEl.sup&&!sEl.hold?sEl:null;
  if(!held&&pEl&&so.H!==HIDE&&so.V!==HIDE){scps=cpsOf(pEl);[pmin,pmax,pymn,pymx]=bbox(scps);
   [bx,by,px2,py]=placePreview(bx,by,[bxmn,bmax,bymn,bymx],[pmin,pmax,pymn,pymx],so,!!pEl.top);}
  let acps=null,axx=0,ay=BL,amin=0,amax=0,aymn=0,aymx=0,ahalf=false;
- if(H&&!H.drop&&!H.hold&&o.altgr.H!==HIDE&&o.altgr.V!==HIDE){acps=cpsOf(H);
-  [amin,amax,aymn,aymx]=bbox(acps);
-  // {letter|num|sym.altgrhalf}: the AltGr glyph is a HINT, so on an opted-in layout
-  // the keys of that CATEGORY draw it half size. The remaining size test is only the
-  // mark guard -- halving a 2x3px nikud makes it a dot. Mirrors keys_com/render_key.c.
-  if(AH[cat]&&(aymx-aymn+1)>HALF_MIN_INK_H&&acps[0]!==HINT_SMALL){
-   ahalf=true;acps=[HINT_SMALL].concat(AH[cat]===2?[HINT_CUT]:[],acps);[amin,amax,aymn,aymx]=bbox(acps);}
-  axx=28+o.altgr.H;[axx,ay]=clampLegend(axx,BL+o.altgr.V,amin,amax,aymn,aymx,!!H.top);
+ const hp=H&&!H.drop&&!H.hold?placeHint(H,cat):null;
+ if(hp){acps=hp.cps;axx=hp.x;ay=hp.y;ahalf=hp.half;[amin,amax,aymn,aymx]=hp.box;
   // Keep the two hints off EACH OTHER: when their ink boxes intersect in BOTH axes,
   // pull the Shift LEFT into the gap between the base and the right-clamped AltGr,
   // never past the base's own 2px margin and never to the right.
