@@ -44,6 +44,52 @@ class ReadTest(unittest.TestCase):
             run.assert_not_called()
 
 
+class LeftoverTest(unittest.TestCase):
+    """The handles of a real Windows 11 after layouts were removed (2026-12-23)."""
+    HANDLES = [0x04090409, 0xFFFFFFFFFDF10409, 0xFFFFFFFFFC470476, 0xFFFFFFFFFF970409, 0x04070C07,
+               0xFFFFFFFFF0C00409]          # the last one is of another program
+    GONE = ["loaded fc470476", "loaded fdf10409", "loaded ff970409"]
+
+    def setUp(self):
+        self.handles, self.known, self.kept = list(self.HANDLES), {}, set()
+        user32 = mock.Mock()
+        user32.UnloadKeyboardLayout.side_effect = self.unload
+        for target, name, value in (
+                (win_layout_list, "loaded_hkls", lambda: self.handles),
+                (win_layout_list, "read_layout_ids", lambda: self.known),
+                (win_layout_list, "_language_name", "{:04x}".format),
+                (win_layout_list.ctypes, "WinDLL", lambda *_a, **_k: user32),
+                (win_layout_list.ctypes, "FormatError", lambda _e: "no"),
+                (win_layout_list.ctypes, "get_last_error", lambda: 0)):
+            patch = mock.patch.object(target, name, value, create=True)
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def unload(self, handle):
+        if handle.value not in self.HANDLES or handle.value in self.kept:
+            return 0
+        self.handles.remove(handle.value)
+        return 1
+
+    def test_only_layouts_of_ours_without_an_entry_are_left_over(self):
+        self.assertEqual([e.id for e in win_layout_list.leftovers()], self.GONE)
+        self.assertTrue(all(e.gone for e in win_layout_list.leftovers()))
+        self.known = {0xC47: "a0c10409"}
+        self.assertEqual([e.id for e in win_layout_list.leftovers()], self.GONE[1:])
+
+    def test_they_are_unloaded(self):
+        win_layout_list.remove(self.GONE[:1])
+        self.assertEqual([e.id for e in win_layout_list.leftovers()], self.GONE[1:])
+        self.assertEqual(win_layout_list.unload_leftovers(), [])
+        self.assertEqual(self.handles, [0x04090409, 0x04070C07, 0xFFFFFFFFF0C00409])
+
+    def test_the_user_is_told_when_windows_keeps_one(self):
+        self.kept = {0xFFFFFFFFFC470476}
+        with self.assertRaisesRegex(LayoutError, "Sign out"):
+            win_layout_list.remove(self.GONE)
+        self.assertEqual([e.id for e in win_layout_list.leftovers()], self.GONE[:1])
+
+
 @unittest.skipUnless(sys.platform == "win32" and os.environ.get("CI"),
                      "changes the keyboard layouts of the computer")
 class WindowsTest(unittest.TestCase):

@@ -2,8 +2,13 @@
 
 Windows keeps the files of its own layouts, so nothing is deleted here and no administrator is
 needed. An input method (Japanese, Chinese) is never listed: it is not a layout.
+
+A layout that PolyHost removed can stay loaded until the user signs out. The taskbar then
+still offers it, and neither the settings of Windows nor its language list has it
+(leftovers()).
 """
 import base64
+import ctypes
 import json
 import logging
 import re
@@ -11,6 +16,7 @@ import subprocess
 
 from polyhost.i18n import M_
 from polyhost.input.os_layouts import LayoutError, SystemLayout
+from polyhost.input.win_keyboards import loaded_hkls, read_layout_ids
 
 log = logging.getLogger("PolyHost")
 
@@ -18,6 +24,10 @@ _CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 _READ_FAILED = M_("Windows did not give its list of keyboard layouts ({error})")
 _FAILED = M_("Windows did not remove the layout ({error})")
 _LAST = M_("The display language of Windows must keep one keyboard layout")
+_STILL_LOADED = M_("Windows still shows removed layouts. Sign out and in again to clear them")
+#: The layout numbers that win_install gives (_FIRST_ID and up). A layout that another program
+#: installed is never unloaded.
+_OUR_IDS = range(0xC00, 0x1000)
 _TIP = re.compile(r"[0-9A-Fa-f]{4}:([0-9A-Fa-f]{8})")
 
 #: $home_tag is the language that must keep a layout: the display language, else the first.
@@ -87,3 +97,57 @@ def drop(ids) -> None:
             raise LayoutError(_FAILED.format(error=i))
     log.info("Removing from the keyboard layouts of Windows (the user's click): %s", ", ".join(ids))
     _run(_DROP % ",".join(f"'{i}'" for i in ids), _FAILED)
+
+
+# ---- Loaded, but not installed any more ---------------------------------------------------
+
+def _leftover_hkls() -> list:
+    """The 32-bit handles of layouts of ours that are loaded without an entry in the registry."""
+    try:
+        known = read_layout_ids()
+    except (ImportError, OSError) as e:
+        log.warning("Cannot read the keyboard layouts of Windows: %s", e)
+        return []
+    handles = {h & 0xFFFFFFFF for h in loaded_hkls()}
+    return sorted(h for h in handles if h >> 28 == 0xF and (h >> 16) & 0xFFF in _OUR_IDS
+                  and (h >> 16) & 0xFFF not in known)
+
+
+def _language_name(langid) -> str:
+    text = ctypes.create_unicode_buffer(120)
+    found = ctypes.WinDLL("kernel32").GetLocaleInfoW(langid, 2, text, 120)  # LOCALE_SLOCALIZEDDISPLAYNAME
+    return text.value if found else f"{langid:04x}"
+
+
+def leftovers() -> list:
+    return [SystemLayout(f"loaded {h:08x}", _language_name(h & 0xFFFF), f"{h:08x}", gone=True)
+            for h in _leftover_hkls()]
+
+
+def unload_leftovers(ids=None) -> list:
+    """Unload these leftovers (SystemLayout.id), all of them without `ids`. Returns the
+    handles that Windows did not let go."""
+    wanted = [h for h in _leftover_hkls() if ids is None or f"loaded {h:08x}" in ids]
+    if not wanted:
+        return []
+    user32 = ctypes.WinDLL("user32", use_last_error=True)       # own signatures
+    user32.UnloadKeyboardLayout.argtypes = [ctypes.c_void_p]
+    for h in wanted:
+        # A handle is sign-extended to the size of a pointer.
+        if not user32.UnloadKeyboardLayout(ctypes.c_void_p(h - (1 << 32))):
+            log.info("Windows did not unload %08x: %s", h,
+                     ctypes.FormatError(ctypes.get_last_error()).strip())
+    left = [h for h in _leftover_hkls() if h in wanted]
+    log.info("Removed keyboard layouts that were still loaded: %s; still there: %s",
+             [f"{h:08x}" for h in wanted], [f"{h:08x}" for h in left])
+    return left
+
+
+def remove(ids) -> None:
+    """Take these layouts (SystemLayout.id) away, listed or left over."""
+    loaded = [i for i in ids if i.startswith("loaded ")]
+    listed = [i for i in ids if i not in loaded]
+    if listed:
+        drop(listed)
+    if loaded and unload_leftovers(loaded):
+        raise LayoutError(_STILL_LOADED)

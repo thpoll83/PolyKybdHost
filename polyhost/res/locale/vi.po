@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 09:40+0000\n"
+"POT-Creation-Date: 2026-12-23 09:56+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: vi\n"
@@ -2250,40 +2250,44 @@ msgstr "Do PolyHost cài đặt"
 msgid "None"
 msgstr "Không có"
 
-#: polyhost/gui/installed_layouts_dialog.py:124
+#: polyhost/gui/installed_layouts_dialog.py:125
+msgid "Removed, but still in the taskbar"
+msgstr "Đã xóa nhưng vẫn còn trên thanh tác vụ"
+
+#: polyhost/gui/installed_layouts_dialog.py:131
 msgid "Active layouts of the system"
 msgstr "Bố cục đang dùng của hệ thống"
 
-#: polyhost/gui/installed_layouts_dialog.py:130
-#: polyhost/input/win_layout_list.py:20
+#: polyhost/gui/installed_layouts_dialog.py:139
+#: polyhost/input/win_layout_list.py:26
 msgid "The display language of Windows must keep one keyboard layout"
 msgstr "Ngôn ngữ hiển thị của Windows phải giữ lại một bố cục bàn phím"
 
-#: polyhost/gui/installed_layouts_dialog.py:131
+#: polyhost/gui/installed_layouts_dialog.py:140
 msgid "You can add these again in the settings of the system."
 msgstr "Có thể thêm lại chúng trong phần cài đặt của hệ thống."
 
-#: polyhost/gui/installed_layouts_dialog.py:175
+#: polyhost/gui/installed_layouts_dialog.py:184
 #: polyhost/gui/user_layout_card.py:237
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "Không thể xóa bố cục bàn phím: {error}"
 
-#: polyhost/gui/installed_layouts_dialog.py:176
+#: polyhost/gui/installed_layouts_dialog.py:185
 msgid "Removed."
 msgstr "Đã xóa."
 
-#: polyhost/gui/installed_layouts_dialog.py:178
+#: polyhost/gui/installed_layouts_dialog.py:187
 #: polyhost/gui/user_layout_card.py:236
 msgid "Removing the keyboard layout…"
 msgstr "Đang xóa bố cục bàn phím…"
 
-#: polyhost/gui/installed_layouts_dialog.py:184
+#: polyhost/gui/installed_layouts_dialog.py:193
 #: polyhost/gui/user_layout_card.py:117 polyhost/gui/user_layout_card.py:242
 msgid "Remove the layout"
 msgstr "Xóa bố cục"
 
-#: polyhost/gui/installed_layouts_dialog.py:185
+#: polyhost/gui/installed_layouts_dialog.py:194
 #: polyhost/gui/user_layout_card.py:243
 #, python-brace-format
 msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
@@ -6532,15 +6536,19 @@ msgstr "Windows không được quản trị viên cho phép"
 msgid "the 32-bit version of PolyHost cannot install a layout on this Windows"
 msgstr "phiên bản 32 bit của PolyHost không thể cài bố cục trên Windows này"
 
-#: polyhost/input/win_layout_list.py:18
+#: polyhost/input/win_layout_list.py:24
 #, python-brace-format
 msgid "Windows did not give its list of keyboard layouts ({error})"
 msgstr "Windows không cung cấp danh sách bố cục bàn phím ({error})"
 
-#: polyhost/input/win_layout_list.py:19
+#: polyhost/input/win_layout_list.py:25
 #, python-brace-format
 msgid "Windows did not remove the layout ({error})"
 msgstr "Windows không xóa bố cục ({error})"
+
+#: polyhost/input/win_layout_list.py:27
+msgid "Windows still shows removed layouts. Sign out and in again to clear them"
+msgstr "Windows vẫn hiển thị các bố cục đã xóa. Hãy đăng xuất rồi đăng nhập lại để dọn chúng"
 
 #: polyhost/input/mac_install.py:32 polyhost/input/xkb_install.py:58
 #, python-brace-format

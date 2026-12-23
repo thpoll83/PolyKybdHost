@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 09:40+0000\n"
+"POT-Creation-Date: 2026-12-23 09:56+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hant_TW\n"
@@ -2250,40 +2250,44 @@ msgstr "由 PolyHost 安裝"
 msgid "None"
 msgstr "無"
 
-#: polyhost/gui/installed_layouts_dialog.py:124
+#: polyhost/gui/installed_layouts_dialog.py:125
+msgid "Removed, but still in the taskbar"
+msgstr "已移除，但仍在工作列中"
+
+#: polyhost/gui/installed_layouts_dialog.py:131
 msgid "Active layouts of the system"
 msgstr "系統中啟用的配置"
 
-#: polyhost/gui/installed_layouts_dialog.py:130
-#: polyhost/input/win_layout_list.py:20
+#: polyhost/gui/installed_layouts_dialog.py:139
+#: polyhost/input/win_layout_list.py:26
 msgid "The display language of Windows must keep one keyboard layout"
 msgstr "Windows 的顯示語言必須保留一個鍵盤配置"
 
-#: polyhost/gui/installed_layouts_dialog.py:131
+#: polyhost/gui/installed_layouts_dialog.py:140
 msgid "You can add these again in the settings of the system."
 msgstr "可以在系統設定中重新加入這些配置。"
 
-#: polyhost/gui/installed_layouts_dialog.py:175
+#: polyhost/gui/installed_layouts_dialog.py:184
 #: polyhost/gui/user_layout_card.py:237
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "無法移除鍵盤配置：{error}"
 
-#: polyhost/gui/installed_layouts_dialog.py:176
+#: polyhost/gui/installed_layouts_dialog.py:185
 msgid "Removed."
 msgstr "已移除。"
 
-#: polyhost/gui/installed_layouts_dialog.py:178
+#: polyhost/gui/installed_layouts_dialog.py:187
 #: polyhost/gui/user_layout_card.py:236
 msgid "Removing the keyboard layout…"
 msgstr "正在移除鍵盤配置…"
 
-#: polyhost/gui/installed_layouts_dialog.py:184
+#: polyhost/gui/installed_layouts_dialog.py:193
 #: polyhost/gui/user_layout_card.py:117 polyhost/gui/user_layout_card.py:242
 msgid "Remove the layout"
 msgstr "移除配置"
 
-#: polyhost/gui/installed_layouts_dialog.py:185
+#: polyhost/gui/installed_layouts_dialog.py:194
 #: polyhost/gui/user_layout_card.py:243
 #, python-brace-format
 msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
@@ -6532,15 +6536,19 @@ msgstr "Windows 未取得系統管理員許可"
 msgid "the 32-bit version of PolyHost cannot install a layout on this Windows"
 msgstr "32 位元版 PolyHost 無法在此 Windows 上安裝配置"
 
-#: polyhost/input/win_layout_list.py:18
+#: polyhost/input/win_layout_list.py:24
 #, python-brace-format
 msgid "Windows did not give its list of keyboard layouts ({error})"
 msgstr "Windows 未提供鍵盤配置清單（{error}）"
 
-#: polyhost/input/win_layout_list.py:19
+#: polyhost/input/win_layout_list.py:25
 #, python-brace-format
 msgid "Windows did not remove the layout ({error})"
 msgstr "Windows 未移除該配置（{error}）"
+
+#: polyhost/input/win_layout_list.py:27
+msgid "Windows still shows removed layouts. Sign out and in again to clear them"
+msgstr "Windows 仍顯示已移除的配置。請登出並重新登入以清除它們"
 
 #: polyhost/input/mac_install.py:32 polyhost/input/xkb_install.py:58
 #, python-brace-format

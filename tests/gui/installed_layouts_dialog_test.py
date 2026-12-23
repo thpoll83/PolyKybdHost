@@ -78,6 +78,15 @@ class InstalledLayoutsTest(unittest.TestCase):
         self.changed.assert_called_once_with()
         self.assertIsNone(self.helper.list)
 
+    def test_a_layout_that_is_only_loaded_can_be_removed(self):
+        left = SystemLayout("loaded fc470476", "Latin", "fc470476", gone=True)
+        self.helper.system_layouts.return_value = [US, left]
+        self.dialog.load()
+        self.settle()
+        self.assertIn("Latin", self.dialog.system[left.id].text())
+        self.remove(self.dialog.system[left.id])
+        self.assertEqual(self.calls, [[left.id]])
+
     def test_a_refusal_stops_the_rest(self):
         with mock.patch.object(layout_installer, "remove_all",
                                side_effect=_Installer.ERROR("no permission")):

@@ -273,10 +273,11 @@ class WindowsInputHelper(InputHelper):
     LISTS_LAYOUTS = True
 
     def system_layouts(self):
-        return win_layout_list.read(self.layout_title, win_install.is_ours)
+        return (win_layout_list.read(self.layout_title, win_install.is_ours)
+                + win_layout_list.leftovers())
 
     def turn_off_layouts(self, ids):
-        win_layout_list.drop(ids)
+        win_layout_list.remove(ids)
         self.list = None
 
     def turn_on_layout(self, layout):

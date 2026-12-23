@@ -8,7 +8,7 @@ import sys
 import unittest
 import unittest.mock as mock
 
-from polyhost.input import layout_installer, win_install
+from polyhost.input import layout_installer, win_install, win_layout_list
 from polyhost.input.win_helper import WindowsInputHelper
 from polyhost.services import win_layout
 from polyhost.services.win_layout import WinLayoutError
@@ -210,6 +210,7 @@ class WindowsTest(unittest.TestCase):
                 self.assertEqual(tips.lower().split(",")[-1].split(":")[1], klid)
                 win_install.remove(tag)
                 self.assertEqual(languages(), before)
+                self.assertEqual(win_layout_list.leftovers(), [])
 
     def test_the_base_layout_is_read(self):
         us = win_install.read_layout("00000409")

@@ -24,6 +24,7 @@ class SystemLayout(NamedTuple):
     language: str            # the name of the language the system lists it under
     title: str               # the name of the layout itself
     needed: bool = False     # the system must keep it
+    gone: bool = False       # removed already, but still loaded until the user signs out
 
 
 @functools.lru_cache(maxsize=1)

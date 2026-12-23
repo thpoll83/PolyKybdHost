@@ -119,10 +119,19 @@ class InstalledLayoutsDialog(QDialog):
             if not ours:
                 layout.addWidget(muted(QLabel(_("None"))))
             column.addWidget(frame)
-        if system:
+        gone = [e for e in system if e.gone]
+        if gone:
+            frame, layout = card()
+            layout.addWidget(self._title(_("Removed, but still in the taskbar")))
+            for entry in gone:
+                self.system[entry.id] = self._row(layout, f"{entry.language} ({entry.title})")
+            column.addWidget(frame)
+        if len(system) > len(gone):
             frame, layout = card()
             layout.addWidget(self._title(_("Active layouts of the system")))
             for entry in system:
+                if entry.gone:
+                    continue
                 box = self._row(layout, f"{entry.language}: {entry.title}")
                 self.system[entry.id] = box
                 if entry.needed:

@@ -206,6 +206,10 @@ Per-platform implementations:
   window also removes the layouts PolyHost installed, all of them with one permission of an
   administrator (`layout_installer.remove_all()`). On Linux and macOS it lists only those.
   - A language without a layout left goes from the list too. The display language keeps one.
+  - A removed layout can stay loaded until the user signs out: the taskbar still offers it,
+    but no list of Windows has it. After each removal and update
+    `win_layout_list.unload_leftovers()` unloads such layouts, and the window lists the ones
+    that are left. It touches only the numbers `win_install` gives (`0xC00` and up).
   - No MCP tool and no control-socket method removes a layout.
 - `mac_install.py` — the same on macOS, without administrator rights: one bundle for each
   language in `~/Library/Keyboard Layouts`, written by `services/mac_layout.py`.

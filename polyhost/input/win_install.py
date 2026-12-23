@@ -430,6 +430,9 @@ def _change_list(new, old, tag):
         text = done.stdout.decode("utf-8", "replace").strip()
         log.warning("The keyboard layout list, %s in, %s out: %s", new or "none", old, text)
         raise WinLayoutError(_FAILED.format(error=text.partition("\n")[0].strip()))
+    if old:                              # else the taskbar shows them until the next sign-in
+        from polyhost.input import win_layout_list  # noqa: PLC0415 - it imports this module
+        win_layout_list.unload_leftovers()
 
 
 def install(layout) -> str:

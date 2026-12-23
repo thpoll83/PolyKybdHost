@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 09:40+0000\n"
+"POT-Creation-Date: 2026-12-23 09:56+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ru\n"
@@ -2264,40 +2264,44 @@ msgstr "Установлены PolyHost"
 msgid "None"
 msgstr "Нет"
 
-#: polyhost/gui/installed_layouts_dialog.py:124
+#: polyhost/gui/installed_layouts_dialog.py:125
+msgid "Removed, but still in the taskbar"
+msgstr "Удалены, но ещё на панели задач"
+
+#: polyhost/gui/installed_layouts_dialog.py:131
 msgid "Active layouts of the system"
 msgstr "Активные раскладки системы"
 
-#: polyhost/gui/installed_layouts_dialog.py:130
-#: polyhost/input/win_layout_list.py:20
+#: polyhost/gui/installed_layouts_dialog.py:139
+#: polyhost/input/win_layout_list.py:26
 msgid "The display language of Windows must keep one keyboard layout"
 msgstr "У языка интерфейса Windows должна остаться одна раскладка клавиатуры"
 
-#: polyhost/gui/installed_layouts_dialog.py:131
+#: polyhost/gui/installed_layouts_dialog.py:140
 msgid "You can add these again in the settings of the system."
 msgstr "Их можно снова добавить в настройках системы."
 
-#: polyhost/gui/installed_layouts_dialog.py:175
+#: polyhost/gui/installed_layouts_dialog.py:184
 #: polyhost/gui/user_layout_card.py:237
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "Не удалось удалить раскладку клавиатуры: {error}"
 
-#: polyhost/gui/installed_layouts_dialog.py:176
+#: polyhost/gui/installed_layouts_dialog.py:185
 msgid "Removed."
 msgstr "Удалено."
 
-#: polyhost/gui/installed_layouts_dialog.py:178
+#: polyhost/gui/installed_layouts_dialog.py:187
 #: polyhost/gui/user_layout_card.py:236
 msgid "Removing the keyboard layout…"
 msgstr "Удаление раскладки клавиатуры…"
 
-#: polyhost/gui/installed_layouts_dialog.py:184
+#: polyhost/gui/installed_layouts_dialog.py:193
 #: polyhost/gui/user_layout_card.py:117 polyhost/gui/user_layout_card.py:242
 msgid "Remove the layout"
 msgstr "Удалить раскладку"
 
-#: polyhost/gui/installed_layouts_dialog.py:185
+#: polyhost/gui/installed_layouts_dialog.py:194
 #: polyhost/gui/user_layout_card.py:243
 #, python-brace-format
 msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
@@ -6580,15 +6584,19 @@ msgstr "Windows не получила разрешение администра�
 msgid "the 32-bit version of PolyHost cannot install a layout on this Windows"
 msgstr "32-разрядная версия PolyHost не может установить раскладку в этой Windows"
 
-#: polyhost/input/win_layout_list.py:18
+#: polyhost/input/win_layout_list.py:24
 #, python-brace-format
 msgid "Windows did not give its list of keyboard layouts ({error})"
 msgstr "Windows не передала список раскладок клавиатуры ({error})"
 
-#: polyhost/input/win_layout_list.py:19
+#: polyhost/input/win_layout_list.py:25
 #, python-brace-format
 msgid "Windows did not remove the layout ({error})"
 msgstr "Windows не удалила раскладку ({error})"
+
+#: polyhost/input/win_layout_list.py:27
+msgid "Windows still shows removed layouts. Sign out and in again to clear them"
+msgstr "Windows всё ещё показывает удалённые раскладки. Чтобы убрать их, выйдите из системы и войдите снова"
 
 #: polyhost/input/mac_install.py:32 polyhost/input/xkb_install.py:58
 #, python-brace-format
