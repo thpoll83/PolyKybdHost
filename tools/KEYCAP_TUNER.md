@@ -51,7 +51,7 @@ A click on a layout closes the list. **Pin**, next to the layout's name, keeps i
 The layouts with a changed key come first, in a **To check** row, with the system when it
 is not Windows. On the keyboard such a key has a **green dot**; the tooltip says which
 legend changed. The **changed keys** button dims the others. A hint that shows the
-Shift+AltGr character at rest gets the dot too. Caps Lock legends are not compared,
+Shift+AltGr character at rest although AltGr types another gets the dot too. Caps Lock legends are not compared,
 because the tuner draws none.
 
 The **Shift** buttons on both sides of the keyboard draw every key with Shift held, so

@@ -84,7 +84,10 @@ class MarksTest(unittest.TestCase):
         self.assertEqual(m["xx-XX"]["windows"], {"KC_A": "AltGr changed"})
 
     def test_a_hint_with_the_shift_altgr_character(self):
-        m = self.marks(lambda d, x: x["lv"].update(linux={"KC_A": {"init": [False, True]}}))
+        def level(altgr):
+            return {"KC_A": {"a": altgr, "s": cell(98), "init": [False, True]}}
+        # Tibetan on Windows: AltGr alone types nothing, so there is nothing to decide.
+        m = self.marks(lambda d, x: x["lv"].update(linux=level(cell(97)), windows=level(None)))
         self.assertEqual(list(m["xx-XX"]), ["linux"])
 
     def test_a_new_layout(self):

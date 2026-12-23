@@ -232,6 +232,11 @@ def os_keys(L: "op.Lang", li: int, code: str, legends: dict, tok_for,
                      "shift": split_cps(L.resolve(raw["shift"]), tok_for),
                      "altgr": split_cps(L.resolve(raw["altgr"]), tok_for)}
                 e["ov"] = [c for c in entry if c in CELLS]   # the cells the entry sets
+            # The preview the firmware drops at rest, as in extract_lang().
+            L.set_os(os_name)
+            if e["shift"] and op.shift_preview(L, li, row) is None:
+                e["shift"]["sup"] = True
+            L.set_os(None)
             for k, el in e.items():
                 if k != "ov" and el and pairs:
                     add_circle_alt(el, pairs, tok_for, dc_cps)
@@ -377,7 +382,7 @@ def _look(data: dict, code: str, os_name: str, kc: str) -> dict:
 def change_marks(new: dict, old: dict) -> dict:
     """{layout: {os: {keycode: reason}}}: the keys to look at, for the tuner's marks. A key
     is drawn differently at rest than in `old` (build_data() of an earlier firmware tree),
-    or its AltGr hint shows the Shift+AltGr character at rest. "new" instead of the OS map
+    or its AltGr hint shows the Shift+AltGr character at rest where AltGr types another. "new"
     for a layout `old` does not have. Caps Lock legends are left out: the tuner draws none."""
     marks = {}
     for code in new["order"]:
@@ -390,7 +395,7 @@ def change_marks(new: dict, old: dict) -> dict:
                 why = [n for el, n in ELEMENTS.items() if a[el] != b[el]]
                 text = [f"{', '.join(why)} changed"] if why else []
                 level = (new["langs"][code]["lv"].get(os_name) or {}).get(kc)
-                if level and level["init"] == [False, True]:
+                if level and level["a"] and level["init"] == [False, True]:
                     text.append("the hint shows the Shift+AltGr character at rest")
                 if text:
                     marks.setdefault(code, {}).setdefault(os_name, {})[kc] = "; ".join(text)
