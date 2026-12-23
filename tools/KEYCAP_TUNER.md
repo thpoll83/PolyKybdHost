@@ -78,7 +78,7 @@ button); both share the same render mirror and page code.
 The page has three parts: the bar, the keyboard and the editor.
 
 - **Bar.** The button with the layout's name opens and closes the list of layouts. Then
-  the OS switch, the number of keys to check (click it to see only those keys), the number
+  the OS switch, the number of keys to check (click it to dim all other keys), the number
   of changes and **Export changes**, which shows the text and copies it. The **⋯** menu has
   Copy positions, Paste positions and Reset layout.
 - **Keyboard.** The keys are in keyboard order. **Base = green, Shift = blue, AltGr =
@@ -137,7 +137,8 @@ The page has three parts: the bar, the keyboard and the editor.
   typing into the negative also hides; the first step out of it starts at 0. The **base**
   is never hidden, so it has no such box.
 - **Size**, on the AltGr legend: the `{letter|num|sym.altgrhalf}` settings, **Original**
-  (0), **½** (2) or **Small font** (1). It is per **layout** *and* per **category**, the
+  (0), **½** (2) or **Small font** (1). Where the category has no small-font glyph, 1 and 2
+  draw the same, and choosing **½** keeps the loaded value or writes 1. It is per **layout** *and* per **category**, the
   same split the H/V offsets use. With **Small font**, a character the small font does not
   have is halved. A glyph whose ink is `ALTGR_HALF_MIN_INK_H` (7) px tall or less keeps its
   original size, because halving a 2×3 px Hebrew nikud makes it a dot. So on the Indic
