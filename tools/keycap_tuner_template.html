@@ -363,21 +363,44 @@ let PEEK=false,BACK="normal";
  b.onclick=()=>setView(VIEW==="shift"?BACK:"shift");}}
 const VIEWS=[["normal","Resting","the legend, the Shift preview (blue) and the AltGr hint (red)"],
  ["shift","Shift","Shift held: the Shift legend, or the base where the layout has none, at the base offsets; the hint shows the Shift+AltGr character, and nothing where Shift+AltGr types nothing"],
- ["altgr","AltGr","AltGr held: the AltGr legend at the original size, at the offsets of the hint plus the held offsets"],
+ ["altgr","AltGr","AltGr held: the AltGr legend at the original size, at the offsets of the hint plus the held offsets; the Shift+AltGr character in the corner (blue)"],
  ["both","Shift+AltGr","Shift and AltGr held: the Shift+AltGr character at the original size, or the Shift legend where Shift+AltGr types nothing"]];
 // The AltGr legend while Shift is held: translate_keycode_altgr_hint() in lang_lut.c, from
 // lang/shift_altgr.py. A cell changed here is judged by the same rule: one that shows the
 // AltGr character gets the Shift+AltGr one. The size and the "top" mark are the cell's, the
 // nudges are not. null: no legend. A held-only cell has no hint; `both` asks for the legend
-// with Shift and AltGr held, which it does have.
-function shiftHint(kc,both){const E=(st[kc]||{}).altgr;if(!E||E.drop||(E.hold&&!both))return E||null;
+// with Shift and AltGr held, which it does have. A key without an AltGr cell shows the
+// character too, unless a legend of the key has it already.
+const PLAIN={esc:[],stack:null,struct:[],dx:0,dy:0};
+function shiftHint(kc,both){const E=(st[kc]||{}).altgr;
  const t=(((DATA.langs[LANG].sa||{})[OS])||{})[kc];let g=null;
+ if(!E||E.drop){if(t&&!(E&&E.drop&&!E.odrop))g=t;
+  else{const d=lvData(kc),s=d&&d.s&&!d.s.miss?d.s.glyph:null,k=st[kc]||{},has=e=>e&&!e.drop&&s&&glyphsOf(e).filter(c=>c>=0x20).join()===s.join();
+   if(E&&E.drop&&s&&!has(k.base)&&!has(k.shift))g=s;}
+  return g&&g.length?{...PLAIN,glyph:g}:E||null;}
+ if(E.hold&&!both)return E;
  if(E.tok===E.otok){if(t===undefined)return E;g=t;}
  else{const d=lvData(kc);if(!d||!lvOfCell(kc,E).a)return E;g=!d.s||d.s.miss?[]:d.s.glyph;}
  return g.length?{...E,glyph:g,stack:null,struct:[],dx:0,dy:0}:null;}
+// altgr_corner() in render_key.c: the Shift+AltGr character while AltGr is held alone, null
+// when there is none or the AltGr cell shows it already.
+function altgrCorner(kc){const E=(st[kc]||{}).altgr||null,h=shiftHint(kc,true);return !h||h===E||h.drop?null:h;}
+// place_shift_preview() in render_key.c: [main x, main y, preview x, preview y]. The preview
+// goes to the upper right, clear of the main legend; if they must still overlap, the legend
+// is lifted and the preview dropped. Both moves are clamped again: the panel edge takes
+// priority.
+function placePreview(x,y,b,pv,so,top){let px=28+so.H,py=BL+so.V;
+ if(px+pv[0]<x+b[1]+2)px=x+b[1]+2-pv[0];
+ [px,py]=clampLegend(px,py,...pv,top);
+ if(px+pv[0]<=x+b[1]){[x,y]=clampLegend(x,y-6,...b);[px,py]=clampLegend(px,py+4,...pv,top);}
+ return[x,y,px,py];}
 function setView(v){if(v==="shift"&&VIEW!=="shift")BACK=VIEW;VIEW=v;PEEK=false;
  for(const b of document.querySelectorAll(".shiftbtn")){b.classList.toggle("on",v==="shift");b.setAttribute("aria-pressed",v==="shift");};
  buildGrid();buildEditor();}
+// shift_preview_offsets() in render_key.c: a letter key whose layout hides the letter Shift
+// preview still previews a Shift legend that is not the capital (AZERTY M , ?), at the
+// symbol keys' preview position. The capitals are already dropped (sEl.sup).
+function previewOff(cat){const o=OFF[cat].shift;return cat==="letter"&&(o.H===HIDE||o.V===HIDE)?OFF.sym.shift:o;}
 function finishKey(map,sets,origins,ahalf){
  const oob={base:0,shift:0,altgr:0};
  for(const nm in sets)for(const k of sets[nm]){const[vx,vy]=k.split(",").map(Number);if(vx<0||vx>=OW||vy<0||vy>=OH)oob[nm]++;}
@@ -422,9 +445,14 @@ function renderKey(kc,view){view=view||"normal";
    const [axmn,axmx,aymn,aymx]=bbox(acps);
    [ax,ay]=clampLegend(ax,ay,axmn,axmx,aymn,aymx,!!A.top);
    const map={},sets=newSets();
-   const mk=(vx,vy)=>{const k=vx+","+vy;map[k]=(map[k]||0)|1;sets.altgr.add(k);};
-   draw(acps,ax,ay,mk);
-   return finishKey(map,sets,{base:null,shift:null,altgr:[ax-BX,ay]},false);}}
+   const mk=(ch,nm)=>(vx,vy)=>{const k=vx+","+vy;map[k]=(map[k]||0)|ch;sets[nm].add(k);};
+   // The corner shows what Shift adds, as at rest: the Shift+AltGr character.
+   const C=withShift?null:altgrCorner(kc),so=previewOff(cat);let cp=null;
+   if(C&&so.H!==HIDE&&so.V!==HIDE){const cc=cpsOf(C);
+    const p=placePreview(ax,ay,[axmn,axmx,aymn,aymx],bbox(cc),so,!!C.top);[ax,ay]=p;cp=[p[2],p[3]];
+    draw(cc,p[2],p[3],mk(4,"shift"));}
+   draw(acps,ax,ay,mk(1,"altgr"));
+   return finishKey(map,sets,{base:null,shift:cp&&[cp[0]-BX,cp[1]],altgr:[ax-BX,ay]},false);}}
  // ── resting / Shift HELD ──────────────────────────────────────────────────
  // Shift held is the SAME path with translate_keycode(shift=true): the Shift cell
  // becomes the legend (falling back to the base where the layout has none), the
@@ -444,17 +472,10 @@ function renderKey(kc,view){view=view||"normal";
  // (legend_plan_main's small path). It was not, for years: 305 of 420 clipped
  // elements were small base legends sliding off the north or west edge.
  [bx,by]=clampLegend(bx,by,bxmn,bmax,bymn,bymx);
- // render_key.c: a letter key whose layout hides the letter Shift preview still
- // previews a Shift legend that is not the capital (AZERTY M , ?), at the symbol
- // keys' preview position. The capitals are already dropped (sEl.sup).
- const so=(cat==="letter"&&(o.shift.H===HIDE||o.shift.V===HIDE))?OFF.sym.shift:o.shift;
- if(!held&&sEl&&!sEl.sup&&!sEl.hold&&so.H!==HIDE&&so.V!==HIDE){scps=cpsOf(sEl);
-  [pmin,pmax,pymn,pymx]=bbox(scps);px2=28+so.H;
-  if(px2+pmin<bx+bmax+2)px2=bx+bmax+2-pmin;
-  py=BL+so.V;[px2,py]=clampLegend(px2,py,pmin,pmax,pymn,pymx,!!sEl.top);
-  // Both stagger moves are re-clamped: the panel edge wins over a readability nicety.
-  if(px2+pmin<=bx+bmax){[bx,by]=clampLegend(bx,by-6,bxmn,bmax,bymn,bymx);
-   py+=4;[px2,py]=clampLegend(px2,py,pmin,pmax,pymn,pymx,!!sEl.top);}}
+ // AltGr held on a key without an AltGr legend: the corner shows Shift+AltGr
+ const so=previewOff(cat),corner=view==="altgr"?altgrCorner(kc):null,pEl=corner||(sEl&&!sEl.sup&&!sEl.hold?sEl:null);
+ if(!held&&pEl&&so.H!==HIDE&&so.V!==HIDE){scps=cpsOf(pEl);[pmin,pmax,pymn,pymx]=bbox(scps);
+  [bx,by,px2,py]=placePreview(bx,by,[bxmn,bmax,bymn,bymx],[pmin,pmax,pymn,pymx],so,!!pEl.top);}
  let acps=null,axx=0,ay=BL,amin=0,amax=0,aymn=0,aymx=0,ahalf=false;
  if(H&&!H.drop&&!H.hold&&o.altgr.H!==HIDE&&o.altgr.V!==HIDE){acps=cpsOf(H);
   [amin,amax,aymn,aymx]=bbox(acps);
@@ -471,7 +492,7 @@ function renderKey(kc,view){view=view||"normal";
    if(px2+pmin<=axx+amax&&axx+amin<=px2+pmax&&sy0<=ay1&&ay0<=sy1){
     let want=axx+amin-2-pmax;const floorX=bx+bmax+2-pmin;
     if(want<floorX)want=floorX;if(want<px2)px2=want;
-    [px2,py]=clampLegend(px2,py,pmin,pmax,pymn,pymx,!!sEl.top);}}}
+    [px2,py]=clampLegend(px2,py,pmin,pmax,pymn,pymx,!!pEl.top);}}}
  const map={},sets=newSets();
  const mk=(ch,nm)=>(vx,vy)=>{const k=vx+","+vy;map[k]=(map[k]||0)|ch;sets[nm].add(k);};
  // In the Shift-held view the legend is coloured by PROVENANCE -- blue when it came
@@ -681,14 +702,14 @@ function lvOfCell(kc,E){const d=lvData(kc);
  return g===A?{a:true,s:false,other:false}:g===S?{a:false,s:true,other:false}
   :A&&S&&g===A+","+S?{a:true,s:true,other:false}:{a:false,s:false,other:true};}
 function lvGlyph(e){return e?e.glyph.filter(c=>c>=0x20).map(c=>String.fromCodePoint(c)).join(""):"";}
-function levelCtl(kc){const d=lvData(kc);if(!d)return"";const v=lvState()[kc];
+function levelCtl(kc){const d=lvData(kc);if(!d)return"";const v=lvState()[kc],E=st[kc].altgr;
  const box=(w,e,lbl)=>e?sw(v[w],`${lbl}: <span class="g">\u00a0${escHtml(lvGlyph(e))}</span>`,e.miss?"No font has this glyph yet: drawn as a box here, and Export lists it":escHtml(e.tok),`setLevel('${kc}','${w}',this.checked)`,v[w]!==v[w+"0"],"")
   :sw(false,`${lbl}: none`,`Types nothing of its own on ${OSNAME[OS]}`,"",false,"off");
  // both ticked: side by side ("ab") or stacked, Shift+AltGr on top
  const stk=v.a&&v.s&&d.a&&d.s?sw(v.stack,"Stacked","Shift+AltGr above AltGr, not beside it",`setStack('${kc}',this.checked)`)
   +(v.stack?`<span>gap <button class="b" onclick="setGap('${kc}',-1)">−</button> <span class="gapv">${2*v.up} px</span> <button class="b" onclick="setGap('${kc}',1)">+</button></span>`:""):"";
  return block(`Characters the AltGr legend shows on ${OSNAME[OS]}`,box("a",d.a,"AltGr")+box("s",d.s,"Shift+AltGr")+stk
-  +(v.other&&!v.a&&!v.s?`<p class="dim">The legend is another one now. Ticking a box replaces it.</p>`:""));}
+  +(v.other&&!v.a&&!v.s?`<p class="dim">The hint on the keycap now${E&&!E.drop?`, <span class="g">${escHtml(lvGlyph(E))}</span>,`:""} is not what AltGr types on ${OSNAME[OS]}. Ticking a box replaces it.</p>`:""));}
 // a C cell for the chosen parts: names as they are, other text in its own U"..."
 function lvTok(parts){if(parts.length===1)return/^[A-Z][A-Z0-9_]+$/.test(parts[0].tok)?parts[0].tok:`U"${parts[0].tok}"`;
  return parts.map(p=>/^[A-Z][A-Z0-9_]+$/.test(p.tok)?p.tok:`U"${p.tok}"`).join(" ");}

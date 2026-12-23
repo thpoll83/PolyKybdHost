@@ -1217,12 +1217,60 @@ def altgr_hint(L: Lang, li: int, row: int, shift: bool):
     """The AltGr legend for the modifiers held now, or None:
     translate_keycode_altgr_hint() in lang/lang_lut.c."""
     alt = L.var(li, row, VAR_ALTGR)
-    if shift and alt:                   # an entry exists only for a key with a legend
+    if shift:
         kc = next((k for k, r in ROW.items() if r == row), None)
         keys = (shift_altgr_table(L).get(L.langs[li]) or {}).get(L._os_name) or {}
         if kc in keys:
             return list(keys[kc]) or None
     return alt
+
+
+def altgr_corner(L: Lang, li: int, row: int):
+    """The Shift+AltGr character while AltGr is held alone, or None when there is none or
+    the AltGr cell shows it already: altgr_corner() in keys_com/render_key.c."""
+    alt, both = altgr_hint(L, li, row, False), altgr_hint(L, li, row, True)
+    return None if not both or (alt and list(alt) == list(both)) else both
+
+
+def unstack_held(cps):
+    """unstack_held() in keys_com/render_key.c: a stacked cell without its \\x18 and the
+    nudges after it, when it fits the firmware's 24 code points."""
+    if 0x18 not in cps or len(cps) >= 24:
+        return cps
+    out, skip = [], False
+    for c in cps:
+        if c == 0x18:
+            skip = True
+        elif not (skip and c in (0x0c, 0x08, 0x05, 0x06)):
+            skip = False
+            out.append(c)
+    return out
+
+
+def shift_preview_offsets(L: Lang, li: int, is_letter: bool, hrow: int, vrow: int):
+    """(h, v) of the Shift preview: shift_preview_offsets() in keys_com/render_key.c. A
+    letter key whose layout hides the letter Shift preview still previews a Shift legend
+    that is not the capital (AZERTY M, ?), at the symbol keys' preview position."""
+    v, h = get_setting(L, vrow, li, VAR_SHIFT), get_setting(L, hrow, li, VAR_SHIFT)
+    if is_letter and (v == HIDE or h == HIDE):
+        v, h = get_setting(L, SET["sym"][0], li, VAR_SHIFT), get_setting(L, SET["sym"][1], li, VAR_SHIFT)
+    return h, v
+
+
+def place_shift_preview(x, y, box, movable, preview, h_pv, v_pv, keep_top):
+    """(main x, main y, preview x, preview y): place_shift_preview() in
+    keys_com/render_key.c. `box` is the main legend's ink box, `preview` the preview's."""
+    ink_max = x + box[1]
+    px, py = 28 + h_pv, BASELINE + v_pv
+    if px + preview[0] < ink_max + 2:
+        px = ink_max + 2 - preview[0]
+    px, py = clamp_legend(px, py, *preview, keep_top)
+    if px + preview[0] <= ink_max:
+        # Both moves are re-clamped: the panel edge takes priority over the stagger.
+        if movable:
+            x, y = clamp_legend(x, y - 6, *box)
+        px, py = clamp_legend(px, py + 4, *preview, keep_top)
+    return x, y, px, py
 
 
 def skip_preview_prefix(cps):
@@ -1244,12 +1292,15 @@ def skip_preview_prefix(cps):
 
 def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool,
                channels: bool = False, report: dict | None = None,
-               size: int = 0) -> Image.Image:
+               size: int = 0, altgr: bool = False) -> Image.Image:
     """Replicate the per-key draw in keymap.c (process_record_user render path).
 
     channels=True renders each element into its own colour channel - base->green,
     Shift->blue, AltGr->red - so any overlap between them mixes (base+Shift=cyan,
     base+AltGr=yellow, Shift+AltGr=magenta, all three=white) and is easy to spot.
+
+    altgr=True is the view while AltGr is held: the AltGr legend at full size, with the
+    Shift+AltGr character in the corner. `report` is not filled in there.
     """
     li = L.langs.index(lang); row = ROW[kc]
     is_letter = kc[:3] == "KC_" and len(kc) == 4 and kc[3] in LETTERS
@@ -1263,6 +1314,37 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
     px = img.load()
     if base is None:
         return img
+
+    held = altgr_hint(L, li, row, shift) if altgr else None
+    if held is not None:
+        v_off, h_off = get_setting(L, vrow, li, VAR_ALTGR), get_setting(L, hrow, li, VAR_ALTGR)
+        if v_off != HIDE and h_off != HIDE:
+            top = keeps_top(held)
+            held = unstack_held(list(skip_preview_prefix(held)))
+            marks = [c for c in held if c >= 0x20]
+            if marks in ([0x093C], [0x09BC]):       # a bare nukta is drawn on the base
+                held = list(base) + marks
+            dv, dh = (get_setting(L, r, li, VAR_ALTGR) for r in HELD[cat])
+            box = R.bbox(held)
+            x, y = clamp_legend(28 + h_off + (0 if dh == HIDE else dh),
+                                BASELINE + v_off + (0 if dv == HIDE else dv), *box, top)
+            corner = None if shift or caps else altgr_corner(L, li, row)
+            h_pv, v_pv = shift_preview_offsets(L, li, is_letter, hrow, vrow)
+            if corner is not None and HIDE not in (h_pv, v_pv):
+                x, y, cx, cy = place_shift_preview(x, y, box, True, R.bbox(corner), h_pv, v_pv,
+                                                   keeps_top(corner))
+            else:
+                corner = None
+
+            def setter(ci):
+                def plot(vx, vy):
+                    pos = vx + OVERSHOOT, vy + OVERSHOOT
+                    px[pos] = tuple(255 if i == ci else v for i, v in enumerate(px[pos])) if channels else 255
+                return plot
+            R.draw(setter(0), held, x, y)
+            if corner is not None:
+                R.draw(setter(2), corner, cx, cy)
+            return img
 
     # base / shift selection mirrors translate_keycode for the requested view
     capc = None
@@ -1302,34 +1384,25 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
 
     shift_letter = None; preview_x = 0; preview_y = BASELINE; shift_top = False
     if not shift and not caps:
-        v_pv = get_setting(L, vrow, li, VAR_SHIFT); h_pv = get_setting(L, hrow, li, VAR_SHIFT)
-        # mirror render_key.c: a letter key whose layout hides the letter Shift
-        # preview still previews a Shift legend that is not the capital (AZERTY M
-        # , ?), at the symbol keys' preview position.
-        if is_letter and (v_pv == HIDE or h_pv == HIDE):
-            v_pv = get_setting(L, SET["sym"][0], li, VAR_SHIFT)
-            h_pv = get_setting(L, SET["sym"][1], li, VAR_SHIFT)
+        h_pv, v_pv = shift_preview_offsets(L, li, is_letter, hrow, vrow)
         if v_pv != HIDE and h_pv != HIDE:
-            shift_letter = shift_preview(L, li, row)
+            # AltGr held on a key without an AltGr legend: the corner shows Shift+AltGr
+            shift_letter = (altgr_corner(L, li, row) if altgr else None) or shift_preview(L, li, row)
             if shift_letter and shift_letter[0] == HINT_HELD:
                 shift_letter = None     # held-only: no preview (cell_is_held_only)
             shift_top = keeps_top(shift_letter)
             if shift_letter is not None:
                 pmin, pmax, pymn, pymx = R.bbox(shift_letter)
-                preview_x = 28 + h_pv
-                if preview_x + pmin < base_ink_max + 2: preview_x = base_ink_max + 2 - pmin
-                preview_y = BASELINE + v_pv
-                preview_x, preview_y = clamp_legend(preview_x, preview_y, pmin, pmax, pymn, pymx, shift_top)
-                if preview_x + pmin <= base_ink_max:
-                    # Both moves are re-clamped: the panel edge wins over the stagger,
-                    # which is a readability nicety and not worth a clipped glyph.
-                    if big is None:
-                        base_x, base_v = clamp_legend(base_x, BASELINE + base_v - 6,
-                                                      _bxmn, _bxmx, _bymn, _bymx)
-                        base_v -= BASELINE
-                        base_ink_max = base_x + _bxmx
-                    preview_y += 4
-                    preview_x, preview_y = clamp_legend(preview_x, preview_y, pmin, pmax, pymn, pymx, shift_top)
+                if big is None:
+                    base_x, y, preview_x, preview_y = place_shift_preview(
+                        base_x, BASELINE + base_v, (_bxmn, _bxmx, _bymn, _bymx), True,
+                        (pmin, pmax, pymn, pymx), h_pv, v_pv, shift_top)
+                    base_v = y - BASELINE
+                    base_ink_max = base_x + _bxmx
+                else:
+                    _, _, preview_x, preview_y = place_shift_preview(
+                        big_x, big_y, (xmn, xmx, ymn, ymx), False,
+                        (pmin, pmax, pymn, pymx), h_pv, v_pv, shift_top)
 
     # Resolve the AltGr hint before drawing: the two hints are laid out as a pair. It
     # stays while Shift is held or Caps Lock is on, and shows the Shift+AltGr character
@@ -1494,6 +1567,7 @@ def main():
     ap.add_argument('--key', help='single keycode, e.g. KC_Q (default: contact sheet of all keys)')
     ap.add_argument('--shift', action='store_true', help='render the shifted view')
     ap.add_argument('--caps', action='store_true', help='render with caps lock')
+    ap.add_argument('--altgr', action='store_true', help='render the view while AltGr is held')
     ap.add_argument('--qmk', default=os.path.join(HOME, 'qmk_firmware'))
     ap.add_argument('--cell-scale', type=int, default=3)
     ap.add_argument('--overshoot', type=int, default=OVERSHOOT,
@@ -1532,7 +1606,7 @@ def main():
     if a.key:
         w = warn_key(L, R, a.lang, a.key.upper())
         for m in w: print(f"  ⚠ {a.lang} {a.key.upper()}: {m}", file=sys.stderr)
-        img = oled_to_rgb(render_key(L, R, a.lang, a.key.upper(), a.shift, a.caps, a.channels), s)
+        img = oled_to_rgb(render_key(L, R, a.lang, a.key.upper(), a.shift, a.caps, a.channels, altgr=a.altgr), s)
         out = a.out or os.path.join(HERE, 'out', f'oled_{a.lang}_{a.key}.png')
         os.makedirs(os.path.dirname(out), exist_ok=True); img.save(out)
         print("wrote", out); return
@@ -1546,14 +1620,14 @@ def main():
     cols = max(len(r) for r in SHEET); rows = len(SHEET)
     W = cols * (cw + pad) + pad; H = rows * (ch + lab + pad) + pad + 18
     sheet = Image.new('RGB', (W, H), (32, 32, 32)); d = ImageDraw.Draw(sheet)
-    title = f"{a.lang}{'  [shift]' if a.shift else ''}{'  [caps]' if a.caps else ''}"
+    title = f"{a.lang}{'  [shift]' if a.shift else ''}{'  [caps]' if a.caps else ''}{'  [AltGr]' if a.altgr else ''}"
     if a.channels: title += "   channels: base=green Shift=blue AltGr=red (overlap=mix)"
     d.text((pad, 4), title, font=font, fill=(255, 255, 0))
     for ri, krow in enumerate(SHEET):
         for ci, kc in enumerate(krow):
             x = pad + ci * (cw + pad); y = 18 + pad + ri * (ch + lab + pad)
             d.text((x, y), kc.replace("KC_", ""), font=font, fill=(180, 180, 180))
-            cell = oled_to_rgb(render_key(L, R, a.lang, kc, a.shift, a.caps, a.channels), s)
+            cell = oled_to_rgb(render_key(L, R, a.lang, kc, a.shift, a.caps, a.channels, altgr=a.altgr), s)
             sheet.paste(cell, (x, y + lab))
             # outline the REAL 72x40 viewport
             vx0 = x + OVERSHOOT * s; vy0 = y + lab + OVERSHOOT * s

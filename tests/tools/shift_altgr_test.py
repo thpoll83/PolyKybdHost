@@ -35,8 +35,18 @@ class HintTest(unittest.TestCase):
     def test_nothing_typed_is_no_hint(self):
         self.assertIsNone(op.altgr_hint(self.L, 0, E, True))
 
-    def test_a_key_without_a_legend_gets_none(self):
-        self.assertIsNone(op.altgr_hint(self.L, 0, op.ROW["KC_Q"], True))
+    def test_a_key_without_a_hint_shows_it_too(self):
+        q = op.ROW["KC_Q"]
+        self.assertIsNone(op.altgr_hint(self.L, 0, q, False))
+        self.assertEqual(op.altgr_hint(self.L, 0, q, True), [0x21])
+
+    def test_altgr_held_has_it_in_the_corner(self):
+        self.assertEqual(op.altgr_corner(self.L, 0, A), [0x100])
+        self.assertEqual(op.altgr_corner(self.L, 0, op.ROW["KC_Q"]), [0x21])
+
+    def test_no_corner_without_a_character_of_its_own(self):
+        self.assertIsNone(op.altgr_corner(self.L, 0, E))
+        self.assertIsNone(op.altgr_corner(_Lang({}), 0, A))
 
     def test_without_an_entry_the_cell_stays(self):
         self.assertEqual(op.altgr_hint(_Lang({}), 0, A, True), [0x101])
