@@ -66,6 +66,14 @@ class XkbLayoutTest(unittest.TestCase):
         self.assertEqual((layout.name, layout.base, layout.skipped), ("polykybd_la_va", "us", []))
         self.assertEqual(xkb_layout.tag_of(layout.text), "la-VA")
 
+    def test_shift_altgr(self):
+        names, layout = self._typed({
+            "KC_Q": {"shift_altgr": "Ŧ", "output": "legend"},
+            "KC_W": {"output": {"shift_altgr": {"unicode": "क्"}}}})
+        self.assertEqual((names(Q), names(Q, ALTGR), names(Q, ALTGR | SHIFT)),
+                         (["q"], [], ["Tslash"]))
+        self.assertEqual(layout.skipped, [("KC_W", "shift_altgr", xkb_layout.SEVERAL_CHARACTERS)])
+
     def test_caps_lock_follows_the_legend(self):
         out = {"output": "legend"}
         names, _ = self._typed({"KC_Q": {"normal": "ŧ", **out},

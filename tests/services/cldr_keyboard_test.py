@@ -25,7 +25,7 @@ class CldrKeyboardTest(unittest.TestCase):
         found = cldr_keyboard.read(_file(*args, **kwargs))
         legends, outputs = user_lang_outputs.split(found.keys)      # the format takes it
         user_languages.encode(legends)
-        user_lang_outputs.encode(outputs)
+        user_lang_outputs.encode(outputs, legends)
         return found
 
     def test_levels_keys_and_escapes(self):
@@ -34,15 +34,24 @@ class CldrKeyboardTest(unittest.TestCase):
             f'<layer modifiers="none"><row keys="c-dot 1 two"/><row keys="q"/></layer>'
             f'<layer modifiers="shift"><row keys="gap bang"/><row keys="Q"/></layer>'
             f'<layer modifiers="ctrl alt, altR"><row keys="gap at"/></layer>'
-            f'<layer modifiers="altR shift"><row keys="gap at bang"/></layer>')
+            f'<layer modifiers="altR shift"><row keys="gap bang"/></layer>'
+            f'<layer modifiers="caps shift"><row keys="gap at bang"/></layer>')
         self.assertEqual((found.locale, found.name, found.left_out), ("mt", "Test", 2))
         self.assertEqual(found.keys["KC_GRAVE"],
                          {"normal": "ċ", "shift": "", "output": {"normal": "legend"}})
         self.assertEqual(found.keys["KC_1"],
-                         {"normal": "1", "shift": "!", "altgr": "@", "output": {
-                             "normal": "legend", "shift": "legend", "altgr": "legend"}})
+                         {"normal": "1", "shift": "!", "altgr": "@", "shift_altgr": "!",
+                          "output": dict.fromkeys(user_languages.LEVEL_NAMES[:2] + (
+                              "altgr", "shift_altgr"), "legend")})
         self.assertEqual(found.keys["KC_2"]["normal"], "\u09A8\u09BE")
         self.assertEqual(found.keys["KC_Q"]["shift"], "Q")
+
+    def test_every_way_to_write_shift_altgr(self):
+        for modifiers in ("altR shift", "shift altR", "ctrl alt shift", "alt shift"):
+            with self.subTest(modifiers):
+                found = self._read("", f'<layer modifiers="{modifiers}"><row keys="at"/></layer>')
+                self.assertEqual(found.keys["KC_GRAVE"], {
+                    "shift": "", "shift_altgr": "@", "output": {"shift_altgr": "legend"}})
 
     def test_the_key_beside_enter_has_two_names(self):
         found = self._read("", '<layer modifiers="none"><row keys="1"/><row keys="q"/>'
@@ -101,7 +110,8 @@ class CldrKeyboardTest(unittest.TestCase):
                                '<layer modifiers="none"><row keys="gap 1"/></layer>'
                                '<layer modifiers="altR"><row keys="gap at"/></layer>')
         spec = {k: v for k, v in found.keys["KC_1"].items() if k != "output"}
-        self.assertEqual(spec, {"normal": "1", "shift": "!", "caps": "!", "altgr": "@"})
+        self.assertEqual(spec, {"normal": "1", "shift": "!", "caps": "!", "altgr": "@",
+                                "shift_altgr": "!"})
         self.assertEqual(found.left_out, 0)
 
     def test_an_accent_that_goes_before_the_one_of_the_letter(self):

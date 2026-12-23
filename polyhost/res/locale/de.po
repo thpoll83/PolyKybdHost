@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 13:19+0000\n"
+"POT-Creation-Date: 2026-12-23 14:20+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -5144,6 +5144,10 @@ msgstr "Feststelltaste"
 msgid "Shift"
 msgstr "Umschalt"
 
+#: polyhost/gui/user_lang_key_card.py:18
+msgid "Shift + AltGr"
+msgstr "Umschalt + AltGr"
+
 #: polyhost/gui/user_lang_key_card.py:18 polyhost/gui/user_lang_key_card.py:110
 msgid "AltGr"
 msgstr "AltGr"
@@ -5464,8 +5468,8 @@ msgstr "In der Datei steht nicht, für welches Land die Sprache ist. Das Land in
 
 #: polyhost/gui/user_languages_tab.py:501
 #, python-brace-format
-msgid "Keys left out because a custom language has no such level (Shift+AltGr, for example): {n}"
-msgstr "Ausgelassene Tasten, weil eine Benutzersprache diese Ebene nicht hat (zum Beispiel Umschalt+AltGr): {n}"
+msgid "Keys left out because a custom language has no such level (Shift+Caps Lock, for example): {n}"
+msgstr "Ausgelassene Tasten, weil eine Benutzersprache diese Ebene nicht hat (zum Beispiel Umschalt+Feststelltaste): {n}"
 
 #: polyhost/gui/user_languages_tab.py:504
 #, python-brace-format
@@ -6708,7 +6712,7 @@ msgstr "macOS fragt, ob das Tastaturlayout hinzugefügt werden soll; das bestät
 msgid "macOS did not turn on the input source ({error})"
 msgstr "macOS hat die Eingabequelle nicht eingeschaltet ({error})"
 
-#: polyhost/input/win_helper.py:38 polyhost/input/win_install.py:41
+#: polyhost/input/win_helper.py:56 polyhost/input/win_install.py:41
 #, python-brace-format
 msgid "Windows did not add the layout ({error})"
 msgstr "Windows hat das Layout nicht hinzugefügt ({error})"

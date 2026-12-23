@@ -4,7 +4,8 @@ The files are in https://github.com/unicode-org/cldr/tree/main/keyboards/3.0. Th
 has the form that user_languages and user_lang_outputs take: a legend and an output per key
 and level.
 
-- Levels: no modifier, Shift, Caps Lock, AltGr. Other levels are counted, not kept.
+- Levels: no modifier, Shift, Caps Lock, AltGr, Shift+AltGr. Other levels are counted,
+  not kept.
 - The legend is the file's `display`, else the output (tr35 part 7, Element: display).
 - A dead key is a key whose output starts rules (`transform`) that put one accent on a
   letter. A marker (`\\m{name}`) or a character (`~`) can be such an output.
@@ -25,7 +26,7 @@ from xml.parsers import expat
 
 from polyhost.services import user_languages
 from polyhost.services.user_lang_outputs import DEAD_GLYPHS, _is_typable, _mark_glyphs
-from polyhost.services.user_languages import MAX_CODEPOINTS, VARIANT_NAMES, UserLanguageError
+from polyhost.services.user_languages import LEVEL_NAMES, MAX_CODEPOINTS, UserLanguageError
 from polyhost.services.win_layout import CODES, SPACE
 
 IMPORT_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "res", "cldr_keyboard")
@@ -33,7 +34,10 @@ _IMPLIED = ("keys-Latn-implied.xml", "scanCodes-implied.xml")
 #: One `modifiers` entry -> our level.
 _LEVELS = {frozenset({"none"}): "normal", frozenset({"shift"}): "shift",
            frozenset({"caps"}): "caps", frozenset({"altR"}): "altgr",
-           frozenset({"ctrl", "alt"}): "altgr", frozenset({"alt"}): "altgr"}
+           frozenset({"ctrl", "alt"}): "altgr", frozenset({"alt"}): "altgr",
+           frozenset({"altR", "shift"}): "shift_altgr",
+           frozenset({"ctrl", "alt", "shift"}): "shift_altgr",
+           frozenset({"alt", "shift"}): "shift_altgr"}
 #: No keycap font has it: the keyboard's glyphs of marks bring their own circle.
 _DOTTED_CIRCLE = "\u25CC"
 #: Accent character -> the mark it stands for, and back for a mark without a dead-key glyph.
@@ -280,7 +284,7 @@ def read(data: bytes) -> Layout:
     explicit = {level for entries, _rows in layers for level in entries}
     for entries, rows in layers:
         # "other" is the layer of every level that no layer names.
-        levels = [v for v in VARIANT_NAMES
+        levels = [v for v in LEVEL_NAMES
                   if v in entries or ("other" in entries and v not in explicit)]
         cells = [(code, key) for row in rows for code, key in row
                  if code in names and file.keys.get(key)]

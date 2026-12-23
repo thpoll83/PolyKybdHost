@@ -11,10 +11,13 @@ plain accent (dead_levels.yaml) types the accent here. No language without a sys
 has one.
 """
 import functools
+import sys
 
 from polyhost.services import lang_legends, user_lang_outputs, user_languages
 
 PREFIX = "builtin-"
+#: The system of this computer in the keyboard's tables: a layout is installed here.
+_SYSTEM = {"win32": "windows", "darwin": "macos"}.get(sys.platform, "linux")
 
 #: Legends that are drawn with other characters than the key types.
 _NAMES = {"ZWSP": "\u200b", "ZWNJ": "\u200c", "ZWJ": "\u200d", "--": "\u2014", ",,": "\u201e",
@@ -40,7 +43,7 @@ def _combining(char) -> bool:
         or "\u0f90" <= char <= "\u0fbc"
 
 
-def _typed(legend, altgr):
+def _typed(legend, altgr, shift=False):
     """The description's (legend, output) of a legend; (None, None) when it types nothing."""
     text = legend.lstrip(" ") or legend[:1]
     if text in _NAMES:
@@ -51,7 +54,7 @@ def _typed(legend, altgr):
     if len(text) > 1 and not _combining(text[1]):
         if not altgr:
             return None, None
-        text = text[0]                   # two legends: AltGr, and Shift with AltGr
+        text = text[-1 if shift else 0]  # two legends: AltGr, and Shift with AltGr
     if len(text) > user_languages.MAX_CODEPOINTS or user_lang_outputs.typed_text(text) is None:
         return None, None
     return text, "legend"
@@ -80,6 +83,16 @@ def keys(lang, country) -> dict | None:
         if "normal" in spec and "shift" not in spec:
             # The keycap keeps its legend with Shift held.
             spec["shift"], outputs["shift"] = spec["normal"], outputs["normal"]
+        if table.shift_altgr is not None:
+            # As translate_keycode_altgr_hint(): the AltGr legend where the table has no other.
+            with_shift = table.shift_altgr.get(f"{lang}-{country}", {}).get(_SYSTEM, {})
+            legend = lang_legends.visible(with_shift.get(
+                lang_legends._kc_name(keycode),
+                table.resolve(table.cell(index, row, lang_legends.VAR_ALTGR))))
+            text, output = _typed(legend, True, True) if legend else (None, None)
+            if text:
+                both = user_languages.SHIFT_ALTGR
+                spec[both], outputs[both] = text, output
         if spec:
             out[lang_legends._kc_name(keycode)] = {**spec, "output": outputs}
     return out

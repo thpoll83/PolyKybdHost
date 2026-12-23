@@ -15,7 +15,7 @@ from polyhost.i18n import N_, _, _f
 from polyhost.services import user_lang_outputs, user_languages
 
 LEVELS = {"normal": N_("Normal"), "shift": N_("Shift"), "caps": N_("Caps Lock"),
-          "altgr": N_("AltGr")}
+          "altgr": N_("AltGr"), "shift_altgr": N_("Shift + AltGr")}
 #: What a level types, in the order of the buttons.
 KINDS = {"": N_("Computer's layout"), "legend": N_("What it shows"),
          "unicode": N_("Other characters"), "remap": N_("Other key"), "dead": N_("Dead key")}

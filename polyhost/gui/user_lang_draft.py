@@ -1,12 +1,12 @@
 """The custom language being edited in the Custom languages tab. No Qt in here.
 
-A key in it is {"normal", "shift", "caps", "altgr", "output"}, each only when set, as
-user_lang_outputs.split() takes it.
+A key in it is {"normal", "shift", "caps", "altgr", "shift_altgr", "output"}, each only when
+set, as user_lang_outputs.split() takes it.
 """
 import copy
 
 from polyhost.services import user_lang_outputs, user_languages
-from polyhost.services.user_languages import VARIANT_NAMES, UserLanguageError
+from polyhost.services.user_languages import LEVEL_NAMES, UserLanguageError
 
 
 def output_kind(output):
@@ -72,7 +72,7 @@ class Draft:
 
     def without_output(self):
         """[(key, level)] of the legends that could type themselves and do not."""
-        return [(key, level) for key, spec in self.keys.items() for level in VARIANT_NAMES
+        return [(key, level) for key, spec in self.keys.items() for level in LEVEL_NAMES
                 if spec.get(level) and not self.output(key, level)
                 and user_lang_outputs.typed_text(spec[level]) is not None]
 
@@ -91,7 +91,7 @@ class Draft:
         in it, so that the capital is not filled in for a legend the user removed."""
         out = {}
         for key, spec in self.keys.items():
-            shown = {v: spec[v] for v in VARIANT_NAMES if spec.get(v)}
+            shown = {v: spec[v] for v in LEVEL_NAMES if spec.get(v)}
             if spec.get("output"):
                 shown["output"] = dict(spec["output"])
             if shown:

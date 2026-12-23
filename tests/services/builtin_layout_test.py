@@ -30,7 +30,7 @@ class KeysTest(unittest.TestCase):
             with self.subTest(tag):
                 keys = builtin_layout.keys(*tag.split("-"))
                 legends, outputs = user_lang_outputs.split(keys)
-                user_lang_outputs.encode(outputs)
+                user_lang_outputs.encode(outputs, legends)
                 self.assertGreater(len(outputs), 90)
         self.assertIsNone(builtin_layout.keys("xx", "XX"))
 
@@ -52,6 +52,19 @@ class KeysTest(unittest.TestCase):
                 ("ab", True, "a"), ("ab", False, None), ("\u0f71\u0f72", True, "\u0f71\u0f72")):
             with self.subTest(legend=legend, altgr=altgr):
                 self.assertEqual(builtin_layout._typed(legend, altgr)[0], want)
+
+    def test_shift_altgr_is_what_the_keycap_shows_with_shift(self):
+        table = builtin_layout._table()
+        self.addCleanup(setattr, table, "shift_altgr", table.shift_altgr)
+        table.shift_altgr = {"pl-PL": {builtin_layout._SYSTEM: {"KC_E": [0x08, 0x118], "KC_U": []}}}
+        cells = _cells("pl", "PL")
+        self.assertEqual((cells["KC_E", "altgr"], cells["KC_E", "shift_altgr"]), ("ę", "Ę"))
+        self.assertNotIn(("KC_U", "shift_altgr"), cells)       # no legend with Shift
+        # A key that is not in the table keeps its AltGr legend with Shift.
+        self.assertEqual(_cells("de", "DE")["KC_Q", "shift_altgr"], "@")
+        self.assertEqual(builtin_layout._typed("ab", True, True)[0], "b")
+        table.shift_altgr = None                               # data of an older firmware
+        self.assertFalse([k for k in _cells("pl", "PL") if k[1] == "shift_altgr"])
 
 
 @unittest.skipUnless(_HAS_XKB, "needs libxkbcommon and the xkeyboard-config layouts")

@@ -235,15 +235,18 @@ class UserLanguagesTabTest(unittest.TestCase):
         self.choose(card.output.key, "KC_1")
         card.output.shift.click()
         self.assertEqual([row.types.text() for row in card.rows.values()],
-                         ["ŧ", "Ŧ", "same as Shift", "Shift + 1"])
+                         ["ŧ", "Ŧ", "same as Shift", "Shift + 1", "computer's layout"])
+        card.select("shift_altgr")
+        self.assertEqual(card.heading.text(), "Shift + AltGr + Q types")
+        self.type_in(card.rows["shift_altgr"].legend, "§")
         self.assertEqual((dialog.status.kind, dialog.status.title.text()),
                          ("warning", "Not saved yet"))
         self.assertTrue(dialog.save_button.isEnabled())
         dialog.save_button.click()
         self.assertEqual(core.calls, [("define", 0, "la-VA", False)])
         self.assertEqual(core.slots[0]["keys"], {"KC_Q": {
-            "normal": "ŧ", "shift": "Ŧ", "output": {
-                "normal": "legend", "shift": "legend",
+            "normal": "ŧ", "shift": "Ŧ", "shift_altgr": "§", "output": {
+                "normal": "legend", "shift": "legend", "shift_altgr": "legend",
                 "altgr": {"remap": "KC_1", "mods": ["shift"]}}}})
         self.assertEqual((dialog.status.kind, dialog.status.title.text()),
                          ("ok", "Saved on the keyboard"))
@@ -692,7 +695,8 @@ class UserLanguagesTabTest(unittest.TestCase):
         with open(path, "w", encoding="utf-8") as f:
             f.write("""<keyboard3 locale="mt"><info name="Malti"/><layers formId="iso">
                        <layer modifiers="none"><row keys="1"/><row keys="w"/></layer>
-                       <layer modifiers="altR shift"><row keys="2"/></layer></layers></keyboard3>""")
+                       <layer modifiers="altR shift"><row keys="2"/></layer>
+                       <layer modifiers="caps shift"><row keys="3"/></layer></layers></keyboard3>""")
         with mock.patch.object(uld.message_box, "information") as told:
             self._import(dialog, path)
         self.assertEqual(core.calls, [])                       # only the draft
@@ -700,7 +704,8 @@ class UserLanguagesTabTest(unittest.TestCase):
         self.assertEqual(dialog.draft.output("KC_Q", "normal"), "legend")
         self.assertIn("Malti", dialog.status.text())
         self.assertIn("which country", told.call_args.args[2])  # "mt" names no country
-        self.assertIn("Shift+AltGr", told.call_args.args[2])
+        self.assertEqual(dialog.draft.legend("KC_GRAVE", "shift_altgr"), "2")
+        self.assertIn("(Shift+Caps Lock, for example): 1", told.call_args.args[2])
         self.settings(dialog, "mt-MT")
         dialog.save_button.click()
         self.assertEqual(core.calls, [("define", 0, "mt-MT", False)])

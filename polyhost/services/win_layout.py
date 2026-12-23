@@ -172,12 +172,11 @@ def _tables(typed, expected, skipped):
     names = {}
     for name in user_languages.key_names():
         names.setdefault((CODES | _SPECIAL)[user_lang_outputs._keycode(name, name)], name)
-    variants = {BASE: "normal", SHIFT: "shift", CAPS: "caps", OPTION: "altgr"}
 
     def leave_out(code, level, reason):
         typed[code][level] = ""
-        if (code, level) in expected and level in variants:
-            skipped.append((names[code], variants[level], reason))
+        if (code, level) in expected:
+            skipped.append((names[code], user_languages.LEVEL_NAMES[level], reason))
 
     vks, rows, ligatures, marks = _virtual_keys(typed), [], [], set()
     for code, levels in sorted(typed.items()):
