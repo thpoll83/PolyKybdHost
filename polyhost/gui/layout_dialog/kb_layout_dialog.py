@@ -2,9 +2,10 @@ import json
 import logging
 import traceback
 
+from PyQt5.QtCore import Qt, pyqtSignal
 from PyQt5.QtGui import QGuiApplication, QCursor
 from PyQt5.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
+    QMenu, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel,
     QToolButton, QButtonGroup, QComboBox,
     QGraphicsScene,
@@ -34,6 +35,7 @@ from polyhost.input.unicode_input import get_host_os
 from polyhost.kle.kle_praser import parse_kle
 from polyhost.services import macro_label as ml
 from polyhost.services import macro_look as mkl
+from polyhost.services.lang_legends import LANGUAGE_KEYCODES
 
 def _lang_code(value):
     """`value` as an `xx-YY` language code, or None when it is not one.
@@ -54,6 +56,8 @@ PREVIEW_OS = (("WINDOWS", "Windows"), ("MACOS", "macOS"), ("LINUX", "Linux"))
 
 
 class KbLayoutDialog(BoardScene, QMainWindow):
+    legend_wanted = pyqtSignal()              # "Edit legend…" for the selected key
+
     def __init__(self, core, settings: DeviceSettings, parent=None):
         super().__init__(parent)
         self.log = logging.getLogger('PolyHost')
@@ -146,6 +150,10 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         self.scene = QGraphicsScene()
         self.view = ZoomableGraphicsView(zoom_callback=self.zoom, fit_scene=True)
         self.view.setScene(self.scene)
+        self.view.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.view.customContextMenuRequested.connect(self._show_key_menu)
+        self.hint = QLabel("")
+        self.hint.hide()
 
         self.keycode_browser = KeycodeBrowser(core=self.core)
         self.keycode_browser.keycodeSelected.connect(self.keycodeSelected)
@@ -189,6 +197,7 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         header_layout.addWidget(self._build_keycap_modes())
         main_layout.addLayout(header_layout)
         main_layout.addWidget(self.view)
+        main_layout.addWidget(self.hint)
         main_layout.addWidget(self.keycode_browser)
         central.setLayout(main_layout)
         self.setCentralWidget(central)
@@ -632,6 +641,40 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         return [self._layer_keycodes(layer)[index]
                 for layer in (self.current_layer, self.default_layer)]
 
+    def key_menu(self):
+        """The menu of the selected key."""
+        menu = QMenu(self)
+        action = menu.addAction(_("Edit legend…"))
+        action.setEnabled(any(tap_keycode(k) in LANGUAGE_KEYCODES
+                              for k in self.selected_keycodes()))
+        action.triggered.connect(self.legend_wanted)
+        return menu
+
+    def _show_key_menu(self, pos):
+        item = self.view.itemAt(pos)
+        while item is not None and item not in self.keys.values():
+            item = item.parentItem()         # the text on a key is an item of its own
+        if item is not None and self.key_buffer is not None:
+            self.select_index(item.matrix_index)
+            self.key_menu().exec_(self.view.viewport().mapToGlobal(pos))
+
+    def find_place_for(self, name):
+        """Show the default layer and the button of the key `name` (KC_Q), for the user to
+        put it on the keyboard."""
+        if self.key_buffer is None:
+            return
+        self.layers.set_active(self.default_layer)
+        self.set_keycodes_for_layer(self.default_layer)
+        self.scene.clearSelection()          # no key loses its place to a single click
+        self.selected_key = None
+        self.keycode_browser.show_key(KeyCode[name].value)
+        self.hint.setText(_("Click the place on the keyboard first, then the marked key below."))
+        self.hint.show()
+
+    def _place_found(self):
+        self.hint.hide()
+        self.keycode_browser.show_key(None)
+
     def index_of(self, name):
         """Where the key `name` (KC_Q) is: on the layer shown, else on the default layer."""
         if self.key_buffer is None:
@@ -687,6 +730,7 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         idx = self.selected_key.matrix_index
         if idx is None:
             return
+        self._place_found()
         max_idx = self.settings.MATRIX_COLUMNS * self.settings.MATRIX_ROWS
         self.key_buffer[idx + self.current_layer * max_idx] = keycode
         row = idx // self.settings.MATRIX_COLUMNS

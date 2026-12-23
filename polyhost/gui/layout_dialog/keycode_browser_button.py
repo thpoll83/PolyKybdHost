@@ -12,7 +12,8 @@ INSET = 2       # keep the text off the button's bevel
 # left a 72 px tile ~46 px for its caption: ACCELERATION did not fit even at the
 # 6 px floor. A browser tile is a square label, not a dialog button, so it keeps the
 # theme's colours and border and takes a small padding of its own.
-TILE_STYLE = "QPushButton { padding: 2px; }"
+TILE_STYLE = ("QPushButton { padding: 2px; } "
+              "QPushButton[wanted=\"true\"] { border: 3px solid palette(highlight); }")
 
 
 class KeycodeBrowserButton(QPushButton):
@@ -20,6 +21,7 @@ class KeycodeBrowserButton(QPushButton):
     def __init__(self, text, keycode, parent=None):
         super().__init__(text, parent)
         self.current_size = MAX_PX
+        self.name = keycode
 
         self.setToolTip(f"<b>{keycode}</b>")
         self.setStyleSheet(TILE_STYLE)
@@ -28,6 +30,12 @@ class KeycodeBrowserButton(QPushButton):
         self.setFixedSize(BUTTON_SIDE, BUTTON_SIDE)
         self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         self.adjust_font_size()
+
+    def set_wanted(self, on):
+        """Mark the key that the user is looking for."""
+        self.setProperty("wanted", on)
+        self.style().unpolish(self)
+        self.style().polish(self)
 
     def sizeHint(self):
         return QSize(BUTTON_SIDE, BUTTON_SIDE)

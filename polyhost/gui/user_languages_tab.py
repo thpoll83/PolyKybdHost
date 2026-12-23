@@ -396,6 +396,7 @@ class OutputRow(QWidget):
 
 
 class UserLanguagesTab(QWidget):
+    place_wanted = pyqtSignal(str)            # a key that is not on the default layer
 
     def __init__(self, core, run_async, parent=None, on_changed=lambda: None,
                  on_layout_changed=lambda: None):
@@ -404,6 +405,7 @@ class UserLanguagesTab(QWidget):
         self.core, self.run_async = core, run_async
         self.preview = KeycapPreview()
         self.slots, self.busy = [], False
+        self._to_legend = False               # edit_legend() waits for the keyboard
         self.saved, self.draft = Draft(), Draft()
         self.slot = 0
         self.key = canonical_name("KC_Q")
@@ -458,6 +460,7 @@ class UserLanguagesTab(QWidget):
 
         self.board = UserLangBoard([canonical_name(k) for row in BOARD for k in row], self.preview)
         self.board.picked.connect(self._pick_key)
+        self.board.place_wanted.connect(self.place_wanted)
         self.board.mode_changed.connect(self._show_picture)
         top.addWidget(self.board.mode_buttons)
 
@@ -569,6 +572,13 @@ class UserLanguagesTab(QWidget):
                 self._pick_key(name)
                 return
 
+    def edit_legend(self):
+        """Put the cursor in the legend of the selected key, after a read that still runs."""
+        self._to_legend = not self.rows["normal"].legend.isEnabled()
+        if not self._to_legend:
+            self.rows["normal"].legend.setFocus()
+            self.rows["normal"].legend.selectAll()
+
     def _read_layer(self):
         """The keycodes of the keyboard's default layer. Not on the GUI thread."""
         ok, keymap = self.core.keymap_buffer()
@@ -615,6 +625,8 @@ class UserLanguagesTab(QWidget):
             self.load(status)
             return
         self._open_slot(slot)
+        if self._to_legend and self.slots:
+            self.edit_legend()
 
     def _open_slot(self, slot):
         self.slot = slot

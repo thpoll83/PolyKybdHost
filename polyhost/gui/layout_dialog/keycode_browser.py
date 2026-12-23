@@ -24,6 +24,7 @@ class KeycodeBrowser(QWidget):
         self.keycodes = editor_keycodes(HEADER_FILE)
         self.codes_to_name = build_keycode_to_name(self.keycodes)
 
+        self.wanted = None                    # the marked button of show_key()
         tabs = QTabWidget()
         tabs.setTabPosition(QTabWidget.North)
         self.tabs = tabs
@@ -113,6 +114,21 @@ class KeycodeBrowser(QWidget):
         """
         if self.composer.load_from_keycode(keycode):
             self.tabs.setCurrentWidget(self.composer)
+
+    def show_key(self, keycode):
+        """Bring the button of this keycode into view and mark it; None removes the mark."""
+        if self.wanted is not None:
+            self.wanted.set_wanted(False)
+            self.wanted = None
+        for i in range(self.tabs.count() if keycode is not None else 0):
+            page = self.tabs.widget(i)
+            for button in page.findChildren(KeycodeBrowserButton):
+                if self.keycodes.get(button.name) == keycode:
+                    self.wanted = button
+                    button.set_wanted(True)
+                    self.tabs.setCurrentIndex(i)
+                    page.ensureWidgetVisible(button)
+                    return
 
     def get_name_to_keycode_mapping(self):
         return self.keycodes

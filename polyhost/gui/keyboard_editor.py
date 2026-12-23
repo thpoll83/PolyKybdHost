@@ -9,7 +9,7 @@ selected key goes along from one tab to the other.
 """
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QFont
-from PyQt5.QtWidgets import QMainWindow, QTabWidget, QVBoxLayout, QWidget
+from PyQt5.QtWidgets import QMainWindow, QScrollArea, QTabWidget
 
 from polyhost.i18n import _
 
@@ -41,13 +41,15 @@ class KeyboardEditor(QMainWindow):
         self.pages.setStyleSheet(_STYLE)
         bar = self.pages.tabBar()
         bar.setDrawBase(False)
+        bar.setExpanding(True)               # the two share the width; setDocumentMode() cleared it
         font = bar.font()                    # not in the style sheet: the tabs would be sized
         font.setWeight(QFont.DemiBold)       # for the normal weight, and the text cut off
         bar.setFont(font)
         # TRANSLATORS: tab where the user chooses which key is at which place of the keyboard.
         for text in (_("Key layout"), _("Custom languages")):
-            place = QWidget()
-            QVBoxLayout(place).setContentsMargins(0, 0, 0, 0)
+            place = QScrollArea()            # a wide tab does not make the window too wide
+            place.setWidgetResizable(True)   # for a small screen, nor the other tab with it
+            place.setFrameShape(QScrollArea.NoFrame)
             self.pages.addTab(place, text)
         self.setCentralWidget(self.pages)
         self.pages.currentChanged.connect(self._show)
@@ -82,7 +84,11 @@ class KeyboardEditor(QMainWindow):
             # A read of the keyboard can answer after the window is closed. Its callback
             # keeps the page, and this keeps the window that owns the page.
             page.editor = self
-            self.pages.widget(index).layout().addWidget(page)
+            if index == KEYS:
+                page.legend_wanted.connect(self._edit_legend)
+            else:
+                page.place_wanted.connect(self._find_place)
+            self.pages.widget(index).setWidget(page)
             page.show()
         if index == KEYS:
             self._to_keys()
@@ -103,6 +109,14 @@ class KeyboardEditor(QMainWindow):
             self.languages.set_layer(self.keys.default_layer_keycodes())
             self.languages.pick_keycodes(self.keys.selected_keycodes())
         self._came_with = self.languages.key
+
+    def _edit_legend(self):
+        self.pages.setCurrentIndex(LANGUAGES)
+        self.languages.edit_legend()
+
+    def _find_place(self, name):
+        self.pages.setCurrentIndex(KEYS)
+        self.keys.find_place_for(name)
 
     def closeEvent(self, event):
         if self.languages is not None and self.languages.changed():

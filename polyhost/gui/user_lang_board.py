@@ -1,4 +1,4 @@
-"""The keyboard in the User languages window: the PolyKybd board of the keymap editor, with
+"""The keyboard in the Custom languages tab: the PolyKybd board of the keymap editor, with
 the default layer of the connected keyboard, where a click picks a key with a language
 legend. The other keys are dimmed and take no click. Keys with a language legend that are
 not on that layer are buttons below the board.
@@ -8,7 +8,7 @@ import json
 from PyQt5.QtCore import QSize, Qt, pyqtSignal
 from PyQt5.QtGui import QIcon, QPixmap
 from PyQt5.QtWidgets import (QButtonGroup, QGraphicsItem, QGraphicsScene, QHBoxLayout, QLabel,
-                             QToolButton, QVBoxLayout, QWidget)
+                             QPushButton, QToolButton, QVBoxLayout, QWidget)
 
 from polyhost.device.device_settings import DeviceSettings
 from polyhost.device.keys import KeyCode
@@ -34,6 +34,7 @@ def tap_keycode(keycode):
 class UserLangBoard(BoardScene, QWidget):
     """`names` are the keys with a language legend (KC_Q), in the order of the buttons."""
     picked = pyqtSignal(str)
+    place_wanted = pyqtSignal(str)            # put this key on the keyboard
     mode_changed = pyqtSignal()
 
     def __init__(self, names, preview, parent=None):
@@ -53,6 +54,13 @@ class UserLangBoard(BoardScene, QWidget):
         self.view.setScene(self.scene)
         self.view.setMinimumHeight(240)
         self.missing = QLabel(_("Not on the default layer:"))
+        self.place = QPushButton(_("Put it on the keyboard…"))
+        self.place.setToolTip(_("Opens the key layout, where you choose the key that gets it"))
+        self.place_row = QWidget()                    # as high as a key, the button in its middle
+        self.place_row.setFixedHeight(TILE.height() + 10)
+        QHBoxLayout(self.place_row).setContentsMargins(8, 0, 0, 0)
+        self.place_row.layout().addWidget(self.place)
+        self.place.clicked.connect(lambda: self.place_wanted.emit(self.key))
         self.extra = QWidget()
         self.extra.setLayoutDirection(Qt.LeftToRight)
         self.extra_row = FlowLayout(self.extra, spacing=4)
@@ -155,6 +163,8 @@ class UserLangBoard(BoardScene, QWidget):
             self.tiles.addButton(tile)
             self.extra_row.addWidget(tile)
             self.tile[name] = tile
+        self.extra_row.removeWidget(self.place_row)
+        self.extra_row.addWidget(self.place_row)      # behind the last key
         self.extra.setVisible(bool(names))
         self.missing.setVisible(bool(names) and bool(self.layer))
 
@@ -204,3 +214,4 @@ class UserLangBoard(BoardScene, QWidget):
         for name, tile in self.tile.items():
             tile.setChecked(name == self.key)
         self.tiles.setExclusive(True)
+        self.place_row.setVisible(bool(self.layer) and self.key in self.tile)

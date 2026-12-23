@@ -112,6 +112,20 @@ class KeyboardEditorTest(unittest.TestCase):
         self.assertIs(self.editor.keys, page)
         self.assertEqual(self.editor.pages.currentIndex(), ke.KEYS)
 
+    def test_the_tabs_share_the_width(self):
+        self.editor.open(ke.KEYS)
+        self.app.processEvents()
+        bar = self.editor.pages.tabBar()
+        widths = [bar.tabRect(i).width() for i in range(bar.count())]
+        self.assertLessEqual(abs(sum(widths) - self.editor.pages.width()), 2)
+        self.assertLessEqual(abs(widths[0] - widths[1]), 2)
+
+    def test_the_window_fits_a_small_screen(self):
+        self.editor.open(ke.LANGUAGES)
+        self.show(ke.KEYS)
+        self.assertLess(self.editor.minimumSizeHint().width(), 1280)
+        self.assertLess(self.editor.minimumSizeHint().height(), 680)
+
     def test_the_selected_key_goes_along(self):
         self.editor.open(ke.KEYS)
         self.click(W)
@@ -152,6 +166,63 @@ class KeyboardEditorTest(unittest.TestCase):
         self.assertEqual(self.editor.languages.key, "KC_A")
         self.assertEqual(len(self.editor.languages.board.items_of("KC_A")), 1)
         self.assertEqual(self.core.reads, ["keymap", "languages"])
+
+    def test_edit_legend(self):
+        self.editor.open(ke.KEYS)
+        self.click(ESC)
+        self.assertFalse(self.editor.keys.key_menu().actions()[0].isEnabled())
+        self.click(W)
+        action = self.editor.keys.key_menu().actions()[0]
+        self.assertEqual(action.text(), "Edit legend…")
+        self.assertTrue(action.isEnabled())
+        self.editor.activateWindow()
+        action.trigger()
+        self.assertEqual(self.editor.pages.currentIndex(), ke.LANGUAGES)
+        self.assertEqual(self.editor.languages.key, "KC_W")
+        self.assertIs(self.editor.focusWidget(), self.editor.languages.rows["normal"].legend)
+
+    def test_edit_legend_waits_for_the_keyboard(self):
+        waiting = []
+        self.editor._make[ke.LANGUAGES] = lambda: ult.UserLanguagesTab(
+            self.core, lambda fn, done: waiting.append((fn, done)))
+        self.editor.open(ke.KEYS)
+        self.click(W)
+        self.editor.keys.legend_wanted.emit()
+        legend = self.editor.languages.rows["normal"].legend
+        self.assertFalse(legend.isEnabled())
+        for fn, done in waiting:
+            done(*fn())
+        self.assertEqual(self.editor.languages.key, "KC_W")
+        self.assertIs(self.editor.focusWidget(), legend)
+
+    def test_a_key_that_is_not_on_the_keyboard_gets_a_place(self):
+        self.editor.open(ke.KEYS)
+        self.editor.keys.set_keycodes_for_layer(0)
+        self.click(ESC)
+        self.show(ke.LANGUAGES)
+        board = self.editor.languages.board
+        self.assertFalse(board.place.isVisible())             # Q is on the default layer
+        board.tile["KC_X"].click()
+        self.assertEqual(self.editor.languages.key, "KC_X")   # its legend can be edited
+        self.assertTrue(board.place.isVisible())
+        board.place.click()
+        keys = self.editor.keys
+        self.assertEqual(self.editor.pages.currentIndex(), ke.KEYS)
+        self.assertEqual(keys.current_layer, 1)
+        self.assertIsNone(keys.selected_index())
+        self.assertTrue(keys.hint.isVisible())
+        wanted = keys.keycode_browser.wanted
+        self.assertEqual(wanted.name, "KC_X")
+        self.assertTrue(wanted.isVisible())
+        wanted.click()                                        # no place chosen: nothing changes
+        self.assertEqual(keys.default_layer_keycodes(), self.core.keymap[SIZE:])
+        self.click(ESC)
+        wanted.click()
+        self.assertEqual(keys.default_layer_keycodes()[ESC], KeyCode.KC_X.value)
+        self.assertFalse(keys.hint.isVisible())
+        self.assertIsNone(keys.keycode_browser.wanted)
+        self.show(ke.LANGUAGES)
+        self.assertNotIn("KC_X", board.tile)
 
     def test_closing_asks_for_unsaved_legends(self):
         self.editor.open(ke.LANGUAGES)
