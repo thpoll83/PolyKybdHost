@@ -256,6 +256,7 @@ class TestPolyHostModes(unittest.TestCase):
             self.assertGreaterEqual(stop[label]["waited"], 0.5, label)
             self.assertLess(stop[label]["waited"], 2.5, label)
         self.assertIn("CLIENT_QUIT_GUI_REACHABLE_OFFLINE True", proc.stdout)
+        self.assertIn("CLIENT_USER_LANGUAGES_REACHABLE_OFFLINE True", proc.stdout)
         self.assertIn("UPDATE_ROUTED_TO_DAEMON True", proc.stdout)
         self.assertIn("CLIENT_ABOUT_OK True", proc.stdout)
         self.assertIn("SERVER_RUNNING True", proc.stdout)
@@ -896,6 +897,8 @@ def _smoke_client():
             app.managed_connection_status()
             print("CLIENT_QUIT_GUI_REACHABLE_OFFLINE",
                   maint.isEnabled() and app.exit.isEnabled())
+            print("CLIENT_USER_LANGUAGES_REACHABLE_OFFLINE",
+                  app.user_languages_action.isEnabled())
             app.connected = True
             app.device_present = True
             app.managed_connection_status()
