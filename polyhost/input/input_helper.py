@@ -61,6 +61,9 @@ class InputHelper:
         ok, msg = self._set_language_direct(lang, country)
         if ok or self.comp is None:
             return ok, msg
+        selected = self._select_os_layout(lang, country)
+        if selected is not None and selected[0]:
+            return selected
 
         for tag in self.comp.get_alternatives(lang, country) or ():
             alt_lang, _, alt_country = (tag or "").partition("-")
@@ -72,6 +75,11 @@ class InputHelper:
                                alt_msg, lang, country)
                 return True, alt_msg
         return False, msg
+
+    def _select_os_layout(self, lang, country):
+        """(success, message) of switching to os_layout() when it is active, else None. Called
+        before the compatible layouts, which can lack letters."""
+        return None
 
     #: False where the system's calls must run on the main thread.
     TURN_ON_IN_THREAD = True

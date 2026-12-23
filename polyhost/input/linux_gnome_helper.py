@@ -83,7 +83,9 @@ class LinuxGnomeInputHelper(InputHelper):
         # base class matching.
         variant = gnome_source_id(lang, country)
         if variant:
-            sources = self._read_sources() or []
+            # All sources: a variant added since the last switch is not in the MRU list yet,
+            # and the plain layout, which is in it, lacks letters.
+            sources = self._sources_in_popup_order()
             for target in (variant, country.lower()):
                 if target in sources:
                     return self._select_source(target, sources)

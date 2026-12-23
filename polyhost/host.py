@@ -1298,8 +1298,8 @@ class PolyHost(QApplication):
 
     def _offer_os_layout(self, code, user_tag):
         """Offer to turn on the system's layout for a built-in language that no active
-        layout types, or only one that lacks letters, or to type it from the keyboard. A user language has its own window
-        for that."""
+        layout types, or only one that lacks letters, or to type it from the keyboard. A user
+        language has its own window for that."""
         from polyhost.core.language_typing import can_type
         if user_tag:
             return
@@ -1672,7 +1672,10 @@ class PolyHost(QApplication):
     def _select_layout_again(self):
         """The user changed which languages the keyboard types itself."""
         if self.current_lang and self.connected and not self.paused:
-            self._switch_os_language(self.current_lang, self._os_user_tag)
+            self._close_os_layout_offer()        # its text names the layout before this switch
+            ok, _msg = self._switch_os_language(self.current_lang, self._os_user_tag)
+            if not ok or self._related_layout:
+                self._offer_os_layout(self.current_lang, self._os_user_tag)
 
     def _reload_language_menu(self):
         """Show the languages the keyboard lists after a user language changed."""

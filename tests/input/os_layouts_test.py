@@ -152,6 +152,47 @@ class ActiveLayoutTest(unittest.TestCase):
                 current.return_value = source
                 self.assertIsNone(helper.related_layout("tt", "RU"))
 
+    def test_gnome_selects_a_variant_that_was_added_now(self):
+        """It is not in the MRU list until the first switch to it. Plain Russian is."""
+        helper = LinuxGnomeInputHelper()
+        lists = {"mru-sources": b"[('xkb', 'us'), ('xkb', 'ru')]\n",
+                 "sources": b"[('xkb', 'us'), ('xkb', 'ru'), ('xkb', 'ru+bak')]\n"}
+        with patch("polyhost.input.linux_gnome_helper.subprocess.run",
+                   side_effect=lambda cmd, **_k: mock.Mock(stdout=lists[cmd[-1]])), \
+                patch.object(helper, "_select_source", return_value=(True, "")) as select:
+            helper.set_language("ba", "RU")
+            select.assert_called_once_with("ru+bak", ["us", "ru", "ru+bak"])
+            lists["sources"] = lists["mru-sources"]
+            helper.set_language("ba", "RU")
+            select.assert_called_with("ru", ["us", "ru"])
+
+    def test_macos_selects_the_exact_layout_before_a_related_one(self):
+        helper = macos_helper.MacOSInputHelper()
+        sources = [{"id": f"com.apple.keylayout.{name}", "name": name, "languages": [lang],
+                    "selectable": True} for name, lang in (("RussianWin", "ru"),
+                                                           ("Tajik-Cyrillic", "xx"))]
+        for enabled in (sources, sources[:1]):
+            with patch.object(macos_helper.tis, "list_input_sources", return_value=(enabled, None)), \
+                    patch.object(macos_helper.tis, "select_input_source",
+                                 return_value=(True, None)) as select:
+                self.assertTrue(helper.set_language("tg", "TJ")[0])
+                select.assert_called_once_with(enabled[-1]["id"])
+
+    def test_windows_selects_the_exact_layout_before_a_related_one(self):
+        helper = win_helper.WindowsInputHelper()
+        tajik, russian = 0x04280409, 0x04190419
+        for cycled, hkls, last in ((True, [russian, tajik], "00000428"),
+                                   (False, [russian, tajik], "ru"), (True, [russian], "ru")):
+            chosen = []
+            with patch.object(win_helper, "read_layout_ids", return_value={}), \
+                    patch.object(helper, "installed_hkls", return_value=hkls), \
+                    patch.object(helper, "_cycle_to_klid", side_effect=lambda _t, klid, *_a:
+                                 (chosen.append(klid) or cycled, "")), \
+                    patch.object(helper, "_set_language_direct", side_effect=lambda lang, _c:
+                                 (lang == "ru" and not chosen.append(lang), "")):
+                self.assertTrue(helper.set_language("tg", "TJ")[0])
+                self.assertEqual(chosen[-1], last)
+
     def test_what_is_offered_instead(self):
         """Bashkir on macOS: Russian – PC is the closest layout, but lacks letters."""
         helper = macos_helper.MacOSInputHelper()

@@ -112,12 +112,15 @@ class MacOSInputHelper(InputHelper):
         sources = [s for s in sources if not mac_install.is_ours(s)]
 
         wanted = tis.normalize_tag(lang, country)
-        chosen = tis.pick_input_source(
-            sources, lang, country, self.comp.get_alternatives(lang, country))
+        chosen = tis.pick_input_source(sources, lang, country)
         if chosen is None:
             # A turned-on layout can report another language: Filipino types on "U.S.".
+            # Before the compatible layouts, which can lack letters.
             exact = f"{_PREFIX}{self.os_layout(*(wanted.split('-') + [''])[:2])}"
             chosen = next((s for s in sources if s.get("id") == exact), None)
+        if chosen is None:
+            chosen = tis.pick_input_source(
+                sources, lang, country, self.comp.get_alternatives(lang, country))
         if chosen is None:
             available = ", ".join(
                 f"{s.get('name') or s.get('id')} ({'/'.join(s.get('languages') or []) or '?'})"

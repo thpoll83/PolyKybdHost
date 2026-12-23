@@ -341,6 +341,18 @@ class HostTest(unittest.TestCase):
             app.os_layout_offer.offer.assert_called_once_with(
                 "baRU", from_keyboard=True, related=related)
 
+    def test_a_changed_typing_setting_renews_the_question(self):
+        """The open or waiting question names the layout before the change."""
+        from polyhost.host import PolyHost
+        related = ("RussianWin", "ғ")
+        for ok, layout, asked in ((True, None, 0), (True, related, 1), (False, None, 1)):
+            app = mock.Mock(current_lang="baRU", _os_user_tag=None, connected=True,
+                            paused=False, _related_layout=layout)
+            app._switch_os_language.return_value = (ok, "")
+            PolyHost._select_layout_again(app)
+            app._close_os_layout_offer.assert_called_once_with()
+            self.assertEqual(app._offer_os_layout.call_count, asked)
+
     def test_when_a_switch_opens_the_question(self):
         """In this process (the keyboard's probe) and in client mode (the daemon's status)."""
         from polyhost import host
