@@ -322,6 +322,14 @@ class UserLanguagesDialogTest(unittest.TestCase):
             dialog.resize(width, 900)
             self.app.processEvents()
             self.assertEqual(dialog.picture.isVisible(), shown, width)
+            dialog._pick_key("KC_W" if dialog.key == "KC_Q" else "KC_Q")
+            self.assertEqual(dialog.picture.isVisible(), shown, width)
+            with mock.patch.object(dialog.board, "picture", return_value=None):
+                dialog._show_picture()
+            dialog.resize(width + 20, 900)
+            self.app.processEvents()
+            self.assertFalse(dialog.picture.isVisible(), width)
+            dialog._show_picture()
 
     def test_a_language_is_picked_by_name(self):
         core = _Core()
