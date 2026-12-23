@@ -54,6 +54,11 @@ legend changed. The **changed keys** button dims the others. A hint that shows t
 Shift+AltGr character at rest gets the dot too. Caps Lock legends are not compared,
 because the tuner draws none.
 
+The **Shift** button at the right edge of the keyboard draws every key with Shift held, so
+the hints show the Shift+AltGr characters. It does so while the mouse is on it. A click
+keeps that view, and the next click goes back to the view from before. The Shift picture of
+a key sets the same view.
+
 Every layout is **scanned at load** (~1 s for all 160, chunked so the page stays
 responsive) and a button carrying a flagged key gets a marker on its right edge, plus
 the key list in its tooltip: **red `●`** = ink outside the 72×40 window, **amber `○`**
