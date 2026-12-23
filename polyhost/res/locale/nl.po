@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 06:24+0000\n"
+"POT-Creation-Date: 2026-12-23 06:56+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -2232,7 +2232,7 @@ msgstr "De nieuwe taal wordt na een herstart gebruikt. Nu opnieuw starten?"
 msgid "Checking…"
 msgstr "Controleren…"
 
-#: polyhost/gui/integrations_dialog.py:116 polyhost/gui/os_layout_offer.py:92
+#: polyhost/gui/integrations_dialog.py:116
 msgid "Install"
 msgstr "Installeren"
 
@@ -3606,58 +3606,63 @@ msgstr "Nieuwere toetsenbordfirmware gedetecteerd"
 msgid "Pillow is unavailable: {error}"
 msgstr "Pillow is niet beschikbaar: {error}"
 
-#: polyhost/gui/os_layout_offer.py:73
+#: polyhost/gui/os_layout_offer.py:75
 #, python-brace-format
-msgid "The system has a layout for it: {layout}. Turn it on? It is added to your keyboard layouts, and you can remove it in the settings of the system."
-msgstr "Het systeem heeft er een indeling voor: {layout}. Inschakelen? De indeling wordt aan je toetsenbordindelingen toegevoegd en je kunt haar in de instellingen van het systeem verwijderen."
+msgid "The system has a layout for it: {layout}. Install it? It is added to your keyboard layouts, and you can remove it in the settings of the system."
+msgstr "Het systeem heeft er een indeling voor: {layout}. Installeren? De indeling wordt aan je toetsenbordindelingen toegevoegd en je kunt haar in de instellingen van het systeem verwijderen."
 
-#: polyhost/gui/os_layout_offer.py:77
+#: polyhost/gui/os_layout_offer.py:79
 msgid "The system has no layout for it. PolyHost can install one that types what the keycaps show. You can remove it in the User languages window."
 msgstr "Het systeem heeft er geen indeling voor. PolyHost kan er een installeren die typt wat de toetsen tonen. Je kunt haar verwijderen in het venster Gebruikerstalen."
 
-#: polyhost/gui/os_layout_offer.py:81
+#: polyhost/gui/os_layout_offer.py:83
 msgid "The keyboard can type the characters itself, as Unicode. That installs nothing, but some programs do not accept it. You can change it later in Settings > Keyboard. The computer then uses its US English layout, if it has one."
 msgstr "Het toetsenbord kan de tekens zelf typen, als Unicode. Daarbij wordt niets geïnstalleerd, maar sommige programma's accepteren het niet. Je kunt dit later wijzigen in Instellingen > Toetsenbord. De computer gebruikt dan zijn indeling voor Amerikaans Engels, als die er is."
 
-#: polyhost/gui/os_layout_offer.py:86 polyhost/gui/os_layout_offer.py:194
+#: polyhost/gui/os_layout_offer.py:88 polyhost/gui/os_layout_offer.py:197
 msgid "Keyboard layout"
 msgstr "Toetsenbordindeling"
 
-#: polyhost/gui/os_layout_offer.py:87
+#: polyhost/gui/os_layout_offer.py:89
 #, python-brace-format
 msgid "The keyboard shows {language}, but no active keyboard layout of this computer types it."
 msgstr "Het toetsenbord toont {language}, maar geen actieve toetsenbordindeling van deze computer typt deze taal."
 
-#: polyhost/gui/os_layout_offer.py:91
-msgid "Turn on"
-msgstr "Inschakelen"
+#: polyhost/gui/os_layout_offer.py:93
+#, python-brace-format
+msgid "Install {system} layout"
+msgstr "{system}-indeling installeren"
 
-#: polyhost/gui/os_layout_offer.py:94
-msgid "Type from the keyboard"
-msgstr "Vanaf het toetsenbord typen"
+#: polyhost/gui/os_layout_offer.py:95
+msgid "Install PolyKybd layout"
+msgstr "PolyKybd-indeling installeren"
 
-#: polyhost/gui/os_layout_offer.py:96
+#: polyhost/gui/os_layout_offer.py:97
+msgid "Use Unicode input"
+msgstr "Unicode-invoer gebruiken"
+
+#: polyhost/gui/os_layout_offer.py:99
 msgid "Not now"
 msgstr "Niet nu"
 
-#: polyhost/gui/os_layout_offer.py:97
+#: polyhost/gui/os_layout_offer.py:100
 msgid "Don't ask again"
 msgstr "Niet meer vragen"
 
-#: polyhost/gui/os_layout_offer.py:133 polyhost/gui/os_layout_offer.py:146
+#: polyhost/gui/os_layout_offer.py:136 polyhost/gui/os_layout_offer.py:149
 #: polyhost/host.py:1697
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "De instellingen zijn toegepast, maar konden niet in het instellingenbestand worden opgeslagen. Mogelijk houdt een ander programma het bestand open. Wijzig later opnieuw een instelling om het nogmaals te proberen, of bekijk het logbestand."
 
-#: polyhost/gui/os_layout_offer.py:180 polyhost/gui/user_layout_card.py:256
+#: polyhost/gui/os_layout_offer.py:183 polyhost/gui/user_layout_card.py:256
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "Er is nog één stap: {step}"
 
-#: polyhost/gui/os_layout_offer.py:186
+#: polyhost/gui/os_layout_offer.py:189
 #, python-brace-format
-msgid "The layout could not be turned on: {error}"
-msgstr "De indeling kon niet worden ingeschakeld: {error}"
+msgid "The layout could not be installed: {error}"
+msgstr "De indeling kon niet worden geïnstalleerd: {error}"
 
 #: polyhost/gui/problem_alert_dialog.py:37
 msgid "PolyKybd — a problem was detected"
@@ -3906,8 +3911,8 @@ msgid "Never offer a layout for"
 msgstr "Nooit een indeling aanbieden voor"
 
 #: polyhost/gui/settings_dialog.py:149
-msgid "Always type from the keyboard"
-msgstr "Altijd vanaf het toetsenbord typen"
+msgid "Always use Unicode input for"
+msgstr "Altijd Unicode-invoer gebruiken voor"
 
 #: polyhost/gui/settings_dialog.py:150
 msgid "Send Unicode input mode"

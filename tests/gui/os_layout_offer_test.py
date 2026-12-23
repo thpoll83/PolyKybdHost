@@ -87,9 +87,10 @@ class OfferTest(unittest.TestCase):
         self.helper.can_install.return_value = True
         self.helper.install_layout.return_value = ""
         self.offer.offer("deDE")
-        self.assertEqual(self.offer.box.on.text(), "Turn on")      # the system's one comes first
+        self.assertEqual(self.offer.box.on.text(),                         # the system's one comes first
+                         f"Install {os_layout_offer._SYSTEM} layout")
         self.offer.offer("neNP")
-        self.assertEqual(self.offer.box.on.text(), "Install")
+        self.assertEqual(self.offer.box.on.text(), "Install PolyKybd layout")
         self.helper.install_layout.assert_not_called()             # only the click installs
         self.offer.box.on.click()
         self._wait(lambda: self.switch.called)
@@ -138,7 +139,7 @@ class OfferTest(unittest.TestCase):
         self.assertIsNone(self.offer.box)
 
     def test_no_question_about_a_layout_that_is_there(self):
-        """Only the switch failed: "Turn on" would add the layout a second time."""
+        """Only the switch failed: installing would add the layout a second time."""
         self.helper.layout_active.return_value = True
         self.offer.offer("deDE", from_keyboard=True)
         self.assertIsNone(self.offer.box)

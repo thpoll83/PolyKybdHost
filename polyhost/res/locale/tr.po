@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 06:24+0000\n"
+"POT-Creation-Date: 2026-12-23 06:56+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: tr\n"
@@ -2225,7 +2225,7 @@ msgstr "Yeni dil yeniden başlatmadan sonra kullanılır. Şimdi yeniden başlat
 msgid "Checking…"
 msgstr "Denetleniyor…"
 
-#: polyhost/gui/integrations_dialog.py:116 polyhost/gui/os_layout_offer.py:92
+#: polyhost/gui/integrations_dialog.py:116
 msgid "Install"
 msgstr "Yükle"
 
@@ -3590,58 +3590,63 @@ msgstr "Daha yeni klavye ürün yazılımı algılandı"
 msgid "Pillow is unavailable: {error}"
 msgstr "Pillow kullanılamıyor: {error}"
 
-#: polyhost/gui/os_layout_offer.py:73
+#: polyhost/gui/os_layout_offer.py:75
 #, python-brace-format
-msgid "The system has a layout for it: {layout}. Turn it on? It is added to your keyboard layouts, and you can remove it in the settings of the system."
-msgstr "Sistemde bunun için bir düzen var: {layout}. Açılsın mı? Klavye düzenlerinize eklenir ve sistem ayarlarından kaldırabilirsiniz."
+msgid "The system has a layout for it: {layout}. Install it? It is added to your keyboard layouts, and you can remove it in the settings of the system."
+msgstr "Sistemde bunun için bir düzen var: {layout}. Yüklensin mi? Klavye düzenlerinize eklenir ve sistem ayarlarından kaldırabilirsiniz."
 
-#: polyhost/gui/os_layout_offer.py:77
+#: polyhost/gui/os_layout_offer.py:79
 msgid "The system has no layout for it. PolyHost can install one that types what the keycaps show. You can remove it in the User languages window."
 msgstr "Sistemde bunun için bir düzen yok. PolyHost, tuşların gösterdiğini yazan bir düzen yükleyebilir. Düzeni Kullanıcı dilleri penceresinden kaldırabilirsiniz."
 
-#: polyhost/gui/os_layout_offer.py:81
+#: polyhost/gui/os_layout_offer.py:83
 msgid "The keyboard can type the characters itself, as Unicode. That installs nothing, but some programs do not accept it. You can change it later in Settings > Keyboard. The computer then uses its US English layout, if it has one."
 msgstr "Klavye, karakterleri Unicode olarak kendisi yazabilir. Bu hiçbir şey yüklemez, ancak bazı programlar bunu kabul etmez. Bunu daha sonra Ayarlar > Klavye bölümünde değiştirebilirsiniz. Bilgisayar daha sonra varsa ABD İngilizcesi düzenini kullanır."
 
-#: polyhost/gui/os_layout_offer.py:86 polyhost/gui/os_layout_offer.py:194
+#: polyhost/gui/os_layout_offer.py:88 polyhost/gui/os_layout_offer.py:197
 msgid "Keyboard layout"
 msgstr "Klavye düzeni"
 
-#: polyhost/gui/os_layout_offer.py:87
+#: polyhost/gui/os_layout_offer.py:89
 #, python-brace-format
 msgid "The keyboard shows {language}, but no active keyboard layout of this computer types it."
 msgstr "Klavye {language} gösteriyor, ancak bu bilgisayarın etkin klavye düzenlerinden hiçbiri bu dilde yazmıyor."
 
-#: polyhost/gui/os_layout_offer.py:91
-msgid "Turn on"
-msgstr "Aç"
+#: polyhost/gui/os_layout_offer.py:93
+#, python-brace-format
+msgid "Install {system} layout"
+msgstr "{system} düzenini yükle"
 
-#: polyhost/gui/os_layout_offer.py:94
-msgid "Type from the keyboard"
-msgstr "Klavyeden yaz"
+#: polyhost/gui/os_layout_offer.py:95
+msgid "Install PolyKybd layout"
+msgstr "PolyKybd düzenini yükle"
 
-#: polyhost/gui/os_layout_offer.py:96
+#: polyhost/gui/os_layout_offer.py:97
+msgid "Use Unicode input"
+msgstr "Unicode girişini kullan"
+
+#: polyhost/gui/os_layout_offer.py:99
 msgid "Not now"
 msgstr "Şimdi değil"
 
-#: polyhost/gui/os_layout_offer.py:97
+#: polyhost/gui/os_layout_offer.py:100
 msgid "Don't ask again"
 msgstr "Bir daha sorma"
 
-#: polyhost/gui/os_layout_offer.py:133 polyhost/gui/os_layout_offer.py:146
+#: polyhost/gui/os_layout_offer.py:136 polyhost/gui/os_layout_offer.py:149
 #: polyhost/host.py:1697
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "Ayarlar uygulandı, ancak ayar dosyasına kaydedilemedi. Dosya başka bir program tarafından açık tutuluyor olabilir. Yeniden denemek için daha sonra bir ayarı tekrar değiştirin veya günlüğe bakın."
 
-#: polyhost/gui/os_layout_offer.py:180 polyhost/gui/user_layout_card.py:256
+#: polyhost/gui/os_layout_offer.py:183 polyhost/gui/user_layout_card.py:256
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "Bir adım kaldı: {step}"
 
-#: polyhost/gui/os_layout_offer.py:186
+#: polyhost/gui/os_layout_offer.py:189
 #, python-brace-format
-msgid "The layout could not be turned on: {error}"
-msgstr "Düzen açılamadı: {error}"
+msgid "The layout could not be installed: {error}"
+msgstr "Düzen yüklenemedi: {error}"
 
 #: polyhost/gui/problem_alert_dialog.py:37
 msgid "PolyKybd — a problem was detected"
@@ -3889,8 +3894,8 @@ msgid "Never offer a layout for"
 msgstr "Şunlar için hiçbir zaman düzen önerme"
 
 #: polyhost/gui/settings_dialog.py:149
-msgid "Always type from the keyboard"
-msgstr "Her zaman klavyeden yaz"
+msgid "Always use Unicode input for"
+msgstr "Her zaman Unicode girişi kullanılacak diller"
 
 #: polyhost/gui/settings_dialog.py:150
 msgid "Send Unicode input mode"
