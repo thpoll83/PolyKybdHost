@@ -348,6 +348,26 @@ class UserLanguagesDialogTest(unittest.TestCase):
             dialog.save_button.click()
         asked.assert_not_called()
 
+    def test_a_language_of_your_own(self):
+        core = _Core()
+        core.slots[1] = {"tag": "qaa-ZZ", "override": False, "keys": {"KC_Q": {"normal": "q"}}}
+        dialog = self.open(core)
+        self.type_in(dialog.tag, "test")
+        completer = dialog.tag.completer()
+        rows = completer.completionModel()
+        self.assertEqual([rows.index(i, 0).data() for i in range(rows.rowCount())],
+                         ["A language of your own: qab-ZZ"])
+        dialog.tag.setText("qab-ZZ")
+        completer.activated[str].emit("qab-ZZ")
+        self.assertIn("a language of your own", dialog.meaning.text())
+        self.type_in(dialog.rows["normal"].legend, "w")
+        with mock.patch.object(uld.message_box, "question") as asked:
+            dialog.save_button.click()
+        asked.assert_not_called()
+        self.assertEqual(core.calls, [("define", 0, "qab-ZZ", False)])
+        self.type_in(dialog.tag, "qab-Z")              # typing on keeps offering one
+        self.assertIn("qab-ZZ", rows.index(rows.rowCount() - 1, 0).data())
+
     def test_a_tag_that_nobody_expects_is_asked_about(self):
         """"te-ST" for a test made a Telugu language (hardware test)."""
         core = _Core()

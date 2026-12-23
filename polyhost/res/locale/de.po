@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 10:08+0000\n"
+"POT-Creation-Date: 2026-12-23 10:45+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -638,7 +638,7 @@ msgstr "In die Zwischenablage kopieren"
 #: polyhost/gui/installed_layouts_dialog.py:55 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:100 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_languages_dialog.py:492
+#: polyhost/gui/user_languages_dialog.py:536
 #: polyhost/gui/user_overlays_dialog.py:146
 msgid "Close"
 msgstr "Schließen"
@@ -2222,6 +2222,7 @@ msgid "Cancelling — waiting for current chunk to finish…"
 msgstr "Wird abgebrochen – warte, bis der aktuelle Block fertig ist…"
 
 #: polyhost/gui/i18n_qt.py:89 polyhost/gui/settings_dialog.py:187
+#: polyhost/gui/user_languages_dialog.py:434
 msgid "Language"
 msgstr "Sprache"
 
@@ -2240,7 +2241,7 @@ msgstr "Die Tastaturlayouts auswählen, die von diesem Rechner entfernt werden s
 #: polyhost/gui/installed_layouts_dialog.py:53
 #: polyhost/gui/integrations_dialog.py:120
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:131
-#: polyhost/gui/user_layout_card.py:130
+#: polyhost/gui/user_layout_card.py:148
 #: polyhost/gui/user_overlays_dialog.py:270
 msgid "Remove"
 msgstr "Entfernen"
@@ -2275,7 +2276,7 @@ msgid "You can add these again in the settings of the system."
 msgstr "Diese lassen sich in den Einstellungen des Systems wieder hinzufügen."
 
 #: polyhost/gui/installed_layouts_dialog.py:184
-#: polyhost/gui/user_layout_card.py:237
+#: polyhost/gui/user_layout_card.py:266
 #, python-brace-format
 msgid "Could not remove the keyboard layout: {error}"
 msgstr "Das Tastaturlayout konnte nicht entfernt werden: {error}"
@@ -2285,17 +2286,17 @@ msgid "Removed."
 msgstr "Entfernt."
 
 #: polyhost/gui/installed_layouts_dialog.py:187
-#: polyhost/gui/user_layout_card.py:236
+#: polyhost/gui/user_layout_card.py:265
 msgid "Removing the keyboard layout…"
 msgstr "Tastaturlayout wird entfernt…"
 
 #: polyhost/gui/installed_layouts_dialog.py:193
-#: polyhost/gui/user_layout_card.py:117 polyhost/gui/user_layout_card.py:242
+#: polyhost/gui/user_layout_card.py:135 polyhost/gui/user_layout_card.py:271
 msgid "Remove the layout"
 msgstr "Layout entfernen"
 
 #: polyhost/gui/installed_layouts_dialog.py:194
-#: polyhost/gui/user_layout_card.py:243
+#: polyhost/gui/user_layout_card.py:272
 #, python-brace-format
 msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
 msgstr "Ist das Layout {name} schon aus den Tastatureinstellungen des Desktops entfernt? Wird ein Layout entfernt, das dort noch verwendet wird, lädt der Desktop möglicherweise gar kein Layout mehr."
@@ -2502,7 +2503,7 @@ msgid "Off"
 msgstr "Aus"
 
 #: polyhost/gui/keyboard_settings.py:326 polyhost/gui/settings_dialog.py:54
-#: polyhost/gui/user_languages_dialog.py:714
+#: polyhost/gui/user_languages_dialog.py:799
 msgid "Automatic"
 msgstr "Automatisch"
 
@@ -3705,7 +3706,7 @@ msgstr "Nicht mehr fragen"
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "Die Einstellungen wurden übernommen, konnten aber nicht in die Einstellungsdatei geschrieben werden. Möglicherweise hält ein anderes Programm die Datei geöffnet. Später erneut eine Einstellung ändern, um es noch einmal zu versuchen, oder das Protokoll prüfen."
 
-#: polyhost/gui/os_layout_offer.py:183 polyhost/gui/user_layout_card.py:257
+#: polyhost/gui/os_layout_offer.py:183 polyhost/gui/user_layout_card.py:286
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "Ein Schritt fehlt noch: {step}"
@@ -5086,318 +5087,352 @@ msgstr "Realistisch"
 msgid "Unavailable: {reason}"
 msgstr "Nicht verfügbar: {reason}"
 
-#: polyhost/gui/user_languages_dialog.py:49
+#: polyhost/gui/user_languages_dialog.py:51
 msgid "This computer takes no Unicode input now because IBus is not running, so the keyboard sends only the other keys you chose, not the characters."
 msgstr "Dieser Rechner nimmt gerade keine Unicode-Eingabe an, weil IBus nicht läuft. Die Tastatur sendet daher nur die anderen Tasten, die gewählt sind, nicht die Zeichen."
 
-#: polyhost/gui/user_languages_dialog.py:51
+#: polyhost/gui/user_languages_dialog.py:53
 msgid "This computer takes no Unicode input now because WinCompose is not running, so the keyboard sends only the other keys you chose, not the characters."
 msgstr "Dieser Rechner nimmt gerade keine Unicode-Eingabe an, weil WinCompose nicht läuft. Die Tastatur sendet daher nur die anderen Tasten, die gewählt sind, nicht die Zeichen."
 
-#: polyhost/gui/user_languages_dialog.py:53
+#: polyhost/gui/user_languages_dialog.py:55
 msgid "This computer takes no Unicode input now because PolyHost has no Accessibility permission, so the keyboard sends only the other keys you chose, not the characters."
 msgstr "Dieser Rechner nimmt gerade keine Unicode-Eingabe an, weil PolyHost keine Berechtigung für die Bedienungshilfen hat. Die Tastatur sendet daher nur die anderen Tasten, die gewählt sind, nicht die Zeichen."
 
-#: polyhost/gui/user_languages_dialog.py:58
+#: polyhost/gui/user_languages_dialog.py:60
 msgid "Computer's layout"
 msgstr "Rechner-Layout"
 
-#: polyhost/gui/user_languages_dialog.py:58
+#: polyhost/gui/user_languages_dialog.py:60
 msgid "Characters"
 msgstr "Zeichen"
 
-#: polyhost/gui/user_languages_dialog.py:58
-#: polyhost/gui/user_languages_dialog.py:455
+#: polyhost/gui/user_languages_dialog.py:60
+#: polyhost/gui/user_languages_dialog.py:498
 msgid "Legend"
 msgstr "Beschriftung"
 
-#: polyhost/gui/user_languages_dialog.py:59
+#: polyhost/gui/user_languages_dialog.py:61
 msgid "Other key"
 msgstr "Andere Taste"
 
-#: polyhost/gui/user_languages_dialog.py:59
+#: polyhost/gui/user_languages_dialog.py:61
 msgid "Dead key"
 msgstr "Tottaste"
 
-#: polyhost/gui/user_languages_dialog.py:260
+#: polyhost/gui/user_languages_dialog.py:240
+#, python-brace-format
+msgid "A language of your own: {tag}"
+msgstr "Eine eigene Sprache: {tag}"
+
+#: polyhost/gui/user_languages_dialog.py:297
 msgid "What the computer's layout gives"
 msgstr "Was das Tastaturlayout des Rechners ergibt"
 
-#: polyhost/gui/user_languages_dialog.py:283
+#: polyhost/gui/user_languages_dialog.py:320
 msgid "Up to three characters"
 msgstr "Bis zu drei Zeichen"
 
 #: polyhost/gui/layout_dialog/keycode_composer.py:85
-#: polyhost/gui/user_languages_dialog.py:293
+#: polyhost/gui/user_languages_dialog.py:330
 #: polyhost/gui/user_layout_card.py:21
 msgid "Shift"
 msgstr "Umschalt"
 
-#: polyhost/gui/user_languages_dialog.py:293
+#: polyhost/gui/user_languages_dialog.py:330
 #: polyhost/gui/user_layout_card.py:22
 msgid "AltGr"
 msgstr "AltGr"
 
-#: polyhost/gui/user_languages_dialog.py:373
-#: polyhost/gui/user_languages_dialog.py:616
-#: polyhost/gui/user_languages_dialog.py:634
-#: polyhost/gui/user_languages_dialog.py:759
-#: polyhost/gui/user_languages_dialog.py:766
-#: polyhost/gui/user_languages_dialog.py:912
+#: polyhost/gui/user_languages_dialog.py:410
+#: polyhost/gui/user_languages_dialog.py:671
+#: polyhost/gui/user_languages_dialog.py:701
+#: polyhost/gui/user_languages_dialog.py:719
+#: polyhost/gui/user_languages_dialog.py:844
+#: polyhost/gui/user_languages_dialog.py:851
+#: polyhost/gui/user_languages_dialog.py:998
 msgid "Custom languages"
 msgstr "Eigene Sprachen"
 
-#: polyhost/gui/user_languages_dialog.py:383
+#: polyhost/gui/user_languages_dialog.py:420
 #, python-brace-format
 msgid "e.g. {tag}"
 msgstr "z. B. {tag}"
 
-#: polyhost/gui/user_languages_dialog.py:385
-msgid "Language and country, e.g. la-VA, haw-US or sr-Latn-RS"
-msgstr "Sprache und Land, z. B. la-VA, haw-US oder sr-Latn-RS"
+#: polyhost/gui/user_languages_dialog.py:422
+msgid "Type a language or a country and pick an entry. You can also type the tag, e.g. la-VA, haw-US or sr-Latn-RS."
+msgstr "Eine Sprache oder ein Land eingeben und einen Eintrag wählen. Auch das Tag kann eingegeben werden, z. B. la-VA, haw-US oder sr-Latn-RS."
 
-#: polyhost/gui/user_languages_dialog.py:387
+#: polyhost/gui/user_languages_dialog.py:428
 msgid "Replace the built-in language with this tag"
 msgstr "Die eingebaute Sprache ersetzen, die dieses Sprach-Tag hat"
 
-#: polyhost/gui/user_languages_dialog.py:390
+#: polyhost/gui/user_languages_dialog.py:431
 msgid "Custom language"
 msgstr "Eigene Sprache"
 
-#: polyhost/gui/user_languages_dialog.py:393
-msgid "Language tag"
-msgstr "Sprach-Tag"
-
-#: polyhost/gui/user_languages_dialog.py:397
+#: polyhost/gui/user_languages_dialog.py:438
 msgid "The flag that the keyboard shows for this language. Automatic is the flag of the country in the language tag."
 msgstr "Die Flagge, die die Tastatur für diese Sprache zeigt. „Automatisch“ ist die Flagge des Landes im Sprach-Tag."
 
-#: polyhost/gui/user_languages_dialog.py:400
+#: polyhost/gui/user_languages_dialog.py:441
 msgid "Flag"
 msgstr "Flagge"
 
-#: polyhost/gui/user_languages_dialog.py:408
+#: polyhost/gui/user_languages_dialog.py:451
 msgid "Always type this language from the keyboard"
 msgstr "Diese Sprache immer über die Tastatur tippen"
 
-#: polyhost/gui/user_languages_dialog.py:409
+#: polyhost/gui/user_languages_dialog.py:452
 msgid "Also when a keyboard layout is installed for it on this computer"
 msgstr "Auch wenn auf diesem Rechner ein Tastaturlayout dafür installiert ist"
 
-#: polyhost/gui/user_languages_dialog.py:455
+#: polyhost/gui/user_languages_dialog.py:498
 msgid "Level"
 msgstr "Belegungsebene"
 
-#: polyhost/gui/user_languages_dialog.py:455
+#: polyhost/gui/user_languages_dialog.py:498
 msgid "Types"
 msgstr "Tippt"
 
-#: polyhost/gui/user_languages_dialog.py:481
+#: polyhost/gui/user_languages_dialog.py:525
 msgid "Type what the keys show"
 msgstr "Tippen, was die Tasten zeigen"
 
-#: polyhost/gui/user_languages_dialog.py:482
+#: polyhost/gui/user_languages_dialog.py:526
 msgid "Every legend without an output of its own types itself"
 msgstr "Jede Beschriftung ohne eigene Ausgabe tippt sich selbst"
 
-#: polyhost/gui/user_languages_dialog.py:484
+#: polyhost/gui/user_languages_dialog.py:528
 msgid "Import a CLDR keyboard…"
 msgstr "CLDR-Tastatur importieren…"
 
-#: polyhost/gui/user_languages_dialog.py:485
+#: polyhost/gui/user_languages_dialog.py:529
 msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
 msgstr "Liest eine Tastaturlayout-Datei (.xml) des Unicode-CLDR-Projekts in dieses Fenster. Gespeichert wird erst danach."
 
-#: polyhost/gui/user_languages_dialog.py:488
+#: polyhost/gui/user_languages_dialog.py:532
 msgid "Empty this custom language…"
 msgstr "Diese eigene Sprache leeren…"
 
-#: polyhost/gui/user_languages_dialog.py:490
+#: polyhost/gui/user_languages_dialog.py:534
 msgid "Save to the keyboard"
 msgstr "In der Tastatur speichern"
 
-#: polyhost/gui/user_languages_dialog.py:511
+#: polyhost/gui/user_languages_dialog.py:555
 msgid "Reading the custom languages…"
 msgstr "Eigene Sprachen werden gelesen…"
 
-#: polyhost/gui/user_languages_dialog.py:550
+#: polyhost/gui/user_languages_dialog.py:594
 #, python-brace-format
 msgid "Cannot read the custom languages: {error}"
 msgstr "Die eigenen Sprachen können nicht gelesen werden: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:553
+#: polyhost/gui/user_languages_dialog.py:597
 msgid "This keyboard's firmware has no custom languages. They need firmware protocol 48 or newer."
 msgstr "Die Firmware dieser Tastatur hat keine eigenen Sprachen. Sie benötigen Firmware-Protokoll 48 oder neuer."
 
-#: polyhost/gui/user_languages_dialog.py:563
+#: polyhost/gui/user_languages_dialog.py:607
 #, python-brace-format
 msgid "{n}: {language}"
 msgstr "{n}: {language}"
 
 #: polyhost/gui/layout_dialog/combo_tab.py:309
 #: polyhost/gui/layout_dialog/combo_tab.py:390
-#: polyhost/gui/user_languages_dialog.py:564
+#: polyhost/gui/user_languages_dialog.py:608
 #, python-brace-format
 msgid "{n}: (empty)"
 msgstr "{n}: (leer)"
 
-#: polyhost/gui/user_languages_dialog.py:591
-#: polyhost/gui/user_languages_dialog.py:822
+#: polyhost/gui/user_languages_dialog.py:635
+#: polyhost/gui/user_languages_dialog.py:907
 msgid "Give the language tag with a country, e.g. la-VA."
 msgstr "Das Sprach-Tag mit einem Land angeben, z. B. la-VA."
 
-#: polyhost/gui/user_languages_dialog.py:593
+#: polyhost/gui/user_languages_dialog.py:637
 msgid "Give at least one key a legend first."
 msgstr "Zuerst mindestens einer Taste eine Beschriftung geben."
 
-#: polyhost/gui/user_languages_dialog.py:605
-#: polyhost/gui/user_languages_dialog.py:639
+#: polyhost/gui/user_languages_dialog.py:652
+#: polyhost/gui/user_languages_dialog.py:724
 msgid "Writing to the keyboard…"
 msgstr "Tastatur wird beschrieben…"
 
-#: polyhost/gui/user_languages_dialog.py:613
+#: polyhost/gui/user_languages_dialog.py:673
+msgid "The computer and the keyboard use this language. Save it?"
+msgstr "Der Rechner und die Tastatur verwenden diese Sprache. Speichern?"
+
+#: polyhost/gui/user_languages_dialog.py:681
+msgid "Type a language, e.g. Latin, and pick an entry of the list."
+msgstr "Eine Sprache eingeben, z. B. Latin, und einen Eintrag der Liste wählen."
+
+#: polyhost/gui/user_languages_dialog.py:683
+#, python-brace-format
+msgid "{tag} is a language of your own. No real language has this tag."
+msgstr "{tag} ist eine eigene Sprache. Keine echte Sprache hat dieses Tag."
+
+#: polyhost/gui/user_languages_dialog.py:685
+#, python-brace-format
+msgid "{tag}: no language with the code {code} is known."
+msgstr "{tag}: Es ist keine Sprache mit dem Code {code} bekannt."
+
+#: polyhost/gui/user_languages_dialog.py:688
+#, python-brace-format
+msgid "{tag}: no country with the code {code} is known."
+msgstr "{tag}: Es ist kein Land mit dem Code {code} bekannt."
+
+#: polyhost/gui/user_languages_dialog.py:690
+#, python-brace-format
+msgid "{tag} is {language}, {country}."
+msgstr "{tag} ist {language}, {country}."
+
+#: polyhost/gui/user_languages_dialog.py:693
+msgid "This language is not common there. Is it the one you mean?"
+msgstr "Diese Sprache ist dort nicht verbreitet. Ist sie gemeint?"
+
+#: polyhost/gui/user_languages_dialog.py:698
 #, python-brace-format
 msgid "Could not save the custom language: {error}"
 msgstr "Die eigene Sprache konnte nicht gespeichert werden: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:625
+#: polyhost/gui/user_languages_dialog.py:710
 msgid "Saved."
 msgstr "Gespeichert."
 
-#: polyhost/gui/user_languages_dialog.py:628
+#: polyhost/gui/user_languages_dialog.py:713
 #, python-brace-format
 msgid "Saved. The keyboard has no glyph for: {characters}"
 msgstr "Gespeichert. Die Tastatur hat keine Glyphe für: {characters}"
 
-#: polyhost/gui/user_languages_dialog.py:635
+#: polyhost/gui/user_languages_dialog.py:720
 #, python-brace-format
 msgid "Empty custom language {n}? Its legends are deleted from the keyboard."
 msgstr "Eigene Sprache {n} leeren? Ihre Beschriftungen werden von der Tastatur gelöscht."
 
-#: polyhost/gui/user_languages_dialog.py:647
+#: polyhost/gui/user_languages_dialog.py:732
 msgid "Emptied."
 msgstr "Geleert."
 
-#: polyhost/gui/user_languages_dialog.py:649
+#: polyhost/gui/user_languages_dialog.py:734
 #, python-brace-format
 msgid "Could not empty the custom language: {error}"
 msgstr "Die eigene Sprache konnte nicht geleert werden: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:653
+#: polyhost/gui/user_languages_dialog.py:738
 msgid "A key without a normal legend shows the US English one."
 msgstr "Eine Taste ohne normale Beschriftung zeigt die Beschriftung von US-Englisch."
 
-#: polyhost/gui/user_languages_dialog.py:655
+#: polyhost/gui/user_languages_dialog.py:740
 msgid "What a key types is stored on this computer. A keyboard with firmware protocol 52 or newer types it; with this one the keys type it once the language is installed as a keyboard layout (Linux)."
 msgstr "Was eine Taste tippt, wird auf diesem Rechner gespeichert. Eine Tastatur mit Firmware-Protokoll 52 oder neuer tippt es; mit dieser hier tippen die Tasten es, sobald die Sprache als Tastaturlayout installiert ist (Linux)."
 
-#: polyhost/gui/user_languages_dialog.py:659
+#: polyhost/gui/user_languages_dialog.py:744
 msgid "The keyboard types what you set here while no keyboard layout is installed for the language."
 msgstr "Die Tastatur tippt, was hier eingestellt ist, solange kein Tastaturlayout für die Sprache installiert ist."
 
-#: polyhost/gui/user_languages_dialog.py:726
+#: polyhost/gui/user_languages_dialog.py:811
 msgid "Choose a picture…"
 msgstr "Bild auswählen…"
 
-#: polyhost/gui/user_languages_dialog.py:736
+#: polyhost/gui/user_languages_dialog.py:821
 msgid "Own picture"
 msgstr "Eigenes Bild"
 
-#: polyhost/gui/user_languages_dialog.py:752
+#: polyhost/gui/user_languages_dialog.py:837
 msgid "Choose a picture for the flag"
 msgstr "Bild für die Flagge auswählen"
 
-#: polyhost/gui/user_languages_dialog.py:753
+#: polyhost/gui/user_languages_dialog.py:838
 msgid "Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 msgstr "Bilder (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 
-#: polyhost/gui/user_languages_dialog.py:760
+#: polyhost/gui/user_languages_dialog.py:845
 #, python-brace-format
 msgid "Could not read the picture: {error}"
 msgstr "Bild konnte nicht gelesen werden: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:767
+#: polyhost/gui/user_languages_dialog.py:852
 msgid "The keyboard shows the picture like this, with the language code at its right. Use it?"
 msgstr "So zeigt die Tastatur das Bild, rechts daneben steht der Sprachcode. Verwenden?"
 
-#: polyhost/gui/user_languages_dialog.py:783
+#: polyhost/gui/user_languages_dialog.py:868
 #, python-brace-format
 msgid "Legends that now type themselves: {n}"
 msgstr "Beschriftungen, die jetzt sich selbst tippen: {n}"
 
-#: polyhost/gui/user_languages_dialog.py:788
+#: polyhost/gui/user_languages_dialog.py:873
 msgid "CLDR keyboard files (*.xml)"
 msgstr "CLDR-Tastaturdateien (*.xml)"
 
-#: polyhost/gui/user_languages_dialog.py:788
-#: polyhost/gui/user_languages_dialog.py:800
-#: polyhost/gui/user_languages_dialog.py:816
+#: polyhost/gui/user_languages_dialog.py:873
+#: polyhost/gui/user_languages_dialog.py:885
+#: polyhost/gui/user_languages_dialog.py:901
 msgid "Import a CLDR keyboard"
 msgstr "CLDR-Tastatur importieren"
 
-#: polyhost/gui/user_languages_dialog.py:795
+#: polyhost/gui/user_languages_dialog.py:880
 #, python-brace-format
 msgid "Could not import the file: {error}"
 msgstr "Datei konnte nicht importiert werden: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:800
+#: polyhost/gui/user_languages_dialog.py:885
 msgid "The file replaces these changes. Import it?"
 msgstr "Die Datei ersetzt diese Änderungen. Importieren?"
 
-#: polyhost/gui/user_languages_dialog.py:813
+#: polyhost/gui/user_languages_dialog.py:898
 #, python-brace-format
 msgid "Imported: {name}. Not saved yet."
 msgstr "Importiert: {name}. Noch nicht gespeichert."
 
-#: polyhost/gui/user_languages_dialog.py:824
+#: polyhost/gui/user_languages_dialog.py:909
 #, python-brace-format
 msgid "Keys left out because a custom language has no such level (Shift+AltGr, for example): {n}"
 msgstr "Ausgelassene Tasten, weil eine Benutzersprache diese Ebene nicht hat (zum Beispiel Umschalt+AltGr): {n}"
 
-#: polyhost/gui/user_languages_dialog.py:827
+#: polyhost/gui/user_languages_dialog.py:912
 #, python-brace-format
 msgid "Keys without an output, because their rules do more than add an accent: {keys}"
 msgstr "Tasten ohne Ausgabe, weil ihre Regeln mehr tun, als einen Akzent hinzuzufügen: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:829
+#: polyhost/gui/user_languages_dialog.py:914
 #, python-brace-format
 msgid "Keys with more characters than one key can hold: {keys}"
 msgstr "Tasten mit mehr Zeichen, als eine Taste aufnehmen kann: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:835
+#: polyhost/gui/user_languages_dialog.py:920
 msgid "The keyboard cannot do these replacements of the file:"
 msgstr "Diese Ersetzungen aus der Datei kann die Tastatur nicht ausführen:"
 
-#: polyhost/gui/user_languages_dialog.py:840
+#: polyhost/gui/user_languages_dialog.py:925
 #, python-brace-format
 msgid "The keyboard has no glyph for: {characters}"
 msgstr "Die Tastatur hat keine Glyphe für: {characters}"
 
-#: polyhost/gui/user_languages_dialog.py:855
+#: polyhost/gui/user_languages_dialog.py:940
 #, python-brace-format
 msgid "Key {key}"
 msgstr "Taste {key}"
 
-#: polyhost/gui/user_languages_dialog.py:912
+#: polyhost/gui/user_languages_dialog.py:998
 msgid "Discard the changes that are not saved?"
 msgstr "Die nicht gespeicherten Änderungen verwerfen?"
 
-#: polyhost/gui/user_languages_dialog.py:918
+#: polyhost/gui/user_languages_dialog.py:1004
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "Sprach-Tag: {tag}"
 
-#: polyhost/gui/user_languages_dialog.py:920
+#: polyhost/gui/user_languages_dialog.py:1006
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr "Flagge: {flag}"
 
-#: polyhost/gui/user_languages_dialog.py:923
+#: polyhost/gui/user_languages_dialog.py:1009
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "Tasten: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:926
+#: polyhost/gui/user_languages_dialog.py:1012
 msgid "These changes are not on the keyboard yet:"
 msgstr "Diese Änderungen sind noch nicht auf der Tastatur:"
 
@@ -5445,68 +5480,80 @@ msgstr "Zu viele Zeichen für eine Taste unter Windows: {keys}"
 msgid "Windows cannot type this with Caps Lock: {keys}"
 msgstr "Windows kann das mit der Feststelltaste nicht eingeben: {keys}"
 
-#: polyhost/gui/user_layout_card.py:108
+#: polyhost/gui/user_layout_card.py:115
 msgid "Keyboard layout of this computer"
 msgstr "Tastaturlayout dieses Rechners"
 
-#: polyhost/gui/user_layout_card.py:114 polyhost/gui/user_layout_card.py:180
+#: polyhost/gui/user_layout_card.py:123
+msgid "Name"
+msgstr "Name"
+
+#: polyhost/gui/user_layout_card.py:125
+msgid "The name of the layout in the list of keyboard layouts of this computer. Leave it empty to use the name shown in grey."
+msgstr "Der Name des Layouts in der Liste der Tastaturlayouts dieses Rechners. Leer lassen, um den grau angezeigten Namen zu verwenden."
+
+#: polyhost/gui/user_layout_card.py:132 polyhost/gui/user_layout_card.py:207
 msgid "Install as keyboard layout"
 msgstr "Als Tastaturlayout installieren"
 
-#: polyhost/gui/user_layout_card.py:127
+#: polyhost/gui/user_layout_card.py:145
 msgid "Other installed layouts:"
 msgstr "Weitere installierte Layouts:"
 
-#: polyhost/gui/user_layout_card.py:181
+#: polyhost/gui/user_layout_card.py:208
 msgid "Install again"
 msgstr "Erneut installieren"
 
-#: polyhost/gui/user_layout_card.py:181
+#: polyhost/gui/user_layout_card.py:208
 msgid "Update the layout"
 msgstr "Layout aktualisieren"
 
-#: polyhost/gui/user_layout_card.py:199
+#: polyhost/gui/user_layout_card.py:226
 msgid "Linux loads such a layout only in a Wayland session. This is an X11 session."
 msgstr "Linux lädt ein solches Layout nur in einer Wayland-Sitzung. Dies ist eine X11-Sitzung."
 
-#: polyhost/gui/user_layout_card.py:201
+#: polyhost/gui/user_layout_card.py:228
 msgid "Save a custom language first. It can then be installed as a keyboard layout."
 msgstr "Zuerst eine eigene Sprache speichern. Danach lässt sie sich als Tastaturlayout installieren."
 
-#: polyhost/gui/user_layout_card.py:204
+#: polyhost/gui/user_layout_card.py:231
 #, python-brace-format
 msgid "There is no layout for this language: {error}"
 msgstr "Für diese Sprache gibt es kein Layout: {error}"
 
-#: polyhost/gui/user_layout_card.py:206
+#: polyhost/gui/user_layout_card.py:233
 msgid "No key types anything of its own yet. Choose what the keys type, then save."
 msgstr "Noch tippt keine Taste etwas Eigenes. Festlegen, was die Tasten tippen, dann speichern."
 
-#: polyhost/gui/user_layout_card.py:209
+#: polyhost/gui/user_layout_card.py:236
 msgid "Not installed. After the installation the keys type what you chose, in every application."
 msgstr "Nicht installiert. Nach der Installation tippen die Tasten in jeder Anwendung, was hier festgelegt ist."
 
-#: polyhost/gui/user_layout_card.py:212
+#: polyhost/gui/user_layout_card.py:239
 msgid "The language has changed since the installation. Update the layout."
 msgstr "Die Sprache wurde seit der Installation geändert. Das Layout aktualisieren."
 
-#: polyhost/gui/user_layout_card.py:214
+#: polyhost/gui/user_layout_card.py:241
+msgid "The name has changed since the installation. Update the layout."
+msgstr "Der Name wurde seit der Installation geändert. Das Layout aktualisieren."
+
+#: polyhost/gui/user_layout_card.py:243
 msgid "Installed."
 msgstr "Installiert."
 
-#: polyhost/gui/user_layout_card.py:216
+#: polyhost/gui/user_layout_card.py:245
 msgid "Log out and in once to use the layout."
 msgstr "Einmal ab- und wieder anmelden, um das Layout zu verwenden."
 
-#: polyhost/gui/user_layout_card.py:220
+#: polyhost/gui/user_layout_card.py:249
 msgid "Save your changes before you install the layout."
 msgstr "Die Änderungen vor der Installation des Layouts speichern."
 
-#: polyhost/gui/user_layout_card.py:227
+#: polyhost/gui/user_layout_card.py:256
 msgid "Installing the keyboard layout…"
 msgstr "Tastaturlayout wird installiert…"
 
-#: polyhost/gui/user_layout_card.py:229
+#: polyhost/gui/user_layout_card.py:258
 #, python-brace-format
 msgid "Could not install the keyboard layout: {error}"
 msgstr "Das Tastaturlayout konnte nicht installiert werden: {error}"
@@ -6547,16 +6594,16 @@ msgstr "macOS fragt, ob das Tastaturlayout hinzugefügt werden soll; das bestät
 msgid "macOS did not turn on the input source ({error})"
 msgstr "macOS hat die Eingabequelle nicht eingeschaltet ({error})"
 
-#: polyhost/input/win_helper.py:38 polyhost/input/win_install.py:39
+#: polyhost/input/win_helper.py:38 polyhost/input/win_install.py:41
 #, python-brace-format
 msgid "Windows did not add the layout ({error})"
 msgstr "Windows hat das Layout nicht hinzugefügt ({error})"
 
-#: polyhost/input/win_install.py:38
+#: polyhost/input/win_install.py:40
 msgid "Windows did not get the permission of an administrator"
 msgstr "Windows hat keine Erlaubnis eines Administrators erhalten"
 
-#: polyhost/input/win_install.py:40
+#: polyhost/input/win_install.py:42
 msgid "the 32-bit version of PolyHost cannot install a layout on this Windows"
 msgstr "die 32-Bit-Version von PolyHost kann unter diesem Windows kein Layout installieren"
 

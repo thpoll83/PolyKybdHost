@@ -364,6 +364,15 @@ full wiring, the preview rendering and the label-measurement rules are in
   keycaps come from `KeycapPreview.render_user_key()`, which follows the firmware's
   `get_setting()`: the offsets of the built-in a slot overrides, or en-US's, and de-DE's
   AltGr offsets for a key group (letters, numbers, symbols) where those are 0,0.
+  The language field lists the languages that fit the typed text (`services/language_tags.py`,
+  names and country pairs from CLDR in `res/language_tags.json`, written by
+  `scripts/build_language_names.py`) and says what a tag means. It asks before it saves a
+  language that is not in use in the country (te-ST). The last entry is a made-up language:
+  `qaa-ZZ`, `qab-ZZ`, … ISO 639 keeps qaa to qtz for private use. Windows lists it as
+  "Private use (qaa-Latn-ZZ)", without a three-letter abbreviation.
+  The user can name the installed layout on Windows (`Layout Display Name` in the registry,
+  the grey second line of the input switcher) and on Linux (`<description>` in `evdev.xml`).
+  On macOS the name is a part of the id of the input source, so there is no name field.
   "Import a CLDR keyboard…" fills the window from a CLDR Keyboard 3.0 file
   (`services/cldr_keyboard.py`): the four levels, and a dead key for each rule that puts
   one accent on a letter. The window lists what it leaves out (Shift+AltGr, other rules).

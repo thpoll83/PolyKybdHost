@@ -220,10 +220,12 @@ def _shrinkable(box, letters):
 
 
 class TagCompleter(QCompleter):
-    """The languages that fit what the user types in the tag field, by name or by tag."""
+    """The languages that fit what the user types in the tag field, by name or by tag. The
+    last entry is a language that the user made up."""
 
-    def __init__(self, field):
+    def __init__(self, field, own_tag):
         super().__init__(field)
+        self._own_tag = own_tag
         self.setModel(QStandardItemModel(self))
         self.setCompletionMode(QCompleter.UnfilteredPopupCompletion)   # search() filters
         self.setMaxVisibleItems(12)
@@ -233,7 +235,9 @@ class TagCompleter(QCompleter):
 
     def search(self, text):
         self.model().clear()
-        for tag, label in language_tags.search(text):
+        own = self._own_tag()
+        for tag, label in (*language_tags.search(text),
+                           (own, _f("A language of your own: {tag}", tag=own))):
             item = QStandardItem(label)
             item.setData(tag, Qt.UserRole)
             self.model().appendRow(item)
@@ -418,7 +422,7 @@ class UserLanguagesDialog(QDialog):
         self.tag.setToolTip(_("Type a language or a country and pick an entry. You can also type "
                               "the tag, e.g. la-VA, haw-US or sr-Latn-RS."))
         self.tag.textEdited.connect(self._tag_edited)
-        completer = TagCompleter(self.tag)
+        completer = TagCompleter(self.tag, self._own_tag)
         for signal in (completer.activated, completer.highlighted):    # these set the text
             signal[str].connect(self._tag_edited)
         self.override = QCheckBox(_("Replace the built-in language with this tag"))
@@ -650,11 +654,18 @@ class UserLanguagesDialog(QDialog):
             slot, tag, keys, override, expected=shown, **flag),
                        self._written)
 
+    def _own_tag(self):
+        """The tag for a made-up language in this slot."""
+        for tag in (self.draft.tag, self.saved.tag):
+            if language_tags.is_own(tag):
+                return tag
+        return language_tags.own_tag(s.get("tag") or "" for s in self.slots)
+
     def _tag_is_meant(self):
         """False when the tag stands for a language and a country that do not belong
         together, and the user did not mean it."""
         found = language_tags.meaning(self.draft.tag)
-        if found and found.in_use:
+        if found and (found.in_use or language_tags.is_own(self.draft.tag)):
             return True
         return message_box.question(
             self, _("Custom languages"),
@@ -668,6 +679,8 @@ class UserLanguagesDialog(QDialog):
         found = language_tags.meaning(tag)
         if found is None:
             return _("Type a language, e.g. Latin, and pick an entry of the list.")
+        if language_tags.is_own(tag):
+            return _f("{tag} is a language of your own. No real language has this tag.", tag=tag)
         if not found.language:
             return _f("{tag}: no language with the code {code} is known.",
                       tag=tag, code=tag.split("-")[0])

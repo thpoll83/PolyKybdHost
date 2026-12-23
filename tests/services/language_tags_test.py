@@ -28,6 +28,15 @@ class LanguageTagsTest(unittest.TestCase):
         self.assertEqual(tags("nig")[0], "pcm-NG")       # a language before a country
         self.assertEqual((tags("test"), tags(" ")), ([], []))
 
+    def test_a_language_of_your_own(self):
+        self.assertEqual(language_tags.own_tag([]), "qaa-ZZ")
+        self.assertEqual(language_tags.own_tag(["qaa-AT", "", "la-VA", "qab-ZZ"]), "qac-ZZ")
+        for tag, own in (("qaa-ZZ", True), ("qtz-Latn-XA", True), ("que-PE", False),
+                         ("qu-PE", False), ("te-ST", False), ("test", False)):
+            self.assertEqual(language_tags.is_own(tag), own, tag)
+        for i in range(16):                          # a slot each
+            lang_sets.tag_record(language_tags.own_tag([f"qa{c}-ZZ" for c in "abcdefghijklmnop"[:i]]))
+
     def test_every_entry_is_a_tag_with_names(self):
         data = json.loads(language_tags.FILE.read_text(encoding="utf-8"))
         for tag in data["pairs"]:

@@ -7,10 +7,14 @@ The names are English ones from CLDR (scripts/build_language_names.py).
 import functools
 import json
 import pathlib
+import re
 import unicodedata
 from typing import NamedTuple
 
 from polyhost.services.lang_sets import TAG_RE
+
+#: The codes that ISO 639 keeps for private use, qaa to qtz: no real language ever gets one.
+_OWN = re.compile(r"q[a-t][a-z]-(?:[A-Z][a-z]{3}-)?[A-Z]{2}")
 
 FILE = pathlib.Path(__file__).parents[1] / "res" / "language_tags.json"
 
@@ -38,6 +42,18 @@ def meaning(tag) -> Meaning | None:
         language += f" ({data['scripts'].get(script, script)})"
     in_use = any(t.split("-")[0] == code and t.endswith("-" + country) for t in data["pairs"])
     return Meaning(language, data["countries"].get(country, ""), in_use)
+
+
+def is_own(tag) -> bool:
+    """A language that the user made up."""
+    return bool(_OWN.fullmatch(tag))
+
+
+def own_tag(used) -> str:
+    """A tag for a language that the user made up, none of `used`. ISO 3166 keeps ZZ for
+    private use too. Windows accepts these (measured with qab-Latn-ZZ)."""
+    codes = {t.split("-")[0] for t in used}
+    return next(f"qa{c}-ZZ" for c in "abcdefghijklmnopqrstuvwxyz" if f"qa{c}" not in codes)
 
 
 def _plain(text):
