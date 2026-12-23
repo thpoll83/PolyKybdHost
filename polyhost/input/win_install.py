@@ -469,11 +469,11 @@ def install(layout) -> str:
     return ""
 
 
-def remove(tag) -> None:
-    """Remove the layout of a language tag; Windows asks the user to allow it. The language
-    list is changed after that: a "no" changes nothing."""
-    ours, old = _ours(), klids(tag)
+def remove(*tags) -> None:
+    """Remove the layouts of these language tags; Windows asks the user once to allow it. The
+    language list is changed after that: a "no" changes nothing."""
+    ours, old = _ours(), [k for tag in tags for k in klids(tag)]
     if not old:
         return
     _run_elevated(_script([], None, old, [ours[k]["Layout File"] for k in old]))
-    _change_list("", old, tag)
+    _change_list("", old, "")

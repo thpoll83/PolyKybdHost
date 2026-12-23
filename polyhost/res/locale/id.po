@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 09:37+0000\n"
+"POT-Creation-Date: 2026-12-23 09:40+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: id\n"
@@ -559,7 +559,7 @@ msgstr ""
 "(komputer ini)"
 
 #: polyhost/gui/about_dialog.py:200 polyhost/gui/settings_dialog.py:80
-#: polyhost/host.py:2132
+#: polyhost/host.py:2150
 msgid "Keyboard"
 msgstr "Keyboard"
 
@@ -634,7 +634,8 @@ msgstr "Salin ke Papan Klip"
 
 #: polyhost/gui/boot_loop_dialog.py:95 polyhost/gui/error_dialog.py:62
 #: polyhost/gui/fontpack_inspector_dialog.py:1000
-#: polyhost/gui/hid_fw_up_dialog.py:490 polyhost/gui/log_viewer.py:263
+#: polyhost/gui/hid_fw_up_dialog.py:490
+#: polyhost/gui/installed_layouts_dialog.py:55 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:100 polyhost/gui/tutorials_dialog.py:89
 #: polyhost/gui/user_languages_dialog.py:492
@@ -1145,7 +1146,7 @@ msgid "ok"
 msgstr "ok"
 
 #. TRANSLATORS: font-pack bundle state in a status table
-#: polyhost/gui/cmd_menu.py:474 polyhost/host.py:2330
+#: polyhost/gui/cmd_menu.py:474 polyhost/host.py:2348
 msgid "stale"
 msgstr "usang"
 
@@ -1165,7 +1166,7 @@ msgstr "bawaan"
 msgid "PolyKybd commands (*.poly.cmd)"
 msgstr "Perintah PolyKybd (*.poly.cmd)"
 
-#: polyhost/gui/cmd_menu.py:485 polyhost/host.py:2461
+#: polyhost/gui/cmd_menu.py:485 polyhost/host.py:2479
 msgid "Open file"
 msgstr "Buka file"
 
@@ -2184,8 +2185,8 @@ msgstr "Logout lalu login kembali untuk menjalankan ekstensi."
 msgid "Log out and back in: GNOME starts a new extension only at login."
 msgstr "Logout lalu login kembali: GNOME menjalankan ekstensi baru hanya saat login."
 
-#: polyhost/gui/hid_fw_up_dialog.py:170 polyhost/host.py:3023
-#: polyhost/host.py:3067 polyhost/host.py:3110
+#: polyhost/gui/hid_fw_up_dialog.py:170 polyhost/host.py:3041
+#: polyhost/host.py:3085 polyhost/host.py:3128
 msgid "Firmware Update"
 msgstr "Pembaruan Firmware"
 
@@ -2228,6 +2229,73 @@ msgstr "Bahasa"
 msgid "The new language is used after a restart. Restart now?"
 msgstr "Bahasa baru digunakan setelah aplikasi dimulai ulang. Mulai ulang sekarang?"
 
+#: polyhost/gui/installed_layouts_dialog.py:40
+msgid "Remove keyboard layouts"
+msgstr "Hapus tata letak keyboard"
+
+#: polyhost/gui/installed_layouts_dialog.py:43
+msgid "Select the keyboard layouts to remove from this computer."
+msgstr "Pilih tata letak keyboard yang akan dihapus dari komputer ini."
+
+#: polyhost/gui/installed_layouts_dialog.py:53
+#: polyhost/gui/integrations_dialog.py:120
+#: polyhost/gui/layout_dialog/macro_steps_dialog.py:131
+#: polyhost/gui/user_layout_card.py:130
+#: polyhost/gui/user_overlays_dialog.py:270
+msgid "Remove"
+msgstr "Hapus"
+
+#: polyhost/gui/installed_layouts_dialog.py:104
+msgid "Reading the keyboard layouts…"
+msgstr "Membaca tata letak keyboard…"
+
+#: polyhost/gui/installed_layouts_dialog.py:116
+msgid "Installed by PolyHost"
+msgstr "Dipasang oleh PolyHost"
+
+#: polyhost/gui/installed_layouts_dialog.py:120
+msgid "None"
+msgstr "Tidak ada"
+
+#: polyhost/gui/installed_layouts_dialog.py:124
+msgid "Active layouts of the system"
+msgstr "Tata letak aktif sistem"
+
+#: polyhost/gui/installed_layouts_dialog.py:130
+#: polyhost/input/win_layout_list.py:20
+msgid "The display language of Windows must keep one keyboard layout"
+msgstr "Bahasa tampilan Windows harus tetap memiliki satu tata letak keyboard"
+
+#: polyhost/gui/installed_layouts_dialog.py:131
+msgid "You can add these again in the settings of the system."
+msgstr "Semua ini dapat ditambahkan lagi di pengaturan sistem."
+
+#: polyhost/gui/installed_layouts_dialog.py:175
+#: polyhost/gui/user_layout_card.py:237
+#, python-brace-format
+msgid "Could not remove the keyboard layout: {error}"
+msgstr "Tidak dapat menghapus tata letak keyboard: {error}"
+
+#: polyhost/gui/installed_layouts_dialog.py:176
+msgid "Removed."
+msgstr "Dihapus."
+
+#: polyhost/gui/installed_layouts_dialog.py:178
+#: polyhost/gui/user_layout_card.py:236
+msgid "Removing the keyboard layout…"
+msgstr "Menghapus tata letak keyboard…"
+
+#: polyhost/gui/installed_layouts_dialog.py:184
+#: polyhost/gui/user_layout_card.py:117 polyhost/gui/user_layout_card.py:242
+msgid "Remove the layout"
+msgstr "Hapus tata letak"
+
+#: polyhost/gui/installed_layouts_dialog.py:185
+#: polyhost/gui/user_layout_card.py:243
+#, python-brace-format
+msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
+msgstr "Apakah Anda sudah menghapus tata letak {name} dari pengaturan keyboard desktop Anda? Jika tata letak dihapus saat masih dipakai di sana, desktop mungkin tidak dapat memuat tata letak apa pun."
+
 #: polyhost/gui/integrations_dialog.py:101
 msgid "Checking…"
 msgstr "Memeriksa…"
@@ -2235,13 +2303,6 @@ msgstr "Memeriksa…"
 #: polyhost/gui/integrations_dialog.py:116
 msgid "Install"
 msgstr "Instal"
-
-#: polyhost/gui/integrations_dialog.py:120
-#: polyhost/gui/layout_dialog/macro_steps_dialog.py:131
-#: polyhost/gui/user_layout_card.py:130
-#: polyhost/gui/user_overlays_dialog.py:270
-msgid "Remove"
-msgstr "Hapus"
 
 #: polyhost/gui/integrations_dialog.py:141
 #, python-brace-format
@@ -2791,7 +2852,7 @@ msgstr "tidak ada data pratinjau (bawaan atau checkout)"
 msgid "the shipped language table is missing"
 msgstr "tabel bahasa bawaan tidak ada"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:621 polyhost/host.py:3041
+#: polyhost/gui/layout_dialog/keycap_preview.py:621 polyhost/host.py:3059
 msgid "unknown"
 msgstr "tidak diketahui"
 
@@ -3444,7 +3505,7 @@ msgstr "Tidak ada yang cocok"
 msgid "{index} of {total}"
 msgstr "{index} dari {total}"
 
-#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:2024
+#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:2042
 msgid "Mock keyboard"
 msgstr "Keyboard tiruan"
 
@@ -3636,7 +3697,7 @@ msgid "Don't ask again"
 msgstr "Jangan tanya lagi"
 
 #: polyhost/gui/os_layout_offer.py:136 polyhost/gui/os_layout_offer.py:149
-#: polyhost/host.py:1712
+#: polyhost/host.py:1730
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "Pengaturan diterapkan, tetapi tidak dapat disimpan ke file pengaturan. Mungkin ada program lain yang sedang membukanya. Ubah pengaturan lagi nanti untuk mencoba ulang, atau lihat log."
 
@@ -3803,11 +3864,11 @@ msgstr "Keycap"
 msgid "Language flags"
 msgstr "Bendera bahasa"
 
-#: polyhost/gui/settings_dialog.py:84 polyhost/host.py:1782
+#: polyhost/gui/settings_dialog.py:84 polyhost/host.py:1800
 msgid "Tap-Hold Timing"
 msgstr "Waktu Ketuk-Tahan"
 
-#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1778
+#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1796
 msgid "Key lighting"
 msgstr "Lampu tombol"
 
@@ -3904,7 +3965,7 @@ msgstr "Selalu gunakan input Unicode untuk"
 msgid "Send Unicode input mode"
 msgstr "Kirim mode input Unicode"
 
-#: polyhost/gui/settings_dialog.py:151 polyhost/host.py:1774
+#: polyhost/gui/settings_dialog.py:151 polyhost/host.py:1792
 msgid "Keycap brightness"
 msgstr "Kecerahan Keycap"
 
@@ -3912,23 +3973,23 @@ msgstr "Kecerahan Keycap"
 msgid "Idle animation"
 msgstr "Animasi diam"
 
-#: polyhost/gui/settings_dialog.py:153 polyhost/host.py:1737
+#: polyhost/gui/settings_dialog.py:153 polyhost/host.py:1755
 msgid "Idle After"
 msgstr "Diam Setelah"
 
-#: polyhost/gui/settings_dialog.py:154 polyhost/host.py:1738
+#: polyhost/gui/settings_dialog.py:154 polyhost/host.py:1756
 msgid "Displays off after"
 msgstr "Layar mati setelah"
 
-#: polyhost/gui/settings_dialog.py:155 polyhost/host.py:1739
+#: polyhost/gui/settings_dialog.py:155 polyhost/host.py:1757
 msgid "Keycap Script"
 msgstr "Skrip Keycap"
 
-#: polyhost/gui/settings_dialog.py:156 polyhost/host.py:1740
+#: polyhost/gui/settings_dialog.py:156 polyhost/host.py:1758
 msgid "Script placement"
 msgstr "Posisi skrip"
 
-#: polyhost/gui/settings_dialog.py:157 polyhost/host.py:1741
+#: polyhost/gui/settings_dialog.py:157 polyhost/host.py:1759
 msgid "Keycap Size"
 msgstr "Ukuran Keycap"
 
@@ -4545,7 +4606,7 @@ msgstr "Lanjutan"
 msgid "Shows the settings that most people never change."
 msgstr "Menampilkan pengaturan yang tidak pernah diubah oleh kebanyakan orang."
 
-#: polyhost/gui/settings_dialog.py:1048 polyhost/host.py:1755
+#: polyhost/gui/settings_dialog.py:1048 polyhost/host.py:1773
 msgid "PolyKybd Settings"
 msgstr "Pengaturan PolyKybd"
 
@@ -5388,10 +5449,6 @@ msgstr "Tata letak keyboard komputer ini"
 msgid "Install as keyboard layout"
 msgstr "Pasang sebagai tata letak keyboard"
 
-#: polyhost/gui/user_layout_card.py:117 polyhost/gui/user_layout_card.py:242
-msgid "Remove the layout"
-msgstr "Hapus tata letak"
-
 #: polyhost/gui/user_layout_card.py:127
 msgid "Other installed layouts:"
 msgstr "Tata letak lain yang terinstal:"
@@ -5449,20 +5506,6 @@ msgstr "Memasang tata letak keyboard…"
 #, python-brace-format
 msgid "Could not install the keyboard layout: {error}"
 msgstr "Tidak dapat memasang tata letak keyboard: {error}"
-
-#: polyhost/gui/user_layout_card.py:236
-msgid "Removing the keyboard layout…"
-msgstr "Menghapus tata letak keyboard…"
-
-#: polyhost/gui/user_layout_card.py:237
-#, python-brace-format
-msgid "Could not remove the keyboard layout: {error}"
-msgstr "Tidak dapat menghapus tata letak keyboard: {error}"
-
-#: polyhost/gui/user_layout_card.py:243
-#, python-brace-format
-msgid "Have you taken the layout {name} out of the keyboard settings of your desktop? A layout that is removed while it is still in use there can stop the desktop from loading any layout."
-msgstr "Apakah Anda sudah menghapus tata letak {name} dari pengaturan keyboard desktop Anda? Jika tata letak dihapus saat masih dipakai di sana, desktop mungkin tidak dapat memuat tata letak apa pun."
 
 #: polyhost/gui/user_overlays_dialog.py:25
 msgid "Every app"
@@ -5691,11 +5734,11 @@ msgstr "Paket engine keyboard sudah mutakhir."
 msgid "Engine pack update failed: {error}"
 msgstr "Pembaruan paket engine gagal: {error}"
 
-#: polyhost/host.py:348 polyhost/host.py:1382
+#: polyhost/host.py:348 polyhost/host.py:1389
 msgid "Waiting for PolyKybd..."
 msgstr "Menunggu PolyKybd..."
 
-#: polyhost/host.py:349 polyhost/host.py:1151
+#: polyhost/host.py:349 polyhost/host.py:1158
 msgid "Press to pause connection"
 msgstr "Tekan untuk menjeda koneksi"
 
@@ -5741,7 +5784,7 @@ msgstr "Periksa Paket Font..."
 
 #. TRANSLATORS: menu action (verb): pause the keyboard connection.
 #: polyhost/forwarder.py:271 polyhost/forwarder.py:434 polyhost/host.py:434
-#: polyhost/host.py:1153
+#: polyhost/host.py:1160
 msgid "Pause"
 msgstr "Jeda"
 
@@ -5773,7 +5816,7 @@ msgstr "Tutorial…"
 msgid "Check for host update..."
 msgstr "Periksa pembaruan host..."
 
-#: polyhost/host.py:552 polyhost/host.py:3038 polyhost/host.py:3241
+#: polyhost/host.py:552 polyhost/host.py:3056 polyhost/host.py:3259
 msgid "Check for firmware update…"
 msgstr "Periksa pembaruan firmware…"
 
@@ -5829,43 +5872,47 @@ msgstr "Beralih ke Forwarder…"
 msgid "Made by AI assistants…"
 msgstr "Buatan asisten AI…"
 
-#: polyhost/host.py:711
+#: polyhost/host.py:706
+msgid "Remove keyboard layouts…"
+msgstr "Hapus tata letak keyboard…"
+
+#: polyhost/host.py:718
 msgid "Only quit GUI"
 msgstr "Keluar dari antarmuka saja"
 
-#: polyhost/host.py:815
+#: polyhost/host.py:822
 msgid "System language query not supported for this platform."
 msgstr "Kueri bahasa sistem tidak didukung di platform ini."
 
-#: polyhost/host.py:990
+#: polyhost/host.py:997
 #, python-brace-format
 msgid "Retry keyboard fonts ({n} failed)…"
 msgid_plural "Retry keyboard fonts ({n} failed)…"
 msgstr[0] "Coba lagi font keyboard ({n} gagal)…"
 msgstr[1] "Coba lagi font keyboard ({n} gagal)…"
 
-#: polyhost/host.py:992
+#: polyhost/host.py:999
 #, python-brace-format
 msgid "Re-flash the font bundles whose last attempt failed: {bundles}"
 msgstr "Flash ulang bundel font yang percobaan terakhirnya gagal: {bundles}"
 
-#: polyhost/host.py:998
+#: polyhost/host.py:1005
 #, python-brace-format
 msgid "Update keyboard fonts ({n})…"
 msgid_plural "Update keyboard fonts ({n})…"
 msgstr[0] "Perbarui font keyboard ({n})…"
 msgstr[1] "Perbarui font keyboard ({n})…"
 
-#: polyhost/host.py:1000
+#: polyhost/host.py:1007
 #, python-brace-format
 msgid "Flash the font bundles the keyboard is missing, behind on, or failed to take: {bundles}"
 msgstr "Flash bundel font yang belum ada di keyboard, versinya tertinggal, atau gagal diterima: {bundles}"
 
-#: polyhost/host.py:1005
+#: polyhost/host.py:1012
 msgid "Keyboard fonts: up to date"
 msgstr "Font keyboard: mutakhir"
 
-#: polyhost/host.py:1006
+#: polyhost/host.py:1013
 msgid ""
 "Every shipped font bundle is already on the keyboard.\n"
 "Developer → Font Pack → Re-flash all bundles forces a re-send if the keycaps still render wrong."
@@ -5873,101 +5920,101 @@ msgstr ""
 "Setiap bundel font bawaan sudah ada di keyboard.\n"
 "Pengembang → Paket Font → Flash ulang semua bundel akan memaksa pengiriman ulang jika keycap masih tampil salah."
 
-#: polyhost/forwarder.py:894 polyhost/host.py:1042
+#: polyhost/forwarder.py:894 polyhost/host.py:1049
 msgid "Config folder"
 msgstr "Folder konfigurasi"
 
 #. TRANSLATORS: {rate} is like "0.6 MB/s"; the fast USB link's measured speed.
-#: polyhost/host.py:1120
+#: polyhost/host.py:1127
 #, python-brace-format
 msgid "{rate} link"
 msgstr "tautan {rate}"
 
 #. TRANSLATORS: {kbps} is the HID channel's ceiling in KB/s (64).
-#: polyhost/host.py:1122
+#: polyhost/host.py:1129
 #, python-brace-format
 msgid "HID link, up to {kbps} KB/s"
 msgstr "tautan HID, hingga {kbps} KB/s"
 
 #. TRANSLATORS: tray tooltip line; {link} is "0.6 MB/s link" or "HID link, up
 #. to 64 KB/s".
-#: polyhost/host.py:1129
+#: polyhost/host.py:1136
 #, python-brace-format
 msgid "Connected: {link}"
 msgstr "Terhubung: {link}"
 
 #. TRANSLATORS: status row while paused; clicking it reconnects (verb).
-#: polyhost/host.py:1145
+#: polyhost/host.py:1152
 msgid "Reconnect"
 msgstr "Hubungkan ulang"
 
 #. TRANSLATORS: menu action (verb): resume the keyboard connection.
-#: polyhost/forwarder.py:434 polyhost/host.py:1148
+#: polyhost/forwarder.py:434 polyhost/host.py:1155
 msgid "Resume"
 msgstr "Lanjutkan"
 
-#: polyhost/host.py:1226 polyhost/host.py:1309 polyhost/host.py:1364
+#: polyhost/host.py:1233 polyhost/host.py:1316 polyhost/host.py:1371
 #, python-brace-format
 msgid "Could not change OS language {language}."
 msgstr "Tidak dapat mengubah bahasa OS {language}."
 
 #. TRANSLATORS: file-dialog filter; keep "(*.bin)" unchanged.
-#: polyhost/host.py:1397
+#: polyhost/host.py:1404
 msgid "Firmware image (*.bin)"
 msgstr "Image firmware (*.bin)"
 
-#: polyhost/host.py:1398
+#: polyhost/host.py:1405
 msgid "Select firmware .bin"
 msgstr "Pilih firmware .bin"
 
-#: polyhost/host.py:1447
+#: polyhost/host.py:1454
 msgid "Firmware apply failed"
 msgstr "Penerapan firmware gagal"
 
-#: polyhost/host.py:1448
+#: polyhost/host.py:1455
 msgid "Firmware flash failed"
 msgstr "Flash firmware gagal"
 
-#: polyhost/host.py:1519 polyhost/host.py:1570
+#: polyhost/host.py:1526 polyhost/host.py:1577
 #, python-brace-format
 msgid "Selected Language: {language} {country}"
 msgstr "Bahasa Terpilih: {language} {country}"
 
-#: polyhost/host.py:1711
+#: polyhost/host.py:1729
 msgid "PolyHost settings"
 msgstr "Pengaturan PolyHost"
 
-#: polyhost/host.py:1736
+#: polyhost/host.py:1754
 msgid "Idle Display"
 msgstr "Tampilan Diam"
 
-#: polyhost/host.py:1756
+#: polyhost/host.py:1774
 #, python-brace-format
 msgid "The keyboard did not accept this setting: {setting}"
 msgstr "Keyboard tidak menerima pengaturan ini: {setting}"
 
-#: polyhost/host.py:1792 polyhost/host.py:1801
+#: polyhost/host.py:1810 polyhost/host.py:1819
 msgid "Switch to Forwarder"
 msgstr "Beralih ke Forwarder"
 
-#: polyhost/host.py:1793
+#: polyhost/host.py:1811
 msgid "Use this computer as a forwarder? It will stop controlling a keyboard, and report its windows to the keyboard computer instead. This is for a computer with no keyboard, reached through NoMachine or Remote Desktop. Restart now?"
 msgstr "Gunakan komputer ini sebagai forwarder? Komputer ini akan berhenti mengendalikan keyboard, dan melaporkan jendelanya ke komputer keyboard. Ini untuk komputer tanpa keyboard, yang diakses melalui NoMachine atau Remote Desktop. Mulai ulang sekarang?"
 
-#: polyhost/forwarder.py:928 polyhost/forwarder.py:968 polyhost/host.py:1802
+#: polyhost/forwarder.py:928 polyhost/forwarder.py:968 polyhost/host.py:1820
 msgid "The settings could not be saved to the settings file, so they will not take effect. Another program may be holding it open. Try again, or see the log."
 msgstr "Pengaturan tidak dapat disimpan ke file pengaturan, jadi tidak akan berlaku. Mungkin ada program lain yang sedang membukanya. Coba lagi, atau lihat log."
 
-#: polyhost/host.py:1904
+#: polyhost/host.py:1922
 #, python-brace-format
 msgid "{side}: unreadable record {record}"
 msgstr "{side}: catatan {record} tidak terbaca"
 
-#: polyhost/host.py:1907
+#: polyhost/host.py:1925
 msgid "Neither keyboard half holds a crash record."
 msgstr "Tidak ada belahan keyboard yang menyimpan catatan crash."
 
-#: polyhost/host.py:1909
+#: polyhost/host.py:1927
 #, python-brace-format
 msgid ""
 "Could not read the crash record.\n"
@@ -5978,117 +6025,117 @@ msgstr ""
 "\n"
 "{errors}"
 
-#: polyhost/host.py:1911
+#: polyhost/host.py:1929
 msgid "Keyboard crash record"
 msgstr "Catatan crash keyboard"
 
-#: polyhost/host.py:1920
+#: polyhost/host.py:1938
 #, python-brace-format
 msgid "Copied to the clipboard. Not read: {errors}"
 msgstr "Disalin ke papan klip. Tidak terbaca: {errors}"
 
-#: polyhost/host.py:2003
+#: polyhost/host.py:2021
 msgid "MRU Cache"
 msgstr "Cache MRU"
 
-#: polyhost/host.py:2003
+#: polyhost/host.py:2021
 msgid "MRU cache is not active (device not connected or MRU mode disabled)."
 msgstr "Cache MRU tidak aktif (perangkat tidak terhubung atau mode MRU dinonaktifkan)."
 
-#: polyhost/host.py:2066
+#: polyhost/host.py:2084
 msgid "daemon client"
 msgstr "klien daemon"
 
-#: polyhost/host.py:2066
+#: polyhost/host.py:2084
 msgid "standalone"
 msgstr "mandiri"
 
 #. TRANSLATORS: keyboard connection state (adjective).
 #. TRANSLATORS: the forwarder's relay state, shown in brackets after its target
-#: polyhost/forwarder.py:1000 polyhost/host.py:2122
+#: polyhost/forwarder.py:1000 polyhost/host.py:2140
 msgid "paused"
 msgstr "dijeda"
 
-#: polyhost/host.py:2124
+#: polyhost/host.py:2142
 msgid "connected"
 msgstr "terhubung"
 
-#: polyhost/host.py:2125
+#: polyhost/host.py:2143
 msgid "present — not connected (protocol/version)"
 msgstr "ada — tidak terhubung (protokol/versi)"
 
-#: polyhost/host.py:2133
+#: polyhost/host.py:2151
 msgid "No keyboard connected."
 msgstr "Tidak ada keyboard yang terhubung."
 
-#: polyhost/host.py:2137
+#: polyhost/host.py:2155
 msgid "⚠ mismatch"
 msgstr "⚠ tidak cocok"
 
-#: polyhost/host.py:2139
+#: polyhost/host.py:2157
 #, python-brace-format
 msgid "{n} languages loaded"
 msgid_plural "{n} languages loaded"
 msgstr[0] "{n} bahasa dimuat"
 msgstr[1] "{n} bahasa dimuat"
 
-#: polyhost/host.py:2142
+#: polyhost/host.py:2160
 #, python-brace-format
 msgid "<b>Connected keyboard:</b> {name} {state}"
 msgstr "<b>Keyboard terhubung:</b> {name} {state}"
 
-#: polyhost/host.py:2144
+#: polyhost/host.py:2162
 #, python-brace-format
 msgid "<b>Firmware:</b> {firmware} &nbsp;·&nbsp; protocol {protocol}"
 msgstr "<b>Firmware:</b> {firmware} &nbsp;·&nbsp; protokol {protocol}"
 
-#: polyhost/host.py:2146
+#: polyhost/host.py:2164
 #, python-brace-format
 msgid "<b>Hardware:</b> {hardware}"
 msgstr "<b>Perangkat keras:</b> {hardware}"
 
-#: polyhost/host.py:2147
+#: polyhost/host.py:2165
 #, python-brace-format
 msgid "<b>Language:</b> {language}"
 msgstr "<b>Bahasa:</b> {language}"
 
-#: polyhost/host.py:2150
+#: polyhost/host.py:2168
 #, python-brace-format
 msgid "<b>Link:</b> {link}"
 msgstr "<b>Tautan:</b> {link}"
 
-#: polyhost/host.py:2157
+#: polyhost/host.py:2175
 #, python-brace-format
 msgid "<b>Uptime:</b> {uptime}"
 msgstr "<b>Waktu aktif:</b> {uptime}"
 
-#: polyhost/host.py:2159
+#: polyhost/host.py:2177
 #, python-brace-format
 msgid "<b>Overlay mappings:</b> {n} apps"
 msgid_plural "<b>Overlay mappings:</b> {n} apps"
 msgstr[0] "<b>Pemetaan overlay:</b> {n} aplikasi"
 msgstr[1] "<b>Pemetaan overlay:</b> {n} aplikasi"
 
-#: polyhost/forwarder.py:1020 polyhost/host.py:2161
+#: polyhost/forwarder.py:1020 polyhost/host.py:2179
 #, python-brace-format
 msgid "<b>Config:</b> {path}"
 msgstr "<b>Konfigurasi:</b> {path}"
 
-#: polyhost/forwarder.py:1021 polyhost/host.py:2162
+#: polyhost/forwarder.py:1021 polyhost/host.py:2180
 #, python-brace-format
 msgid "<b>Logs:</b> {path}"
 msgstr "<b>Log:</b> {path}"
 
-#: polyhost/forwarder.py:1034 polyhost/host.py:2210
+#: polyhost/forwarder.py:1034 polyhost/host.py:2228
 #, python-brace-format
 msgid "HID protocol P{protocol}"
 msgstr "Protokol HID P{protocol}"
 
-#: polyhost/host.py:2215
+#: polyhost/host.py:2233
 msgid "Host software for the PolyKybd split keyboard with per-keycap OLED displays — tracks the active window and pushes overlays, language and keymap updates to the keyboard."
 msgstr "Perangkat lunak host untuk keyboard split PolyKybd dengan layar OLED di setiap keycap — melacak jendela aktif dan mengirim overlay, bahasa, serta pembaruan keymap ke keyboard."
 
-#: polyhost/host.py:2239
+#: polyhost/host.py:2257
 #, python-brace-format
 msgid ""
 "Changing input language to '{language}' failed with:\n"
@@ -6097,125 +6144,125 @@ msgstr ""
 "Mengubah bahasa input ke '{language}' gagal dengan:\n"
 "\"{error}\""
 
-#: polyhost/host.py:2258 polyhost/host.py:2275
+#: polyhost/host.py:2276 polyhost/host.py:2293
 #, python-brace-format
 msgid "Could not set {language}: {error}"
 msgstr "Tidak dapat menyetel {language}: {error}"
 
-#: polyhost/host.py:2288
+#: polyhost/host.py:2306
 msgid "Show on the Number Row"
 msgstr "Tampilkan di Baris Angka"
 
-#: polyhost/host.py:2297
+#: polyhost/host.py:2315
 msgid "Remove Agent"
 msgstr "Hapus Agen"
 
-#: polyhost/host.py:2302
+#: polyhost/host.py:2320
 msgid "Set Up Hooks…"
 msgstr "Atur Hook…"
 
-#: polyhost/host.py:2307
+#: polyhost/host.py:2325
 msgid "Pair a Forwarder…"
 msgstr "Pasangkan Forwarder…"
 
-#: polyhost/host.py:2311
+#: polyhost/host.py:2329
 msgid "Connect Cloud Sessions…"
 msgstr "Hubungkan Sesi Cloud…"
 
-#: polyhost/host.py:2326
+#: polyhost/host.py:2344
 msgid "No agents reported"
 msgstr "Tidak ada agen yang melapor"
 
-#: polyhost/host.py:2329
+#: polyhost/host.py:2347
 msgid "working"
 msgstr "bekerja"
 
-#: polyhost/host.py:2329
+#: polyhost/host.py:2347
 msgid "waiting"
 msgstr "menunggu"
 
-#: polyhost/host.py:2329
+#: polyhost/host.py:2347
 msgid "done"
 msgstr "selesai"
 
-#: polyhost/host.py:2330
+#: polyhost/host.py:2348
 msgid "idle"
 msgstr "diam"
 
-#: polyhost/host.py:2333
+#: polyhost/host.py:2351
 #, python-brace-format
 msgid "Key {key}: {name}, {state}, {title}"
 msgstr "Tombol {key}: {name}, {state}, {title}"
 
-#: polyhost/host.py:2338
+#: polyhost/host.py:2356
 #, python-brace-format
 msgid "Page {page}, {text}"
 msgstr "Halaman {page}, {text}"
 
-#: polyhost/host.py:2361
+#: polyhost/host.py:2379
 msgid "Remove All Inactive"
 msgstr "Hapus Semua yang Tidak Aktif"
 
-#: polyhost/host.py:2422
+#: polyhost/host.py:2440
 msgid "Open Cloud Session"
 msgstr "Buka Sesi Cloud"
 
-#: polyhost/host.py:2423
+#: polyhost/host.py:2441
 #, python-brace-format
 msgid "No browser tab or Claude app window shows the cloud session \"{title}\". Open it in the browser?"
 msgstr "Tidak ada tab browser atau jendela aplikasi Claude yang menampilkan sesi cloud “{title}”. Buka di browser?"
 
-#: polyhost/host.py:2430
+#: polyhost/host.py:2448
 msgid "Open in Browser"
 msgstr "Buka di Browser"
 
 #. TRANSLATORS: file-dialog filter; keep "(*.poly.yaml)" unchanged.
-#: polyhost/host.py:2460
+#: polyhost/host.py:2478
 msgid "PolyKybd overlay mapping (*.poly.yaml)"
 msgstr "Pemetaan overlay PolyKybd (*.poly.yaml)"
 
 #: polyhost/forwarder.py:1071 polyhost/forwarder.py:1082
-#: polyhost/forwarder.py:1088 polyhost/host.py:2543 polyhost/host.py:2672
-#: polyhost/host.py:2686
+#: polyhost/forwarder.py:1088 polyhost/host.py:2561 polyhost/host.py:2690
+#: polyhost/host.py:2704
 msgid "Check for updates..."
 msgstr "Periksa pembaruan..."
 
-#: polyhost/host.py:2600 polyhost/host.py:2997 polyhost/host.py:3142
-#: polyhost/host.py:3179
+#: polyhost/host.py:2618 polyhost/host.py:3015 polyhost/host.py:3160
+#: polyhost/host.py:3197
 #, python-brace-format
 msgid "Update firmware to v{version}…"
 msgstr "Perbarui firmware ke v{version}…"
 
-#: polyhost/host.py:2624 polyhost/host.py:2679
+#: polyhost/host.py:2642 polyhost/host.py:2697
 #, python-brace-format
 msgid "Update to v{version} available"
 msgstr "Pembaruan ke v{version} tersedia"
 
 #: polyhost/forwarder.py:1084 polyhost/forwarder.py:1090
-#: polyhost/forwarder.py:1101 polyhost/host.py:2635 polyhost/host.py:2670
-#: polyhost/host.py:2687 polyhost/host.py:2710
+#: polyhost/forwarder.py:1101 polyhost/host.py:2653 polyhost/host.py:2688
+#: polyhost/host.py:2705 polyhost/host.py:2728
 msgid "PolyKybdHost Update"
 msgstr "Pembaruan PolyKybdHost"
 
-#: polyhost/host.py:2636
+#: polyhost/host.py:2654
 #, python-brace-format
 msgid "Version {version} is available. Click the tray icon to update."
 msgstr "Versi {version} tersedia. Klik ikon baki sistem untuk memperbarui."
 
-#: polyhost/forwarder.py:1058 polyhost/host.py:2659
+#: polyhost/forwarder.py:1058 polyhost/host.py:2677
 msgid "Checking for updates..."
 msgstr "Memeriksa pembaruan..."
 
-#: polyhost/host.py:2669
+#: polyhost/host.py:2687
 msgid "No updates available"
 msgstr "Tidak ada pembaruan"
 
-#: polyhost/forwarder.py:1085 polyhost/host.py:2671
+#: polyhost/forwarder.py:1085 polyhost/host.py:2689
 #, python-brace-format
 msgid "You are running the latest version (v{version})."
 msgstr "Anda menjalankan versi terbaru (v{version})."
 
-#: polyhost/forwarder.py:1091 polyhost/host.py:2688
+#: polyhost/forwarder.py:1091 polyhost/host.py:2706
 #, python-brace-format
 msgid ""
 "Could not check for updates:\n"
@@ -6230,70 +6277,70 @@ msgstr ""
 "\n"
 "Jalankan dengan --dev 1 untuk detailnya."
 
-#: polyhost/host.py:2693 polyhost/host.py:3071
+#: polyhost/host.py:2711 polyhost/host.py:3089
 #, python-brace-format
 msgid "Released: {date}"
 msgstr "Dirilis: {date}"
 
-#: polyhost/forwarder.py:1072 polyhost/host.py:2694
+#: polyhost/forwarder.py:1072 polyhost/host.py:2712
 #, python-brace-format
 msgid "Version {version} is available."
 msgstr "Versi {version} tersedia."
 
-#: polyhost/forwarder.py:1073 polyhost/host.py:2695
+#: polyhost/forwarder.py:1073 polyhost/host.py:2713
 msgid "Update PolyKybdHost"
 msgstr "Perbarui PolyKybdHost"
 
-#: polyhost/host.py:2699
+#: polyhost/host.py:2717
 msgid "Download, install, and restart now?"
 msgstr "Unduh, instal, dan mulai ulang sekarang?"
 
-#: polyhost/forwarder.py:1100 polyhost/host.py:2710
+#: polyhost/forwarder.py:1100 polyhost/host.py:2728
 #, python-brace-format
 msgid "Downloading v{version}…"
 msgstr "Mengunduh v{version}…"
 
-#: polyhost/forwarder.py:1143 polyhost/host.py:2819
+#: polyhost/forwarder.py:1143 polyhost/host.py:2837
 msgid "Could not start the update relay; the update is incomplete. See the log for details."
 msgstr "Tidak dapat memulai relai pembaruan; pembaruan belum selesai. Lihat log untuk detailnya."
 
-#: polyhost/forwarder.py:1155 polyhost/host.py:2834
+#: polyhost/forwarder.py:1155 polyhost/host.py:2852
 msgid "Update failed"
 msgstr "Pembaruan gagal"
 
-#: polyhost/forwarder.py:1155 polyhost/host.py:2834
+#: polyhost/forwarder.py:1155 polyhost/host.py:2852
 msgid "The update did not finish."
 msgstr "Pembaruan tidak selesai."
 
-#: polyhost/host.py:2958
+#: polyhost/host.py:2976
 #, python-brace-format
 msgid "{n} keyboard font bundle is out of date, and Auto Flash is off. Use Updates → Update keyboard fonts."
 msgid_plural "{n} keyboard font bundles are out of date, and Auto Flash is off. Use Updates → Update keyboard fonts."
 msgstr[0] "{n} paket font keyboard sudah usang, dan Flash Otomatis nonaktif. Gunakan Pembaruan → Perbarui font keyboard."
 msgstr[1] "{n} paket font keyboard sudah usang, dan Flash Otomatis nonaktif. Gunakan Pembaruan → Perbarui font keyboard."
 
-#: polyhost/host.py:3009
+#: polyhost/host.py:3027
 msgid "PolyKybd Firmware Update"
 msgstr "Pembaruan Firmware PolyKybd"
 
-#: polyhost/host.py:3010
+#: polyhost/host.py:3028
 #, python-brace-format
 msgid "New firmware v{version} is available. Click the tray icon to update."
 msgstr "Firmware baru v{version} tersedia. Klik ikon baki sistem untuk memperbarui."
 
-#: polyhost/host.py:3024 polyhost/host.py:3068
+#: polyhost/host.py:3042 polyhost/host.py:3086
 msgid "The keyboard must be connected to update the firmware."
 msgstr "Keyboard harus terhubung untuk memperbarui firmware."
 
-#: polyhost/host.py:3030
+#: polyhost/host.py:3048
 msgid "Checking for firmware update…"
 msgstr "Memeriksa pembaruan firmware…"
 
-#: polyhost/host.py:3045 polyhost/host.py:3055 polyhost/host.py:3058
+#: polyhost/host.py:3063 polyhost/host.py:3073 polyhost/host.py:3076
 msgid "PolyKybd Firmware"
 msgstr "Firmware PolyKybd"
 
-#: polyhost/host.py:3046
+#: polyhost/host.py:3064
 #, python-brace-format
 msgid ""
 "Firmware v{version} has been released, but it does not include a downloadable firmware file, so it cannot be installed yet.\n"
@@ -6304,73 +6351,73 @@ msgstr ""
 "\n"
 "Keyboard Anda menggunakan v{current}. Biasanya ini berarti build rilis gagal — halaman rilis akan mendapatkan firmware-nya setelah masalah itu diperbaiki."
 
-#: polyhost/host.py:3056
+#: polyhost/host.py:3074
 msgid "No firmware release could be found."
 msgstr "Rilis firmware tidak ditemukan."
 
-#: polyhost/host.py:3059
+#: polyhost/host.py:3077
 #, python-brace-format
 msgid "You are running the latest firmware (v{version})."
 msgstr "Anda menjalankan firmware terbaru (v{version})."
 
-#: polyhost/host.py:3073
+#: polyhost/host.py:3091
 #, python-brace-format
 msgid "Installed: v{version}"
 msgstr "Terpasang: v{version}"
 
-#: polyhost/host.py:3074
+#: polyhost/host.py:3092
 msgid "Installed: unknown (the keyboard did not report its version)"
 msgstr "Terpasang: tidak diketahui (keyboard tidak melaporkan versinya)"
 
-#: polyhost/host.py:3075
+#: polyhost/host.py:3093
 #, python-brace-format
 msgid "Firmware {version} is available."
 msgstr "Firmware {version} tersedia."
 
-#: polyhost/host.py:3077
+#: polyhost/host.py:3095
 msgid "Both halves update over HID and reboot automatically."
 msgstr "Kedua belahan diperbarui melalui HID dan boot ulang secara otomatis."
 
-#: polyhost/host.py:3079
+#: polyhost/host.py:3097
 #, python-brace-format
 msgid "You chose v{old}, but v{version} is the latest release now."
 msgstr "Anda memilih v{old}, tetapi v{version} sekarang adalah rilis terbaru."
 
-#: polyhost/host.py:3085
+#: polyhost/host.py:3103
 #, python-brace-format
 msgid "Firmware v{newer} has been released without a firmware file, so this offers v{version}, the newest release that has one."
 msgstr "Firmware v{newer} telah dirilis tanpa file firmware, jadi yang ditawarkan adalah v{version}, rilis terbaru yang memilikinya."
 
-#: polyhost/host.py:3091
+#: polyhost/host.py:3109
 msgid "This update changes your stored keymap once:"
 msgstr "Pembaruan ini mengubah keymap tersimpan Anda satu kali:"
 
-#: polyhost/host.py:3093
+#: polyhost/host.py:3111
 msgid "Keys you remapped and your macros stay as they are."
 msgstr "Tombol yang Anda petakan ulang dan makro Anda tetap seperti semula."
 
-#: polyhost/host.py:3094
+#: polyhost/host.py:3112
 msgid "Update PolyKybd Firmware"
 msgstr "Perbarui Firmware PolyKybd"
 
-#: polyhost/host.py:3098
+#: polyhost/host.py:3116
 msgid "Download and flash now?"
 msgstr "Unduh dan flash sekarang?"
 
-#: polyhost/host.py:3109
+#: polyhost/host.py:3127
 #, python-brace-format
 msgid "Downloading firmware v{version}…"
 msgstr "Mengunduh firmware v{version}…"
 
-#: polyhost/host.py:3155 polyhost/host.py:3419
+#: polyhost/host.py:3173 polyhost/host.py:3437
 msgid "Cancelling…"
 msgstr "Membatalkan…"
 
-#: polyhost/host.py:3190
+#: polyhost/host.py:3208
 msgid "Firmware Update Failed"
 msgstr "Pembaruan Firmware Gagal"
 
-#: polyhost/host.py:3191
+#: polyhost/host.py:3209
 #, python-brace-format
 msgid ""
 "Could not download the firmware:\n"
@@ -6381,11 +6428,11 @@ msgstr ""
 "\n"
 "{error}"
 
-#: polyhost/host.py:3283 polyhost/host.py:3322 polyhost/host.py:3330
+#: polyhost/host.py:3301 polyhost/host.py:3340 polyhost/host.py:3348
 msgid "Allow access to the keyboard"
 msgstr "Izinkan akses ke keyboard"
 
-#: polyhost/host.py:3284
+#: polyhost/host.py:3302
 msgid ""
 "On Linux a udev rule lets this app open the keyboard without root: its HID interface, and its serial port for faster firmware and font-pack updates. The rule file is /etc/udev/rules.d/99-hid.rules.\n"
 "\n"
@@ -6395,7 +6442,7 @@ msgstr ""
 "\n"
 "Sistem akan meminta kata sandi Anda (PolicyKit). Setelah itu, cabut keyboard lalu pasang kembali."
 
-#: polyhost/host.py:3323
+#: polyhost/host.py:3341
 msgid ""
 "The udev rule is installed.\n"
 "\n"
@@ -6405,11 +6452,11 @@ msgstr ""
 "\n"
 "Cabut keyboard lalu pasang kembali agar izin yang baru berlaku."
 
-#: polyhost/host.py:3331
+#: polyhost/host.py:3349
 msgid "The udev rule was not installed."
 msgstr "Aturan udev tidak terpasang."
 
-#: polyhost/host.py:3332
+#: polyhost/host.py:3350
 #, python-brace-format
 msgid ""
 "{error}\n"
@@ -6422,12 +6469,12 @@ msgstr ""
 "Anda juga dapat menjalankan perintah berikut di terminal:\n"
 "{commands}"
 
-#: polyhost/host.py:3385 polyhost/host.py:3399 polyhost/host.py:3443
-#: polyhost/host.py:3452 polyhost/host.py:3458
+#: polyhost/host.py:3403 polyhost/host.py:3417 polyhost/host.py:3461
+#: polyhost/host.py:3470 polyhost/host.py:3476
 msgid "Install WinCompose"
 msgstr "Instal WinCompose"
 
-#: polyhost/host.py:3386
+#: polyhost/host.py:3404
 msgid ""
 "WinCompose lets your PolyKybd type any unicode character on Windows — emoji, accents and the language layers all go through it. Without it the keyboard falls back to the far more limited native Windows input.\n"
 "\n"
@@ -6437,11 +6484,11 @@ msgstr ""
 "\n"
 "Build WinCompose dari PolyKybd akan diunduh dari GitHub dan penginstalnya dijalankan (Windows akan meminta Anda mengonfirmasi)."
 
-#: polyhost/host.py:3399
+#: polyhost/host.py:3417
 msgid "Looking for the latest WinCompose release…"
 msgstr "Mencari rilis WinCompose terbaru…"
 
-#: polyhost/host.py:3444
+#: polyhost/host.py:3462
 msgid ""
 "No ready-made installer was found for download.\n"
 "\n"
@@ -6451,7 +6498,7 @@ msgstr ""
 "\n"
 "Halaman rilis akan terbuka di browser Anda — unduh dan jalankan setup dari sana."
 
-#: polyhost/host.py:3453
+#: polyhost/host.py:3471
 #, python-brace-format
 msgid ""
 "The download failed:\n"
@@ -6462,7 +6509,7 @@ msgstr ""
 "\n"
 "{error}"
 
-#: polyhost/host.py:3459
+#: polyhost/host.py:3477
 #, python-brace-format
 msgid ""
 "The installer could not be started:\n"
@@ -6479,7 +6526,7 @@ msgstr ""
 "File disimpan di:\n"
 "{path}"
 
-#: polyhost/host.py:3466
+#: polyhost/host.py:3484
 msgid "The WinCompose installer has started. Once it finishes and WinCompose is running, PolyKybd will switch to it automatically."
 msgstr "Penginstal WinCompose telah dijalankan. Setelah selesai dan WinCompose berjalan, PolyKybd akan beralih menggunakannya secara otomatis."
 
@@ -6508,6 +6555,16 @@ msgstr "Windows tidak mendapat izin administrator"
 #: polyhost/input/win_install.py:40
 msgid "the 32-bit version of PolyHost cannot install a layout on this Windows"
 msgstr "PolyHost versi 32-bit tidak dapat memasang tata letak di Windows ini"
+
+#: polyhost/input/win_layout_list.py:18
+#, python-brace-format
+msgid "Windows did not give its list of keyboard layouts ({error})"
+msgstr "Windows tidak memberikan daftar tata letak keyboard ({error})"
+
+#: polyhost/input/win_layout_list.py:19
+#, python-brace-format
+msgid "Windows did not remove the layout ({error})"
+msgstr "Windows tidak menghapus tata letak ({error})"
 
 #: polyhost/input/mac_install.py:32 polyhost/input/xkb_install.py:58
 #, python-brace-format

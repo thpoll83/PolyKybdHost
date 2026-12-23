@@ -16,6 +16,16 @@ still_allowed = lambda: True  # noqa: E731
 OFF = "Installing keyboard layouts is turned off in the settings."
 
 
+def remove_all(tags) -> None:
+    """Remove the layouts of these language tags. Windows asks for the permission once."""
+    system = installer()
+    if sys.platform == "win32":
+        return system.remove(*tags)
+    for tag in tags:
+        system.remove(tag)
+    return None
+
+
 def installer():
     """The module of this system, None without one."""
     if sys.platform.startswith("linux"):

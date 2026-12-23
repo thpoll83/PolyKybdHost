@@ -701,9 +701,16 @@ class PolyHost(QApplication):
         # noinspection PyUnresolvedReferences
         self.user_overlays_action.triggered.connect(self.open_user_overlays)
         self.user_overlays_dialog = None
+        # The layouts of this computer (gui/installed_layouts_dialog.py): needs no keyboard.
+        self.installed_layouts_action = QAction(get_icon("keyboard.svg"),
+                                                _("Remove keyboard layouts…"), parent=self)
+        # noinspection PyUnresolvedReferences
+        self.installed_layouts_action.triggered.connect(self.open_installed_layouts)
+        self.installed_layouts_dialog = None
         self.cmdMenu.add_always_enabled_maintenance_action(
             self.crash_record_action, self.open_config_action,
-            self.switch_to_forwarder_action, self.user_overlays_action)
+            self.switch_to_forwarder_action, self.user_overlays_action,
+            self.installed_layouts_action)
 
         if self.exit_with_daemon is not None:
             # Client mode: the GUI-only quit goes under Maintenance, because users clicked
@@ -1616,6 +1623,17 @@ class PolyHost(QApplication):
             on_layout_changed=self._user_layout_changed)
         self.user_languages_dialog.show()
         self.user_languages_dialog.load()
+
+    def open_installed_layouts(self):
+        from polyhost.gui.installed_layouts_dialog import InstalledLayoutsDialog
+        if self.installed_layouts_dialog is None:
+            self.installed_layouts_dialog = InstalledLayoutsDialog(
+                self.helper, on_changed=self._user_layout_changed)
+        self.installed_layouts_dialog.show()
+        self.installed_layouts_dialog.raise_()
+        self.installed_layouts_dialog.activateWindow()
+        if not self.installed_layouts_dialog.busy:
+            self.installed_layouts_dialog.load()
 
     def _layout_install_on(self):
         """The daemon's dev_win_layout_install, which polyctl can have changed since this

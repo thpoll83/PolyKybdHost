@@ -3,7 +3,7 @@ import locale
 import subprocess
 import sys
 from polyhost.i18n import M_
-from polyhost.input import layout_installer, win_install
+from polyhost.input import layout_installer, win_install, win_layout_list
 from polyhost.input.input_helper import InputHelper
 from polyhost.input.os_layouts import LayoutError
 from polyhost.input.win_keyboards import (KEYBOARD_LAYOUTS_KEY, activate_next_in_own_window,
@@ -269,6 +269,15 @@ class WindowsInputHelper(InputHelper):
                 return winreg.QueryValueEx(key, "Layout Text")[0]
         except (ImportError, OSError):
             return layout
+
+    LISTS_LAYOUTS = True
+
+    def system_layouts(self):
+        return win_layout_list.read(self.layout_title, win_install.is_ours)
+
+    def turn_off_layouts(self, ids):
+        win_layout_list.drop(ids)
+        self.list = None
 
     def turn_on_layout(self, layout):
         try:

@@ -9,12 +9,21 @@ import functools
 import json
 import logging
 import pathlib
+from typing import NamedTuple
 
 PATH = pathlib.Path(__file__).parent.parent / "res" / "os_layouts.json"
 
 
 class LayoutError(Exception):
     """The layout could not be turned on. The text is for the user: an M_() template."""
+
+
+class SystemLayout(NamedTuple):
+    """A layout of the system that is active for the user (InputHelper.system_layouts())."""
+    id: str
+    language: str            # the name of the language the system lists it under
+    title: str               # the name of the layout itself
+    needed: bool = False     # the system must keep it
 
 
 @functools.lru_cache(maxsize=1)
