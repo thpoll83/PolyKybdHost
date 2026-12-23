@@ -116,6 +116,11 @@ class FontBboxTest(unittest.TestCase):
         self.assertEqual(R.bbox([0xF00]), (2, 21, -28, 1))
         self.assertEqual(R.bbox([0x10, 0xF01]), (1, 10, -14, 0))
         self.assertEqual(op.Renderer([make_base(), full]).bbox([0x10, 0xF00]), (1, 10, -14, 0))
+        # HINT_CUT (\x1C): halved although a hint glyph exists; alone it changes nothing
+        self.assertEqual(R.bbox([0x10, 0x1C, 0xF00]), (1, 10, -14, 0))
+        self.assertEqual(R.bbox([0x1C, 0x10, 0xF00]), (1, 10, -14, 0))
+        self.assertEqual(R.bbox([0x1C, 0xF00]), R.bbox([0xF00]))
+        self.assertEqual(R.bbox([0x10, 0x1C, 0x17, 0x10, 0xF00]), R.bbox([0x10, 0xF00]))
 
     # -- cursor ops --------------------------------------------------------
     def test_vertical_nudges_move_the_baseline(self):

@@ -15,7 +15,9 @@
  .key .lvb{position:absolute;bottom:1px;left:3px;font-size:11px;color:#f66;background:#300;border-radius:3px;padding:0 3px}
  .key .seq{font-size:9px;font-family:monospace;line-height:1.15;text-align:center;min-height:10px;word-break:break-all;overflow-wrap:anywhere;margin-top:1px}
  .key.sel canvas{cursor:move}
- #langbar{margin-bottom:6px;max-width:1500px}
+ #langbar{margin-bottom:6px;max-width:1500px} #langbar.folded{display:none}
+ #langtog{font:inherit;background:#26313a;color:#eee;border:1px solid #4a90c0;border-radius:4px;padding:1px 10px;cursor:pointer} #langtog:hover{background:#31414d}
+ #modmsg{font-size:12px;font-weight:normal;color:#fc0;margin-left:10px}
  .langrow{display:flex;align-items:baseline;margin-bottom:3px}
  .langreg{font-size:10px;color:#7a7a7a;flex:0 0 132px;text-transform:uppercase;letter-spacing:.5px}
  .langbtns{display:flex;flex-wrap:wrap;gap:3px;flex:1 1 auto}
@@ -53,6 +55,8 @@
  /* whole label is the target, and the box itself is large */
  label.drop,label.lv{display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border-radius:4px;cursor:pointer;user-select:none}
  label.drop:hover,label.lv:hover{background:#353535}
+ .sizes{display:inline-flex;border:1px solid #444;border-radius:4px} .sizes label.off{opacity:.4;cursor:not-allowed}
+ .sizecat{display:flex;align-items:center;gap:8px;margin:2px 0} .sizecat>span:first-child{width:44px}
  #panel input[type=checkbox]{width:18px;height:18px;margin:0;cursor:pointer;flex:none}
  .mk{color:#fb3;display:inline-block;width:.6em} .mk.mkh{visibility:hidden}
  .gapv{display:inline-block;min-width:44px;text-align:center}
@@ -82,7 +86,7 @@
  .seg button:hover{background:#383838}
  .seg button.on{background:#2c5aa0;border-color:#4a8;color:#fff}
 </style></head><body>
-<h1>PolyKybd · <span id="langname"></span> keycap tuner</h1>
+<h1>PolyKybd · <button id="langtog" onclick="foldLangs()" title="show or hide the list of layouts"><span id="langname"></span> <span id="langarrow"></span></button> keycap tuner<span id="modmsg"></span></h1>
 <div class="sub">base=<span style="color:#4f4">green</span> · Shift=<span style="color:#6af">blue</span> · AltGr=<span style="color:#f66">red</span> · overlaps mix · faded = clipped off-keycap · faint crosshair = each element's offset <b>origin</b>. <span style="color:#a85">en-US</span>=Latin fallback. The line under each preview is its positioning <b>control-char sequence</b> (\f up · \x05 down · \b left · \x06 right). Click a key; <b>drag</b> the active glyph in the preview to move it (snaps to 2px), or nudge it / the whole-layout offsets in the panel on the right.</div>
 <div id="langbar"></div>
 <div class="top"><button class="act" onclick="exportAll()">Export changes</button>
@@ -141,18 +145,20 @@ function buildSt(keys){const s={};
    // the esc prefix may carry the four 2px nudge codes (editable -> dx/dy) AND other
    // structural control chars (\t \n \v=0x0b \r \x18) that must be replayed verbatim,
    // or glyphs like the Arabic 0x0b-prefixed shift legends render at the wrong place.
-   // 0x10 HINT_SMALL is the per-cell ½ toggle: kept as a flag, always emitted first.
+   // half is the cell's size: 0 original, 1 small font (0x10 HINT_SMALL, the hint-face
+   // glyph), 2 half of the original (0x10 where no hint glyph exists, else 0x10 0x1C).
    // 0x19 HINT_HELD is the per-cell "held only" toggle: no preview at rest, the
    // legend only while the modifier is held. Kept as a flag, emitted before \x10.
    // 0x1A HINT_TOP: a legend too tall for the keycap keeps its top (the "top" box).
    // 0x1B HINT_3Q: the legend at 3/4 size where it is not half (the "¾" box); it is
    // written last, after the nudges, so the held view keeps it when it drops the \x10.
-   let dx=0,dy=0,half=false,hold=false,top=false,tq=false;const struct=[];
-   for(const cp of sp.esc){if(cp===6)dx+=2;else if(cp===8)dx-=2;else if(cp===5)dy+=2;else if(cp===12)dy-=2;else if(cp===0x10)half=true;else if(cp===HINT_HELD)hold=true;else if(cp===0x1A)top=true;else if(cp===HINT_3Q)tq=true;else struct.push(cp);}
+   let dx=0,dy=0,half=0,cut=false,hold=false,top=false,tq=false;const struct=[];
+   for(const cp of sp.esc){if(cp===6)dx+=2;else if(cp===8)dx-=2;else if(cp===5)dy+=2;else if(cp===12)dy-=2;else if(cp===HINT_SMALL)half=1;else if(cp===HINT_CUT)cut=true;else if(cp===HINT_HELD)hold=true;else if(cp===0x1A)top=true;else if(cp===HINT_3Q)tq=true;else struct.push(cp);}
    // alt: the same combining mark in its other form, on the dotted circle ◌ or bare
    // (gen_keycap_tuner.add_circle_alt). circ says which form the cell holds now.
    const alt=sp.alt?{glyph:sp.alt.glyph,tok:sp.alt.tok}:null,circ=alt?!!sp.circ:null;
    const stack=stackOf(sp,dx,dy);
+   if(half&&(cut||!hasSmall(sp.glyph)))half=2;
    s[kc][el]={dx,dy,half,hold,top,otop:top,tq,otq:tq,struct,glyph:stack?stack.a.concat(stack.s):sp.glyph,tok:sp.tok,oglyph:stack?stack.a.concat(stack.s):sp.glyph,otok:sp.tok,oalt:alt?{...alt}:null,stack,ostack:stack,fb:!!sp.fb,sup:!!sp.sup,alt,circ,ocirc:circ,
               odx:dx,ody:dy,ohalf:half,ohold:hold,drop:!!sp.dropped,odrop:!!sp.dropped};}}
  return s;}
@@ -214,7 +220,7 @@ function setOS(v){endDrag();OS=v;
 function gen(dx,dy){const e=[];if(dy<0)for(let i=0;i<-dy/2;i++)e.push(12);if(dy>0)for(let i=0;i<dy/2;i++)e.push(5);
  if(dx<0)for(let i=0;i<-dx/2;i++)e.push(8);if(dx>0)for(let i=0;i<dx/2;i++)e.push(6);return e;}
 function glyphOf(cp){return DATA.glyphs[cp]||null;}
-const HINT_SMALL=0x10, HINT_HELD=0x19, HINT_TOP=0x1A, HINT_3Q=0x1B, HALF_MIN_INK_H=C.ALTGR_HALF_MIN_INK_H;
+const HINT_SMALL=0x10, HINT_HELD=0x19, HINT_TOP=0x1A, HINT_3Q=0x1B, HINT_CUT=0x1C, HALF_MIN_INK_H=C.ALTGR_HALF_MIN_INK_H;
 // glyph_3q_floor() / glyph_3q_extent() in base/font_lookup.h: a source pixel s lands
 // on floor(3s/4), offsets likewise (floored), the advance rounds up.
 function tqFloor(v){return Math.floor(v*3/4);}
@@ -226,9 +232,11 @@ function halfFloor(v){return Math.floor(v/2);}
 // The glyph a SMALL run draws as it is (kdisp_gfx_small_glyph()), or null: then the
 // full-size glyph is halved.
 function hintGlyph(cp){return cp>=0x600&&cp<=0xFFFF?glyphOf(C.HINT_FACE_BASE+cp):null;}
+// does the small font have a character of this legend
+function hasSmall(cps){return cps.some(cp=>!!hintGlyph(cp));}
 // Full ink box relative to the draw origin -- mirrors Renderer.bbox and the
 // firmware's kdisp_gfx_text_bbox, INCLUDING the HINT_SMALL latch.
-function bbox(cps){let x=0,y=0,mn=127,mx=-128,ymn=127,ymx=-128,small=false,tq=false;
+function bbox(cps){let x=0,y=0,mn=127,mx=-128,ymn=127,ymx=-128,small=false,tq=false,cut=false;
  for(const cp of cps){
   if(cp===5){y+=2;continue;}if(cp===6){x+=2;continue;}if(cp===24){x=0;y=0;continue;}
   // ⚠️ NO saturation here: the draw clamps its cursor at buffer 0, but this walk
@@ -238,11 +246,11 @@ function bbox(cps){let x=0,y=0,mn=127,mx=-128,ymn=127,ymx=-128,small=false,tq=fa
   if(cp===8){x-=2;continue;}if(cp===12){y-=2;continue;}
   if(cp===9){x+=(Math.trunc(x/36)+1)*36;continue;}if(cp===10){y+=BY;x=0;continue;}
   if(cp===11){y+=(Math.trunc(y/15)+1)*15;continue;}if(cp===13){x=0;continue;}
-  if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_3Q){tq=true;continue;}if(cp===0x17){small=tq=false;continue;}   // BASE: back to full size, as in disp_array.c
+  if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_3Q){tq=true;continue;}if(cp===HINT_CUT){cut=true;continue;}if(cp===0x17){small=tq=cut=false;continue;}   // BASE: back to full size, as in disp_array.c
   if(cp===HINT_HELD||cp===HINT_TOP)continue;
   // ⚠️ Only the FULL-SIZE writer substitutes '!'. kdisp_write_gfx_char_half (and the
   // 3/4 writer) draw nothing and do NOT advance, so substituting there invents both.
-  const ng=small?hintGlyph(cp):null,half=small&&!ng;let g=ng||glyphOf(cp);if(!g){if(small||tq)continue;g=glyphOf(33);}if(!g)continue;
+  const ng=small&&!cut?hintGlyph(cp):null,half=small&&!ng;let g=ng||glyphOf(cp);if(!g){if(small||tq)continue;g=glyphOf(33);}if(!g)continue;
   const q=tq&&!small;   // SMALL takes priority over 3Q, as in disp_array.c
   if(g.w>0&&g.h>0){const yo=(g.yadv-BY)+g.yo,gx=half?halfFloor(g.xo):q?tqFloor(g.xo):g.xo,
     gw=half?((g.w+1)>>1):q?tqExt(g.w):g.w,gh=half?((g.h+1)>>1):q?tqExt(g.h):g.h,
@@ -263,14 +271,14 @@ function clampLegend(x,y,xmn,xmx,ymn,ymx,keepTop){
  if(y+ymn<0)y=-ymn; if(y+ymx>OH-1)y=OH-1-ymx; return[x,y];}
 // NB: plot() here takes VISIBLE coords, so the glyph path subtracts BUFFER_X --
 // unlike oled_preview, where plot() does that itself.
-function draw(cps,x,y,plot){let xc=x,yc=y,small=false,tq=false;
+function draw(cps,x,y,plot){let xc=x,yc=y,small=false,tq=false,cut=false;
  for(const cp of cps){if(cp===5){yc+=2;continue;}if(cp===6){xc+=2;continue;}if(cp===24){xc=x;yc=y;continue;}
   if(cp===8){xc=xc>1?xc-2:0;continue;}if(cp===12){yc=yc>1?yc-2:0;continue;}
   if(cp===9){xc+=(Math.trunc((xc-x)/36)+1)*36;continue;}if(cp===10){yc+=BY;xc=x;continue;}
   if(cp===11){yc+=(Math.trunc((yc-y)/15)+1)*15;continue;}if(cp===13){xc=x;continue;}
-  if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_3Q){tq=true;continue;}if(cp===0x17){small=tq=false;continue;}   // BASE: back to full size, as in disp_array.c
+  if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_3Q){tq=true;continue;}if(cp===HINT_CUT){cut=true;continue;}if(cp===0x17){small=tq=cut=false;continue;}   // BASE: back to full size, as in disp_array.c
   if(cp===HINT_HELD||cp===HINT_TOP)continue;
-  const ng=small?hintGlyph(cp):null,half=small&&!ng;let g=ng||glyphOf(cp);if(!g){if(small||tq)continue;g=glyphOf(33);}if(!g)continue;
+  const ng=small&&!cut?hintGlyph(cp):null,half=small&&!ng;let g=ng||glyphOf(cp);if(!g){if(small||tq)continue;g=glyphOf(33);}if(!g)continue;
   const gy=yc+(g.yadv-BY);
   // ⚠️ COLUMN-NATIVE (OLED page) bitmaps: one byte = 8 VERTICAL pixels, cb bytes per
   // column, LSB = top of the page. This used to read row-major MSB-first out of a
@@ -297,9 +305,9 @@ function draw(cps,x,y,plot){let xc=x,yc=y,small=false,tq=false;
    if(g.bits[xx*cb+(yy>>3)]&(1<<(yy&7)))plot(xc+g.xo+xx-BX,gy+g.yo+yy);
   xc+=g.xadv;}}
 // The escape prefix of a cell: HINT_SMALL first (render_key checks letter[0] before it
-// adds its own for altgrhalf, so a manual ½ is never doubled), then the structural
+// adds its own for altgrhalf, so the cell's own size takes priority), then the structural
 // codes, then the 2px nudges.
-function escOf(e){return(e.hold?[HINT_HELD]:[]).concat(e.top?[HINT_TOP]:[],e.half?[0x10]:[],e.struct,gen(e.dx,e.dy),e.tq?[HINT_3Q]:[]);}
+function escOf(e){return(e.hold?[HINT_HELD]:[]).concat(e.top?[HINT_TOP]:[],e.half?[HINT_SMALL]:[],e.half===2&&hasSmall(glyphsOf(e))?[HINT_CUT]:[],e.struct,gen(e.dx,e.dy),e.tq?[HINT_3Q]:[]);}
 // A stacked AltGr legend (setLevel): the AltGr glyph, \x18 back to the legend origin,
 // the cell's nudges again (the cancel dropped them), `up` x 2px up, the Shift+AltGr
 // glyph. Built here, not stored, so a nudge moves both glyphs.
@@ -307,7 +315,7 @@ function glyphsOf(e){if(!e.stack)return e.glyph;const k=e.stack;
  return k.a.concat([24],gen(e.dx,e.dy),Array(k.up).fill(12),k.s);}
 function cpsOf(e){return e&&!e.drop?escOf(e).concat(glyphsOf(e)):null;}
 // The cell as the HELD view draws it: skip_preview_prefix() in render_key.c drops a
-// leading \x10 and the nudges right after it, so the ½ only shrinks the preview.
+// leading \x10, its \x1C and the nudges right after it, so the ½ only shrinks the preview.
 // The cell is written as \x10, struct, nudges: with no struct the nudges follow \x10.
 function heldCpsOf(e){if(!e||e.drop)return null;e={...e,hold:false};if(!e.half)return unstackHeld(cpsOf(e));
  const q=e.tq?[HINT_3Q]:[];   // the 3Q mark follows the nudges and stays when \x10 goes
@@ -414,7 +422,7 @@ function renderKey(kc,view){view=view||"normal";
   // the keys of that CATEGORY draw it half size. The remaining size test is only the
   // mark guard -- halving a 2x3px nikud makes it a dot. Mirrors keys_com/render_key.c.
   if(AH[cat]&&(aymx-aymn+1)>HALF_MIN_INK_H&&acps[0]!==HINT_SMALL){
-   ahalf=true;acps=[HINT_SMALL].concat(acps);[amin,amax,aymn,aymx]=bbox(acps);}
+   ahalf=true;acps=[HINT_SMALL].concat(AH[cat]===2?[HINT_CUT]:[],acps);[amin,amax,aymn,aymx]=bbox(acps);}
   axx=28+o.altgr.H;[axx,ay]=clampLegend(axx,BL+o.altgr.V,amin,amax,aymn,aymx,!!K.altgr.top);
   // Keep the two hints off EACH OTHER: when their ink boxes intersect in BOTH axes,
   // pull the Shift LEFT into the gap between the base and the right-clamped AltGr,
@@ -536,7 +544,7 @@ function buildKeyCtrl(){const p=document.getElementById("keyctrl");if(!selected)
   h+=`<span class="tok">${escHtml(E.tok)}${E.fb?' <span class=fbm>(en-US)</span>':''}</span>${dpad(selected,el)}<span class="off">dx=${E.dx} dy=${E.dy}</span>
    <label class="drop"><input type="checkbox" ${E.drop?"checked":""} onclick="event.stopPropagation()" onchange="setdrop('${selected}','${el}',this.checked)">drop</label>${E.alt?`
    <label class="drop" title="draw this combining mark on the dotted circle ◌ (unchecked: the bare mark)"><input type="checkbox" ${E.circ?"checked":""} onclick="event.stopPropagation()" onchange="setcirc('${selected}','${el}',this.checked)">◌${mk(E.circ!==E.ocirc)}</label>`:''}
-   <label class="drop" title="draw this legend at half size (prefixes \\x10 HINT_SMALL to the cell)"><input type="checkbox" ${E.half?"checked":""} onclick="event.stopPropagation()" onchange="sethalf('${selected}','${el}',this.checked)">½${mk(E.half!==E.ohalf)}</label>${el==="base"?"":`
+   ${sizeCtl("sz-"+el,sizeOf(E.half,hasSmall(glyphsOf(E))),hasSmall(glyphsOf(E)),v=>`sethalf('${selected}','${el}',${v})`)}${mk(E.half!==E.ohalf)}${el==="base"?"":`
    <label class="drop" title="held only: no preview on the resting keycap, the legend only while the modifier is held (prefixes \\x19 HINT_HELD to the cell)"><input type="checkbox" ${E.hold?"checked":""} onclick="event.stopPropagation()" onchange="sethold('${selected}','${el}',this.checked)">held${mk(E.hold!==E.ohold)}</label>
    <label class="drop" title="keep the top: a legend too tall for the keycap clips at the bottom instead of the top (prefixes \\x1A HINT_TOP to the cell)"><input type="checkbox" ${E.top?"checked":""} onclick="event.stopPropagation()" onchange="settop('${selected}','${el}',this.checked)">top${mk(E.top!==E.otop)}</label>`}
    <label class="drop" title="draw this legend at 3/4 size where it is not half size, e.g. the AltGr legend while AltGr is held (puts \\x1B HINT_3Q after the nudges)"><input type="checkbox" ${E.tq?"checked":""} onclick="event.stopPropagation()" onchange="settq('${selected}','${el}',this.checked)">¾${mk(E.tq!==E.otq)}</label>${acceptCtl(selected,el)}</div>`;}
@@ -590,9 +598,9 @@ function setLevel(kc,w,on){const v=lvChosen(kc);v[w]=on;v.other=false;if(!(v.a&&
 function setStack(kc,on){const v=lvChosen(kc);v.stack=on;if(on&&!v.up)v.up=stackGap(kc);applyLevel(kc);}
 function setGap(kc,d){const v=lvChosen(kc);v.up=Math.max(0,v.up+d);applyLevel(kc);}
 // the default gap: the AltGr glyph's height at the size it is drawn, plus 2px, in 2px steps
-function stackGap(kc){const d=lvData(kc),E=st[kc].altgr,half=(E&&E.half)||!!AH[catOf(kc)];
+function stackGap(kc){const d=lvData(kc),E=st[kc].altgr,half=(E&&E.half)||AH[catOf(kc)];
  // the same glyph as draw(): the hint-face one as it is, else the full-size one halved
- const drawn=c=>{const n=half?hintGlyph(c):null,h=(n||glyphOf(c)||{h:0}).h;return half&&!n?(h+1)>>1:h;};
+ const drawn=c=>{const n=half===1?hintGlyph(c):null,h=(n||glyphOf(c)||{h:0}).h;return half&&!n?(h+1)>>1:h;};
  return Math.ceil((Math.max(0,...d.a.glyph.map(drawn))+2)/2);}
 function applyLevel(kc){const d=lvData(kc),v=STATE[LANG].lv[OS][kc];
  // in an OS view the choice is that OS's: copy the shared Windows cell first
@@ -626,14 +634,25 @@ function offCtl(c,t){const o=OFF[c][t];const dl=isDelta(t);
  return`<div class="offdpad${hid?' hidden':''}"><span class="vn ${t}">${t}</span>
   <div class="offpad"><span class="sp"></span>${f('V',-1,'▲')}<span class="sp"></span>${f('H',-1,'◀')}${H}${f('H',1,'▶')}<span class="sp"></span>${f('V',1,'▼')}<span class="sp"></span></div>
   <div class="offins">H${ip('H')} V${ip('V')}</div></div>`;}
+// The size of a legend, one of three: the original, ½ of the original, or the small font.
+// The small font is offered only where it has a character of the legend.
+// sizeOf(): which one is drawn, from the stored 0 | 1 | 2 (1 without a small glyph is ½).
+function sizeOf(v,small){return!v?0:v===2||!small?2:1;}
+function sizeCtl(name,cur,small,call){return`<span class="sizes" onclick="event.stopPropagation()">`
+ +[[0,"original","the original size"],[2,"½","half of the original size"],[1,"small","the small font (17 px, Tibetan 20 px)"]].map(([v,t,tip])=>{
+  const off=v===1&&!small;
+  return`<label class="drop${off?' off':''}" title="${off?'the small font has no glyph for this legend':tip}"><input type="radio" name="${name}" ${cur===v?"checked":""} ${off?"disabled":""} onchange="${call(v)}">${t}</label>`;}).join("")+`</span>`;}
 // {letter|num|sym.altgrhalf} -- per-layout, PER CATEGORY. Toggling re-renders every
 // keycap, so "should this layout halve?" is a question you answer by looking rather
-// than by flashing. Exported as `[altgrhalf] <cat> = 0|1`; apply_tuner.py writes rows
+// than by flashing. Exported as `[altgrhalf] <cat> = 0|1|2`; apply_tuner.py writes rows
 // 62/63/64. Only the letter row is set in the spreadsheet today.
-function toggleAltgrHalf(c){const S=STATE[LANG];S.ah[c]=S.ah[c]?0:1;buildOffPanel();buildGrid();buildKeyCtrl();refreshLangBar();}
-function halfChk(c){const S=STATE[LANG],on=!!S.ah[c],ed=S.ah[c]!==S.ah0[c];
- return `<label style="cursor:pointer;margin-left:9px;color:${on?'#f66':'#888'}" title="{${c}.altgrhalf}: draw the AltGr hint at half size on the ${c} keys. A glyph inking ${HALF_MIN_INK_H}px tall or less stays full size — halving a nikud makes it a dot.">`
-  + `<input type="checkbox" ${on?'checked':''} onchange="toggleAltgrHalf('${c}')"> ${c}${ed?' <span style="color:#fc0">*</span>':''}</label>`;}
+// does the small font have a character of any AltGr legend of the category, on any OS
+function catSmall(c){const D=DATA.langs[LANG];
+ return[D.keys,...Object.values(D.os||{})].concat(st).some(K=>Object.keys(K).some(kc=>catOf(kc)===c&&K[kc].altgr&&hasSmall(K[kc].altgr.glyph)));}
+function setAltgrSize(c,v){const S=STATE[LANG];S.ah[c]=v===2&&!catSmall(c)?(S.ah0[c]||1):v;buildOffPanel();buildGrid();buildKeyCtrl();refreshLangBar();}
+function sizeCat(c){const S=STATE[LANG],small=catSmall(c),ed=S.ah[c]!==S.ah0[c];
+ return `<div class="sizecat" title="{${c}.altgrhalf}: the size of the AltGr hints on the ${c} keys. Small: a character the small font does not have is drawn at ½. A glyph inking ${HALF_MIN_INK_H}px tall or less stays at the original size.">`
+  + `<span style="color:${CATCOL[c]}">${c}</span>${sizeCtl("ah-"+c,sizeOf(S.ah[c],small),small,v=>`setAltgrSize('${c}',${v})`)}${mk(ed)}</div>`;}
 // The whole layout's dotted circles: how many mark cells draw one, and two buttons
 // that switch every such cell. Shown only on a layout with such cells.
 function circCtl(){if(OS!=="windows")return"";const c=circCells();if(!c.length)return"";const on=c.filter(E=>E.circ).length,ed=c.some(E=>E.circ!==E.ocirc);
@@ -641,7 +660,7 @@ function circCtl(){if(OS!=="windows")return"";const c=circCells();if(!c.length)r
   + `<button onclick="setCircAll(true)">all ◌</button> <button onclick="setCircAll(false)">no ◌</button></span>`;}
 function buildOffPanel(){const S=STATE[LANG];
  let h=`<div class="offhdr">layout offsets (whole ${LANG}) — click a category to frame its keys`
-  + `</div><div class="offhdr">½ AltGr hint: ${['letter','num','sym'].map(halfChk).join('')}</div>`
+  + `</div><div class="offhdr">AltGr hint size: ${['letter','num','sym'].map(sizeCat).join('')}</div>`
   + (circCtl()?`<div class="offhdr">${circCtl()}</div>`:"")
   + `<div class="offgroups">`;
  for(const c of['letter','num','sym']){const hl=hlCat===c?`box-shadow:0 0 0 2px ${CATCOL[c]} inset;`:'';
@@ -818,6 +837,10 @@ function resetLayout(){const S=STATE[LANG];if(!S)return;
 // bar reads like the language layer on the board rather than like the spreadsheet's
 // column order. Buttons of edited layouts go amber (.mod), the current one is
 // highlighted (.cur); refreshLangBar only re-tags existing buttons.
+// The layout list folds: a click on a layout closes it, the button with the layout's
+// name in the title opens and closes it.
+function foldLangs(fold){const f=document.getElementById("langbar").classList.toggle("folded",fold);
+ document.getElementById("langarrow").textContent=f?"▾":"▴";}
 function buildLangBar(){const bar=document.getElementById("langbar");bar.innerHTML="";
  const by={};for(const code of DATA.order)(by[DATA.langs[code].region||"Other"] ||= []).push(code);
  const HL=DATA.highlight||[];
@@ -832,7 +855,7 @@ function buildLangBar(){const bar=document.getElementById("langbar");bar.innerHT
   const box=document.createElement("div");box.className="langbtns";
   for(const code of codes){const b=document.createElement("button");if(!isNew)b.id="lb_"+code;
    b.className="langbtn"+(HL.includes(code)?" new":"");b.dataset.code=code;b.textContent=code;
-   b.onclick=()=>switchLang(code);box.appendChild(b);}
+   b.onclick=()=>{switchLang(code);foldLangs(true);};box.appendChild(b);}
   row.appendChild(box);bar.appendChild(row);});
  refreshLangBar();}
 // ── per-layout warning scan ────────────────────────────────────────────────────
@@ -890,8 +913,10 @@ function refreshLangBar(){for(const b of document.querySelectorAll("#langbar .la
  b.textContent=code+(w&&w.oob?" ●":(w&&w.ov?" ○":""));
  b.title=(w?(w.keys.length?w.keys.join("\n"):"clean"):"not scanned yet")
   +(nlv?`\n${nlv} key(s) with a Shift+AltGr character on ${OS} (underlined)`:"")
-  +(nonly?`, ${nonly} of them with nothing on AltGr alone (solid underline)`:"");}}
-buildLangBar();
+  +(nonly?`, ${nonly} of them with nothing on AltGr alone (solid underline)`:"");}
+ const ed=DATA.order.filter(c=>STATE[c]&&exportLang(STATE[c]).length);
+ document.getElementById("modmsg").textContent=ed.length?`changed: ${ed.join(" ")}`:"";}
+buildLangBar();foldLangs(DATA.order.length<2);
 loadLang(DATA.order[0]);document.getElementById("langname").textContent=LANG;
 document.getElementById("viewhint").textContent=VIEWHINT[VIEW];
 buildOffPanel();buildGrid();refreshClip();scanAll();

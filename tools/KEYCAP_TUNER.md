@@ -62,7 +62,7 @@ not yours; amber = look, this one is.
 **Reset layout** reverts every edit of the current layout; **Export** emits one
 `=== code ===` block per edited layout — feed the whole box straight to `apply_tuner.py`
 (below). **Copy positions** / **Paste positions** carry a layout's *settings* to
-another one — the 18 H/V offsets plus the three ½-AltGr flags, i.e. exactly the
+another one — the 18 H/V offsets plus the three AltGr hint sizes, i.e. exactly the
 `[offset]` / `[altgrhalf]` lines Export emits — which is what makes the ~22 `ar-*`
 clones and the `es-*` / `en-*` folds cheap to tune. The Paste button names its source
 so a stale clipboard is visible; **Reset layout** undoes a paste.
@@ -75,6 +75,8 @@ button); both share the same render mirror and page code.
 
 ## Using it
 
+- The list of layouts folds. Click a layout and the list closes; the button with the
+  layout's name in the title opens it again. Beside the title are the layouts with changes.
 - **base = green, Shift = blue, AltGr = red**; overlaps mix; faded pixels are
   **clipped off the 72×40 keycap**; a faint crosshair marks each element's **offset
   origin** (the anchor the H/V offset sets).
@@ -96,16 +98,24 @@ button); both share the same render mirror and page code.
   gets a tint overlay showing its origin quadrant — everything except the **top-right**
   of the origin. Click an element's control block to activate it and preview its tint
   **without nudging**; selecting a key activates **base** by default.
-- Each element also has a **½** box: it draws that one legend at half size by putting
-  `\x10` (HINT_SMALL) first in the cell, e.g. `U"\x10" ORIYA_0B14`. Use it for a
-  legend that does not fit at full size, before you drop it. It works on base, Shift
-  and AltGr. On a Shift or AltGr cell it shrinks only the preview: while the modifier
-  is held, the firmware skips the `\x10` and the 2px nudges right after it, so the
-  held legend is full size at the normal legend position (`skip_preview_prefix()` in
-  `keys_com/render_key.c`; the **Shift held** and **AltGr held** views show this). On an AltGr cell whose category already has the **½ AltGr hint** box
-  ticked it changes nothing, because that hint is already half size. A changed box is
-  marked with an amber `*`. A cell the layout has dropped can be shown again: untick
-  **drop**, and the export writes the cell back.
+- Each element also has a **size**: **original**, **½** or **small**. Use one of the two
+  smaller sizes for a legend that does not fit, before you drop it.
+  - **½** halves the original glyph.
+  - **small** draws the glyph of the small font (the `_*Hint_` fonts, 17 px, Tibetan
+    20 px) as it is. It is offered only where that font has a character of the legend.
+  - In the cell, `\x10` (HINT_SMALL) comes first, e.g. `U"\x10" ORIYA_0B14`: it draws the
+    small font where there is a glyph and halves the original elsewhere. **½** on a
+    legend the small font has writes `\x10\x1C` (HINT_CUT), which needs a firmware that
+    knows `\x1C`.
+  - It works on base, Shift and AltGr. On a Shift or AltGr cell it shrinks only the
+    preview: while the modifier is held, the firmware skips the `\x10`, the `\x1C` and
+    the 2px nudges right after them, so the held legend has the original size at the
+    normal legend position (`skip_preview_prefix()` in `keys_com/render_key.c`; the
+    **Shift held** and **AltGr held** views show this).
+  - The size of an AltGr cell takes priority over the **AltGr hint size** of its category.
+    With **original** the category decides.
+  - A changed size is marked with an amber `*`. A cell the layout has dropped can be shown
+    again: untick **drop**, and the export writes the cell back.
 - Below the key editor: the **whole-layout offsets** grouped by category (**letter** = purple,
   **num** = orange, **sym** = apple-green; each labelled with examples, e.g. `num: 1, 2,
   3, …`). Each category × small/shift/altgr is a **d-pad** (▲▼ = V up/down, ◀▶ = H
@@ -119,18 +129,15 @@ button); both share the same render mirror and page code.
   AltGr-held view (`VAR_SMALL`); the unshifted **base** is never hidden (it always
   draws), so hiding **small** only affects the AltGr-held view — in the tuner's
   unshifted preview it just pushes the base off-keycap (flagged out-of-bounds).
-- Above the offsets: **½ AltGr hint · letter · num · sym** — the
-  `{letter|num|sym.altgrhalf}` opt-in, one checkbox per category. Tick one and every
-  key of that category redraws its AltGr hint at half size, so "should this layout
-  halve?" is a question you answer by looking. It is per **layout** *and* per
-  **category**, the same three-way split the H/V offsets use. A glyph whose ink is
-  `ALTGR_HALF_MIN_INK_H` (7) px tall or less stays full size — halving a 2×3 px Hebrew
-  nikud makes it a dot — so on the Indic layouts most letter hints do not change even
-  with the box ticked, because they are bare combining marks. A changed box is marked
-  with an amber `*`, and it exports as `[altgrhalf] <cat> = 0|1`.
-  ⚠️ **Only `{letter.…}` is set in the spreadsheet today** (the 22 Arabic-script and 7
-  Indic layouts); `num` and `sym` exist so the choice can be made, and no layout uses
-  them yet.
+- Above the offsets: **AltGr hint size** for letter, num and sym, the
+  `{letter|num|sym.altgrhalf}` settings: **original** (0), **½** (2) or **small** (1).
+  Pick one and every key of that category redraws its AltGr hint. It is per **layout**
+  *and* per **category**, the same split the H/V offsets use. With **small**, a character
+  the small font does not have is halved. A glyph whose ink is `ALTGR_HALF_MIN_INK_H` (7)
+  px tall or less keeps its original size, because halving a 2×3 px Hebrew nikud makes it
+  a dot. So on the Indic layouts most letter hints do not change: they are bare combining
+  marks. A changed size is marked with an amber `*` and exports as
+  `[altgrhalf] <cat> = 0|1|2`. ⚠️ A firmware without `\x1C` draws 2 as 1.
 - **view: resting · Shift held · AltGr held** — the three states a keycap can be in.
   These are separate branches of the firmware's `render_key()`, not a re-tint of the
   resting one, so they are **rendered** rather than annotated:
@@ -243,8 +250,6 @@ button); both share the same render mirror and page code.
   held-only (`legend_plan_clamp_keep_top()` in the firmware). It applies to the
   resting Shift preview, the resting AltGr hint and the AltGr-held legend; a legend
   that fits is placed the same way either way.
-- A legend at half size uses the glyph of the `_*Hint_` fonts (17 px, Tibetan 20 px) where
-  the fonts have one, as the keyboard does.
 - **¾** (every cell): the legend is drawn at 3/4 size wherever it is not half size.
   The box puts `\x1B` (HINT_3Q) right before the glyph, after the cell's nudges, so a
   ½ preview stays half and the AltGr-held legend (which drops the `\x10`) is 3/4. A
@@ -268,11 +273,11 @@ KC_D altgr: <drop / empty>             # clear that cell
 [os linux] KC_M altgr: A_NAME B_NAME   # the AltGr legend on Linux -> lang/os_legends.yaml
 [os macos] KC_A shift: U"\f" A_NAME    # a cell changed in the macOS view -> lang/os_legends.yaml
 [accept] KC_J shift = 5                # accepted clipping -> lang/bounds_accept.yaml
-KC_E shift: U"\x10" ARABIC_THEH        # ½: \x10 (HINT_SMALL) first draws the cell half size
+KC_E shift: U"\x10" ARABIC_THEH        # size: \x10 = small font, \x10\x1C = ½ where the small font has it
 KC_W base: DEVANAGARI_0948             # ◌ off: the bare mark instead of DEVA_DC_0948
 KC_W caps: DEVANAGARI_0948             # the Caps Lock cell that copies it
 [offset] letter shift H = 44           # a settings value -> the SET[cat] offset rows
-[altgrhalf] letter = 1                 # the {<cat>.altgrhalf} row; 0 CLEARS it
+[altgrhalf] letter = 1                 # the {<cat>.altgrhalf} row: 1 small, 2 ½; 0 CLEARS it
 ```
 
 **Apply it automatically**: `apply_tuner.py` parses exactly this format and writes the
@@ -301,7 +306,8 @@ Embedded in a cell, they nudge the glyph (the tuner d-pad emits these):
 | `\f`   (0x0c) | up 2px   | `\x05` | down 2px |
 | `\b`   (0x08) | left 2px | `\x06` | right 2px |
 
-`\x10` (HINT_SMALL, the **½** box) draws the rest of the cell at half size; the
+`\x10` (HINT_SMALL) draws the rest of the cell in the small font, or halved where there is
+no small glyph; `\x10\x1C` (HINT_CUT) always halves. The
 nudges after it still move 2px. (`\t`/`\v` are coarse tab stops, `\n`/`\r`/`\x18` reset — see `disp_array.c`.) The
 category **offsets** (VAR_* settings) are arbitrary px and move every key in the
 category at once.

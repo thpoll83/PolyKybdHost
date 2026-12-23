@@ -49,9 +49,11 @@ HINT_TOP = 0x1A        # first in a cell (or right after \x19): a legend too tal
                        # keycap keeps its top (render_key.c cell_keeps_top); draws nothing
 HINT_3Q = 0x1B         # rest of the run at 3/4 scale (kdisp_write_gfx_char_3q); SMALL
                        # takes priority, so it acts where the \x10 is dropped (held view)
+HINT_CUT = 0x1C        # a SMALL run halves the full-size glyph also where a hint-face
+                       # glyph exists; no effect without \x10
 ALTGR_HALF_MIN_INK_H = 7   # halve the AltGr hint only when its ink is taller than this
 HINT_MID = 0x16        # rest of the run from the standalone 19px UI face
-HINT_BASE = 0x17       # back to the caller pool at full size; clears SMALL, 3Q and MID
+HINT_BASE = 0x17       # back to the caller pool at full size; clears SMALL, 3Q, MID and CUT
 CURSOR_OPS = frozenset({0x05, 0x06, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x18})
 SUPPORTED_OPS = CURSOR_OPS | {HINT_SMALL, HINT_MID, HINT_BASE,
                               0x0E,   # MOVE  - absolute buffer position
@@ -59,7 +61,7 @@ SUPPORTED_OPS = CURSOR_OPS | {HINT_SMALL, HINT_MID, HINT_BASE,
                               0x13,   # BADGE - the lock-indicator box
                               0x14,   # ERASE - plot as a hole
                               0x15,   # ROT   - rotated, halved glyph
-                              HINT_HELD, HINT_TOP, HINT_3Q}
+                              HINT_HELD, HINT_TOP, HINT_3Q, HINT_CUT}
 # op -> how many following codepoints are its arguments.
 OP_ARGS = {0x0E: 2,    # MOVE (x, y)  - an ABSOLUTE buffer position
            0x0F: 1,    # HALF    (glyph) - composite at the cursor, no advance
@@ -708,11 +710,11 @@ class Renderer:
     def _font(self, cp):
         return self._font_in(self.fonts, cp)
 
-    def _run_glyph(self, pool, cp, small):
+    def _run_glyph(self, pool, cp, small, cut=False):
         """(font, codepoint, halved) for one codepoint of a text run. A SMALL run takes
         the hint-face glyph where a font has one and draws it as it is, else it halves
-        the full-size glyph: kdisp_gfx_small_glyph()."""
-        if small and 0x600 <= cp <= 0xFFFF:
+        the full-size glyph: kdisp_gfx_small_glyph(). `cut` (HINT_CUT) always halves."""
+        if small and not cut and 0x600 <= cp <= 0xFFFF:
             f = self._font_in(pool, HINT_FACE_BASE + cp)
             if f is not None:
                 return f, HINT_FACE_BASE + cp, False
@@ -825,7 +827,7 @@ class Renderer:
         x = y = 0
         xmn = ymn = 127
         xmx = ymx = -128
-        small = mid = tq = False
+        small = mid = tq = cut = False
         for is_op, cp, args in _walk_ops(cps):
             if cp == 0x05: y += 2; continue
             if cp == 0x06: x += 2; continue
@@ -840,13 +842,14 @@ class Renderer:
             if cp == 0x0d: x = 0; continue
             if cp == HINT_SMALL: small = True; continue
             if cp == HINT_3Q: tq = True; continue
+            if cp == HINT_CUT: cut = True; continue
             if cp == HINT_MID: mid = True; continue
-            if cp == HINT_BASE: small = mid = tq = False; continue
+            if cp == HINT_BASE: small = mid = tq = cut = False; continue
             # ⚠️ Composite ops are NOT measured, as in the firmware's relative bbox:
             # they need the draw origin. draw() handles them.
             if is_op and cp in OP_ARGS: continue
             pool, base_yadv = self._pool(cp, mid)
-            f, ch, half = self._run_glyph(pool, cp, small)
+            f, ch, half = self._run_glyph(pool, cp, small, cut)
             if f is None:
                 # Missing glyph: full size substitutes '!' and advances; SMALL
                 # draws nothing and does not advance (font_lookup.c, qmk#252).
@@ -920,7 +923,7 @@ class Renderer:
                 setpix(vx, vy)
         # HINT_SMALL / HINT_3Q / HINT_MID latch until HINT_BASE; \x18 resets only the
         # cursor. \x10 after \x16 half-scales the 19px face.
-        small = mid = tq = False
+        small = mid = tq = cut = False
         for is_op, cp, args in _walk_ops(cps):
             if cp == 0x05: yc += 2; continue
             if cp == 0x06: xc += 2; continue
@@ -933,8 +936,9 @@ class Renderer:
             if cp == 0x0d: xc = x; continue
             if cp == HINT_SMALL: small = True; continue
             if cp == HINT_3Q: tq = True; continue
+            if cp == HINT_CUT: cut = True; continue
             if cp == HINT_MID: mid = True; continue
-            if cp == HINT_BASE: small = mid = tq = False; continue
+            if cp == HINT_BASE: small = mid = tq = cut = False; continue
             # ⚠️ MOVE is ABSOLUTE. The firmware's jitter offset is 0 in a preview.
             if cp == 0x0E:
                 if args: xc, yc = _int8(args[0]), _int8(args[1])
@@ -959,7 +963,7 @@ class Renderer:
             # Ops without a primitive here draw NOTHING; unsupported_ops() names them.
             if is_op and cp in OP_ARGS: continue
             pool, base_yadv = self._pool(cp, mid)
-            f, ch, half = self._run_glyph(pool, cp, small)
+            f, ch, half = self._run_glyph(pool, cp, small, cut)
             if f is None:
                 # ⚠️ Only the FULL-SIZE writer substitutes '!'. The half and 3/4
                 # writers draw nothing and do not advance.
@@ -1174,8 +1178,8 @@ def shift_preview(L: Lang, li: int, row: int):
 
 def skip_preview_prefix(cps):
     """A cell that starts with \\x10 (HINT_SMALL) is a half-size preview: when the
-    modifier is held the same cell is the legend, so drop the \\x10 and the 2px nudges
-    right after it. A leading \\x19 (HINT_HELD) goes first. Mirrors
+    modifier is held the same cell is the legend, so drop the \\x10, a \\x1C (HINT_CUT) and the
+    2px nudges right after it. A leading \\x19 (HINT_HELD) goes first. Mirrors
     skip_preview_prefix() in keys_com/render_key.c."""
     if cps and cps[0] == HINT_HELD:
         cps = cps[1:]
@@ -1183,7 +1187,7 @@ def skip_preview_prefix(cps):
         cps = cps[1:]
     if not cps or cps[0] != HINT_SMALL:
         return cps
-    i = 1
+    i = 2 if len(cps) > 1 and cps[1] == HINT_CUT else 1
     while i < len(cps) and cps[i] in (0x0c, 0x08, 0x05, 0x06):
         i += 1
     return cps[i:]
@@ -1295,9 +1299,13 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
                 #
                 # ⚠️ The remaining size test only guards marks, which halving destroys:
                 # the ink-height histogram of the 318 AltGr cells is empty at 8 px.
-                if (get_setting(L, ALTGR_HALF[cat], li, VAR_ALTGR)
+                #
+                # 1 = the small font where it has the character, else cut to half;
+                # 2 = always cut to half.
+                half = get_setting(L, ALTGR_HALF[cat], li, VAR_ALTGR)
+                if (half
                         and aymx - aymn + 1 > ALTGR_HALF_MIN_INK_H and alt[0] != HINT_SMALL):
-                    alt = (HINT_SMALL,) + tuple(alt)
+                    alt = (HINT_SMALL,) + ((HINT_CUT,) if half == 2 else ()) + tuple(alt)
                     amin, amax, aymn, aymx = R.bbox(alt)
                 alt_x = 28 + h_off
                 # A big legend fills the height, so separate horizontally (keymap.c).

@@ -20,7 +20,7 @@ Export format (exactly what the tuner's Export box emits):
     KC_W caps: DEVANAGARI_0948            # the Caps Lock cell (the tuner's ◌ switch)
     [offset] letter shift H = 44          # set a category-offset cell
     [offset] sym held V = -4              # {sym.heldvoffset}: nudge the AltGr-HELD glyph
-    [altgrhalf] letter = 1                # {letter.altgrhalf}: half-size AltGr hint
+    [altgrhalf] letter = 1                # {letter.altgrhalf}: AltGr hint, 1 small font, 2 half
     [os linux] KC_M altgr: TIBETAN_0F85   # the AltGr legend on Linux (os_legends.yaml)
     [os macos] KC_T altgr: <drop / empty> # no AltGr legend on macOS
     [os linux] KC_A shift: U"\\f" NAME     # a cell moved in the tuner's Linux view
@@ -90,14 +90,14 @@ def parse_export(text):
         m = re.match(r'^===\s*(\S+)\s*===$', line)
         if m:
             lang = m.group(1); edits.setdefault(lang, []); continue
-        mh = re.match(r'^\[altgrhalf\]\s+(letter|num|sym)\s*=\s*([01])$', line)
+        mh = re.match(r'^\[altgrhalf\]\s+(letter|num|sym)\s*=\s*([012])$', line)
         if mh:
             if lang is None: sys.exit("altgrhalf line before any === code === header")
-            # 1 -> the flag; 0 -> CLEAR the cell rather than write a literal 0, so an
+            # 1 small font, 2 half -> the value; 0 -> CLEAR the cell rather than write a literal 0, so an
             # opted-out layout looks the same as one that never opted in (cog emits 0
             # for an empty cell either way, and a blank column reads as "not set").
             cat, v = mh.group(1), int(mh.group(2))
-            edits[lang].append((ALTGR_HALF[cat], VAR["altgr"], 1 if v else None))
+            edits[lang].append((ALTGR_HALF[cat], VAR["altgr"], v or None))
             continue
         mo = re.match(r'^\[offset\]\s+(letter|num|sym)\s+(small|shift|altgr|held)\s+([HV])\s*=\s*(-?\d+)$', line)
         if mo:
