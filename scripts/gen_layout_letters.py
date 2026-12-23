@@ -128,6 +128,8 @@ def needed(legends, tables):
             found = base | letters(legends.norm(keys[row]["shift"]) for row in rows)
             if 2 * sum(map(latin, base)) < len(base):
                 found = {c for c in found if not latin(c)}
+            if "\u03b1" not in found:             # not Greek: the micro sign is a symbol
+                found.discard("\u03bc")
             out.setdefault(tag[:2] + tag[3:], {})[system] = found
     return out
 

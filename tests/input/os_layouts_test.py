@@ -97,6 +97,7 @@ class MissingLettersTest(unittest.TestCase):
                 ("ba", "RU", "linux", "ru+bak"), ("tg", "TJ", "windows", "00000428"),
                 ("he", "IL", "macos", "Hebrew"),        # Latin capitals on the keycaps
                 ("te", "IN", "macos", "Telugu"),        # its own layout, without a rare letter
+                ("fr", "CD", "linux", "cd"),            # lacks µ, a symbol
                 ("ba", "RU", "macos", "unknown"), ("ja", "JP", "windows", "00000409"),
                 ("ba", "RU", "macos", None)):
             with self.subTest(lang=lang, layout=layout):
@@ -120,11 +121,15 @@ class ActiveLayoutTest(unittest.TestCase):
 
     def test_gnome(self):
         helper = LinuxGnomeInputHelper()
-        with patch.object(helper, "_read_sources", return_value=["in", "us"]):
+        run = "polyhost.input.linux_gnome_helper.subprocess.run"
+        out = b"[('xkb', 'in'), ('xkb', 'us')]\n"
+        with patch(run, return_value=mock.Mock(stdout=out)):
             self.assertEqual(helper.active_layout(), "in")
-            self.assertEqual(helper.related_layout("hi", "IN"), None)
+            self.assertIsNone(helper.related_layout("hi", "IN"))
             self.assertEqual(helper.related_layout("bn", "BD")[0], "in")
-        with patch.object(helper, "_read_sources", return_value=None):
+        with patch(run, return_value=mock.Mock(stdout=b"@a(ss) []\n")):
+            self.assertIsNone(helper.related_layout("bn", "BD"))
+        with patch(run, side_effect=subprocess.CalledProcessError(1, "gsettings")):
             self.assertIsNone(helper.related_layout("bn", "BD"))
 
     def test_windows(self):
