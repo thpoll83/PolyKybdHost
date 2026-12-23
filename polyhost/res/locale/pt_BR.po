@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 11:21+0000\n"
+"POT-Creation-Date: 2026-12-23 11:26+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: pt_BR\n"
@@ -2871,7 +2871,7 @@ msgstr ""
 msgid "Edit legend…"
 msgstr "Editar legenda…"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:671
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:673
 msgid "Click the place on the keyboard first, then the marked key below."
 msgstr "Clique primeiro no lugar no teclado e depois na tecla marcada abaixo."
 

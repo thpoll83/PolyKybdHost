@@ -656,7 +656,9 @@ class KbLayoutDialog(BoardScene, QMainWindow):
             item = item.parentItem()         # the text on a key is an item of its own
         if item is not None and self.key_buffer is not None:
             self.select_index(item.matrix_index)
-            self.key_menu().exec_(self.view.viewport().mapToGlobal(pos))
+            menu = self.key_menu()
+            menu.exec_(self.view.viewport().mapToGlobal(pos))
+            menu.deleteLater()              # else it stays a child of the window
 
     def find_place_for(self, name):
         """Show the default layer and the button of the key `name` (KC_Q), for the user to

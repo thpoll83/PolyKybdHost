@@ -8,7 +8,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 _IMPORT_ERR = None
 try:
-    from PyQt5.QtWidgets import QApplication, QMessageBox
+    from PyQt5.QtCore import QEvent
+    from PyQt5.QtWidgets import QApplication, QMenu, QMessageBox
 
     from polyhost.device.device_settings import DeviceSettings
     from polyhost.device.keys import KeyCode
@@ -180,6 +181,17 @@ class KeyboardEditorTest(unittest.TestCase):
         self.assertEqual(self.editor.pages.currentIndex(), ke.LANGUAGES)
         self.assertEqual(self.editor.languages.key, "KC_W")
         self.assertIs(self.editor.focusWidget(), self.editor.languages.rows["normal"].legend)
+
+    def test_the_menu_of_a_key_does_not_stay(self):
+        self.editor.open(ke.KEYS)
+        keys = self.editor.keys
+        item = next(iter(keys.keys.values()))
+        at = keys.view.mapFromScene(item.sceneBoundingRect().center())
+        with mock.patch.object(QMenu, "exec_") as shown:
+            keys._show_key_menu(at)
+        shown.assert_called_once()
+        QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+        self.assertEqual([m for m in keys.findChildren(QMenu) if m.actions()], [])
 
     def test_edit_legend_waits_for_the_keyboard(self):
         waiting = []

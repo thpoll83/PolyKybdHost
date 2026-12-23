@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 11:21+0000\n"
+"POT-Creation-Date: 2026-12-23 11:26+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: vi\n"
@@ -2864,7 +2864,7 @@ msgstr ""
 msgid "Edit legend…"
 msgstr "Sửa ký hiệu…"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:671
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:673
 msgid "Click the place on the keyboard first, then the marked key below."
 msgstr "Trước tiên hãy nhấp vào vị trí trên bàn phím, sau đó nhấp vào phím được đánh dấu bên dưới."
 
