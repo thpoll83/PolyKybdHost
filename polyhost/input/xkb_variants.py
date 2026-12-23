@@ -21,7 +21,20 @@ and kb-DZ: the default `bw`, `ml` and `dz` layouts are Tswana, Bambara and Kabyl
 cg-ME needs none: the default `me` layout is the Latin one with ś and ź. Lower
 Sorbian (ds-DE) uses `de(dsb_qwertz)`, the German QWERTZ base its legends follow,
 not `de(dsb)` on a QWERTY base. pz-PL is Polish on the 214 QWERTZ layout, `pl(qwertz)`;
-pl-PL is the default `pl` (Polish Programmers).
+pl-PL is the default `pl` (Polish Programmers). rl-RS, tf-TR, bp-BG and gp-GR are the
+second layouts of Serbian, Turkish, Bulgarian and Greek.
+
+ar-DZ needs `dz(ar)`: the default `dz` layout is Kabyle in Latin letters. ar-TN uses
+`ara(azerty)`, the layout that `dz(ar)` and the default `ma` (ar-MA) include: Arabic
+letters with the French number row, as Windows Arabic (102) AZERTY. fr-CM needs
+`cm(french)`, because the default `cm` is English. uz-UZ is Latin, the default `uz` is
+Cyrillic. Samoan and Tongan have no xkb layout; `us(haw)` types their macrons and ʻ.
+
+An empty variant names the default layout of ANOTHER country, for a language whose own
+country's layout is a different script or arrangement: `et` is Ethiopic (om-ET is
+Latin), `tz` is Swahili in Arabic script, `lk` Sinhala, `pk` Urdu, `my` Jawi, and `cd`
+a layout of its own with accents on the number row. Without the entry the country's
+layout would be selected whenever it is installed.
 
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
@@ -74,6 +87,25 @@ XKB_VARIANTS = {
     "os-RU": ("ru", "os_winkeys"),
     "fr-CH": ("ch", "fr"),
     "pz-PL": ("pl", "qwertz"),
+    "rl-RS": ("rs", "latin"),
+    "tf-TR": ("tr", "f"),
+    "bp-BG": ("bg", "phonetic"),
+    "gp-GR": ("gr", "polytonic"),
+    "hw-US": ("us", "haw"),
+    "sm-WS": ("us", "haw"),
+    "to-TO": ("us", "haw"),
+    "ck-US": ("us", "chr"),
+    "ar-DZ": ("dz", "ar"),
+    "ar-TN": ("ara", "azerty"),
+    "fr-CM": ("cm", "french"),
+    "uz-UZ": ("uz", "latin"),
+    "fr-CD": ("fr", ""),
+    "ln-CD": ("fr", ""),
+    "om-ET": ("us", ""),
+    "sw-TZ": ("us", ""),
+    "en-LK": ("us", ""),
+    "en-PK": ("us", ""),
+    "ms-MY": ("us", ""),
 }
 
 
@@ -83,6 +115,9 @@ def xkb_variant(lang: str, country: str):
 
 
 def gnome_source_id(lang: str, country: str):
-    """The GNOME input-source id ("ru+tt") for a PolyKybd language, or None."""
+    """The GNOME input-source id ("ru+tt", or "us" without a variant) for a PolyKybd
+    language, or None."""
     pair = xkb_variant(lang, country)
-    return f"{pair[0]}+{pair[1]}" if pair else None
+    if not pair:
+        return None
+    return f"{pair[0]}+{pair[1]}" if pair[1] else pair[0]

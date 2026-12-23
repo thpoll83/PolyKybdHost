@@ -24,6 +24,10 @@ class HeldFirstTest(unittest.TestCase):
         (_row, _col, cell), = edits["dz-BT"]
         self.assertEqual(cell, r'U"\x19\x06" TIBT_DC_0F90')
 
+    def test_altgrhalf_takes_the_three_sizes(self):
+        edits = parse_export('=== bn-BD ===\n[altgrhalf] letter = 2\n[altgrhalf] num = 1\n[altgrhalf] sym = 0\n')
+        self.assertEqual([e[2] for e in edits["bn-BD"]], [2, 1, None])
+
 
 if __name__ == "__main__":
     unittest.main()

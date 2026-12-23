@@ -45,10 +45,12 @@ def region_of(code: str) -> str:
     flat = code.replace("-", "")
     return LANG_REGION_OVERRIDE.get(flat, LANG_REGION.get(code[-2:].upper(), "Other"))
 
-# cursor / positioning control codes, plus 0x10 HINT_SMALL (the tuner's per-cell ½ toggle)
+# cursor / positioning control codes, plus 0x10 HINT_SMALL and 0x1C HINT_CUT (the tuner's
+# per-cell size: 0x10 = small font, 0x10 0x1C = ½ of the original, 0x17 = original
+# although the category has a smaller size)
 # and 0x19 HINT_HELD (its "held only" toggle), 0x1A HINT_TOP (its "top" toggle),
 # 0x1B HINT_3Q (its "¾" toggle)
-CTRL = {0x05, 0x06, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x10, 0x18, 0x19, 0x1a, 0x1b}
+CTRL = {0x05, 0x06, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x10, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c}
 
 
 def reverse_named(named: dict) -> dict:
@@ -311,7 +313,8 @@ def level_choices(L: "op.Lang", li: int, code: str, levels: dict, legends: dict,
 def glyph_pool(R: "op.Renderer", used: set) -> dict:
     """Shared codepoint -> GFX glyph metrics + bitmap for every glyph any layout uses."""
     glyphs = {}
-    for cp in sorted(used):
+    # The hint-face glyph of a character too, for the half-size runs.
+    for cp in sorted(used | {op.HINT_FACE_BASE + c for c in used if 0x600 <= c <= 0xFFFF}):
         f = R._font(cp)
         if not f or not (f.first <= cp <= f.last):
             continue
@@ -370,8 +373,8 @@ def build_data(qmk: str, codes=None) -> dict:
                         u.update(x for x in el["glyph"] if x >= 0x20)
                         if el.get("alt"):
                             u.update(el["alt"]["glyph"])
-        # {letter|num|sym.altgrhalf} -- per-layout, per-CATEGORY opt-in to the
-        # half-size AltGr hint, round-tripped like an offset. `region` groups the
+        # {letter|num|sym.altgrhalf} -- per-layout, per-CATEGORY size of the
+        # AltGr hint (0 original, 1 small font, 2 half), round-tripped like an offset. `region` groups the
         # layout bar like the keyboard's language menu (from the host's table).
         langs[c] = {"keys": keys, "offsets": offsets, "region": region_of(c), "os": per_os,
                     "lv": lv,
@@ -382,7 +385,7 @@ def build_data(qmk: str, codes=None) -> dict:
                     # language (gen_altgr_levels.py, from its CLDR alphabet)
                     "lvnote": {o: v.get("note") for o, v in (levels.get(c) or {}).items()
                                if isinstance(v, dict) and v.get("note")},
-                    "altgrhalf": {cat: (1 if op.get_setting(L, row, li, op.VAR_ALTGR) else 0)
+                    "altgrhalf": {cat: op.get_setting(L, row, li, op.VAR_ALTGR)
                                   for cat, row in op.ALTGR_HALF.items()}}
         used |= u
 
@@ -391,7 +394,8 @@ def build_data(qmk: str, codes=None) -> dict:
             "regions": LANG_REGION_ORDER + ["Other"],
             "consts": {"BASELINE": op.BASELINE, "BUFFER_X": op.BUFFER_X, "OLED_W": op.OLED_W,
                        "OLED_H": op.OLED_H, "SCREEN_WIDTH": op.SCREEN_WIDTH,
-                       "ALTGR_HALF_MIN_INK_H": op.ALTGR_HALF_MIN_INK_H}}
+                       "ALTGR_HALF_MIN_INK_H": op.ALTGR_HALF_MIN_INK_H,
+                       "HINT_FACE_BASE": op.HINT_FACE_BASE}}
 
 
 def main():

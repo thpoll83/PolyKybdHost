@@ -465,8 +465,41 @@ class LinuxXkbVariantTest(unittest.TestCase):
         with open(path, encoding="utf-8") as f:
             known = {tuple(line.split()) for line in f
                      if line.strip() and not line.startswith("#")}
-        for tag, pair in XKB_VARIANTS.items():
-            self.assertIn(pair, known, tag)
+        layouts = {layout for layout, _ in known}
+        for tag, (layout, variant) in XKB_VARIANTS.items():
+            if variant:
+                self.assertIn((layout, variant), known, tag)
+            else:   # another country's default layout, which has no variant line
+                self.assertIn(layout, layouts, tag)
+
+    def test_kde_an_empty_variant_selects_the_default_of_the_other_layout(self):
+        """om-ET is Latin: `et` is the Ethiopic layout, and us(haw) is not plain us."""
+        rc = "[Layout]\nLayoutList=et,us,us\nVariantList=,haw,\n"
+        self.assertEqual(self._kde(rc, "om", "ET"), (True, "2"))
+
+    def test_kde_an_empty_variant_that_is_not_installed_falls_back(self):
+        rc = "[Layout]\nLayoutList=de,my\nVariantList=,\n"
+        self.assertEqual(self._kde(rc, "ms", "MY"), (True, "1"))
+
+    def test_kde_algerian_arabic_is_not_the_kabyle_default(self):
+        rc = "[Layout]\nLayoutList=us,dz,dz\nVariantList=,,ar\n"
+        self.assertEqual(self._kde(rc, "ar", "DZ"), (True, "2"))
+
+    def test_kde_samoan_and_tongan_use_the_hawaiian_layout(self):
+        rc = "[Layout]\nLayoutList=us,us\nVariantList=,haw\n"
+        for lang, country in (("sm", "WS"), ("to", "TO"), ("hw", "US")):
+            self.assertEqual(self._kde(rc, lang, country), (True, "1"))
+
+    def test_kde_tongan_falls_back_to_us(self):
+        rc = "[Layout]\nLayoutList=de,us\nVariantList=,\n"
+        self.assertEqual(self._kde(rc, "to", "TO"), (True, "1"))
+
+    def test_gnome_an_empty_variant_is_the_bare_layout_id(self):
+        """The GNOME id is "us", not "us+"."""
+        from polyhost.input.xkb_variants import gnome_source_id
+        self.assertEqual(gnome_source_id("sw", "TZ"), "us")
+        result, _ = self._gnome([["tz", "us"], ["us", "tz"]], "sw", "TZ")
+        self.assertEqual(result, (True, "us"))
 
 if __name__ == "__main__":
     unittest.main()

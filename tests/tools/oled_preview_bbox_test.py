@@ -104,6 +104,27 @@ class FontBboxTest(unittest.TestCase):
     def test_mixed_run_unions_both_fonts_boxes(self):
         self.assertEqual(self.measure([A, 0xE000]), (1, 29, -14, 15))
 
+    # -- the hint face -----------------------------------------------------
+    def test_small_draws_the_hint_face_glyph_as_it_is(self):
+        full = _font(0xF00, 0xF01, 40, {c: (20, 30, 22, 2, -28) for c in (0xF00, 0xF01)})
+        cp = op.HINT_FACE_BASE + 0xF00
+        hint = _font(cp, cp, 40, {cp: (9, 15, 11, 1, -13)})
+        R = op.Renderer([make_base(), full, hint])
+        self.assertEqual(R.bbox([0x10, 0xF00]), (1, 9, -13, 1))
+        self.assertEqual(R.bbox([0x10, 0xF00, 0xF00]), (1, 20, -13, 1))
+        self.assertEqual(R.bbox([0x10, 0x1B, 0xF00, 0xF00]), (1, 20, -13, 1))
+        self.assertEqual(R.bbox([0xF00]), (2, 21, -28, 1))
+        self.assertEqual(R.bbox([0x10, 0xF01]), (1, 10, -14, 0))
+        self.assertEqual(op.Renderer([make_base(), full]).bbox([0x10, 0xF00]), (1, 10, -14, 0))
+        # HINT_CUT (\x1C): halved although a hint glyph exists; alone it changes nothing
+        self.assertEqual(R.bbox([0x10, 0x1C, 0xF00]), (1, 10, -14, 0))
+        self.assertEqual(R.bbox([0x1C, 0x10, 0xF00]), (1, 10, -14, 0))
+        self.assertEqual(R.bbox([0x1C, 0xF00]), R.bbox([0xF00]))
+        self.assertEqual(R.bbox([0x10, 0x1C, 0x17, 0x10, 0xF00]), R.bbox([0x10, 0xF00]))
+        # HINT_BASE (\x17) first in a cell of a category with a smaller size: original size
+        for prefix in ([0x10], [0x10, 0x1C]):
+            self.assertEqual(R.bbox([*prefix, 0x17, 0xF00]), R.bbox([0xF00]))
+
     # -- cursor ops --------------------------------------------------------
     def test_vertical_nudges_move_the_baseline(self):
         self.assertEqual(self.measure([0x05, A]), (1, 6, -8, 1))

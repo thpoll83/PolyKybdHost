@@ -66,6 +66,18 @@ class PickInputSourceTest(unittest.TestCase):
         # With only one of them enabled, either code still gets a Polish source.
         self.assertIs(pick_input_source([pro], "pz", "PL", alternatives=["pl-PL"]), pro)
 
+    def test_the_second_layouts_of_set_5_and_their_first_layouts(self):
+        for lang, first, second, code, one, two in (
+                ("sr", "sr", "rl", "RS", "Serbian", "Serbian-Latin"),
+                ("tr", "tr", "tf", "TR", "Turkish-QWERTY-PC", "Turkish-Standard"),
+                ("bg", "bg", "bp", "BG", "Bulgarian", "Bulgarian-Phonetic"),
+                ("el", "el", "gp", "GR", "Greek", "GreekPolytonic")):
+            a, b = src(one, one, [lang]), src(two, two, [lang])
+            for order in ([a, b], [b, a]):
+                self.assertIs(pick_input_source(order, first, code), a)
+                self.assertIs(pick_input_source(order, second, code,
+                                                alternatives=[f"{first}-{code}"]), b)
+
     def test_hint_miss_falls_back_to_the_first_language_match(self):
         # No hint entry names Dvorak, and en-AU has no entry at all: the right
         # language still wins rather than the call failing.

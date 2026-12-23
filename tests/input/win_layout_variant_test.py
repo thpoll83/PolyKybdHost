@@ -85,6 +85,34 @@ class LayoutVariantSwitchTest(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(now, PROGRAMMERS)
 
+    def test_the_second_layouts_of_set_5(self):
+        """Serbian (Latin) keeps the layout id 0x081a without a registry entry; Turkish F
+        is a variant like Polish (214). Each stops on its own layout."""
+        serbian, latin = 0x0C1A281A, 0x081A241A
+        q, f = 0x041F041F, 0xF014041F
+        ids = {0x0014: "0001041f"}
+        for code, want, order in (("rl-RS", latin, [serbian, latin, US]),
+                                  ("sr-RS", serbian, [latin, serbian, US]),
+                                  ("tf-TR", f, [q, f, US]), ("tr-TR", q, [f, q, US])):
+            with patch.dict(IDS, ids):
+                ok, now, _ = self._run(code, order)
+            self.assertTrue(ok, code)
+            self.assertEqual(now, want, code)
+
+    def test_si_LK_stops_on_wij_9(self):
+        """The si-LK keycaps show Sinhala - Wij 9, not the default Sinhala layout."""
+        sinhala, wij_9 = 0x045B045B, 0xF045045B
+        with patch.dict(IDS, {0x0045: "0001045b"}):
+            ok, now, _ = self._run("si-LK", [US, sinhala, wij_9])
+            self.assertTrue(ok)
+            self.assertEqual(now, wij_9)
+
+    def test_every_variant_culture_is_a_plain_language_and_country(self):
+        """The fallback calls set_language(*culture.split("-"))."""
+        for code, (culture, klid) in win_helper._LAYOUT_VARIANTS.items():
+            self.assertEqual(culture.count("-"), 1, code)
+            self.assertEqual(len(klid), 8, code)
+
     def test_a_debug_menu_country_with_a_dash_still_finds_the_variant(self):
         helper = win_helper.WindowsInputHelper()
         with patch.object(helper, "_set_layout_variant", return_value=(True, "x")) as v:

@@ -33,6 +33,9 @@ class KeepTopTest(unittest.TestCase):
         self.assertEqual(op.skip_preview_prefix([op.HINT_HELD, op.HINT_TOP, op.HINT_SMALL, 0x0c, ord("a")]),
                          [ord("a")])
 
+    def test_the_held_view_drops_the_cut_marker_of_a_half_size_preview(self):
+        self.assertEqual(op.skip_preview_prefix([op.HINT_SMALL, op.HINT_CUT, 0x0c, ord("a")]), [ord("a")])
+
 
 if __name__ == "__main__":
     unittest.main()
