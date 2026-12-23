@@ -65,6 +65,9 @@ class UserLanguagesDialogTest(unittest.TestCase):
         patch = mock.patch.object(uld.message_box, "question", return_value=QMessageBox.Yes)
         self.question = patch.start()
         self.addCleanup(patch.stop)
+        patch = mock.patch.object(uld.message_box, "warning")
+        self.warning = patch.start()
+        self.addCleanup(patch.stop)
         # The layout card is tested in user_layout_card_test.py; no real folder is read.
         config = tempfile.TemporaryDirectory()
         self.addCleanup(config.cleanup)
@@ -205,6 +208,38 @@ class UserLanguagesDialogTest(unittest.TestCase):
         dialog = self.open(core)
         self.choose(dialog.rows["normal"].kind, "legend")
         self.assertEqual(dialog.draft.legend("KC_Q", "shift"), "")
+
+    def test_a_save_that_the_window_refuses_is_a_message_and_shows_the_key(self):
+        """The status line alone was missed on the hardware test."""
+        core = _Core()
+        dialog = self.open(core)
+        self.type_in(dialog.tag, "la-VA")
+        self.type_in(dialog.rows["normal"].legend, "q")
+        self.choose(dialog.rows["normal"].kind, "unicode")        # and no characters
+        dialog._pick_key("KC_A")
+        dialog.save_button.click()
+        self.assertEqual(core.calls, [])
+        self.assertIn("KC_Q", self.warning.call_args.args[2])
+        self.assertEqual(dialog.key, "KC_Q")
+
+    def test_a_save_that_the_keyboard_refuses_is_a_message(self):
+        core = _Core()
+        core.refuse = "The keyboard did not answer"
+        dialog = self.open(core)
+        self.type_in(dialog.tag, "la-VA")
+        self.type_in(dialog.rows["normal"].legend, "q")
+        dialog.save_button.click()
+        self.assertIn(core.refuse, self.warning.call_args.args[2])
+
+    def test_the_question_names_what_is_not_saved(self):
+        core = _Core()
+        core.user_language_define(0, "la-VA", {"KC_Q": "q", "KC_A": "a"})
+        dialog = self.open(core)
+        self.type_in(dialog.rows["normal"].legend, "w")
+        dialog.close()
+        text = self.question.call_args.args[2]
+        self.assertIn("Keys: Q\n", text)
+        self.assertNotIn("la-VA", text)
 
     def test_unsaved_edits_are_not_lost_without_a_question(self):
         dialog = self.open(_Core())

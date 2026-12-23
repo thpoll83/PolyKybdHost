@@ -11,6 +11,7 @@ without blocking the GUI thread.
 user_lang_outputs.split() takes it.
 """
 import copy
+import logging
 import sys
 import unicodedata
 
@@ -29,6 +30,8 @@ from polyhost.gui.user_layout_card import LEVELS, UserLayoutCard, offered
 from polyhost.i18n import N_, _, _f
 from polyhost.services import cldr_keyboard, user_lang_outputs, user_languages
 from polyhost.services.user_languages import VARIANT_NAMES, UserLanguageError
+
+log = logging.getLogger("PolyHost")
 
 #: The keys with a language legend, as they stand on an ISO board.
 BOARD = (
@@ -82,6 +85,11 @@ class Draft:
     def same_as(self, other):
         return (self.tag, self.override, self.description()) == \
             (other.tag, other.override, other.description())
+
+    def changed_keys(self, other):
+        """The keys that differ from `other`, in its order and then this one's."""
+        mine, theirs = self.description(), other.description()
+        return [k for k in {**theirs, **mine} if mine.get(k) != theirs.get(k)]
 
     def legend(self, key, level):
         return self.keys.get(key, {}).get(level) or ""
@@ -452,7 +460,10 @@ class UserLanguagesDialog(QDialog):
         error = (self.draft.error() if self.draft.description()
                  else _("Give at least one key a legend first."))
         if error:
-            self.status.setText(error)
+            wrong = next((k for k in self.tile if self.draft.key_error(k)), None)
+            if wrong:
+                self._pick_key(wrong)
+            self._save_failed(error)
             return
         slot, tag, override = self.slot, self.draft.tag, self.draft.override
         keys, shown = self.draft.description(), self._shown()
@@ -461,11 +472,19 @@ class UserLanguagesDialog(QDialog):
             slot, tag, keys, override, expected=shown),
                        self._written)
 
+    def _save_failed(self, error):
+        """A window of its own: the status line alone was missed, and the language was not
+        on the keyboard."""
+        text = _f("Could not save the user language: {error}", error=error)
+        log.warning("User language %d (%s) not saved: %s", self.slot + 1, self.draft.tag, error)
+        self.status.setText(text)
+        message_box.warning(self, _("User languages"), text)
+
     def _written(self, ok, result):
         self._set_busy(None)
         self._on_changed()
         if not ok:
-            self.status.setText(_f("Could not save the user language: {error}", error=result))
+            self._save_failed(result)
             return
         text = _("Saved.")
         missing = (result or {}).get("missing") if isinstance(result, dict) else None
@@ -669,8 +688,18 @@ class UserLanguagesDialog(QDialog):
     # -- closing -----------------------------------------------------------------------
 
     def _may_discard(self):
-        return not self.changed() or message_box.question(
-            self, _("User languages"), _("Discard the changes that are not saved?"),
+        if not self.changed():
+            return True
+        what = []
+        if (self.draft.tag, self.draft.override) != (self.saved.tag, self.saved.override):
+            what.append(_f("Language tag: {tag}", tag=self.draft.tag or "-"))
+        keys = [k.removeprefix("KC_") for k in self.draft.changed_keys(self.saved)]
+        if keys:
+            what.append(_f("Keys: {keys}", keys=", ".join(keys)))
+        return message_box.question(
+            self, _("User languages"),
+            "\n".join([_("These changes are not on the keyboard yet:"), *what, "",
+                       _("Discard the changes that are not saved?")]),
             default=QMessageBox.No) == QMessageBox.Yes
 
     def reject(self):

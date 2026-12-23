@@ -183,6 +183,9 @@ QComboBox::drop-down {{
     border: none;
 }}
 QComboBox::down-arrow {{ image: url("{down}"); width: {arrow}px; height: {arrow}px; }}
+/* Fusion draws the open list with this rule: without it, the selected row keeps the field's
+   background under the white text of a selection. */
+QComboBox::item:selected {{ background: {accent}; color: {HIGHLIGHT_TEXT_COLOR.name()}; }}
 
 QAbstractSpinBox {{ padding-right: {px(20)}px; }}
 QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {{
