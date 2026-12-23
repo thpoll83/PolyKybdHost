@@ -11,7 +11,7 @@ from polyhost.device.device_settings import DeviceSettings
 from polyhost.device.mock_firmware import MockFirmware, MockHidHelper
 from polyhost.device.poly_kybd import (FEATURE_MIN_PROTOCOL, USER_LANG16_MIN_PROTOCOL,
                                        USER_LANG_MIN_PROTOCOL, PolyKybd, protocol_supports)
-from polyhost.services import user_lang_outputs
+from polyhost.services import user_lang_outputs, user_lang_picture
 from polyhost.services import user_languages as ul
 from polyhost.settings import PolySettings
 from polyhost._version import __protocol__
@@ -429,6 +429,61 @@ class UserLangWireTest(unittest.TestCase):
         self.sent.clear()
         for ok, msg in (self.keeb.write_user_lang_outputs(0, b""),
                         self.keeb.read_user_lang_outputs(0, 70), self.keeb.set_user_lang_typing(0)):
+            self.assertFalse(ok)
+            self.assertIn("too old", msg)
+        self.assertEqual(self.sent, [])
+
+    def test_the_chosen_flag(self):
+        cells = ul.encode({"KC_A": "a"})
+        self.assertTrue(self.keeb.enumerate_lang()[0])
+        self.sent.clear()
+        number = self.keeb.builtin_codes.index("frFR")
+        self.assertTrue(self.keeb.write_user_lang(2, "haw-NZ", cells, flag="frFR")[0])
+        self.assertEqual(self.sent[0][1:16], bytes([Cmd.USER_LANG.value, UserLang.OP_BEGIN, 2, 2])
+                         + b"haw\0\0\0\0NZ" + number.to_bytes(2, "little"))
+        info = self.keeb.get_user_lang_info(2)[1]
+        self.assertEqual((info["flag"], info["override"]), ("frFR", False))
+        # The next write without one goes back to the keyboard's own choice.
+        self.assertTrue(self.keeb.write_user_lang(2, "haw-NZ", cells)[0])
+        self.assertIsNone(self.keeb.get_user_lang_info(2)[1]["flag"])
+        self.assertIsNone(self.keeb.get_user_lang_info(3)[1]["flag"])         # empty
+        self.sent.clear()
+        self.assertFalse(self.keeb.write_user_lang(2, "haw-NZ", cells, flag="xxXX")[0])
+        self.keeb.protocol_version = 52
+        ok, msg = self.keeb.write_user_lang(2, "haw-NZ", cells, flag="frFR")
+        self.assertFalse(ok)
+        self.assertIn("too old", msg)
+        self.assertEqual(self.sent, [])
+
+    def test_a_flag_picture_of_its_own(self):
+        cells = ul.encode({"KC_A": "a"})
+        self.assertTrue(self.keeb.enumerate_lang()[0])
+        self.sent.clear()
+        data = bytes(range(256)) + bytes(24)
+        flag = user_lang_picture.to_flag(data)
+        ok, msg = self.keeb.write_user_lang(2, "haw-NZ", cells, flag=flag)
+        self.assertTrue(ok, msg)
+        self.assertEqual(self.sent[0][4], UserLang.REQ_FLAG)
+        self.assertEqual(self.sent[0][14:16], b"\xfe\xff")
+        sent = b"".join(bytes(s[7:7 + s[6]]) for s in self.sent
+                        if s[1] == Cmd.USER_LANG.value and s[2] == UserLang.OP_DATA)
+        self.assertEqual(sent, cells + data + ul.crc(data).to_bytes(4, "little"))
+        info = self.keeb.get_user_lang_info(2)[1]
+        self.assertEqual((info["flag"], info["picture_crc"]), ("picture", ul.crc(data)))
+        self.assertEqual(self.keeb.read_user_lang_picture(2), (True, flag))
+        ask = self.keeb._user_lang_cmd
+        with mock.patch.object(self.keeb, "_user_lang_cmd", lambda *a: (ask(*a)[0], ask(*a)[1][:42])):
+            self.assertFalse(self.keeb.get_user_lang_info(2)[0])      # not "no flag"
+        self.assertEqual(self.keeb.read_user_lang(2), (True, cells))
+        self.assertTrue(self.keeb.write_user_lang(2, "haw-NZ", cells)[0])
+        info = self.keeb.get_user_lang_info(2)[1]
+        self.assertEqual((info["flag"], info["picture_crc"]), (None, 0))
+        self.assertFalse(self.keeb.read_user_lang_picture(2)[0])
+        self.sent.clear()
+        self.assertFalse(self.keeb.write_user_lang(2, "haw-NZ", cells, flag="picture:AAAA")[0])
+        self.keeb.protocol_version = 53
+        for ok, msg in (self.keeb.write_user_lang(2, "haw-NZ", cells, flag=flag),
+                        self.keeb.read_user_lang_picture(2)):
             self.assertFalse(ok)
             self.assertIn("too old", msg)
         self.assertEqual(self.sent, [])

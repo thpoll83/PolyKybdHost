@@ -117,6 +117,15 @@ class XkbLayoutTest(unittest.TestCase):
         with self.assertRaisesRegex(XkbError, "does not load"):
             xkb_layout.verify(layout)
 
+    def test_the_users_own_name_is_in_the_file(self):
+        keys = {"KC_Q": {"normal": "ŧ", "output": "legend"}}
+        plain = xkb_layout.generate("la-VA", keys)
+        named = xkb_layout.generate("la-VA", keys, title="My\nLatin */ \\")
+        xkb_layout.verify(named)
+        self.assertEqual((xkb_layout.title_of(plain.text), xkb_layout.title_of(named.text)),
+                         ("", "My Latin */ \\"))
+        self.assertEqual((named.name, xkb_layout.tag_of(named.text)), (plain.name, "la-VA"))
+
     def test_a_language_without_outputs_has_no_layout(self):
         with self.assertRaisesRegex(XkbError, "no key has an output"):
             xkb_layout.generate("la-VA", {"KC_Q": "q"})
@@ -133,6 +142,11 @@ class RulesFileTest(unittest.TestCase):
         self.assertIn("<iso639Id>haw</iso639Id>", two)
         self.assertEqual(xkb_install.rules_without(two, "polykybd_haw_us"), text)
         self.assertEqual(xkb_install.rules_without(text, "polykybd_la_va"), _USER_XML)
+
+    def test_the_users_own_name(self):
+        text = xkb_install.rules_with(_USER_XML, "polykybd_la_va", "la-VA", "A <b> & c")
+        self.assertIn("<description>A &lt;b&gt; &amp; c</description>", text)
+        self.assertIn("PolyKybd la-VA", xkb_install.rules_with(text, "polykybd_la_va", "la-VA"))
 
     def test_files_without_a_layout_list(self):
         for body in ("<layoutList/>", "", "<optionList/>"):

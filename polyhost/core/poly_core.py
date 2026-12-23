@@ -1542,7 +1542,8 @@ class PolyCore(Observable):
     # ---- User language slots for an AI assistant (logged, undoable) -----------------
 
     def _user_lang_state(self, slot, restorable=False):
-        """(ok, None for an empty slot, or {"tag", "override", "keys"}).
+        """(ok, None for an empty slot, or {"tag", "override", "keys"}, with "flag" when one
+        was chosen, so a state logged before protocol 53 still compares).
         restorable=True refuses a slot whose legends do not encode back to the bytes
         the keyboard holds (damaged flash): undo could not put such a slot back."""
         from polyhost.services import user_languages
@@ -1569,7 +1570,20 @@ class PolyCore(Observable):
         except OSError as e:
             # Not "no outputs": undo would compare or restore the wrong state.
             return False, f"cannot read the outputs of {info['tag']} on this computer: {e}"
-        return True, {"tag": info["tag"], "override": info["override"], "keys": keys}
+        ok, chosen = self._user_lang_flag(slot, info)
+        if not ok:
+            return False, chosen
+        flag = {"flag": chosen} if chosen else {}
+        return True, {"tag": info["tag"], "override": info["override"], "keys": keys, **flag}
+
+    def _user_lang_flag(self, slot, info):
+        """(ok, the flag chosen for the slot as write_user_lang() takes it): a picture of its
+        own is read from the keyboard, a language code is in the info already."""
+        from polyhost.services import user_lang_picture
+        if info.get("flag") != user_lang_picture.UNREAD:
+            return True, info.get("flag")
+        return self._device_call("user_lang_read_picture",
+                                 lambda c: self.keeb.read_user_lang_picture(slot))
 
     def _keyboard_stores_outputs(self) -> bool:
         """From the protocol already read: no device I/O."""
@@ -1614,7 +1628,7 @@ class PolyCore(Observable):
         if "tag" not in state:   # logged by a host before protocol 48, under a code
             return False, "this change was logged with a language code; a slot now takes a language tag"
         return self._user_lang_define_locked(slot, state["tag"], keys, cells, outputs,
-                                             state["override"])
+                                             state["override"], flag=state.get("flag"))
 
     def _assistant_user_lang(self, slot, after):
         """Write slot `slot` to `after` (None: empty) and log the change."""
@@ -1627,6 +1641,8 @@ class PolyCore(Observable):
             ok, before = self._user_lang_state(slot, restorable=True)
             if not ok:
                 return False, before
+            if after and before and before["tag"] == after["tag"] and before.get("flag"):
+                after = {**after, "flag": before["flag"]}     # the user's choice stays
             ok, res = self._user_lang_put(slot, after)
             if not ok:
                 # A failed upload after BEGIN leaves the slot empty on the keyboard:
@@ -4247,11 +4263,16 @@ class PolyCore(Observable):
 
     def user_languages_get(self, with_keys=False, keys_of=None):
         """(ok, {"available", "typing": _language_typing(), "slots": [...]}). Each
-        slot: {"slot", "filled", "tag", "code", "override", "lang_number", "other_half"},
+        slot: {"slot", "filled", "tag", "code", "override", "lang_number", "other_half",
+        "flag"},
         plus "keys" (the legends, as
         services/user_languages.decode() gives them, with their "output",
         services/user_lang_outputs.py) for a filled slot when `with_keys`. `keys_of`: the
-        slots to read them for, None for all. One slot takes about 3 s on a keyboard."""
+        slots to read them for, None for all. One slot takes about 3 s on a keyboard.
+        "flags" are the flags a slot can show (services/user_lang_flags.py), [] when the
+        keyboard cannot take a choice (before protocol 53). "own_picture": it takes a picture
+        as the flag (protocol 54); "flag" is then services/user_lang_picture.py's value, or
+        "picture" alone for a slot whose keys or whose picture were not read."""
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
         with self._user_lang_lock:
@@ -4261,7 +4282,7 @@ class PolyCore(Observable):
         """user_languages_get with _user_lang_lock held: a slot's code and legends
         are read without another client's write between them."""
         from polyhost.services import user_languages
-        out = {"available": False, "typing": self._language_typing(), "slots": []}
+        out = {"available": False, "typing": self._language_typing(), "slots": [], "flags": []}
         # 0 on firmware without user languages: index 0 still asks, for the refusal
         for slot in range(self._user_lang_count() or 1):
             ok, info = self._device_call(
@@ -4272,18 +4293,31 @@ class PolyCore(Observable):
             if not info["available"]:
                 return True, {"available": False, "slots": []}
             entry = {k: info[k] for k in ("slot", "filled", "tag", "code", "override",
-                                          "lang_number", "other_half")}
+                                          "lang_number", "other_half", "flag")}
             if with_keys and info["filled"] and (keys_of is None or slot in keys_of):
                 ok, cells = self._device_call(
                     "user_lang_read", lambda c, s=slot: self.keeb.read_user_lang(s))
                 if not ok:
                     return False, cells
+                ok, flag = self._user_lang_flag(slot, info)
+                if ok:
+                    entry["flag"] = flag
+                elif keys_of is None:           # the legends of the other slots still count
+                    self.log.warning("Cannot read the flag picture of %s: %s", info["tag"], flag)
+                else:
+                    return False, flag
                 entry["keys"] = user_languages.decode(cells)
                 try:
                     entry["keys"] = self._with_outputs(slot, info, cells, entry["keys"])
                 except OSError as e:
                     self.log.warning("Cannot read the outputs of %s: %s", info["tag"], e)
             out["slots"].append(entry)
+        pv = getattr(self.keeb, "protocol_version", None)
+        if isinstance(pv, int) and protocol_supports(pv, "user_lang_flag"):
+            from polyhost.services import user_lang_flags
+            out["flags"] = user_lang_flags.choices(self.keeb.builtin_codes,
+                                                   int(self.regional_mask_sent or 0))
+            out["own_picture"] = protocol_supports(pv, "user_lang_picture")
         return True, out
 
     def _user_lang_count(self) -> int:
@@ -4317,7 +4351,8 @@ class PolyCore(Observable):
     @staticmethod
     def _user_lang_pin(info):
         """What identifies a slot's language, from its info report; None when empty."""
-        return (info["tag"], info["crc"], info["override"], info.get("output_crc")) \
+        return (info["tag"], info["crc"], info["override"], info.get("output_crc"),
+                info.get("flag"), info.get("picture_crc")) \
             if info["filled"] else None
 
     def _user_lang_refusal(self, slot, expected, restorable=False):
@@ -4376,14 +4411,17 @@ class PolyCore(Observable):
             msg = f"{msg}; what the slot holds now is not known: {e}"
         return False, msg
 
-    def user_language_define(self, slot, tag, keys, override=False, expected=_UNCHECKED):
+    def user_language_define(self, slot, tag, keys, override=False, expected=_UNCHECKED,
+                             flag=None):
         """Store a language in user language 0..15 (0..2 before protocol 51) under its language tag ("la-VA", "haw-US"):
         `keys` maps key names to legends (services/user_languages.py) and optional
-        outputs (services/user_lang_outputs.py).
+        outputs (services/user_lang_outputs.py). `flag`: the code of the built-in language
+        whose flag it shows (user_languages_get's "flags") or its own
+        picture (services/user_lang_picture.py), None for the keyboard's choice.
         (ok, {"slot", "tag", "override", "missing", "outputs"}): "missing" lists the
         characters no resident font or shipped font pack draws, "outputs" counts the
         legends with an output of their own.
-        With `expected` ({"tag", "override", "keys"} as read before, None for empty), a
+        With `expected` ({"tag", "override", "keys", "flag"?} as read before, None for empty), a
         slot that holds something else is not written, and a language that a failed
         write removed is written back."""
         from polyhost.services import user_lang_outputs, user_languages
@@ -4406,12 +4444,12 @@ class PolyCore(Observable):
                 legends, old_outputs = user_lang_outputs.split(before["keys"] or {"KC_A": ""})
                 old = (before["tag"], user_languages.encode(legends), before["override"])
                 if self._keyboard_stores_outputs():
-                    old += (user_lang_outputs.encode(old_outputs),)
+                    old += (user_lang_outputs.encode(old_outputs), before.get("flag"))
             return self._user_lang_define_locked(slot, tag, keys, cells, outputs, override,
-                                                 pin, old)
+                                                 pin, old, flag)
 
     def _user_lang_define_locked(self, slot, tag, keys, cells, outputs, override,
-                                 pin=_UNCHECKED, old=None):
+                                 pin=_UNCHECKED, old=None, flag=None):
         """The device write of user_language_define; the caller holds _user_lang_lock.
         `keys` holds the legends alone. A keyboard of protocol 52 stores the outputs. For
         an older one they are written to this computer first, so a slot never holds
@@ -4436,7 +4474,7 @@ class PolyCore(Observable):
             lambda c: self._user_lang_job(
                 slot, pin,
                 lambda: self.keeb.write_user_lang(slot, tag, cells, bool(override),
-                                                  *((data,) if stores else ())), c, old,
+                                                  data if stores else b"", flag), c, old,
                 int.from_bytes(data[-4:], "little") if stores and data else None),
             timeout=self.USER_LANG_WRITE_TIMEOUT)
         if not ok:

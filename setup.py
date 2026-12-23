@@ -47,7 +47,7 @@ setup(name='PolyHost',
       # from this install's path (services/shell_title.py).
       # The language sets (cmd 53) name the built-in languages without reading them;
       # without the file the host reads the list from the keyboard.
-      package_data={"polyhost": ["res/prc_table_v*.bin", "res/locale/*.po", "device/*.rules", "res/lang_sets.json", "res/os_layouts.json", "res/language_names.json", "res/cldr_keyboard/*",
+      package_data={"polyhost": ["res/prc_table_v*.bin", "res/locale/*.po", "device/*.rules", "res/lang_sets.json", "res/os_layouts.json", "res/language_names.json", "res/language_tags.json", "res/cldr_keyboard/*",
                                  "res/shell/polykybd-title.*", "res/tutorials/*.yaml"]},
       install_requires=requirements(),
       # The font-pack *extend* path (build glyphs from TTF/OTF, fontconvert-parity)

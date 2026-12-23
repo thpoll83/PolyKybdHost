@@ -460,13 +460,18 @@ class PolyKybdMock:
     def user_lang_count(self) -> int:
         return self._wire.user_lang_count
 
+    @property
+    def builtin_codes(self) -> list:
+        return self._wire.builtin_codes
+
     def get_user_lang_info(self, slot) -> tuple[bool, dict | str]:
         self._log_call("get_user_lang_info", slot)
         return self._wire.get_user_lang_info(slot)
 
-    def write_user_lang(self, slot, tag, cells, override=False, outputs=b"") -> tuple[bool, str]:
+    def write_user_lang(self, slot, tag, cells, override=False, outputs=b"",
+                        flag=None) -> tuple[bool, str]:
         self._log_call("write_user_lang", slot, tag, override)
-        ok, msg = self._wire.write_user_lang(slot, tag, cells, override, outputs)
+        ok, msg = self._wire.write_user_lang(slot, tag, cells, override, outputs, flag)
         self._relist_languages()
         return ok, msg
 
@@ -479,6 +484,10 @@ class PolyKybdMock:
     def read_user_lang(self, slot) -> tuple[bool, bytes | str]:
         self._log_call("read_user_lang", slot)
         return self._wire.read_user_lang(slot)
+
+    def read_user_lang_picture(self, slot) -> tuple[bool, str]:
+        self._log_call("read_user_lang_picture", slot)
+        return self._wire.read_user_lang_picture(slot)
 
     def write_user_lang_outputs(self, slot, outputs) -> tuple[bool, str]:
         self._log_call("write_user_lang_outputs", slot, len(outputs))

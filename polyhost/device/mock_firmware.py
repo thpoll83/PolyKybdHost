@@ -1208,11 +1208,24 @@ class MockFirmware:
                 out = st.get("outputs", b"") if st else b""
                 body += len(out).to_bytes(2, "little") + (out[-4:] or bytes(4))
                 body += bytes([self.user_lang_typing])
+            if self.protocol >= 53:
+                flag = (st or {}).get("flag")
+                body += (UserLang.NO_FLAG if flag is None else flag).to_bytes(2, "little")
+            if self.protocol >= 54:
+                picture = (st or {}).get("picture", b"")
+                body += (zlib.crc32(picture) if picture else 0).to_bytes(4, "little")
             return answer(UserLang.OK, body)
         if op == UserLang.OP_BEGIN:
             record = bytes(p[5:5 + UserLang.TAG_BYTES])
             tag = lang_sets.tag_from_record(record)
-            if p[4] & ~UserLang.FLAG_OVERRIDE or tag is None:
+            flags, flag = p[4], None
+            if self.protocol >= 53 and flags & UserLang.REQ_FLAG:
+                flags &= ~UserLang.REQ_FLAG
+                flag = p[14] | (p[15] << 8)
+                own = self.protocol >= 54 and flag == UserLang.PICTURE_FLAG
+                if flag >= len(self.builtin_languages) and not own:
+                    return answer(12)
+            if flags & ~UserLang.FLAG_OVERRIDE or tag is None:
                 return answer(6)
             override = bool(p[4] & UserLang.FLAG_OVERRIDE)
             builtin = builtin_with_tag(record)
@@ -1224,7 +1237,9 @@ class MockFirmware:
             relist()
             code = self.builtin_languages[builtin] if override else UserLang.slot_code(slot)
             self.user_upload = {"slot": slot, "override": override, "tag": tag, "code": code,
-                                "base": builtin if override else UserLang.NO_BASE,
+                                "base": builtin if override else UserLang.NO_BASE, "flag": flag,
+                                "room": UserLang.CELLS_BYTES + (
+                                    UserLang.PIC_BYTES + 4 if flag == UserLang.PICTURE_FLAG else 0),
                                 "data": bytearray()}
             return answer(UserLang.OK)
         up = self.user_upload
@@ -1234,7 +1249,7 @@ class MockFirmware:
             off, n = p[4] | (p[5] << 8), p[6]
             if n and off == up.get("last") and off + n == len(up["data"]):
                 return answer(UserLang.OK)               # the same chunk again: already taken
-            if off != len(up["data"]) or not (1 <= n <= 56) or off + n > UserLang.CELLS_BYTES:
+            if off != len(up["data"]) or not (1 <= n <= 56) or off + n > up["room"]:
                 return answer(3)
             up["data"] += bytes(p[7:7 + n])
             up["last"] = off
@@ -1246,8 +1261,11 @@ class MockFirmware:
                 return answer(2)
             self.user_upload = None
             data = bytes(up["data"])
-            if len(data) != UserLang.CELLS_BYTES:
+            if len(data) != up["room"]:
                 return answer(3)
+            data, picture = data[:UserLang.CELLS_BYTES], data[UserLang.CELLS_BYTES:]
+            if picture and zlib.crc32(picture[:-4]) != int.from_bytes(picture[-4:], "little"):
+                return answer(4)
             crc = int.from_bytes(bytes(p[4:8]), "little")
             if crc != (zlib.crc32(data) & 0xFFFFFFFF):
                 return answer(4)
@@ -1260,7 +1278,8 @@ class MockFirmware:
                 if any(cell[i] == 0 and cell[i + 1] for i in range(UserLang.CELL_WORDS - 1)):
                     return answer(5)
             self.user_slots[slot] = {"tag": up["tag"], "code": up["code"], "override": up["override"],
-                                     "base": up["base"], "cells": data, "crc": crc, "outputs": b""}
+                                     "base": up["base"], "flag": up["flag"],
+                                     "picture": picture[:-4], "cells": data, "crc": crc, "outputs": b""}
             relist()
             return answer(UserLang.OK)
         if op == UserLang.OP_CLEAR:
@@ -1271,9 +1290,10 @@ class MockFirmware:
             return answer(UserLang.OK)
         if op == UserLang.OP_READ:
             off, n = p[4] | (p[5] << 8), p[6]
-            if not st or not (1 <= n <= 56) or off + n > UserLang.CELLS_BYTES:
+            if not st or not (1 <= n <= 56) or off + n > len(st["cells"] + st["picture"]):
                 return answer(3)
-            return answer(UserLang.OK, bytes([off & 0xFF, off >> 8, n]) + st["cells"][off:off + n])
+            return answer(UserLang.OK, bytes([off & 0xFF, off >> 8, n])
+                          + (st["cells"] + st["picture"])[off:off + n])
         if self.protocol >= 52 and UserLang.OP_OUT_BEGIN <= op <= UserLang.OP_TYPING:
             return self._user_lang_out(p, op, slot, st, answer)
         return _reply(p[1], False)

@@ -874,7 +874,7 @@ OUTPUT_NOTE = ("A keyboard with firmware protocol 52 or newer types the outputs 
                "Characters need Unicode input on the computer: WinCompose on Windows, IBus on "
                "Linux, PolyHost's Accessibility permission on macOS. "
                "On Linux with Wayland the user can install the language as a keyboard "
-               "layout instead (tray menu > Maintenance > User languages). No tool can install it. "
+               "layout instead (tray menu > Custom languages). No tool can install it. "
                "With older firmware only that layout types the outputs.")
 _LANG_VARIANTS = ("normal", "shift", "caps", "altgr")
 _OUTPUT_SCHEMA = {"oneOf": [
@@ -889,12 +889,21 @@ _OUTPUT_SCHEMA = {"oneOf": [
      "properties": {"dead": {"type": "string", "minLength": 1, "maxLength": 1}}}]}
 
 
+def _without_picture(slot):
+    """A slot without the pixels of its own flag: an assistant gets legends, no pictures."""
+    from polyhost.services import user_lang_picture
+    if isinstance(slot, dict) and user_lang_picture.is_picture(slot.get("flag")):
+        return {**slot, "flag": user_lang_picture.UNREAD}
+    return slot
+
+
 def list_language_slots(link, args):
     with_keys = args.get("with_keys", False)
     if not isinstance(with_keys, bool):
         raise ToolError("with_keys is true or false")
     info = link.call(p.M_ULANG_GET, {"with_keys": with_keys}) or {}
-    return {"available": bool(info.get("available")), "slots": info.get("slots") or []}
+    return {"available": bool(info.get("available")),
+            "slots": [_without_picture(s) for s in info.get("slots") or []]}
 
 
 def define_language(link, args):
@@ -912,14 +921,14 @@ def define_language(link, args):
         "slot": slot, "tag": tag, "keys": keys, "override": override}) or {}
     return {"slot": slot, "tag": tag, "override": override,
             "missing": list(done.get("missing") or []), "outputs": int(done.get("outputs") or 0),
-            "previous": done.get("previous"),
+            "previous": _without_picture(done.get("previous")),
             "note": " ".join([LANG_NOTE, *([OUTPUT_NOTE] if done.get("outputs") else []), UNDO_NOTE])}
 
 
 def clear_language_slot(link, args):
     slot = _slot(args, LANG_SLOTS)
     done = link.call(p.M_ASSISTANT_ULANG_CLEAR, {"slot": slot}) or {}
-    return {"slot": slot, "previous": done.get("previous"), "note": UNDO_NOTE}
+    return {"slot": slot, "previous": _without_picture(done.get("previous")), "note": UNDO_NOTE}
 
 
 def set_overlays(link, args):

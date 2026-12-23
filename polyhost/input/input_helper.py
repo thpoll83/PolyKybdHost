@@ -98,6 +98,19 @@ class InputHelper:
         ⚠️ Only for the user's own click."""
         raise NotImplementedError
 
+    #: Can this system list its own active layouts, and turn them off?
+    LISTS_LAYOUTS = False
+
+    def system_layouts(self):
+        """The active layouts of the system, without the ones PolyHost made: a list of
+        os_layouts.SystemLayout. Raises LayoutError."""
+        return []
+
+    def turn_off_layouts(self, ids):
+        """Take these layouts (SystemLayout.id) out of the user's active ones. Raises
+        LayoutError. ⚠️ Only for the user's own click."""
+        raise NotImplementedError
+
     #: The module that installs a generated layout (xkb_install), None on a system without one.
     INSTALLER = None
 

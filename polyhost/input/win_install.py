@@ -29,7 +29,9 @@ import subprocess
 import tempfile
 
 from polyhost.i18n import M_
-from polyhost.input.win_keyboards import KEYBOARD_LAYOUTS_KEY, klid_from_hkl, loaded_hkls, read_layout_ids
+from polyhost.input import win_layout_list
+from polyhost.input.win_keyboards import (KEYBOARD_LAYOUTS_KEY, klid_from_hkl, loaded_hkls, powershell,
+                                          read_layout_ids)
 from polyhost.services import builtin_layout, user_languages, win_layout
 from polyhost.services.win_layout import SPACE, WinLayoutError, us_keys
 
@@ -44,6 +46,8 @@ _KEY = KEYBOARD_LAYOUTS_KEY
 _LEFT = r"SOFTWARE\PolyKybd\OldKeyboardLayouts"
 #: Values of our own in the registry key of a layout.
 _TAG, _VERSION = "PolyKybd Tag", "PolyKybd Version"
+#: The switcher of Windows shows this one. Without it, it shows the text or the language.
+_TITLE = "Layout Display Name"
 _FILE_NAME = re.compile(r"pk[0-9a-f]{6}\.dll")
 _KLID = re.compile(r"a[0-9a-f]{3}0409")
 #: Our layouts are a0c00409 with the Layout Id 0c00, a0c10409 with 0c01 and so on.
@@ -53,6 +57,8 @@ _CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 #: The names input_helper.InputHelper and gui/user_layout_card.py use, as in xkb_install.
 ERROR = WinLayoutError
 IN_THREAD = True
+#: The user can name a layout: generate(title=) and installed_title().
+NAMES = True
 layout_name = win_layout.layout_name
 
 
@@ -141,11 +147,11 @@ def _mark(char):
     return next((("dead", m) for m in DEAD_GLYPHS if win_layout.accent(m) == char), "")
 
 
-def generate(tag, keys, override=False):
+def generate(tag, keys, override=False, title=""):
     """The win_layout.Layout of a language, on the base layout of this system."""
     def read(klid):
         return (read_layout(klid) if klid != "00000409" else None) or us_keys()
-    return win_layout.generate(tag, keys, override, read)
+    return win_layout.generate(tag, keys, override, read, title)
 
 
 # ---- The registry -------------------------------------------------------------------------
@@ -202,6 +208,12 @@ def installed(tag) -> str | None:
         if klid in _user_klids():
             return str(ours[klid].get(_VERSION, ""))
     return None
+
+
+def installed_title(tag) -> str:
+    """The user's own name of the installed layout, "" without one."""
+    ours, used = _ours(), _user_klids()
+    return next((str(ours[k].get(_TITLE, "")) for k in klids(tag) if k in used), "")
 
 
 def installed_tags() -> list[str]:
@@ -291,7 +303,8 @@ def _script(files, new, old, old_files) -> str:
     lines += ["foreach($n in $left.GetValueNames()){if($n -cnotmatch '^pk[0-9a-f]{6}\\.dll$'){continue}",
               "try{foreach($d in $sys,$x86){[IO.File]::Delete([IO.Path]::Combine($d,$n))}",
               "$left.DeleteValue($n)}catch{}}", "exit 0", "}catch{exit $step}"]
-    return ";".join(lines).replace("{;", "{").replace(";}", "}")
+    # No ";" next to a brace: PowerShell cannot read "};elseif". A name can hold "{;".
+    return "\0".join(lines).replace("{\0", "{").replace("\0}", "}").replace("\0", ";")
 
 
 class _ShellExecuteInfo(ctypes.Structure):
@@ -304,13 +317,6 @@ class _ShellExecuteInfo(ctypes.Structure):
                 ("hIcon", ctypes.c_void_p), ("hProcess", ctypes.c_void_p)]
 
 
-def _powershell():
-    """The path from Windows, not from the environment, which a user process can change."""
-    out = ctypes.create_unicode_buffer(260)
-    ctypes.WinDLL("kernel32").GetSystemDirectoryW(out, 260)
-    return os.path.join(out.value, "WindowsPowerShell", "v1.0", "powershell.exe")
-
-
 def _elevated(script) -> int:
     """Run a PowerShell command as administrator: Windows asks the user. Its exit code."""
     shell = ctypes.WinDLL("shell32", use_last_error=True)
@@ -318,7 +324,7 @@ def _elevated(script) -> int:
     ole = ctypes.WinDLL("ole32")
     info = _ShellExecuteInfo(
         fMask=0x40 | 0x100,              # SEE_MASK_NOCLOSEPROCESS, SEE_MASK_NOASYNC
-        lpVerb="runas", lpFile=_powershell(), nShow=0,
+        lpVerb="runas", lpFile=powershell(), nShow=0,
         lpParameters=f'-NoProfile -NonInteractive -WindowStyle Hidden -Command "{script}"')
     info.cbSize = ctypes.sizeof(info)
     shell.ShellExecuteExW.argtypes = [ctypes.POINTER(_ShellExecuteInfo)]
@@ -352,29 +358,75 @@ def _run_elevated(script):
 
 # ---- Install and remove -------------------------------------------------------------------
 
-#: The user's language list: the layouts `old` out, the layout `new` in, all in the first
-#: language, as win_helper._TURN_ON does.
-_LIST = """$ErrorActionPreference = 'Stop'
-$list = Get-WinUserLanguageList
+#: The user's language list: the layouts `old` out, the layout `new` in. It goes into the
+#: language of its own tag, so the taskbar shows that language and not the first one of the
+#: list. Windows accepts pcm-Latn-NG, not pcm-NG, and numbers such a language only once it is
+#: in the list. A language that Windows refuses: into the first one, as win_helper._TURN_ON
+#: does. The key AddedLanguages has each language added here with the layouts Windows gave it:
+#: it is removed when no other layout is left in it, and one the user added never is.
+_LIST = r"""$ErrorActionPreference = 'Stop'
 $old = @(%s)
-foreach ($language in $list) {
-  foreach ($tip in @($language.InputMethodTips)) {
-    if ($old -contains $tip.Split(':')[1]) { [void]$language.InputMethodTips.Remove($tip) } } }
 $new = '%s'
-if ($new) {
-  $first = $list | Where-Object { $_.InputMethodTips.Count } | Select-Object -First 1
-  if (-not $first) { $first = $list[0]; $language = '0409' }
-  else { $language = $first.InputMethodTips[0].Split(':')[0] }
-  $first.InputMethodTips.Add($language + ':' + $new) }
+$tag = %s
+$key = 'HKCU:\Software\PolyKybd\AddedLanguages'
+if (-not (Test-Path $key)) { [void](New-Item $key -Force) }
+$list = Get-WinUserLanguageList
+foreach ($language in @($list)) {
+  foreach ($tip in @($language.InputMethodTips)) {
+    if ($old -contains $tip.Split(':')[1]) { [void]$language.InputMethodTips.Remove($tip) } }
+  $given = (Get-Item $key).GetValue($language.LanguageTag)
+  if ($given -ne $null -and $list.Count -gt 1 -and
+      -not @($language.InputMethodTips | Where-Object { $given.Split(' ') -notcontains $_ }).Count) {
+    [void]$list.Remove($language) } }
 Set-WinUserLanguageList $list -Force
-if ($new -and -not ((Get-WinUserLanguageList).InputMethodTips -match $new)) {
+$list = Get-WinUserLanguageList
+foreach ($name in (Get-Item $key).GetValueNames()) {
+  if (@($list | ForEach-Object { $_.LanguageTag }) -notcontains $name) { Remove-ItemProperty $key $name } }
+if (-not $new) { exit 0 }
+$forms = @($tag)
+try {
+  $null = [Windows.Globalization.Language,Windows.Globalization,ContentType=WindowsRuntime]
+  $script = [Windows.Globalization.Language]::new($tag).Script
+  if (-not $script -or $script -eq 'Zyyy') { $script = 'Latn' }       # Zyyy: not known
+  $forms += $tag.Split('-')[0] + '-' + $script + '-' + $tag.Split('-')[-1] } catch { }
+$done = $false
+foreach ($form in $forms) {
+  if ($done) { break }
+  try {
+    $before = @($list | ForEach-Object { $_.LanguageTag })
+    $name = (New-WinUserLanguageList $form)[0].LanguageTag
+    $own = $list | Where-Object { $_.LanguageTag -eq $name } | Select-Object -First 1
+    $added = -not $own
+    if ($added) {
+      $list.Add($form)
+      Set-WinUserLanguageList $list -Force
+      $list = Get-WinUserLanguageList
+      $own = $list | Where-Object { $before -notcontains $_.LanguageTag } | Select-Object -First 1
+      if (-not $own) { continue }
+      Set-ItemProperty $key $own.LanguageTag ($own.InputMethodTips -join ' ') }
+    $number = $own.InputMethodTips[0].Split(':')[0]
+    if ($added) { $own.InputMethodTips.Clear() }
+    $own.InputMethodTips.Add($number + ':' + $new)
+    Set-WinUserLanguageList $list -Force
+    $done = [bool]((Get-WinUserLanguageList).InputMethodTips -match $new) } catch { }
+  if (-not $done) {
+    $list = Get-WinUserLanguageList
+    foreach ($language in @($list)) {
+      if ($before -notcontains $language.LanguageTag) { [void]$list.Remove($language) } } } }
+if ($done) { exit 0 }
+$first = $list | Where-Object { $_.InputMethodTips.Count } | Select-Object -First 1
+if (-not $first) { $first = $list[0]; $language = '0409' }
+else { $language = $first.InputMethodTips[0].Split(':')[0] }
+$first.InputMethodTips.Add($language + ':' + $new)
+Set-WinUserLanguageList $list -Force
+if (-not ((Get-WinUserLanguageList).InputMethodTips -match $new)) {
   throw 'the layout is not in the list afterwards' }"""
 
 
-def _change_list(new, old):
-    script = _LIST % (",".join(f"'{k}'" for k in old), new)
+def _change_list(new, old, tag):
+    script = _LIST % (",".join(f"'{k}'" for k in old), new, _quote(tag))
     try:
-        done = subprocess.run([_powershell(), "-NoProfile", "-NonInteractive", "-WindowStyle",
+        done = subprocess.run([powershell(), "-NoProfile", "-NonInteractive", "-WindowStyle",
                                "Hidden", "-Command", script], stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, timeout=60,
                               creationflags=_CREATE_NO_WINDOW, check=False)
@@ -384,6 +436,8 @@ def _change_list(new, old):
         text = done.stdout.decode("utf-8", "replace").strip()
         log.warning("The keyboard layout list, %s in, %s out: %s", new or "none", old, text)
         raise WinLayoutError(_FAILED.format(error=text.partition("\n")[0].strip()))
+    if old:                              # else the taskbar shows them until the next sign-in
+        win_layout_list.unload_leftovers()
 
 
 def install(layout) -> str:
@@ -400,12 +454,14 @@ def install(layout) -> str:
     same = [k for k in old if ours[k].get(_VERSION) == layout.text]
     if same:                             # another user of this computer has it
         if same[0] not in _user_klids():
-            _change_list(same[0], [])
+            _change_list(same[0], [], layout.tag)
         return ""
     n = _free_number(layout.text)
     klid = f"{_FIRST_KLID + n:04x}0409"
     values = {"Layout File": layout.file, "Layout Id": f"{_FIRST_ID + n:04x}",
               "Layout Text": layout.name, _TAG: layout.tag, _VERSION: layout.text}
+    if layout.title:
+        values[_TITLE] = layout.title
     folder = tempfile.mkdtemp(prefix="polykybd-layout-")
     try:
         files = []
@@ -419,15 +475,15 @@ def install(layout) -> str:
         _run_elevated(_script(files, (klid, values), gone, [ours[k]["Layout File"] for k in gone]))
     finally:
         shutil.rmtree(folder, ignore_errors=True)
-    _change_list(klid, old)
+    _change_list(klid, old, layout.tag)
     return ""
 
 
-def remove(tag) -> None:
-    """Remove the layout of a language tag; Windows asks the user to allow it. The language
-    list is changed after that: a "no" changes nothing."""
-    ours, old = _ours(), klids(tag)
+def remove(*tags) -> None:
+    """Remove the layouts of these language tags; Windows asks the user once to allow it. The
+    language list is changed after that: a "no" changes nothing."""
+    ours, old = _ours(), [k for tag in tags for k in klids(tag)]
     if not old:
         return
     _run_elevated(_script([], None, old, [ours[k]["Layout File"] for k in old]))
-    _change_list("", old)
+    _change_list("", old, "")

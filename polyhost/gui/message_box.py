@@ -61,7 +61,7 @@ class MessageBox(QDialog):
         super().__init__(parent)
         self.setWindowTitle(title)
         self._buttons = int(buttons)
-        self._clicked = None
+        self._clicked = self.picture = None
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(ui_kit.px(16), ui_kit.px(16), ui_kit.px(16), ui_kit.px(12))
@@ -106,6 +106,13 @@ class MessageBox(QDialog):
             target = next((b for b in _ACCEPT_ORDER if self._buttons & b), None)
         if target is not None:
             self.set_default(self.button_box.button(QDialogButtonBox.StandardButton(int(target))))
+
+    def set_picture(self, pixmap):
+        """Show `pixmap` under the text. Call it before the dialog is shown."""
+        self.picture = QLabel(self)
+        self.picture.setPixmap(pixmap)
+        self.picture.setFixedSize(pixmap.size())
+        self._outer.insertWidget(1, self.picture, 0, Qt.AlignHCenter)
 
     @staticmethod
     def _label(text, parent):
@@ -177,6 +184,8 @@ class MessageBox(QDialog):
         body_h = max(self.icon.height(), body_h)
         need_h = (m.top() + m.bottom() + body_h + self._outer.spacing()
                   + self.button_box.sizeHint().height())
+        if self.picture is not None:
+            need_h += self.picture.height() + self._outer.spacing()
         screen = QApplication.primaryScreen()
         max_h = int(screen.availableGeometry().height() * 0.8) if screen else need_h
         if need_h > max_h:

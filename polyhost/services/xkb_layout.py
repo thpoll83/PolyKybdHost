@@ -70,6 +70,7 @@ class Layout:
     text: str                    # the symbols file
     expected: dict = field(default_factory=dict)   # {(Linux key code, modifiers): keysyms}
     skipped: list = field(default_factory=list)    # [(key name, variant, reason)]
+    title: str = ""              # the user's own name for it
 
 
 def layout_name(tag: str) -> str:
@@ -214,8 +215,8 @@ def base_layout(tag: str, override: bool) -> str:
     return "us"
 
 
-def generate(tag: str, keys: dict, override: bool = False) -> Layout:
-    """The Layout of a user language description. UserLanguageError for a bad
+def generate(tag: str, keys: dict, override: bool = False, title: str = "") -> Layout:
+    """The Layout of a user language description. `title` is the user's own name for it. UserLanguageError for a bad
     description, XkbError when it has no output or libxkbcommon cannot be used."""
     legends, outputs = user_lang_outputs.split(keys)
     # The legends as stored: with the Shift capital a single letter implies.
@@ -223,7 +224,7 @@ def generate(tag: str, keys: dict, override: bool = False) -> Layout:
     if not outputs:
         raise XkbError("this language types nothing of its own: no key has an output")
     base = base_layout(tag, override)
-    layout = Layout(layout_name(tag), tag, base, "")
+    layout = Layout(layout_name(tag), tag, base, "", title=clean_title(title))
     names = user_languages.key_names()
     lines, level3 = [], False
     with Keymap(base) as keymap:
@@ -253,6 +254,7 @@ def generate(tag: str, keys: dict, override: bool = False) -> Layout:
                 (code, ALTGR | SHIFT): both, (code, CAPS): caps})
     layout.text = "\n".join([
         f"// {tag}: written by PolyKybdHost, replaced at the next installation.",
+        *([f"// name: {layout.title}"] if layout.title else []),
         "default partial alphanumeric_keys",
         'xkb_symbols "basic" {',
         f'    include "{base}"',
@@ -267,6 +269,20 @@ def tag_of(text: str) -> str:
     """The language tag in the first line of generate()'s text, "" for another file."""
     found = re.match(r"// ([A-Za-z0-9-]+): written by PolyKybdHost", text)
     return found.group(1) if found else ""
+
+
+def title_of(text: str) -> str:
+    """The user's own name in generate()'s text, "" without one."""
+    found = re.search(r"^// name: (.+)$", text, re.M)
+    return found.group(1) if found else ""
+
+
+def clean_title(text: str) -> str:
+    """A name as one line of printable text. Without a double quote, which cannot be passed
+    to the installation on Windows, and without an @ at the start: Windows reads such a name
+    as "@file,-number", a text in that file."""
+    text = "".join(c if c.isprintable() else " " for c in text).replace('"', "'")
+    return " ".join(text.split()).lstrip("@ ")
 
 
 def description(tag: str) -> str:

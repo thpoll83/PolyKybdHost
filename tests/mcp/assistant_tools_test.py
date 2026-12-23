@@ -15,7 +15,8 @@ from polyhost.mcp import tools
 from polyhost.server import protocol as p
 from polyhost.server.control_server import ControlServer
 from polyhost import settings as settings_module
-from polyhost.services import assistant_changes, user_lang_outputs, user_languages, user_overlays
+from polyhost.services import (assistant_changes, user_lang_outputs, user_lang_picture,
+                               user_languages, user_overlays)
 from polyhost.services.keycode_text import parse_keycode
 from polyhost.settings import PolySettings
 
@@ -474,6 +475,8 @@ class AssistantToolsTest(unittest.TestCase):
         def shown():
             st = core.user_languages_get(with_keys=True)[1]["slots"][0]
             return {k: st[k] for k in ("tag", "override", "keys")} if st["filled"] else None
+        def flag():
+            return core.user_languages_get()[1]["slots"][0]["flag"]
         old = {"KC_Q": {"normal": "q", "output": {"normal": {"unicode": "x"}}}}
         self.assertTrue(core.user_language_define(0, "la-VA", old, expected=None)[0])
         first = shown()
@@ -512,8 +515,36 @@ class AssistantToolsTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("The old language is back", msg)
         self.assertEqual(shown(), first)
-        self.assertTrue(core.user_language_define(0, "la-VA", new, expected=first)[0])
-        self.assertTrue(core.user_language_clear(0, expected=shown())[0])
+        self.assertTrue(core.user_language_define(0, "la-VA", new, expected=first, flag="frFR")[0])
+        self.assertEqual(flag(), "frFR")
+        # The flag is part of what the window showed, and it comes back with the language.
+        self.assertFalse(core.user_language_define(0, "la-VA", old, expected=shown())[0])
+        seen = {**shown(), "flag": "frFR"}
+        calls.clear()
+        with mock.patch.object(self.core.keeb, "write_user_lang", write):
+            self.assertFalse(core.user_language_define(0, "la-VA", old, expected=seen)[0])
+        self.assertEqual({**shown(), "flag": flag()}, seen)
+        # A picture of its own does the same, and a new picture is another state.
+        own, other = (user_lang_picture.to_flag(bytes([v]) * 280) for v in (1, 2))
+        self.assertTrue(core.user_language_define(0, "la-VA", new, expected=seen, flag=own)[0])
+        with_picture = core.user_languages_get(with_keys=True)[1]
+        self.assertTrue(with_picture["own_picture"])
+        self.assertEqual(with_picture["slots"][0]["flag"], own)
+        self.assertEqual(flag(), "picture")                 # not read without the keys
+        listed = self.run_tool("list_language_slots", with_keys=True)["slots"][0]
+        self.assertEqual((listed["flag"], "KC_Q" in listed["keys"]), ("picture", True))   # no pixels
+        with mock.patch.object(self.core.keeb, "read_user_lang_picture", lambda _slot: (False, "damaged")):
+            some = core.user_languages_get(with_keys=True)[1]["slots"][0]
+            self.assertEqual((some["flag"], some["keys"]), ("picture", with_picture["slots"][0]["keys"]))
+            # The window reads one slot: it must not show a picture that it does not have.
+            self.assertFalse(core.user_languages_get(with_keys=True, keys_of=[0])[0])
+        self.assertFalse(core.user_language_define(0, "la-VA", old, expected={**shown(), "flag": other})[0])
+        seen = {**shown(), "flag": own}
+        calls.clear()
+        with mock.patch.object(self.core.keeb, "write_user_lang", write):
+            self.assertFalse(core.user_language_define(0, "la-VA", old, expected=seen, flag=other)[0])
+        self.assertEqual(core.user_languages_get(with_keys=True)[1]["slots"][0]["flag"], own)
+        self.assertTrue(core.user_language_clear(0, expected=seen)[0])
 
     def test_a_write_that_waited_too_long_does_not_run_later(self):
         self._clear_language_slots()

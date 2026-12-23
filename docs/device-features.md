@@ -310,6 +310,22 @@ full wiring, the preview rendering and the label-measurement rules are in
   kept in `user_language_outputs/` for an older keyboard move to the keyboard on the
   first connect at v52. The largest firmware image is
   `FW_UP_MAX_SIZE` 0x1D3000 bytes from v52.
+- **A user language can show a chosen flag from v53 (`"user_lang_flag"`).** cmd 51 op 1 with
+  flag bit 1 takes the number of a built-in language after the tag, and op 0 reports it at
+  `[37..38]` (`0xFFFF`: none). The host names it by that language's code
+  (`write_user_lang(flag="deDE")`, `polyctl lang define --flag deDE`).
+  `services/user_lang_flags.py` lists each flag once for the window. A write without a flag
+  goes back to the flag of the tag's country; an assistant's write keeps the one that is set
+  when the language tag stays the same.
+- **A user language can show its own picture as the flag from v54 (`"user_lang_picture"`).**
+  Flag number `0xFFFE` stands for it, and the 280 bytes (56 x 40, 1 bit per pixel) with their
+  CRC32 follow the legends in the upload. On this computer it is a `flag` value too:
+  `"picture:"` and the bytes in base64 (`services/user_lang_picture.py`), so undo, the check
+  before a write and the RPC need no other field. `convert()` gives a rectangular picture the
+  wave and the outline of the keyboard's flags (`WAVE_TOP`/`WAVE_BOTTOM`, from the firmware's
+  `keys_com/slot_flag_art.h`). A picture with transparent parts keeps its shape, and a black
+  and white one of exactly 56 x 40 is taken pixel by pixel. Window: *Choose a picture…* in the
+  flag box; command line: `polyctl lang define --picture FILE`.
 - **16 user languages from v51 (`"user_lang16"`).** Index 0..15 has the language number
   8176 + index; the three user languages of an older keyboard keep 8189..8191 and are
   index 13..15. `PolyKybd.user_lang_count` is 16 on v51 and 3 on v48..v50, and the
@@ -341,11 +357,22 @@ full wiring, the preview rendering and the label-measurement rules are in
   (`gui/user_layout_card.py`) call it, never a tool of the MCP server. `user_lang_tag` in the core's status is the
   tag of the active language when it is a user language, and the GUI's
   `_switch_os_language()` selects the layout of that tag first, then the OS layout of the
-  code. Maintenance → User languages
-  (`gui/user_languages_dialog.py`) edits one slot at a time: tag, legends and outputs. Its
+  code. Tray menu → Custom languages
+  (`gui/user_languages_dialog.py`) edits one slot at a time: tag, legends and outputs. It
+  shows the board of the keymap editor (`gui/user_lang_board.py`; both build it with
+  `gui/layout_dialog/board_scene.py`) with the default layer of the keyboard. Its
   keycaps come from `KeycapPreview.render_user_key()`, which follows the firmware's
   `get_setting()`: the offsets of the built-in a slot overrides, or en-US's, and de-DE's
   AltGr offsets for a key group (letters, numbers, symbols) where those are 0,0.
+  The language field lists the languages that fit the typed text (`services/language_tags.py`,
+  names and country pairs from CLDR in `res/language_tags.json`, written by
+  `scripts/build_language_names.py`) and says what a tag means. It asks before it saves a
+  language that is not in use in the country (te-ST). The last entry is a made-up language:
+  `qaa-ZZ`, `qab-ZZ`, … ISO 639 keeps qaa to qtz for private use. Windows lists it as
+  "Private use (qaa-Latn-ZZ)", without a three-letter abbreviation.
+  The user can name the installed layout on Windows (`Layout Display Name` in the registry,
+  the grey second line of the input switcher) and on Linux (`<description>` in `evdev.xml`).
+  On macOS the name is a part of the id of the input source, so there is no name field.
   "Import a CLDR keyboard…" fills the window from a CLDR Keyboard 3.0 file
   (`services/cldr_keyboard.py`): the four levels, and a dead key for each rule that puts
   one accent on a letter. The window lists what it leaves out (Shift+AltGr, other rules).

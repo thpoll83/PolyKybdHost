@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Write polyhost/res/language_names.json: the name of every keyboard language and
-its country in each UI language, and each language's own name for itself.
+its country in each UI language, and each language's own name for itself. And
+polyhost/res/language_tags.json: the English name of every language, script and country,
+and which languages are in use in which country (services/language_tags.py).
 
-    python scripts/build_language_names.py           # write the file
+    python scripts/build_language_names.py           # write the files
 
 The layout editor's preview-language picker shows and searches these names. Run it
 after a language is added to res/lang_sets.json or a UI language to polyhost/i18n.py;
@@ -15,13 +17,16 @@ import pathlib
 import sys
 
 from babel import Locale, UnknownLocaleError
+from babel.core import get_global
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from polyhost import i18n  # noqa: E402
+from polyhost.services.lang_sets import TAG_RE  # noqa: E402
 
 OUT = ROOT / "polyhost" / "res" / "language_names.json"
+TAGS_OUT = ROOT / "polyhost" / "res" / "language_tags.json"
 
 # Where CLDR has no English name, or another one than the language list on
 # www.polykybd.org.
@@ -75,10 +80,39 @@ def build():
     return {"native": native, "ui": ui}
 
 
+#: Codes in CLDR's list of countries that are no country, or a test.
+NO_COUNTRY = {"EU", "EZ", "QO", "UN", "XA", "XB", "ZZ"}
+
+
+def build_tags():
+    """"pairs": the tags in use, "la-VA". "native": a language's own name, for the search."""
+    en = Locale("en")
+    countries = {c: n for c, n in en.territories.items()
+                 if len(c) == 2 and c.isalpha() and c not in NO_COUNTRY}
+    languages = {c: n for c, n in en.languages.items() if c.isalpha() and len(c) <= 3
+                 and c not in ("mul", "und", "zxx")} | ENGLISH_LANGUAGES
+    languages |= {code: languages[of] for code, of in CLDR_LANGUAGE.items()}
+    pairs = {f"{lang.replace('_', '-')}-{country}"
+             for country, used in get_global("territory_languages").items()
+             if country in countries for lang in used} | set(tags().values())
+    pairs = sorted(t for t in pairs if TAG_RE.fullmatch(t) and t.split("-")[0] in languages)
+    native = {}
+    for lang in sorted({t.split("-")[0] for t in pairs}):
+        try:
+            name = Locale(lang).languages.get(lang)
+        except UnknownLocaleError:
+            name = None
+        if name and name != languages[lang]:
+            native[lang] = name
+    return {"languages": languages, "countries": {**countries, **ENGLISH_COUNTRIES},
+            "scripts": dict(en.scripts), "pairs": pairs, "native": native}
+
+
 def main():
-    data = json.dumps(build(), ensure_ascii=False, indent=1, sort_keys=True) + "\n"
-    OUT.write_text(data, encoding="utf-8", newline="\n")
-    print(f"wrote {OUT.relative_to(ROOT)}, {len(data.encode())} bytes")
+    for out, found in ((OUT, build()), (TAGS_OUT, build_tags())):
+        data = json.dumps(found, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
+        out.write_text(data, encoding="utf-8", newline="\n")
+        print(f"wrote {out.relative_to(ROOT)}, {len(data.encode())} bytes")
 
 
 if __name__ == "__main__":

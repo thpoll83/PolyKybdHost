@@ -77,7 +77,7 @@ class OsLayoutOffer(QObject):
                            "of the system.", layout=self._helper.layout_title(layout)))
         if install:
             text.append(_("The system has no layout for it. PolyHost can install one that types "
-                          "what the keycaps show. You can remove it in the User languages "
+                          "what the keycaps show. You can remove it in the Custom languages "
                           "window."))
         if from_keyboard:
             text.append(_("The keyboard can type the characters itself, as Unicode. That "

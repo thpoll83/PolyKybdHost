@@ -1,11 +1,8 @@
 import json
 import logging
-import math
-import pathlib
 import traceback
 
-from PyQt5.QtCore import QRectF, Qt
-from PyQt5.QtGui import QBrush, QGuiApplication, QCursor, QPixmap, QTransform
+from PyQt5.QtGui import QGuiApplication, QCursor
 from PyQt5.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel,
@@ -20,15 +17,14 @@ from polyhost.gui.layout_dialog.qmk_keycode_helper import describe_keycode, pars
 from polyhost.gui.layout_dialog.keycap_preview import (
     DEFAULT_LANG, KC_NO, KC_TRANSPARENT, KeycapPreview)
 from polyhost.gui import oled_look
-from polyhost.gui import theme as gui_theme
 from polyhost.gui.layout_dialog.language_picker import LanguagePicker
 from polyhost.gui.layout_dialog.macro_keycap_render import MacroKeycapRenderer
 from polyhost.gui.layout_dialog.macro_tab import QK_MACRO
-from polyhost.gui.layout_dialog.board_plate import add_board, set_screen_images
-from polyhost.gui.layout_dialog import real_board
+from polyhost.gui.layout_dialog.board_plate import set_screen_images
+from polyhost.gui.layout_dialog.board_scene import (
+    KEYCAP_PREVIEW, KEYCAP_REAL, KEYCAP_SYMBOL, KLE_DEFINITION, BoardScene)
 from polyhost.gui.layout_dialog import status_screen_render as ssr
 from polyhost.gui.layout_dialog.status_screen_render import StatusScreenRenderer
-from polyhost.gui.layout_dialog.renderable_key import RenderableKey, key_transform
 from polyhost.gui.layout_dialog.keycode_browser import KeycodeBrowser
 from polyhost.gui.zoomable_graphics_view import ZoomableGraphicsView
 from polyhost.i18n import _, _f
@@ -36,26 +32,6 @@ from polyhost.input.unicode_input import get_host_os
 from polyhost.kle.kle_praser import parse_kle
 from polyhost.services import macro_label as ml
 from polyhost.services import macro_look as mkl
-
-# How a key is drawn. SYMBOL is the keycode text, PREVIEW the flat 72x40 keycap the
-# keyboard composes, REAL that keycap through the panel simulation the font-pack
-# inspector uses -- emissive pixels, bloom, the staggered grid and the diffusion of
-# the clear cover. Three modes rather than a checkbox because REAL answers a question
-# PREVIEW cannot: whether a legend still READS once the cover has softened it.
-KEYCAP_SYMBOL = "symbol"
-KEYCAP_PREVIEW = "preview"
-KEYCAP_REAL = "real"
-
-# Output pixels per logical OLED pixel for REAL. The grid, the bloom radius and the
-# per-pixel jitter are all sized from it, so at 1 there is nothing to see; the tile
-# then scales the larger image down, and zooming the view in reveals more of the panel
-# rather than a bigger flat bitmap.
-KEYCAP_REAL_SCALE = 3
-
-KEY_SCALE = 80.0
-# the case around the KLE key tiles, in scene units
-FIT_PAD = 0.5 * KEY_SCALE
-KLE_DEFINITION = pathlib.Path(__file__).parent.parent.parent.resolve() / "res" / "polykybd-split72.json"
 
 def _lang_code(value):
     """`value` as an `xx-YY` language code, or None when it is not one.
@@ -75,7 +51,7 @@ def _lang_code(value):
 PREVIEW_OS = (("WINDOWS", "Windows"), ("MACOS", "macOS"), ("LINUX", "Linux"))
 
 
-class KbLayoutDialog(QMainWindow):
+class KbLayoutDialog(BoardScene, QMainWindow):
     def __init__(self, core, settings: DeviceSettings, parent=None):
         super().__init__(parent)
         self.log = logging.getLogger('PolyHost')
@@ -92,12 +68,6 @@ class KbLayoutDialog(QMainWindow):
         # dialog works identically for an in-process or a --connect GUI.
         self.core = core
 
-        # zoom RELATIVE to the window: 1.0 shows the whole board, and the view
-        # re-applies it on every resize (ZoomableGraphicsView fit_scene)
-        self.scale_factor = 1.0
-        self._zoom_step = 1.2   # multiplicative step for each + / - press
-        self._zoom_min = 0.5
-        self._zoom_max = 8.0
         self.selected_key = None
         self.keys = {}
         self.current_layer = 0
@@ -479,21 +449,6 @@ class KbLayoutDialog(QMainWindow):
         # same zoom relative to the window
         self.view.refit()
 
-    def _pixmap(self, img):
-        """One QImage -> QPixmap step for BOTH halves of the preview.
-
-        Macro keycaps and firmware-composed legends both pass here, so a mode
-        always applies to all of the board. A failed simulation falls back to
-        the flat keycap, not a blank key.
-        """
-        if img is None:
-            return None
-        if self._keycap_mode == KEYCAP_REAL:
-            lit = oled_look.render(img, "keycap", KEYCAP_REAL_SCALE)
-            if lit is not None:
-                return QPixmap.fromImage(lit)
-        return QPixmap.fromImage(img)
-
     def _tile_main(self, keycode, main):
         """The tile caption for a macro key, when no keycap is drawn over it.
 
@@ -516,15 +471,6 @@ class KbLayoutDialog(QMainWindow):
         """
         idx = keycode - QK_MACRO
         return idx if 0 <= idx < len(self._macros) else None
-
-    # ⚠️ 74 keys, 72 OLEDs. The inner key at matrix (3,7) on the left half and (8,0)
-    # on the right have no display and no RGB LED — they sit under the rotary encoder.
-    # Previewing them would promise a keycap the hardware cannot show.
-    NO_DISPLAY_MATRIX = ((3, 7), (8, 0))
-
-    def _has_display(self, idx):
-        cols = self.settings.MATRIX_COLUMNS
-        return all(idx != r * cols + c for r, c in self.NO_DISPLAY_MATRIX)
 
     def _keycap_for(self, keycode):
         """The rendered keycap for a macro keycode, or None for everything else.
@@ -644,25 +590,6 @@ class KbLayoutDialog(QMainWindow):
         y = geom.y() + (geom.height() - h) // 2
         self.move(x, y)
     
-    def zoom(self, step):
-        """
-        step: positive int to zoom in, negative to zoom out.
-        Uses multiplicative scaling so zoom is smooth.
-        """
-        if step == 0:
-            return
-        if step > 0:
-            factor = self._zoom_step ** step
-        else:
-            factor = (1.0 / self._zoom_step) ** (-step)
-
-        new_scale = self.scale_factor * factor
-        new_scale = max(self._zoom_min, min(self._zoom_max, new_scale))
-        # the view keeps it relative to the window from here on
-        self.view.zoom_by(new_scale / self.scale_factor)
-        self.scale_factor = new_scale
-
-        
     def load_from_file(self, filename):
         try:
             with open(filename, 'r', encoding='utf-8') as f:
@@ -733,157 +660,6 @@ class KbLayoutDialog(QMainWindow):
                              keycode, layer, row, col)
 
             
-    def _real_board(self):
-        """The rendered photo for Real mode, or None (not shipped, or another mode)."""
-        if self._keycap_mode != KEYCAP_REAL:
-            return None
-        if not hasattr(self, "_photo"):
-            self._photo = real_board.load()
-        return self._photo
-
-    def render_keys(self):
-        """Render keys with rotation applied"""
-        selected = getattr(self.selected_key, "matrix_index", None)
-        self.selected_key = None        # the scene is rebuilt: the old item is gone
-        self.scene.clear()
-        self.scene.setBackgroundBrush(QBrush(Qt.NoBrush))   # each mode sets its own
-        
-        if not self.key_matrix:
-            return
-        
-        minx = min(p['x'] for p in self.key_matrix.values())
-        miny = min(p['y'] for p in self.key_matrix.values())
-
-        photo = self._real_board()
-        if photo is not None and self._render_on_photo(photo, minx, miny):
-            self._set_fit_rect(minx, miny)
-            if selected is not None and selected in self.keys:
-                self.keys[selected].setSelected(True)
-                self.selected_key = self.keys[selected]
-            return
-
-        # The board the keys are mounted on, behind them. Decoration only, and
-        # it fails soft -- see `board_plate`. Added FIRST so the plate is under
-        # every key even before Z-values are considered.
-        self._add_board(minx, miny)
-
-        for name, info in self.key_matrix.items():
-            index = info["row"] * self.settings.MATRIX_COLUMNS + info["col"]
-            item = RenderableKey(name, info, KEY_SCALE, matrix_index=index)
-            item.pressed.connect(self.mouseClickEvent)
-            self.keys[index] = item
-            item.setTransform(key_transform(info, minx, miny, KEY_SCALE))
-            self.scene.addItem(item)
-        
-        self.view.setSceneRect(self.scene.itemsBoundingRect())
-        self._set_fit_rect(minx, miny)
-        if selected is not None and selected in self.keys:
-            self.keys[selected].setSelected(True)
-            self.selected_key = self.keys[selected]
-
-    def _set_fit_rect(self, minx, miny):
-        """What a relative zoom of 1 shows, and the scene rect: the board at
-        ONE size in every mode, so a mode switch keeps the keyboard's size.
-
-        The SIZE is the KLE layout's (all tiles plus a case margin), centred on
-        the keys as this mode places them. Each mode's own scene rect differed
-        (the photo has a white margin, and its key extent is the display). Keys
-        come out the same size (KEY_SCALE per U, the photo by its mm_per_px).
-        """
-        kle, here = QRectF(), QRectF()
-        for name, info in self.key_matrix.items():
-            index = info["row"] * self.settings.MATRIX_COLUMNS + info["col"]
-            item = self.keys.get(index)
-            if item is None:
-                continue
-            kle = kle.united(key_transform(info, minx, miny, KEY_SCALE).mapRect(item.boundingRect()))
-            here = here.united(item.sceneBoundingRect())
-        if not kle.isValid():
-            self.view.fit_rect = None
-            return
-        fit = kle.adjusted(-FIT_PAD, -FIT_PAD, FIT_PAD, FIT_PAD)
-        fit.moveCenter(here.center())
-        self.view.fit_rect = fit
-        # the scene rect with it: the photo's white margin beyond the case put
-        # scroll bars on a fully visible board and let it pan into nothing
-        self.view.setSceneRect(fit)
-
-    def _render_on_photo(self, photo, minx, miny):
-        """Real mode on the rendered top view: every key on its photographed OLED.
-
-        See `real_board`. Returns False (and leaves the scene to the normal path)
-        when the photo cannot be shown, so Real mode never ends up with no board.
-        """
-        items = real_board.add_photo(self.scene, photo, KEY_SCALE)
-        if not items:
-            self.scene.clear()
-            return False
-        self._board_items = items
-        pairs = {"left": [], "right": []}
-        loose, placed = [], []
-        for name, info in self.key_matrix.items():
-            index = info["row"] * self.settings.MATRIX_COLUMNS + info["col"]
-            item = RenderableKey(name, info, KEY_SCALE, matrix_index=index)
-            item.pressed.connect(self.mouseClickEvent)
-            self.keys[index] = item
-            kle = key_transform(info, minx, miny, KEY_SCALE)
-            side = "left" if info["row"] < self.settings.MATRIX_ROWS // 2 else "right"
-            key = (info["row"], info["col"])
-            t = None
-            if key in photo.quads:
-                t = real_board.quad_transform(item.display_rect(), photo.scene_quad(key, KEY_SCALE))
-            if t is not None:
-                item.setTransform(t)
-                item.set_photo_mode(True)
-                placed.append((t, item))
-                c = QRectF(item.display_rect()).center()
-                pairs[side].append((kle.map(c), t.map(c)))
-            else:
-                loose.append((item, kle, side))
-            self.scene.addItem(item)
-        # how much a key's display rect shrinks onto its photographed OLED
-        panel = sum(math.hypot(t.m11(), t.m12()) for t, _ in placed) / max(1, len(placed))
-        # the keys without a display: a label alone, centred on the half's
-        # expansion-port lid and turned with it (or, without lid data, their KLE
-        # place moved by the half's fit)
-        for item, kle, side in loose:
-            item.set_label_only(True)
-            pose = photo.port_pose(side, KEY_SCALE)
-            if pose is None:
-                item.setTransform(kle * real_board.fit_affine(pairs[side]))
-                continue
-            centre, angle = pose
-            anchor = item.label_anchor()
-            t = QTransform()
-            t.translate(centre.x(), centre.y())
-            t.rotate(angle)
-            # the legend at the size of the photographed displays around it, not
-            # of the editor's tile (about twice that)
-            t.scale(panel, panel)
-            t.translate(-anchor.x(), -anchor.y())
-            item.setTransform(t)
-        # the photo is rendered on pure white, so a white scene leaves no edge
-        # around it at any zoom
-        self.scene.setBackgroundBrush(QBrush(Qt.white))
-        self.view.setSceneRect(real_board.scene_rect(photo, KEY_SCALE))
-        self._refresh_screens(self.current_layer)
-        return True
-
-    def _add_board(self, minx, miny):
-        """Draw the board outline + status screens under the keys.
-
-        Reads the theme from the live palette rather than the `ui_theme`
-        setting: the setting is `auto` on most installs and does not move when
-        Windows flips, while the palette is what was actually applied.
-        """
-        self._board_items = []
-        try:
-            dark = gui_theme.is_dark(self.palette())
-            self._board_items = add_board(self.scene, KEY_SCALE, minx, miny, dark=dark)
-            self._refresh_screens(self.current_layer)
-        except Exception:
-            self.log.debug("board outline not drawn", exc_info=True)
-
     def _refresh_screens(self, layer):
         """Paint the layer being edited onto the two status panels.
 

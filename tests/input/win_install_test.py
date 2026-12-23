@@ -3,11 +3,12 @@ It runs in CI only: it writes to System32, and win32k.sys reads the file."""
 import ctypes
 import os
 import re
+import subprocess
 import sys
 import unittest
 import unittest.mock as mock
 
-from polyhost.input import layout_installer, win_install
+from polyhost.input import layout_installer, win_install, win_layout_list
 from polyhost.input.win_helper import WindowsInputHelper
 from polyhost.services import win_layout
 from polyhost.services.win_layout import WinLayoutError
@@ -49,7 +50,7 @@ class InstallTest(unittest.TestCase):
             self.entries[new[1]] = dict(re.findall(r"\$k\.SetValue\('([^']*)','([^']*)'\)", script))
         return 0
 
-    def _change_list(self, new, old):
+    def _change_list(self, new, old, _tag):
         self.user = self.user - set(old) | ({new} if new else set())
 
     def test_install_update_and_remove(self):
@@ -69,6 +70,23 @@ class InstallTest(unittest.TestCase):
             self.assertNotRegex(script, r";(else|elseif|catch)\b|\{;|;\}")
         win_install.remove("la-VA")
         self.assertEqual((self.entries, self.user), (FOREIGN, {"00000409"}))
+
+    def test_the_users_own_name(self):
+        plain = win_install.generate("la-VA", LA)
+        win_install.install(plain)
+        klid, = win_install.klids("la-VA")
+        self.assertNotIn("Layout Display Name", self.entries[klid])
+        self.assertEqual((plain.name, win_install.installed_title("la-VA")), ("PolyKybd la-VA", ""))
+        named = win_install.generate("la-VA", LA, title=" Mein {;Latein;} ŧ\n ")
+        self.assertEqual(named.tables, plain.tables)
+        self.assertNotEqual(named.file, plain.file)      # a new number: Windows keeps the old name
+        win_install.install(named)
+        self.assertEqual(win_install.installed("la-VA"), named.text)
+        self.assertEqual(win_install.installed_title("la-VA"), "Mein {;Latein;} ŧ")
+        # Windows reads "@file,-1" as a text in that file; the script has no double quotes.
+        self.assertEqual(win_install.generate("la-VA", LA, title='@x.dll,-1 "a"').title,
+                         "x.dll,-1 'a'")
+        self.assertEqual(win_install.generate("la-VA", LA, title=" @ ").text, plain.text)
 
     def test_a_layout_of_another_user_needs_no_administrator(self):
         layout = win_install.generate("la-VA", LA)
@@ -189,6 +207,40 @@ class WindowsTest(unittest.TestCase):
         user32.UnloadKeyboardLayout(hkl)
         win_install.remove("la-VA")
         self.assertEqual((win_install.klids("la-VA"), win_install.installed("la-VA")), ([], None))
+
+    def test_the_layout_is_in_a_language_of_its_own(self):
+        def languages():
+            # A loop over the variable: in a pipe the whole list is one object.
+            out = subprocess.run(
+                ["powershell", "-NoProfile", "-Command",
+                 "$WarningPreference='SilentlyContinue'; $list = Get-WinUserLanguageList;"
+                 "foreach ($l in $list) { $l.LanguageTag + '=' + ($l.InputMethodTips -join ',') }"],
+                capture_output=True, check=True).stdout.decode()
+            tags = dict(re.findall(r"^([\w-]+)=(\S*)\s*$", out, re.M))
+            self.assertTrue(tags, out)
+            return tags
+        before = languages()
+        for tag, language in (("la-VA", "la-VA"), ("pcm-NG", "pcm-Latn-NG"),
+                              ("qaa-ZZ", "qaa-Latn-ZZ"), ("xx-YY", None)):
+            with self.subTest(tag=tag):
+                self.addCleanup(win_install.remove, tag)
+                win_install.install(win_install.generate(tag, LA))
+                klid, = win_install.klids(tag)
+                now = languages()
+                self.assertEqual(set(now) - set(before), {language} - {None})
+                tips = now[language or next(iter(before))]
+                self.assertEqual(tips.lower().split(",")[-1].split(":")[1], klid)
+                win_install.remove(tag)
+                self.assertEqual(languages(), before)
+                self.assertEqual(win_layout_list.leftovers(), [])
+
+    def test_the_users_own_name_is_stored(self):
+        self.addCleanup(win_install.remove, "la-VA")
+        title = "Mein 'Latein' {;ŧ;} – $x"            # nothing PowerShell replaces or ends at
+        win_install.install(win_install.generate("la-VA", LA, title=title))
+        klid, = win_install.klids("la-VA")
+        self.assertEqual(win_install._entries()[klid]["Layout Display Name"], title)
+        self.assertEqual(win_install.installed_title("la-VA"), title)
 
     def test_the_base_layout_is_read(self):
         us = win_install.read_layout("00000409")

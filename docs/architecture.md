@@ -194,8 +194,23 @@ Per-platform implementations:
     contents for a number that it has loaded.
     An update deletes the old version, but on a computer with several user accounts it
     keeps it: another account can have it in its language list.
-  - Windows lists our layout under the user's first language, so the language of the layout
-    handle says nothing: `win_helper.py` asks `win_install.is_ours()` first.
+  - Windows lists our layout under the language of its tag, which is what the taskbar shows
+    (LAT for `la-VA`). `win_install._LIST` adds that language when it is not in the list
+    (`pcm-NG` as `pcm-Latn-NG`; Windows refuses the short form) and records it in
+    `HKCU\Software\PolyKybd\AddedLanguages`. A recorded language goes when no layout of ours
+    is left in it. A tag that Windows refuses (`xx-YY`) goes under the first language.
+  - So the language of the layout handle can be another one than the tag: `win_helper.py`
+    asks `win_install.is_ours()` first.
+- `win_layout_list.py` — reads the Windows layouts in the user's language list and takes some
+  out, for Maintenance → Remove keyboard layouts… (`gui/installed_layouts_dialog.py`). That
+  window also removes the layouts PolyHost installed, all of them with one permission of an
+  administrator (`layout_installer.remove_all()`). On Linux and macOS it lists only those.
+  - A language without a layout left goes from the list too. The display language keeps one.
+  - A removed layout can stay loaded until the user signs out: the taskbar still offers it,
+    but no list of Windows has it. After each removal and update
+    `win_layout_list.unload_leftovers()` unloads such layouts, and the window lists the ones
+    that are left. It touches only the numbers `win_install` gives (`0xC00` and up).
+  - No MCP tool and no control-socket method removes a layout.
 - `mac_install.py` — the same on macOS, without administrator rights: one bundle for each
   language in `~/Library/Keyboard Layouts`, written by `services/mac_layout.py`.
   `layout_installer.installer()` gives the module of the running system.

@@ -22,6 +22,7 @@ except ImportError as e:                      # pragma: no cover - PyQt5 not ins
 else:
     _IMPORT_ERR = None
     from polyhost.gui.layout_dialog import board_plate as bp
+    from polyhost.gui.layout_dialog.board_scene import KEY_SCALE
     from polyhost.gui.layout_dialog import kb_layout_dialog as kb
     from polyhost.gui.layout_dialog import real_board as rb
     from polyhost.gui.layout_dialog.renderable_key import key_transform
@@ -229,7 +230,7 @@ class RealModeDialogTest(unittest.TestCase):
             r = QRectF(item.display_rect())
             corners = (r.topLeft(), QPointF(r.right(), r.top()), r.bottomRight(),
                        QPointF(r.left(), r.bottom()))
-            for got, want in zip(corners, self.board.scene_quad((row, col), kb.KEY_SCALE)):
+            for got, want in zip(corners, self.board.scene_quad((row, col), KEY_SCALE)):
                 got = item.mapToScene(got)
                 self.assertAlmostEqual(got.x(), want.x(), delta=1.5, msg=f"{row},{col}")
                 self.assertAlmostEqual(got.y(), want.y(), delta=1.5, msg=f"{row},{col}")
@@ -243,7 +244,7 @@ class RealModeDialogTest(unittest.TestCase):
         # the scene rect is the fitted board (see ZoomFollowsTheWindowTest), and
         # it lies on the photo
         self.assertEqual(self.dlg.view.sceneRect(), self.dlg.view.fit_rect)
-        self.assertTrue(rb.scene_rect(self.board, kb.KEY_SCALE).contains(self.dlg.view.sceneRect()))
+        self.assertTrue(rb.scene_rect(self.board, KEY_SCALE).contains(self.dlg.view.sceneRect()))
 
     def test_leaving_REAL_puts_the_keys_back_on_the_KLE_grid(self):
         self.dlg.set_keycap_mode(kb.KEYCAP_REAL)
@@ -253,7 +254,7 @@ class RealModeDialogTest(unittest.TestCase):
         miny = min(p["y"] for p in km.values())
         for info in km.values():
             item = self.dlg.keys[info["row"] * _Settings.MATRIX_COLUMNS + info["col"]]
-            self.assertEqual(item.transform(), key_transform(info, minx, miny, kb.KEY_SCALE))
+            self.assertEqual(item.transform(), key_transform(info, minx, miny, KEY_SCALE))
             self.assertFalse(item._photo)
 
     def test_on_the_photo_a_key_answers_only_over_its_display(self):
@@ -318,7 +319,7 @@ class RealModeDialogTest(unittest.TestCase):
         cols = _Settings.MATRIX_COLUMNS
         for side, (row, col) in (("left", (3, 7)), ("right", (8, 0))):
             item = self.dlg.keys[row * cols + col]
-            centre, angle = self.board.port_pose(side, kb.KEY_SCALE)
+            centre, angle = self.board.port_pose(side, KEY_SCALE)
             got = item.mapToScene(item.label_anchor())
             self.assertAlmostEqual(got.x(), centre.x(), delta=0.5, msg=side)
             self.assertAlmostEqual(got.y(), centre.y(), delta=0.5, msg=side)

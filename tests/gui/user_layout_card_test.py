@@ -25,9 +25,10 @@ SHOWN = {"KC_E": {"normal": "x", "shift": "X"}}              # legends without a
 
 class _Installer:
     """input/xkb_install.py without files or a desktop: {tag: layout text}."""
-    ERROR, IN_THREAD, layout_name = XkbError, True, staticmethod(layout_name)
+    ERROR, IN_THREAD, NAMES, layout_name = XkbError, True, True, staticmethod(layout_name)
 
     def __init__(self):
+        self.titles = {}
         self.layouts, self.login, self.refused, self.todo, self.fail = {}, False, "", "", None
         self.known_desktop = True
 
@@ -43,13 +44,16 @@ class _Installer:
     def installed(self, tag):
         return self.layouts.get(tag)
 
+    def installed_title(self, tag):
+        return self.titles.get(tag, "")
+
     def needs_login(self, _tag):
         return self.login
 
     def install(self, layout):
         if self.fail:
             raise XkbError(self.fail)
-        self.layouts[layout.tag] = layout.text
+        self.layouts[layout.tag], self.titles[layout.tag] = layout.text, layout.title
         return self.todo
 
     def remove(self, tag):
@@ -66,6 +70,9 @@ class _Core:
 
     def user_languages_get(self, with_keys=False, keys_of=None):
         return True, {"available": bool(self.slots), "slots": self.slots}
+
+    def keymap_buffer(self):
+        return False, "not needed here"
 
     def settings_get(self, _key):
         return ""
@@ -87,9 +94,9 @@ class UserLayoutCardTest(unittest.TestCase):
             patch.start()
             self.addCleanup(patch.stop)
 
-    def generate(self, tag, keys, override=False):
-        return Layout(layout_name(tag), tag, "us", repr(sorted(keys.items())),
-                      skipped=list(self.skipped))
+    def generate(self, tag, keys, override=False, title=""):
+        return Layout(layout_name(tag), tag, "us", repr((sorted(keys.items()), title)),
+                      skipped=list(self.skipped), title=title)
 
     def run_async(self, fn, done):
         if self.waiting is None:
@@ -131,6 +138,37 @@ class UserLayoutCardTest(unittest.TestCase):
         self.assertEqual(self.installer.layouts, {})
         self.assertIn("Not installed", card.text.text())
         self.assertEqual(self.switches, 3)
+
+    def test_the_name_box(self):
+        dialog, card = self.open(("la-VA", LA), ("eo-XX", LA))
+
+        def name(text):
+            card.name.setText(text)
+            card.name.textEdited.emit(text)
+        self.assertEqual((card.name.text(), card.name.placeholderText()), ("", "PolyKybd la-VA"))
+        card.install_button.click()
+        self.assertEqual(self.installer.titles, {"la-VA": ""})
+        name("My Latin")
+        self.assertIn("The name has changed", card.text.text())
+        self.assertEqual(card.install_button.text(), "Update the layout")
+        card.install_button.click()
+        self.assertEqual(self.installer.titles, {"la-VA": "My Latin"})
+        self.assertEqual((card.text.text(), card.install_button.text()), ("Installed.", "Install again"))
+        dialog.slot_box.activated.emit(1)
+        self.assertEqual((card.name.text(), card.name.placeholderText()), ("", "PolyKybd eo-XX"))
+        dialog.slot_box.activated.emit(0)
+        self.assertEqual(card.name.text(), "My Latin")
+        name("")
+        card.install_button.click()
+        self.assertEqual(self.installer.titles["la-VA"], "")
+
+    def test_no_name_box_where_a_layout_cannot_be_named(self):
+        self.installer.NAMES = False
+        self.installer.generate = lambda tag, keys, override: self.generate(tag, keys, override)
+        _, card = self.open(("la-VA", LA))
+        self.assertFalse(card.names.isVisible())
+        card.install_button.click()
+        self.assertEqual(card.text.text(), "Installed.")
 
     def test_only_a_saved_language_with_outputs_can_be_installed(self):
         dialog, card = self.open(("eo-XX", SHOWN), ("la-VA", LA))
