@@ -145,12 +145,8 @@ class HalfSizeAltGrTest(_RenderedKeys):
     # fixture started asserting the opposite of the shipped data. The layout has
     # to be chosen from the spreadsheet at run time, or the test pins a snapshot.
     NOT_A_LETTER_KEYS = ["KC_1", "KC_SEMICOLON"]
-    MARKS = [("te-IN", "KC_S"), ("ar-MA", "KC_E"), ("ar-MA", "KC_Q")]
-    # ⚠️ Known: these marks are 1 px over the mark guard, so the firmware halves them
-    # to 4 px and `ar-*` KC_R becomes a blob. Do not add a key here to get a green
-    # test: a new one means that ALTGR_HALF_MIN_INK_H needs a decision.
-    ONE_PX_OVER_THE_GUARD = {("ar-MA", "KC_R"), ("ar-DZ", "KC_R"), ("ar-TN", "KC_R"),
-                             ("te-IN", "KC_W")}
+    # te-IN KC_W is exactly as tall as the limit (8 px).
+    MARKS = [("te-IN", "KC_W"), ("te-IN", "KC_S"), ("ar-MA", "KC_E"), ("ar-MA", "KC_Q")]
 
     def _drawn_height(self, lang, kc):
         """Ink height of the AltGr hint as render_key actually drew it.
@@ -250,7 +246,7 @@ class HalfSizeAltGrTest(_RenderedKeys):
                 if ("altgr" in self._report(lang, kc).get("box", {})
                         and self._full_height(lang, kc) == op.ALTGR_HALF_MIN_INK_H + 1):
                     found.add((lang, kc))
-        self.assertEqual(found, self.ONE_PX_OVER_THE_GUARD)
+        self.assertEqual(found, set(), "ALTGR_HALF_MIN_INK_H needs a decision")
 
     def _opted_in(self, lang, kc):
         """True when the layout halves the AltGr hints of this key's category."""
