@@ -717,6 +717,9 @@ class PolyHost(QApplication):
         self.helper = None
         if platform.system() == "Windows":
             self.helper = WindowsInputHelper(self.poly_settings)
+            if self.client_mode:
+                from polyhost.input import layout_installer
+                layout_installer.still_allowed = self._layout_install_on
         elif platform.system() == "Linux":
             if IS_PLASMA:
                 self.helper = LinuxPlasmaHelper()
@@ -1611,6 +1614,14 @@ class PolyHost(QApplication):
             on_layout_changed=self._user_layout_changed)
         self.user_languages_dialog.show()
         self.user_languages_dialog.load()
+
+    def _layout_install_on(self):
+        """The daemon's dev_win_layout_install, which polyctl can have changed since this
+        process took it over. False when the daemon does not answer."""
+        value = self.core.settings_get("dev_win_layout_install")
+        if value is not None:
+            self.poly_settings.mirror("dev_win_layout_install", bool(value))
+        return bool(value)
 
     def _user_layout_changed(self):
         """A layout was installed or removed: select the one of the active language again."""
