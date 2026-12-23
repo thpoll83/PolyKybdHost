@@ -118,7 +118,9 @@ The page has three parts: the bar, the keyboard and the editor.
     normal legend position (`skip_preview_prefix()` in `keys_com/render_key.c`; the
     **Shift held** and **AltGr held** views show this).
   - The size of an AltGr cell takes priority over the size of its category. Where the
-    category has a smaller size, the first choice reads **As all letters** (digits, signs).
+    category has a smaller size, there are four choices: **As all letters** (digits,
+    signs) follows the category, and **Original** keeps the original size on this key
+    only. The cell then starts with `\x17` (HINT_BASE), e.g. `U"\x17" BENGALI_09BD`.
   - A changed size is marked with an amber `*`. A cell the layout has dropped can be shown
     again: tick **Show this legend**, and the export writes the cell back.
 

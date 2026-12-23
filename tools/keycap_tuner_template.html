@@ -149,19 +149,20 @@ function buildSt(keys){const s={};
    // structural control chars (\t \n \v=0x0b \r \x18) that must be replayed verbatim,
    // or glyphs like the Arabic 0x0b-prefixed shift legends render at the wrong place.
    // half is the cell's size: 0 original, 1 small font (0x10 HINT_SMALL, the hint-face
-   // glyph), 2 half of the original (0x10 where no hint glyph exists, else 0x10 0x1C).
+   // glyph), 2 half of the original (0x10 where no hint glyph exists, else 0x10 0x1C),
+   // 3 original although the category has a smaller size (0x17 HINT_BASE; AltGr only).
    // 0x19 HINT_HELD is the per-cell "held only" toggle: no preview at rest, the
    // legend only while the modifier is held. Kept as a flag, emitted before \x10.
    // 0x1A HINT_TOP: a legend too tall for the keycap keeps its top (the "top" box).
    // 0x1B HINT_3Q: the legend at 3/4 size where it is not half (the "¾" box); it is
    // written last, after the nudges, so the held view keeps it when it drops the \x10.
    let dx=0,dy=0,half=0,cut=false,hold=false,top=false,tq=false;const struct=[];
-   for(const cp of sp.esc){if(cp===6)dx+=2;else if(cp===8)dx-=2;else if(cp===5)dy+=2;else if(cp===12)dy-=2;else if(cp===HINT_SMALL)half=1;else if(cp===HINT_CUT)cut=true;else if(cp===HINT_HELD)hold=true;else if(cp===0x1A)top=true;else if(cp===HINT_3Q)tq=true;else struct.push(cp);}
+   for(const cp of sp.esc){if(cp===6)dx+=2;else if(cp===8)dx-=2;else if(cp===5)dy+=2;else if(cp===12)dy-=2;else if(cp===HINT_SMALL)half=1;else if(cp===HINT_CUT)cut=true;else if(cp===HINT_BASE&&el==="altgr"&&!half)half=3;else if(cp===HINT_HELD)hold=true;else if(cp===0x1A)top=true;else if(cp===HINT_3Q)tq=true;else struct.push(cp);}
    // alt: the same combining mark in its other form, on the dotted circle ◌ or bare
    // (gen_keycap_tuner.add_circle_alt). circ says which form the cell holds now.
    const alt=sp.alt?{glyph:sp.alt.glyph,tok:sp.alt.tok}:null,circ=alt?!!sp.circ:null;
    const stack=stackOf(sp,dx,dy);
-   if(half&&(cut||!hasSmall(sp.glyph)))half=2;
+   if(half&&half!==3&&(cut||!hasSmall(sp.glyph)))half=2;
    s[kc][el]={dx,dy,half,hold,top,otop:top,tq,otq:tq,struct,glyph:stack?stack.a.concat(stack.s):sp.glyph,tok:sp.tok,oglyph:stack?stack.a.concat(stack.s):sp.glyph,otok:sp.tok,oalt:alt?{...alt}:null,stack,ostack:stack,fb:!!sp.fb,sup:!!sp.sup,alt,circ,ocirc:circ,
               odx:dx,ody:dy,ohalf:half,ohold:hold,drop:!!sp.dropped,odrop:!!sp.dropped};}}
  return s;}
@@ -223,7 +224,7 @@ function setOS(v){endDrag();OS=v;
 function gen(dx,dy){const e=[];if(dy<0)for(let i=0;i<-dy/2;i++)e.push(12);if(dy>0)for(let i=0;i<dy/2;i++)e.push(5);
  if(dx<0)for(let i=0;i<-dx/2;i++)e.push(8);if(dx>0)for(let i=0;i<dx/2;i++)e.push(6);return e;}
 function glyphOf(cp){return DATA.glyphs[cp]||null;}
-const HINT_SMALL=0x10, HINT_HELD=0x19, HINT_TOP=0x1A, HINT_3Q=0x1B, HINT_CUT=0x1C, HALF_MIN_INK_H=C.ALTGR_HALF_MIN_INK_H;
+const HINT_SMALL=0x10, HINT_HELD=0x19, HINT_TOP=0x1A, HINT_BASE=0x17, HINT_3Q=0x1B, HINT_CUT=0x1C, HALF_MIN_INK_H=C.ALTGR_HALF_MIN_INK_H;
 // glyph_3q_floor() / glyph_3q_extent() in base/font_lookup.h: a source pixel s lands
 // on floor(3s/4), offsets likewise (floored), the advance rounds up.
 function tqFloor(v){return Math.floor(v*3/4);}
@@ -249,7 +250,7 @@ function bbox(cps){let x=0,y=0,mn=127,mx=-128,ymn=127,ymx=-128,small=false,tq=fa
   if(cp===8){x-=2;continue;}if(cp===12){y-=2;continue;}
   if(cp===9){x+=(Math.trunc(x/36)+1)*36;continue;}if(cp===10){y+=BY;x=0;continue;}
   if(cp===11){y+=(Math.trunc(y/15)+1)*15;continue;}if(cp===13){x=0;continue;}
-  if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_3Q){tq=true;continue;}if(cp===HINT_CUT){cut=true;continue;}if(cp===0x17){small=tq=cut=false;continue;}   // BASE: back to full size, as in disp_array.c
+  if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_3Q){tq=true;continue;}if(cp===HINT_CUT){cut=true;continue;}if(cp===HINT_BASE){small=tq=cut=false;continue;}   // BASE: back to full size, as in disp_array.c
   if(cp===HINT_HELD||cp===HINT_TOP)continue;
   // ⚠️ Only the FULL-SIZE writer substitutes '!'. kdisp_write_gfx_char_half (and the
   // 3/4 writer) draw nothing and do NOT advance, so substituting there invents both.
@@ -279,7 +280,7 @@ function draw(cps,x,y,plot){let xc=x,yc=y,small=false,tq=false,cut=false;
   if(cp===8){xc=xc>1?xc-2:0;continue;}if(cp===12){yc=yc>1?yc-2:0;continue;}
   if(cp===9){xc+=(Math.trunc((xc-x)/36)+1)*36;continue;}if(cp===10){yc+=BY;xc=x;continue;}
   if(cp===11){yc+=(Math.trunc((yc-y)/15)+1)*15;continue;}if(cp===13){xc=x;continue;}
-  if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_3Q){tq=true;continue;}if(cp===HINT_CUT){cut=true;continue;}if(cp===0x17){small=tq=cut=false;continue;}   // BASE: back to full size, as in disp_array.c
+  if(cp===HINT_SMALL){small=true;continue;}if(cp===HINT_3Q){tq=true;continue;}if(cp===HINT_CUT){cut=true;continue;}if(cp===HINT_BASE){small=tq=cut=false;continue;}   // BASE: back to full size, as in disp_array.c
   if(cp===HINT_HELD||cp===HINT_TOP)continue;
   const ng=small&&!cut?hintGlyph(cp):null,half=small&&!ng;let g=ng||glyphOf(cp);if(!g){if(small||tq)continue;g=glyphOf(33);}if(!g)continue;
   const gy=yc+(g.yadv-BY);
@@ -308,9 +309,10 @@ function draw(cps,x,y,plot){let xc=x,yc=y,small=false,tq=false,cut=false;
    if(g.bits[xx*cb+(yy>>3)]&(1<<(yy&7)))plot(xc+g.xo+xx-BX,gy+g.yo+yy);
   xc+=g.xadv;}}
 // The escape prefix of a cell: HINT_SMALL first (render_key checks letter[0] before it
-// adds its own for altgrhalf, so the cell's own size takes priority), then the structural
+// adds its own for altgrhalf, so the cell's own size takes priority; HINT_BASE undoes the
+// one it adds, so the cell keeps the original size), then the structural
 // codes, then the 2px nudges.
-function escOf(e){return(e.hold?[HINT_HELD]:[]).concat(e.top?[HINT_TOP]:[],e.half?[HINT_SMALL]:[],e.half===2&&hasSmall(glyphsOf(e))?[HINT_CUT]:[],e.struct,gen(e.dx,e.dy),e.tq?[HINT_3Q]:[]);}
+function escOf(e){return(e.hold?[HINT_HELD]:[]).concat(e.top?[HINT_TOP]:[],e.half?[e.half===3?HINT_BASE:HINT_SMALL]:[],e.half===2&&hasSmall(glyphsOf(e))?[HINT_CUT]:[],e.struct,gen(e.dx,e.dy),e.tq?[HINT_3Q]:[]);}
 // A stacked AltGr legend (setLevel): the AltGr glyph, \x18 back to the legend origin,
 // the cell's nudges again (the cancel dropped them), `up` x 2px up, the Shift+AltGr
 // glyph. Built here, not stored, so a nudge moves both glyphs.
@@ -320,7 +322,7 @@ function cpsOf(e){return e&&!e.drop?escOf(e).concat(glyphsOf(e)):null;}
 // The cell as the HELD view draws it: skip_preview_prefix() in render_key.c drops a
 // leading \x10, its \x1C and the nudges right after it, so the ½ only shrinks the preview.
 // The cell is written as \x10, struct, nudges: with no struct the nudges follow \x10.
-function heldCpsOf(e){if(!e||e.drop)return null;e={...e,hold:false};if(!e.half)return unstackHeld(cpsOf(e));
+function heldCpsOf(e){if(!e||e.drop)return null;e={...e,hold:false};if(!e.half||e.half===3)return unstackHeld(cpsOf(e));
  const q=e.tq?[HINT_3Q]:[];   // the 3Q mark follows the nudges and stays when \x10 goes
  return unstackHeld(e.struct.length?e.struct.concat(gen(e.dx,e.dy),q,glyphsOf(e)):q.concat(glyphsOf(e)));}
 // unstack_held() in render_key.c: held, a stacked cell drops \x18 and the nudges right
@@ -574,7 +576,7 @@ function keyEditor(){const kc=selected,el=activeEl,E=el&&st[kc][el];keyInfo();
  let h=legendTabs();
  if(E){const a=`'${kc}','${el}'`,c=catOf(kc),sm=hasSmall(glyphsOf(E)),cs=el==="altgr"?sizeOf(AH[c],catSmall(c)):0,own=OS!=="windows"&&((STATE[LANG].osOv[OS]||{})[kc]||[]).includes(el);
   h+=block("Position",`<div class="pos">${pad((x,y)=>`nudge(${a},${2*x},${2*y})`,`reset1(${a})`,"back to the loaded legend")}<span class="n">x ${E.dx}<br>y ${E.dy}</span></div>`)
-   +block("Size"+mk(E.half!==E.ohalf),sizeCtl(sizeOf(E.half,sm),sm,v=>`sethalf(${a},${v})`,cs?`As all ${CATNAME[c]}`:"")
+   +block("Size"+mk(E.half!==E.ohalf),sizeCtl(cs?sizeOf(E.half,sm):sizeOf(E.half,sm)%3,sm,v=>`sethalf(${a},${v})`,cs?`As all ${CATNAME[c]}`:"")
     +(cs?`<p class="dim">All ${CATNAME[c]} are set to ${cs===2?"½":"Small font"}.</p>`:""),"size")
    +block("Options",sw(!E.drop,"Show this legend","Off: the key does not draw it",`setdrop(${a},!this.checked)`,E.drop!==E.odrop)
     +(E.alt?sw(E.circ,"Dotted circle ◌","Off: the bare mark",`setcirc(${a},this.checked)`,E.circ!==E.ocirc):"")
@@ -649,7 +651,7 @@ function setLevel(kc,w,on){const v=lvChosen(kc);v[w]=on;v.other=false;if(!(v.a&&
 function setStack(kc,on){const v=lvChosen(kc);v.stack=on;if(on&&!v.up)v.up=stackGap(kc);applyLevel(kc);}
 function setGap(kc,d){const v=lvChosen(kc);v.up=Math.max(0,v.up+d);applyLevel(kc);}
 // the default gap: the AltGr glyph's height at the size it is drawn, plus 2px, in 2px steps
-function stackGap(kc){const d=lvData(kc),E=st[kc].altgr,half=(E&&E.half)||AH[catOf(kc)];
+function stackGap(kc){const d=lvData(kc),E=st[kc].altgr,own=E?E.half:0,half=own===3?0:own||AH[catOf(kc)];
  // the same glyph as draw(): the hint-face one as it is, else the full-size one halved
  const drawn=c=>{const n=half===1?hintGlyph(c):null,h=(n||glyphOf(c)||{h:0}).h;return half&&!n?(h+1)>>1:h;};
  return Math.ceil((Math.max(0,...d.a.glyph.map(drawn))+2)/2);}
@@ -673,11 +675,12 @@ function applyLevel(kc){const d=lvData(kc),v=STATE[LANG].lv[OS][kc];
  buildGrid();buildEditor();}
 // The size of a legend, one of three: the original, ½ of the original, or the small font.
 // The small font is offered only where it has a character of the legend.
-// sizeOf(): which one is drawn, from the stored 0 | 1 | 2 (1 without a small glyph is ½).
-function sizeOf(v,small){return!v?0:v===2||!small?2:1;}
-// asCat: the label of the first choice where the category sets a size (keyEditor)
+// sizeOf(): which one is drawn, from the stored 0 | 1 | 2 | 3 (1 without a small
+// glyph is ½; 3 is the original size on one key of a category with a smaller size).
+function sizeOf(v,small){return!v||v===3?v||0:v===2||!small?2:1;}
+// asCat: the label of the extra first choice where the category sets a size (keyEditor)
 function sizeCtl(cur,small,call,asCat){return`<div class="seg">`
- +[[0,asCat||"Original",asCat?"the size set for the whole category":"the original size"],[2,"½","half of the original size"],[1,"Small font","the small font (17 px, Tibetan 20 px)"]].map(([v,t,tip])=>{
+ +(asCat?[[0,asCat,"the size set for the whole category"],[3,"Original","the original size, on this key only"]]:[[0,"Original","the original size"]]).concat([[2,"½","half of the original size"],[1,"Small font","the small font (17 px, Tibetan 20 px)"]]).map(([v,t,tip])=>{
   const off=v===1&&!small;
   return`<button class="${cur===v?"on":""}" ${off?"disabled":""} title="${off?"the small font has no glyph here":tip}" onclick="${call(v)}">${t}</button>`;}).join("")+`</div>`;}
 // {letter|num|sym.altgrhalf} -- per-layout, PER CATEGORY. Toggling re-renders every
