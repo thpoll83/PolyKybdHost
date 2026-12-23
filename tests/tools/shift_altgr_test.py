@@ -1,0 +1,97 @@
+"""The AltGr hint while Shift is held (oled_preview.altgr_hint) and the tuner's marks for
+changed keys (gen_keycap_tuner.change_marks)."""
+import copy
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "tools"))
+import gen_keycap_tuner as G  # noqa: E402
+import oled_preview as op  # noqa: E402
+
+A, E = op.ROW["KC_A"], op.ROW["KC_E"]
+
+
+class _Lang:
+    langs = ["xx-XX"]
+    _os_name = "windows"
+
+    def __init__(self, table):
+        self.shift_altgr = table
+
+    def var(self, li, row, var):
+        return [0x101] if row in (A, E) else None
+
+
+class HintTest(unittest.TestCase):
+    L = _Lang({"xx-XX": {"windows": {"KC_A": [0x100], "KC_E": [], "KC_Q": [0x21]}}})
+
+    def test_shift_shows_the_shift_altgr_character(self):
+        self.assertEqual(op.altgr_hint(self.L, 0, A, True), [0x100])
+
+    def test_at_rest_it_is_the_cell(self):
+        self.assertEqual(op.altgr_hint(self.L, 0, A, False), [0x101])
+
+    def test_nothing_typed_is_no_hint(self):
+        self.assertIsNone(op.altgr_hint(self.L, 0, E, True))
+
+    def test_a_key_without_a_legend_gets_none(self):
+        self.assertIsNone(op.altgr_hint(self.L, 0, op.ROW["KC_Q"], True))
+
+    def test_without_an_entry_the_cell_stays(self):
+        self.assertEqual(op.altgr_hint(_Lang({}), 0, A, True), [0x101])
+
+
+def cell(*glyph, esc=()):
+    return {"esc": list(esc), "glyph": list(glyph), "sup": False}
+
+
+OFF = {c: {v: {"H": 0, "V": 0} for v in ("small", "shift", "altgr")} for c in ("letter", "num", "sym")}
+
+
+def data():
+    return {"order": ["xx-XX"], "glyphs": {"97": {"w": 5}, "98": {"w": 5}}, "langs": {"xx-XX": {
+        "keys": {"KC_A": {"base": cell(97), "shift": None, "altgr": cell(98)},
+                 "KC_E": {"base": cell(97), "shift": None, "altgr": None}},
+        "os": {}, "offsets": copy.deepcopy(OFF), "lv": {},
+        "altgrhalf": {"letter": 1, "num": 0, "sym": 0}}}}
+
+
+class MarksTest(unittest.TestCase):
+    def marks(self, change):
+        new = data()
+        change(new, new["langs"]["xx-XX"])
+        return G.change_marks(new, data())
+
+    def test_nothing_changed(self):
+        self.assertEqual(self.marks(lambda d, x: None), {})
+
+    def test_a_changed_cell_on_every_system(self):
+        m = self.marks(lambda d, x: x["keys"]["KC_E"].update(altgr=cell(98)))
+        self.assertEqual(m["xx-XX"], {o: {"KC_E": "AltGr changed"} for o in G.LEVEL_OS})
+
+    def test_an_os_cell_marks_only_that_system(self):
+        m = self.marks(lambda d, x: x["os"].update(
+            linux={"KC_A": {"base": cell(98), "ov": ["base"]}}))
+        self.assertEqual(m["xx-XX"], {"linux": {"KC_A": "Base changed"}})
+
+    def test_a_moved_hint_marks_only_keys_that_have_one(self):
+        m = self.marks(lambda d, x: x["offsets"]["letter"]["altgr"].update(H=50))
+        self.assertEqual(m["xx-XX"]["windows"], {"KC_A": "AltGr changed"})
+
+    def test_a_new_small_glyph(self):
+        m = self.marks(lambda d, x: d["glyphs"].update({str(op.HINT_FACE_BASE + 98): {"w": 3}}))
+        self.assertEqual(m["xx-XX"]["windows"], {"KC_A": "AltGr changed"})
+
+    def test_a_hint_with_the_shift_altgr_character(self):
+        m = self.marks(lambda d, x: x["lv"].update(linux={"KC_A": {"init": [False, True]}}))
+        self.assertEqual(list(m["xx-XX"]), ["linux"])
+
+    def test_a_new_layout(self):
+        new, old = data(), data()
+        old["langs"] = {}
+        self.assertEqual(G.change_marks(new, old), {"xx-XX": "new"})
+
+
+if __name__ == "__main__":
+    unittest.main()

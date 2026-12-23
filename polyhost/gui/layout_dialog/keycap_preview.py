@@ -223,6 +223,7 @@ class _UserKeyLang:
                        for v in self._LEVELS]
         self.langs = [*base.langs, "user language"]
         self._own = len(base.langs)
+        self.shift_altgr = {}           # Shift keeps the user language's AltGr legend
         # The firmware hides a Shift legend that is only the capital (user_lang_store.h).
         self._shift_rule = _CapitalRule(op.shift_preview_rule(base), op.case_pair)
 

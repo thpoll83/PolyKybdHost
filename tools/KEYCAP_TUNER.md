@@ -14,6 +14,7 @@ python gen_keycap_tuner.py --lang te-IN --out /tmp/te.html
 python gen_keycap_tuner.py --all                 # every layout -> /tmp/all_tuner.html
 python gen_keycap_tuner.py --all --out /tmp/all.html
 python gen_keycap_tuner.py --all --highlight as-IN,yi-IL   # a "New" row for these, opens on as-IN
+python gen_keycap_tuner.py --all --changed-since origin/PolyKybd   # mark what changed since that revision
 ```
 
 Open the file in any browser (no install, no network). It already shows the layout's
@@ -44,6 +45,13 @@ alphabetical within each; click to switch. The grouping is read from the host's
 in a **shared pool keyed by codepoint** (Latin layouts reuse the same a/b/c bitmaps),
 so the page stays a few MB even with every script. Switching keeps each layout's edits
 alive, and an edited layout's button turns **amber** (the current one is highlighted).
+
+`--changed-since REF` compares the firmware checkout with an earlier git revision of it.
+The layouts with a changed key come first, in a **To check** row, with the system when it
+is not Windows. On the keyboard such a key has a **green dot**; the tooltip says which
+legend changed. The **changed keys** button dims the others. A hint that shows the
+Shift+AltGr character at rest gets the dot too. Caps Lock legends are not compared,
+because the tuner draws none.
 
 Every layout is **scanned at load** (~1 s for all 160, chunked so the page stays
 responsive) and a button carrying a flagged key gets a marker on its right edge, plus
@@ -87,7 +95,7 @@ The page has three parts: the bar, the keyboard and the editor.
   with no own glyph (Latin fallback). On a narrow screen the keyboard scrolls sideways.
 - **Editor.** The tabs choose what you change: **Key X** (the key you clicked), **All
   letters**, **All digits** or **All signs**. All four tabs have the same controls. The
-  three pictures show the selected key at rest, with Shift held and with AltGr held;
+  four pictures show the selected key at rest and with Shift, AltGr and both held;
   click one to show that state on the whole keyboard. On a phone the pictures stay in view
   while you scroll the controls.
 
@@ -149,7 +157,8 @@ An amber `*` marks everything that differs from the loaded layout.
 
 **What the pictures and options mean**
 
-- **Resting · Shift held · AltGr held** — the three states a keycap can be in.
+- **Resting · Shift · AltGr · Shift+AltGr** — the states a keycap can be in, by the
+  modifier held.
   These are separate branches of the firmware's `render_key()`, not a re-tint of the
   resting one, so they are **rendered** rather than annotated:
   - **resting** — the legend plus its two hints. This is the view the offsets are
@@ -160,7 +169,8 @@ An amber `*` marks everything that differs from the loaded layout.
     legend**, and where the layout has none it falls back to the base. The legend is
     coloured by provenance — **blue** from the Shift cell, **green** fallen back —
     so "does this key have a real uppercase?" reads at a glance. There is no preview
-    (`if(!shift && !caps_lock)`), and the AltGr hint stays. ⚠️ Note the shifted
+    (`if(!shift && !caps_lock)`). The AltGr hint shows the Shift+AltGr character, and
+    nothing where Shift+AltGr types nothing (`lang/shift_altgr.py`). ⚠️ Note the shifted
     glyph is drawn at the **`VAR_SMALL`** offsets, not the `VAR_SHIFT` ones the
     preview uses.
   - **AltGr held** — the AltGr cell **is** the legend, full size. Three things
@@ -172,6 +182,7 @@ An amber `*` marks everything that differs from the loaded layout.
     through to the resting legend — so this view always shows what the key would
     actually type. A bare nukta (U+093C / U+09BC) is composed onto the base
     consonant, as the firmware does.
+    **Shift+AltGr held** draws the Shift+AltGr character the same way.
     **So the AltGr position of an All tab moves the hint and the held glyph together**, which is
     the point: tune the hint and you have tuned both. When the two want different
     places — the hint shares the keycap with the base legend and the Shift preview

@@ -310,6 +310,83 @@ def level_choices(L: "op.Lang", li: int, code: str, levels: dict, legends: dict,
     return out
 
 
+def shift_hints(L: "op.Lang", code: str) -> dict:
+    """{os: {keycode: glyph codepoints}}: what the AltGr hint shows while Shift is held,
+    [] for no hint. The cell's size codes are left out, the template has them already."""
+    return {os_name: {kc: [c for c in cps if c >= 0x20] for kc, cps in keys.items()}
+            for os_name, keys in (op.shift_altgr_table(L).get(code) or {}).items()}
+
+
+ELEMENTS = {"base": "Base", "shift": "Shift", "altgr": "AltGr"}
+
+
+def category(kc: str) -> str:
+    return ("letter" if re.fullmatch("KC_[A-Z]", kc) else
+            "num" if re.fullmatch("KC_[0-9]", kc) else "sym")
+
+
+def _look(data: dict, code: str, os_name: str, kc: str) -> dict:
+    """{element: all that decides how it is drawn at rest} of one key on one OS."""
+    lang, out = data["langs"][code], {}
+    cat = category(kc)
+    for el in ELEMENTS:
+        cell = lang["keys"].get(kc, {}).get(el)
+        own = (lang["os"].get(os_name) or {}).get(kc)
+        if own and el in own["ov"]:
+            cell = own.get(el)
+        if not cell:
+            out[el] = None
+            continue
+        size = lang["altgrhalf"][cat] if el == "altgr" else 0
+        small = [data["glyphs"].get(str(op.HINT_FACE_BASE + c)) for c in cell["glyph"]
+                 ] if size == 1 or op.HINT_SMALL in cell["esc"] else None
+        out[el] = (cell["esc"], cell["glyph"], cell.get("sup"), size, small,
+                   [data["glyphs"].get(str(c)) for c in cell["glyph"]],
+                   lang["offsets"][cat]["small" if el == "base" else el])
+    return out
+
+
+def change_marks(new: dict, old: dict) -> dict:
+    """{layout: {os: {keycode: reason}}}: the keys to look at, for the tuner's marks. A key
+    is drawn differently at rest than in `old` (build_data() of an earlier firmware tree),
+    or its AltGr hint shows the Shift+AltGr character at rest. "new" instead of the OS map
+    for a layout `old` does not have. Caps Lock legends are left out: the tuner draws none."""
+    marks = {}
+    for code in new["order"]:
+        if code not in old["langs"]:
+            marks[code] = "new"
+            continue
+        for os_name in LEVEL_OS:
+            for kc in new["langs"][code]["keys"]:
+                a, b = _look(new, code, os_name, kc), _look(old, code, os_name, kc)
+                why = [n for el, n in ELEMENTS.items() if a[el] != b[el]]
+                text = [f"{', '.join(why)} changed"] if why else []
+                level = (new["langs"][code]["lv"].get(os_name) or {}).get(kc)
+                if level and level["init"] == [False, True]:
+                    text.append("the hint shows the Shift+AltGr character at rest")
+                if text:
+                    marks.setdefault(code, {}).setdefault(os_name, {})[kc] = "; ".join(text)
+    return marks
+
+
+def checkout_of(qmk: str, ref: str, folder: str) -> str:
+    """The PolyKybd files of git revision `ref` of the firmware checkout, in `folder`."""
+    import io
+    import subprocess
+    import tarfile
+    # Audit: a fixed program and no shell. `ref` comes from the command line of a developer
+    # tool, and --verify --end-of-options keeps it from being read as an option.
+    # nosemgrep
+    sha = subprocess.run(["git", "-C", qmk, "rev-parse", "--verify", "--end-of-options",
+                          ref + "^{commit}"], capture_output=True, check=True, text=True).stdout.strip()
+    # nosemgrep
+    tar = subprocess.run(["git", "-C", qmk, "archive", sha, "keyboards/polykybd"],
+                         capture_output=True, check=True).stdout
+    with tarfile.open(fileobj=io.BytesIO(tar)) as t:
+        t.extractall(folder, filter="data")
+    return folder
+
+
 def glyph_pool(R: "op.Renderer", used: set) -> dict:
     """Shared codepoint -> GFX glyph metrics + bitmap for every glyph any layout uses."""
     glyphs = {}
@@ -366,6 +443,8 @@ def build_data(qmk: str, codes=None) -> dict:
                 for el in (e["a"], e["s"]):
                     if el and not el["miss"]:
                         u.update(x for x in el["glyph"] if x >= 0x20)
+        sa = shift_hints(L, c)
+        u.update(x for k in sa.values() for cps in k.values() for x in cps)
         for k in per_os.values():
             for e in k.values():
                 for n, el in e.items():
@@ -377,7 +456,7 @@ def build_data(qmk: str, codes=None) -> dict:
         # AltGr hint (0 original, 1 small font, 2 half), round-tripped like an offset. `region` groups the
         # layout bar like the keyboard's language menu (from the host's table).
         langs[c] = {"keys": keys, "offsets": offsets, "region": region_of(c), "os": per_os,
-                    "lv": lv,
+                    "lv": lv, "sa": sa,
                     # clipping accepted in an earlier session (lang/bounds_accept.yaml):
                     # {keycode: {base|shift|altgr: px}}
                     "accept": accept.get(c) or {},
@@ -408,11 +487,19 @@ def main():
     ap.add_argument('--highlight', default='',
                     help='comma-separated layouts to mark as new, e.g. as-IN,yi-IL: '
                          'they get their own row at the top of the layout bar')
+    ap.add_argument('--changed-since', metavar='REF', default='',
+                    help='mark the layouts and keys drawn differently than in this git revision '
+                         'of the firmware checkout, e.g. origin/PolyKybd')
     a = ap.parse_args()
 
     codes = None if a.all else [a.lang]
     data = build_data(a.qmk, codes)
     data["highlight"] = [c for c in a.highlight.split(',') if c]
+    if a.changed_since:
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            old = build_data(checkout_of(a.qmk, a.changed_since, tmp))
+        data["marks"] = change_marks(data, old)
     for c in data["highlight"]:
         if c not in data["langs"]:
             sys.exit(f"--highlight: {c} is not in this file")
