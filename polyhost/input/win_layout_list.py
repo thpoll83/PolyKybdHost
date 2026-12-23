@@ -16,7 +16,7 @@ import subprocess
 
 from polyhost.i18n import M_
 from polyhost.input.os_layouts import LayoutError, SystemLayout
-from polyhost.input.win_keyboards import loaded_hkls, read_layout_ids
+from polyhost.input.win_keyboards import loaded_hkls, powershell, read_layout_ids
 
 log = logging.getLogger("PolyHost")
 
@@ -54,9 +54,8 @@ foreach ($l in Get-WinUserLanguageList) { foreach ($tip in $l.InputMethodTips) {
 
 
 def _run(script, failed) -> str:
-    from polyhost.input.win_install import _powershell  # noqa: PLC0415 - Windows only
     try:
-        done = subprocess.run([_powershell(), "-NoProfile", "-NonInteractive", "-WindowStyle",
+        done = subprocess.run([powershell(), "-NoProfile", "-NonInteractive", "-WindowStyle",
                                "Hidden", "-Command", script], stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, timeout=60,
                               creationflags=_CREATE_NO_WINDOW, check=False)
