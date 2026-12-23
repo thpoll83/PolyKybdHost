@@ -1,4 +1,4 @@
-"""The coloured box with the state of a window (StateBox in gui/ui_kit.py)."""
+"""The coloured box with the state of a window (gui/state_box.py)."""
 import os
 import unittest
 
@@ -14,7 +14,7 @@ except ImportError as e:  # pragma: no cover - no PyQt5
     _IMPORT_ERR = e
 if _IMPORT_ERR is None:
     from polyhost.gui import section_colors, theme
-    from polyhost.gui.ui_kit import StateBox
+    from polyhost.gui.state_box import StateBox
 
 LONG = "a line that is far too long for a narrow box and takes a few of them " * 3
 

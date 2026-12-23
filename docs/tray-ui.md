@@ -485,7 +485,7 @@ and relative links were adjusted to suit a standalone file.
   `app_events.install(app, handler, kinds)`. The tray app and the forwarder also set
   Python's thread switch interval to 0.5 ms (`favour_gui_thread()`, default 5 ms).
 
-- **A window that edits something says its state in a `ui_kit.StateBox`**: icon, bold
+- **A window that edits something says its state in a `StateBox`** (`gui/state_box.py`): icon, bold
   line and detail on a tint of green, blue, orange or red (`section_colors.named_color`).
   The tint is mixed with the palette's base colour, because on the dark theme's window
   colour the text has too little contrast. The icon is drawn in the hue of the box

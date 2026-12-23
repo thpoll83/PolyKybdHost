@@ -20,7 +20,8 @@ from PyQt5.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QMessageBox, QPush
 from polyhost.core import language_typing
 from polyhost.gui import file_dialogs, message_box
 from polyhost.gui.layout_dialog.keycap_preview import KeycapPreview
-from polyhost.gui.ui_kit import CARD_STYLE, CHOICE_STYLE, StateBox, set_button_icon
+from polyhost.gui.state_box import StateBox
+from polyhost.gui.ui_kit import CARD_STYLE, CHOICE_STYLE, set_button_icon
 from polyhost.gui.user_lang_board import UserLangBoard, tap_keycode
 from polyhost.gui.user_lang_draft import Draft, output_kind
 from polyhost.gui.user_lang_key_card import KeyCard
