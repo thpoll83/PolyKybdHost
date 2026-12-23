@@ -164,6 +164,11 @@ class WrapLabel(QLabel):
 
     def resizeEvent(self, event):  # noqa: N802 - Qt name
         super().resizeEvent(event)
+        self.fit()
+
+    def fit(self):
+        """Take the height of the text. A resize does it; call it after setText() for a
+        label that gets shorter texts, too."""
         old = self.minimumHeight()
         self.setMinimumHeight(0)
         h = self.heightForWidth(self.width())
@@ -290,6 +295,15 @@ QFrame#uiCard {
     background: palette(base);
     border: 1px solid palette(mid);
     border-radius: 8px;
+}
+"""
+#: Tool buttons of which one is pressed: the native look of that is hard to see, above all in
+#: the dark theme.
+CHOICE_STYLE = """
+QToolButton:checked {
+    background: palette(highlight);
+    border: 1px solid palette(highlight);
+    color: palette(highlighted-text);
 }
 """
 

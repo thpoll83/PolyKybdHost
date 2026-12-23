@@ -27,8 +27,12 @@ and "Custom languages…" open it, each on its tab.
 - **Key layout** (`KbLayoutDialog`, the rest of this file) says which key sits where, for
   every language, and writes each change at once.
 - **Custom languages** (`gui/user_languages_tab.py`) says what a key shows and types in one
-  language, and writes on "Save to the keyboard". "Empty this custom language…" writes at
-  once, after a question.
+  language, and writes on "Save to the keyboard". The drop-down lists the languages on the
+  keyboard; "New custom language…" takes the first empty slot. The card below the board
+  (`gui/user_lang_key_card.py`) has a line for each level and one editor for what the selected
+  level types. A new legend types itself. "Language settings…" (`gui/user_lang_settings.py`)
+  and "Install on this computer…" (`gui/user_layout_dialog.py`) are windows of their own.
+  "Empty this custom language…" in the settings writes at once, after a question.
 
 A tab is made when it is shown for the first time, because making it reads the keyboard.
 A click on its tray entry reads it again (another keyboard can be connected by now): the
@@ -39,8 +43,9 @@ tab takes the default layer from the first tab, so a changed key is there withou
 read. "Edit legend…" (right-click) goes to the second tab. "Put it on the keyboard…", next
 to a key that is not on the default layer, goes to the first one and marks that key.
 
-Each tab is in a scroll area, so the minimum width of one (1386 px for Custom languages in
-English, 1512 px in German) does not become the minimum of the window.
+Each tab is in a scroll area, so the minimum width of one does not become the minimum of the
+window. In a narrow window the five choices of the key card go to a second line
+(`FlowLayout`), because their words are 767 px wide in Russian and 447 px in Chinese.
 
 ## What the editor is
 

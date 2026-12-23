@@ -1,25 +1,26 @@
-"""The "Keyboard layout" part of the User languages window (Linux, macOS, Windows): install what a user
-language types as a keyboard layout of this computer, update it, remove it.
+"""The "Keyboard layout of this computer" window of the Custom languages tab (Linux, macOS,
+Windows): install what a user language types as a keyboard layout, update it, remove it.
 
 ⚠️ These buttons are the only place that installs a layout. No MCP tool does it
 (input/layout_installer.py). The files are on the computer the window runs on, so this works
 the same in client mode; the slow calls still go through ``run_async``.
 """
+import sys
 from typing import NamedTuple
 
-from PyQt5.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
+from PyQt5.QtCore import pyqtSignal
+from PyQt5.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
                              QPushButton, QVBoxLayout, QWidget)
 
 from polyhost.gui import message_box
-from polyhost.gui.ui_kit import WrapLabel, card, set_button_icon
+from polyhost.gui.ui_kit import WrapLabel, set_button_icon
+from polyhost.gui.user_lang_key_card import LEVELS
 from polyhost.i18n import N_, _, _f, translate_message
 from polyhost.input import layout_installer
 from polyhost.input.layout_installer import installer
 from polyhost.services import mac_layout, win_layout, xkb_layout
 from polyhost.services.user_languages import UserLanguageError
 
-LEVELS = {"normal": N_("Normal"), "shift": N_("Shift"), "caps": N_("Caps Lock"),
-          "altgr": N_("AltGr")}
 REASONS = {
     xkb_layout.SEVERAL_CHARACTERS: N_("Linux types one character per key, not several: {keys}"),
     xkb_layout.NO_DEAD_KEY: N_("Linux has no dead key for this accent: {keys}"),
@@ -94,12 +95,14 @@ def _call(fn):
         return False, str(e)
 
 
-class UserLayoutCard(QWidget):
+class UserLayoutDialog(QDialog):
+    """Lives as long as the tab, which reads `state` for its own text and button."""
+    state_read = pyqtSignal()
 
-    def __init__(self, run_async, set_busy, on_changed=lambda: None):
+    def __init__(self, run_async, set_busy, on_changed=lambda: None, parent=None):
         """`set_busy(text or None)` locks the window during a change. `on_changed` runs
         after one: the computer can have to switch to the layout, or away from it."""
-        super().__init__()
+        super().__init__(parent)
         # macOS allows the calls on the main thread only. They are fast there.
         self.run_async = run_async if installer() is None or installer().IN_THREAD \
             else lambda fn, done: done(*fn())
@@ -108,19 +111,15 @@ class UserLayoutCard(QWidget):
         self.known = ()                        # the tags on the connected keyboard
         self.state, self._message = None, ""
         self._asked = 0
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
-        frame, layout = card()
-        outer.addWidget(frame)
-        title = QLabel(_("Keyboard layout of this computer"))
-        title.setStyleSheet("font-weight: 600;")
-        layout.addWidget(title)
+        self.setWindowTitle(_("Keyboard layout of this computer"))
+        layout = QVBoxLayout(self)
+        layout.setSpacing(10)
         self.text = WrapLabel("")
         layout.addWidget(self.text)
         self.names = QWidget()
         row = QHBoxLayout(self.names)
         row.setContentsMargins(0, 0, 0, 0)
-        row.addWidget(QLabel(_("Name")))
+        row.addWidget(QLabel(_("Name in the list of layouts")))
         self.name = QLineEdit()
         self.name.setToolTip(_("The name of the layout in the list of keyboard layouts of this "
                                "computer. Leave it empty to use the name shown in grey."))
@@ -128,16 +127,6 @@ class UserLayoutCard(QWidget):
         self._name_of = None                     # the tag whose name is in the box
         row.addWidget(self.name, 1)
         layout.addWidget(self.names)
-        row = QHBoxLayout()
-        self.install_button = set_button_icon(QPushButton(_("Install as keyboard layout")),
-                                              "install")
-        self.install_button.clicked.connect(self._install)
-        self.remove_button = set_button_icon(QPushButton(_("Remove the layout")), "delete")
-        self.remove_button.clicked.connect(lambda: self._remove(self.language[0]))
-        row.addWidget(self.install_button)
-        row.addWidget(self.remove_button)
-        row.addStretch(1)
-        layout.addLayout(row)
 
         self.others = QWidget()
         row = QHBoxLayout(self.others)
@@ -150,11 +139,26 @@ class UserLayoutCard(QWidget):
         row.addWidget(self.other_button)
         row.addStretch(1)
         layout.addWidget(self.others)
-        for b in (self.install_button, self.remove_button, self.other_button):
+
+        self.install_button = set_button_icon(QPushButton(_("Install")), "install")
+        self.install_button.clicked.connect(self._install)
+        self.remove_button = set_button_icon(QPushButton(_("Remove the layout")), "delete")
+        self.remove_button.clicked.connect(lambda: self._remove(self.language[0]))
+        close = set_button_icon(QPushButton(_("Close")), "close")
+        close.clicked.connect(self.reject)
+        row = QHBoxLayout()
+        row.addWidget(self.remove_button)
+        row.addStretch(1)
+        row.addWidget(self.install_button)
+        row.addWidget(close)
+        layout.addStretch(1)
+        layout.addLayout(row)
+        for b in (self.install_button, self.remove_button, self.other_button, close):
             b.setAutoDefault(False)
         self.remove_button.hide()
         self.others.hide()
         self._show(enabled=False, unsaved=False)
+        self.resize(560, 0)
 
     # -- state ---------------------------------------------------------------------
 
@@ -180,6 +184,7 @@ class UserLayoutCard(QWidget):
                     self.name.setPlaceholderText(
                         xkb_layout.description(self.state.tag) if self.state.tag else "")
                 self._show(*self._shown)
+                self.state_read.emit()
         self._show(*self._shown)
         self.run_async(lambda: _call(lambda: read_state(*language)), done)
 
@@ -208,7 +213,7 @@ class UserLayoutCard(QWidget):
         renamed = state.installed and installer().NAMES \
             and xkb_layout.clean_title(self.name.text()) != state.title
         self.install_button.setText(
-            _("Install as keyboard layout") if not state.installed
+            _("Install") if not state.installed
             else _("Install again") if state.current and not renamed else _("Update the layout"))
         self.remove_button.setVisible(state.installed)
         self.remove_button.setEnabled(enabled)
@@ -239,6 +244,8 @@ class UserLayoutCard(QWidget):
         elif not state.installed:
             lines.append(_("Not installed. After the installation the keys type what you chose, "
                            "in every application."))
+            if sys.platform == "win32":
+                lines.append(_("Windows asks for the permission to run PowerShell."))
         elif not state.current:
             lines.append(_("The language has changed since the installation. Update the layout."))
         elif renamed:
@@ -292,5 +299,6 @@ class UserLayoutCard(QWidget):
             self._read()
             self._on_changed()
         self._set_busy(busy)
+        self.text.setText(busy)
         self.run_async(lambda: _call(fn) if layout_installer.still_allowed()
                        else (False, layout_installer.OFF), done)

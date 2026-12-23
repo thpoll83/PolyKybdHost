@@ -485,6 +485,11 @@ and relative links were adjusted to suit a standalone file.
   `app_events.install(app, handler, kinds)`. The tray app and the forwarder also set
   Python's thread switch interval to 0.5 ms (`favour_gui_thread()`, default 5 ms).
 
+- **A window that edits something says its state in a `StateBox`** (`gui/state_box.py`): icon, bold
+  line and detail on a tint of green, blue, orange or red (`section_colors.named_color`).
+  The tint is mixed with the palette's base colour, because on the dark theme's window
+  colour the text has too little contrast. The icon is drawn in the hue of the box
+  (`tests/gui/state_box_test.py` checks both contrasts in both themes).
 - ⚠️ **A size set in pixels must go through `ui_kit.px()`.** The app does not turn
   on Qt's high-DPI scaling, so Qt 5 draws in device pixels and the style scales
   its own metrics from the logical DPI (Fusion's button icon: 16 px at 100 %,

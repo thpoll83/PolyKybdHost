@@ -1,4 +1,4 @@
-"""The keyboard layout part of the User languages window (gui/user_layout_card.py)."""
+"""The keyboard layout window of the Custom languages tab (gui/user_layout_dialog.py)."""
 import os
 import sys
 import unittest
@@ -13,7 +13,7 @@ try:
 except ImportError as e:  # pragma: no cover - no PyQt5
     _IMPORT_ERR = e
 if _IMPORT_ERR is None:
-    from polyhost.gui import user_languages_tab as uld, user_layout_card as ulc
+    from polyhost.gui import user_languages_tab as uld, user_layout_dialog as ulc
 from polyhost import i18n
 from polyhost.input import layout_installer, xkb_install
 from polyhost.services.xkb_layout import SEVERAL_CHARACTERS, Layout, XkbError, layout_name
@@ -69,7 +69,8 @@ class _Core:
         self.slots.append({"slot": len(slots), "filled": False})
 
     def user_languages_get(self, with_keys=False, keys_of=None):
-        return True, {"available": bool(self.slots), "slots": self.slots}
+        return True, {"available": bool(self.slots), "slots": self.slots,
+                      "typing": {"supported": True, "unicode_ready": True}}
 
     def keymap_buffer(self):
         return False, "not needed here"
@@ -79,7 +80,7 @@ class _Core:
 
 
 @unittest.skipIf(_IMPORT_ERR, f"PyQt5/offscreen unavailable: {_IMPORT_ERR}")
-class UserLayoutCardTest(unittest.TestCase):
+class UserLayoutDialogTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
@@ -114,23 +115,37 @@ class UserLayoutCardTest(unittest.TestCase):
         self.addCleanup(dialog.deleteLater)
         dialog.show()
         dialog.load()
-        return dialog, dialog.layout_card
+        if dialog.layouts:
+            dialog.layout_button.click()
+        return dialog, dialog.layouts
+
+    @staticmethod
+    def pick(tab, slot):
+        tab.language_box.activated.emit(tab.language_box.findData(slot))
 
     def test_install_update_and_remove(self):
         dialog, card = self.open(("la-VA", LA))
         self.assertIn("Not installed", card.text.text())
         self.assertFalse(card.remove_button.isVisible())
-        self.assertEqual(card.install_button.text(), "Install as keyboard layout")
+        self.assertEqual((card.install_button.text(), dialog.layout_button.text()),
+                         ("Install", "Install on this computer…"))
+        self.assertIn("because this computer has no layout", dialog.status.text())
         self.installer.login = True
         card.install_button.click()
         self.assertEqual(list(self.installer.layouts), ["la-VA"])
         self.assertEqual(card.text.text(), "Installed.\nLog out and in once to use the layout.")
-        self.assertEqual((card.install_button.text(), dialog.status.text()), ("Install again", ""))
+        self.assertEqual((card.install_button.text(), dialog.layout_button.text()),
+                         ("Install again", "Layout on this computer…"))
+        self.assertEqual(dialog.status.detail.text(), "The language uses the layout installed on "
+                         "this computer. Log out and in once to use the layout.")
+        self.assertEqual(dialog.status.kind, "warning")
 
         dialog.core.slots[0]["keys"] = EO
         dialog.load()
         self.assertIn("has changed since the installation", card.text.text())
-        self.assertEqual(card.install_button.text(), "Update the layout")
+        self.assertEqual((card.install_button.text(), dialog.layout_button.text()),
+                         ("Update the layout", "Update the layout…"))
+        self.assertIn("Update the layout.", dialog.status.text())
         card.install_button.click()
         self.assertTrue(card.text.text().startswith("Installed."))
 
@@ -154,9 +169,9 @@ class UserLayoutCardTest(unittest.TestCase):
         card.install_button.click()
         self.assertEqual(self.installer.titles, {"la-VA": "My Latin"})
         self.assertEqual((card.text.text(), card.install_button.text()), ("Installed.", "Install again"))
-        dialog.slot_box.activated.emit(1)
+        self.pick(dialog, 1)
         self.assertEqual((card.name.text(), card.name.placeholderText()), ("", "PolyKybd eo-XX"))
-        dialog.slot_box.activated.emit(0)
+        self.pick(dialog, 0)
         self.assertEqual(card.name.text(), "My Latin")
         name("")
         card.install_button.click()
@@ -188,12 +203,55 @@ class UserLayoutCardTest(unittest.TestCase):
         dialog, card = self.open(("eo-XX", SHOWN), ("la-VA", LA))
         self.assertFalse(card.install_button.isEnabled())
         self.assertIn("No key types anything", card.text.text())
-        dialog.slot_box.activated.emit(1)
+        self.pick(dialog, 1)
         self.assertTrue(card.install_button.isEnabled())
-        dialog.tag.setText("la-IT")
-        dialog.tag.textEdited.emit("la-IT")
+        dialog.draft.set_legend("KC_A", "normal", "ā")
+        dialog._say()
         self.assertFalse(card.install_button.isEnabled())
         self.assertIn("Save your changes", card.text.text())
+
+    def test_unsaved_changes_are_saved_first(self):
+        dialog, window = self.open(("la-VA", LA))
+        window.reject()
+        dialog.draft.set_legend("KC_A", "normal", "ā")
+        dialog._say()
+
+        def define(slot, tag, keys, override=False, expected=None):
+            dialog.core.slots[slot]["keys"] = keys
+            return True, {}
+        dialog.core.user_language_define = define
+        with mock.patch.object(uld.message_box, "question", return_value=QMessageBox.No) as asked:
+            dialog.layout_button.click()
+            self.assertFalse(window.isVisible())
+            asked.return_value = QMessageBox.Yes
+            dialog.layout_button.click()
+        self.assertTrue(window.isVisible())
+        self.assertIn("KC_A", dialog.core.slots[0]["keys"])
+        window.install_button.click()
+        self.assertIn("KC_A", self.installer.layouts["la-VA"])
+        window.reject()
+        dialog.draft.set_legend("KC_S", "normal", "ŝ")
+        dialog.core.user_languages_get = lambda **_: (False, "unplugged")
+        with mock.patch.object(uld.message_box, "question", return_value=QMessageBox.Yes):
+            dialog.layout_button.click()
+        self.assertIn("unplugged", dialog.status.text())
+        self.assertFalse(window.isVisible())
+
+    def test_a_language_that_was_replaced_after_the_save_is_not_offered(self):
+        dialog, window = self.open(("la-VA", LA))
+        window.reject()
+        dialog.draft.set_legend("KC_A", "normal", "ā")
+        dialog._say()
+
+        def define(slot, tag, keys, override=False, expected=None):
+            dialog.core.slots[slot]["tag"] = "de-DE"          # by another program
+            return True, {}
+        dialog.core.user_language_define = define
+        with mock.patch.object(uld.message_box, "question", return_value=QMessageBox.Yes):
+            dialog.layout_button.click()
+        self.assertFalse(window.isVisible())
+        self.assertEqual(dialog.status.kind, "warning")
+        self.assertIn("la-VA", dialog.status.title.text())
 
     def test_a_failed_change_says_why(self):
         _, card = self.open(("la-VA", LA))
@@ -278,13 +336,15 @@ class UserLayoutCardTest(unittest.TestCase):
         dialog, card = self.open(("la-VA", LA))
         self.waiting = []
         card.install_button.click()
-        self.assertEqual(dialog.status.text(), "Installing the keyboard layout…")
-        for button in (card.install_button, dialog.save_button, dialog.clear_button):
+        self.assertEqual((dialog.status.kind, dialog.status.text()),
+                         ("busy", "Installing the keyboard layout…"))
+        self.assertEqual(card.text.text(), "Installing the keyboard layout…")
+        for button in (card.install_button, dialog.save_button, dialog.settings_button):
             self.assertFalse(button.isEnabled())
         while self.waiting:
             self.waiting.pop(0)()
         self.assertTrue(card.text.text().startswith("Installed."))
-        self.assertTrue(dialog.clear_button.isEnabled())
+        self.assertTrue(dialog.settings_button.isEnabled())
 
     def test_no_second_click_before_the_new_state_is_read(self):
         self.installer.layouts["la-VA"] = "old"
@@ -323,8 +383,8 @@ class UserLayoutCardTest(unittest.TestCase):
     def test_a_late_answer_for_another_slot_is_dropped(self):
         dialog, card = self.open(("la-VA", LA), ("eo-XX", EO))
         self.waiting = []
-        dialog.slot_box.activated.emit(1)
-        dialog.slot_box.activated.emit(0)
+        self.pick(dialog, 1)
+        self.pick(dialog, 0)
         for answer in reversed(self.waiting):
             answer()
         self.assertEqual(card.state.tag, "la-VA")

@@ -354,21 +354,23 @@ full wiring, the preview rendering and the label-measurement rules are in
   the keyboard stores. Two keyboards with the same tag and the same legends share the
   file on one computer. On Linux with Wayland (`input/xkb_install.py`), on macOS
   (`input/mac_install.py`) and, as an experiment, on Windows (`input/win_install.py`) they can be installed as a keyboard layout: only the buttons in the window
-  (`gui/user_layout_card.py`) call it, never a tool of the MCP server. `user_lang_tag` in the core's status is the
+  (`gui/user_layout_dialog.py`) call it, never a tool of the MCP server. `user_lang_tag` in the core's status is the
   tag of the active language when it is a user language, and the GUI's
   `_switch_os_language()` selects the layout of that tag first, then the OS layout of the
   code. Tray menu → Custom languages opens the
   second tab of the keymap window (`gui/keyboard_editor.py`; [`layout-editor.md`](layout-editor.md)
-  → *The window*). That tab (`gui/user_languages_tab.py`) edits one slot at a time: tag,
-  legends and outputs. It shows the board of the keymap editor (`gui/user_lang_board.py`; both build it with
+  → *The window*). That tab (`gui/user_languages_tab.py`) edits one slot at a time: legends and
+  outputs. It shows the board of the keymap editor (`gui/user_lang_board.py`; both build it with
   `gui/layout_dialog/board_scene.py`) with the default layer of the keyboard. Its
   keycaps come from `KeycapPreview.render_user_key()`, which follows the firmware's
   `get_setting()`: the offsets of the built-in a slot overrides, or en-US's, and de-DE's
   AltGr offsets for a key group (letters, numbers, symbols) where those are 0,0.
+  "Language settings…" (`gui/user_lang_settings.py`) holds the tag, the flag, the two options,
+  the import and "Empty this custom language…".
   The language field lists the languages that fit the typed text (`services/language_tags.py`,
   names and country pairs from CLDR in `res/language_tags.json`, written by
   `scripts/build_language_names.py`) and says what a tag means. It asks before it saves a
-  language that is not in use in the country (te-ST). The last entry is a made-up language:
+  language that is not in use in the country (te-ST), also when an imported file names it. The last entry is a made-up language:
   `qaa-ZZ`, `qab-ZZ`, … ISO 639 keeps qaa to qtz for private use. Windows lists it as
   "Private use (qaa-Latn-ZZ)", without a three-letter abbreviation.
   The user can name the installed layout on Windows (`Layout Display Name` in the registry,

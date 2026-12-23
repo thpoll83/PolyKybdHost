@@ -235,7 +235,7 @@ class KeyboardEditorTest(unittest.TestCase):
         action.trigger()
         self.assertEqual(self.editor.pages.currentIndex(), ke.LANGUAGES)
         self.assertEqual(self.editor.languages.key, "KC_W")
-        self.assertIs(self.editor.focusWidget(), self.editor.languages.rows["normal"].legend)
+        self.assertIs(self.editor.focusWidget(), self.editor.languages.card.rows["normal"].legend)
 
     def test_the_menu_of_a_key_does_not_stay(self):
         self.editor.open(ke.KEYS)
@@ -255,7 +255,7 @@ class KeyboardEditorTest(unittest.TestCase):
         self.editor.open(ke.KEYS)
         self.click(W)
         self.editor.keys.legend_wanted.emit()
-        legend = self.editor.languages.rows["normal"].legend
+        legend = self.editor.languages.card.rows["normal"].legend
         self.assertFalse(legend.isEnabled())
         for fn, done in waiting:
             done(*fn())
@@ -298,7 +298,7 @@ class KeyboardEditorTest(unittest.TestCase):
 
     def test_closing_asks_for_unsaved_legends(self):
         self.editor.open(ke.LANGUAGES)
-        legend = self.editor.languages.rows["normal"].legend
+        legend = self.editor.languages.card.rows["normal"].legend
         legend.setText("w")
         legend.textEdited.emit("w")
         self.show(ke.KEYS)
