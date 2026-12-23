@@ -303,6 +303,7 @@ CHOICE_STYLE = """
 QToolButton:checked {
     background: palette(highlight);
     border: 1px solid palette(highlight);
+    padding: 1px;                      /* as large as the buttons beside it */
     color: palette(highlighted-text);
 }
 """

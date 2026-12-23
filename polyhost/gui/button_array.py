@@ -7,11 +7,10 @@ class ButtonArray(QWidget):
     """An exclusive row of checkable buttons (the layout editor's layer bar).
 
     The buttons are plain checkable QToolButtons, the same as the keycap-mode
-    switch beside them, so the active one gets the platform's own checked look.
-    ⚠️ No stylesheet: the old one painted the checked button green and BOLD, and
-    bold text is wider than the width the flow layout reserved for it from the
-    regular font, so the active layer's label was cut off ("0 Qwerty" read as
-    ") Qwerty").
+    switch beside them; the window colours the active one (`CHOICE_STYLE`).
+    ⚠️ Nothing BOLD on the checked button: bold text is wider than the width the
+    flow layout reserved for it from the regular font, and the active layer's label
+    was cut off ("0 Qwerty" read as ") Qwerty").
     """
 
     def __init__(self, options):
@@ -33,6 +32,12 @@ class ButtonArray(QWidget):
 
             self.group.addButton(btn, index)
             self.layout.addWidget(btn)
+
+    def one_line_width(self):
+        """The width at which all buttons are in one line."""
+        margins = self.layout.contentsMargins()
+        return (sum(b.sizeHint().width() for b in self.group.buttons())
+                + margins.left() + margins.right() + 1)
 
     def connect(self, slot):
         self.group.buttonClicked.connect(slot)
