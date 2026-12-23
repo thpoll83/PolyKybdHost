@@ -90,7 +90,8 @@ def build_tags():
     countries = {c: n for c, n in en.territories.items()
                  if len(c) == 2 and c.isalpha() and c not in NO_COUNTRY}
     languages = {c: n for c, n in en.languages.items() if c.isalpha() and len(c) <= 3
-                 and c not in ("mul", "und", "zxx")}
+                 and c not in ("mul", "und", "zxx")} | ENGLISH_LANGUAGES
+    languages |= {code: languages[of] for code, of in CLDR_LANGUAGE.items()}
     pairs = {f"{lang.replace('_', '-')}-{country}"
              for country, used in get_global("territory_languages").items()
              if country in countries for lang in used} | set(tags().values())

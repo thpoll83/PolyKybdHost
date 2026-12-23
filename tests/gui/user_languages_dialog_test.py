@@ -323,6 +323,47 @@ class UserLanguagesDialogTest(unittest.TestCase):
             self.app.processEvents()
             self.assertEqual(dialog.picture.isVisible(), shown, width)
 
+    def test_a_language_is_picked_by_name(self):
+        core = _Core()
+        dialog = self.open(core)
+        self.assertIn("Type a language", dialog.meaning.text())
+        self.type_in(dialog.tag, "latin")
+        completer = dialog.tag.completer()
+        index = completer.completionModel().index(0, 0)
+        self.assertEqual((index.data(), completer.pathFromIndex(index)),
+                         ("Latin, Vatican City: la-VA", "la-VA"))
+        dialog.tag.setText("la-VA")                   # as QLineEdit does for a chosen entry
+        completer.activated[str].emit("la-VA")
+        self.assertEqual((dialog.draft.tag, dialog.meaning.text()),
+                         ("la-VA", "la-VA is Latin, Vatican City."))
+        with mock.patch.object(uld.message_box, "question") as asked:
+            dialog.save_button.click()
+        asked.assert_not_called()
+
+    def test_a_tag_that_nobody_expects_is_asked_about(self):
+        """"te-ST" for a test made a Telugu language (hardware test)."""
+        core = _Core()
+        dialog = self.open(core)
+        self.type_in(dialog.tag, "te-ST")
+        self.type_in(dialog.rows["normal"].legend, "q")
+        self.assertIn("te-ST is Telugu, São Tomé & Príncipe.", dialog.meaning.text())
+        self.assertIn("not common there", dialog.meaning.text())
+        with mock.patch.object(uld.message_box, "question", return_value=QMessageBox.No) as asked:
+            dialog.save_button.click()
+            self.assertIn("Telugu", asked.call_args.args[2])
+            self.assertEqual(core.calls, [])
+            asked.return_value = QMessageBox.Yes
+            dialog.save_button.click()
+            self.assertEqual(core.calls, [("define", 0, "te-ST", False)])
+            asked.reset_mock()                        # a stored tag is not asked about again
+            self.type_in(dialog.rows["normal"].legend, "w")
+            dialog.save_button.click()
+            asked.assert_not_called()
+        self.type_in(dialog.tag, "xx-ST")
+        self.assertIn("no language with the code xx", dialog.meaning.text())
+        self.type_in(dialog.tag, "la-XX")
+        self.assertIn("no country with the code XX", dialog.meaning.text())
+
     def test_a_missing_tag_is_asked_for(self):
         """The grey example in the empty field looked like the tag (hardware test)."""
         dialog = self.open(_Core())
