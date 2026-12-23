@@ -537,6 +537,11 @@ class UserLang:
     FLAG_OVERRIDE = 0x01
     REQ_FLAG = 0x02                  # begin only (v53): the number of the chosen flag follows the tag
     NO_FLAG = 0xFFFF                 # info [37..38] (v53): no chosen flag
+    # v54: this number in place of a language: the slot has its own picture, sent after the
+    # legends with its CRC32 (services/user_lang_picture.py). Info [39..42] has the CRC32.
+    PICTURE_FLAG = 0xFFFE
+    PIC_WIDTH, PIC_HEIGHT = 56, 40
+    PIC_BYTES = PIC_WIDTH // 8 * PIC_HEIGHT          # 280
     INFO_AVAILABLE, INFO_FILLED, INFO_OVERRIDE, INFO_OTHER_HALF = 0x01, 0x02, 0x04, 0x08
     NO_BASE = 0xFF
     NO_BASE16 = 0xFFFF
@@ -545,7 +550,7 @@ class UserLang:
         1: "no such slot",
         2: "no upload was started for this slot",
         3: "a chunk arrived out of order or past the end",
-        4: "the legends do not match their checksum",
+        4: "the legends or the flag picture do not match their checksum",
         5: "a legend is not up to three characters of U+0020 and above",
         6: "the language tag is not of the form xx-YY, xxx-YY or xx-Scrp-YY",
         7: "override was asked, but no built-in language has this tag",

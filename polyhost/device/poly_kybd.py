@@ -264,6 +264,8 @@ USER_LANG_OUTPUTS_MIN_PROTOCOL = 52
 # cmd 51 op 1 and [37..38] of op 0). Older firmware refuses the bit and picks the flag of
 # the tag's country.
 USER_LANG_FLAG_MIN_PROTOCOL = 53
+# ... and for a flag picture of its own (cmd 51 op 1 with the number 0xFFFE).
+USER_LANG_PICTURE_MIN_PROTOCOL = 54
 REGIONAL_OP_GET = 0
 REGIONAL_OP_SET = 1
 REGIONAL_MASK_BITS = 64
@@ -353,6 +355,7 @@ FEATURE_MIN_PROTOCOL = {
     "user_lang16": USER_LANG16_MIN_PROTOCOL,
     "user_lang_outputs": USER_LANG_OUTPUTS_MIN_PROTOCOL,
     "user_lang_flag": USER_LANG_FLAG_MIN_PROTOCOL,
+    "user_lang_picture": USER_LANG_PICTURE_MIN_PROTOCOL,
 }
 
 def _cmd40_reply_echo(reply) -> int:
@@ -1284,7 +1287,10 @@ class PolyKybd:
         (_slot_code()). "tag", "code" and "crc" are None when empty; "other_half" is True
         once the other half holds the same slot. "output_length" and "output_crc" are of
         what the keys type (0 without outputs, or on firmware before v52). "flag" is the
-        code of the built-in language whose flag was chosen for the slot (v53), else None."""
+        code of the built-in language whose flag was chosen for the slot (v53), else None;
+        "picture" for a picture of its own (v54, read_user_lang_picture()), with its CRC32 in
+        "picture_crc", else 0."""
+        from polyhost.services import user_lang_picture
         if (refusal := self._user_lang_too_old()):
             return False, refusal
         if (bad := self._user_lang_index_error(slot)):
@@ -1314,15 +1320,19 @@ class PolyKybd:
                 return False, "The keyboard's user language info reply is too short"
             out_length = int.from_bytes(bytes(reply[30:32]), "little")
             out_crc = int.from_bytes(bytes(reply[32:36]), "little")
-        flag = None
+        flag, picture_crc = None, 0
         if self.supports("user_lang_flag"):
             if len(reply) < 39:
                 return False, "The keyboard's user language info reply is too short"
             number = int.from_bytes(bytes(reply[37:39]), "little")
             if filled and number < len(self._builtin_codes):
                 flag = self._builtin_codes[number] or None
+            elif filled and number == UserLang.PICTURE_FLAG and len(reply) >= 43:
+                flag = user_lang_picture.UNREAD
+                picture_crc = int.from_bytes(bytes(reply[39:43]), "little")
         return True, {
             "flag": flag,
+            "picture_crc": picture_crc,
             "output_length": out_length,
             "output_crc": out_crc,
             "slot": slot,
@@ -1358,9 +1368,9 @@ class PolyKybd:
         the legend bytes in 56-byte chunks, then commit with their CRC. `cells` is
         UserLang.CELLS_BYTES bytes (services/user_languages.encode()). `outputs` (v52,
         services/user_lang_outputs.encode()) are written after them. `flag` (v53) is the code
-        of the built-in language ("deDE") whose flag the slot shows; without it the keyboard
-        picks one. The language list is read again."""
-        from polyhost.services import user_languages
+        of the built-in language ("deDE") whose flag the slot shows, or a picture (v54,
+        services/user_lang_picture.py); without it the keyboard picks one. The language list is read again."""
+        from polyhost.services import user_lang_picture, user_languages
         if (refusal := self._user_lang_too_old()):
             return False, refusal
         if (bad := self._user_lang_index_error(slot)):
@@ -1373,8 +1383,20 @@ class PolyKybd:
             return False, str(e)
         code = tag
         flags = UserLang.FLAG_OVERRIDE if override else 0
-        chosen = b""
-        if flag is not None:
+        chosen = picture = b""
+        if user_lang_picture.is_picture(flag):
+            if not self.supports("user_lang_picture"):
+                return False, (f"Firmware protocol too old for a flag picture "
+                               f"(need v{USER_LANG_PICTURE_MIN_PROTOCOL}+). Please update the "
+                               f"PolyKybd firmware.")
+            try:
+                picture = user_lang_picture.from_flag(flag)
+            except user_languages.UserLanguageError as e:
+                return False, str(e)
+            picture += user_languages.crc(picture).to_bytes(4, "little")
+            flags |= UserLang.REQ_FLAG
+            chosen = UserLang.PICTURE_FLAG.to_bytes(2, "little")
+        elif flag is not None:
             if not self.supports("user_lang_flag"):
                 return False, (f"Firmware protocol too old for choosing a flag "
                                f"(need v{USER_LANG_FLAG_MIN_PROTOCOL}+). Please update the "
@@ -1390,7 +1412,8 @@ class PolyKybd:
             return self._relist_after(False, self._user_lang_error(status, "start of the upload"))
         if status != UserLang.OK:
             return False, self._user_lang_error(status, "start of the upload")
-        if (bad := self._user_lang_send(UserLang.OP_DATA, slot, cells, "legend bytes")):
+        if (bad := self._user_lang_send(UserLang.OP_DATA, slot, cells + picture,
+                                       "legend bytes")):
             return self._relist_after(False, bad)
         crc = user_languages.crc(cells)
         status, _ = self._user_lang_cmd(UserLang.OP_COMMIT, slot, *crc.to_bytes(4, "little"),
@@ -1477,10 +1500,25 @@ class PolyKybd:
             return False, bad
         return self._user_lang_read_bytes(UserLang.OP_READ, slot, UserLang.CELLS_BYTES)
 
-    def _user_lang_read_bytes(self, op: int, slot: int, length: int) -> tuple[bool, bytes | str]:
+    def read_user_lang_picture(self, slot: int) -> tuple[bool, str]:
+        """The own flag picture of a slot whose info has the flag "picture", as the "flag"
+        value that write_user_lang() takes (v54)."""
+        from polyhost.services import user_lang_picture
+        if not self.supports("user_lang_picture"):
+            return False, (f"Firmware protocol too old for a flag picture "
+                           f"(need v{USER_LANG_PICTURE_MIN_PROTOCOL}+). Please update the "
+                           f"PolyKybd firmware.")
+        if (bad := self._user_lang_index_error(slot)):
+            return False, bad
+        ok, data = self._user_lang_read_bytes(UserLang.OP_READ, slot, UserLang.PIC_BYTES,
+                                              UserLang.CELLS_BYTES)
+        return ok, user_lang_picture.to_flag(data) if ok else data
+
+    def _user_lang_read_bytes(self, op: int, slot: int, length: int,
+                              start: int = 0) -> tuple[bool, bytes | str]:
         out = bytearray()
-        for off in range(0, length, UserLang.MAX_CHUNK):
-            n = min(UserLang.MAX_CHUNK, length - off)
+        for off in range(start, start + length, UserLang.MAX_CHUNK):
+            n = min(UserLang.MAX_CHUNK, start + length - off)
             # The reply names its slot, offset and length: a late reply to an earlier
             # read is not taken for this one, and the read is asked again (after the
             # queued replies are discarded, see _user_lang_cmd).

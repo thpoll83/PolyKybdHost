@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 08:23+0000\n"
+"POT-Creation-Date: 2026-12-23 09:02+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -595,7 +595,7 @@ msgstr ""
 #: polyhost/gui/hid_fw_up_dialog.py:490 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:100 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_languages_dialog.py:427
+#: polyhost/gui/user_languages_dialog.py:445
 #: polyhost/gui/user_overlays_dialog.py:146
 msgid "Close"
 msgstr ""
@@ -2364,7 +2364,7 @@ msgid "Off"
 msgstr ""
 
 #: polyhost/gui/keyboard_settings.py:326 polyhost/gui/settings_dialog.py:54
-#: polyhost/gui/user_languages_dialog.py:648
+#: polyhost/gui/user_languages_dialog.py:666
 msgid "Automatic"
 msgstr ""
 
@@ -4960,258 +4960,285 @@ msgstr ""
 msgid "Dead key"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:217
+#: polyhost/gui/user_languages_dialog.py:235
 msgid "Up to three characters"
 msgstr ""
 
 #: polyhost/gui/layout_dialog/keycode_composer.py:85
-#: polyhost/gui/user_languages_dialog.py:227
+#: polyhost/gui/user_languages_dialog.py:245
 #: polyhost/gui/user_layout_card.py:21
 msgid "Shift"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:227
+#: polyhost/gui/user_languages_dialog.py:245
 #: polyhost/gui/user_layout_card.py:22
 msgid "AltGr"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:307
-#: polyhost/gui/user_languages_dialog.py:550
+#: polyhost/gui/user_languages_dialog.py:325
 #: polyhost/gui/user_languages_dialog.py:568
-#: polyhost/gui/user_languages_dialog.py:811
+#: polyhost/gui/user_languages_dialog.py:586
+#: polyhost/gui/user_languages_dialog.py:711
+#: polyhost/gui/user_languages_dialog.py:718
+#: polyhost/gui/user_languages_dialog.py:864
 msgid "User languages"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:317
+#: polyhost/gui/user_languages_dialog.py:335
 #, python-brace-format
 msgid "e.g. {tag}"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:319
+#: polyhost/gui/user_languages_dialog.py:337
 msgid "Language and country, e.g. la-VA, haw-US or sr-Latn-RS"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:321
+#: polyhost/gui/user_languages_dialog.py:339
 msgid "Replace the built-in language with this tag"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:324
+#: polyhost/gui/user_languages_dialog.py:342
 msgid "User language"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:327
+#: polyhost/gui/user_languages_dialog.py:345
 msgid "Language tag"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:331
+#: polyhost/gui/user_languages_dialog.py:349
 msgid "The flag that the keyboard shows for this language. Automatic is the flag of the country in the language tag."
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:334
+#: polyhost/gui/user_languages_dialog.py:352
 msgid "Flag"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:342
+#: polyhost/gui/user_languages_dialog.py:360
 msgid "Always type this language from the keyboard"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:343
+#: polyhost/gui/user_languages_dialog.py:361
 msgid "Also when a keyboard layout is installed for it on this computer"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:389
+#: polyhost/gui/user_languages_dialog.py:407
 msgid "Level"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:389
+#: polyhost/gui/user_languages_dialog.py:407
 msgid "Legend"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:389
+#: polyhost/gui/user_languages_dialog.py:407
 msgid "Types"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:416
+#: polyhost/gui/user_languages_dialog.py:434
 msgid "Type what the keys show"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:417
+#: polyhost/gui/user_languages_dialog.py:435
 msgid "Every legend without an output of its own types itself"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:419
+#: polyhost/gui/user_languages_dialog.py:437
 msgid "Import a CLDR keyboard…"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:420
+#: polyhost/gui/user_languages_dialog.py:438
 msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:423
+#: polyhost/gui/user_languages_dialog.py:441
 msgid "Empty this user language…"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:425
+#: polyhost/gui/user_languages_dialog.py:443
 msgid "Save to the keyboard"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:446
+#: polyhost/gui/user_languages_dialog.py:464
 msgid "Reading the user languages…"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:484
+#: polyhost/gui/user_languages_dialog.py:502
 #, python-brace-format
 msgid "Cannot read the user languages: {error}"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:487
+#: polyhost/gui/user_languages_dialog.py:505
 msgid "This keyboard's firmware has no user languages. They need firmware protocol 48 or newer."
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:497
+#: polyhost/gui/user_languages_dialog.py:515
 #, python-brace-format
 msgid "{n}: {language}"
 msgstr ""
 
 #: polyhost/gui/layout_dialog/combo_tab.py:309
 #: polyhost/gui/layout_dialog/combo_tab.py:390
-#: polyhost/gui/user_languages_dialog.py:498
+#: polyhost/gui/user_languages_dialog.py:516
 #, python-brace-format
 msgid "{n}: (empty)"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:525
-#: polyhost/gui/user_languages_dialog.py:721
+#: polyhost/gui/user_languages_dialog.py:543
+#: polyhost/gui/user_languages_dialog.py:774
 msgid "Give the language tag with a country, e.g. la-VA."
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:527
+#: polyhost/gui/user_languages_dialog.py:545
 msgid "Give at least one key a legend first."
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:539
-#: polyhost/gui/user_languages_dialog.py:573
+#: polyhost/gui/user_languages_dialog.py:557
+#: polyhost/gui/user_languages_dialog.py:591
 msgid "Writing to the keyboard…"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:547
+#: polyhost/gui/user_languages_dialog.py:565
 #, python-brace-format
 msgid "Could not save the user language: {error}"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:559
+#: polyhost/gui/user_languages_dialog.py:577
 msgid "Saved."
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:562
+#: polyhost/gui/user_languages_dialog.py:580
 #, python-brace-format
 msgid "Saved. The keyboard has no glyph for: {characters}"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:569
+#: polyhost/gui/user_languages_dialog.py:587
 #, python-brace-format
 msgid "Empty user language {n}? Its legends are deleted from the keyboard."
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:581
+#: polyhost/gui/user_languages_dialog.py:599
 msgid "Emptied."
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:583
+#: polyhost/gui/user_languages_dialog.py:601
 #, python-brace-format
 msgid "Could not empty the user language: {error}"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:587
+#: polyhost/gui/user_languages_dialog.py:605
 msgid "A key without a normal legend shows the US English one."
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:589
+#: polyhost/gui/user_languages_dialog.py:607
 msgid "What a key types is stored on this computer. A keyboard with firmware protocol 52 or newer types it; with this one the keys type it once the language is installed as a keyboard layout (Linux)."
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:593
+#: polyhost/gui/user_languages_dialog.py:611
 msgid "The keyboard types what you set here while no keyboard layout is installed for the language."
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:682
-#, python-brace-format
-msgid "Legends that now type themselves: {n}"
+#: polyhost/gui/user_languages_dialog.py:678
+msgid "Choose a picture…"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:687
-msgid "CLDR keyboard files (*.xml)"
+#: polyhost/gui/user_languages_dialog.py:688
+msgid "Own picture"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:687
-#: polyhost/gui/user_languages_dialog.py:699
-#: polyhost/gui/user_languages_dialog.py:715
-msgid "Import a CLDR keyboard"
+#: polyhost/gui/user_languages_dialog.py:704
+msgid "Choose a picture for the flag"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:694
-#, python-brace-format
-msgid "Could not import the file: {error}"
-msgstr ""
-
-#: polyhost/gui/user_languages_dialog.py:699
-msgid "The file replaces these changes. Import it?"
+#: polyhost/gui/user_languages_dialog.py:705
+msgid "Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 msgstr ""
 
 #: polyhost/gui/user_languages_dialog.py:712
 #, python-brace-format
+msgid "Could not read the picture: {error}"
+msgstr ""
+
+#: polyhost/gui/user_languages_dialog.py:719
+msgid "The keyboard shows the picture like this, with the language code at its right. Use it?"
+msgstr ""
+
+#: polyhost/gui/user_languages_dialog.py:735
+#, python-brace-format
+msgid "Legends that now type themselves: {n}"
+msgstr ""
+
+#: polyhost/gui/user_languages_dialog.py:740
+msgid "CLDR keyboard files (*.xml)"
+msgstr ""
+
+#: polyhost/gui/user_languages_dialog.py:740
+#: polyhost/gui/user_languages_dialog.py:752
+#: polyhost/gui/user_languages_dialog.py:768
+msgid "Import a CLDR keyboard"
+msgstr ""
+
+#: polyhost/gui/user_languages_dialog.py:747
+#, python-brace-format
+msgid "Could not import the file: {error}"
+msgstr ""
+
+#: polyhost/gui/user_languages_dialog.py:752
+msgid "The file replaces these changes. Import it?"
+msgstr ""
+
+#: polyhost/gui/user_languages_dialog.py:765
+#, python-brace-format
 msgid "Imported: {name}. Not saved yet."
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:723
+#: polyhost/gui/user_languages_dialog.py:776
 #, python-brace-format
 msgid "Keys left out because a user language has no such level (Shift+AltGr, for example): {n}"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:726
+#: polyhost/gui/user_languages_dialog.py:779
 #, python-brace-format
 msgid "Keys without an output, because their rules do more than add an accent: {keys}"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:728
+#: polyhost/gui/user_languages_dialog.py:781
 #, python-brace-format
 msgid "Keys with more characters than one key can hold: {keys}"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:734
+#: polyhost/gui/user_languages_dialog.py:787
 msgid "The keyboard cannot do these replacements of the file:"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:739
+#: polyhost/gui/user_languages_dialog.py:792
 #, python-brace-format
 msgid "The keyboard has no glyph for: {characters}"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:754
+#: polyhost/gui/user_languages_dialog.py:807
 #, python-brace-format
 msgid "Key {key}"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:811
+#: polyhost/gui/user_languages_dialog.py:864
 msgid "Discard the changes that are not saved?"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:817
+#: polyhost/gui/user_languages_dialog.py:870
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:819
+#: polyhost/gui/user_languages_dialog.py:872
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:822
+#: polyhost/gui/user_languages_dialog.py:875
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr ""
 
-#: polyhost/gui/user_languages_dialog.py:825
+#: polyhost/gui/user_languages_dialog.py:878
 msgid "These changes are not on the keyboard yet:"
 msgstr ""
 

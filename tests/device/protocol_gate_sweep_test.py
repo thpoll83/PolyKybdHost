@@ -31,6 +31,7 @@ from polyhost.device.overlay_data import OverlayData
 from polyhost.services import screen_fx
 from polyhost.device.poly_kybd import MIN_SUPPORTED_PROTOCOL, PolyKybd
 from polyhost.input.unicode_input import InputMethod
+from polyhost.services import user_lang_picture
 
 
 class _Settings:
@@ -109,7 +110,10 @@ CALLS = {
     "commit_combos": [()],
     "get_user_lang_info": [(0,)],
     "write_user_lang": [(1, "laVA", bytes(3456)), (0, "deAT", bytes(3456), True),
-                        (0, "la-VA", bytes(3456), False, b"", "deDE")],
+                        (0, "la-VA", bytes(3456), False, b"", "deDE"),
+                        (0, "la-VA", bytes(3456), False, b"",
+                         user_lang_picture.to_flag(bytes(280)))],
+    "read_user_lang_picture": [(0,)],
     "clear_user_lang": [(2,)],
     "read_user_lang": [(0,)],
     "write_user_lang_outputs": [(0, bytes(70)), (1, b"")],

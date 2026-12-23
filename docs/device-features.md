@@ -315,7 +315,17 @@ full wiring, the preview rendering and the label-measurement rules are in
   `[37..38]` (`0xFFFF`: none). The host names it by that language's code
   (`write_user_lang(flag="deDE")`, `polyctl lang define --flag deDE`).
   `services/user_lang_flags.py` lists each flag once for the window. A write without a flag
-  goes back to the flag of the tag's country; an assistant's write keeps the one that is set.
+  goes back to the flag of the tag's country; an assistant's write keeps the one that is set
+  when the language tag stays the same.
+- **A user language can show its own picture as the flag from v54 (`"user_lang_picture"`).**
+  Flag number `0xFFFE` stands for it, and the 280 bytes (56 x 40, 1 bit per pixel) with their
+  CRC32 follow the legends in the upload. On this computer it is a `flag` value too:
+  `"picture:"` and the bytes in base64 (`services/user_lang_picture.py`), so undo, the check
+  before a write and the RPC need no other field. `convert()` gives a rectangular picture the
+  wave and the outline of the keyboard's flags (`WAVE_TOP`/`WAVE_BOTTOM`, from the firmware's
+  `keys_com/slot_flag_art.h`). A picture with transparent parts keeps its shape, and a black
+  and white one of exactly 56 x 40 is taken pixel by pixel. Window: *Choose a picture…* in the
+  flag box; command line: `polyctl lang define --picture FILE`.
 - **16 user languages from v51 (`"user_lang16"`).** Index 0..15 has the language number
   8176 + index; the three user languages of an older keyboard keep 8189..8191 and are
   index 13..15. `PolyKybd.user_lang_count` is 16 on v51 and 3 on v48..v50, and the

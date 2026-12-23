@@ -1570,8 +1570,20 @@ class PolyCore(Observable):
         except OSError as e:
             # Not "no outputs": undo would compare or restore the wrong state.
             return False, f"cannot read the outputs of {info['tag']} on this computer: {e}"
-        flag = {"flag": info["flag"]} if info.get("flag") else {}
+        ok, chosen = self._user_lang_flag(slot, info)
+        if not ok:
+            return False, chosen
+        flag = {"flag": chosen} if chosen else {}
         return True, {"tag": info["tag"], "override": info["override"], "keys": keys, **flag}
+
+    def _user_lang_flag(self, slot, info):
+        """(ok, the flag chosen for the slot as write_user_lang() takes it): a picture of its
+        own is read from the keyboard, a language code is in the info already."""
+        from polyhost.services import user_lang_picture
+        if info.get("flag") != user_lang_picture.UNREAD:
+            return True, info.get("flag")
+        return self._device_call("user_lang_read_picture",
+                                 lambda c: self.keeb.read_user_lang_picture(slot))
 
     def _keyboard_stores_outputs(self) -> bool:
         """From the protocol already read: no device I/O."""
@@ -4258,7 +4270,9 @@ class PolyCore(Observable):
         services/user_lang_outputs.py) for a filled slot when `with_keys`. `keys_of`: the
         slots to read them for, None for all. One slot takes about 3 s on a keyboard.
         "flags" are the flags a slot can show (services/user_lang_flags.py), [] when the
-        keyboard cannot take a choice (before protocol 53)."""
+        keyboard cannot take a choice (before protocol 53). "own_picture": it takes a picture
+        as the flag (protocol 54); "flag" is then services/user_lang_picture.py's value, or
+        "picture" alone for a slot whose keys were not read."""
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
         with self._user_lang_lock:
@@ -4285,6 +4299,9 @@ class PolyCore(Observable):
                     "user_lang_read", lambda c, s=slot: self.keeb.read_user_lang(s))
                 if not ok:
                     return False, cells
+                ok, entry["flag"] = self._user_lang_flag(slot, info)
+                if not ok:
+                    return False, entry["flag"]
                 entry["keys"] = user_languages.decode(cells)
                 try:
                     entry["keys"] = self._with_outputs(slot, info, cells, entry["keys"])
@@ -4296,6 +4313,7 @@ class PolyCore(Observable):
             from polyhost.services import user_lang_flags
             out["flags"] = user_lang_flags.choices(self.keeb.builtin_codes,
                                                    int(self.regional_mask_sent or 0))
+            out["own_picture"] = protocol_supports(pv, "user_lang_picture")
         return True, out
 
     def _user_lang_count(self) -> int:
@@ -4330,7 +4348,7 @@ class PolyCore(Observable):
     def _user_lang_pin(info):
         """What identifies a slot's language, from its info report; None when empty."""
         return (info["tag"], info["crc"], info["override"], info.get("output_crc"),
-                info.get("flag")) \
+                info.get("flag"), info.get("picture_crc")) \
             if info["filled"] else None
 
     def _user_lang_refusal(self, slot, expected, restorable=False):
@@ -4394,7 +4412,8 @@ class PolyCore(Observable):
         """Store a language in user language 0..15 (0..2 before protocol 51) under its language tag ("la-VA", "haw-US"):
         `keys` maps key names to legends (services/user_languages.py) and optional
         outputs (services/user_lang_outputs.py). `flag`: the code of the built-in language
-        whose flag it shows (user_languages_get's "flags"), None for the keyboard's choice.
+        whose flag it shows (user_languages_get's "flags") or its own
+        picture (services/user_lang_picture.py), None for the keyboard's choice.
         (ok, {"slot", "tag", "override", "missing", "outputs"}): "missing" lists the
         characters no resident font or shipped font pack draws, "outputs" counts the
         legends with an output of their own.

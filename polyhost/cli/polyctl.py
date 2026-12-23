@@ -406,6 +406,8 @@ def _cmd_lang(client, args):
                 how = "overrides the built-in" if st.get("override") else "new language"
                 half = "" if st.get("other_half") else ", other half not confirmed yet"
                 flag = f", flag of {st['flag']}" if st.get("flag") else ""
+                if str(st.get("flag")).startswith("picture"):
+                    flag = ", own flag picture"
                 print(f"slot {st['slot']}: {st['tag']} as {st['code']} ({how}{flag}{half})")
     elif args.lang_action == "define":
         try:
@@ -414,9 +416,18 @@ def _cmd_lang(client, args):
         except (OSError, ValueError) as e:
             print(f"cannot read {args.file}: {e}", file=sys.stderr)
             return 1
+        flag = args.flag
+        if args.picture:
+            from polyhost.services import user_lang_picture
+            from polyhost.services.user_languages import UserLanguageError
+            try:
+                flag = user_lang_picture.to_flag(user_lang_picture.convert_file(args.picture))
+            except UserLanguageError as e:
+                print(f"cannot read {args.picture}: {e}", file=sys.stderr)
+                return 1
         res = client.call(protocol.M_ULANG_DEFINE, {
             "slot": args.slot, "tag": args.tag, "keys": keys, "override": args.override,
-            **({"flag": args.flag} if args.flag else {})})
+            **({"flag": flag} if flag else {})})
         print(f"stored {args.tag} in slot {args.slot}")
         if (res or {}).get("missing"):
             print("no glyph on the keyboard for: " + " ".join(res["missing"]))
@@ -2132,9 +2143,14 @@ def build_parser():
     p_lang_def.add_argument("file", help='JSON: {"KC_Q": "q", "KC_2": {"normal": "2", "shift": "\\""}}')
     p_lang_def.add_argument("--override", action="store_true",
                             help="replace the built-in language with this tag")
-    p_lang_def.add_argument("--flag", metavar="CODE",
+    p_lang_flag = p_lang_def.add_mutually_exclusive_group()
+    p_lang_flag.add_argument("--flag", metavar="CODE",
                             help="show the flag of this built-in language, e.g. deDE "
                                  "(firmware protocol 53); default: the flag of the tag's country")
+    p_lang_flag.add_argument("--picture", metavar="FILE",
+                             help="show this picture as the flag, in the wave of the "
+                                  "keyboard's flags (firmware protocol 54); a 56x40 black and "
+                                  "white image is taken pixel by pixel")
     p_lang_clear = lang_sub.add_parser("clear", help="empty a user language")
     p_lang_clear.add_argument("slot", type=int, choices=range(16), metavar="slot",
                               help="user language 0 to 15 (0 to 2 on firmware before protocol 51)")

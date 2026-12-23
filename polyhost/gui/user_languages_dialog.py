@@ -18,7 +18,7 @@ import sys
 import unicodedata
 
 from PyQt5.QtCore import QLocale, QSize, Qt
-from PyQt5.QtGui import QGuiApplication
+from PyQt5.QtGui import QColor, QGuiApplication, QIcon, QImage, QPainter, QPixmap
 from PyQt5.QtWidgets import (QCheckBox, QComboBox, QDialog, QGridLayout, QHBoxLayout, QLabel,
                              QLineEdit, QMessageBox, QPushButton, QSizePolicy, QStackedWidget,
                              QVBoxLayout, QWidget)
@@ -31,7 +31,7 @@ from polyhost.gui.ui_kit import CARD_STYLE, WrapLabel, card, muted, set_button_i
 from polyhost.gui.user_lang_board import UserLangBoard
 from polyhost.gui.user_layout_card import LEVELS, UserLayoutCard, offered
 from polyhost.i18n import N_, _, _f
-from polyhost.services import cldr_keyboard, user_lang_outputs, user_languages
+from polyhost.services import cldr_keyboard, user_lang_outputs, user_lang_picture, user_languages
 from polyhost.services.unicode_cache import UnicodeCache
 from polyhost.services.user_languages import VARIANT_NAMES, UserLanguageError
 
@@ -58,6 +58,24 @@ NO_UNICODE = {
 KINDS = {"": N_("What the computer's layout gives"), "legend": N_("The legend"),
          "unicode": N_("Other characters"), "remap": N_("Another key"), "dead": N_("Dead key")}
 PICTURE = QSize(72 * 2, 40 * 2)
+
+
+#: The last entry of the flag box: it asks for a file.
+CHOOSE_PICTURE = "choose"
+
+
+def _picture_pixmap(flag, scale=1):
+    """An own flag picture where the key shows it: a black keycap display, left aligned."""
+    data = user_lang_picture.from_flag(flag)
+    width, height = user_lang_picture.WIDTH, user_lang_picture.HEIGHT
+    image = QImage(data, width, height, width // 8, QImage.Format_Mono)
+    image.setColorTable([QColor("black").rgb(), QColor("white").rgb()])
+    pixmap = QPixmap(72 * scale, 40 * scale)
+    pixmap.fill(QColor("black"))
+    painter = QPainter(pixmap)
+    painter.drawImage(0, 0, image.scaled(width * scale, height * scale))
+    painter.end()
+    return pixmap
 
 
 #: The mask of regional_flags with every flag on.
@@ -331,7 +349,7 @@ class UserLanguagesDialog(QDialog):
         self.flag.setToolTip(_("The flag that the keyboard shows for this language. Automatic is "
                                "the flag of the country in the language tag."))
         self.flag.activated.connect(self._flag_picked)
-        self.flag_label, self.flags = QLabel(_("Flag")), None
+        self.flag_label, self.flags, self.own_picture = QLabel(_("Flag")), None, False
         self._icons = UnicodeCache()
         self._list_flags([])
         top.addSpacing(12)
@@ -489,7 +507,7 @@ class UserLanguagesDialog(QDialog):
         else:
             self.slots = found.get("slots") or []
             self.typing = found.get("typing") or {}
-            self._list_flags(found.get("flags") or [])
+            self._list_flags(found.get("flags") or [], bool(found.get("own_picture")))
         self.status.setText(status)
         self.slot_box.clear()
         for i, st in enumerate(self.slots):
@@ -637,13 +655,13 @@ class UserLanguagesDialog(QDialog):
             self._draw_board()        # the legends stand where that built-in's do
         self._enable()
 
-    def _list_flags(self, flags):
+    def _list_flags(self, flags, own_picture=False):
         """The choices the keyboard has; none hides the box (firmware before protocol 53)."""
         for w in (self.flag, self.flag_label):
             w.setVisible(bool(flags))
-        if flags == self.flags:
+        if (flags, own_picture) == (self.flags, self.own_picture):
             return
-        self.flags = flags
+        self.flags, self.own_picture = flags, own_picture
         self.flag.clear()
         self.flag.addItem(_("Automatic"), None)
         names = _country_names()
@@ -656,17 +674,52 @@ class UserLanguagesDialog(QDialog):
             entries.append((text, f["lang"], 0 if country else ALL_REGIONAL))
         for text, lang, mask in sorted(entries):
             self.flag.addItem(self._icons.get_icon_for_lang(lang, mask), text, lang)
+        if own_picture:
+            self.flag.insertItem(1, _("Choose a picture…"), CHOOSE_PICTURE)
         _shrinkable(self.flag, 14)
 
     def _show_flag(self):
         flag = self.draft.flag
-        if flag and self.flag.findData(flag) < 0:      # set by polyctl
+        for i in reversed(range(self.flag.count())):   # the picture of another language
+            if user_lang_picture.is_picture(self.flag.itemData(i)) and self.flag.itemData(i) != flag:
+                self.flag.removeItem(i)
+        if user_lang_picture.is_picture(flag):
+            if self.flag.findData(flag) < 0:
+                self.flag.insertItem(1, QIcon(_picture_pixmap(flag)), _("Own picture"), flag)
+        elif flag and self.flag.findData(flag) < 0:      # set by polyctl
             self.flag.addItem(self._icons.get_icon_for_lang(flag), flag, flag)
         self.flag.setCurrentIndex(self.flag.findData(flag) if flag else 0)
 
     def _flag_picked(self, *_args):
-        self.draft.flag = self.flag.currentData()
+        if self.flag.currentData() == CHOOSE_PICTURE:
+            self.draft.flag = self._ask_picture() or self.draft.flag
+            self._show_flag()
+        else:
+            self.draft.flag = self.flag.currentData()
         self._enable()
+
+    def _ask_picture(self):
+        """The "flag" value of a picture file, None when the user took none."""
+        path, _filter = file_dialogs.get_open_file_name(
+            self, _("Choose a picture for the flag"), "",
+            _("Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"))
+        if not path:
+            return None
+        try:
+            flag = user_lang_picture.to_flag(user_lang_picture.convert_file(path))
+        except UserLanguageError as e:
+            message_box.warning(self, _("User languages"),
+                                _f("Could not read the picture: {error}", error=e))
+            return None
+        return flag if self._confirm_picture(flag) else None
+
+    def _confirm_picture(self, flag):
+        box = message_box.MessageBox(
+            QMessageBox.Question, _("User languages"),
+            _("The keyboard shows the picture like this, with the language code at its right. "
+              "Use it?"), QMessageBox.Yes | QMessageBox.No, self)
+        box.set_picture(_picture_pixmap(flag, 4))
+        return box.exec_() in (QMessageBox.Yes, QDialog.Accepted)
 
     def _row_edited(self, level, legend, output):
         self.draft.set_legend(self.key, level, legend)

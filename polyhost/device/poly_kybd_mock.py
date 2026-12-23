@@ -485,6 +485,10 @@ class PolyKybdMock:
         self._log_call("read_user_lang", slot)
         return self._wire.read_user_lang(slot)
 
+    def read_user_lang_picture(self, slot) -> tuple[bool, str]:
+        self._log_call("read_user_lang_picture", slot)
+        return self._wire.read_user_lang_picture(slot)
+
     def write_user_lang_outputs(self, slot, outputs) -> tuple[bool, str]:
         self._log_call("write_user_lang_outputs", slot, len(outputs))
         return self._wire.write_user_lang_outputs(slot, outputs)

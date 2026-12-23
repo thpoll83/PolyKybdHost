@@ -8,13 +8,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 # Only a missing PyQt5 skips: a broken module must fail the run.
 try:
+    from PyQt5.QtGui import QImage
     from PyQt5.QtWidgets import QApplication, QMessageBox
     _IMPORT_ERR = None
 except ImportError as e:  # pragma: no cover - no PyQt5
     _IMPORT_ERR = e
 if _IMPORT_ERR is None:
     from polyhost.gui import user_languages_dialog as uld
-from polyhost.services import user_lang_outputs, user_languages
+from polyhost.services import user_lang_outputs, user_lang_picture, user_languages
 
 
 #: The default layer: Q is on it twice, W as a layer-tap key, the other language keys not.
@@ -28,7 +29,7 @@ class _Core:
     def __init__(self, available=True):
         self.available, self.slots = available, {}
         self.calls, self.refuse, self.reads = [], None, []
-        self.flags = []
+        self.flags, self.own_picture = [], False
         self.settings, self.typing = {}, {"supported": True, "unicode_ready": True}
 
     def settings_get(self, key):
@@ -52,6 +53,7 @@ class _Core:
             if not with_keys or keys_of is not None and st["slot"] not in keys_of:
                 st.pop("keys", None)
         return True, {"available": self.available, "typing": self.typing, "flags": self.flags,
+                      "own_picture": self.own_picture,
                       "slots": slots if self.available else []}
 
     def user_language_define(self, slot, tag, keys, override=False, expected=None, flag=None):
@@ -147,6 +149,41 @@ class UserLanguagesDialogTest(unittest.TestCase):
         core.slots[0]["flag"] = "deAT"                        # polyctl takes any language
         dialog.load()
         self.assertEqual(dialog.flag.currentText(), "deAT")
+
+    def test_a_picture_as_the_flag(self):
+        core = _Core()
+        core.slots[0] = {"tag": "la-VA", "override": False, "keys": {"KC_Q": {"normal": "q"}}}
+        core.slots[1] = {"tag": "haw-US", "override": False, "keys": {"KC_Q": {"normal": "w"}}}
+        core.flags = [{"lang": "deDE", "country": "DE"}]
+        dialog = self.open(core)
+        self.assertEqual(dialog.flag.findData(uld.CHOOSE_PICTURE), -1)      # protocol 53
+        core.own_picture = True
+        dialog.load()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = os.path.join(folder.name, "flag.png")
+        image = QImage(56, 40, QImage.Format_RGB32)
+        image.fill(0xFFFFFFFF)
+        image.save(path)
+        flag = user_lang_picture.to_flag(b"\xff" * 280)
+        with mock.patch.object(uld.file_dialogs, "get_open_file_name", return_value=("", "")) as ask, \
+                mock.patch.object(uld.message_box.MessageBox, "exec_",
+                                  return_value=QMessageBox.No) as confirm:
+            self.choose(dialog.flag, uld.CHOOSE_PICTURE)                    # cancelled
+            self.assertEqual((dialog.flag.currentText(), dialog.changed()), ("Automatic", False))
+            ask.return_value = (path, "")
+            self.choose(dialog.flag, uld.CHOOSE_PICTURE)                    # seen, not wanted
+            self.assertFalse(dialog.changed())
+            confirm.return_value = QMessageBox.Yes
+            self.choose(dialog.flag, uld.CHOOSE_PICTURE)
+        self.assertEqual((dialog.flag.currentText(), dialog.draft.flag), ("Own picture", flag))
+        dialog.save_button.click()
+        self.assertEqual(core.slots[0]["flag"], flag)
+        self.assertEqual(dialog.flag.currentData(), flag)
+        self.assertFalse(dialog.changed())
+        dialog.slot_box.setCurrentIndex(1)                                  # another language
+        dialog.slot_box.activated.emit(1)
+        self.assertEqual(dialog.flag.findText("Own picture"), -1)
 
     def test_define_a_language_from_an_empty_slot(self):
         core = _Core()
