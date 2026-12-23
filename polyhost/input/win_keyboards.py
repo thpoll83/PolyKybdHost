@@ -1,5 +1,6 @@
 """The keyboard layouts of Windows as numbers: handles (HKL) and registry names (KLID)."""
 import ctypes
+import os
 
 KEYBOARD_LAYOUTS_KEY = r"SYSTEM\CurrentControlSet\Control\Keyboard Layouts"
 
@@ -96,3 +97,10 @@ def loaded_hkls():
         return [h for h in arr[:n] if h]
     except (AttributeError, OSError, ValueError):
         return []
+
+
+def powershell():
+    """The path from Windows, not from the environment, which a user process can change."""
+    out = ctypes.create_unicode_buffer(260)
+    ctypes.WinDLL("kernel32").GetSystemDirectoryW(out, 260)
+    return os.path.join(out.value, "WindowsPowerShell", "v1.0", "powershell.exe")

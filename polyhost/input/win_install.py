@@ -29,7 +29,9 @@ import subprocess
 import tempfile
 
 from polyhost.i18n import M_
-from polyhost.input.win_keyboards import KEYBOARD_LAYOUTS_KEY, klid_from_hkl, loaded_hkls, read_layout_ids
+from polyhost.input import win_layout_list
+from polyhost.input.win_keyboards import (KEYBOARD_LAYOUTS_KEY, klid_from_hkl, loaded_hkls, powershell,
+                                          read_layout_ids)
 from polyhost.services import builtin_layout, user_languages, win_layout
 from polyhost.services.win_layout import SPACE, WinLayoutError, us_keys
 
@@ -304,13 +306,6 @@ class _ShellExecuteInfo(ctypes.Structure):
                 ("hIcon", ctypes.c_void_p), ("hProcess", ctypes.c_void_p)]
 
 
-def _powershell():
-    """The path from Windows, not from the environment, which a user process can change."""
-    out = ctypes.create_unicode_buffer(260)
-    ctypes.WinDLL("kernel32").GetSystemDirectoryW(out, 260)
-    return os.path.join(out.value, "WindowsPowerShell", "v1.0", "powershell.exe")
-
-
 def _elevated(script) -> int:
     """Run a PowerShell command as administrator: Windows asks the user. Its exit code."""
     shell = ctypes.WinDLL("shell32", use_last_error=True)
@@ -318,7 +313,7 @@ def _elevated(script) -> int:
     ole = ctypes.WinDLL("ole32")
     info = _ShellExecuteInfo(
         fMask=0x40 | 0x100,              # SEE_MASK_NOCLOSEPROCESS, SEE_MASK_NOASYNC
-        lpVerb="runas", lpFile=_powershell(), nShow=0,
+        lpVerb="runas", lpFile=powershell(), nShow=0,
         lpParameters=f'-NoProfile -NonInteractive -WindowStyle Hidden -Command "{script}"')
     info.cbSize = ctypes.sizeof(info)
     shell.ShellExecuteExW.argtypes = [ctypes.POINTER(_ShellExecuteInfo)]
@@ -420,7 +415,7 @@ if (-not ((Get-WinUserLanguageList).InputMethodTips -match $new)) {
 def _change_list(new, old, tag):
     script = _LIST % (",".join(f"'{k}'" for k in old), new, _quote(tag))
     try:
-        done = subprocess.run([_powershell(), "-NoProfile", "-NonInteractive", "-WindowStyle",
+        done = subprocess.run([powershell(), "-NoProfile", "-NonInteractive", "-WindowStyle",
                                "Hidden", "-Command", script], stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, timeout=60,
                               creationflags=_CREATE_NO_WINDOW, check=False)
@@ -431,7 +426,6 @@ def _change_list(new, old, tag):
         log.warning("The keyboard layout list, %s in, %s out: %s", new or "none", old, text)
         raise WinLayoutError(_FAILED.format(error=text.partition("\n")[0].strip()))
     if old:                              # else the taskbar shows them until the next sign-in
-        from polyhost.input import win_layout_list  # noqa: PLC0415 - it imports this module
         win_layout_list.unload_leftovers()
 
 
