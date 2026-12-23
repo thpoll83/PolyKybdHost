@@ -193,8 +193,8 @@ class UserLanguagesDialogTest(unittest.TestCase):
         row = dialog.rows["normal"]
         self.type_in(row.legend, "ŧ")
         self.assertEqual(dialog.rows["shift"].legend.text(), "Ŧ")
-        self.choose(row.kind, "legend")
-        self.choose(dialog.rows["altgr"].kind, "remap")
+        row.kind.button["legend"].click()
+        dialog.rows["altgr"].kind.button["remap"].click()
         self.choose(dialog.rows["altgr"].key, "KC_1")
         dialog.rows["altgr"].shift.click()
         self.assertTrue(dialog.save_button.isEnabled())
@@ -228,7 +228,7 @@ class UserLanguagesDialogTest(unittest.TestCase):
         self.assertFalse(dialog.changed())
         dialog._pick_key(uld.canonical_name("KC_QUOTE"))
         row = dialog.rows["normal"]
-        self.assertEqual((row.legend.text(), row.kind.currentData(), row.mark.currentData()),
+        self.assertEqual((row.legend.text(), row.kind.value(), row.mark.currentData()),
                          ("", "dead", "\u0301"))
         dialog._pick_key("KC_1")
         self.assertEqual(row.mark.currentData(), "\u0309")
@@ -238,11 +238,11 @@ class UserLanguagesDialogTest(unittest.TestCase):
         core = _Core()
         dialog = self.open(core)
         self.type_in(dialog.tag, "la-VA")
-        self.choose(dialog.rows["normal"].kind, "legend")
+        dialog.rows["normal"].kind.button["legend"].click()
         self.assertIn("needs a legend", dialog.status.text())
         dialog.save_button.click()
         self.assertIn("needs a legend", dialog.status.text())
-        self.choose(dialog.rows["normal"].kind, "")
+        dialog.rows["normal"].kind.button[""].click()
         dialog.save_button.click()
         self.assertIn("at least one key", dialog.status.text())
         self.type_in(dialog.rows["normal"].legend, "a")
@@ -290,7 +290,7 @@ class UserLanguagesDialogTest(unittest.TestCase):
         core = _Core()
         core.user_language_define(0, "la-VA", {"KC_Q": {"normal": "q", "shift": ""}})
         dialog = self.open(core)
-        self.choose(dialog.rows["normal"].kind, "legend")
+        dialog.rows["normal"].kind.button["legend"].click()
         self.assertEqual(dialog.draft.legend("KC_Q", "shift"), "")
 
     def test_only_the_selected_language_is_read_with_its_keys(self):
@@ -307,6 +307,22 @@ class UserLanguagesDialogTest(unittest.TestCase):
         dialog._pick_slot(5)                                 # empty: nothing to read
         self.assertEqual(len(core.reads), 2)
 
+    def test_what_a_level_types_is_one_click(self):
+        dialog = self.open(_Core())
+        row = dialog.rows["shift"]
+        for kind, button in row.kind.button.items():
+            button.click()
+            self.assertEqual([k for k, b in row.kind.button.items() if b.isChecked()], [kind])
+            self.assertIs(row.detail.currentWidget(), row.pages[kind])
+            self.assertEqual(uld._output_kind(dialog.draft.output("KC_Q", "shift")), kind)
+
+    def test_the_large_picture_gives_way_in_a_narrow_window(self):
+        dialog = self.open(_Core())
+        for width, shown in ((2000, True), (dialog.minimumSizeHint().width(), False)):
+            dialog.resize(width, 900)
+            self.app.processEvents()
+            self.assertEqual(dialog.picture.isVisible(), shown, width)
+
     def test_a_missing_tag_is_asked_for(self):
         """The grey example in the empty field looked like the tag (hardware test)."""
         dialog = self.open(_Core())
@@ -321,7 +337,7 @@ class UserLanguagesDialogTest(unittest.TestCase):
         dialog = self.open(core)
         self.type_in(dialog.tag, "la-VA")
         self.type_in(dialog.rows["normal"].legend, "q")
-        self.choose(dialog.rows["normal"].kind, "unicode")        # and no characters
+        dialog.rows["normal"].kind.button["unicode"].click()        # and no characters
         dialog._pick_key("KC_A")
         dialog.save_button.click()
         self.assertEqual(core.calls, [])

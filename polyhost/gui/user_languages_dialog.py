@@ -17,11 +17,11 @@ import logging
 import sys
 import unicodedata
 
-from PyQt5.QtCore import QLocale, QSize, Qt
+from PyQt5.QtCore import QLocale, QSize, Qt, pyqtSignal
 from PyQt5.QtGui import QColor, QGuiApplication, QIcon, QImage, QPainter, QPixmap
-from PyQt5.QtWidgets import (QCheckBox, QComboBox, QDialog, QGridLayout, QHBoxLayout, QLabel,
-                             QLineEdit, QMessageBox, QPushButton, QSizePolicy, QStackedWidget,
-                             QVBoxLayout, QWidget)
+from PyQt5.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QGridLayout,
+                             QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
+                             QSizePolicy, QStackedWidget, QToolButton, QVBoxLayout, QWidget)
 
 from polyhost.core import language_typing
 from polyhost.device.keys import KeyCode
@@ -54,9 +54,9 @@ NO_UNICODE = {
                  "permission, so the keyboard sends only the other keys you chose, not the "
                  "characters."),
 }
-#: What a legend types, in the order of the choice box.
-KINDS = {"": N_("What the computer's layout gives"), "legend": N_("The legend"),
-         "unicode": N_("Other characters"), "remap": N_("Another key"), "dead": N_("Dead key")}
+#: What a legend types, in the order of the buttons.
+KINDS = {"": N_("Computer's layout"), "legend": N_("Legend"), "unicode": N_("Characters"),
+         "remap": N_("Other key"), "dead": N_("Dead key")}
 PICTURE = QSize(72 * 2, 40 * 2)
 
 
@@ -217,6 +217,57 @@ def _shrinkable(box, letters):
     box.view().setMinimumWidth(box.view().sizeHintForColumn(0) + 40)
 
 
+class WhenItFits(QWidget):
+    """Shows `child`, which has a fixed size, only when there is room for all of it. The
+    window can then be narrower than with it."""
+
+    def __init__(self, child):
+        super().__init__()
+        self.child = child
+        child.setParent(self)
+        self.setFixedHeight(child.height())
+        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
+
+    def sizeHint(self):
+        return self.child.size()
+
+    def minimumSizeHint(self):
+        return QSize(0, self.child.height())
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.child.setVisible(self.width() >= self.child.width())
+
+
+class KindButtons(QWidget):
+    """The choices of KINDS side by side, one of them pressed."""
+    picked = pyqtSignal()
+
+    def __init__(self):
+        super().__init__()
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(0)
+        self.group = QButtonGroup(self)
+        self.button = {}
+        for kind, text in KINDS.items():
+            b = QToolButton()
+            b.setText(_(text))
+            b.setCheckable(True)
+            self.group.addButton(b)
+            self.button[kind] = b
+            row.addWidget(b)
+        self.button[""].setToolTip(_("What the computer's layout gives"))
+        self.group.buttonClicked.connect(lambda _b: self.picked.emit())
+        self.set_value("")
+
+    def value(self):
+        return next(kind for kind, b in self.button.items() if b.isChecked())
+
+    def set_value(self, kind):
+        self.button[kind].setChecked(True)
+
+
 class OutputRow(QWidget):
     """One level of the selected key: its legend and what it types."""
 
@@ -227,10 +278,7 @@ class OutputRow(QWidget):
         self.legend = QLineEdit()
         self.legend.setMaxLength(user_languages.MAX_CODEPOINTS * 2)   # UTF-16 units
         self.legend.setFixedWidth(90)
-        self.kind = QComboBox()
-        for kind, text in KINDS.items():
-            self.kind.addItem(_(text), kind)
-        _shrinkable(self.kind, 20)
+        self.kind = KindButtons()
         self.text = QLineEdit()
         self.text.setPlaceholderText(_("Up to three characters"))
         self.key = QComboBox()
@@ -241,7 +289,7 @@ class OutputRow(QWidget):
                 names.setdefault(kc.value, kc.name)
         for value in sorted(names):
             self.key.addItem(names[value].removeprefix("KC_"), names[value])
-        _shrinkable(self.key, 10)
+        _shrinkable(self.key, 5)
         self.shift, self.altgr = QCheckBox(_("Shift")), QCheckBox(_("AltGr"))
         self.mark = QComboBox()
         for mark in user_lang_outputs.DEAD_GLYPHS:
@@ -260,7 +308,7 @@ class OutputRow(QWidget):
             self.detail.addWidget(self.pages[kind])
         self.detail.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
 
-        for signal in (self.legend.textEdited, self.text.textEdited, self.kind.activated,
+        for signal in (self.legend.textEdited, self.text.textEdited, self.kind.picked,
                        self.key.activated, self.mark.activated, self.shift.clicked,
                        self.altgr.clicked):
             signal.connect(self._edited)
@@ -274,7 +322,7 @@ class OutputRow(QWidget):
         # Only a changed text is set: setText() moves the cursor to the end.
         if self.legend.text() != legend:
             self.legend.setText(legend)
-        self.kind.setCurrentIndex(self.kind.findData(kind))
+        self.kind.set_value(kind)
         self.detail.setCurrentWidget(self.pages[kind])
         if kind == "unicode":
             if self.text.text() != output["unicode"]:
@@ -294,7 +342,7 @@ class OutputRow(QWidget):
             f"\u25CC{output['dead']}" if kind == "dead" else "")
 
     def output(self):
-        kind = self.kind.currentData()
+        kind = self.kind.value()
         if kind == "unicode":
             return {"unicode": self.text.text()}
         if kind == "remap":
@@ -375,13 +423,13 @@ class UserLanguagesDialog(QDialog):
         main.addWidget(self.board, 1)
         self.body = self._build_key_card()
         below = QHBoxLayout()
-        below.addWidget(self.body, 3)
+        below.addWidget(self.body, 6)
         main.addLayout(below)
 
         self.layout_card = UserLayoutCard(run_async, self._layout_busy, on_layout_changed) \
             if offered() else None
         if self.layout_card:
-            below.addWidget(self.layout_card, 2)
+            below.addWidget(self.layout_card, 1)
         self.note = WrapLabel("")
         muted(self.note)
         main.addWidget(self.note)
@@ -394,7 +442,7 @@ class UserLanguagesDialog(QDialog):
         self._show_draft()
         self._enable()
         room = QGuiApplication.primaryScreen().availableGeometry()
-        self.resize(min(1500, room.width() - 40), min(1000, room.height() - 60))
+        self.resize(min(1600, room.width() - 40), min(1000, room.height() - 60))
 
     # -- building ----------------------------------------------------------------
 
@@ -416,15 +464,14 @@ class UserLanguagesDialog(QDialog):
             grid.addWidget(row.legend, r, 1)
             grid.addWidget(row.kind, r, 2)
             grid.addWidget(row.detail, r, 3)
-        grid.setColumnStretch(2, 3)
-        grid.setColumnStretch(3, 2)
+        grid.setColumnStretch(3, 1)
         self.picture = QLabel()              # the selected key, large
         self.picture.setFixedSize(PICTURE)
         self.picture.setScaledContents(True)
         row = QHBoxLayout()
         row.addLayout(grid, 1)
         row.addSpacing(12)
-        row.addWidget(self.picture)
+        row.addWidget(WhenItFits(self.picture))
         layout.addLayout(row)
         layout.addStretch(1)
         return frame

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 09:07+0000\n"
+"POT-Creation-Date: 2026-12-23 09:36+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: uk\n"
@@ -637,7 +637,7 @@ msgstr "Копіювати в буфер обміну"
 #: polyhost/gui/hid_fw_up_dialog.py:490 polyhost/gui/log_viewer.py:263
 #: polyhost/gui/mru_inspector_dialog.py:102
 #: polyhost/gui/split_link_dialog.py:100 polyhost/gui/tutorials_dialog.py:89
-#: polyhost/gui/user_languages_dialog.py:445
+#: polyhost/gui/user_languages_dialog.py:492
 #: polyhost/gui/user_overlays_dialog.py:146
 msgid "Close"
 msgstr "Закрити"
@@ -2444,7 +2444,7 @@ msgid "Off"
 msgstr "Вимк."
 
 #: polyhost/gui/keyboard_settings.py:326 polyhost/gui/settings_dialog.py:54
-#: polyhost/gui/user_languages_dialog.py:667
+#: polyhost/gui/user_languages_dialog.py:714
 msgid "Automatic"
 msgstr "Автоматично"
 
@@ -5053,304 +5053,305 @@ msgid "This computer takes no Unicode input now because PolyHost has no Accessib
 msgstr "Зараз цей комп’ютер не приймає введення Unicode, бо PolyHost не має дозволу «Доступність». Тому клавіатура надсилає лише вибрані інші клавіші, але не символи."
 
 #: polyhost/gui/user_languages_dialog.py:58
-msgid "What the computer's layout gives"
-msgstr "Те, що дає розкладка комп’ютера"
+msgid "Computer's layout"
+msgstr "Розкладка ПК"
 
 #: polyhost/gui/user_languages_dialog.py:58
-msgid "The legend"
+msgid "Characters"
+msgstr "Символи"
+
+#: polyhost/gui/user_languages_dialog.py:58
+#: polyhost/gui/user_languages_dialog.py:455
+msgid "Legend"
 msgstr "Напис"
 
 #: polyhost/gui/user_languages_dialog.py:59
-msgid "Other characters"
-msgstr "Інші символи"
-
-#: polyhost/gui/user_languages_dialog.py:59
-msgid "Another key"
+msgid "Other key"
 msgstr "Інша клавіша"
 
 #: polyhost/gui/user_languages_dialog.py:59
 msgid "Dead key"
 msgstr "Мертва клавіша"
 
-#: polyhost/gui/user_languages_dialog.py:235
+#: polyhost/gui/user_languages_dialog.py:260
+msgid "What the computer's layout gives"
+msgstr "Те, що дає розкладка комп’ютера"
+
+#: polyhost/gui/user_languages_dialog.py:283
 msgid "Up to three characters"
 msgstr "До трьох символів"
 
 #: polyhost/gui/layout_dialog/keycode_composer.py:85
-#: polyhost/gui/user_languages_dialog.py:245
+#: polyhost/gui/user_languages_dialog.py:293
 #: polyhost/gui/user_layout_card.py:21
 msgid "Shift"
 msgstr "Shift"
 
-#: polyhost/gui/user_languages_dialog.py:245
+#: polyhost/gui/user_languages_dialog.py:293
 #: polyhost/gui/user_layout_card.py:22
 msgid "AltGr"
 msgstr "AltGr"
 
-#: polyhost/gui/user_languages_dialog.py:325
-#: polyhost/gui/user_languages_dialog.py:569
-#: polyhost/gui/user_languages_dialog.py:587
-#: polyhost/gui/user_languages_dialog.py:712
-#: polyhost/gui/user_languages_dialog.py:719
-#: polyhost/gui/user_languages_dialog.py:865
+#: polyhost/gui/user_languages_dialog.py:373
+#: polyhost/gui/user_languages_dialog.py:616
+#: polyhost/gui/user_languages_dialog.py:634
+#: polyhost/gui/user_languages_dialog.py:759
+#: polyhost/gui/user_languages_dialog.py:766
+#: polyhost/gui/user_languages_dialog.py:912
 msgid "User languages"
 msgstr "Користувацькі мови"
 
-#: polyhost/gui/user_languages_dialog.py:335
+#: polyhost/gui/user_languages_dialog.py:383
 #, python-brace-format
 msgid "e.g. {tag}"
 msgstr "напр. {tag}"
 
-#: polyhost/gui/user_languages_dialog.py:337
+#: polyhost/gui/user_languages_dialog.py:385
 msgid "Language and country, e.g. la-VA, haw-US or sr-Latn-RS"
 msgstr "Мова та країна, напр. la-VA, haw-US або sr-Latn-RS"
 
-#: polyhost/gui/user_languages_dialog.py:339
+#: polyhost/gui/user_languages_dialog.py:387
 msgid "Replace the built-in language with this tag"
 msgstr "Замінити вбудовану мову з цим тегом"
 
-#: polyhost/gui/user_languages_dialog.py:342
+#: polyhost/gui/user_languages_dialog.py:390
 msgid "User language"
 msgstr "Користувацька мова"
 
-#: polyhost/gui/user_languages_dialog.py:345
+#: polyhost/gui/user_languages_dialog.py:393
 msgid "Language tag"
 msgstr "Тег мови"
 
-#: polyhost/gui/user_languages_dialog.py:349
+#: polyhost/gui/user_languages_dialog.py:397
 msgid "The flag that the keyboard shows for this language. Automatic is the flag of the country in the language tag."
 msgstr "Прапор, який клавіатура показує для цієї мови. «Автоматично» — це прапор країни з тегу мови."
 
-#: polyhost/gui/user_languages_dialog.py:352
+#: polyhost/gui/user_languages_dialog.py:400
 msgid "Flag"
 msgstr "Прапор"
 
-#: polyhost/gui/user_languages_dialog.py:360
+#: polyhost/gui/user_languages_dialog.py:408
 msgid "Always type this language from the keyboard"
 msgstr "Завжди друкувати цією мовою з клавіатури"
 
-#: polyhost/gui/user_languages_dialog.py:361
+#: polyhost/gui/user_languages_dialog.py:409
 msgid "Also when a keyboard layout is installed for it on this computer"
 msgstr "Навіть якщо на цьому комп’ютері для неї встановлено розкладку"
 
-#: polyhost/gui/user_languages_dialog.py:407
+#: polyhost/gui/user_languages_dialog.py:455
 msgid "Level"
 msgstr "Рівень"
 
-#: polyhost/gui/user_languages_dialog.py:407
-msgid "Legend"
-msgstr "Напис"
-
-#: polyhost/gui/user_languages_dialog.py:407
+#: polyhost/gui/user_languages_dialog.py:455
 msgid "Types"
 msgstr "Друкує"
 
-#: polyhost/gui/user_languages_dialog.py:434
+#: polyhost/gui/user_languages_dialog.py:481
 msgid "Type what the keys show"
 msgstr "Друкувати те, що показують клавіші"
 
-#: polyhost/gui/user_languages_dialog.py:435
+#: polyhost/gui/user_languages_dialog.py:482
 msgid "Every legend without an output of its own types itself"
 msgstr "Кожен напис, для якого не задано власного виводу, друкує сам себе"
 
-#: polyhost/gui/user_languages_dialog.py:437
+#: polyhost/gui/user_languages_dialog.py:484
 msgid "Import a CLDR keyboard…"
 msgstr "Імпорт клавіатури CLDR…"
 
-#: polyhost/gui/user_languages_dialog.py:438
+#: polyhost/gui/user_languages_dialog.py:485
 msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
 msgstr "Читає у це вікно файл розкладки клавіатури (.xml) проєкту Unicode CLDR. Збереження виконується після цього."
 
-#: polyhost/gui/user_languages_dialog.py:441
+#: polyhost/gui/user_languages_dialog.py:488
 msgid "Empty this user language…"
 msgstr "Очистити цю користувацьку мову…"
 
-#: polyhost/gui/user_languages_dialog.py:443
+#: polyhost/gui/user_languages_dialog.py:490
 msgid "Save to the keyboard"
 msgstr "Зберегти в клавіатуру"
 
-#: polyhost/gui/user_languages_dialog.py:464
+#: polyhost/gui/user_languages_dialog.py:511
 msgid "Reading the user languages…"
 msgstr "Читання користувацьких мов…"
 
-#: polyhost/gui/user_languages_dialog.py:503
+#: polyhost/gui/user_languages_dialog.py:550
 #, python-brace-format
 msgid "Cannot read the user languages: {error}"
 msgstr "Не вдалося прочитати користувацькі мови: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:506
+#: polyhost/gui/user_languages_dialog.py:553
 msgid "This keyboard's firmware has no user languages. They need firmware protocol 48 or newer."
 msgstr "Мікропрограма цієї клавіатури не підтримує користувацьких мов. Для них потрібен протокол мікропрограми 48 або новіший."
 
-#: polyhost/gui/user_languages_dialog.py:516
+#: polyhost/gui/user_languages_dialog.py:563
 #, python-brace-format
 msgid "{n}: {language}"
 msgstr "{n}: {language}"
 
 #: polyhost/gui/layout_dialog/combo_tab.py:309
 #: polyhost/gui/layout_dialog/combo_tab.py:390
-#: polyhost/gui/user_languages_dialog.py:517
+#: polyhost/gui/user_languages_dialog.py:564
 #, python-brace-format
 msgid "{n}: (empty)"
 msgstr "{n}: (порожньо)"
 
-#: polyhost/gui/user_languages_dialog.py:544
-#: polyhost/gui/user_languages_dialog.py:775
+#: polyhost/gui/user_languages_dialog.py:591
+#: polyhost/gui/user_languages_dialog.py:822
 msgid "Give the language tag with a country, e.g. la-VA."
 msgstr "Укажіть тег мови з країною, наприклад la-VA."
 
-#: polyhost/gui/user_languages_dialog.py:546
+#: polyhost/gui/user_languages_dialog.py:593
 msgid "Give at least one key a legend first."
 msgstr "Спершу задайте напис принаймні для однієї клавіші."
 
-#: polyhost/gui/user_languages_dialog.py:558
-#: polyhost/gui/user_languages_dialog.py:592
+#: polyhost/gui/user_languages_dialog.py:605
+#: polyhost/gui/user_languages_dialog.py:639
 msgid "Writing to the keyboard…"
 msgstr "Запис у клавіатуру…"
 
-#: polyhost/gui/user_languages_dialog.py:566
+#: polyhost/gui/user_languages_dialog.py:613
 #, python-brace-format
 msgid "Could not save the user language: {error}"
 msgstr "Не вдалося зберегти користувацьку мову: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:578
+#: polyhost/gui/user_languages_dialog.py:625
 msgid "Saved."
 msgstr "Збережено."
 
-#: polyhost/gui/user_languages_dialog.py:581
+#: polyhost/gui/user_languages_dialog.py:628
 #, python-brace-format
 msgid "Saved. The keyboard has no glyph for: {characters}"
 msgstr "Збережено. Клавіатура не має гліфа для: {characters}"
 
-#: polyhost/gui/user_languages_dialog.py:588
+#: polyhost/gui/user_languages_dialog.py:635
 #, python-brace-format
 msgid "Empty user language {n}? Its legends are deleted from the keyboard."
 msgstr "Очистити користувацьку мову {n}? Її написи буде видалено з клавіатури."
 
-#: polyhost/gui/user_languages_dialog.py:600
+#: polyhost/gui/user_languages_dialog.py:647
 msgid "Emptied."
 msgstr "Очищено."
 
-#: polyhost/gui/user_languages_dialog.py:602
+#: polyhost/gui/user_languages_dialog.py:649
 #, python-brace-format
 msgid "Could not empty the user language: {error}"
 msgstr "Не вдалося очистити користувацьку мову: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:606
+#: polyhost/gui/user_languages_dialog.py:653
 msgid "A key without a normal legend shows the US English one."
 msgstr "Клавіша без звичайного напису показує напис англійської розкладки (США)."
 
-#: polyhost/gui/user_languages_dialog.py:608
+#: polyhost/gui/user_languages_dialog.py:655
 msgid "What a key types is stored on this computer. A keyboard with firmware protocol 52 or newer types it; with this one the keys type it once the language is installed as a keyboard layout (Linux)."
 msgstr "Те, що друкує клавіша, зберігається на цьому комп’ютері. Клавіатура з протоколом прошивки 52 або новішим друкує це сама; з цією клавіатурою клавіші друкують це, коли мову встановлено як розкладку клавіатури (Linux)."
 
-#: polyhost/gui/user_languages_dialog.py:612
+#: polyhost/gui/user_languages_dialog.py:659
 msgid "The keyboard types what you set here while no keyboard layout is installed for the language."
 msgstr "Клавіатура друкує те, що задано тут, доки для мови не встановлено розкладку."
 
-#: polyhost/gui/user_languages_dialog.py:679
+#: polyhost/gui/user_languages_dialog.py:726
 msgid "Choose a picture…"
 msgstr "Вибрати зображення…"
 
-#: polyhost/gui/user_languages_dialog.py:689
+#: polyhost/gui/user_languages_dialog.py:736
 msgid "Own picture"
 msgstr "Власне зображення"
 
-#: polyhost/gui/user_languages_dialog.py:705
+#: polyhost/gui/user_languages_dialog.py:752
 msgid "Choose a picture for the flag"
 msgstr "Вибір зображення для прапора"
 
-#: polyhost/gui/user_languages_dialog.py:706
+#: polyhost/gui/user_languages_dialog.py:753
 msgid "Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 msgstr "Зображення (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 
-#: polyhost/gui/user_languages_dialog.py:713
+#: polyhost/gui/user_languages_dialog.py:760
 #, python-brace-format
 msgid "Could not read the picture: {error}"
 msgstr "Не вдалося прочитати зображення: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:720
+#: polyhost/gui/user_languages_dialog.py:767
 msgid "The keyboard shows the picture like this, with the language code at its right. Use it?"
 msgstr "Клавіатура показує зображення так, праворуч від нього — код мови. Використати його?"
 
-#: polyhost/gui/user_languages_dialog.py:736
+#: polyhost/gui/user_languages_dialog.py:783
 #, python-brace-format
 msgid "Legends that now type themselves: {n}"
 msgstr "Написи, які тепер друкують самі себе: {n}"
 
-#: polyhost/gui/user_languages_dialog.py:741
+#: polyhost/gui/user_languages_dialog.py:788
 msgid "CLDR keyboard files (*.xml)"
 msgstr "Файли клавіатур CLDR (*.xml)"
 
-#: polyhost/gui/user_languages_dialog.py:741
-#: polyhost/gui/user_languages_dialog.py:753
-#: polyhost/gui/user_languages_dialog.py:769
+#: polyhost/gui/user_languages_dialog.py:788
+#: polyhost/gui/user_languages_dialog.py:800
+#: polyhost/gui/user_languages_dialog.py:816
 msgid "Import a CLDR keyboard"
 msgstr "Імпорт клавіатури CLDR"
 
-#: polyhost/gui/user_languages_dialog.py:748
+#: polyhost/gui/user_languages_dialog.py:795
 #, python-brace-format
 msgid "Could not import the file: {error}"
 msgstr "Не вдалося імпортувати файл: {error}"
 
-#: polyhost/gui/user_languages_dialog.py:753
+#: polyhost/gui/user_languages_dialog.py:800
 msgid "The file replaces these changes. Import it?"
 msgstr "Файл замінить ці зміни. Імпортувати його?"
 
-#: polyhost/gui/user_languages_dialog.py:766
+#: polyhost/gui/user_languages_dialog.py:813
 #, python-brace-format
 msgid "Imported: {name}. Not saved yet."
 msgstr "Імпортовано: {name}. Ще не збережено."
 
-#: polyhost/gui/user_languages_dialog.py:777
+#: polyhost/gui/user_languages_dialog.py:824
 #, python-brace-format
 msgid "Keys left out because a user language has no such level (Shift+AltGr, for example): {n}"
 msgstr "Пропущено клавіш, бо мова користувача не має такого рівня (наприклад, Shift+AltGr): {n}"
 
-#: polyhost/gui/user_languages_dialog.py:780
+#: polyhost/gui/user_languages_dialog.py:827
 #, python-brace-format
 msgid "Keys without an output, because their rules do more than add an accent: {keys}"
 msgstr "Клавіші без виводу, бо їхні правила не лише додають діакритичний знак: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:782
+#: polyhost/gui/user_languages_dialog.py:829
 #, python-brace-format
 msgid "Keys with more characters than one key can hold: {keys}"
 msgstr "Клавіші, на яких більше символів, ніж вміщує одна клавіша: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:788
+#: polyhost/gui/user_languages_dialog.py:835
 msgid "The keyboard cannot do these replacements of the file:"
 msgstr "Клавіатура не може виконати ці заміни з файлу:"
 
-#: polyhost/gui/user_languages_dialog.py:793
+#: polyhost/gui/user_languages_dialog.py:840
 #, python-brace-format
 msgid "The keyboard has no glyph for: {characters}"
 msgstr "Клавіатура не має гліфа для: {characters}"
 
-#: polyhost/gui/user_languages_dialog.py:808
+#: polyhost/gui/user_languages_dialog.py:855
 #, python-brace-format
 msgid "Key {key}"
 msgstr "Клавіша {key}"
 
-#: polyhost/gui/user_languages_dialog.py:865
+#: polyhost/gui/user_languages_dialog.py:912
 msgid "Discard the changes that are not saved?"
 msgstr "Відкинути незбережені зміни?"
 
-#: polyhost/gui/user_languages_dialog.py:871
+#: polyhost/gui/user_languages_dialog.py:918
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "Тег мови: {tag}"
 
-#: polyhost/gui/user_languages_dialog.py:873
+#: polyhost/gui/user_languages_dialog.py:920
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr "Прапор: {flag}"
 
-#: polyhost/gui/user_languages_dialog.py:876
+#: polyhost/gui/user_languages_dialog.py:923
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "Клавіші: {keys}"
 
-#: polyhost/gui/user_languages_dialog.py:879
+#: polyhost/gui/user_languages_dialog.py:926
 msgid "These changes are not on the keyboard yet:"
 msgstr "Цих змін ще немає на клавіатурі:"
 
