@@ -67,6 +67,9 @@ class _Core:
     def user_languages_get(self, with_keys=False, keys_of=None):
         return True, {"available": bool(self.slots), "slots": self.slots}
 
+    def keymap_buffer(self):
+        return False, "not needed here"
+
     def settings_get(self, _key):
         return ""
 

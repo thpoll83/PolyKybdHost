@@ -18,7 +18,7 @@ from polyhost.gui.layout_dialog.keycode_browser_button import (  # noqa: E402
     KeycodeBrowserButton, MAX_PX, MIN_PX)
 from polyhost.gui.layout_dialog.renderable_key import (  # noqa: E402
     RenderableKey, LABEL_MAX_PX, LABEL_MIN_PX)
-from polyhost.gui.layout_dialog.kb_layout_dialog import KEY_SCALE  # noqa: E402
+from polyhost.gui.layout_dialog.board_scene import KEY_SCALE  # noqa: E402
 
 
 class FitPixelSizeTest(unittest.TestCase):

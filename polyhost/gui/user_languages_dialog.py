@@ -2,7 +2,8 @@
 
 One user language at a time: its tag, the legends of the 49 keys that show a language
 legend, and what each legend types (services/user_lang_outputs.py). The keys are drawn
-with the keyboard's own rules (KeycapPreview.render_user_key). Every core call goes
+with the keyboard's own rules (KeycapPreview.render_user_key) on its board
+(gui/user_lang_board.py). Every core call goes
 through ``run_async(fn, done)`` (``host._core_click``), so it works in client mode
 without blocking the GUI thread.
 
@@ -16,16 +17,17 @@ import sys
 import unicodedata
 
 from PyQt5.QtCore import QSize, Qt
-from PyQt5.QtGui import QIcon, QPixmap
-from PyQt5.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDialog, QGridLayout,
-                             QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
-                             QSizePolicy, QStackedWidget, QToolButton, QVBoxLayout, QWidget)
+from PyQt5.QtGui import QGuiApplication
+from PyQt5.QtWidgets import (QCheckBox, QComboBox, QDialog, QGridLayout, QHBoxLayout, QLabel,
+                             QLineEdit, QMessageBox, QPushButton, QSizePolicy, QStackedWidget,
+                             QVBoxLayout, QWidget)
 
 from polyhost.core import language_typing
 from polyhost.device.keys import KeyCode
 from polyhost.gui import file_dialogs, message_box
 from polyhost.gui.layout_dialog.keycap_preview import KeycapPreview
 from polyhost.gui.ui_kit import CARD_STYLE, WrapLabel, card, muted, set_button_icon
+from polyhost.gui.user_lang_board import UserLangBoard
 from polyhost.gui.user_layout_card import LEVELS, UserLayoutCard, offered
 from polyhost.i18n import N_, _, _f
 from polyhost.services import cldr_keyboard, user_lang_outputs, user_languages
@@ -53,7 +55,7 @@ NO_UNICODE = {
 #: What a legend types, in the order of the choice box.
 KINDS = {"": N_("What the computer's layout gives"), "legend": N_("The legend"),
          "unicode": N_("Other characters"), "remap": N_("Another key"), "dead": N_("Dead key")}
-ICON = QSize(72, 40)
+PICTURE = QSize(72 * 2, 40 * 2)
 
 
 def canonical_name(name):
@@ -173,6 +175,14 @@ def _mark_text(mark):
     return f"\u25CC{mark}  U+{ord(mark):04X}"
 
 
+def _shrinkable(box, letters):
+    """Let a choice box be narrower than its longest text; the open list stays as wide."""
+    box.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+    box.setMinimumContentsLength(letters)
+    box.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+    box.view().setMinimumWidth(box.view().sizeHintForColumn(0) + 40)
+
+
 class OutputRow(QWidget):
     """One level of the selected key: its legend and what it types."""
 
@@ -186,6 +196,7 @@ class OutputRow(QWidget):
         self.kind = QComboBox()
         for kind, text in KINDS.items():
             self.kind.addItem(_(text), kind)
+        _shrinkable(self.kind, 20)
         self.text = QLineEdit()
         self.text.setPlaceholderText(_("Up to three characters"))
         self.key = QComboBox()
@@ -196,6 +207,7 @@ class OutputRow(QWidget):
                 names.setdefault(kc.value, kc.name)
         for value in sorted(names):
             self.key.addItem(names[value].removeprefix("KC_"), names[value])
+        _shrinkable(self.key, 10)
         self.shift, self.altgr = QCheckBox(_("Shift")), QCheckBox(_("AltGr"))
         self.mark = QComboBox()
         for mark in user_lang_outputs.DEAD_GLYPHS:
@@ -277,6 +289,7 @@ class UserLanguagesDialog(QDialog):
         self.slot = 0
         self.key = canonical_name("KC_Q")
         self.setWindowTitle(_("User languages"))
+        self.setWindowFlag(Qt.WindowMaximizeButtonHint)       # a larger board is easier to read
         self.setStyleSheet(CARD_STYLE)
         main = QVBoxLayout(self)
 
@@ -301,17 +314,21 @@ class UserLanguagesDialog(QDialog):
         top.addStretch(1)
         main.addLayout(top)
 
-        self.body = QWidget()
-        body = QVBoxLayout(self.body)
-        body.setContentsMargins(0, 0, 0, 0)
-        body.addWidget(self._build_board())
-        body.addWidget(self._build_key_card())
-        main.addWidget(self.body, 1)
+        self.board = UserLangBoard([canonical_name(k) for row in BOARD for k in row], self.preview)
+        self.board.picked.connect(self._pick_key)
+        self.board.mode_changed.connect(self._show_picture)
+        top.addWidget(self.board.mode_buttons)
+
+        main.addWidget(self.board, 1)
+        self.body = self._build_key_card()
+        below = QHBoxLayout()
+        below.addWidget(self.body, 3)
+        main.addLayout(below)
 
         self.layout_card = UserLayoutCard(run_async, self._layout_busy, on_layout_changed) \
             if offered() else None
         if self.layout_card:
-            main.addWidget(self.layout_card)
+            below.addWidget(self.layout_card, 2)
         self.always = QCheckBox(_("Always type this language from the keyboard"))
         self.always.setToolTip(_("Also when a keyboard layout is installed for it on this computer"))
         self.always.clicked.connect(self._set_always)
@@ -327,38 +344,10 @@ class UserLanguagesDialog(QDialog):
         main.addLayout(self._build_buttons())
         self._show_draft()
         self._enable()
+        room = QGuiApplication.primaryScreen().availableGeometry()
+        self.resize(min(1500, room.width() - 40), min(1000, room.height() - 60))
 
     # -- building ----------------------------------------------------------------
-
-    def _build_board(self):
-        self.tiles = QButtonGroup(self)
-        self.tiles.setExclusive(True)
-        self.tile = {}
-        board = QWidget()
-        board.setLayoutDirection(Qt.LeftToRight)    # a keyboard is not mirrored in Arabic
-        rows = QVBoxLayout(board)
-        rows.setContentsMargins(0, 0, 0, 0)
-        rows.setSpacing(4)
-        # Each row starts a bit further right, as on the keyboard; the last one has the
-        # extra ISO key left of Z.
-        for indent, names in zip((0, 40, 52, 12), BOARD):
-            row = QHBoxLayout()
-            row.setSpacing(4)
-            row.addSpacing(indent)
-            for name in names:
-                name = canonical_name(name)
-                tile = QToolButton()
-                tile.setCheckable(True)
-                tile.setIconSize(ICON)
-                tile.setFixedSize(ICON + QSize(10, 10))
-                tile.setToolTip(name.removeprefix("KC_"))
-                tile.clicked.connect(lambda _on=False, k=name: self._pick_key(k))
-                self.tiles.addButton(tile)
-                self.tile[name] = tile
-                row.addWidget(tile)
-            row.addStretch(1)
-            rows.addLayout(row)
-        return board
 
     def _build_key_card(self):
         frame, layout = card()
@@ -378,8 +367,17 @@ class UserLanguagesDialog(QDialog):
             grid.addWidget(row.legend, r, 1)
             grid.addWidget(row.kind, r, 2)
             grid.addWidget(row.detail, r, 3)
-        grid.setColumnStretch(3, 1)
-        layout.addLayout(grid)
+        grid.setColumnStretch(2, 3)
+        grid.setColumnStretch(3, 2)
+        self.picture = QLabel()              # the selected key, large
+        self.picture.setFixedSize(PICTURE)
+        self.picture.setScaledContents(True)
+        row = QHBoxLayout()
+        row.addLayout(grid, 1)
+        row.addSpacing(12)
+        row.addWidget(self.picture)
+        layout.addLayout(row)
+        layout.addStretch(1)
         return frame
 
     def _build_buttons(self):
@@ -415,6 +413,9 @@ class UserLanguagesDialog(QDialog):
         selected one with its keys: that takes about 3 s for each."""
         slot = self.slot
         self._set_busy(_("Reading the user languages…"))
+        if self.board.layer is None:
+            self.run_async(self._read_layer, lambda ok, layer: self.board.set_layer(layer)
+                           if ok else log.info("User languages: no keymap: %s", layer))
         self.run_async(lambda: self.core.user_languages_get(with_keys=True, keys_of=[slot]),
                        lambda ok, found: self._loaded(ok, found, status))
 
@@ -422,7 +423,18 @@ class UserLanguagesDialog(QDialog):
         """Read again when the window is opened a second time: another keyboard can be
         connected by now. Unsaved edits stay."""
         if not self.busy and not self.changed():
+            self.board.layer = None          # it can have another keymap too
             self.load()
+
+    def _read_layer(self):
+        """The keycodes of the keyboard's default layer. Not on the GUI thread."""
+        ok, keymap = self.core.keymap_buffer()
+        if not ok:
+            return ok, keymap
+        ok, layer = self.core.keymap_default_layer()
+        size = self.board.settings.MATRIX_ROWS * self.board.settings.MATRIX_COLUMNS
+        layer = layer if ok and (layer + 1) * size <= len(keymap) else 0
+        return True, list(keymap[layer * size:(layer + 1) * size])
 
     def _shown(self):
         """The selected slot as last read, for the core to compare before it writes."""
@@ -478,7 +490,7 @@ class UserLanguagesDialog(QDialog):
                  else self.draft.error() if self.draft.description()
                  else _("Give at least one key a legend first."))
         if error:
-            wrong = next((k for k in self.tile if self.draft.key_error(k)), None)
+            wrong = next((k for k in self.board.names.values() if self.draft.key_error(k)), None)
             if wrong:
                 self._pick_key(wrong)
             elif not self.draft.tag:
@@ -668,14 +680,21 @@ class UserLanguagesDialog(QDialog):
         self._show_key()
 
     def _show_key(self):
-        self.tile[self.key].setChecked(True)
+        self.board.select(self.key)
         self.key_title.setText(_f("Key {key}", key=self.key.removeprefix("KC_")))
         for level, row in self.rows.items():
             row.load(self.draft.legend(self.key, level), self.draft.output(self.key, level))
         self._draw(self.key)
+        self._show_picture()
+
+    def _show_picture(self):
+        pixmap = self.board.picture(self.key)
+        self.picture.setVisible(pixmap is not None)
+        if pixmap is not None:
+            self.picture.setPixmap(pixmap)
 
     def _draw_board(self):
-        for name in self.tile:
+        for name in self.board.names.values():
             self._draw(name)
 
     def _draw(self, name):
@@ -687,11 +706,7 @@ class UserLanguagesDialog(QDialog):
             legends[level] = text
         image = self.preview.render_user_key(
             name, legends, self.draft.tag if self.draft.override else "")
-        tile = self.tile[name]
-        tile.setIcon(QIcon(QPixmap.fromImage(image)) if image is not None else QIcon())
-        tile.setText(legends["normal"] or name.removeprefix("KC_"))
-        tile.setToolButtonStyle(Qt.ToolButtonIconOnly if image is not None
-                                else Qt.ToolButtonTextOnly)
+        self.board.show_key(name, image, legends["normal"] or name.removeprefix("KC_"))
 
     def changed(self):
         return bool(self.slots) and not self.draft.same_as(self.saved)
@@ -708,7 +723,7 @@ class UserLanguagesDialog(QDialog):
 
     def _enable(self):
         ready = bool(self.slots) and not self.busy
-        for w in (self.slot_box, self.tag, self.override, self.body, self.type_button,
+        for w in (self.slot_box, self.tag, self.override, self.board, self.body, self.type_button,
                   self.import_button):
             w.setEnabled(ready)
         self.save_button.setEnabled(ready and self.changed())

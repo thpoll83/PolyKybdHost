@@ -17,6 +17,11 @@ if _IMPORT_ERR is None:
 from polyhost.services import user_lang_outputs, user_languages
 
 
+#: The default layer: Q is on it twice, W as a layer-tap key, the other language keys not.
+LAYER = [0] * 80
+LAYER[9], LAYER[10], LAYER[11], LAYER[12] = 0x14, 0x14, 0x411A, 0x29     # Q, Q, LT(1, W), Esc
+
+
 class _Core:
     """Keeps slots the way PolyCore reports them."""
 
@@ -31,6 +36,12 @@ class _Core:
     def settings_set(self, key, value, source="core"):
         self.settings[key] = value
         return True, key
+
+    def keymap_buffer(self):
+        return True, [0] * 80 + LAYER
+
+    def keymap_default_layer(self):
+        return True, 1
 
     def user_languages_get(self, with_keys=False, keys_of=None):
         self.reads.append(keys_of)
@@ -143,7 +154,7 @@ class UserLanguagesDialogTest(unittest.TestCase):
         self.assertFalse(dialog.changed())
         self.assertEqual(user_lang_outputs.normalize(dialog.draft.description()),
                          core.slots[2]["keys"])
-        for key in dialog.tile:       # looking at a key changes nothing
+        for key in dialog.board.names.values():       # looking at a key changes nothing
             dialog._pick_key(key)
         self.assertFalse(dialog.changed())
         dialog._pick_key(uld.canonical_name("KC_QUOTE"))
@@ -397,7 +408,39 @@ class UserLanguagesDialogTest(unittest.TestCase):
         QApplication.setLayoutDirection(uld.Qt.RightToLeft)
         dialog = self.open(_Core())
         self.app.processEvents()
-        self.assertLess(dialog.tile["KC_Q"].x(), dialog.tile["KC_P"].x())
+        tile = dialog.board.tile
+        self.assertLess(tile["KC_1"].x(), tile["KC_2"].x())
+        self.assertEqual(dialog.board.view.layoutDirection(), uld.Qt.LeftToRight)
+
+    def test_the_board_shows_the_default_layer_of_the_keyboard(self):
+        core = _Core()
+        core.user_language_define(0, "la-VA", {"KC_W": {"normal": "ŵ"}})
+        dialog = self.open(core)
+        board = dialog.board
+        for mode in board.modes:
+            board.set_mode(mode)
+            self.assertEqual(sorted(i.matrix_index for i in board.items_of("KC_Q")), [9, 10])
+            self.assertTrue(all(i.isSelected() for i in board.items_of("KC_Q")))
+            w, = board.items_of("KC_W")                        # a layer-tap key
+            self.assertEqual(w.nice_name, "ŵ")
+            w.pressed.emit(w)
+            self.assertEqual((dialog.key, dialog.rows["normal"].legend.text()), ("KC_W", "ŵ"))
+            board.scene.clearSelection()                       # a click beside the keys
+            self.assertTrue(w.isSelected())
+            self.assertFalse(board.keys[12].isEnabled())       # Esc has no language legend
+            dialog._pick_key("KC_Q")
+        self.assertEqual(len(board.tile), len(board.names) - 2)
+        board.tile["KC_1"].click()
+        self.assertEqual(dialog.key, "KC_1")
+        self.assertFalse(any(i.isSelected() for i in board.items_of("KC_Q")))
+
+    def test_without_a_keymap_every_key_is_a_button(self):
+        core = _Core()
+        core.keymap_buffer = lambda: (False, "timeout")
+        dialog = self.open(core)
+        self.assertEqual(list(dialog.board.tile), list(dialog.board.names.values()))
+        self.assertTrue(dialog.board.view.isHidden())
+        self.assertTrue(dialog.board.missing.isHidden())
 
     def test_the_keycap_shows_the_legends(self):
         preview = uld.KeycapPreview()
