@@ -14,6 +14,7 @@ python gen_keycap_tuner.py --lang te-IN --out /tmp/te.html
 python gen_keycap_tuner.py --all                 # every layout -> /tmp/all_tuner.html
 python gen_keycap_tuner.py --all --out /tmp/all.html
 python gen_keycap_tuner.py --all --highlight as-IN,yi-IL   # a "New" row for these, opens on as-IN
+python gen_keycap_tuner.py --all --changed-since origin/PolyKybd   # mark what changed since that revision
 ```
 
 Open the file in any browser (no install, no network). It already shows the layout's
@@ -44,6 +45,24 @@ alphabetical within each; click to switch. The grouping is read from the host's
 in a **shared pool keyed by codepoint** (Latin layouts reuse the same a/b/c bitmaps),
 so the page stays a few MB even with every script. Switching keeps each layout's edits
 alive, and an edited layout's button turns **amber** (the current one is highlighted).
+A click on a layout closes the list. **Pin**, next to the layout's name, keeps it open.
+The button of the list shows the language and the country of the layout, and so does the
+tooltip of each layout.
+
+`--changed-since REF` compares the firmware checkout with an earlier git revision of it.
+The layouts to look at come first, in a **To check** row and with a green border: they have
+a changed base or Shift legend, or a new AltGr hint that is a letter or a vowel sign.
+Layouts with the same changes share one button (`ar-AE +14`; its tooltip names them), and a
+system behind the name means that Windows has no change. A layout where only signs were
+added or hints removed is not in the row. On the keyboard every changed key has a
+**green dot**; the tooltip says which legend changed. The **changed keys** button dims the others. A hint that shows the
+Shift+AltGr character at rest although AltGr types another gets the dot too. Caps Lock legends are not compared,
+because the tuner draws none.
+
+The **Shift** buttons on both sides of the keyboard draw every key with Shift held, so
+the hints show the Shift+AltGr characters. They do so while the mouse is on one. A click
+keeps that view, and the next click goes back to the view from before. The Shift picture of
+a key sets the same view.
 
 Every layout is **scanned at load** (~1 s for all 160, chunked so the page stays
 responsive) and a button carrying a flagged key gets a marker on its right edge, plus
@@ -78,7 +97,7 @@ button); both share the same render mirror and page code.
 The page has three parts: the bar, the keyboard and the editor.
 
 - **Bar.** The button with the layout's name opens and closes the list of layouts. Then
-  the OS switch, the number of keys to check (click it to see only those keys), the number
+  the OS switch, the number of keys to check (click it to dim all other keys), the number
   of changes and **Export changes**, which shows the text and copies it. The **⋯** menu has
   Copy positions, Paste positions and Reset layout.
 - **Keyboard.** The keys are in keyboard order. **Base = green, Shift = blue, AltGr =
@@ -87,7 +106,7 @@ The page has three parts: the bar, the keyboard and the editor.
   with no own glyph (Latin fallback). On a narrow screen the keyboard scrolls sideways.
 - **Editor.** The tabs choose what you change: **Key X** (the key you clicked), **All
   letters**, **All digits** or **All signs**. All four tabs have the same controls. The
-  three pictures show the selected key at rest, with Shift held and with AltGr held;
+  four pictures show the selected key at rest and with Shift, AltGr and both held;
   click one to show that state on the whole keyboard. On a phone the pictures stay in view
   while you scroll the controls.
 
@@ -136,8 +155,14 @@ The page has three parts: the bar, the keyboard and the editor.
   sentinel, exported as the cell string `HIDE`). A hidden axis shows blank. Stepping or
   typing into the negative also hides; the first step out of it starts at 0. The **base**
   is never hidden, so it has no such box.
-- **Size**, on the AltGr legend: the `{letter|num|sym.altgrhalf}` settings, **Original**
-  (0), **½** (2) or **Small font** (1). It is per **layout** *and* per **category**, the
+- **Size**, on the AltGr and the Shift legend, for Windows, Linux and macOS at once. **¾**
+  puts `\x1B` (HINT_3Q) in the cell of every key; an AltGr hint with a size of its own keeps
+  it. For Shift, **½** and **Small font** go into the cells too, and a Shift legend without a
+  preview (a capital) stays as it is. At ¾ the legend is also smaller while Shift is held. One
+  key can get another size afterwards in its own tab. **Back to the loaded sizes** undoes it.
+- **Original**, **½** and **Small font** of the AltGr legend are the
+  `{letter|num|sym.altgrhalf}` settings 0, 2 and 1. Where the category has no small-font glyph, 1 and 2
+  draw the same, and choosing **½** keeps the loaded value or writes 1. It is per **layout** *and* per **category**, the
   same split the H/V offsets use. With **Small font**, a character the small font does not
   have is halved. A glyph whose ink is `ALTGR_HALF_MIN_INK_H` (7) px tall or less keeps its
   original size, because halving a 2×3 px Hebrew nikud makes it a dot. So on the Indic
@@ -148,7 +173,8 @@ An amber `*` marks everything that differs from the loaded layout.
 
 **What the pictures and options mean**
 
-- **Resting · Shift held · AltGr held** — the three states a keycap can be in.
+- **Resting · Shift · AltGr · Shift+AltGr** — the states a keycap can be in, by the
+  modifier held.
   These are separate branches of the firmware's `render_key()`, not a re-tint of the
   resting one, so they are **rendered** rather than annotated:
   - **resting** — the legend plus its two hints. This is the view the offsets are
@@ -159,7 +185,8 @@ An amber `*` marks everything that differs from the loaded layout.
     legend**, and where the layout has none it falls back to the base. The legend is
     coloured by provenance — **blue** from the Shift cell, **green** fallen back —
     so "does this key have a real uppercase?" reads at a glance. There is no preview
-    (`if(!shift && !caps_lock)`), and the AltGr hint stays. ⚠️ Note the shifted
+    (`if(!shift && !caps_lock)`). The AltGr hint shows the Shift+AltGr character, and
+    nothing where Shift+AltGr types nothing (`lang/shift_altgr.py`). ⚠️ Note the shifted
     glyph is drawn at the **`VAR_SMALL`** offsets, not the `VAR_SHIFT` ones the
     preview uses.
   - **AltGr held** — the AltGr cell **is** the legend, full size. Three things
@@ -171,6 +198,7 @@ An amber `*` marks everything that differs from the loaded layout.
     through to the resting legend — so this view always shows what the key would
     actually type. A bare nukta (U+093C / U+09BC) is composed onto the base
     consonant, as the firmware does.
+    **Shift+AltGr held** draws the Shift+AltGr character the same way.
     **So the AltGr position of an All tab moves the hint and the held glyph together**, which is
     the point: tune the hint and you have tuned both. When the two want different
     places — the hint shares the keycap with the base legend and the Shift preview
@@ -227,8 +255,11 @@ An amber `*` marks everything that differs from the loaded layout.
   by side. The choice is per OS. Windows writes the layout's AltGr cell (a normal
   Export line). Linux and macOS write an `altgr` entry in `os_legends.yaml`
   (Export line `[os linux] KC_M altgr: ...`), which is what the firmware draws on
-  that OS. A character no font has is shown as "no glyph" and cannot be ticked.
-  The characters come from `lang/altgr_levels.yaml` in the firmware
+  that OS. A character no font has can be ticked too: the tuner draws a box, and Export
+  lists the character in a `#` line. The keyboard would draw `!`, so the glyph has to be
+  added to the fonts before the change is merged (`check_glyph_coverage.py` fails).
+  The characters come from the layout's reference on Windows and Linux
+  (`lang/shift_altgr.py --typed`), else from `lang/altgr_levels.yaml` in the firmware
   (`lang/scripts/gen_altgr_levels.py`: CLDR for Windows, xkb for Linux, the macOS
   layout dumps for macOS). A key whose Shift+AltGr character is not on the keycap
   has a red **⇧AltGr** badge with that character. In the
@@ -236,6 +267,12 @@ An amber `*` marks everything that differs from the loaded layout.
   shown is underlined in red; the more keys, the stronger the red. A solid line
   means some key types a character only with Shift+AltGr (AltGr alone types
   nothing there).
+- **All hints at once.** On a tab for all letters, digits or signs, two boxes set the
+  AltGr or the Shift+AltGr characters of every key: of the whole layout, or of the tab's
+  keys only. A key whose hint is another character (the kana, the Latin letters of
+  Cherokee, a difference that is not decided) stays as it is unless **Also keys with
+  another hint** is ticked. **Back to the loaded hints** undoes it. A layout without any
+  AltGr hint gets the position most layouts use (50, 12).
 - **Is Shift+AltGr really used?** The first line at the end of the editor says how often
   everyday writing in the language needs the Shift+AltGr characters on that OS:
   **daily**, **often**, **sometimes**, **rarely** or **no**, with one sentence that

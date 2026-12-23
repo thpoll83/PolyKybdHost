@@ -16,11 +16,11 @@
       "id": "mideast",
       "index": 1,
       "file": "mideast.plyf",
-      "content_version": 6,
-      "size": 55072,
+      "content_version": 7,
+      "size": 56140,
       "slot_offset": 118784,
       "slot_size": 81920,
-      "sha256": "60d01f7fd428cda8"
+      "sha256": "6eff70b31d96996d"
     },
     {
       "id": "syllabic",
@@ -36,11 +36,11 @@
       "id": "asia",
       "index": 3,
       "file": "asia.plyf",
-      "content_version": 6,
-      "size": 191344,
+      "content_version": 7,
+      "size": 194360,
       "slot_offset": 299008,
       "slot_size": 262144,
-      "sha256": "fbad83aa8378fe33"
+      "sha256": "92902e3a7a1ab310"
     },
     {
       "id": "flags",
