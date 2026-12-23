@@ -1,6 +1,5 @@
 """The keyboard layouts of Windows as numbers: handles (HKL) and registry names (KLID)."""
 import ctypes
-from ctypes import wintypes
 
 KEYBOARD_LAYOUTS_KEY = r"SYSTEM\CurrentControlSet\Control\Keyboard Layouts"
 
@@ -61,24 +60,30 @@ def read_layout_ids():
     return out
 
 
-def apply_layout_requests():
-    """Let the windows of this thread take a layout switch that waits for them.
+def activate_next_in_own_window(hkls):
+    """One step through `hkls` when a window of the calling thread has the focus. False when
+    another program has it.
 
-    Windows posts WM_INPUTLANGCHANGEREQUEST to the window with the focus. A switch runs on
-    the GUI thread, so a window of PolyHost itself cannot take it before the switch gives
-    up. Only that message and WM_INPUTLANGCHANGE are handled here: nothing else of the
-    program runs in the middle of the switch."""
+    That window cannot take Win+Space: it would have to handle the key press while its thread
+    waits for the switch. The next program gets the layout too (measured on Windows Server
+    2025, tests/input/os_layouts_test.py)."""
     try:
         user32 = ctypes.WinDLL("user32")     # own signatures: windll is shared
+        thread = ctypes.WinDLL("kernel32").GetCurrentThreadId()
     except (AttributeError, OSError):        # not Windows
-        return
-    msg = wintypes.MSG()
-    user32.PeekMessageW.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint,
-                                    ctypes.c_uint, ctypes.c_uint]
-    user32.DispatchMessageW.argtypes = [ctypes.c_void_p]
-    user32.DispatchMessageW.restype = ctypes.c_ssize_t
-    while user32.PeekMessageW(ctypes.byref(msg), None, 0x0050, 0x0051, 1):
-        user32.DispatchMessageW(ctypes.byref(msg))
+        return False
+    user32.GetForegroundWindow.restype = ctypes.c_void_p
+    user32.GetWindowThreadProcessId.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    user32.GetKeyboardLayout.argtypes = [ctypes.c_uint]
+    user32.GetKeyboardLayout.restype = ctypes.c_void_p
+    user32.ActivateKeyboardLayout.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+    user32.ActivateKeyboardLayout.restype = ctypes.c_void_p
+    window = user32.GetForegroundWindow()
+    if not window or not hkls or user32.GetWindowThreadProcessId(window, None) != thread:
+        return False
+    now = user32.GetKeyboardLayout(thread)
+    after = hkls[(hkls.index(now) + 1) % len(hkls)] if now in hkls else hkls[0]
+    return bool(user32.ActivateKeyboardLayout(after, 0))
 
 
 def loaded_hkls():

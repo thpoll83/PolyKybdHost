@@ -17,7 +17,7 @@ from polyhost.services.lang_sets import PATH as LANG_SETS  # noqa: E402
 US, DE_UNDER_US = 0x04090409, 0x04070409
 POLISH_214_UNDER_US = 0xF0070409
 IDS = {0x0007: "00010415"}
-#: Prints [handles the requests?, language, switched?, message, layout] for each switch.
+#: Prints [new code?, language, switched?, message, layout] for each switch.
 _OWN_WINDOW = """
 import json
 from unittest.mock import patch
@@ -32,15 +32,15 @@ window.raise_()
 window.activateWindow()
 active = QTest.qWaitForWindowActive(window, 10000)
 out = []
-def switch(handled):
-    for lang in (("de", "DE"), ("en", "US")):
+def switch(new, *languages):
+    for lang in languages:
         ok, msg = helper.set_language(*lang)
-        out.append([handled, lang[0], ok, msg, hex(helper.foreground_hkl() or 0)])
-with patch.object(win_helper, "apply_layout_requests"):
-    switch(False)
-QTest.qWait(1000)
-switch(True)
-print("active", active, helper.foreground_hkl(), [hex(h) for h in helper.installed_hkls()])
+        out.append([new, lang[0], ok, msg, hex(helper.foreground_hkl() or 0)])
+DE, US = ("de", "DE"), ("en", "US")
+switch(True, DE, US, DE, US)
+with patch.object(win_helper, "activate_next_in_own_window", return_value=False):
+    switch(False, DE)
+print("active", active, [hex(h) for h in helper.installed_hkls()])
 print(json.dumps(out))
 """
 LIVE = os.environ.get("GITHUB_ACTIONS") == "true"
@@ -181,10 +181,10 @@ class WindowsLiveTest(unittest.TestCase):
         # A process of its own: other tests select the offscreen platform of Qt.
         done = subprocess.run([sys.executable, "-c", _OWN_WINDOW], capture_output=True, text=True,
                               timeout=120, env={**os.environ, "QT_QPA_PLATFORM": "windows"}, check=False)
-        print("OWN WINDOW", done.stdout, done.stderr, flush=True)
         self.assertEqual(done.returncode, 0, done.stderr)
         results = json.loads(done.stdout.splitlines()[-1])
-        self.assertEqual([r[2] for r in results if r[0]], [True, True], results)
+        # Without the step for an own window the last switch fails: that is the reason for it.
+        self.assertEqual([r[2] for r in results], [True] * 4 + [False], results)
 
     @staticmethod
     def _remove():

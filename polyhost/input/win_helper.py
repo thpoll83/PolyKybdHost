@@ -2,13 +2,13 @@ import ctypes
 import locale
 import subprocess
 import sys
-import time
 from polyhost.i18n import M_
 from polyhost.input import layout_installer, win_install
 from polyhost.input.input_helper import InputHelper
 from polyhost.input.os_layouts import LayoutError
-from polyhost.input.win_keyboards import (KEYBOARD_LAYOUTS_KEY, apply_layout_requests, foreign_klid,
-                                          klid_from_hkl, loaded_hkls, read_layout_ids)
+from polyhost.input.win_keyboards import (KEYBOARD_LAYOUTS_KEY, activate_next_in_own_window,
+                                          foreign_klid, klid_from_hkl, loaded_hkls,
+                                          read_layout_ids)
 
 # Under pythonw.exe (and any consoleless parent) Windows allocates a fresh
 # console window for every child process unless CREATE_NO_WINDOW is passed.
@@ -212,14 +212,9 @@ class WindowsInputHelper(InputHelper):
             return self._cycle_to_klid(tag, klid, self._ids(), hkls)
         return ok, msg
 
-    def _settle(self, seconds):
-        end = time.monotonic() + seconds
-        while True:
-            apply_layout_requests()
-            left = end - time.monotonic()
-            if left <= 0:
-                return
-            time.sleep(min(left, 0.01))
+    def _next_layout(self, controller):
+        if not activate_next_in_own_window(self.installed_hkls()):
+            super()._next_layout(controller)
 
     def _cycle_until(self, iso639, matches, num_langs):
         # One Win+Space step for each layout, and a language can have several.

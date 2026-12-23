@@ -109,9 +109,9 @@ Per-platform implementations:
     that never moves across N presses names itself, rather than looking like
     a missing layout.
   - ⚠️ **The switch waits on the GUI thread, so a window of PolyHost with the focus cannot
-    take it.** `_settle` handles the waiting layout requests of the thread
-    (`apply_layout_requests`). Without that, en-US failed five times while the Settings
-    window was open (2026-12-23).
+    take Win+Space.** `activate_next_in_own_window` then selects the layout directly.
+    Without that, en-US failed five times while the Settings window was open (2026-12-23).
+    Handling only the waiting layout messages in the loop does not help (measured).
   - ⚠️ **`GetKeyboardLayout(0)` is the trap to avoid** — thread 0 means the
     CALLING thread, which is the useless question the PowerShell read was
     already asking. With no foreground window the read refuses and falls back

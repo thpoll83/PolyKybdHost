@@ -160,9 +160,12 @@ class InputHelper:
             return iso639 == current or (quick_cmp and country_equal_iso639(iso639, current))
         return self._cycle_until(iso639, matches, len(iso639_langs))
 
-    def _settle(self, seconds):
-        """Give the system time to apply a key press."""
-        time.sleep(seconds)
+    def _next_layout(self, controller):
+        """One step through the layouts: the next-language shortcut."""
+        controller.press(Key.cmd)
+        controller.press(Key.space)
+        controller.release(Key.cmd)
+        controller.release(Key.space)
 
     def _cycle_until(self, iso639, matches, num_langs):
         """Press the next-language shortcut until `matches(current language)` holds,
@@ -175,12 +178,8 @@ class InputHelper:
             self.log.debug("Comparing: %s with %s", sys_lang_iso639, iso639)
             if matches(sys_lang_iso639):
                 return True, sys_lang_iso639
-            controller.press(Key.cmd)
-            controller.press(Key.space)
-            controller.release(Key.cmd)
-            controller.release(Key.space)
-
-            self._settle(_SWITCH_SETTLE_S)
+            self._next_layout(controller)
+            time.sleep(_SWITCH_SETTLE_S)
             success, sys_lang_iso639 = self.get_current_language()
             seen.append(sys_lang_iso639)
             num_langs -= 1
