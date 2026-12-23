@@ -146,7 +146,7 @@ class HalfSizeAltGrTest(_RenderedKeys):
     # to be chosen from the spreadsheet at run time, or the test pins a snapshot.
     NOT_A_LETTER_KEYS = ["KC_1", "KC_SEMICOLON"]
     # te-IN KC_W is exactly as tall as the limit (8 px).
-    MARKS = [("te-IN", "KC_W"), ("te-IN", "KC_S"), ("ar-MA", "KC_E"), ("ar-MA", "KC_Q")]
+    MARKS = [("te-IN", "KC_W"), ("te-IN", "KC_S"), ("ps-AF", "KC_O"), ("ps-AF", "KC_I")]
 
     def _drawn_height(self, lang, kc):
         """Ink height of the AltGr hint as render_key actually drew it.
@@ -237,11 +237,13 @@ class HalfSizeAltGrTest(_RenderedKeys):
     def test_no_new_hint_is_one_px_over_the_mark_guard(self):
         """The mark guard rests on a gap between marks and letters: a hint 1 px taller
         than ALTGR_HALF_MIN_INK_H can be a mark that halving destroys. Only the layouts
-        that opted in count, because the others never halve a hint."""
+        that opted in count, because the others never halve a hint. A cell that starts
+        with HINT_BASE is never halved either."""
         found = set()
         for li, lang in enumerate(self.L.langs):
             for kc in op.ROW:
-                if not self._opted_in(lang, kc) or not self.L.var(li, op.ROW[kc], op.VAR_ALTGR):
+                alt = self.L.var(li, op.ROW[kc], op.VAR_ALTGR)
+                if not self._opted_in(lang, kc) or not alt or alt[0] == op.HINT_BASE:
                     continue
                 if ("altgr" in self._report(lang, kc).get("box", {})
                         and self._full_height(lang, kc) == op.ALTGR_HALF_MIN_INK_H + 1):
