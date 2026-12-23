@@ -195,9 +195,11 @@ class WindowsTest(unittest.TestCase):
         def languages():
             out = subprocess.run(
                 ["powershell", "-NoProfile", "-Command",
+                 "$WarningPreference='SilentlyContinue';"
                  "Get-WinUserLanguageList | ForEach-Object { $_.LanguageTag + '=' + "
                  "($_.InputMethodTips -join ',') }"], capture_output=True, check=True).stdout
-            return dict(line.split("=") for line in out.decode().split())
+            # Not the warning about the display language that can come first.
+            return dict(re.findall(r"^([\w-]+)=(\S*)\s*$", out.decode(), re.M))
         before = languages()
         for tag, language in (("la-VA", "la-VA"), ("pcm-NG", "pcm-Latn-NG"), ("xx-YY", None)):
             with self.subTest(tag=tag):

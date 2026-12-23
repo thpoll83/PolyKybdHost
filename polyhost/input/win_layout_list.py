@@ -32,6 +32,7 @@ _TIP = re.compile(r"[0-9A-Fa-f]{4}:([0-9A-Fa-f]{8})")
 
 #: $home_tag is the language that must keep a layout: the display language, else the first.
 _START = """$ErrorActionPreference = 'Stop'
+$WarningPreference = 'SilentlyContinue'
 $list = Get-WinUserLanguageList
 $home_tag = $list[0].LanguageTag
 foreach ($l in $list) { if ($l.LanguageTag -eq (Get-UICulture).Name) { $home_tag = $l.LanguageTag } }
@@ -76,8 +77,9 @@ def read(title, is_ours) -> list:
     PolyHost made it."""
     text = _run(_READ, _READ_FAILED)
     try:
-        languages = json.loads(base64.b64decode(text, validate=True))
-    except ValueError as e:
+        # The last line: Windows can print a warning about the display language before it.
+        languages = json.loads(base64.b64decode(text.splitlines()[-1], validate=True))
+    except (IndexError, ValueError) as e:
         raise LayoutError(_READ_FAILED.format(error=e)) from None
     out = []
     for language in languages if isinstance(languages, list) else [languages]:
