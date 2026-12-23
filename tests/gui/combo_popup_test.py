@@ -20,7 +20,7 @@ class ComboPopupTest(unittest.TestCase):
     def text_left(image, rect, ratio):
         """The first column in `rect` that has text, seen from the row's own background."""
         y0, y1 = int((rect.top() + 4) * ratio), int((rect.bottom() - 4) * ratio)
-        ground = image.pixelColor(int((rect.right() - 8) * ratio), (y0 + y1) // 2)
+        ground = image.pixelColor(image.width() - int(8 * ratio), (y0 + y1) // 2)
         return next(x for x in range(int((rect.left() + 3) * ratio), image.width())
                     if any(abs(image.pixelColor(x, y).lightness() - ground.lightness()) > 40
                            for y in range(y0, y1)))
