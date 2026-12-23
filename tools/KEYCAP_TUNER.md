@@ -48,7 +48,7 @@ alive, and an edited layout's button turns **amber** (the current one is highlig
 Every layout is **scanned at load** (~1 s for all 160, chunked so the page stays
 responsive) and a button carrying a flagged key gets a marker on its right edge, plus
 the key list in its tooltip: **red `●`** = ink outside the 72×40 window, **amber `○`**
-= two elements overlapping. The line under the Export box names the flagged layouts,
+= two elements overlapping. The line under the list names the flagged layouts,
 so you can see where to look without visiting all 160.
 
 ⚠️ **The two markers mean very different things, which is why they are coloured
@@ -75,33 +75,38 @@ button); both share the same render mirror and page code.
 
 ## Using it
 
-- The list of layouts folds. Click a layout and the list closes; the button with the
-  layout's name in the title opens it again. Beside the title are the layouts with changes.
-- **base = green, Shift = blue, AltGr = red**; overlaps mix; faded pixels are
-  **clipped off the 72×40 keycap**; a faint crosshair marks each element's **offset
-  origin** (the anchor the H/V offset sets).
-- Keys are grouped into three rows: **symbols**, then **numbers** (1-9, 0), then
-  **letters A-Z** — matching the offset categories.
-- A red border / label flags a key with out-of-bounds or overlap; the top line tallies
-  them. An **en-US** badge marks a key with no own glyph (Latin fallback).
-- The line **under each preview** is that key's positioning **control-char sequence**
-  (`\f` up · `\x05` down · `\b` left · `\x06` right), coloured per element — i.e. the
-  escapes that get written into the cell. `·` means no offset.
-- On the selected key you can **drag** the active glyph in the preview to position it;
-  it **snaps to 2px** (one control char — the firmware has no 1px positioning code).
-  The d-pad does the same in fixed 2px steps.
-- The controls are in a panel on the right. At its top: the view buttons (resting,
-  Shift held, AltGr held) and the OS switch. Below them: the selected key's editor,
-  then the whole-layout offsets.
-- Click a key → the key editor in the panel: nudge **base/Shift/AltGr** with the ↑↓←→ d-pad (2px per
-  press) or tick **drop**. The active element (base/Shift/AltGr, in its own colour)
-  gets a tint overlay showing its origin quadrant — everything except the **top-right**
-  of the origin. Click an element's control block to activate it and preview its tint
-  **without nudging**; selecting a key activates **base** by default.
-- Each element also has a **size**: **original**, **½** or **small**. Use one of the two
-  smaller sizes for a legend that does not fit, before you drop it.
+The page has three parts: the bar, the keyboard and the editor.
+
+- **Bar.** The button with the layout's name opens and closes the list of layouts. Then
+  the OS switch, the number of keys to check (click it to see only those keys), the number
+  of changes and **Export changes**, which shows the text and copies it. The **⋯** menu has
+  Copy positions, Paste positions and Reset layout.
+- **Keyboard.** The keys are in keyboard order. **Base = green, Shift = blue, AltGr =
+  red**; overlaps mix; faded pixels are **clipped off the 72×40 keycap**. An amber frame
+  and label flag a key with out-of-bounds pixels or overlap. An **en-US** badge marks a key
+  with no own glyph (Latin fallback). On a narrow screen the keyboard scrolls sideways.
+- **Editor.** The tabs choose what you change: **Key X** (the key you clicked), **All
+  letters**, **All digits** or **All signs**. All four tabs have the same controls. The
+  three pictures show the selected key at rest, with Shift held and with AltGr held;
+  click one to show that state on the whole keyboard. On a phone the pictures stay in view
+  while you scroll the controls.
+
+**The Key tab**
+
+- Choose the legend (**Base**, **Shift**, **AltGr**), then move it with the arrows (2 px
+  per press) or **drag** it in one of the pictures, with the mouse or a finger. It
+  **snaps to 2px** (one control char; the firmware has no 1px positioning code). ↺ goes
+  back to the loaded legend. The chosen legend stays chosen when you click another key.
+- The line under the pictures is the cell as Export writes it, with its **positioning
+  control chars** (`\f` up · `\x05` down · `\b` left · `\x06` right).
+- A tint in the pictures shows the chosen legend's origin quadrant: everything except the
+  **top-right** of its **offset origin** (the anchor the H/V offset sets).
+- **Show this legend**: untick it to drop the cell. **Only while held** removes the preview
+  from the resting keycap.
+- Each legend also has a **size**: **Original**, **½** or **Small font**. Use one of the
+  two smaller sizes for a legend that does not fit, before you drop it.
   - **½** halves the original glyph.
-  - **small** draws the glyph of the small font (the `_*Hint_` fonts, 17 px, Tibetan
+  - **Small font** draws the glyph of the small font (the `_*Hint_` fonts, 17 px, Tibetan
     20 px) as it is. It is offered only where that font has a character of the legend.
   - In the cell, `\x10` (HINT_SMALL) comes first, e.g. `U"\x10" ORIYA_0B14`: it draws the
     small font where there is a glyph and halves the original elsewhere. **½** on a
@@ -112,33 +117,36 @@ button); both share the same render mirror and page code.
     the 2px nudges right after them, so the held legend has the original size at the
     normal legend position (`skip_preview_prefix()` in `keys_com/render_key.c`; the
     **Shift held** and **AltGr held** views show this).
-  - The size of an AltGr cell takes priority over the **AltGr hint size** of its category.
-    With **original** the category decides.
+  - The size of an AltGr cell takes priority over the size of its category. Where the
+    category has a smaller size, the first choice reads **As all letters** (digits, signs).
   - A changed size is marked with an amber `*`. A cell the layout has dropped can be shown
-    again: untick **drop**, and the export writes the cell back.
-- Below the key editor: the **whole-layout offsets** grouped by category (**letter** = purple,
-  **num** = orange, **sym** = apple-green; each labelled with examples, e.g. `num: 1, 2,
-  3, …`). Each category × small/shift/altgr is a **d-pad** (▲▼ = V up/down, ◀▶ = H
-  left/right) over H/V number inputs, mirroring the per-key d-pad. **Click a category
-  label** to frame all of that category's keys in its colour (click again to clear).
-  The centre **H** button hides that variation (both axes → `HIDE_KEY` = **-128**, the
-  firmware "do not show" sentinel, exported as the cell string `HIDE`); a hidden axis
-  shows blank. Stepping (or typing) into the negative also hides; the first step out of
-  a hidden/negative state wakes both axes to 0. Note `HIDE_KEY` is honoured per *view*:
-  it hides the shift-preview (`VAR_SHIFT`), the altgr-preview (`VAR_ALTGR`) and the
-  AltGr-held view (`VAR_SMALL`); the unshifted **base** is never hidden (it always
-  draws), so hiding **small** only affects the AltGr-held view — in the tuner's
-  unshifted preview it just pushes the base off-keycap (flagged out-of-bounds).
-- Above the offsets: **AltGr hint size** for letter, num and sym, the
-  `{letter|num|sym.altgrhalf}` settings: **original** (0), **½** (2) or **small** (1).
-  Pick one and every key of that category redraws its AltGr hint. It is per **layout**
-  *and* per **category**, the same split the H/V offsets use. With **small**, a character
-  the small font does not have is halved. A glyph whose ink is `ALTGR_HALF_MIN_INK_H` (7)
-  px tall or less keeps its original size, because halving a 2×3 px Hebrew nikud makes it
-  a dot. So on the Indic layouts most letter hints do not change: they are bare combining
-  marks. A changed size is marked with an amber `*` and exports as
+    again: tick **Show this legend**, and the export writes the cell back.
+
+**The All letters, All digits and All signs tabs**
+
+- They change every key of the category in this layout, which gets a frame in the
+  category's colour (**letter** = purple, **num** = orange, **sym** = apple-green). The
+  pictures show one key of the category; click another key to see that one.
+- **Position** moves the legend 1 px per press, or type the numbers: they are the layout's
+  H/V offsets. ↺ goes back to the loaded position.
+- **Show the Shift preview** / **Show the AltGr hint**: untick it to hide that legend on
+  the whole category (both axes → `HIDE_KEY` = **-128**, the firmware "do not show"
+  sentinel, exported as the cell string `HIDE`). A hidden axis shows blank. Stepping or
+  typing into the negative also hides; the first step out of it starts at 0. The **base**
+  is never hidden, so it has no such box.
+- **Size**, on the AltGr legend: the `{letter|num|sym.altgrhalf}` settings, **Original**
+  (0), **½** (2) or **Small font** (1). It is per **layout** *and* per **category**, the
+  same split the H/V offsets use. With **Small font**, a character the small font does not
+  have is halved. A glyph whose ink is `ALTGR_HALF_MIN_INK_H` (7) px tall or less keeps its
+  original size, because halving a 2×3 px Hebrew nikud makes it a dot. So on the Indic
+  layouts most letter hints do not change: they are bare combining marks. It exports as
   `[altgrhalf] <cat> = 0|1|2`. ⚠️ A firmware without `\x1C` draws 2 as 1.
-- **view: resting · Shift held · AltGr held** — the three states a keycap can be in.
+
+An amber `*` marks everything that differs from the loaded layout.
+
+**What the pictures and options mean**
+
+- **Resting · Shift held · AltGr held** — the three states a keycap can be in.
   These are separate branches of the firmware's `render_key()`, not a re-tint of the
   resting one, so they are **rendered** rather than annotated:
   - **resting** — the legend plus its two hints. This is the view the offsets are
@@ -161,14 +169,13 @@ button); both share the same render mirror and page code.
     through to the resting legend — so this view always shows what the key would
     actually type. A bare nukta (U+093C / U+09BC) is composed onto the base
     consonant, as the firmware does.
-    **So the AltGr H/V sliders move the hint and the held glyph together**, which is
+    **So the AltGr position of an All tab moves the hint and the held glyph together**, which is
     the point: tune the hint and you have tuned both. When the two want different
     places — the hint shares the keycap with the base legend and the Shift preview
-    while the held view has the panel to itself — the **`held`** column in the
-    offsets panel is a per-layout, per-category **delta from the hint's position**,
+    while the held view has the panel to itself — the **Held** legend of an All tab
+    is a per-layout, per-category **delta from the hint's position**,
     default 0. It exports as `[offset] <cat> held <H|V> = <n>` and writes
-    `{<cat>.heldhoffset|heldvoffset}`. ⚠️ Its **H** button is a no-op by design:
-    `HIDE` is meaningless for a delta and reads as 0 in both the firmware and here,
+    `{<cat>.heldhoffset|heldvoffset}`. It has no hide box: `HIDE` is meaningless for a delta and reads as 0 in both the firmware and here,
     since hiding the held view is what the AltGr offsets already do.
     ⚠️ Both of those properties are new in qmk_firmware#268 and they had to land in
     that order. Before it, this branch was drawn at a **raw origin** (no clamp) using
@@ -183,16 +190,16 @@ button); both share the same render mirror and page code.
     back a median **5 px**, worst the `ar-*` `KC_F` letters at 34–38 px where a wide
     script glyph cannot fit at `x=+55`.
 - ⚠️ A key whose Shift preview the firmware **suppresses** as a case pair carries a
-  blue **`sup`** badge in the Shift-held view, and a `no preview` label in its
-  editor block. The cell is still live — it is the uppercase — it is just not
+  blue **no preview** badge while the keyboard shows Shift held, and a note in the
+  editor. The cell is still live — it is the uppercase — it is just not
   previewed. That distinction is the whole point of the two views: emptying such a
   cell in the spreadsheet to hide a redundant preview also destroys the uppercase,
   which is exactly what shipped once and was reported from hardware.
 - **◌ dotted circle.** A combining mark can be drawn on the dotted circle (a
   `*_DC_*` named glyph from a `fontconvert -C` font) or bare (the mark's own
   codepoint in the script's block font). A cell that holds either form, and whose
-  other form the fonts can draw, has a **◌** checkbox in its editor block. The
-  offsets panel shows `◌ on/total` for the layout, with **all ◌** and **no ◌** to
+  other form the fonts can draw, has a **Dotted circle ◌** box in the Key tab. The
+  All tabs show how many marks of the layout have it, with **All ◌** and **No ◌** to
   switch every such cell at once. The Caps Lock cell is not drawn in the tuner,
   but where it holds the same mark as the base or Shift cell it changes with that
   cell, and Export writes a `caps` line for it. vi-VN has no switch: the fonts hold
@@ -208,12 +215,12 @@ button); both share the same render mirror and page code.
   entry (`[os linux] KC_A shift: U"\f" NAME`). The layout offsets are shared.
   An OS cell that draws the same glyph as the Windows cell follows it: a nudge, a
   drag, ½, held or top in the Windows view moves it too, and Export writes its
-  `[os ...]` line. Its **follow Windows** box in the OS view shows this. A change in
+  `[os ...]` line. Its **Follow Windows** box in the OS view shows this. A change in
   the OS view unticks it, and that cell keeps its own position; ticking it again
   copies the Windows position.
 - **AltGr / Shift+AltGr.** Many layouts type a second character with Shift+AltGr
   (Option+Shift on macOS), and a key has one AltGr legend. For each key with a
-  Shift+AltGr character on the OS shown, the key editor has two checkboxes: tick
+  Shift+AltGr character on the OS shown, the Key tab has two checkboxes under AltGr: tick
   the AltGr character, the Shift+AltGr character, or both, which draws them side
   by side. The choice is per OS. Windows writes the layout's AltGr cell (a normal
   Export line). Linux and macOS write an `altgr` entry in `os_legends.yaml`
@@ -222,19 +229,19 @@ button); both share the same render mirror and page code.
   The characters come from `lang/altgr_levels.yaml` in the firmware
   (`lang/scripts/gen_altgr_levels.py`: CLDR for Windows, xkb for Linux, the macOS
   layout dumps for macOS). A key whose Shift+AltGr character is not on the keycap
-  has a red **⇧AltGr** badge with that character in its bottom-left corner. In the
+  has a red **⇧AltGr** badge with that character. In the
   layout bar, a layout with such keys on the OS
   shown is underlined in red; the more keys, the stronger the red. A solid line
   means some key types a character only with Shift+AltGr (AltGr alone types
   nothing there).
-- **Is Shift+AltGr really used?** Under the OS switch, the first line says how often
+- **Is Shift+AltGr really used?** The first line at the end of the editor says how often
   everyday writing in the language needs the Shift+AltGr characters on that OS:
   **daily**, **often**, **sometimes**, **rarely** or **no**, with one sentence that
   names the characters (from the firmware's hand-written `lang/altgr_usage.yaml`).
-  The grey line below sorts the characters: letters of the language's CLDR alphabet
+  The text after it sorts the characters: letters of the language's CLDR alphabet
   that no other layer or dead key types, capitals of base letters, letters of other
   languages, and symbols (`gen_altgr_levels.py`).
-- **Stacked.** With both AltGr and Shift+AltGr ticked, **stacked** draws Shift+AltGr
+- **Stacked.** With both AltGr and Shift+AltGr ticked, **Stacked** draws Shift+AltGr
   above AltGr instead of beside it. The cell is the AltGr glyph, `\x18` (back to
   the legend origin), the cell's nudges again, `\f` steps up, then the
   Shift+AltGr glyph: `LATIN_0105 U"\x18\f\f…" LATIN_0104`. The gap starts at the
@@ -244,25 +251,25 @@ button); both share the same render mirror and page code.
   applied. While AltGr is held the legend is full size, so the firmware draws the
   two characters side by side there (`unstack_held()` in `render_key.c`); the
   **AltGr held** view shows that.
-- **top** (Shift and AltGr cells): a legend taller than the keycap normally keeps
+- **Keep the top** (Shift and AltGr cells): a legend taller than the keycap normally keeps
   its bottom and clips at the top. Ticked, it keeps its top and clips at the bottom.
   The box puts `\x1A` (HINT_TOP) first in the cell, after `\x19` when the cell is
   held-only (`legend_plan_clamp_keep_top()` in the firmware). It applies to the
   resting Shift preview, the resting AltGr hint and the AltGr-held legend; a legend
   that fits is placed the same way either way.
-- **¾** (every cell): the legend is drawn at 3/4 size wherever it is not half size.
+- **¾ size** (every cell): the legend is drawn at 3/4 size wherever it is not half size.
   The box puts `\x1B` (HINT_3Q) right before the glyph, after the cell's nudges, so a
   ½ preview stays half and the AltGr-held legend (which drops the `\x10`) is 3/4. A
   source pixel lands at 3/4 of its position and neighbours merge, so thin strokes
   stay (`kdisp_write_gfx_char_3q()` in the firmware). Use it for a legend taller
   than the 40 px keycap: the held AltGr legends of bo-CN, dz-BT, he-IL and yi-IL.
-- **accept clip** (resting Windows view, on a legend that clips; the Linux and macOS views can draw other legends, so they show every clip): the clipped pixels are
+- **Accept the cut pixels** (resting Windows view, on a legend that clips; the Linux and macOS views can draw other legends, so they show every clip): the clipped pixels are
   accepted. The key is not flagged for them again, in the tuner or in
   `oled_preview.py --check-bounds`, unless the clipping grows. Export writes
   `[accept] KC_J shift = 5` (0 removes it); `apply_tuner.py` keeps these in the
   firmware's `lang/bounds_accept.yaml`. `--check-bounds --no-accept` lists them
   all again.
-- **Export changes** → paste the box back to whoever applies it.
+- **Export changes** copies the text and shows it → paste it back to whoever applies it.
 
 ## Export format → how to apply
 
