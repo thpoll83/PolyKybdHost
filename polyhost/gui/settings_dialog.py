@@ -338,7 +338,11 @@ SETTING_DESCRIPTIONS = {
         "Languages that the keyboard types itself, even when a keyboard layout is "
         "installed for them on this computer, for example de-DE,haw-US. The keyboard "
         "types what its keycaps show, with this computer's Unicode input method. Not for "
-        "Japanese, Korean and Chinese."),
+        "Japanese, Korean and Chinese. While such a language is active, the app selects "
+        "the US English layout on this computer. Letters and shortcuts then work as normal "
+        "key presses, and only characters such as ü are sent as Unicode. Without a US "
+        "English layout, every character is sent as Unicode: held keys do not repeat, and "
+        "some programs do not accept it."),
     "brightness_set_daylight_dependent": N_(
         "Sets the keycap brightness from the daylight at your location, every ten "
         "minutes."),

@@ -87,6 +87,8 @@ Per-platform implementations:
   (`set_generated_language`). `INSTALLER` of a helper is the module that installs it.
   ⚠️ On Windows add only a layout, never a language: a language downloads its files. The
   added layout reports the language it was added to, so `foreign_klid` reads its KLID.
+  A layout that is in the user's list already (`layout_active`) is never offered: then only
+  the switch failed. The window waits while a modal window is open, which would block it.
 - `win_helper.py` — Windows (pynput for the switch, Win32 for the read)
   - ⚠️ **The current-language READ is the fragile half of this loop, not the
     press — it has broken language switching TWICE.** `set_language` cycles
@@ -106,6 +108,10 @@ Per-platform implementations:
     otherwise.** The message now distinguishes the two: a current language
     that never moves across N presses names itself, rather than looking like
     a missing layout.
+  - ⚠️ **The switch waits on the GUI thread, so a window of PolyHost with the focus cannot
+    take Win+Space.** `activate_next_in_own_window` then selects the layout directly.
+    Without that, en-US failed five times while the Settings window was open (2026-12-23).
+    Handling only the waiting layout messages in the loop does not help (measured).
   - ⚠️ **`GetKeyboardLayout(0)` is the trap to avoid** — thread 0 means the
     CALLING thread, which is the useless question the PowerShell read was
     already asking. With no foreground window the read refuses and falls back

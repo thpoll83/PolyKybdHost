@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-22 22:44+0000\n"
+"POT-Creation-Date: 2026-12-23 06:24+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -1376,8 +1376,8 @@ msgid "pick one from Source fonts below, or Browse…"
 msgstr "kies er een uit Bronlettertypen hieronder, of Bladeren…"
 
 #: polyhost/gui/fontpack_extend_dialog.py:120
-#: polyhost/gui/keycap_tuner_dialog.py:70 polyhost/gui/settings_dialog.py:1467
-#: polyhost/gui/settings_dialog.py:1468
+#: polyhost/gui/keycap_tuner_dialog.py:70 polyhost/gui/settings_dialog.py:1471
+#: polyhost/gui/settings_dialog.py:1472
 msgid "Browse…"
 msgstr "Bladeren…"
 
@@ -2232,7 +2232,7 @@ msgstr "De nieuwe taal wordt na een herstart gebruikt. Nu opnieuw starten?"
 msgid "Checking…"
 msgstr "Controleren…"
 
-#: polyhost/gui/integrations_dialog.py:116 polyhost/gui/os_layout_offer.py:79
+#: polyhost/gui/integrations_dialog.py:116 polyhost/gui/os_layout_offer.py:92
 msgid "Install"
 msgstr "Installeren"
 
@@ -2432,7 +2432,7 @@ msgid "Eden"
 msgstr "Eden"
 
 #. TRANSLATORS: shown in the Flow Tap spin box when its value is 0.
-#: polyhost/gui/keyboard_settings.py:79 polyhost/gui/settings_dialog.py:1282
+#: polyhost/gui/keyboard_settings.py:79 polyhost/gui/settings_dialog.py:1286
 msgid "Off"
 msgstr "Uit"
 
@@ -3606,55 +3606,55 @@ msgstr "Nieuwere toetsenbordfirmware gedetecteerd"
 msgid "Pillow is unavailable: {error}"
 msgstr "Pillow is niet beschikbaar: {error}"
 
-#: polyhost/gui/os_layout_offer.py:61
+#: polyhost/gui/os_layout_offer.py:73
 #, python-brace-format
 msgid "The system has a layout for it: {layout}. Turn it on? It is added to your keyboard layouts, and you can remove it in the settings of the system."
 msgstr "Het systeem heeft er een indeling voor: {layout}. Inschakelen? De indeling wordt aan je toetsenbordindelingen toegevoegd en je kunt haar in de instellingen van het systeem verwijderen."
 
-#: polyhost/gui/os_layout_offer.py:65
+#: polyhost/gui/os_layout_offer.py:77
 msgid "The system has no layout for it. PolyHost can install one that types what the keycaps show. You can remove it in the User languages window."
 msgstr "Het systeem heeft er geen indeling voor. PolyHost kan er een installeren die typt wat de toetsen tonen. Je kunt haar verwijderen in het venster Gebruikerstalen."
 
-#: polyhost/gui/os_layout_offer.py:69
-msgid "The keyboard can type the characters itself, as Unicode. That installs nothing, but some programs do not accept it. You can change it later in Settings > Keyboard."
-msgstr "Het toetsenbord kan de tekens zelf typen, als Unicode. Daarbij wordt niets geïnstalleerd, maar sommige programma's accepteren het niet. Je kunt dit later wijzigen in Instellingen > Toetsenbord."
+#: polyhost/gui/os_layout_offer.py:81
+msgid "The keyboard can type the characters itself, as Unicode. That installs nothing, but some programs do not accept it. You can change it later in Settings > Keyboard. The computer then uses its US English layout, if it has one."
+msgstr "Het toetsenbord kan de tekens zelf typen, als Unicode. Daarbij wordt niets geïnstalleerd, maar sommige programma's accepteren het niet. Je kunt dit later wijzigen in Instellingen > Toetsenbord. De computer gebruikt dan zijn indeling voor Amerikaans Engels, als die er is."
 
-#: polyhost/gui/os_layout_offer.py:73 polyhost/gui/os_layout_offer.py:175
+#: polyhost/gui/os_layout_offer.py:86 polyhost/gui/os_layout_offer.py:194
 msgid "Keyboard layout"
 msgstr "Toetsenbordindeling"
 
-#: polyhost/gui/os_layout_offer.py:74
+#: polyhost/gui/os_layout_offer.py:87
 #, python-brace-format
 msgid "The keyboard shows {language}, but no active keyboard layout of this computer types it."
 msgstr "Het toetsenbord toont {language}, maar geen actieve toetsenbordindeling van deze computer typt deze taal."
 
-#: polyhost/gui/os_layout_offer.py:78
+#: polyhost/gui/os_layout_offer.py:91
 msgid "Turn on"
 msgstr "Inschakelen"
 
-#: polyhost/gui/os_layout_offer.py:81
+#: polyhost/gui/os_layout_offer.py:94
 msgid "Type from the keyboard"
 msgstr "Vanaf het toetsenbord typen"
 
-#: polyhost/gui/os_layout_offer.py:83
+#: polyhost/gui/os_layout_offer.py:96
 msgid "Not now"
 msgstr "Niet nu"
 
-#: polyhost/gui/os_layout_offer.py:84
+#: polyhost/gui/os_layout_offer.py:97
 msgid "Don't ask again"
 msgstr "Niet meer vragen"
 
-#: polyhost/gui/os_layout_offer.py:114 polyhost/gui/os_layout_offer.py:127
+#: polyhost/gui/os_layout_offer.py:133 polyhost/gui/os_layout_offer.py:146
 #: polyhost/host.py:1697
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "De instellingen zijn toegepast, maar konden niet in het instellingenbestand worden opgeslagen. Mogelijk houdt een ander programma het bestand open. Wijzig later opnieuw een instelling om het nogmaals te proberen, of bekijk het logbestand."
 
-#: polyhost/gui/os_layout_offer.py:161 polyhost/gui/user_layout_card.py:256
+#: polyhost/gui/os_layout_offer.py:180 polyhost/gui/user_layout_card.py:256
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "Er is nog één stap: {step}"
 
-#: polyhost/gui/os_layout_offer.py:167
+#: polyhost/gui/os_layout_offer.py:186
 #, python-brace-format
 msgid "The layout could not be turned on: {error}"
 msgstr "De indeling kon niet worden ingeschakeld: {error}"
@@ -4339,251 +4339,251 @@ msgid "When the keyboard switches to a language that this computer has no active
 msgstr "Als het toetsenbord overschakelt naar een taal waarvoor deze computer geen actieve toetsenbordindeling heeft, biedt de app aan er een in te schakelen. Niet voor de talen die hier staan, bijvoorbeeld deDE,ruRU. Leeg: de app vraagt het altijd."
 
 #: polyhost/gui/settings_dialog.py:338
-msgid "Languages that the keyboard types itself, even when a keyboard layout is installed for them on this computer, for example de-DE,haw-US. The keyboard types what its keycaps show, with this computer's Unicode input method. Not for Japanese, Korean and Chinese."
-msgstr "Talen die het toetsenbord zelf typt, ook als er op deze computer een toetsenbordindeling voor is geïnstalleerd, bijvoorbeeld de-DE,haw-US. Het toetsenbord typt wat de toetsen tonen, met de Unicode-invoermethode van deze computer. Niet voor Japans, Koreaans en Chinees."
+msgid "Languages that the keyboard types itself, even when a keyboard layout is installed for them on this computer, for example de-DE,haw-US. The keyboard types what its keycaps show, with this computer's Unicode input method. Not for Japanese, Korean and Chinese. While such a language is active, the app selects the US English layout on this computer. Letters and shortcuts then work as normal key presses, and only characters such as ü are sent as Unicode. Without a US English layout, every character is sent as Unicode: held keys do not repeat, and some programs do not accept it."
+msgstr "Talen die het toetsenbord zelf typt, ook als er op deze computer een toetsenbordindeling voor is geïnstalleerd, bijvoorbeeld de-DE,haw-US. Het toetsenbord typt wat de toetsen tonen, met de Unicode-invoermethode van deze computer. Niet voor Japans, Koreaans en Chinees. Zolang zo'n taal actief is, kiest de app op deze computer de indeling voor Amerikaans Engels. Letters en sneltoetsen werken dan als gewone toetsaanslagen en alleen tekens zoals ü worden als Unicode verzonden. Zonder die indeling wordt elk teken als Unicode verzonden: toetsen herhalen niet als je ze ingedrukt houdt en sommige programma's accepteren het niet."
 
-#: polyhost/gui/settings_dialog.py:343
+#: polyhost/gui/settings_dialog.py:347
 msgid "Sets the keycap brightness from the daylight at your location, every ten minutes."
 msgstr "Stelt de helderheid van de toetskappen in op basis van het daglicht op uw locatie, elke tien minuten."
 
-#: polyhost/gui/settings_dialog.py:346
+#: polyhost/gui/settings_dialog.py:350
 msgid "Asks open-meteo.com for this hour's sunlight at your location, including clouds. Off: the host computes a cloudless-sky value from the location and time."
 msgstr "Vraagt open-meteo.com om het zonlicht van dit uur op uw locatie, inclusief bewolking. Uit: de host berekent een waarde voor een onbewolkte hemel op basis van locatie en tijd."
 
-#: polyhost/gui/settings_dialog.py:350
+#: polyhost/gui/settings_dialog.py:354
 msgid "Looks up your approximate location from your IP address over HTTPS (poly-geo.polykybd.workers.dev), once a day, for the daylight brightness and the regional flags. Off: the brightness follows the hour of the day, and the regional flags use only the region and time zone of this computer."
 msgstr "Bepaalt uw geschatte locatie op basis van uw IP-adres via HTTPS (poly-geo.polykybd.workers.dev), eenmaal per dag, voor de helderheid volgens daglicht en de regionale vlaggen. Uit: de helderheid volgt het uur van de dag en de regionale vlaggen gebruiken alleen de regio en tijdzone van deze computer."
 
-#: polyhost/gui/settings_dialog.py:356
+#: polyhost/gui/settings_dialog.py:360
 msgid "Language keys show a regional flag where one exists. A flag that may not be allowed in your country is not shown. Off: national flags only. Needs firmware 1.24 or later."
 msgstr "Taaltoetsen tonen een regionale vlag als die er is. Een vlag die in je land mogelijk niet is toegestaan, wordt niet getoond. Uit: alleen nationale vlaggen. Vereist firmware 1.24 of nieuwer."
 
-#: polyhost/gui/settings_dialog.py:360
+#: polyhost/gui/settings_dialog.py:364
 msgid "The sunlight value at which the keycaps are at their dimmest. Less sunlight keeps them at the dimmest level."
 msgstr "De zonlichtwaarde waarbij de toetskappen het minst fel zijn. Bij minder zonlicht blijven ze op het laagste niveau."
 
-#: polyhost/gui/settings_dialog.py:363
+#: polyhost/gui/settings_dialog.py:367
 msgid "The sunlight value at which the keycaps are at their brightest. Lower it to reach full brightness on a cloudy day."
 msgstr "De zonlichtwaarde waarbij de toetskappen het felst zijn. Verlaag deze waarde om op een bewolkte dag de volle helderheid te bereiken."
 
-#: polyhost/gui/settings_dialog.py:366
+#: polyhost/gui/settings_dialog.py:370
 msgid "Multiplies the sunlight value before it is compared with Sunlight at dimmest and Sunlight at brightest. Below 1 makes the keycaps dimmer for the same daylight."
 msgstr "Vermenigvuldigt de zonlichtwaarde voordat die wordt vergeleken met Zonlicht bij laagste stand en Zonlicht bij hoogste stand. Onder 1 worden de toetskappen bij hetzelfde daglicht donkerder."
 
-#: polyhost/gui/settings_dialog.py:370
+#: polyhost/gui/settings_dialog.py:374
 msgid "Shapes the daylight curve. Above 1 the middle of the day gets dimmer, below 1 brighter. The dimmest and brightest levels do not change."
 msgstr "Bepaalt de vorm van de daglichtcurve. Boven 1 wordt het midden van de dag donkerder, onder 1 helderder. Het laagste en hoogste niveau veranderen niet."
 
-#: polyhost/gui/settings_dialog.py:373
+#: polyhost/gui/settings_dialog.py:377
 msgid "Draws icons for apps that have no overlay of their own: the app's logo on the Escape key and an icon on each shortcut key. Off: these apps get no icons. Apps with their own overlay are not affected."
 msgstr "Tekent pictogrammen voor apps die geen eigen overlay hebben: het logo van de app op de Escape-toets en een pictogram op elke sneltoets. Uit: deze apps krijgen geen pictogrammen. Apps met een eigen overlay veranderen niet."
 
-#: polyhost/gui/settings_dialog.py:377
+#: polyhost/gui/settings_dialog.py:381
 msgid "An app with its own overlay also gets its logo on the Escape key, when its overlay leaves Escape blank."
 msgstr "Een app met een eigen overlay krijgt ook zijn logo op de Escape-toets, als zijn overlay Escape leeg laat."
 
-#: polyhost/gui/settings_dialog.py:380
+#: polyhost/gui/settings_dialog.py:384
 msgid "Only for an app that comes with its own overlay: the keys its overlay leaves blank also get icons from the app's menus. Off: such an app shows only its overlay. Needs Read shortcuts from app menus."
 msgstr "Alleen voor een app die een eigen overlay heeft: de toetsen die zijn overlay leeg laat, krijgen ook pictogrammen uit de menu's van de app. Uit: zo'n app toont alleen zijn overlay. Vereist de instelling ‘Sneltoetsen uit app-menu's lezen’."
 
-#: polyhost/gui/settings_dialog.py:384
+#: polyhost/gui/settings_dialog.py:388
 msgid "The main switch for shortcut icons. On: an app without its own overlay also gets icons on its shortcut keys, when its menus can be read. PolyKybdHost reads the shortcuts listed in the focused app's menus, through the accessibility interface of the operating system. The reading runs in the background, one app at a time, so the other keycaps do not wait for it. It stops after 3 minutes on Windows, and after 4,000 parts of the app's window on Linux (3,000 on macOS). The shortcuts stay on this computer. Off: no app's menus are read, and an app that comes with its own overlay still shows it."
 msgstr "De hoofdschakelaar voor sneltoetspictogrammen. Aan: ook een app zonder eigen overlay krijgt pictogrammen op zijn sneltoetsen, als zijn menu's gelezen kunnen worden. PolyKybdHost leest de sneltoetsen in de menu's van de actieve app via de toegankelijkheidsinterface van het besturingssysteem. Het lezen gebeurt op de achtergrond, één app tegelijk, zodat de andere toetsen er niet op wachten. Het stopt na 3 minuten op Windows, en na 4.000 onderdelen van het app-venster op Linux (3.000 op macOS). De sneltoetsen blijven op deze computer. Uit: de menu's van geen enkele app worden gelezen, en een app die een eigen overlay heeft, toont die nog steeds."
 
-#: polyhost/gui/settings_dialog.py:394
+#: polyhost/gui/settings_dialog.py:398
 msgid "Downloads app logos and shortcut icons that this computer does not have yet from the internet (simple-icons and Iconify). They are stored on this computer. Off: icons already downloaded keep working, and an app without a stored icon gets none."
 msgstr "Downloadt app-logo's en sneltoetspictogrammen die deze computer nog niet heeft van internet (simple-icons en Iconify). Ze worden op deze computer opgeslagen. Uit: al gedownloade pictogrammen blijven werken, en een app zonder opgeslagen pictogram krijgt er geen."
 
-#: polyhost/gui/settings_dialog.py:399
+#: polyhost/gui/settings_dialog.py:403
 msgid "Linux only. Turns on the desktop's accessibility switch, so Qt and KDE apps list their shortcuts for Read shortcuts from app menus. Off: only apps that list them anyway (GTK) are read."
 msgstr "Alleen Linux. Zet de toegankelijkheidsschakelaar van de desktop aan, zodat Qt- en KDE-apps hun sneltoetsen tonen voor Sneltoetsen uit app-menu's lezen. Uit: alleen apps die ze toch al tonen (GTK) worden gelezen."
 
-#: polyhost/gui/settings_dialog.py:403
+#: polyhost/gui/settings_dialog.py:407
 msgid "USB transport: how many image messages are sent before a short pause, so the keyboard keeps reacting to typing. Change it only when asked to while reporting a problem."
 msgstr "USB-overdracht: hoeveel afbeeldingsberichten worden verzonden vóór een korte pauze, zodat het toetsenbord blijft reageren op typen. Wijzig dit alleen als daarom wordt gevraagd bij het melden van een probleem."
 
-#: polyhost/gui/settings_dialog.py:407
+#: polyhost/gui/settings_dialog.py:411
 msgid "USB transport: the length of that pause, in seconds. Change it only when asked to while reporting a problem."
 msgstr "USB-overdracht: de lengte van die pauze, in seconden. Wijzig dit alleen als daarom wordt gevraagd bij het melden van een probleem."
 
-#: polyhost/gui/settings_dialog.py:410
+#: polyhost/gui/settings_dialog.py:414
 msgid "How many times the app asks the keyboard for its ID without an answer before it closes and reopens the USB connection. Change it only when asked to while reporting a problem."
 msgstr "Hoe vaak de app het toetsenbord zonder antwoord om zijn ID vraagt voordat de USB-verbinding wordt gesloten en opnieuw geopend. Wijzig dit alleen als iemand je daarom vraagt bij het melden van een probleem."
 
-#: polyhost/gui/settings_dialog.py:414
+#: polyhost/gui/settings_dialog.py:418
 msgid "The look of the tray menu and dialogs. Automatic follows the desktop's light or dark setting."
 msgstr "Het uiterlijk van het systeemvakmenu en de dialoogvensters. Automatisch volgt de lichte of donkere instelling van het bureaublad."
 
-#: polyhost/gui/settings_dialog.py:417
+#: polyhost/gui/settings_dialog.py:421
 msgid "The language of the menus and dialogs. Applies when the tray app restarts."
 msgstr "De taal van de menu's en dialoogvensters. Wordt toegepast wanneer de systeemvak-app opnieuw start."
 
-#: polyhost/gui/settings_dialog.py:419
+#: polyhost/gui/settings_dialog.py:423
 msgid "Shows the developer settings in this dialog, and the Developer submenu in the tray menu after a restart."
 msgstr "Toont de ontwikkelaarsinstellingen in dit venster, en na een herstart het submenu Ontwikkelaar in het systeemvakmenu."
 
-#: polyhost/gui/settings_dialog.py:422
+#: polyhost/gui/settings_dialog.py:426
 msgid "How much the app writes to its log. Debug and Detailed help when you report a problem, and make the log grow faster. Applies after a restart."
 msgstr "Hoeveel de app naar zijn log schrijft. Debug en Gedetailleerd helpen als je een probleem meldt, en laten het log sneller groeien. Geldt na een herstart."
 
-#: polyhost/gui/settings_dialog.py:424
+#: polyhost/gui/settings_dialog.py:428
 msgid "Adds a simulated keyboard next to the real one."
 msgstr "Voegt een gesimuleerd toetsenbord toe naast het echte."
 
-#: polyhost/gui/settings_dialog.py:426
+#: polyhost/gui/settings_dialog.py:430
 msgid "The qmk_firmware checkout that Developer > Keycap tuner builds the local copy from. Empty: a qmk_firmware folder next to this app's folder."
 msgstr "De qmk_firmware-checkout waaruit Ontwikkelaar > Toetskaptuner de lokale kopie bouwt. Leeg: een qmk_firmware-map naast de map van deze app."
 
-#: polyhost/gui/settings_dialog.py:429
+#: polyhost/gui/settings_dialog.py:433
 msgid "The https link in the Remote field of Developer > Keycap tuner."
 msgstr "De https-link in het veld Extern van Ontwikkelaar > Toetskaptuner."
 
-#: polyhost/gui/settings_dialog.py:431
+#: polyhost/gui/settings_dialog.py:435
 msgid "Uses a simulated keyboard instead of a real one, so the app runs without hardware."
 msgstr "Gebruikt een gesimuleerd toetsenbord in plaats van een echt, zodat de app zonder hardware werkt."
 
-#: polyhost/gui/settings_dialog.py:434
+#: polyhost/gui/settings_dialog.py:438
 msgid "The protocol version the simulated keyboard reports. 0 uses the newest version this host knows."
 msgstr "De protocolversie die het gesimuleerde toetsenbord meldt. 0 gebruikt de nieuwste versie die deze host kent."
 
-#: polyhost/gui/settings_dialog.py:437
+#: polyhost/gui/settings_dialog.py:441
 msgid "Tracks the active window even when no keyboard is connected."
 msgstr "Volgt het actieve venster, ook als er geen toetsenbord is verbonden."
 
-#: polyhost/gui/settings_dialog.py:439
+#: polyhost/gui/settings_dialog.py:443
 msgid "Windows only, experimental. Switches the input language with Win32 calls instead of the standard method, and falls back to it on a failure."
 msgstr "Alleen Windows, experimenteel. Wisselt de invoertaal met Win32-aanroepen in plaats van de standaardmethode, en valt bij een fout terug op die methode."
 
-#: polyhost/gui/settings_dialog.py:442
+#: polyhost/gui/settings_dialog.py:446
 msgid "Windows only, experimental. Offers to install a keyboard layout for a user language, or for a language that Windows has no layout for. Windows asks for an administrator. Not tested on every version of Windows."
 msgstr "Alleen Windows, experimenteel. Biedt aan een toetsenbordindeling te installeren voor een gebruikerstaal, of voor een taal waarvoor Windows geen indeling heeft. Windows vraagt om een beheerder. Niet op elke Windows-versie getest."
 
-#: polyhost/gui/settings_dialog.py:446
+#: polyhost/gui/settings_dialog.py:450
 msgid "Uses the USB HID channel only, as if the keyboard had no fast link: firmware updates go over HID. For testing the HID path by hand."
 msgstr "Gebruikt alleen het USB-HID-kanaal, alsof het toetsenbord geen snelle verbinding heeft: firmware-updates gaan via HID. Om het HID-pad handmatig te testen."
 
-#: polyhost/gui/settings_dialog.py:449
+#: polyhost/gui/settings_dialog.py:453
 msgid "Accepts window reports from old forwarders over unencrypted, unauthenticated TCP (port 50162) on every network interface. Turn it on only for an old forwarder."
 msgstr "Accepteert vensterrapporten van oude forwarders via onversleutelde, niet-geauthenticeerde TCP (poort 50162) op elke netwerkinterface. Schakel dit alleen in voor een oude forwarder."
 
-#: polyhost/gui/settings_dialog.py:453
+#: polyhost/gui/settings_dialog.py:457
 msgid "Runs the keyboard connection in a background process that the tray app connects to, so the connection stays up when the tray app restarts."
 msgstr "Voert de toetsenbordverbinding uit in een achtergrondproces waarmee de systeemvak-app verbinding maakt, zodat de verbinding blijft bestaan wanneer de systeemvak-app opnieuw start."
 
-#: polyhost/gui/settings_dialog.py:456
+#: polyhost/gui/settings_dialog.py:460
 msgid "Lets an AI assistant such as Claude or ChatGPT change the keyboard's language, brightness, idle style, glyph script, overlays and single keys when you ask it to, through the MCP server (polyctl mcp) that you add to the assistant. It cannot update the firmware or turn on network features. Applies at once."
 msgstr "Laat een AI-assistent zoals Claude of ChatGPT op jouw verzoek de taal, helderheid, inactiviteitsstijl, glyph-schrift, overlays en losse toetsen van het toetsenbord wijzigen, via de MCP-server (polyctl mcp) die je aan de assistent toevoegt. Hij kan de firmware niet bijwerken en geen netwerkfuncties inschakelen. Geldt meteen."
 
-#: polyhost/gui/settings_dialog.py:462
+#: polyhost/gui/settings_dialog.py:466
 msgid "Accepts reports of the focused window from the forwarder app on another computer, for example one you use through remote desktop, so the keyboard shows the icons of that computer's apps. Opens a network port. Applies after a restart."
 msgstr "Accepteert meldingen over het actieve venster van de forwarder-app op een andere computer, bijvoorbeeld een die je via extern bureaublad gebruikt, zodat het toetsenbord de pictogrammen van de apps van die computer toont. Opent een netwerkpoort. Geldt na een herstart."
 
-#: polyhost/gui/settings_dialog.py:467
+#: polyhost/gui/settings_dialog.py:471
 msgid "On a computer with the forwarder that you reach through NoMachine or Remote Desktop: the forwarder reports to the computer that is connected to this one, found from the connection on port 4000 or 3389. It is used when no host or host file names an address, and only over the paired connection (or --report-rpc). Applies within a few seconds."
 msgstr "Op een computer met de forwarder die u bereikt via NoMachine of Extern bureaublad: de forwarder rapporteert aan de computer die met deze is verbonden, gevonden via de verbinding op poort 4000 of 3389. Wordt gebruikt wanneer geen host of hostbestand een adres noemt, en alleen via de gekoppelde verbinding (of --report-rpc). Werkt binnen enkele seconden."
 
-#: polyhost/gui/settings_dialog.py:473
+#: polyhost/gui/settings_dialog.py:477
 msgid "Start this computer as a forwarder instead of the tray app for a keyboard: it reports its windows to the keyboard computer, found from the NoMachine or Remote Desktop connection. The tray's Switch to Forwarder and Switch to Keyboard Mode set it and restart. A start option such as --host or --headless wins over it. Applies after a restart."
 msgstr "Start deze computer als forwarder in plaats van als app in het systeemvak voor een toetsenbord: hij meldt zijn vensters aan de toetsenbordcomputer, die wordt gevonden via de NoMachine- of Extern bureaublad-verbinding. \"Overschakelen naar forwarder\" en \"Overschakelen naar toetsenbordmodus\" in het systeemvak stellen dit in en starten opnieuw. Een startoptie zoals --host of --headless heeft voorrang. Geldt na een herstart."
 
-#: polyhost/gui/settings_dialog.py:479
+#: polyhost/gui/settings_dialog.py:483
 msgid "The language of the words the keyboard's emoji search matches. The dictionary is sent to the keyboard when you click OK, and when it connects if Send font packs on connect is on. Own dictionary file, when set, is used instead."
 msgstr "De taal van de woorden waarop de emoji-zoekfunctie van het toetsenbord zoekt. Het woordenboek wordt naar het toetsenbord verzonden als je op OK klikt, en bij het verbinden als Lettertypepakketten verzenden bij verbinden aan staat. Als Eigen woordenboekbestand is ingesteld, wordt dat in plaats daarvan gebruikt."
 
-#: polyhost/gui/settings_dialog.py:484
+#: polyhost/gui/settings_dialog.py:488
 msgid "A dictionary file you built yourself (.plyd), sent to the keyboard instead of the Search language dictionary. Empty: the dictionary for the Search language is used."
 msgstr "Een woordenboekbestand dat je zelf hebt gemaakt (.plyd) en dat naar het toetsenbord wordt verzonden in plaats van het woordenboek van Zoektaal. Leeg: het woordenboek voor Zoektaal wordt gebruikt."
 
-#: polyhost/gui/settings_dialog.py:488
+#: polyhost/gui/settings_dialog.py:492
 msgid "When the keyboard connects, sends it the font packs it is missing or has in an older version. Font packs hold the characters for languages, symbols and emoji."
 msgstr "Verzendt bij het verbinden van het toetsenbord de lettertypepakketten die het mist of in een oudere versie heeft. Lettertypepakketten bevatten de tekens voor talen, symbolen en emoji."
 
-#: polyhost/gui/settings_dialog.py:492
+#: polyhost/gui/settings_dialog.py:496
 msgid "A font-pack file (.plyf) to send to the keyboard instead of the one that comes with this app. Empty: the font pack that comes with this app is used."
 msgstr "Een lettertypepakketbestand (.plyf) dat naar het toetsenbord wordt verzonden in plaats van het pakket dat bij deze app hoort. Leeg: het lettertypepakket dat bij deze app hoort, wordt gebruikt."
 
-#: polyhost/gui/settings_dialog.py:495
+#: polyhost/gui/settings_dialog.py:499
 msgid "Chooses a website's overlay from the address of the focused browser tab. The address comes from the PolyKybd browser extension; on macOS, Safari and Chromium browsers such as Chrome also give it without the extension. Off: a website's overlay is chosen from the window title only."
 msgstr "Kiest de overlay van een website aan de hand van het adres van het actieve browsertabblad. Het adres komt van de PolyKybd-browserextensie; op macOS geven Safari en Chromium-browsers zoals Chrome het ook zonder de extensie. Uit: de overlay van een website wordt alleen op basis van de venstertitel gekozen."
 
-#: polyhost/gui/settings_dialog.py:500
+#: polyhost/gui/settings_dialog.py:504
 msgid "Runs the receiver that the PolyKybd browser extension sends the address of the focused tab to. It accepts connections from this computer only (127.0.0.1)."
 msgstr "Start de ontvanger waarnaar de PolyKybd-browserextensie het adres van het actieve tabblad verzendt. Hij accepteert alleen verbindingen van deze computer (127.0.0.1)."
 
-#: polyhost/gui/settings_dialog.py:504
+#: polyhost/gui/settings_dialog.py:508
 msgid "The receiver's port. It must match the Host port in the browser extension."
 msgstr "De poort van de ontvanger. Deze moet overeenkomen met Host port in de browserextensie."
 
-#: polyhost/gui/settings_dialog.py:506
+#: polyhost/gui/settings_dialog.py:510
 msgid "A shared secret. When set, the browser extension must send the same token."
 msgstr "Een gedeeld geheim. Indien ingesteld moet de browserextensie hetzelfde token verzenden."
 
-#: polyhost/gui/settings_dialog.py:508
+#: polyhost/gui/settings_dialog.py:512
 msgid "Sends one anonymous usage report per day: versions, operating system and a few counters. Never window titles or app names."
 msgstr "Verzendt één anoniem gebruiksrapport per dag: versies, besturingssysteem en enkele tellers. Nooit venstertitels of app-namen."
 
-#: polyhost/gui/settings_dialog.py:511
+#: polyhost/gui/settings_dialog.py:515
 msgid "The web address the usage report is sent to. Empty: no report is sent."
 msgstr "Het webadres waarnaar het gebruiksrapport wordt verzonden. Leeg: er wordt geen rapport verzonden."
 
-#: polyhost/gui/settings_dialog.py:513
+#: polyhost/gui/settings_dialog.py:517
 msgid "The random ID of this installation, created with the first report. Delete it to count as a new installation."
 msgstr "De willekeurige ID van deze installatie, aangemaakt bij het eerste rapport. Verwijder deze om als nieuwe installatie te tellen."
 
-#: polyhost/gui/settings_dialog.py:516
+#: polyhost/gui/settings_dialog.py:520
 msgid "Watches the messages the keyboard sends over USB for known failures, and offers to report a problem."
 msgstr "Controleert de berichten die het toetsenbord via USB verzendt op bekende fouten, en biedt aan een probleem te melden."
 
-#: polyhost/gui/settings_dialog.py:519
+#: polyhost/gui/settings_dialog.py:523
 msgid "Watches this app's own log for known failure messages, and offers to report a problem."
 msgstr "Controleert het eigen log van deze app op bekende foutmeldingen, en biedt aan een probleem te melden."
 
-#: polyhost/gui/settings_dialog.py:521
+#: polyhost/gui/settings_dialog.py:525
 msgid "What counts as a problem: errors only, or errors and warnings."
 msgstr "Wat als probleem telt: alleen fouten, of fouten en waarschuwingen."
 
-#: polyhost/gui/settings_dialog.py:523
+#: polyhost/gui/settings_dialog.py:527
 msgid "Draws some game overlays from the game's own files when the game is installed on this computer. The images stay on this computer. Off: the shipped overlays are used."
 msgstr "Tekent sommige spel-overlays uit de eigen bestanden van het spel als het spel op deze computer is geïnstalleerd. De afbeeldingen blijven op deze computer. Uit: de meegeleverde overlays worden gebruikt."
 
-#: polyhost/gui/settings_dialog.py:1000
+#: polyhost/gui/settings_dialog.py:1004
 msgid "Advanced"
 msgstr "Geavanceerd"
 
-#: polyhost/gui/settings_dialog.py:1009
+#: polyhost/gui/settings_dialog.py:1013
 msgid "Shows the settings that most people never change."
 msgstr "Toont de instellingen die de meeste mensen nooit wijzigen."
 
-#: polyhost/gui/settings_dialog.py:1044 polyhost/host.py:1740
+#: polyhost/gui/settings_dialog.py:1048 polyhost/host.py:1740
 msgid "PolyKybd Settings"
 msgstr "PolyKybd-instellingen"
 
-#: polyhost/gui/settings_dialog.py:1113
+#: polyhost/gui/settings_dialog.py:1117
 msgid "Search settings"
 msgstr "Instellingen zoeken"
 
-#: polyhost/gui/settings_dialog.py:1165
+#: polyhost/gui/settings_dialog.py:1169
 msgid "An overlay is a set of icons for one app. Help & About, Basics shows an example."
 msgstr "Een overlay is een set pictogrammen voor één app. Help & Over, Basis toont een voorbeeld."
 
-#: polyhost/gui/settings_dialog.py:1169
+#: polyhost/gui/settings_dialog.py:1173
 msgid "Reading the settings stored on the keyboard…"
 msgstr "Instellingen lezen die op het toetsenbord zijn opgeslagen…"
 
-#: polyhost/gui/settings_dialog.py:1173
+#: polyhost/gui/settings_dialog.py:1177
 msgid "No setting matches the search."
 msgstr "Geen instelling komt overeen met de zoekopdracht."
 
-#: polyhost/gui/settings_dialog.py:1188
+#: polyhost/gui/settings_dialog.py:1192
 msgid "Some settings might need a restart to take effect."
 msgstr "Sommige instellingen worden mogelijk pas na een herstart van kracht."
 
-#: polyhost/gui/settings_dialog.py:1223
+#: polyhost/gui/settings_dialog.py:1227
 #, python-brace-format
 msgid "Set by {flag} for this run. This setting applies when the app starts without it."
 msgstr "Ingesteld door {flag} voor deze sessie. Deze instelling geldt wanneer de app zonder deze vlag start."
 
-#: polyhost/gui/settings_dialog.py:1244
+#: polyhost/gui/settings_dialog.py:1248
 msgid "Blink"
 msgstr "Knipperen"
 
@@ -4591,35 +4591,35 @@ msgstr "Knipperen"
 #. TRANSLATORS: unit suffix of a duration spin box (milliseconds).
 #: polyhost/gui/layout_dialog/combo_tab.py:371
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:326
-#: polyhost/gui/settings_dialog.py:1279
+#: polyhost/gui/settings_dialog.py:1283
 msgid " ms"
 msgstr " ms"
 
-#: polyhost/gui/settings_dialog.py:1332
+#: polyhost/gui/settings_dialog.py:1336
 msgid "This keyboard's firmware does not have this setting."
 msgstr "De firmware van dit toetsenbord heeft deze instelling niet."
 
-#: polyhost/gui/settings_dialog.py:1334
+#: polyhost/gui/settings_dialog.py:1338
 msgid "Could not read this setting from the keyboard."
 msgstr "Kan deze instelling niet van het toetsenbord lezen."
 
-#: polyhost/gui/settings_dialog.py:1348
+#: polyhost/gui/settings_dialog.py:1352
 msgid "Connect the keyboard to change the settings stored on it."
 msgstr "Sluit het toetsenbord aan om de instellingen te wijzigen die erop zijn opgeslagen."
 
-#: polyhost/gui/settings_dialog.py:1350
+#: polyhost/gui/settings_dialog.py:1354
 msgid "Some settings could not be read from the keyboard. Update the keyboard firmware to change them here."
 msgstr "Sommige instellingen konden niet van het toetsenbord worden gelezen. Werk de firmware van het toetsenbord bij om ze hier te wijzigen."
 
-#: polyhost/gui/settings_dialog.py:1405
+#: polyhost/gui/settings_dialog.py:1409
 msgid "These developer settings are not at their default, so they stay in effect while developer mode is off."
 msgstr "Deze ontwikkelaarsinstellingen staan niet op hun standaardwaarde en blijven dus van kracht terwijl de ontwikkelaarsmodus uit staat."
 
-#: polyhost/gui/settings_dialog.py:1475
+#: polyhost/gui/settings_dialog.py:1479
 msgid "Generate"
 msgstr "Genereren"
 
-#: polyhost/gui/settings_dialog.py:1476
+#: polyhost/gui/settings_dialog.py:1480
 msgid "Fills in a new random token and copies it. Paste it into the browser extension's Options and save both."
 msgstr "Vult een nieuw willekeurig token in en kopieert het. Plak het in de opties van de browserextensie (\"Options\") en sla beide op."
 
@@ -6417,7 +6417,7 @@ msgstr "macOS vraagt of de toetsenbordindeling moet worden toegevoegd; bevestig 
 msgid "macOS did not turn on the input source ({error})"
 msgstr "macOS heeft de invoerbron niet ingeschakeld ({error})"
 
-#: polyhost/input/win_helper.py:37 polyhost/input/win_install.py:39
+#: polyhost/input/win_helper.py:38 polyhost/input/win_install.py:39
 #, python-brace-format
 msgid "Windows did not add the layout ({error})"
 msgstr "Windows heeft de indeling niet toegevoegd ({error})"

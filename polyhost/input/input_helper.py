@@ -83,6 +83,11 @@ class InputHelper:
         """True when turn_on_layout() works on this desktop."""
         return False
 
+    def layout_active(self, layout):
+        """True when a layout of os_layout() is in the user's list already: turning it on
+        would not help. False when that is not known."""
+        return False
+
     def layout_title(self, layout):
         """The name the system's settings show for a layout."""
         return layout
@@ -155,6 +160,13 @@ class InputHelper:
             return iso639 == current or (quick_cmp and country_equal_iso639(iso639, current))
         return self._cycle_until(iso639, matches, len(iso639_langs))
 
+    def _next_layout(self, controller):
+        """One step through the layouts: the next-language shortcut."""
+        controller.press(Key.cmd)
+        controller.press(Key.space)
+        controller.release(Key.cmd)
+        controller.release(Key.space)
+
     def _cycle_until(self, iso639, matches, num_langs):
         """Press the next-language shortcut until `matches(current language)` holds,
         at most `num_langs` times. Returns (True, current) or (False, reason)."""
@@ -166,11 +178,7 @@ class InputHelper:
             self.log.debug("Comparing: %s with %s", sys_lang_iso639, iso639)
             if matches(sys_lang_iso639):
                 return True, sys_lang_iso639
-            controller.press(Key.cmd)
-            controller.press(Key.space)
-            controller.release(Key.cmd)
-            controller.release(Key.space)
-
+            self._next_layout(controller)
             time.sleep(_SWITCH_SETTLE_S)
             success, sys_lang_iso639 = self.get_current_language()
             seen.append(sys_lang_iso639)

@@ -60,6 +60,32 @@ def read_layout_ids():
     return out
 
 
+def activate_next_in_own_window(hkls):
+    """One step through `hkls` when a window of the calling thread has the focus. False when
+    another program has it.
+
+    That window cannot take Win+Space: it would have to handle the key press while its thread
+    waits for the switch. The next program gets the layout too (measured on Windows Server
+    2025, tests/input/os_layouts_test.py)."""
+    try:
+        user32 = ctypes.WinDLL("user32")     # own signatures: windll is shared
+        thread = ctypes.WinDLL("kernel32").GetCurrentThreadId()
+    except (AttributeError, OSError):        # not Windows
+        return False
+    user32.GetForegroundWindow.restype = ctypes.c_void_p
+    user32.GetWindowThreadProcessId.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    user32.GetKeyboardLayout.argtypes = [ctypes.c_uint]
+    user32.GetKeyboardLayout.restype = ctypes.c_void_p
+    user32.ActivateKeyboardLayout.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+    user32.ActivateKeyboardLayout.restype = ctypes.c_void_p
+    window = user32.GetForegroundWindow()
+    if not window or not hkls or user32.GetWindowThreadProcessId(window, None) != thread:
+        return False
+    now = user32.GetKeyboardLayout(thread)
+    after = hkls[(hkls.index(now) + 1) % len(hkls)] if now in hkls else hkls[0]
+    return bool(user32.ActivateKeyboardLayout(after, 0))
+
+
 def loaded_hkls():
     """Every keyboard layout handle in the user's list (GetKeyboardLayoutList)."""
     try:

@@ -6,8 +6,9 @@ from polyhost.i18n import M_
 from polyhost.input import layout_installer, win_install
 from polyhost.input.input_helper import InputHelper
 from polyhost.input.os_layouts import LayoutError
-from polyhost.input.win_keyboards import (KEYBOARD_LAYOUTS_KEY, foreign_klid, klid_from_hkl,
-                                          loaded_hkls, read_layout_ids)
+from polyhost.input.win_keyboards import (KEYBOARD_LAYOUTS_KEY, activate_next_in_own_window,
+                                          foreign_klid, klid_from_hkl, loaded_hkls,
+                                          read_layout_ids)
 
 # Under pythonw.exe (and any consoleless parent) Windows allocates a fresh
 # console window for every child process unless CREATE_NO_WINDOW is passed.
@@ -38,9 +39,11 @@ _FAILED = M_("Windows did not add the layout ({error})")
 
 #: Adds a layout to the user's first language. ⚠️ Never add a LANGUAGE instead: Windows
 #: then downloads its language files. A layout needs no download, no administrator and no
-#: sign-out (measured on Windows 11 and Server 2025).
+#: sign-out (measured on Windows 11 and Server 2025). A layout that any language of the
+#: list has already is not added again: the list would show it twice.
 _TURN_ON = """$ErrorActionPreference = 'Stop'
 $list = Get-WinUserLanguageList
+if ($list.InputMethodTips -match ':%s$') { exit 0 }
 $tips = ($list | Where-Object { $_.InputMethodTips.Count } | Select-Object -First 1).InputMethodTips
 $tip = $tips[0].Split(':')[0] + ':%s'
 if (-not $tips.Contains($tip)) { $tips.Add($tip); Set-WinUserLanguageList $list -Force }
@@ -209,6 +212,10 @@ class WindowsInputHelper(InputHelper):
             return self._cycle_to_klid(tag, klid, self._ids(), hkls)
         return ok, msg
 
+    def _next_layout(self, controller):
+        if not activate_next_in_own_window(self.installed_hkls()):
+            super()._next_layout(controller)
+
     def _cycle_until(self, iso639, matches, num_langs):
         # One Win+Space step for each layout, and a language can have several.
         return super()._cycle_until(iso639, matches, max(num_langs, len(self.installed_hkls())))
@@ -251,6 +258,9 @@ class WindowsInputHelper(InputHelper):
     def can_turn_on(self):
         return True
 
+    def layout_active(self, layout):
+        return layout in {klid_from_hkl(h, self._ids()) for h in self.installed_hkls()}
+
     def layout_title(self, layout):
         try:
             import winreg  # noqa: PLC0415 - Windows only
@@ -264,7 +274,7 @@ class WindowsInputHelper(InputHelper):
         try:
             done = subprocess.run(
                 ["powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
-                 "-Command", _TURN_ON % layout],
+                 "-Command", _TURN_ON % (layout, layout)],
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60,
                 creationflags=_CREATE_NO_WINDOW, check=False)
         except (OSError, subprocess.SubprocessError) as ex:
