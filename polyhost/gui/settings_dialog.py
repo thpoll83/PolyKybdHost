@@ -332,8 +332,9 @@ SETTING_DESCRIPTIONS = {
         "layout, such as emoji. Off: the keyboard keeps the method it has stored."),
     "os_layout_never_offer": N_(
         "When the keyboard switches to a language that this computer has no active "
-        "keyboard layout for, the app offers to turn one on. It does not for the "
-        "languages listed here, for example deDE,ruRU. Empty: it always asks."),
+        "keyboard layout for, or only a related one that lacks letters, the app offers to "
+        "turn one on. It does not for the languages listed here, for example deDE,ruRU. "
+        "Empty: it always asks."),
     "type_as_unicode": N_(
         "Languages that the keyboard types itself, even when a keyboard layout is "
         "installed for them on this computer, for example de-DE,haw-US. The keyboard "

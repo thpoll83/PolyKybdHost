@@ -14,7 +14,7 @@ from pynput.keyboard import Key, Controller
 
 from polyhost.i18n import M_
 from polyhost.input import layout_installer
-from polyhost.input.os_layouts import LayoutError, layout_of
+from polyhost.input.os_layouts import LayoutError, layout_of, missing_letters
 from polyhost.lang.lang_compat import LangComp
 from polyhost.services import builtin_layout
 from polyhost.services.user_languages import UserLanguageError
@@ -61,6 +61,9 @@ class InputHelper:
         ok, msg = self._set_language_direct(lang, country)
         if ok or self.comp is None:
             return ok, msg
+        selected = self._select_os_layout(lang, country)
+        if selected is not None and selected[0]:
+            return selected
 
         for tag in self.comp.get_alternatives(lang, country) or ():
             alt_lang, _, alt_country = (tag or "").partition("-")
@@ -72,6 +75,11 @@ class InputHelper:
                                alt_msg, lang, country)
                 return True, alt_msg
         return False, msg
+
+    def _select_os_layout(self, lang, country):
+        """(success, message) of switching to os_layout() when it is active, else None. Called
+        before the compatible layouts, which can lack letters."""
+        return None
 
     #: False where the system's calls must run on the main thread.
     TURN_ON_IN_THREAD = True
@@ -114,12 +122,34 @@ class InputHelper:
     #: The module that installs a generated layout (xkb_install), None on a system without one.
     INSTALLER = None
 
+    def active_layout(self):
+        """The active layout of the system, named as os_layout() names one. None when it is
+        not known, or not a layout of the system."""
+        return None
+
+    def missing_letters(self, lang, country, layout):
+        """The letters of the language that this layout cannot type (os_layouts.py)."""
+        return missing_letters(lang, country, self.comp.platform, layout) if self.comp else ""
+
+    def full_layout(self, lang, country):
+        """os_layout(), or None when that one lacks letters of the language."""
+        layout = self.os_layout(lang, country)
+        return None if layout and self.missing_letters(lang, country, layout) else layout
+
+    def related_layout(self, lang, country):
+        """(layout, letters) when set_language() selected the layout of another language that
+        cannot type these letters of this one, else None."""
+        layout = self.active_layout()
+        letters = self.missing_letters(lang, country, layout) if layout else ""
+        return (layout, letters) if letters else None
+
     def can_install(self, lang, country):
         """Can PolyHost install a layout for this built-in language, which the system has none
-        for? The layout is made of the keycap legends (services/builtin_layout.py)."""
+        for that types all its letters? The layout is made of the keycap legends
+        (services/builtin_layout.py)."""
         from polyhost.core.language_typing import can_type
         return (self.INSTALLER is not None and can_type(f"{lang}{country}")
-                and self.os_layout(lang, country) is None and not self.INSTALLER.unsupported()
+                and self.full_layout(lang, country) is None and not self.INSTALLER.unsupported()
                 and self.INSTALLER.desktop() is not None)
 
     def layout_installed(self, lang, country):

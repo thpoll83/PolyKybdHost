@@ -98,7 +98,7 @@ def read_setting(name, default=None):
 DEFAULT_SETTINGS = {
         "unicode_send_composition_mode": True,
         # Languages the host does not offer to turn on a system layout for ("deDE,ruRU"):
-        # the third button of gui/os_layout_offer.py.
+        # the last button of gui/os_layout_offer.py ("Don't ask again", "Keep <layout>").
         "os_layout_never_offer": "",
         # Languages the keyboard types itself also when a layout is installed for them
         # ("de-DE,haw-US"), core/language_typing.py.

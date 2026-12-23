@@ -11,7 +11,11 @@ if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
     raise unittest.SkipTest("the input helpers import pynput, which needs X on Linux")
 
 from polyhost.input import macos_helper, win_helper, xkb_install  # noqa: E402
-from polyhost.input.os_layouts import PATH, LayoutError, layout_of  # noqa: E402
+from polyhost.input.linux_gnome_helper import LinuxGnomeInputHelper  # noqa: E402
+from polyhost.input.linux_kde_helper import LinuxPlasmaHelper  # noqa: E402
+from polyhost.input.os_layouts import (LETTERS_PATH, PATH, LayoutError, layout_of,  # noqa: E402
+                                       missing_letters)
+from polyhost.input.xkb_variants import XKB_VARIANTS  # noqa: E402
 from polyhost.services.lang_sets import PATH as LANG_SETS  # noqa: E402
 
 US, DE_UNDER_US = 0x04090409, 0x04070409
@@ -65,6 +69,140 @@ class TableTest(unittest.TestCase):
         self.assertEqual(layout_of("de", "DE", "macos"), "German-DIN-2137")
         self.assertIsNone(layout_of("ja", "JP", "windows"))      # an input method
         self.assertIsNone(layout_of("xx", "XX", "windows"))
+
+    def test_the_linux_layout_is_the_variant_the_host_selects(self):
+        for tag, pair in XKB_VARIANTS.items():
+            self.assertEqual(layout_of(tag[:2], tag[3:], "linux"), "+".join(x for x in pair if x), tag)
+
+
+class MissingLettersTest(unittest.TestCase):
+
+    def test_every_language_and_every_offered_layout(self):
+        table = json.loads(PATH.read_text(encoding="utf-8"))
+        letters = json.loads(LETTERS_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(set(table) - set(letters["languages"]),
+                         {c for c in table if c[:2] in ("ja", "ko", "zh")})
+        for system in ("linux", "macos"):
+            offered = {v[system] for v in table.values() if system in v}
+            self.assertLessEqual(offered, set(letters["layouts"][system]))
+
+    def test_a_related_layout(self):
+        self.assertEqual(set(missing_letters("ba", "RU", "macos", "RussianWin")), set("ғҙҡңҫүһәө"))
+        self.assertGreater(len(missing_letters("bn", "BD", "windows", "00000439")), 30)
+        self.assertEqual(missing_letters("uz", "UZ", "linux", "us"), "ʻ")
+
+    def test_no_letter_is_missing(self):
+        for lang, country, system, layout in (
+                ("id", "ID", "windows", "00000409"), ("ru", "RU", "macos", "RussianWin"),
+                ("ba", "RU", "linux", "ru+bak"), ("tg", "TJ", "windows", "00000428"),
+                ("he", "IL", "macos", "Hebrew"),        # Latin capitals on the keycaps
+                ("te", "IN", "macos", "Telugu"),        # its own layout, without a rare letter
+                ("fr", "CD", "linux", "cd"),            # lacks µ, a symbol
+                ("ba", "RU", "macos", "unknown"), ("ja", "JP", "windows", "00000409"),
+                ("ba", "RU", "macos", None)):
+            with self.subTest(lang=lang, layout=layout):
+                self.assertEqual(missing_letters(lang, country, system, layout), "")
+
+    def test_a_dead_key_types_its_letters(self):
+        self.assertEqual(missing_letters("fr", "FR", "linux", "us+intl"), "")
+        self.assertIn("é", missing_letters("fr", "FR", "linux", "us"))
+
+
+class ActiveLayoutTest(unittest.TestCase):
+
+    def test_kde_names_the_variant(self):
+        helper = LinuxPlasmaHelper()
+        helper.list, helper.variants = ["us", "ru", "ru"], ["", "bak"]
+        for index, name in ((b"0", "us"), (b"1", "ru+bak"), (b"2", "ru"), (b"3", None)):
+            with patch("polyhost.input.linux_kde_helper.subprocess.run",
+                       return_value=mock.Mock(stdout=index + b"\n")):
+                self.assertEqual(helper.active_layout(), name)
+                self.assertEqual(helper.get_current_language()[0], name is not None)
+
+    def test_gnome(self):
+        helper = LinuxGnomeInputHelper()
+        run = "polyhost.input.linux_gnome_helper.subprocess.run"
+        out = b"[('xkb', 'in'), ('xkb', 'us')]\n"
+        with patch(run, return_value=mock.Mock(stdout=out)):
+            self.assertEqual(helper.active_layout(), "in")
+            self.assertIsNone(helper.related_layout("hi", "IN"))
+            self.assertEqual(helper.related_layout("bn", "BD")[0], "in")
+        with patch(run, return_value=mock.Mock(stdout=b"@a(ss) []\n")):
+            self.assertIsNone(helper.related_layout("bn", "BD"))
+        with patch(run, side_effect=subprocess.CalledProcessError(1, "gsettings")):
+            self.assertIsNone(helper.related_layout("bn", "BD"))
+
+    def test_windows(self):
+        helper = win_helper.WindowsInputHelper()
+        with patch.object(win_helper, "read_layout_ids", return_value=IDS), \
+                patch.object(helper, "foreground_hkl", return_value=POLISH_214_UNDER_US) as hkl:
+            self.assertEqual(helper.active_layout(), "00010415")
+            hkl.return_value = 0x04190419
+            self.assertEqual(helper.related_layout("os", "RU"), ("00000419", "ӕ"))
+            hkl.return_value = None
+            self.assertIsNone(helper.related_layout("os", "RU"))
+
+    def test_macos(self):
+        helper = macos_helper.MacOSInputHelper()
+        with patch.object(macos_helper.tis, "current_input_source") as current:
+            current.return_value = {"id": "com.apple.keylayout.RussianWin"}, ""
+            self.assertEqual(helper.related_layout("tt", "RU")[0], "RussianWin")
+            self.assertIsNone(helper.related_layout("ru", "RU"))
+            for source in (({"id": "com.apple.inputmethod.Kotoeri"}, ""), ({}, "no bridge")):
+                current.return_value = source
+                self.assertIsNone(helper.related_layout("tt", "RU"))
+
+    def test_gnome_selects_a_variant_that_was_added_now(self):
+        """It is not in the MRU list until the first switch to it. Plain Russian is."""
+        helper = LinuxGnomeInputHelper()
+        lists = {"mru-sources": b"[('xkb', 'us'), ('xkb', 'ru')]\n",
+                 "sources": b"[('xkb', 'us'), ('xkb', 'ru'), ('xkb', 'ru+bak')]\n"}
+        with patch("polyhost.input.linux_gnome_helper.subprocess.run",
+                   side_effect=lambda cmd, **_k: mock.Mock(stdout=lists[cmd[-1]])), \
+                patch.object(helper, "_select_source", return_value=(True, "")) as select:
+            helper.set_language("ba", "RU")
+            select.assert_called_once_with("ru+bak", ["us", "ru", "ru+bak"])
+            lists["sources"] = lists["mru-sources"]
+            helper.set_language("ba", "RU")
+            select.assert_called_with("ru", ["us", "ru"])
+
+    def test_macos_selects_the_exact_layout_before_a_related_one(self):
+        helper = macos_helper.MacOSInputHelper()
+        sources = [{"id": f"com.apple.keylayout.{name}", "name": name, "languages": [lang],
+                    "selectable": True} for name, lang in (("RussianWin", "ru"),
+                                                           ("Tajik-Cyrillic", "xx"))]
+        for enabled in (sources, sources[:1]):
+            with patch.object(macos_helper.tis, "list_input_sources", return_value=(enabled, None)), \
+                    patch.object(macos_helper.tis, "select_input_source",
+                                 return_value=(True, None)) as select:
+                self.assertTrue(helper.set_language("tg", "TJ")[0])
+                select.assert_called_once_with(enabled[-1]["id"])
+
+    def test_windows_selects_the_exact_layout_before_a_related_one(self):
+        helper = win_helper.WindowsInputHelper()
+        tajik, russian = 0x04280409, 0x04190419
+        for cycled, hkls, last in ((True, [russian, tajik], "00000428"),
+                                   (False, [russian, tajik], "ru"), (True, [russian], "ru")):
+            chosen = []
+            with patch.object(win_helper, "read_layout_ids", return_value={}), \
+                    patch.object(helper, "installed_hkls", return_value=hkls), \
+                    patch.object(helper, "_cycle_to_klid", side_effect=lambda _t, klid, *_a:
+                                 (chosen.append(klid) or cycled, "")), \
+                    patch.object(helper, "_set_language_direct", side_effect=lambda lang, _c:
+                                 (lang == "ru" and not chosen.append(lang), "")):
+                self.assertTrue(helper.set_language("tg", "TJ")[0])
+                self.assertEqual(chosen[-1], last)
+
+    def test_what_is_offered_instead(self):
+        """Bashkir on macOS: Russian – PC is the closest layout, but lacks letters."""
+        helper = macos_helper.MacOSInputHelper()
+        self.assertEqual(helper.os_layout("ba", "RU"), "RussianWin")
+        self.assertIsNone(helper.full_layout("ba", "RU"))
+        self.assertEqual(helper.full_layout("tg", "TJ"), "Tajik-Cyrillic")
+        with patch.object(helper, "INSTALLER") as installer:
+            installer.unsupported.return_value = ""
+            self.assertTrue(helper.can_install("ba", "RU"))
+            self.assertFalse(helper.can_install("tg", "TJ"))
 
 
 class WindowsForeignLayoutTest(unittest.TestCase):

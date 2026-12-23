@@ -26,6 +26,13 @@ class LinuxPlasmaHelper(InputHelper):
         return ok and name == "us" and self.list.count("us") == 1 \
             and self._variant_index("us", "") is not None
 
+    def active_layout(self):
+        ok, idx = self._current_index()
+        if not ok:
+            return None
+        variant = self.variants[idx] if idx < len(self.variants) else ""
+        return f"{self.list[idx]}+{variant}" if variant else self.list[idx]
+
     def can_turn_on(self):
         return xkb_install.desktop() is not None
 
@@ -160,6 +167,11 @@ class LinuxPlasmaHelper(InputHelper):
             return False, msg
 
     def get_current_language(self):
+        ok, idx = self._current_index()
+        return ok, self.list[idx] if ok else idx
+
+    def _current_index(self):
+        """(True, index of the active layout in self.list) or (False, reason)."""
         self.get_countries()
         if not self.list:
             return False, "No layout list loaded"
@@ -171,7 +183,7 @@ class LinuxPlasmaHelper(InputHelper):
             )
             idx = int(result.stdout.strip())
             if 0 <= idx < len(self.list):
-                return True, self.list[idx]
+                return True, idx
             return False, f"Layout index {idx} out of range ({len(self.list)} layouts)"
         except subprocess.CalledProcessError as ex:
             return False, str(ex)

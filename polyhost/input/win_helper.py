@@ -221,14 +221,14 @@ class WindowsInputHelper(InputHelper):
         variant = _LAYOUT_VARIANTS.get(tag)
         if variant is not None:
             return self._set_layout_variant(tag, *variant)
-        ok, msg = super().set_language(lang, country)
-        if ok:
-            return ok, msg
-        # A layout turned on under another language: no culture names it.
-        klid, hkls = self.os_layout(*tag.split("-")), self.installed_hkls()
+        return super().set_language(*tag.split("-"))
+
+    def _select_os_layout(self, lang, country):
+        """A layout turned on under another language: no culture names it."""
+        klid, hkls = self.os_layout(lang, country), self.installed_hkls()
         if klid and klid in {klid_from_hkl(h, self._ids()) for h in hkls}:
-            return self._cycle_to_klid(tag, klid, self._ids(), hkls)
-        return ok, msg
+            return self._cycle_to_klid(f"{lang}-{country}", klid, self._ids(), hkls)
+        return None
 
     def _next_layout(self, controller):
         if not activate_next_in_own_window(self.installed_hkls()):
@@ -249,9 +249,12 @@ class WindowsInputHelper(InputHelper):
                 return {}
         return self._layout_ids
 
-    def us_layout_active(self):
+    def active_layout(self):
         hkl = self.foreground_hkl()
-        return bool(hkl) and klid_from_hkl(hkl, self._ids()) == "00000409"
+        return klid_from_hkl(hkl, self._ids()) if hkl else None
+
+    def us_layout_active(self):
+        return self.active_layout() == "00000409"
 
     def _may_install(self):
         """⚠️ Off by default until the layouts are tested on a real Windows 11 computer."""

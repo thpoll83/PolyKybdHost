@@ -61,6 +61,11 @@ class MacOSInputHelper(InputHelper):
         source, error = tis.current_input_source()
         return not error and source.get("id") in (_PREFIX + "US", _PREFIX + "ABC")
 
+    def active_layout(self):
+        source, error = tis.current_input_source()
+        name = "" if error else source.get("id") or ""
+        return name.removeprefix(_PREFIX) if name.startswith(_PREFIX) else None
+
     def can_turn_on(self):
         return tis.bridge_error() is None
 
@@ -107,12 +112,15 @@ class MacOSInputHelper(InputHelper):
         sources = [s for s in sources if not mac_install.is_ours(s)]
 
         wanted = tis.normalize_tag(lang, country)
-        chosen = tis.pick_input_source(
-            sources, lang, country, self.comp.get_alternatives(lang, country))
+        chosen = tis.pick_input_source(sources, lang, country)
         if chosen is None:
             # A turned-on layout can report another language: Filipino types on "U.S.".
+            # Before the compatible layouts, which can lack letters.
             exact = f"{_PREFIX}{self.os_layout(*(wanted.split('-') + [''])[:2])}"
             chosen = next((s for s in sources if s.get("id") == exact), None)
+        if chosen is None:
+            chosen = tis.pick_input_source(
+                sources, lang, country, self.comp.get_alternatives(lang, country))
         if chosen is None:
             available = ", ".join(
                 f"{s.get('name') or s.get('id')} ({'/'.join(s.get('languages') or []) or '?'})"
