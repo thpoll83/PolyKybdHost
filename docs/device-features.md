@@ -382,8 +382,8 @@ full wiring, the preview rendering and the label-measurement rules are in
   the grey second line of the input switcher) and on Linux (`<description>` in `evdev.xml`).
   On macOS the name is a part of the id of the input source, so there is no name field.
   "Import a CLDR keyboard…" fills the window from a CLDR Keyboard 3.0 file
-  (`services/cldr_keyboard.py`): the four levels, and a dead key for each rule that puts
-  one accent on a letter. The window lists what it leaves out (Shift+AltGr, other rules).
+  (`services/cldr_keyboard.py`): the five levels, and a dead key for each rule that puts
+  one accent on a letter. The window lists what it leaves out (Shift+Caps Lock, other rules).
   `res/cldr_keyboard/` holds the files that every CLDR layout imports.
   The window passes the language it showed as `expected`: the core refuses to replace or
   empty a slot that holds another one (a different keyboard, a change by another client),
