@@ -10,8 +10,17 @@ import oled_preview as op  # noqa: E402
 
 class _Lang:
     """Column 0 is en-US, column 1 the layout; cells are plain text."""
-    def __init__(self, cols):
-        self.cols = cols
+    def __init__(self, cols, replaced=()):
+        self.cols, self.replaced = cols, replaced
+
+    def set_os(self, os_name):
+        pass
+
+    def os_replaces(self, li, row, *variants):
+        return any((row, v) in self.replaced for v in variants)
+
+    def var(self, li, row, var):
+        return self.resolve(self.cell(li, row, var))
 
     def cell(self, li, row, var):
         return self.cols[li].get((row, var))
@@ -51,6 +60,17 @@ class OsKeysTest(unittest.TestCase):
         keys = G.os_keys(L, 1, "xx-XX", {"xx-XX": {"linux": {"KC_Q": {"base": ""}}}},
                          TOK, None, None)
         self.assertIsNone(keys["linux"]["KC_Q"]["altgr"])   # en-US has none either
+
+    def test_a_preview_that_repeats_the_base_letter_is_hidden_at_rest(self):
+        # Spanish Q on Linux: only the AltGr cell is the OS's, q and Q come from en-US.
+        lang = _Lang([L.cols[0], {}], replaced=[(Q, op.VAR_SMALL)])
+        keys = G.os_keys(lang, 1, "xx-XX", {"xx-XX": {"linux": {"KC_Q": {"altgr": "@"}}}},
+                         TOK, None, None)
+        self.assertTrue(keys["linux"]["KC_Q"]["shift"]["sup"])
+        lang = _Lang(L.cols, replaced=[(Q, op.VAR_SMALL)])
+        keys = G.os_keys(lang, 1, "xx-XX", {"xx-XX": {"linux": {"KC_Q": {"altgr": "@"}}}},
+                         TOK, None, None)
+        self.assertFalse(keys["linux"]["KC_Q"]["shift"]["sup"])     # a and b
 
     def test_an_os_without_entries_is_left_out(self):
         self.assertEqual(G.os_keys(L, 1, "xx-XX", {}, TOK, None, None), {})

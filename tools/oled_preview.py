@@ -20,7 +20,7 @@ Usage:
     python tools/oled_preview.py --lang hy-AM --shift          # show the shifted view
 """
 from __future__ import annotations
-import argparse, os, re, sys
+import argparse, json, os, re, sys
 from PIL import Image, ImageDraw, ImageFont
 
 from gfx_font import (load_all_fonts, load_ui_font, MID_FONT_FILE, MID_FONT_SYMBOL,
@@ -586,6 +586,7 @@ class Lang:
     # Class attributes, because the shipped reader is built without __init__.
     os_legends: dict = {}
     _os_view: dict = {}
+    _os_name: str = "windows"
 
     def __init__(self, lang_dir: str, named: dict):
         # keyboards/polykybd/lang, or a file in it (the old lang_lut.xlsx argument).
@@ -612,6 +613,7 @@ class Lang:
 
     def set_os(self, block: str | None):
         """Draw the legends of one os_legends.yaml block; None is the plain table."""
+        self._os_name = block or "windows"
         self._os_view = {
             (self.langs.index(lang), ROW[kc], OS_CELLS[c]): v or None
             for lang, blocks in self.os_legends.items() if lang in self.langs
@@ -1176,6 +1178,53 @@ def shift_preview(L: Lang, li: int, row: int):
     return shift
 
 
+def shift_altgr_table(L: Lang) -> dict:
+    """{lang: {os: {keycode: codepoints}}}: what the AltGr hint shows while Shift is held,
+    [] for no hint. The firmware's own lang/shift_altgr.py decides it (cog builds the C
+    table from the same file); a shipped `Lang` carries `shift_altgr`, baked at export.
+    {} on a checkout without the file: the hint then stays the AltGr cell.
+
+    ⚠️ Run as a program, not imported: it imports other modules of its checkout by plain
+    names, which two checkouts in one process would share."""
+    table = getattr(L, "shift_altgr", None)
+    if table is None:
+        path = os.path.join(getattr(L, "lang_dir", None) or "", "shift_altgr.py")
+        table = {}
+        if os.path.exists(path):
+            import subprocess
+            # Audit: a fixed argument list without a shell; the path is a file of the
+            # firmware checkout the caller chose.
+            # nosemgrep
+            out = subprocess.run([sys.executable, path], capture_output=True, check=True)
+            table = json.loads(out.stdout)
+        L.shift_altgr = table
+    return table
+
+
+def typed_levels(lang_dir: str) -> dict:
+    """{lang: {os: {keycode: [altgr, shift+altgr]}}}: every character these levels type, from
+    the firmware's lang/shift_altgr.py --typed. {} on a checkout that cannot say."""
+    path = os.path.join(lang_dir, "shift_altgr.py")
+    if not os.path.exists(path):
+        return {}
+    import subprocess
+    # nosemgrep
+    out = subprocess.run([sys.executable, path, "--typed"], capture_output=True, check=True)
+    return json.loads(out.stdout)
+
+
+def altgr_hint(L: Lang, li: int, row: int, shift: bool):
+    """The AltGr legend for the modifiers held now, or None:
+    translate_keycode_altgr_hint() in lang/lang_lut.c."""
+    alt = L.var(li, row, VAR_ALTGR)
+    if shift and alt:                   # an entry exists only for a key with a legend
+        kc = next((k for k, r in ROW.items() if r == row), None)
+        keys = (shift_altgr_table(L).get(L.langs[li]) or {}).get(L._os_name) or {}
+        if kc in keys:
+            return list(keys[kc]) or None
+    return alt
+
+
 def skip_preview_prefix(cps):
     """A cell that starts with \\x10 (HINT_SMALL) is a half-size preview: when the
     modifier is held the same cell is the legend, so drop the \\x10, a \\x1C (HINT_CUT) and the
@@ -1217,6 +1266,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
 
     # base / shift selection mirrors translate_keycode for the requested view
     capc = None
+    shift_held = shift                  # Caps Lock flips `shift` below
     if caps:
         capc = L.var(used_lang, row, VAR_CAPS)
         if capc is not None and not shift: base = capc
@@ -1281,37 +1331,40 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
                     preview_y += 4
                     preview_x, preview_y = clamp_legend(preview_x, preview_y, pmin, pmax, pymn, pymx, shift_top)
 
-    # Resolve the AltGr hint before drawing: the two hints are laid out as a pair.
+    # Resolve the AltGr hint before drawing: the two hints are laid out as a pair. It
+    # stays while Shift is held or Caps Lock is on, and shows the Shift+AltGr character
+    # with Shift.
     alt = None; alt_x = 0; alt_y = BASELINE
-    if not shift and not caps:
-        v_off = get_setting(L, vrow, li, VAR_ALTGR); h_off = get_setting(L, hrow, li, VAR_ALTGR)
-        if v_off != HIDE and h_off != HIDE:
-            alt = L.var(li, row, VAR_ALTGR)
-            if alt and alt[0] == HINT_HELD:
-                alt = None              # held-only: no hint at rest
-            alt_top = keeps_top(alt)    # before the ½ prefix goes in front
-            if alt is not None:
+    v_off = get_setting(L, vrow, li, VAR_ALTGR); h_off = get_setting(L, hrow, li, VAR_ALTGR)
+    if v_off != HIDE and h_off != HIDE:
+        alt = L.var(li, row, VAR_ALTGR)
+        if alt and alt[0] == HINT_HELD:
+            alt = None              # held-only: no hint
+        elif shift_held:
+            alt = altgr_hint(L, li, row, True)
+        alt_top = keeps_top(alt)    # before the ½ prefix goes in front
+        if alt is not None:
+            amin, amax, aymn, aymx = R.bbox(alt)
+            # Half-size AltGr hint on crowded layouts.
+            #
+            # ⚠️ WHICH layouts is DATA (`{letter|num|sym.altgrhalf}` in lang/lut/),
+            # not a size test: AltGr ink height is about 20 px on Arabic and Latin.
+            #
+            # ⚠️ The remaining size test only guards marks, which halving destroys:
+            # the ink-height histogram of the 318 AltGr cells is empty at 8 px.
+            #
+            # 1 = the small font where it has the character, else cut to half;
+            # 2 = always cut to half.
+            half = get_setting(L, ALTGR_HALF[cat], li, VAR_ALTGR)
+            if (half
+                    and aymx - aymn + 1 > ALTGR_HALF_MIN_INK_H and alt[0] != HINT_SMALL):
+                alt = (HINT_SMALL,) + ((HINT_CUT,) if half == 2 else ()) + tuple(alt)
                 amin, amax, aymn, aymx = R.bbox(alt)
-                # Half-size AltGr hint on crowded layouts.
-                #
-                # ⚠️ WHICH layouts is DATA (`{letter|num|sym.altgrhalf}` in lang/lut/),
-                # not a size test: AltGr ink height is about 20 px on Arabic and Latin.
-                #
-                # ⚠️ The remaining size test only guards marks, which halving destroys:
-                # the ink-height histogram of the 318 AltGr cells is empty at 8 px.
-                #
-                # 1 = the small font where it has the character, else cut to half;
-                # 2 = always cut to half.
-                half = get_setting(L, ALTGR_HALF[cat], li, VAR_ALTGR)
-                if (half
-                        and aymx - aymn + 1 > ALTGR_HALF_MIN_INK_H and alt[0] != HINT_SMALL):
-                    alt = (HINT_SMALL,) + ((HINT_CUT,) if half == 2 else ()) + tuple(alt)
-                    amin, amax, aymn, aymx = R.bbox(alt)
-                alt_x = 28 + h_off
-                # A big legend fills the height, so separate horizontally (keymap.c).
-                if big is not None and alt_x + amin < base_ink_max + 2:
-                    alt_x = base_ink_max + 2 - amin
-                alt_x, alt_y = clamp_legend(alt_x, BASELINE + v_off, amin, amax, aymn, aymx, alt_top)
+            alt_x = 28 + h_off
+            # A big legend fills the height, so separate horizontally (keymap.c).
+            if big is not None and alt_x + amin < base_ink_max + 2:
+                alt_x = base_ink_max + 2 - amin
+            alt_x, alt_y = clamp_legend(alt_x, BASELINE + v_off, amin, amax, aymn, aymx, alt_top)
 
     # --- keep the two hints off EACH OTHER ---------------------------------
     # Vertical offsets alone fail on tall scripts (ar-* KC_F), and the free room
