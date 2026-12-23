@@ -433,6 +433,28 @@ class UserLangWireTest(unittest.TestCase):
             self.assertIn("too old", msg)
         self.assertEqual(self.sent, [])
 
+    def test_the_chosen_flag(self):
+        cells = ul.encode({"KC_A": "a"})
+        self.assertTrue(self.keeb.enumerate_lang()[0])
+        self.sent.clear()
+        number = self.keeb.builtin_codes.index("frFR")
+        self.assertTrue(self.keeb.write_user_lang(2, "haw-NZ", cells, flag="frFR")[0])
+        self.assertEqual(self.sent[0][1:16], bytes([Cmd.USER_LANG.value, UserLang.OP_BEGIN, 2, 2])
+                         + b"haw\0\0\0\0NZ" + number.to_bytes(2, "little"))
+        info = self.keeb.get_user_lang_info(2)[1]
+        self.assertEqual((info["flag"], info["override"]), ("frFR", False))
+        # The next write without one goes back to the keyboard's own choice.
+        self.assertTrue(self.keeb.write_user_lang(2, "haw-NZ", cells)[0])
+        self.assertIsNone(self.keeb.get_user_lang_info(2)[1]["flag"])
+        self.assertIsNone(self.keeb.get_user_lang_info(3)[1]["flag"])         # empty
+        self.sent.clear()
+        self.assertFalse(self.keeb.write_user_lang(2, "haw-NZ", cells, flag="xxXX")[0])
+        self.keeb.protocol_version = 52
+        ok, msg = self.keeb.write_user_lang(2, "haw-NZ", cells, flag="frFR")
+        self.assertFalse(ok)
+        self.assertIn("too old", msg)
+        self.assertEqual(self.sent, [])
+
     def test_a_nack_reading_ok_is_no_answer(self):
         self.keeb.hid.send_and_read_validate = lambda *a, **k: (
             True, bytes([0x50, Cmd.USER_LANG.value, ord("!")]) + bytes(61))

@@ -1208,11 +1208,20 @@ class MockFirmware:
                 out = st.get("outputs", b"") if st else b""
                 body += len(out).to_bytes(2, "little") + (out[-4:] or bytes(4))
                 body += bytes([self.user_lang_typing])
+            if self.protocol >= 53:
+                flag = (st or {}).get("flag")
+                body += (UserLang.NO_FLAG if flag is None else flag).to_bytes(2, "little")
             return answer(UserLang.OK, body)
         if op == UserLang.OP_BEGIN:
             record = bytes(p[5:5 + UserLang.TAG_BYTES])
             tag = lang_sets.tag_from_record(record)
-            if p[4] & ~UserLang.FLAG_OVERRIDE or tag is None:
+            flags, flag = p[4], None
+            if self.protocol >= 53 and flags & UserLang.REQ_FLAG:
+                flags &= ~UserLang.REQ_FLAG
+                flag = p[14] | (p[15] << 8)
+                if flag >= len(self.builtin_languages):
+                    return answer(12)
+            if flags & ~UserLang.FLAG_OVERRIDE or tag is None:
                 return answer(6)
             override = bool(p[4] & UserLang.FLAG_OVERRIDE)
             builtin = builtin_with_tag(record)
@@ -1224,7 +1233,7 @@ class MockFirmware:
             relist()
             code = self.builtin_languages[builtin] if override else UserLang.slot_code(slot)
             self.user_upload = {"slot": slot, "override": override, "tag": tag, "code": code,
-                                "base": builtin if override else UserLang.NO_BASE,
+                                "base": builtin if override else UserLang.NO_BASE, "flag": flag,
                                 "data": bytearray()}
             return answer(UserLang.OK)
         up = self.user_upload
@@ -1260,7 +1269,7 @@ class MockFirmware:
                 if any(cell[i] == 0 and cell[i + 1] for i in range(UserLang.CELL_WORDS - 1)):
                     return answer(5)
             self.user_slots[slot] = {"tag": up["tag"], "code": up["code"], "override": up["override"],
-                                     "base": up["base"], "cells": data, "crc": crc, "outputs": b""}
+                                     "base": up["base"], "flag": up["flag"], "cells": data, "crc": crc, "outputs": b""}
             relist()
             return answer(UserLang.OK)
         if op == UserLang.OP_CLEAR:

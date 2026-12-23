@@ -28,6 +28,7 @@ class _Core:
     def __init__(self, available=True):
         self.available, self.slots = available, {}
         self.calls, self.refuse, self.reads = [], None, []
+        self.flags = []
         self.settings, self.typing = {}, {"supported": True, "unicode_ready": True}
 
     def settings_get(self, key):
@@ -50,16 +51,16 @@ class _Core:
         for st in slots:
             if not with_keys or keys_of is not None and st["slot"] not in keys_of:
                 st.pop("keys", None)
-        return True, {"available": self.available, "typing": self.typing,
+        return True, {"available": self.available, "typing": self.typing, "flags": self.flags,
                       "slots": slots if self.available else []}
 
-    def user_language_define(self, slot, tag, keys, override=False, expected=None):
+    def user_language_define(self, slot, tag, keys, override=False, expected=None, flag=None):
         self.expected = expected
         self.calls.append(("define", slot, tag, override))
         if self.refuse:
             return False, self.refuse
         self.slots[slot] = {"tag": tag, "override": override,
-                            "keys": user_lang_outputs.normalize(keys)}
+                            "keys": user_lang_outputs.normalize(keys), "flag": flag}
         return True, {"slot": slot, "missing": []}
 
     def user_language_clear(self, slot, expected=None):
@@ -115,6 +116,37 @@ class UserLanguagesDialogTest(unittest.TestCase):
         from polyhost.services import lang_legends
         self.assertEqual(len(names), len(lang_legends.LANGUAGE_KEYCODES))
         self.assertEqual(len(set(names)), len(names))
+
+    def test_the_flag_box(self):
+        core = _Core()
+        core.slots[0] = {"tag": "la-VA", "override": False, "keys": {"KC_Q": {"normal": "q"}}}
+        dialog = self.open(core)
+        self.assertFalse(dialog.flag.isVisible())             # older firmware
+        core.flags = [{"lang": "frFR", "country": "FR"}, {"lang": "deDE", "country": "DE"},
+                      {"lang": "caES", "name": "Senyera"}]
+        dialog.load()
+        self.assertTrue(dialog.flag.isVisible())
+        self.assertEqual([dialog.flag.itemText(i) for i in range(dialog.flag.count())],
+                         ["Automatic", "France (FR)", "Germany (DE)", "Senyera"])
+        self.assertFalse(any(dialog.flag.itemIcon(i).isNull() for i in (1, 2, 3)))
+        self.assertIsNone(dialog.flag.currentData())
+        self.assertFalse(dialog.changed())
+        self.choose(dialog.flag, "deDE")
+        self.assertTrue(dialog.changed())
+        self.question.return_value = QMessageBox.No
+        dialog.reject()
+        self.assertIn("Flag: Germany (DE)", self.question.call_args[0][2])
+        dialog.save_button.click()
+        self.assertEqual(core.slots[0]["flag"], "deDE")
+        self.assertNotIn("flag", core.expected)
+        self.assertEqual(dialog.flag.currentData(), "deDE")
+        self.choose(dialog.flag, None)
+        dialog.save_button.click()
+        self.assertEqual(core.expected["flag"], "deDE")
+        self.assertIsNone(core.slots[0]["flag"])
+        core.slots[0]["flag"] = "deAT"                        # polyctl takes any language
+        dialog.load()
+        self.assertEqual(dialog.flag.currentText(), "deAT")
 
     def test_define_a_language_from_an_empty_slot(self):
         core = _Core()
@@ -196,7 +228,7 @@ class UserLanguagesDialogTest(unittest.TestCase):
     def test_a_write_names_the_language_the_window_showed(self):
         core = _Core()
         core.user_language_define(0, "la-VA", {"KC_Q": "q"})
-        shown = dict(core.slots[0])
+        shown = {k: v for k, v in core.slots[0].items() if k != "flag"}
         dialog = self.open(core)
         self.type_in(dialog.rows["normal"].legend, "ŧ")
         dialog.save_button.click()

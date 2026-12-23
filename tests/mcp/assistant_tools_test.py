@@ -474,6 +474,8 @@ class AssistantToolsTest(unittest.TestCase):
         def shown():
             st = core.user_languages_get(with_keys=True)[1]["slots"][0]
             return {k: st[k] for k in ("tag", "override", "keys")} if st["filled"] else None
+        def flag():
+            return core.user_languages_get()[1]["slots"][0]["flag"]
         old = {"KC_Q": {"normal": "q", "output": {"normal": {"unicode": "x"}}}}
         self.assertTrue(core.user_language_define(0, "la-VA", old, expected=None)[0])
         first = shown()
@@ -512,8 +514,16 @@ class AssistantToolsTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("The old language is back", msg)
         self.assertEqual(shown(), first)
-        self.assertTrue(core.user_language_define(0, "la-VA", new, expected=first)[0])
-        self.assertTrue(core.user_language_clear(0, expected=shown())[0])
+        self.assertTrue(core.user_language_define(0, "la-VA", new, expected=first, flag="frFR")[0])
+        self.assertEqual(flag(), "frFR")
+        # The flag is part of what the window showed, and it comes back with the language.
+        self.assertFalse(core.user_language_define(0, "la-VA", old, expected=shown())[0])
+        seen = {**shown(), "flag": "frFR"}
+        calls.clear()
+        with mock.patch.object(self.core.keeb, "write_user_lang", write):
+            self.assertFalse(core.user_language_define(0, "la-VA", old, expected=seen)[0])
+        self.assertEqual({**shown(), "flag": flag()}, seen)
+        self.assertTrue(core.user_language_clear(0, expected=seen)[0])
 
     def test_a_write_that_waited_too_long_does_not_run_later(self):
         self._clear_language_slots()

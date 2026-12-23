@@ -12,11 +12,12 @@ without blocking the GUI thread.
 user_lang_outputs.split() takes it.
 """
 import copy
+import functools
 import logging
 import sys
 import unicodedata
 
-from PyQt5.QtCore import QSize, Qt
+from PyQt5.QtCore import QLocale, QSize, Qt
 from PyQt5.QtGui import QGuiApplication
 from PyQt5.QtWidgets import (QCheckBox, QComboBox, QDialog, QGridLayout, QHBoxLayout, QLabel,
                              QLineEdit, QMessageBox, QPushButton, QSizePolicy, QStackedWidget,
@@ -31,6 +32,7 @@ from polyhost.gui.user_lang_board import UserLangBoard
 from polyhost.gui.user_layout_card import LEVELS, UserLayoutCard, offered
 from polyhost.i18n import N_, _, _f
 from polyhost.services import cldr_keyboard, user_lang_outputs, user_languages
+from polyhost.services.unicode_cache import UnicodeCache
 from polyhost.services.user_languages import VARIANT_NAMES, UserLanguageError
 
 log = logging.getLogger("PolyHost")
@@ -58,6 +60,10 @@ KINDS = {"": N_("What the computer's layout gives"), "legend": N_("The legend"),
 PICTURE = QSize(72 * 2, 40 * 2)
 
 
+#: The mask of regional_flags with every flag on.
+ALL_REGIONAL = 2 ** 64 - 1
+
+
 def canonical_name(name):
     """The name user_languages.decode() gives this key."""
     return user_languages.key_names()[user_languages.key_index(name)]
@@ -77,8 +83,8 @@ _RULES_SHOWN = 10
 class Draft:
     """The user language being edited."""
 
-    def __init__(self, tag="", override=False, keys=None):
-        self.tag, self.override, self.keys = tag, override, {}
+    def __init__(self, tag="", override=False, keys=None, flag=None):
+        self.tag, self.override, self.keys, self.flag = tag, override, {}, flag
         for name, spec in (keys or {}).items():
             spec = copy.deepcopy(spec)
             for level, out in (spec.get("output") or {}).items():
@@ -89,8 +95,8 @@ class Draft:
             self.keys[name] = spec
 
     def same_as(self, other):
-        return (self.tag, self.override, self.description()) == \
-            (other.tag, other.override, other.description())
+        return (self.tag, self.override, self.flag, self.description()) == \
+            (other.tag, other.override, other.flag, other.description())
 
     def changed_keys(self, other):
         """The keys that differ from `other`, in its order and then this one's."""
@@ -173,6 +179,16 @@ def _capital(text):
 
 def _mark_text(mark):
     return f"\u25CC{mark}  U+{ord(mark):04X}"
+
+
+@functools.lru_cache(maxsize=1)
+def _country_names():
+    """{"DE": "Germany"}: the countries Qt has a locale of."""
+    out = {}
+    for found in QLocale.matchingLocales(QLocale.AnyLanguage, QLocale.AnyScript,
+                                         QLocale.AnyCountry):
+        out.setdefault(found.name().split("_")[-1], QLocale.countryToString(found.country()))
+    return out
 
 
 def _shrinkable(box, letters):
@@ -310,9 +326,28 @@ class UserLanguagesDialog(QDialog):
         top.addSpacing(12)
         top.addWidget(QLabel(_("Language tag")))
         top.addWidget(self.tag)
-        top.addWidget(self.override)
+        self.flag = QComboBox()
+        self.flag.setMaxVisibleItems(20)
+        self.flag.setToolTip(_("The flag that the keyboard shows for this language. Automatic is "
+                               "the flag of the country in the language tag."))
+        self.flag.activated.connect(self._flag_picked)
+        self.flag_label, self.flags = QLabel(_("Flag")), None
+        self._icons = UnicodeCache()
+        self._list_flags([])
+        top.addSpacing(12)
+        top.addWidget(self.flag_label)
+        top.addWidget(self.flag)
         top.addStretch(1)
         main.addLayout(top)
+        self.always = QCheckBox(_("Always type this language from the keyboard"))
+        self.always.setToolTip(_("Also when a keyboard layout is installed for it on this computer"))
+        self.always.clicked.connect(self._set_always)
+        options = QHBoxLayout()
+        options.addWidget(self.override)
+        options.addSpacing(24)
+        options.addWidget(self.always)
+        options.addStretch(1)
+        main.addLayout(options)
 
         self.board = UserLangBoard([canonical_name(k) for row in BOARD for k in row], self.preview)
         self.board.picked.connect(self._pick_key)
@@ -329,10 +364,6 @@ class UserLanguagesDialog(QDialog):
             if offered() else None
         if self.layout_card:
             below.addWidget(self.layout_card, 2)
-        self.always = QCheckBox(_("Always type this language from the keyboard"))
-        self.always.setToolTip(_("Also when a keyboard layout is installed for it on this computer"))
-        self.always.clicked.connect(self._set_always)
-        main.addWidget(self.always)
         self.note = WrapLabel("")
         muted(self.note)
         main.addWidget(self.note)
@@ -439,7 +470,10 @@ class UserLanguagesDialog(QDialog):
     def _shown(self):
         """The selected slot as last read, for the core to compare before it writes."""
         st = self.slots[self.slot]
-        return {k: st[k] for k in ("tag", "override", "keys")} if st.get("filled") else None
+        if not st.get("filled"):
+            return None
+        return {k: st[k] for k in ("tag", "override", "keys", "flag")
+                if k != "flag" or st.get("flag")}
 
     def _loaded(self, ok, found, status):
         log.info("User languages read: ok=%s, filled: %s", ok,
@@ -455,6 +489,7 @@ class UserLanguagesDialog(QDialog):
         else:
             self.slots = found.get("slots") or []
             self.typing = found.get("typing") or {}
+            self._list_flags(found.get("flags") or [])
         self.status.setText(status)
         self.slot_box.clear()
         for i, st in enumerate(self.slots):
@@ -472,7 +507,8 @@ class UserLanguagesDialog(QDialog):
         self.slot = slot
         self.slot_box.setCurrentIndex(slot if self.slots else -1)
         st = self.slots[slot] if self.slots else {}
-        self.saved = Draft(st.get("tag") or "", bool(st.get("override")), st.get("keys")) \
+        self.saved = Draft(st.get("tag") or "", bool(st.get("override")), st.get("keys"),
+                           st.get("flag")) \
             if st.get("filled") else Draft()
         self.draft = copy.deepcopy(self.saved)
         self._show_draft()
@@ -498,10 +534,11 @@ class UserLanguagesDialog(QDialog):
             self._save_failed(error)
             return
         slot, tag, override = self.slot, self.draft.tag, self.draft.override
+        flag = {"flag": self.draft.flag} if self.draft.flag else {}
         keys, shown = self.draft.description(), self._shown()
         self._set_busy(_("Writing to the keyboard…"))
         self.run_async(lambda: self.core.user_language_define(
-            slot, tag, keys, override, expected=shown),
+            slot, tag, keys, override, expected=shown, **flag),
                        self._written)
 
     def _save_failed(self, error):
@@ -600,6 +637,37 @@ class UserLanguagesDialog(QDialog):
             self._draw_board()        # the legends stand where that built-in's do
         self._enable()
 
+    def _list_flags(self, flags):
+        """The choices the keyboard has; none hides the box (firmware before protocol 53)."""
+        for w in (self.flag, self.flag_label):
+            w.setVisible(bool(flags))
+        if flags == self.flags:
+            return
+        self.flags = flags
+        self.flag.clear()
+        self.flag.addItem(_("Automatic"), None)
+        names = _country_names()
+        entries = []
+        for f in flags:
+            country = f.get("country")
+            text = f.get("name") or (f"{names[country]} ({country})" if country in names
+                                     else str(country))
+            # A flag with a name is a regional one: every bit of the mask on.
+            entries.append((text, f["lang"], 0 if country else ALL_REGIONAL))
+        for text, lang, mask in sorted(entries):
+            self.flag.addItem(self._icons.get_icon_for_lang(lang, mask), text, lang)
+        _shrinkable(self.flag, 14)
+
+    def _show_flag(self):
+        flag = self.draft.flag
+        if flag and self.flag.findData(flag) < 0:      # set by polyctl
+            self.flag.addItem(self._icons.get_icon_for_lang(flag), flag, flag)
+        self.flag.setCurrentIndex(self.flag.findData(flag) if flag else 0)
+
+    def _flag_picked(self, *_args):
+        self.draft.flag = self.flag.currentData()
+        self._enable()
+
     def _row_edited(self, level, legend, output):
         self.draft.set_legend(self.key, level, legend)
         self.draft.set_output(self.key, level, output)
@@ -637,7 +705,8 @@ class UserLanguagesDialog(QDialog):
         except UserLanguageError:         # most files name a language without a country
             if tag.split("-")[0].lower() != found.locale.split("-")[0].lower():
                 tag, override = "", False    # the tag of another language: ask for one
-        self.draft = Draft(tag, override, found.keys)
+        self.draft = Draft(tag, override, found.keys,
+                           self.draft.flag if tag == self.draft.tag else None)
         self._show_draft()
         self._enable()
         self.status.setText(_f("Imported: {name}. Not saved yet.", name=found.name))
@@ -676,6 +745,7 @@ class UserLanguagesDialog(QDialog):
     def _show_draft(self):
         self.tag.setText(self.draft.tag)
         self.override.setChecked(self.draft.override)
+        self._show_flag()
         self._draw_board()
         self._show_key()
 
@@ -723,7 +793,7 @@ class UserLanguagesDialog(QDialog):
 
     def _enable(self):
         ready = bool(self.slots) and not self.busy
-        for w in (self.slot_box, self.tag, self.override, self.board, self.body, self.type_button,
+        for w in (self.slot_box, self.tag, self.override, self.flag, self.board, self.body, self.type_button,
                   self.import_button):
             w.setEnabled(ready)
         self.save_button.setEnabled(ready and self.changed())
@@ -745,6 +815,8 @@ class UserLanguagesDialog(QDialog):
         what = []
         if (self.draft.tag, self.draft.override) != (self.saved.tag, self.saved.override):
             what.append(_f("Language tag: {tag}", tag=self.draft.tag or "-"))
+        if self.draft.flag != self.saved.flag:
+            what.append(_f("Flag: {flag}", flag=self.flag.currentText()))
         keys = [k.removeprefix("KC_") for k in self.draft.changed_keys(self.saved)]
         if keys:
             what.append(_f("Keys: {keys}", keys=", ".join(keys)))

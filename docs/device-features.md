@@ -310,6 +310,12 @@ full wiring, the preview rendering and the label-measurement rules are in
   kept in `user_language_outputs/` for an older keyboard move to the keyboard on the
   first connect at v52. The largest firmware image is
   `FW_UP_MAX_SIZE` 0x1D3000 bytes from v52.
+- **A user language can show a chosen flag from v53 (`"user_lang_flag"`).** cmd 51 op 1 with
+  flag bit 1 takes the number of a built-in language after the tag, and op 0 reports it at
+  `[37..38]` (`0xFFFF`: none). The host names it by that language's code
+  (`write_user_lang(flag="deDE")`, `polyctl lang define --flag deDE`).
+  `services/user_lang_flags.py` lists each flag once for the window. A write without a flag
+  goes back to the flag of the tag's country; an assistant's write keeps the one that is set.
 - **16 user languages from v51 (`"user_lang16"`).** Index 0..15 has the language number
   8176 + index; the three user languages of an older keyboard keep 8189..8191 and are
   index 13..15. `PolyKybd.user_lang_count` is 16 on v51 and 3 on v48..v50, and the

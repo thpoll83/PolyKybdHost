@@ -394,10 +394,13 @@ class RemoteCore(Observable):
     # `expected` is sent only when the caller passes it: None says "the slot was empty".
     _OMITTED = object()
 
-    def user_language_define(self, slot, tag, keys, override=False, expected=_OMITTED):
+    def user_language_define(self, slot, tag, keys, override=False, expected=_OMITTED,
+                             flag=None):
         params = {"slot": slot, "tag": tag, "keys": keys, "override": bool(override)}
         if expected is not self._OMITTED:
             params["expected"] = expected
+        if flag is not None:
+            params["flag"] = flag
         return self._device(p.M_ULANG_DEFINE, params)
 
     def user_language_clear(self, slot, expected=_OMITTED):

@@ -535,6 +535,8 @@ class UserLang:
     TYPE_LEGENDS_US, TYPE_LEGENDS = 3, 4
     TYPING_ASK = 0xFF
     FLAG_OVERRIDE = 0x01
+    REQ_FLAG = 0x02                  # begin only (v53): the number of the chosen flag follows the tag
+    NO_FLAG = 0xFFFF                 # info [37..38] (v53): no chosen flag
     INFO_AVAILABLE, INFO_FILLED, INFO_OVERRIDE, INFO_OTHER_HALF = 0x01, 0x02, 0x04, 0x08
     NO_BASE = 0xFF
     NO_BASE16 = 0xFFFF
@@ -551,6 +553,7 @@ class UserLang:
         9: "the keyboard's flash did not read back",
         10: "a firmware update or another flash write is running",
         11: "what the keys type is damaged",
+        12: "no built-in language has the number of the chosen flag",
     }
 
     @staticmethod
