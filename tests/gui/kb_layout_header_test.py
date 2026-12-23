@@ -57,8 +57,8 @@ class HeaderTest(unittest.TestCase):
     def tearDownClass(cls):
         cls.dlg.deleteLater()
 
-    def _resize(self, width):
-        self.dlg.resize(width, 1000)
+    def _resize(self, width, height=1000):
+        self.dlg.resize(width, height)
         for _i in range(3):
             self.app.processEvents()
 
@@ -81,8 +81,11 @@ class HeaderTest(unittest.TestCase):
                     self.dlg.keycap_modes.geometry()))
 
     def test_the_preview_choices_move_below_the_layers_and_back(self):
-        choices, layers = self.dlg.header.view_choices, self.dlg.layers
-        for width, below in ((2600, False), (1100, True), (2600, False)):
+        header, layers = self.dlg.header, self.dlg.layers
+        choices = header.view_choices
+        # The width depends on the font, so it is measured.
+        fits = header.one_line_width() + self.dlg.width() - header.width()
+        for width, below in ((fits, False), (fits - 1, True), (fits, False)):
             with self.subTest(width=width):
                 self._resize(width)
                 self.assertEqual(choices.geometry().top() > layers.geometry().bottom(), below)
@@ -90,6 +93,16 @@ class HeaderTest(unittest.TestCase):
                     last = max(b.mapTo(self.dlg, b.rect().topRight()).x() for b in self.buttons)
                     self.assertGreater(choices.mapTo(self.dlg, choices.rect().topLeft()).x(), last)
                     self.assertEqual(len({b.geometry().center().y() for b in self.buttons}), 1)
+
+    def test_a_tall_window_gives_its_height_to_the_keyboard_not_to_the_header(self):
+        """On two lines the header took half of the spare height."""
+        header = self.dlg.header
+        fits = header.one_line_width() + self.dlg.width() - header.width()
+        for width in (fits, fits - 1):
+            with self.subTest(width=width):
+                self._resize(width, 1500)
+                self.assertEqual(header.height(),
+                                 header.layout().heightForWidth(header.width()))
 
     def test_the_active_button_is_as_large_as_the_others_and_not_cut_off(self):
         """A bold checked button was wider than the width reserved from the regular font."""

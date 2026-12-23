@@ -80,13 +80,20 @@ class HeaderRow(QWidget):
         self._lines.addLayout(first, 1)
         self._lines.addWidget(self.view_choices)
 
+    def one_line_width(self) -> int:
+        """The width from which the layer buttons and the choices fit beside each other."""
+        gaps = 2 * self._lines.spacing()        # after the label, and after the buttons
+        return (self.label.sizeHint().width() + self.layers.one_line_width()
+                + self.view_choices.sizeHint().width() + gaps)
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        gaps = 2 * self._lines.spacing()        # after the label, and after the buttons
-        needed = (self.label.sizeHint().width() + self.layers.one_line_width()
-                  + self.view_choices.sizeHint().width() + gaps)
-        self._lines.setDirection(QBoxLayout.LeftToRight if self.width() >= needed
+        one_line = self.width() >= self.one_line_width()
+        self._lines.setDirection(QBoxLayout.LeftToRight if one_line
                                  else QBoxLayout.TopToBottom)
+        # A stretch factor acts along the direction. On two lines it would make the header
+        # take height from the keyboard picture.
+        self._lines.setStretch(0, 1 if one_line else 0)
 
 
 # The preview's OS list: an `OsType` name and its text (product names, not translated).
