@@ -33,9 +33,17 @@ class ReadTest(unittest.TestCase):
         self.assertFalse(self.read([{**home, "home": False}])[0].needed)
 
     def test_a_strange_answer_is_an_error(self):
-        with mock.patch.object(win_layout_list, "_run", return_value="Access denied"), \
-                self.assertRaises(LayoutError):
-            win_layout_list.read(str, bool)
+        for text in ("Access denied", ""):
+            with mock.patch.object(win_layout_list, "_run", return_value=text), \
+                    self.assertRaises(LayoutError):
+                win_layout_list.read(str, bool)
+
+    def test_a_warning_before_the_answer(self):
+        text = base64.b64encode(json.dumps([{"tag": "de-DE", "name": "Deutsch", "home": True,
+                                             "tips": ["0407:00000407"]}]).encode()).decode()
+        warning = "WARNING: If the Windows Display Language has changed, it will take effect later."
+        with mock.patch.object(win_layout_list, "_run", return_value=f"{warning}\r\n{text}"):
+            self.assertEqual(len(win_layout_list.read(str, lambda _klid: False)), 1)
 
     def test_only_real_ids_reach_the_command(self):
         with mock.patch.object(win_layout_list, "_run") as run:
