@@ -370,7 +370,7 @@ full wiring, the preview rendering and the label-measurement rules are in
   The language field lists the languages that fit the typed text (`services/language_tags.py`,
   names and country pairs from CLDR in `res/language_tags.json`, written by
   `scripts/build_language_names.py`) and says what a tag means. It asks before it saves a
-  language that is not in use in the country (te-ST). The last entry is a made-up language:
+  language that is not in use in the country (te-ST), also when an imported file names it. The last entry is a made-up language:
   `qaa-ZZ`, `qab-ZZ`, … ISO 639 keeps qaa to qtz for private use. Windows lists it as
   "Private use (qaa-Latn-ZZ)", without a three-letter abbreviation.
   The user can name the installed layout on Windows (`Layout Display Name` in the registry,

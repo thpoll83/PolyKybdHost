@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 12:59+0000\n"
+"POT-Creation-Date: 2026-12-23 13:19+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fa\n"
@@ -2216,7 +2216,7 @@ msgid "Cancelling — waiting for current chunk to finish…"
 msgstr "در حال لغو — منتظر پایان قطعهٔ کنونی…"
 
 #: polyhost/gui/i18n_qt.py:89 polyhost/gui/settings_dialog.py:187
-#: polyhost/gui/user_lang_settings.py:172
+#: polyhost/gui/user_lang_settings.py:185
 msgid "Language"
 msgstr "زبان"
 
@@ -2398,13 +2398,13 @@ msgstr "پیکربندی نقشهٔ کلید"
 msgid "Key layout"
 msgstr "چیدمان کلیدها"
 
-#: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_lang_settings.py:247
-#: polyhost/gui/user_lang_settings.py:284
-#: polyhost/gui/user_lang_settings.py:291
-#: polyhost/gui/user_languages_tab.py:292
-#: polyhost/gui/user_languages_tab.py:307
-#: polyhost/gui/user_languages_tab.py:396
-#: polyhost/gui/user_languages_tab.py:605
+#: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_lang_settings.py:62
+#: polyhost/gui/user_lang_settings.py:286
+#: polyhost/gui/user_lang_settings.py:293
+#: polyhost/gui/user_languages_tab.py:312
+#: polyhost/gui/user_languages_tab.py:332
+#: polyhost/gui/user_languages_tab.py:431
+#: polyhost/gui/user_languages_tab.py:642
 msgid "Custom languages"
 msgstr "زبان‌های سفارشی"
 
@@ -2520,8 +2520,8 @@ msgid "Off"
 msgstr "خاموش"
 
 #: polyhost/gui/keyboard_settings.py:326 polyhost/gui/settings_dialog.py:54
-#: polyhost/gui/user_lang_settings.py:112
-#: polyhost/gui/user_lang_settings.py:254
+#: polyhost/gui/user_lang_settings.py:124
+#: polyhost/gui/user_lang_settings.py:256
 msgid "Automatic"
 msgstr "خودکار"
 
@@ -5220,7 +5220,7 @@ msgstr "با Caps Lock کلید همان چیزی را تایپ می‌کند ک
 msgid "The keyboard layout of the computer decides what the key types."
 msgstr "چیدمان صفحه‌کلید رایانه تعیین می‌کند که کلید چه تایپ کند."
 
-#: polyhost/gui/user_lang_settings.py:28 polyhost/gui/user_lang_settings.py:135
+#: polyhost/gui/user_lang_settings.py:28 polyhost/gui/user_lang_settings.py:147
 #, python-brace-format
 msgid "A language of your own: {tag}"
 msgstr "زبانی از خودتان: {tag}"
@@ -5253,292 +5253,297 @@ msgstr "{tag} یعنی {language}، {country}."
 msgid "This language is not common there. Is it the one you mean?"
 msgstr "این زبان در آنجا رایج نیست. آیا منظورتان همین زبان است؟"
 
-#: polyhost/gui/user_lang_settings.py:114
+#: polyhost/gui/user_lang_settings.py:63
+msgid "The computer and the keyboard use this tag. Is it right?"
+msgstr "رایانه و صفحه‌کلید از این برچسب استفاده می‌کنند. درست است؟"
+
+#: polyhost/gui/user_lang_settings.py:126
 msgid "Own picture"
 msgstr "تصویر دلخواه"
 
-#: polyhost/gui/user_lang_settings.py:155
+#: polyhost/gui/user_lang_settings.py:168
 msgid "Language settings"
 msgstr "تنظیمات زبان"
 
-#: polyhost/gui/user_lang_settings.py:164
+#: polyhost/gui/user_lang_settings.py:177
 #, python-brace-format
 msgid "e.g. {tag}"
 msgstr "مثلاً {tag}"
 
-#: polyhost/gui/user_lang_settings.py:165
+#: polyhost/gui/user_lang_settings.py:178
 msgid "Type a language or a country and pick an entry. You can also type the tag, e.g. la-VA, haw-US or sr-Latn-RS."
 msgstr "یک زبان یا کشور بنویسید و یک مورد را انتخاب کنید. می‌توانید برچسب را هم بنویسید، مثلاً la-VA، haw-US یا sr-Latn-RS."
 
-#: polyhost/gui/user_lang_settings.py:177
+#: polyhost/gui/user_lang_settings.py:190
 msgid "The flag that the keyboard shows for this language. Automatic is the flag of the country in the language tag."
 msgstr "پرچمی که صفحه‌کلید برای این زبان نشان می‌دهد. «خودکار» پرچم کشوری است که در برچسب زبان آمده است."
 
-#: polyhost/gui/user_lang_settings.py:182
+#: polyhost/gui/user_lang_settings.py:195
 msgid "Flag"
 msgstr "پرچم"
 
-#: polyhost/gui/user_lang_settings.py:186
+#: polyhost/gui/user_lang_settings.py:199
 msgid "Replace the built-in language with this tag"
 msgstr "جایگزینی زبان داخلی دارای این برچسب"
 
-#: polyhost/gui/user_lang_settings.py:189
+#: polyhost/gui/user_lang_settings.py:202
 msgid "Always use Unicode input"
 msgstr "همیشه استفاده از ورودی Unicode"
 
-#: polyhost/gui/user_lang_settings.py:191
+#: polyhost/gui/user_lang_settings.py:204
 msgid "Also when a keyboard layout is installed for it on this computer"
 msgstr "حتی وقتی چیدمان صفحه‌کلیدی برای آن در این رایانه نصب شده است"
 
-#: polyhost/gui/user_lang_settings.py:197
+#: polyhost/gui/user_lang_settings.py:210
 msgid "Import a CLDR keyboard…"
 msgstr "وارد کردن صفحه‌کلید CLDR…"
 
-#: polyhost/gui/user_lang_settings.py:198
+#: polyhost/gui/user_lang_settings.py:211
 msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
-msgstr "یک پروندهٔ چیدمان صفحه‌کلید (.xml) از پروژهٔ Unicode CLDR را در این پنجره می‌خواند. ذخیره پس از آن انجام می‌شود."
+msgstr "یک پروندهٔ چیدمان صفحه‌کلید (.xml) از پروژهٔ Unicode CLDR را در این پنجره می‌خواند. پس از آن باید آن را ذخیره کنید."
 
-#: polyhost/gui/user_lang_settings.py:201
+#: polyhost/gui/user_lang_settings.py:214
 msgid "Empty this custom language…"
 msgstr "خالی کردن این زبان سفارشی…"
 
-#: polyhost/gui/user_lang_settings.py:248
-msgid "The computer and the keyboard use this tag. Is it right?"
-msgstr "رایانه و صفحه‌کلید از این برچسب استفاده می‌کنند. درست است؟"
-
-#: polyhost/gui/user_lang_settings.py:256
+#: polyhost/gui/user_lang_settings.py:258
 msgid "Choose a picture…"
 msgstr "انتخاب تصویر…"
 
-#: polyhost/gui/user_lang_settings.py:277
+#: polyhost/gui/user_lang_settings.py:279
 msgid "Choose a picture for the flag"
 msgstr "انتخاب تصویر برای پرچم"
 
-#: polyhost/gui/user_lang_settings.py:278
+#: polyhost/gui/user_lang_settings.py:280
 msgid "Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 msgstr "تصاویر (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 
-#: polyhost/gui/user_lang_settings.py:285
+#: polyhost/gui/user_lang_settings.py:287
 #, python-brace-format
 msgid "Could not read the picture: {error}"
 msgstr "خواندن تصویر ممکن نشد: {error}"
 
-#: polyhost/gui/user_lang_settings.py:292
+#: polyhost/gui/user_lang_settings.py:294
 msgid "The keyboard shows the picture like this, with the language code at its right. Use it?"
 msgstr "صفحه‌کلید تصویر را این‌گونه نشان می‌دهد و کد زبان در سمت راست آن است. استفاده شود؟"
 
-#: polyhost/gui/user_languages_tab.py:46
+#: polyhost/gui/user_languages_tab.py:47
 msgid "This computer takes no Unicode input now because IBus is not running, so the keyboard sends only the other keys you chose, not the characters."
 msgstr "این رایانه اکنون ورودی Unicode را نمی‌پذیرد، چون IBus اجرا نمی‌شود؛ بنابراین صفحه‌کلید فقط کلیدهای دیگر انتخاب‌شده را می‌فرستد، نه نویسه‌ها را."
 
-#: polyhost/gui/user_languages_tab.py:48
+#: polyhost/gui/user_languages_tab.py:49
 msgid "This computer takes no Unicode input now because WinCompose is not running, so the keyboard sends only the other keys you chose, not the characters."
 msgstr "این رایانه اکنون ورودی Unicode را نمی‌پذیرد، چون WinCompose اجرا نمی‌شود؛ بنابراین صفحه‌کلید فقط کلیدهای دیگر انتخاب‌شده را می‌فرستد، نه نویسه‌ها را."
 
-#: polyhost/gui/user_languages_tab.py:50
+#: polyhost/gui/user_languages_tab.py:51
 msgid "This computer takes no Unicode input now because PolyHost has no Accessibility permission, so the keyboard sends only the other keys you chose, not the characters."
 msgstr "این رایانه اکنون ورودی Unicode را نمی‌پذیرد، چون PolyHost مجوز دسترس‌پذیری ندارد؛ بنابراین صفحه‌کلید فقط کلیدهای دیگر انتخاب‌شده را می‌فرستد، نه نویسه‌ها را."
 
-#: polyhost/gui/user_languages_tab.py:87
+#: polyhost/gui/user_languages_tab.py:90
 msgid "Language settings…"
 msgstr "تنظیمات زبان…"
 
-#: polyhost/gui/user_languages_tab.py:110
+#: polyhost/gui/user_languages_tab.py:113
 msgid "Type what the keys show"
 msgstr "تایپ آنچه کلیدها نشان می‌دهند"
 
-#: polyhost/gui/user_languages_tab.py:111
+#: polyhost/gui/user_languages_tab.py:114
 msgid "Every legend without an output of its own types itself"
 msgstr "هر نوشته‌ای که خروجی جداگانه ندارد، خودش را تایپ می‌کند"
 
-#: polyhost/gui/user_languages_tab.py:113
+#: polyhost/gui/user_languages_tab.py:116
 msgid "Save to the keyboard"
 msgstr "ذخیره در صفحه‌کلید"
 
-#: polyhost/gui/user_languages_tab.py:136
+#: polyhost/gui/user_languages_tab.py:139
 msgid "Reading the custom languages…"
 msgstr "در حال خواندن زبان‌های سفارشی…"
 
-#: polyhost/gui/user_languages_tab.py:194
+#: polyhost/gui/user_languages_tab.py:197
 #, python-brace-format
 msgid "Cannot read the custom languages: {error}"
 msgstr "خواندن زبان‌های سفارشی ممکن نیست: {error}"
 
-#: polyhost/gui/user_languages_tab.py:197
+#: polyhost/gui/user_languages_tab.py:200
 msgid "This keyboard's firmware has no custom languages. They need firmware protocol 48 or newer."
 msgstr "میان‌افزار این صفحه‌کلید زبان‌های سفارشی ندارد. این زبان‌ها به میان‌افزار با پروتکل 48 یا جدیدتر نیاز دارند."
 
-#: polyhost/gui/user_languages_tab.py:251
+#: polyhost/gui/user_languages_tab.py:255
 msgid "New custom language…"
 msgstr "زبان سفارشی جدید…"
 
-#: polyhost/gui/user_languages_tab.py:259
+#: polyhost/gui/user_languages_tab.py:263
 msgid "Give at least one key a legend first."
 msgstr "ابتدا دست‌کم برای یک کلید نوشته‌ای تعیین کنید."
 
-#: polyhost/gui/user_languages_tab.py:274
-#: polyhost/gui/user_languages_tab.py:313
+#: polyhost/gui/user_languages_tab.py:284
+#: polyhost/gui/user_languages_tab.py:338
 msgid "Writing to the keyboard…"
 msgstr "در حال نوشتن روی صفحه‌کلید…"
 
-#: polyhost/gui/user_languages_tab.py:289
+#: polyhost/gui/user_languages_tab.py:296
+#, python-brace-format
+msgid "The keyboard no longer has {language}."
+msgstr "صفحه‌کلید دیگر {language} را ندارد."
+
+#: polyhost/gui/user_languages_tab.py:309
 #, python-brace-format
 msgid "Could not save the custom language: {error}"
 msgstr "ذخیرهٔ زبان سفارشی ممکن نشد: {error}"
 
-#: polyhost/gui/user_languages_tab.py:302
-#: polyhost/gui/user_languages_tab.py:482
+#: polyhost/gui/user_languages_tab.py:325
+#: polyhost/gui/user_languages_tab.py:517
 #, python-brace-format
 msgid "The keyboard has no glyph for: {characters}"
 msgstr "صفحه‌کلید برای این نویسه‌ها گلیف ندارد: {characters}"
 
-#: polyhost/gui/user_languages_tab.py:308
+#: polyhost/gui/user_languages_tab.py:333
 #, python-brace-format
 msgid "Empty this custom language? The keyboard then no longer has {language}."
 msgstr "این زبان سفارشی خالی شود؟ صفحه‌کلید دیگر {language} را نخواهد داشت."
 
-#: polyhost/gui/user_languages_tab.py:321
+#: polyhost/gui/user_languages_tab.py:346
 msgid "Emptied."
 msgstr "خالی شد."
 
-#: polyhost/gui/user_languages_tab.py:323
+#: polyhost/gui/user_languages_tab.py:348
 #, python-brace-format
 msgid "Could not empty the custom language: {error}"
 msgstr "خالی کردن زبان سفارشی ممکن نشد: {error}"
 
-#: polyhost/gui/user_languages_tab.py:397
+#: polyhost/gui/user_languages_tab.py:432
 msgid "The layout gets what is saved on the keyboard. Save your changes first?"
 msgstr "چیدمان آنچه را در صفحه‌کلید ذخیره شده دریافت می‌کند. اول تغییرات خود را ذخیره می‌کنید؟"
 
-#: polyhost/gui/user_languages_tab.py:429
+#: polyhost/gui/user_languages_tab.py:464
 msgid "CLDR keyboard files (*.xml)"
 msgstr "پرونده‌های صفحه‌کلید CLDR (*.xml)"
 
-#: polyhost/gui/user_languages_tab.py:429
-#: polyhost/gui/user_languages_tab.py:441
-#: polyhost/gui/user_languages_tab.py:457
+#: polyhost/gui/user_languages_tab.py:464
+#: polyhost/gui/user_languages_tab.py:476
+#: polyhost/gui/user_languages_tab.py:492
 msgid "Import a CLDR keyboard"
 msgstr "وارد کردن صفحه‌کلید CLDR"
 
-#: polyhost/gui/user_languages_tab.py:436
+#: polyhost/gui/user_languages_tab.py:471
 #, python-brace-format
 msgid "Could not import the file: {error}"
 msgstr "وارد کردن پرونده ممکن نشد: {error}"
 
-#: polyhost/gui/user_languages_tab.py:441
+#: polyhost/gui/user_languages_tab.py:476
 msgid "The file replaces these changes. Import it?"
 msgstr "این فایل جایگزین این تغییرات می‌شود. وارد شود؟"
 
-#: polyhost/gui/user_languages_tab.py:454
+#: polyhost/gui/user_languages_tab.py:489
 #, python-brace-format
 msgid "Imported: {name}."
 msgstr "وارد شد: {name}."
 
-#: polyhost/gui/user_languages_tab.py:463
+#: polyhost/gui/user_languages_tab.py:498
 msgid "The file does not say which country the language is for. Choose it in the language settings."
 msgstr "در فایل نیامده که زبان برای کدام کشور است. آن را در تنظیمات زبان انتخاب کنید."
 
-#: polyhost/gui/user_languages_tab.py:466
+#: polyhost/gui/user_languages_tab.py:501
 #, python-brace-format
 msgid "Keys left out because a custom language has no such level (Shift+AltGr, for example): {n}"
 msgstr "کلیدهای کنارگذاشته‌شده، چون زبان سفارشی چنین سطحی ندارد (مثلاً Shift+AltGr): {n}"
 
-#: polyhost/gui/user_languages_tab.py:469
+#: polyhost/gui/user_languages_tab.py:504
 #, python-brace-format
 msgid "Keys without an output, because their rules do more than add an accent: {keys}"
 msgstr "کلیدهای بدون خروجی، چون قاعده‌هایشان بیش از افزودن یک نشانه انجام می‌دهند: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:471
+#: polyhost/gui/user_languages_tab.py:506
 #, python-brace-format
 msgid "Keys with more characters than one key can hold: {keys}"
 msgstr "کلیدهایی با نویسه‌های بیشتر از گنجایش یک کلید: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:477
+#: polyhost/gui/user_languages_tab.py:512
 msgid "The keyboard cannot do these replacements of the file:"
 msgstr "صفحه‌کلید نمی‌تواند این جایگزینی‌های فایل را انجام دهد:"
 
-#: polyhost/gui/user_languages_tab.py:543
+#: polyhost/gui/user_languages_tab.py:578
 msgid "Install on this computer…"
 msgstr "نصب در این رایانه…"
 
-#: polyhost/gui/user_languages_tab.py:544
+#: polyhost/gui/user_languages_tab.py:579
 msgid "Layout on this computer…"
 msgstr "چیدمان در این رایانه…"
 
-#: polyhost/gui/user_languages_tab.py:544
+#: polyhost/gui/user_languages_tab.py:579
 msgid "Update the layout…"
 msgstr "به‌روزرسانی چیدمان…"
 
-#: polyhost/gui/user_languages_tab.py:566
+#: polyhost/gui/user_languages_tab.py:601
 msgid "Not saved yet"
 msgstr "هنوز ذخیره نشده است"
 
-#: polyhost/gui/user_languages_tab.py:567
+#: polyhost/gui/user_languages_tab.py:602
 msgid "The keyboard uses your changes after you save them."
 msgstr "صفحه‌کلید پس از ذخیره از تغییرات استفاده می‌کند."
 
-#: polyhost/gui/user_languages_tab.py:569
+#: polyhost/gui/user_languages_tab.py:604
 msgid "New custom language"
 msgstr "زبان سفارشی جدید"
 
-#: polyhost/gui/user_languages_tab.py:570
+#: polyhost/gui/user_languages_tab.py:605
 msgid "Click a key, then type what it shows. A key without a normal legend shows the US English one."
 msgstr "روی یک کلید کلیک کنید، سپس آنچه را نشان می‌دهد تایپ کنید. کلیدی که نوشتهٔ عادی ندارد، نوشتهٔ انگلیسی آمریکا را نشان می‌دهد."
 
-#: polyhost/gui/user_languages_tab.py:575
+#: polyhost/gui/user_languages_tab.py:610
 msgid "The keyboard layout of the computer decides what the keys type."
 msgstr "چیدمان صفحه‌کلید رایانه تعیین می‌کند که کلیدها چه تایپ کنند."
 
-#: polyhost/gui/user_languages_tab.py:577
+#: polyhost/gui/user_languages_tab.py:613
 msgid "The language always uses Unicode input."
 msgstr "این زبان همیشه از ورودی Unicode استفاده می‌کند."
 
-#: polyhost/gui/user_languages_tab.py:580
+#: polyhost/gui/user_languages_tab.py:616
 msgid "The language uses the layout installed on this computer."
 msgstr "این زبان از چیدمان نصب‌شده در این رایانه استفاده می‌کند."
 
-#: polyhost/gui/user_languages_tab.py:583
+#: polyhost/gui/user_languages_tab.py:619
 #: polyhost/gui/user_layout_dialog.py:250
 msgid "The language has changed since the installation. Update the layout."
 msgstr "زبان پس از نصب تغییر کرده است. چیدمان را به‌روزرسانی کنید."
 
-#: polyhost/gui/user_languages_tab.py:587
+#: polyhost/gui/user_languages_tab.py:623
 #: polyhost/gui/user_layout_dialog.py:256
 msgid "Log out and in once to use the layout."
 msgstr "برای استفاده از چیدمان، یک بار از سیستم خارج و دوباره وارد شوید."
 
-#: polyhost/gui/user_languages_tab.py:590
+#: polyhost/gui/user_languages_tab.py:626
 msgid "What a key types is stored on this computer. A keyboard with firmware protocol 52 or newer types it; with this one the keys type it once the language is installed as a keyboard layout (Linux)."
 msgstr "آنچه کلید تایپ می‌کند در این رایانه ذخیره می‌شود. صفحه‌کلیدی با پروتکل میان‌افزار 52 یا جدیدتر آن را تایپ می‌کند؛ با این صفحه‌کلید، پس از نصب زبان به‌عنوان چیدمان صفحه‌کلید، کلیدها آن را تایپ می‌کنند (Linux)."
 
-#: polyhost/gui/user_languages_tab.py:594
+#: polyhost/gui/user_languages_tab.py:631
 msgid "The language uses Unicode input, because this computer has no layout for it."
 msgstr "این زبان از ورودی Unicode استفاده می‌کند، چون این رایانه چیدمانی برای آن ندارد."
 
-#: polyhost/gui/user_languages_tab.py:599
+#: polyhost/gui/user_languages_tab.py:636
 msgid "Saved on the keyboard"
 msgstr "در صفحه‌کلید ذخیره شده است"
 
-#: polyhost/gui/user_languages_tab.py:605
+#: polyhost/gui/user_languages_tab.py:642
 msgid "Discard the changes that are not saved?"
 msgstr "تغییرات ذخیره‌نشده کنار گذاشته شوند؟"
 
-#: polyhost/gui/user_languages_tab.py:611
+#: polyhost/gui/user_languages_tab.py:648
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "برچسب زبان: {tag}"
 
-#: polyhost/gui/user_languages_tab.py:613
+#: polyhost/gui/user_languages_tab.py:650
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr "پرچم: {flag}"
 
-#: polyhost/gui/user_languages_tab.py:616
+#: polyhost/gui/user_languages_tab.py:653
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "کلیدها: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:619
+#: polyhost/gui/user_languages_tab.py:656
 msgid "These changes are not on the keyboard yet:"
 msgstr "این تغییرات هنوز روی صفحه‌کلید نیستند:"
 

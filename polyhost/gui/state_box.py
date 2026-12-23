@@ -65,9 +65,8 @@ class StateBox(QFrame):
         style = (f"QFrame#stateBox {{ background: {back}; "
                  f"border: 1px solid {color}; border-{start}: {px(5)}px solid {color}; "
                  f"border-radius: {px(6)}px; }}")
-        if style == self.styleSheet():      # setting it sends the events of changeEvent()
-            return
-        self.setStyleSheet(style)
+        if style != self.styleSheet():      # setting it sends the events of changeEvent()
+            self.setStyleSheet(style)
         # Each icon file has a colour of its own. This one is the box's, mixed with the text's:
         # alone it has a contrast of only 2.5:1 to the background in the light theme.
         ink = section_colors.mix(color, palette.color(QPalette.WindowText).name(), 170)

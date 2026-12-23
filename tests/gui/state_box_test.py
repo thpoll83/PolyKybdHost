@@ -65,6 +65,12 @@ class StateBoxTest(unittest.TestCase):
         self.app.processEvents()
         self.assertNotEqual(box.styleSheet(), light)
 
+    def test_two_states_of_one_colour_have_their_own_icons(self):
+        box = self.box("info")
+        info = box.icon.pixmap().toImage()
+        box.set_state("busy", "Reading…")
+        self.assertNotEqual(box.icon.pixmap().toImage(), info)
+
     def test_the_height_follows_the_text(self):
         box = self.box()
         short = box.minimumSizeHint().height()

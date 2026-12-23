@@ -25,7 +25,8 @@ from polyhost.gui.ui_kit import CARD_STYLE, CHOICE_STYLE, set_button_icon
 from polyhost.gui.user_lang_board import UserLangBoard, tap_keycode
 from polyhost.gui.user_lang_draft import Draft, output_kind
 from polyhost.gui.user_lang_key_card import KeyCard
-from polyhost.gui.user_lang_settings import LanguageSettings, flag_icon, flag_name, language_label
+from polyhost.gui.user_lang_settings import (LanguageSettings, flag_icon, flag_name, language_label,
+                                             tag_is_meant)
 from polyhost.gui.user_layout_dialog import UserLayoutDialog, offered, types_something
 from polyhost.i18n import N_, _, _f
 from polyhost.services import (cldr_keyboard, language_tags, user_lang_outputs, user_languages)
@@ -76,6 +77,8 @@ class UserLanguagesTab(QWidget):
         self.saved, self.draft = Draft(), Draft()
         self.slot, self.settings = 0, None    # settings: the open LanguageSettings
         self.always = False                   # does the saved one always use Unicode input
+        self._always_next = None              # the same for a new tag, until that is saved
+        self._meant = ""                      # the last tag the user confirmed
         self.key = canonical_name("KC_Q")
         self.setStyleSheet(CARD_STYLE + CHOICE_STYLE)
         main = QVBoxLayout(self)
@@ -224,6 +227,7 @@ class UserLanguagesTab(QWidget):
             if st.get("filled") else Draft()
         self.draft = copy.deepcopy(self.saved)
         self.always = bool(self.saved.tag) and self.saved.tag in self._always_tags()
+        self._always_next = None
         self._list_languages()
         self._show_draft()
         if self.layouts:
@@ -269,12 +273,28 @@ class UserLanguagesTab(QWidget):
             self._save_failed(error)
             return
         slot, tag, override = self.slot, self.draft.tag, self.draft.override
+        # The language settings ask about a tag that is typed there, but a file has one too.
+        if tag not in (self.saved.tag, self._meant):
+            if not tag_is_meant(self, tag):
+                self.open_settings(lambda: self._save(then))
+                return
+            self._meant = tag
         flag = {"flag": self.draft.flag} if self.draft.flag else {}
         keys, shown = self.draft.description(), self._shown()
         self._set_busy(_("Writing to the keyboard…"))
         self.run_async(lambda: self.core.user_language_define(
             slot, tag, keys, override, expected=shown, **flag),
-                       lambda ok, result: self._written(ok, result, then))
+                       lambda ok, result: self._written(ok, result, lambda: self._read_back(
+                           slot, tag, then)))
+
+    def _read_back(self, slot, tag, then):
+        """Go on with `then` when the keyboard still has the language that was written:
+        another program can change it, and another keyboard can be connected."""
+        if (self.slot, self.saved.tag) == (slot, tag):
+            then()
+        else:
+            self._say(_f("The keyboard no longer has {language}.", language=language_label(tag)),
+                      "warning")
 
     def _own_tag(self):
         """The tag for a made-up language in this slot."""
@@ -298,9 +318,14 @@ class UserLanguagesTab(QWidget):
         if not ok:
             self._save_failed(result)
             return
+        error = "" if self._always_next is None else \
+            self._store_always(self.draft.tag, self._always_next)
         missing = (result or {}).get("missing") if isinstance(result, dict) else None
-        self.load(_f("The keyboard has no glyph for: {characters}", characters=" ".join(missing))
-                  if missing else "", then, "warning" if missing else "")
+        if missing and not error:
+            self.load(_f("The keyboard has no glyph for: {characters}",
+                         characters=" ".join(missing)), then, "warning")
+        else:
+            self.load(error, then, "error" if error else "")
 
     def _clear(self):
         if message_box.question(
@@ -325,14 +350,13 @@ class UserLanguagesTab(QWidget):
     def _always_tags(self):
         return language_typing.tags(self.core.settings_get(language_typing.SETTING))
 
-    def _set_always(self, on):
-        tag = self.saved.tag
+    def _store_always(self, tag, on):
+        """Store the choice "Always use Unicode input" for `tag`; the error, "" for none."""
         found = self._always_tags() - {tag} | ({tag} if on else set())
         ok, msg = self.core.settings_set(language_typing.SETTING, ",".join(sorted(found)),
                                          source="user languages window")
-        self.always = on if ok else not on
-        self._say("" if ok else str(msg), "" if ok else "error")
         self._on_layout_changed()
+        return "" if ok else str(msg)
 
     # -- editing -------------------------------------------------------------------
 
@@ -360,10 +384,12 @@ class UserLanguagesTab(QWidget):
 
     def open_settings(self, then=lambda: None, cancelled=lambda: None):
         """Which language this is, its flag, and how it is used."""
+        always = self.always if self._always_next is None else self._always_next
         dialog = LanguageSettings(
             self.draft, self._own_tag(), self._icons, self.flags, self.own_picture,
-            always=self.always if self.saved.tag and self.typing.get("supported") else None,
-            stored=bool(self.slots[self.slot].get("filled")), parent=self)
+            always=always if self.saved.tag and self.typing.get("supported") else None,
+            stored=bool(self.slots[self.slot].get("filled")),
+            meant=(self.saved.tag, self._meant), parent=self)
 
         def done(result):
             dialog.deleteLater()
@@ -373,6 +399,8 @@ class UserLanguagesTab(QWidget):
             elif result == LanguageSettings.EMPTY:
                 self._clear()
             else:
+                if result == QDialog.Accepted:       # it asked about an unusual tag
+                    self._meant = dialog.tag_value()
                 self._settings_edited(dialog)
                 self._import() if result == LanguageSettings.IMPORT else then()
         dialog.finished.connect(done)
@@ -385,8 +413,15 @@ class UserLanguagesTab(QWidget):
         self._list_languages()
         self._show_draft()                # the legends stand where those of a replaced one do
         self._say()
-        if dialog.always_value() not in (None, self.always):
-            self._set_always(dialog.always_value())
+        always, self._always_next = dialog.always_value(), None
+        if always is None:
+            return
+        if self.draft.tag != self.saved.tag:     # stored with the new tag, by _written()
+            self._always_next = always
+        elif always != self.always:
+            error = self._store_always(self.saved.tag, always)
+            self.always = self.always if error else always
+            self._say(error, "error" if error else "")
 
     def _open_layouts(self):
         """The layout is made from the language on the keyboard."""
@@ -569,11 +604,12 @@ class UserLanguagesTab(QWidget):
             return "info", _("New custom language"), \
                 _("Click a key, then type what it shows. A key without a normal legend shows "
                   "the US English one.")
-        kind, text = "ok", []
+        kind, text, unicode_input = "ok", [], False
         state = self.layouts.state if self.layouts else None
         if not types_something(self.saved.keys):
             text.append(_("The keyboard layout of the computer decides what the keys type."))
         elif self.typing.get("supported") and self.always:
+            unicode_input = True
             text.append(_("The language always uses Unicode input."))
         elif state and state.installed:
             if state.current:
@@ -591,11 +627,12 @@ class UserLanguagesTab(QWidget):
                           "firmware protocol 52 or newer types it; with this one the keys type "
                           "it once the language is installed as a keyboard layout (Linux)."))
         else:
+            unicode_input = True
             text.append(_("The language uses Unicode input, because this computer has no layout "
                           "for it."))
-            if not self.typing.get("unicode_ready"):
-                kind = "warning"
-                text.append(_(NO_UNICODE.get(sys.platform, NO_UNICODE["linux"])))
+        if unicode_input and not self.typing.get("unicode_ready"):
+            kind = "warning"
+            text.append(_(NO_UNICODE.get(sys.platform, NO_UNICODE["linux"])))
         return kind, _("Saved on the keyboard"), " ".join(text)
 
     # -- unsaved changes ---------------------------------------------------------------

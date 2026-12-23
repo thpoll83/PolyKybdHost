@@ -480,6 +480,33 @@ class UserLanguagesTabTest(unittest.TestCase):
         self.type_in(settings.tag, "la-XX")
         self.assertIn("no country with the code XX", settings.meaning.text())
 
+    def test_a_confirmed_tag_is_not_asked_about_again(self):
+        core = _Core()
+        dialog = self.open(core)
+        self.type_in(dialog.card.rows["normal"].legend, "q")
+        self.settings(dialog, "te-ST")
+        self.question.assert_called_once()
+        dialog.save_button.click()
+        self.settings(dialog)
+        self.question.assert_called_once()
+        self.assertEqual(core.calls, [("define", 0, "te-ST", False)])
+
+    def test_the_tag_of_a_file_is_asked_about(self):
+        core = _Core()
+        dialog = self.open(core)
+        path = os.path.join(os.environ["XDG_CONFIG_HOME"], "te.xml")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("""<keyboard3 locale="te-ST"><info name="Test"/><layers formId="iso">
+                       <layer modifiers="none"><row keys="1"/></layer></layers></keyboard3>""")
+        self._import(dialog, path)
+        self.question.return_value = QMessageBox.No
+        dialog.save_button.click()
+        self.assertIn("Telugu", self.question.call_args.args[2])
+        self.assertEqual(core.calls, [])
+        self.question.return_value = QMessageBox.Yes
+        dialog.settings.accept()                               # goes on with the save
+        self.assertEqual(core.calls, [("define", 0, "te-ST", False)])
+
     def test_a_missing_tag_is_asked_for(self):
         core = _Core()
         dialog = self.open(core)
@@ -584,6 +611,42 @@ class UserLanguagesTabTest(unittest.TestCase):
         read.assert_not_called()
         self.pick(dialog, 1)                                   # not on the keyboard yet
         self.assertFalse(dialog.settings.always.isVisible())
+
+    def test_the_choice_belongs_to_the_tag_it_was_made_with(self):
+        core = _Core()
+        core.user_language_define(0, "la-VA", {"KC_Q": {"normal": "q", "output": "legend"}})
+        dialog = self.open(core)
+        dialog.settings_button.click()
+        self.type_in(dialog.settings.tag, "de-DE")
+        dialog.settings.always.click()
+        dialog.settings.accept()
+        self.assertEqual(core.settings, {})                    # not before the save
+        dialog.settings_button.click()
+        self.assertTrue(dialog.settings.always.isChecked())
+        dialog.settings.accept()
+        dialog.save_button.click()
+        self.assertEqual(core.settings, {uld.language_typing.SETTING: "de-DE"})
+        self.assertIn("always uses Unicode input", dialog.status.text())
+        # A new tag keeps the choice, too.
+        self.settings(dialog, "fr-FR")
+        with mock.patch.object(core, "settings_set", return_value=(False, "read only")):
+            dialog.save_button.click()
+        self.assertEqual((dialog.status.kind, dialog.status.title.text()), ("error", "read only"))
+
+    def test_the_unicode_input_of_the_computer_is_not_ready(self):
+        core = _Core()
+        core.typing = {"supported": True, "unicode_ready": False}
+        core.user_language_define(0, "la-VA", {"KC_Q": {"normal": "q", "output": "legend"}})
+        core.user_language_define(1, "de-DE", {"KC_Q": "q"})
+        for always in ("", "la-VA"):
+            core.settings[uld.language_typing.SETTING] = always
+            dialog = self.open(core)
+            self.assertEqual("always uses" in dialog.status.text(), bool(always))
+            self.assertIn(uld.NO_UNICODE.get(uld.sys.platform, uld.NO_UNICODE["linux"]),
+                          dialog.status.text())
+            self.assertEqual(dialog.status.kind, "warning")
+        self.pick(dialog, 1)                                   # types nothing
+        self.assertEqual(dialog.status.kind, "ok")
 
     def test_a_choice_that_was_not_offered_stays(self):
         """The setting is one for all keyboards; this keyboard cannot type a language."""

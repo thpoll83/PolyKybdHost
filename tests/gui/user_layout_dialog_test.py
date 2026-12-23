@@ -237,6 +237,22 @@ class UserLayoutDialogTest(unittest.TestCase):
         self.assertIn("unplugged", dialog.status.text())
         self.assertFalse(window.isVisible())
 
+    def test_a_language_that_was_replaced_after_the_save_is_not_offered(self):
+        dialog, window = self.open(("la-VA", LA))
+        window.reject()
+        dialog.draft.set_legend("KC_A", "normal", "ā")
+        dialog._say()
+
+        def define(slot, tag, keys, override=False, expected=None):
+            dialog.core.slots[slot]["tag"] = "de-DE"          # by another program
+            return True, {}
+        dialog.core.user_language_define = define
+        with mock.patch.object(uld.message_box, "question", return_value=QMessageBox.Yes):
+            dialog.layout_button.click()
+        self.assertFalse(window.isVisible())
+        self.assertEqual(dialog.status.kind, "warning")
+        self.assertIn("la-VA", dialog.status.title.text())
+
     def test_a_failed_change_says_why(self):
         _, card = self.open(("la-VA", LA))
         self.installer.fail = "KDE uses at most 4 layouts"

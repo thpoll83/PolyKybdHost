@@ -52,6 +52,18 @@ def meaning_text(tag):
         text + " " + _("This language is not common there. Is it the one you mean?")
 
 
+def tag_is_meant(parent, tag):
+    """False when the tag stands for a language and a country that do not belong together,
+    and the user says that it is a mistake."""
+    found = language_tags.meaning(tag)
+    if found and (found.in_use or language_tags.is_own(tag)):
+        return True
+    return message_box.question(
+        parent, _("Custom languages"),
+        meaning_text(tag) + "\n\n" + _("The computer and the keyboard use this tag. Is it right?"),
+        default=QMessageBox.No) == QMessageBox.Yes
+
+
 def is_tag(tag):
     try:
         user_languages.check_tag(tag)
@@ -147,13 +159,14 @@ class LanguageSettings(QDialog):
     IMPORT, EMPTY = 2, 3
 
     def __init__(self, draft, own_tag, icons, flags=(), own_picture=False, always=None,
-                 stored=False, parent=None):
+                 stored=False, meant=(), parent=None):
         """`own_tag`: the tag for a made-up language. `flags`: what the keyboard has, empty
         before protocol 53. `always`: does this language always use Unicode input, None
-        when that cannot be chosen. `stored`: it is on the keyboard, so it can be emptied."""
+        when that cannot be chosen. `stored`: it is on the keyboard, so it can be emptied.
+        `meant`: the tags that need no question (see tag_is_meant())."""
         super().__init__(parent)
         self.setWindowTitle(_("Language settings"))
-        self._icons, self.flag_value = icons, draft.flag
+        self._icons, self.flag_value, self._meant = icons, draft.flag, meant
         main = QVBoxLayout(self)
         main.setSpacing(10)
         grid = QGridLayout()
@@ -231,22 +244,11 @@ class LanguageSettings(QDialog):
         self.box.button(QDialogButtonBox.Ok).setEnabled(bool(self.tag_value()))
 
     def accept(self):
-        if self._tag_is_meant():
+        tag = self.tag_value()
+        if tag in self._meant or tag_is_meant(self, tag):
             super().accept()
         else:
             self.tag.setFocus()
-
-    def _tag_is_meant(self):
-        """False when the tag stands for a language and a country that do not belong
-        together, and the user did not mean it."""
-        tag = self.tag_value()
-        found = language_tags.meaning(tag)
-        if found and (found.in_use or language_tags.is_own(tag)):
-            return True
-        return message_box.question(
-            self, _("Custom languages"),
-            meaning_text(tag) + "\n\n" + _("The computer and the keyboard use this tag. Is it right?"),
-            default=QMessageBox.No) == QMessageBox.Yes
 
     # -- the flag --------------------------------------------------------------------
 
