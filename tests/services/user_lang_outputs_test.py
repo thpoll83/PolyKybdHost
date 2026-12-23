@@ -14,7 +14,14 @@ from polyhost.services import user_languages as ul
 
 
 def cell(key, variant):
+    if variant == "shift_altgr":
+        return 216 + ul.key_index(key)
     return ul.key_index(key) * UserLang.VARIANTS + ul.VARIANT_NAMES.index(variant)
+
+
+def stored(keys):
+    legends, outputs = out.split(keys)
+    return out.encode(outputs, legends)
 
 
 class DescriptionTest(unittest.TestCase):
@@ -52,10 +59,54 @@ class DescriptionTest(unittest.TestCase):
                                                       "shift": {"dead": "\u0309"}}},
                 "KC_NONUS_BACKSLASH": {"normal": "<", "altgr": "|", "output": {
                     "altgr": {"remap": "KC_7", "mods": ["altgr"]}}}}
-        self.assertEqual(out.encode(out.split(keys)[1]).hex(),
+        self.assertEqual(stored(keys).hex(),
                          "504b4c4f01005d0005000000410000000000000000000000000000000000000000"[:64]
                          + "0a" + "00" * 23 + "0f0000000080601d00611d02d72440"
                          "10026b0000730000130100f601c101090300f70e9c0e")
+
+    def test_the_firmware_test_vector_with_shift_altgr(self):
+        # kHostBoth of the same firmware test.
+        keys = {"KC_A": {"normal": "a", "altgr": "ą", "shift_altgr": "Ą", "output": "legend"},
+                "KC_E": {"shift_altgr": "x", "output": {"shift_altgr": {"unicode": "ks"}}},
+                "KC_Y": {"output": {"shift_altgr": {"remap": "KC_Z", "mods": ["shift"]}}},
+                "KC_QUOTE": {"output": {"shift_altgr": {"dead": "\u0301"}}},
+                "KC_NONUS_BACKSLASH": {"shift_altgr": "¦"}}
+        data = stored(keys)
+        self.assertEqual(struct.unpack_from("<4sHH", data), (b"PKLO", 2, len(data)))
+        shown = [""] * 54
+        for key, text in (("KC_A", "Ą"), ("KC_E", "x"), ("KC_QUOTE", "\U0010004E"),
+                          ("KC_NONUS_BACKSLASH", "¦")):
+            shown[ul.key_index(key)] = text
+        kinds = bytes([0x45]) + bytes(53) + bytes([0x01, 0x01, 0, 0, 0, 0, 0x02, 0, 0, 0, 0, 0,
+                                                   0x03, 0])
+        self.assertEqual(data[8:76], kinds)
+        self.assertEqual(data[76:940], b"".join(
+            t.encode("utf-32-le").ljust(16, b"\0") for t in shown))
+        # Y is cell 216 + 24 = 240, E 220: both below 256.
+        self.assertEqual(data[940:-4], bytes([240, 0x1D, 0x02, 220, 2, 0x6B, 0, 0, 0x73, 0, 0]))
+        self.assertEqual(data[-4:].hex(), "a3660fb9")
+        self.assertEqual(out.merge(ul.decode(ul.encode(out.split(keys)[0])), data),
+                         out.normalize(keys))
+
+    def test_shift_altgr_keeps_every_kind(self):
+        both = "shift_altgr"
+        for key in ("KC_A", "KC_COMMA", "KC_NONUS_BACKSLASH"):    # cells 216, 266 and 269
+            for output in ("legend", {"unicode": "abc"}, {"remap": "KC_1", "mods": ["shift", "altgr"]},
+                           {"dead": "\u0301"}):
+                keys = {key: {both: "Ę", "output": {both: output}}}
+                with self.subTest(key=key, output=output):
+                    self.assertEqual(out.normalize(keys), keys)
+        # The legend alone: the key still types what the computer's layout gives.
+        keys = {"KC_E": {"normal": "e", "shift": "E", both: "Ę"}}
+        self.assertEqual(out.normalize(keys), keys)
+        self.assertEqual(out.split(keys)[1], {})
+
+    def test_shift_altgr_needs_the_new_format_only_when_it_is_used(self):
+        self.assertFalse(out.has_shift_altgr(b""))
+        self.assertFalse(out.has_shift_altgr(stored({"KC_A": {"altgr": "ą", "output": "legend"}})))
+        self.assertTrue(out.has_shift_altgr(stored({"KC_A": {"shift_altgr": "Ą"}})))
+        self.assertTrue(out.has_shift_altgr(stored(
+            {"KC_A": {"output": {"shift_altgr": {"remap": "KC_Z"}}}})))
 
     def test_every_dead_key_glyph_is_the_one_its_mark_names(self):
         # DK_ACUTE .. DK_MACRON, U+10004E.. in the firmware's lang/lut/named_glyphs.yaml
@@ -111,7 +162,7 @@ class DescriptionTest(unittest.TestCase):
 
 class SectorTest(unittest.TestCase):
     def test_layout(self):
-        data = out.encode({0: (out.UNICODE, None), 5: (out.REMAP, (0x1D, 0x42)), 215: (out.DEAD, "\u0309")})
+        data = out.encode({0: (out.UNICODE, None), 5: (out.REMAP, (0x1D, 0x42)), 215: (out.DEAD, "\u0309")}, {})
         self.assertEqual(struct.unpack_from("<4sHH", data), (b"PKLO", 1, len(data)))
         kinds = data[8:62]
         self.assertEqual((kinds[0], kinds[1], kinds[53]), (1, 2 << 2, 3 << 6))
@@ -120,16 +171,38 @@ class SectorTest(unittest.TestCase):
         self.assertEqual(struct.unpack("<I", data[-4:])[0], zlib.crc32(data[:-4]))
 
     def test_no_outputs_take_no_bytes(self):
-        self.assertEqual((out.encode({}), out.decode(b"")), (b"", {}))
+        self.assertEqual((out.encode({}, {}), out.decode(b"")), (b"", {}))
 
     def test_the_largest_language_fits_the_sector(self):
         full = {c: (out.UNICODE, "\U0001F600" * 3) for c in range(216)}
-        self.assertEqual(len(out.encode(full)), 2442)
-        self.assertEqual(out.decode(out.encode(full)), full)
+        self.assertEqual(len(out.encode(full, {})), 2442)
+        self.assertEqual(out.decode(out.encode(full, {})), full)
+
+    def test_a_language_that_is_too_large_is_refused(self):
+        full = {c: (out.UNICODE, "\U0001F600" * 3) for c in range(270)}
+        with self.assertRaisesRegex(ul.UserLanguageError, "3914 bytes.*3840"):
+            out.encode(full, {})
+        for c in range(7):                       # 11 bytes each
+            del full[c]
+        self.assertEqual(out.decode(out.encode(full, {})), full)
+
+    def test_a_damaged_shift_altgr_legend_is_refused(self):
+        good = out.encode({}, {"KC_A": {"shift_altgr": "Ą"}})
+        for word in (0x07, 0xD800, 0x110000, 0xFFFFFFFF):
+            body = bytearray(good[:-4])
+            struct.pack_into("<I", body, 76, word)
+            with self.subTest(word=hex(word)), self.assertRaises(ul.UserLanguageError):
+                out.decode(bytes(body) + struct.pack("<I", zlib.crc32(body)))
 
     def test_damaged_data_is_refused(self):
+        outputs = {3: (out.REMAP, (4, 0)), 9: (out.UNICODE, "ab"), 10: (out.DEAD, None)}
+        for good in (out.encode(outputs, {}), out.encode({**outputs, 260: (out.REMAP, (5, 2)),
+                                                          269: (out.UNICODE, "c")}, {})):
+            with self.subTest(length=len(good)):
+                self._damage(good)
+
+    def _damage(self, good):
         rng = random.Random(1)
-        good = out.encode({3: (out.REMAP, (4, 0)), 9: (out.UNICODE, "ab"), 10: (out.DEAD, None)})
         for i in range(len(good)):
             bad = bytearray(good)
             bad[i] ^= rng.randrange(1, 256)
@@ -150,7 +223,7 @@ class SectorTest(unittest.TestCase):
 
     def test_an_override_the_description_refuses_is_damage(self):
         def sector(kind, text):
-            return out.encode({cell("KC_A", "normal"): (kind, text)})
+            return out.encode({cell("KC_A", "normal"): (kind, text)}, {})
         for kind, text in ((out.DEAD, "\u0301\u0300"), (out.DEAD, "a"), (out.UNICODE, "\n"),
                            (out.UNICODE, "\ue000"), (out.UNICODE, "\ud800")):
             with self.subTest(kind=kind, text=text), self.assertRaises(ul.UserLanguageError):

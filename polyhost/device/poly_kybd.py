@@ -266,6 +266,8 @@ USER_LANG_OUTPUTS_MIN_PROTOCOL = 52
 USER_LANG_FLAG_MIN_PROTOCOL = 53
 # ... and for a flag picture of its own (cmd 51 op 1 with the number 0xFFFE).
 USER_LANG_PICTURE_MIN_PROTOCOL = 54
+# The Shift+AltGr level of a user language: version 2 of the output bytes.
+USER_LANG_SHIFT_ALTGR_MIN_PROTOCOL = 55
 REGIONAL_OP_GET = 0
 REGIONAL_OP_SET = 1
 REGIONAL_MASK_BITS = 64
@@ -356,6 +358,7 @@ FEATURE_MIN_PROTOCOL = {
     "user_lang_outputs": USER_LANG_OUTPUTS_MIN_PROTOCOL,
     "user_lang_flag": USER_LANG_FLAG_MIN_PROTOCOL,
     "user_lang_picture": USER_LANG_PICTURE_MIN_PROTOCOL,
+    "user_lang_shift_altgr": USER_LANG_SHIFT_ALTGR_MIN_PROTOCOL,
 }
 
 def _cmd40_reply_echo(reply) -> int:
@@ -1379,6 +1382,8 @@ class PolyKybd:
             return False, bad
         if len(cells) != UserLang.CELLS_BYTES:
             return False, f"A slot holds {UserLang.CELLS_BYTES} legend bytes, not {len(cells)}"
+        if outputs and (refusal := self._user_lang_outputs_refusal(slot, outputs)):
+            return False, refusal           # before BEGIN empties the slot
         try:
             record = user_languages.check_tag(tag)
         except user_languages.UserLanguageError as e:
@@ -1438,16 +1443,20 @@ class PolyKybd:
                 return self._user_lang_error(status, f"{what} at {off}")
         return None
 
-    def _user_lang_outputs_refusal(self, slot) -> str | None:
+    def _user_lang_outputs_refusal(self, slot, outputs: bytes = b"") -> str | None:
+        from polyhost.services import user_lang_outputs
         if not self.supports("user_lang_outputs"):
             return (f"Firmware protocol too old for keys that type their legend "
                     f"(need v{USER_LANG_OUTPUTS_MIN_PROTOCOL}+). Please update the PolyKybd firmware.")
+        if user_lang_outputs.has_shift_altgr(outputs) and not self.supports("user_lang_shift_altgr"):
+            return (f"Firmware protocol too old for characters on Shift+AltGr "
+                    f"(need v{USER_LANG_SHIFT_ALTGR_MIN_PROTOCOL}+). Please update the PolyKybd firmware.")
         return self._user_lang_index_error(slot)
 
     def write_user_lang_outputs(self, slot: int, outputs: bytes) -> tuple[bool, str]:
         """Store what the keys of a filled slot type (cmd 51 ops 6, 7, 8, v52); b""
         removes it. `outputs`: services/user_lang_outputs.encode()."""
-        if (refusal := self._user_lang_outputs_refusal(slot)):
+        if (refusal := self._user_lang_outputs_refusal(slot, outputs)):
             return False, refusal
         if len(outputs) > UserLang.OUT_MAX_BYTES:
             return False, f"A slot holds {UserLang.OUT_MAX_BYTES} output bytes, not {len(outputs)}"

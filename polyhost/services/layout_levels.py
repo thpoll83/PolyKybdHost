@@ -7,12 +7,12 @@ from __future__ import annotations
 
 import unicodedata
 
-from polyhost.device.command_ids import UserLang
 from polyhost.services import builtin_layout, user_lang_outputs, user_languages
 from polyhost.services.user_lang_outputs import DEAD, MODS, REMAP
 from polyhost.services.xkb_layout import NOTHING_THERE
 
-#: The levels of one key: a string, ("dead", mark) or "" for nothing.
+#: The levels of one key: a string, ("dead", mark) or "" for nothing. The order of
+#: user_languages.LEVEL_NAMES.
 BASE, SHIFT, CAPS, OPTION, SHIFT_OPTION = range(5)
 
 #: Accents whose own character Unicode does not derive from the combining mark.
@@ -46,20 +46,18 @@ def levels(keys: dict, system: dict, codes: dict, fixed: dict, same_key: str):
     [(key name, variant, reason)], with `same_key` for a second key that has one code with
     the first. UserLanguageError for a bad description."""
     legends, outputs = user_lang_outputs.split(keys)
-    shown = user_languages.decode(user_languages.encode(legends)) if legends else {}
+    shown = user_lang_outputs.normalize(keys) if legends else {}
     typed, expected, skipped = {code: list(v) for code, v in system.items()}, {}, []
     names, done = user_languages.key_names(), set()
-    for row in sorted({cell // UserLang.VARIANTS for cell in outputs}):
+    for row, cells in user_lang_outputs.by_key(outputs).items():
         code = codes[user_lang_outputs._keycode(names[row], names[row])]
-        cells = {v: outputs[row * UserLang.VARIANTS + v] for v in range(UserLang.VARIANTS)
-                 if row * UserLang.VARIANTS + v in outputs}
         if code in done:
-            skipped += [(names[row], user_languages.VARIANT_NAMES[v], same_key) for v in cells]
+            skipped += [(names[row], user_languages.LEVEL_NAMES[v], same_key) for v in cells]
             continue
         done.add(code)
         legend, mine = shown.get(names[row], {}), {}
         for v, (kind, payload) in cells.items():
-            variant = user_languages.VARIANT_NAMES[v]
+            variant = user_languages.LEVEL_NAMES[v]
             text = _cell_text(system, codes, fixed, kind, payload, legend.get(variant, ""))
             if text:
                 mine[v] = text
@@ -69,7 +67,8 @@ def levels(keys: dict, system: dict, codes: dict, fixed: dict, same_key: str):
         old = system.get(code, (fixed[hid],) * 3 + ("", "") if hid in fixed else ("",) * 5)
         low, up = mine.get(0, old[BASE]), mine.get(1, old[SHIFT])
         typed[code] = [low, up, _caps(mine, legend, low, up, old[CAPS]),
-                       mine.get(3, old[OPTION]), old[SHIFT_OPTION]]
+                       mine.get(OPTION, old[OPTION]),
+                       mine.get(SHIFT_OPTION, old[SHIFT_OPTION])]
         expected.update({(code, level): typed[code][level] for level in range(5)})
     return typed, expected, skipped
 

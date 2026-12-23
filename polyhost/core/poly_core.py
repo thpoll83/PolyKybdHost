@@ -1605,7 +1605,7 @@ class PolyCore(Observable):
         else:
             data = user_lang_outputs.load(tag, cells)
         try:
-            return user_lang_outputs.merge(keys, user_lang_outputs.decode(data))
+            return user_lang_outputs.merge(keys, data)
         except user_languages.UserLanguageError as e:
             self.log.warning("Outputs of the user language %s ignored: %s", tag, e)
             return keys
@@ -4444,7 +4444,7 @@ class PolyCore(Observable):
                 legends, old_outputs = user_lang_outputs.split(before["keys"] or {"KC_A": ""})
                 old = (before["tag"], user_languages.encode(legends), before["override"])
                 if self._keyboard_stores_outputs():
-                    old += (user_lang_outputs.encode(old_outputs), before.get("flag"))
+                    old += (user_lang_outputs.encode(old_outputs, legends), before.get("flag"))
             return self._user_lang_define_locked(slot, tag, keys, cells, outputs, override,
                                                  pin, old, flag)
 
@@ -4458,7 +4458,7 @@ class PolyCore(Observable):
         was lost): undo then needs them to recognize the language."""
         from polyhost.services import user_lang_outputs, user_languages
         try:
-            data = user_lang_outputs.encode(outputs)
+            data = user_lang_outputs.encode(outputs, keys)
             stores = self._keyboard_stores_outputs()
             kept = data if stores else user_lang_outputs.load(tag, cells)
             held = False
@@ -4467,6 +4467,8 @@ class PolyCore(Observable):
                 if not ok:
                     return False, held
                 user_lang_outputs.save(tag, cells, data)
+        except user_languages.UserLanguageError as e:
+            return False, str(e)
         except OSError as e:
             return False, f"cannot store the outputs on this computer: {e}"
         ok, msg = self._device_call(

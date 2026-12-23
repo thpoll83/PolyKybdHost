@@ -24,7 +24,6 @@ import tempfile
 import unicodedata
 from dataclasses import dataclass, field
 
-from polyhost.device.command_ids import UserLang
 from polyhost.services import builtin_layout, user_lang_outputs, user_languages
 from polyhost.services.user_lang_outputs import DEAD, MODS, REMAP
 
@@ -220,7 +219,7 @@ def generate(tag: str, keys: dict, override: bool = False, title: str = "") -> L
     description, XkbError when it has no output or libxkbcommon cannot be used."""
     legends, outputs = user_lang_outputs.split(keys)
     # The legends as stored: with the Shift capital a single letter implies.
-    shown = user_languages.decode(user_languages.encode(legends)) if legends else {}
+    shown = user_lang_outputs.normalize(keys) if legends else {}
     if not outputs:
         raise XkbError("this language types nothing of its own: no key has an output")
     base = base_layout(tag, override)
@@ -229,24 +228,22 @@ def generate(tag: str, keys: dict, override: bool = False, title: str = "") -> L
     lines, level3 = [], False
     with Keymap(base) as keymap:
         done = {}
-        for row in sorted({cell // UserLang.VARIANTS for cell in outputs}):
+        for row, cells in user_lang_outputs.by_key(outputs).items():
             code = _LINUX_CODES[user_lang_outputs._keycode(names[row], names[row])]
-            cells = {v: outputs[row * UserLang.VARIANTS + v] for v in range(UserLang.VARIANTS)
-                     if row * UserLang.VARIANTS + v in outputs}
             if code in done:
-                layout.skipped += [(names[row], user_languages.VARIANT_NAMES[v], SAME_KEY)
+                layout.skipped += [(names[row], user_languages.LEVEL_NAMES[v], SAME_KEY)
                                    for v in cells]
                 continue
             done[code] = names[row]
             legend = shown.get(names[row], {})
             typed = {}
             for v, (kind, payload) in cells.items():
-                variant = user_languages.VARIANT_NAMES[v]
+                variant = user_languages.LEVEL_NAMES[v]
                 typed[v], why = _cell_syms(keymap, kind, payload, legend.get(variant, ""))
                 if why:
                     layout.skipped.append((names[row], variant, why))
             levels = _levels(keymap, code, typed, legend)
-            level3 = level3 or 3 in typed
+            level3 = level3 or 3 in typed or 4 in typed
             lines.append(_key_line(code, levels))
             base_syms, shift, altgr, both, caps = levels
             layout.expected.update({
@@ -332,7 +329,7 @@ def _levels(keymap, code, typed, legend):
     else:
         caps = keymap.syms(code, CAPS)
     return (base, shift, typed.get(3, keymap.syms(code, ALTGR)),
-            keymap.syms(code, ALTGR | SHIFT), caps)
+            typed.get(4, keymap.syms(code, ALTGR | SHIFT)), caps)
 
 
 #: Linux key code -> the xkb key name, for the keys a user language covers.

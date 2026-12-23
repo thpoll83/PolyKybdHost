@@ -595,7 +595,7 @@ swap made of two `set_key` calls can fail half-way and leave no Ctrl key.
   firmware v51 and 3 before. `define_language` takes a slot (0..15, or 0..2 before
   v51; the core refuses an index the keyboard does not have), a language tag (`la-VA`, `haw-US`,
   `sr-Latn-RS`) and `keys`: a key name (KC_A..KC_SLASH, KC_NONUS_BACKSLASH) mapped to a
-  legend string or to `{normal, shift, caps, altgr}`, each up to three characters. A
+  legend string or to `{normal, shift, caps, altgr, shift_altgr}`, each up to three characters. A
   tag no built-in language has is added to `list_languages` under a code made from it
   (`laVA`). When no code can be made (a 3-letter language no built-in uses, such as
   `chr-US`) or the code is taken, the language keeps its slot's fixed code, `qaZZ` for

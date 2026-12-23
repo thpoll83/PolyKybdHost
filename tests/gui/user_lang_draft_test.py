@@ -41,6 +41,15 @@ class DraftTest(unittest.TestCase):
         self.assertIsNone(draft.output("KC_R", "caps"))
         self.assertEqual(draft.without_output(), [("KC_W", "normal"), ("KC_W", "shift")])
 
+    def test_shift_altgr_is_a_level_like_the_others(self):
+        draft = Draft()
+        draft.set_legend("KC_E", "shift_altgr", "Ę")
+        self.assertEqual(draft.description(), {"KC_E": {
+            "shift": "", "shift_altgr": "Ę", "output": {"shift_altgr": "legend"}}})
+        self.assertTrue(Draft(keys=draft.description()).same_as(draft))
+        draft.set_output("KC_E", "shift_altgr", None)
+        self.assertEqual(draft.without_output(), [("KC_E", "shift_altgr")])
+
     def test_what_caps_lock_follows(self):
         draft = Draft(keys={"KC_Q": {"normal": "q", "shift": "Q"}})
         for caps, same in (("", "shift"), ("q", "normal"), ("Q", "shift"), ("é", "")):

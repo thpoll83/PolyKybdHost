@@ -98,6 +98,9 @@ class LangTable:
         self.langs: list[str] = []          # as the table writes them: "de-DE"
         self._grid: dict = {}
         self._named: dict = {}
+        #: {tag: {"windows"/"linux"/"macos": {"KC_E": codepoints}}}: the AltGr legend while
+        #: Shift is held, where it differs. None: the table is older than that legend.
+        self.shift_altgr: dict | None = None
         try:
             lut = json.loads((self.dir / "lang_lut.json").read_text(encoding="utf-8"))
             named = json.loads((self.dir / "named_glyphs.json").read_text(encoding="utf-8"))
@@ -107,6 +110,7 @@ class LangTable:
         self.table_fw_version = str(lut.get("fw_version", ""))
         self.langs = [str(x) for x in lut.get("langs", [])]
         self._grid = dict(lut.get("grid") or {})
+        self.shift_altgr = lut.get("shift_altgr")
         self._named = {k: list(v) for k, v in (named.get("named") or {}).items()}
         self.ok = bool(self.langs and self._grid)
         if not self.ok:

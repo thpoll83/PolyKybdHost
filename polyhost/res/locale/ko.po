@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 13:19+0000\n"
+"POT-Creation-Date: 2026-12-23 14:20+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ko\n"
@@ -5125,6 +5125,10 @@ msgstr "Caps Lock"
 msgid "Shift"
 msgstr "Shift"
 
+#: polyhost/gui/user_lang_key_card.py:18
+msgid "Shift + AltGr"
+msgstr "Shift + AltGr"
+
 #: polyhost/gui/user_lang_key_card.py:18 polyhost/gui/user_lang_key_card.py:110
 msgid "AltGr"
 msgstr "AltGr"
@@ -5445,8 +5449,8 @@ msgstr "파일에 이 언어가 어느 국가용인지 지정되어 있지 않�
 
 #: polyhost/gui/user_languages_tab.py:501
 #, python-brace-format
-msgid "Keys left out because a custom language has no such level (Shift+AltGr, for example): {n}"
-msgstr "사용자 정의 언어에 없는 레벨(예: Shift+AltGr)이라 제외된 키: {n}"
+msgid "Keys left out because a custom language has no such level (Shift+Caps Lock, for example): {n}"
+msgstr "사용자 정의 언어에 없는 레벨(예: Shift+Caps Lock)이라 제외된 키: {n}"
 
 #: polyhost/gui/user_languages_tab.py:504
 #, python-brace-format
@@ -6684,7 +6688,7 @@ msgstr "macOS가 키보드 레이아웃을 추가할지 묻습니다. 확인한 
 msgid "macOS did not turn on the input source ({error})"
 msgstr "macOS가 입력 소스를 켜지 않았습니다 ({error})"
 
-#: polyhost/input/win_helper.py:38 polyhost/input/win_install.py:41
+#: polyhost/input/win_helper.py:56 polyhost/input/win_install.py:41
 #, python-brace-format
 msgid "Windows did not add the layout ({error})"
 msgstr "Windows가 레이아웃을 추가하지 않았습니다 ({error})"
