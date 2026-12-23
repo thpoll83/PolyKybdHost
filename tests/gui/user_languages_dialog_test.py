@@ -474,6 +474,23 @@ class UserLanguagesDialogTest(unittest.TestCase):
         self.assertTrue(dialog.board.view.isHidden())
         self.assertTrue(dialog.board.missing.isHidden())
 
+    def test_an_unknown_default_layer_is_not_guessed(self):
+        for answer in ((False, "timeout"), (True, 7)):         # 7 is past the keymap
+            core = _Core()
+            core.keymap_default_layer = lambda: answer
+            dialog = self.open(core)
+            self.assertIsNone(dialog.board.layer)
+            self.assertEqual(list(dialog.board.tile), list(dialog.board.names.values()))
+
+    def test_a_refresh_without_a_keymap_leaves_no_dead_board(self):
+        core = _Core()
+        dialog = self.open(core)
+        core.keymap_buffer = lambda: (False, "timeout")
+        dialog.refresh()
+        self.assertTrue(dialog.board.view.isHidden())
+        dialog.board.tile["KC_W"].click()
+        self.assertEqual(dialog.key, "KC_W")
+
     def test_the_keycap_shows_the_legends(self):
         preview = uld.KeycapPreview()
         def ink(name, **legends):

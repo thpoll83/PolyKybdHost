@@ -1062,6 +1062,7 @@ class PolyHost(QApplication):
             self._developer_menu.menuAction().setEnabled(True)
         # Available in both modes (driven via core methods).
         self.layout_editor.setEnabled(True)
+        self.user_languages_action.setEnabled(True)  # the window says what is missing
         self.settings_dialog.setEnabled(True)
         self.integrations_action.setEnabled(True)    # local files only
         self.log_dialog.setEnabled(True)

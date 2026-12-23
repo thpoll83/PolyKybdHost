@@ -454,7 +454,7 @@ class UserLanguagesDialog(QDialog):
         """Read again when the window is opened a second time: another keyboard can be
         connected by now. Unsaved edits stay."""
         if not self.busy and not self.changed():
-            self.board.layer = None          # it can have another keymap too
+            self.board.set_layer(None)       # it can have another keymap too
             self.load()
 
     def _read_layer(self):
@@ -464,7 +464,8 @@ class UserLanguagesDialog(QDialog):
             return ok, keymap
         ok, layer = self.core.keymap_default_layer()
         size = self.board.settings.MATRIX_ROWS * self.board.settings.MATRIX_COLUMNS
-        layer = layer if ok and (layer + 1) * size <= len(keymap) else 0
+        if not ok or (layer + 1) * size > len(keymap):
+            return False, f"default layer: {layer}"      # another one would name wrong keys
         return True, list(keymap[layer * size:(layer + 1) * size])
 
     def _shown(self):
