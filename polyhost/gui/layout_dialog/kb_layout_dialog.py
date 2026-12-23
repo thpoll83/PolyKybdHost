@@ -2,7 +2,6 @@ import json
 import logging
 import traceback
 
-from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QGuiApplication, QCursor
 from PyQt5.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
