@@ -45,6 +45,7 @@ alphabetical within each; click to switch. The grouping is read from the host's
 in a **shared pool keyed by codepoint** (Latin layouts reuse the same a/b/c bitmaps),
 so the page stays a few MB even with every script. Switching keeps each layout's edits
 alive, and an edited layout's button turns **amber** (the current one is highlighted).
+A click on a layout closes the list. **Pin**, next to the layout's name, keeps it open.
 
 `--changed-since REF` compares the firmware checkout with an earlier git revision of it.
 The layouts with a changed key come first, in a **To check** row, with the system when it

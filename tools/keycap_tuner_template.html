@@ -22,6 +22,9 @@
  .seg button.on{background:#3d4651;color:#fff}.seg button:disabled{opacity:.35;cursor:not-allowed}
  /* the list of layouts */
  #langs{padding:12px 14px;border-bottom:1px solid var(--line);background:var(--panel)}#langs.folded{display:none}
+ /* pinned: the list stays open after a click and scrolls in itself, so the keyboard stays in view */
+ #langs.pinned{max-height:38vh;overflow-y:auto}#pinbtn[hidden]{display:none}
+ #pinbtn.on{background:#243a4a;border-color:var(--on);color:#fff}
  .langrow{display:flex;align-items:baseline;margin-bottom:6px}
  .langreg{font-size:11px;color:var(--dim);flex:0 0 132px;text-transform:uppercase;letter-spacing:.5px}
  .langbtns{display:flex;flex-wrap:wrap;gap:4px;flex:1 1 auto}
@@ -106,7 +109,7 @@
   #info{margin-top:0}
  }
 </style></head><body>
-<div id="bar"><button class="b" id="langtog" onclick="foldLangs()" title="show or hide the list of layouts"><b id="langname"></b> <span id="langarrow"></span></button>
+<div id="bar"><button class="b" id="langtog" onclick="foldLangs()" title="show or hide the list of layouts"><b id="langname"></b> <span id="langarrow"></span></button><button class="b" id="pinbtn" onclick="pinLangs(!PINNED)" title="keep the list open after a click on a layout">Pin</button>
  <span class="seg" title="Linux and macOS apply the layout's os_legends.yaml entries; keys they change have a dashed frame."><button class="on" id="os_windows" onclick="setOS('windows')">Windows</button><button id="os_linux" onclick="setOS('linux')">Linux</button><button id="os_macos" onclick="setOS('macos')">macOS</button></span>
  <button class="b" id="chgbtn" onclick="toggleChg()" title="the keys with a green dot: drawn differently than before, or a hint to look at" hidden></button> <button class="b" id="badbtn" onclick="toggleBad()"></button><span class="sp"></span><span id="modmsg"></span>
  <button class="b pri" id="expbtn" onclick="exportAll()">Export changes</button>
@@ -890,8 +893,14 @@ function resetLayout(){const S=STATE[LANG];if(!S)return;
 // highlighted (.cur); refreshLangBar only re-tags existing buttons.
 // The layout list folds: a click on a layout closes it, the button with the layout's
 // name in the title opens and closes it.
+// A pinned list stays open instead. The choice is kept for the next time the page opens.
+let PINNED=false;
+function pinLangs(on){PINNED=on;document.getElementById("langs").classList.toggle("pinned",on);
+ const b=document.getElementById("pinbtn");b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);
+ try{localStorage.setItem("tunerPin",on?"1":"");}catch(e){}   // storage can be blocked for a local file
+}
 function foldLangs(fold){const f=document.getElementById("langs").classList.toggle("folded",fold);
- document.getElementById("langarrow").textContent=f?"▾":"▴";}
+ document.getElementById("langarrow").textContent=f?"▾":"▴";document.getElementById("pinbtn").hidden=f;}
 function buildLangBar(){const bar=document.getElementById("langbar");bar.innerHTML="";
  const by={};for(const code of DATA.order)(by[DATA.langs[code].region||"Other"] ||= []).push(code);
  const HL=DATA.highlight||[];
@@ -911,7 +920,7 @@ function buildLangBar(){const bar=document.getElementById("langbar");bar.innerHT
   for(const code of codes){const b=document.createElement("button");if(!isNew)b.id="lb_"+code;
    b.className="langbtn"+(HL.includes(code)?" new":"")+(code in M?" chg":"");b.dataset.code=code;b.textContent=code;
    if(reg==="To check")b.dataset.tag=M[code]==="new"?"new":osOf(code).includes("windows")?"":osOf(code).map(o=>OSNAME[o]).join(", ");
-   b.onclick=()=>{if(reg==="To check"&&!osOf(code).includes(OS))setOS(osOf(code)[0]);switchLang(code);foldLangs(true);};box.appendChild(b);}
+   b.onclick=()=>{if(reg==="To check"&&!osOf(code).includes(OS))setOS(osOf(code)[0]);switchLang(code);if(!PINNED)foldLangs(true);};box.appendChild(b);}
   row.appendChild(box);bar.appendChild(row);});
  refreshLangBar();}
 // ── per-layout warning scan ────────────────────────────────────────────────────
@@ -975,5 +984,6 @@ function refreshLangBar(){for(const b of document.querySelectorAll("#langbar .la
  const n=ed.reduce((a,c)=>a+exportLang(STATE[c]).length,0),mm=document.getElementById("modmsg");
  mm.textContent=n?`${n} change${n>1?"s":""}`:"";mm.title=ed.join(" ");document.getElementById("expbtn").disabled=!n;}
 buildLangBar();foldLangs(DATA.order.length<2);
+try{pinLangs(localStorage.getItem("tunerPin")==="1");}catch(e){pinLangs(false);}
 switchLang(DATA.order[0]);refreshClip();scanAll();
 </script></body></html>
