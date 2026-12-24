@@ -1,5 +1,5 @@
 {
- "fw_version": "1.28.0",
+ "fw_version": "1.28.10",
  "named": {
   "ACUTE_ACCENT": [
    180
@@ -9481,6 +9481,9 @@
   ],
   "TIBETAN_0F8C": [
    3980
+  ],
+  "TIBETAN_0FB9": [
+   4025
   ],
   "TIBETAN_0FBE": [
    4030
