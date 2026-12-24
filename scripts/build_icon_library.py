@@ -34,8 +34,10 @@ from __future__ import annotations
 
 import argparse
 import collections
+import concurrent.futures
 import hashlib
 import json
+import multiprocessing
 import os
 import re
 import sys
@@ -65,8 +67,9 @@ def _family(name: str) -> str:
 
 
 def _specs():
-    for y in sorted(list(SOURCES.glob("*/bindings.yaml")) + list(SOURCES.glob("*/*.yaml"))):
-        spec = yaml.safe_load(y.read_text(encoding="utf-8"))
+    import generate_app_overlays as g
+    for y in sorted(SOURCES.glob("*/*.yaml")):
+        spec = g.load_spec(y)
         if isinstance(spec, dict) and "bindings" in spec:
             name = str(y.relative_to(SOURCES)).replace("/bindings.yaml", "").replace(".yaml", "")
             yield name, y, spec
@@ -133,6 +136,12 @@ def _spec_cells(y: Path, spec: dict):
     return out
 
 
+def _cells_of(y: Path):
+    """`_spec_cells` of one spec file, for a worker process."""
+    import generate_app_overlays as g
+    return _spec_cells(y, g.load_spec(y))
+
+
 def _shipped_frames() -> set[bytes]:
     """Packed bytes of every image the shipped templates upload."""
     from polyhost.device.device_settings import DeviceSettings
@@ -175,12 +184,19 @@ def select_with_usage() -> tuple[dict[bytes, str], dict[bytes, int]]:
     kinds = collections.defaultdict(set)
     apps = collections.defaultdict(set)
     names = {}
-    for name, y, spec in _specs():
-        for kind, src, frame in _spec_cells(y, spec):
-            kinds[frame].add(kind)
-            apps[frame].add(_family(name))
-            names.setdefault(frame, src)
-    shipped = _shipped_frames()
+    # One process per core: on one core this takes about three minutes. "spawn", because
+    # the tests call it from a process with Qt threads, and a fork of that can hang.
+    with concurrent.futures.ProcessPoolExecutor(
+            mp_context=multiprocessing.get_context("spawn")) as pool:
+        shipped = pool.submit(_shipped_frames)
+        specs = [(name, y) for name, y, _ in _specs()]
+        cells = pool.map(_cells_of, [y for _, y in specs], chunksize=4)
+        for (name, _), found in zip(specs, cells, strict=True):
+            for kind, src, frame in found:
+                kinds[frame].add(kind)
+                apps[frame].add(_family(name))
+                names.setdefault(frame, src)
+        shipped = shipped.result()
     out = {}
     for frame, ks in kinds.items():
         if frame not in shipped:
