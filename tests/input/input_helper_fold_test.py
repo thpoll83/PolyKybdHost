@@ -497,6 +497,13 @@ class LinuxXkbVariantTest(unittest.TestCase):
         rc = "[Layout]\nLayoutList=us,dz,dz\nVariantList=,,ar\n"
         self.assertEqual(self._kde(rc, "ar", "DZ"), (True, "2"))
 
+    def test_kde_bangladesh_uses_the_inscript_layout_of_its_keycaps(self):
+        """The default bd layout types ক on J, where the keycap shows র."""
+        rc = "[Layout]\nLayoutList=bd,in\nVariantList=,ben\n"
+        self.assertEqual(self._kde(rc, "bn", "BD"), (True, "1"))
+        rc = "[Layout]\nLayoutList=us,bd\nVariantList=,\n"
+        self.assertEqual(self._kde(rc, "bn", "BD"), (True, "1"))
+
     def test_kde_samoan_and_tongan_use_the_hawaiian_layout(self):
         rc = "[Layout]\nLayoutList=us,us\nVariantList=,haw\n"
         for lang, country in (("sm", "WS"), ("to", "TO"), ("hw", "US")):
