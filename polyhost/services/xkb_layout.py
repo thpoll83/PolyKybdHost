@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import ctypes
 import ctypes.util
+import functools
 import os
 import re
 import tempfile
@@ -288,6 +289,14 @@ def description(tag: str) -> str:
         (" (built-in)" if tag.startswith(builtin_layout.PREFIX) else "")
 
 
+@functools.lru_cache(maxsize=1)
+def _split_letters():
+    """{letter + mark: one character}, for the letters that NFC splits (U+09DC, a letter
+    with a nukta)."""
+    letters = {unicodedata.normalize("NFC", c): c for c in map(chr, range(0x900, 0xFB50))}
+    return {pair: c for pair, c in letters.items() if len(pair) == 2}
+
+
 def _cell_syms(keymap, kind, payload, legend):
     """(keysyms, None) of one output, or ((), why it cannot be installed)."""
     lib = _lib()
@@ -306,6 +315,7 @@ def _cell_syms(keymap, kind, payload, legend):
     if len(text) != 1:
         # "e" + acute is one character, é, in its composed form. (U+095F has two there.)
         text = unicodedata.normalize("NFC", text)
+        text = _split_letters().get(text, text)
     if len(text) != 1:
         return (), SEVERAL_CHARACTERS
     # The named keysym where one exists: the compose tables know those.

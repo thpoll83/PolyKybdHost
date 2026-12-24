@@ -12,6 +12,7 @@ has one.
 """
 import functools
 import sys
+import unicodedata
 
 from polyhost.services import lang_legends, user_lang_outputs, user_languages
 
@@ -39,8 +40,8 @@ def _table():
 
 
 def _combining(char) -> bool:
-    return "\u0300" <= char <= "\u036f" or char in "\u0f71\u0f72\u0f74\u0f80" \
-        or "\u0f90" <= char <= "\u0fbc"
+    """A mark that belongs to the character before it, as ltype_combining() in the firmware."""
+    return unicodedata.category(char).startswith("M")
 
 
 def _typed(legend, altgr, shift=False):

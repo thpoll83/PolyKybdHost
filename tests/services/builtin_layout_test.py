@@ -4,7 +4,7 @@ import unittest
 
 from polyhost.input import os_layouts
 from polyhost.services import builtin_layout, user_lang_outputs, xkb_layout
-from polyhost.services.xkb_layout import CAPS, SHIFT, Keymap, XkbError
+from polyhost.services.xkb_layout import ALTGR, CAPS, SHIFT, Keymap, XkbError
 
 try:
     Keymap("us").close()
@@ -49,9 +49,19 @@ class KeysTest(unittest.TestCase):
     def test_legends_that_are_drawn_with_other_characters(self):
         for legend, altgr, want in (
                 ("ZWNJ", False, "\u200c"), ("--", True, "\u2014"), (" x", False, "x"),
-                ("ab", True, "a"), ("ab", False, None), ("\u0f71\u0f72", True, "\u0f71\u0f72")):
+                ("ab", True, "a"), ("ab", False, None), ("\u0f71\u0f72", True, "\u0f71\u0f72"),
+                ("\u064e\u0651", True, "\u064e\u0651"), ("\u05d5\u05bc", True, "\u05d5\u05bc"),
+                ("\u064e\u0628", True, "\u064e")):
             with self.subTest(legend=legend, altgr=altgr):
                 self.assertEqual(builtin_layout._typed(legend, altgr)[0], want)
+
+    def test_a_legend_with_a_combining_mark_is_typed_whole(self):
+        # A vowel mark with a shadda, and a letter with a nukta.
+        self.assertEqual(_cells("ar", "MA")["KC_Q", "altgr"], "\u064e\u0651")
+        table = builtin_layout._table()
+        self.addCleanup(setattr, table, "shift_altgr", table.shift_altgr)
+        table.shift_altgr = {"hi-IN": {builtin_layout._SYSTEM: {"KC_K": [0x916, 0x93c]}}}
+        self.assertEqual(_cells("hi", "IN")["KC_K", "shift_altgr"], "\u0916\u093c")
 
     def test_shift_altgr_is_what_the_keycap_shows_with_shift(self):
         table = builtin_layout._table()
@@ -90,6 +100,10 @@ class LinuxTest(unittest.TestCase):
         slash, a = 53, 30
         self.assertEqual(xkb_layout._sym_name(layout.expected[slash, SHIFT][0]), "U095F")
         self.assertEqual(len(layout.expected[a, CAPS]), 1)
+        # A legend of two characters, a letter and a nukta.
+        layout = xkb_layout.generate("builtin-bn-BD", builtin_layout.keys("bn", "BD"))
+        bracket = 26
+        self.assertEqual(xkb_layout._sym_name(layout.expected[bracket, ALTGR][0]), "U09DC")
 
 
 if __name__ == "__main__":
