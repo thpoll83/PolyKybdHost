@@ -14,11 +14,19 @@ _spec.loader.exec_module(run_tests)
 
 
 class FirmwareTestsTest(unittest.TestCase):
-    def test_the_files_that_read_the_firmware_are_found(self):
-        names = run_tests.firmware_modules(str(ROOT / "tests"), "*_test.py")
+    def names(self, words):
+        return run_tests.firmware_modules(str(ROOT / "tests"), "*_test.py", words)
+
+    def test_the_files_that_name_the_firmware_are_found(self):
+        names = self.names(run_tests.FIRMWARE_WORDS)
         self.assertIn("tests.tools.oled_preview_hint_pair_test", names)
         self.assertIn("tests.input.os_layout_contract_test", names)
         self.assertNotIn("tests.scripts.run_tests_requirements_test", names)
+
+    def test_the_files_that_draw_keycaps_from_the_firmware_are_found(self):
+        names = self.names(run_tests.PREVIEW_WORDS)
+        self.assertIn("tests.gui.real_board_test", names)
+        self.assertIn("tests.services.macro_look_test", names)
 
     def test_a_skip_for_a_missing_firmware_file_is_reported(self):
         skipped = [(self, "firmware fonts not found at /x"),

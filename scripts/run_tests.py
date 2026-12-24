@@ -16,7 +16,8 @@ healthy run, landing its dump wherever teardown happens to be.
     python scripts/run_tests.py --timeout 30
     python scripts/run_tests.py -s tests/device # one package
     python scripts/run_tests.py --exclude tests/fuzz   # all but one package
-    python scripts/run_tests.py --firmware      # the files that read ../qmk_firmware
+    python scripts/run_tests.py --firmware      # the files that name ../qmk_firmware
+    python scripts/run_tests.py --firmware all  # and those that show its keycap preview
     xvfb-run -a python scripts/run_tests.py     # + the GUI-subprocess tests
 
 Use it in place of `python -m unittest discover …` whenever a run might hang;
@@ -177,18 +178,25 @@ def without_package(suite: unittest.TestSuite, package: str) -> unittest.TestSui
     return kept
 
 
-#: A test file that reads the firmware checkout beside this repo has one of these.
+#: The test files `--firmware` runs contain one of these words. The search takes too many
+#: files on purpose: one that only names the firmware costs seconds, and one that is left
+#: out is a test nobody runs with a firmware checkout.
 FIRMWARE_WORDS = ("fw_checkout", "qmk_firmware")
+#: `--firmware all` adds these: the layout editor and the macro keys draw their keycaps
+#: from the checkout and do not name it. They take about 8 minutes, the others one.
+#: Checked on 2026-12-24 by recording the files each test module opens: all that read the
+#: checkout are in one of the two groups.
+PREVIEW_WORDS = ("layout_dialog", "macro_label", "macro_look")
 #: The one skip that is right with a firmware checkout: preview_data_test, until the
 #: preview data is exported from that firmware.
 EXPECTED_FIRMWARE_SKIP = "the export came from"
 
 
-def firmware_modules(start_dir: str, pattern: str) -> list[str]:
-    """The names of the test modules that read the firmware checkout."""
+def firmware_modules(start_dir: str, pattern: str, words: tuple[str, ...]) -> list[str]:
+    """The names of the test modules whose text contains one of ``words``."""
     files = sorted(Path(start_dir).resolve().rglob(pattern))
     return [".".join(f.relative_to(REPO_ROOT).with_suffix("").parts) for f in files
-            if any(word in f.read_text(encoding="utf-8") for word in FIRMWARE_WORDS)]
+            if any(word in f.read_text(encoding="utf-8") for word in words)]
 
 
 def firmware_skips(skipped) -> list[str]:
@@ -220,10 +228,11 @@ def main() -> int:
     ap.add_argument("--exclude", action="append", default=[], metavar="DIR",
                     help="leave out the tests of this package, e.g. tests/fuzz "
                          "(may be given more than once)")
-    ap.add_argument("--firmware", action="store_true",
-                    help="run only the test files that read the qmk_firmware checkout "
-                         "beside this repo; a test that skips for a missing firmware "
-                         "file is a failure")
+    ap.add_argument("--firmware", nargs="?", const="named", choices=("named", "all"),
+                    help="run only the test files that name the qmk_firmware checkout "
+                         "beside this repo (about a minute), or with `all` also those that "
+                         "draw keycaps from it (about 9 minutes); a test that skips for a "
+                         "missing firmware file is a failure")
     ap.add_argument("-v", "--verbose", action="count", default=1)
     ap.add_argument("--no-install", action="store_true",
                     help="only report missing test requirements, do not install them")
@@ -262,7 +271,8 @@ def main() -> int:
     if args.firmware:
         sys.path.insert(0, str(REPO_ROOT))
         suite = unittest.TestLoader().loadTestsFromNames(
-            firmware_modules(args.start_dir, args.pattern))
+            firmware_modules(args.start_dir, args.pattern, FIRMWARE_WORDS + (
+                PREVIEW_WORDS if args.firmware == "all" else ())))
     else:
         suite = unittest.TestLoader().discover(
             args.start_dir, pattern=args.pattern, top_level_dir=str(REPO_ROOT))

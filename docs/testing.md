@@ -187,11 +187,13 @@ and relative links were adjusted to suit a standalone file.
     test that reads `../qmk_firmware` skips there. `firmware-tests.yml` runs these files
     after each merge to `main`, with the current firmware. Before a merge, run them
     yourself for a change they cover, with both checkouts side by side (about a minute):
-    `xvfb-run -a .venv/bin/python scripts/run_tests.py --firmware`. This run fails when a
-    test skips because a firmware file is missing.
-  - The job has `timeout-minutes: 25`. The whole suite took 12 to 13.5 minutes per
-    job on the three systems (run 47454110562, 2026-12-05); 25 is about twice the
-    slowest. Raise it when a healthy run comes near it.
+    `xvfb-run -a .venv/bin/python scripts/run_tests.py --firmware --timeout 600`. For a
+    change to the layout editor or the macro keycaps write `--firmware all`, as the
+    workflow does (about 9 minutes).
+    Both runs fail when a test skips because a firmware file is missing.
+  - The job has `timeout-minutes: 45` on Linux and macOS and 25 on Windows. In December
+    2026 Linux took 16 to 25 minutes, the Intel Mac 34 to 44 and Windows 6 to 11. Raise
+    it when a healthy run comes near it.
   - ⚠️ **A test must not depend on the machine it runs on.** The first run on the
     GitHub runners failed on four such tests on Linux alone: a sleep that took
     longer than its nominal time, a default font without CJK glyphs, a font where
