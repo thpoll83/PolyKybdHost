@@ -12,7 +12,8 @@ xkeyboard-config (`/usr/share/X11/xkb/symbols/<layout>`).
 
 as-IN uses the Bengali InScript variant: xkb has no Assamese InScript layout (only the
 phonetic `asm-kagapa`), and the firmware draws the two letters that differ (ৰ ৱ) only
-on Windows. ks-IN uses the Windows Urdu variant: no xkb layout has the Kashmiri letters.
+on Windows. bn-BD uses the same variant: the default `bd` layout types another character than
+the keycap on 32 keys. ks-IN uses the Windows Urdu variant: no xkb layout has the Kashmiri letters.
 si-LK needs no entry: the default `lk` layout is the phonetic one its Linux legends follow.
 km-KH, lo-LA, my-MM, dz-BT, dv-MV and nq-GN need none either: the default layout of
 their country (kh, la, mm, bt, mv, gn) is the one for the language. So do tn-BW, bm-ML
@@ -59,6 +60,7 @@ XKB_VARIANTS = {
     "ml-IN": ("in", "mal"),
     "or-IN": ("in", "ori"),
     "as-IN": ("in", "ben"),
+    "bn-BD": ("in", "ben"),
     "ks-IN": ("in", "urd-winkeys"),
     "en-IN": ("in", "eng"),
     "bo-CN": ("cn", "tib"),
