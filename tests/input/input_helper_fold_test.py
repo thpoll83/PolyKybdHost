@@ -12,6 +12,15 @@ from polyhost.input.input_helper import InputHelper
 from polyhost.lang.lang_compat import LangComp
 
 
+def setUpModule():
+    """The real Controller would press the layout shortcut on the computer that runs the
+    test. On Linux it also opens a display connection, which fails when the X server
+    restarts between two tests."""
+    controller = patch("polyhost.input.input_helper.Controller")
+    controller.start()
+    unittest.addModuleCleanup(controller.stop)
+
+
 class FakeCycler(InputHelper):
     """An OS whose layout list is fixed and whose Win/Super+Space works.
 
@@ -395,12 +404,15 @@ class LinuxXkbVariantTest(unittest.TestCase):
         self.assertEqual(self._kde(rc, "de", "DE"), (True, "1"))
 
     def _gnome(self, mru_orders, lang, country):
-        """`mru_orders` is the MRU list gsettings returns on each read.
+        """`mru_orders` is the MRU list gsettings returns on each read. The list of all
+        sources cannot be read, so the MRU list is all the helper has. (Without that patch
+        the gsettings of the computer that runs the test answers.)
         Returns (result, the Controller mock)."""
         from polyhost.input.linux_gnome_helper import LinuxGnomeInputHelper
         helper = LinuxGnomeInputHelper()
         reads = iter(mru_orders)
         with patch.object(helper, "_read_sources", side_effect=lambda: next(reads)), \
+             patch("polyhost.input.linux_gnome_helper.subprocess.run", side_effect=FileNotFoundError), \
              patch("polyhost.input.linux_gnome_helper.Controller") as controller, \
              patch("polyhost.input.linux_gnome_helper.time.sleep"):
             return helper.set_language(lang, country), controller.return_value

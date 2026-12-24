@@ -21,6 +21,7 @@ from pathlib import Path
 
 import yaml
 
+import polyhost.util.log_util  # noqa: F401 - installs Logger.debug_detailed
 from polyhost.handler.common import find_matching_entry
 
 RES = Path(__file__).resolve().parents[2] / "polyhost" / "res"
