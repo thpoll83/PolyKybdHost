@@ -147,8 +147,8 @@ mz=pt
 kg=ru
 tj=ru
 
-# Bengali Bangladesh: the "bd" xkb layout is preferred; India Bengali ("in") is
-# an acceptable fallback (same Bengali script, InScript-family positions).
+# Bengali Bangladesh: in(ben) is selected first (input/xkb_variants.py), then "bd",
+# then another "in" layout.
 bd=in
 
 # European folds whose own country xkb code is normally present; these are the

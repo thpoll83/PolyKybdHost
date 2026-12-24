@@ -29,7 +29,7 @@
   "bgBG": {"windows": "00030402", "macos": "Bulgarian", "linux": "bg"},
   "biVU": {"windows": "00000409", "macos": "US", "linux": "us"},
   "bmML": {"windows": "0000040c", "macos": "French-PC", "linux": "ml"},
-  "bnBD": {"windows": "00000445", "macos": "Bangla"},
+  "bnBD": {"windows": "00000445", "macos": "Bangla", "linux": "in+ben"},
   "bnIN": {"windows": "00020445", "macos": "Bangla", "linux": "in+ben"},
   "boCN": {"windows": "00010451", "linux": "cn+tib"},
   "bpBG": {"windows": "00040402", "macos": "Bulgarian-Phonetic", "linux": "bg+phonetic"},
