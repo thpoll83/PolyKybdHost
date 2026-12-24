@@ -67,6 +67,8 @@ class TableTest(unittest.TestCase):
         self.assertEqual(layout_of("az", "AZ", "windows"), "0000042c")
         self.assertEqual(layout_of("tt", "RU", "linux"), "ru+tt")
         self.assertEqual(layout_of("de", "DE", "macos"), "German-DIN-2137")
+        # 00010445 types no letter with AltGr, and the keycaps show the AltGr letters of 00000445.
+        self.assertEqual(layout_of("bn", "BD", "windows"), "00000445")
         self.assertIsNone(layout_of("ja", "JP", "windows"))      # an input method
         self.assertIsNone(layout_of("xx", "XX", "windows"))
 

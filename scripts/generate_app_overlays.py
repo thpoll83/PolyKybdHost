@@ -609,7 +609,7 @@ def member_output(spec: dict, member: str) -> str:
     return name
 
 
-def load_spec(path: Path):
+def load_spec(path: Path) -> dict:
     """The data of a spec file."""
     return yaml.load(path.read_text(encoding="utf-8"), Loader=SafeLoader)
 

@@ -107,7 +107,7 @@ class HintPairTest(_RenderedKeys):
                 for kc in op.ROW:
                     rep = self._report(lang, kc)
                     both += {"shift", "altgr"} <= set(rep.get("box", {}))
-                    found = {k: px for k, px in rep.get("overlap_detail", {}).items() if px}
+                    found = {k: px for k, px in rep["overlap_detail"].items() if px}
                     if found:
                         overlaps[lang, kc] = found
             with self.subTest(os=os_name or "windows"):
