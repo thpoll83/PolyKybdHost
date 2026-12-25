@@ -4,6 +4,9 @@
   "ACUTE_ACCENT": [
    180
   ],
+  "ARABIC_0600": [
+   1536
+  ],
   "ARABIC_0609": [
    1545
   ],
@@ -12,9 +15,6 @@
   ],
   "ARABIC_060C": [
    1548
-  ],
-  "ARABIC_060D": [
-   1549
   ],
   "ARABIC_060E": [
    1550
@@ -649,20 +649,8 @@
   "ARABIC_ZAIN": [
    1586
   ],
-  "ARAB_DC_0610": [
-   58640
-  ],
-  "ARAB_DC_0611": [
-   58641
-  ],
-  "ARAB_DC_0612": [
-   58642
-  ],
-  "ARAB_DC_0613": [
-   58643
-  ],
   "ARAB_DC_0614": [
-   58644
+   58640
   ],
   "ARMENIAN_0531": [
    1329
@@ -2887,6 +2875,27 @@
   ],
   "GEORGIAN_10F6": [
    4342
+  ],
+  "GEORGIAN_1C96": [
+   7318
+  ],
+  "GEORGIAN_1CA0": [
+   7328
+  ],
+  "GEORGIAN_1CA1": [
+   7329
+  ],
+  "GEORGIAN_1CA2": [
+   7330
+  ],
+  "GEORGIAN_1CAA": [
+   7338
+  ],
+  "GEORGIAN_1CAC": [
+   7340
+  ],
+  "GEORGIAN_1CAF": [
+   7343
   ],
   "GRAVE_ACCENT": [
    96
