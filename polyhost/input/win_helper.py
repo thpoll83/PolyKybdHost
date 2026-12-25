@@ -225,11 +225,20 @@ class WindowsInputHelper(InputHelper):
 
     def _set_reference_layout(self, tag):
         """When the user has several layouts under this language, switch to the one that
-        types what the keycaps show (os_layout()). None in every other case."""
-        klid, ids = self.os_layout(*tag.split("-")), self._ids()
-        own = {h & 0xFFFFFFFF: klid_from_hkl(h, ids) for h in self.installed_hkls()
+        types what the keycaps show (os_layout()). When the language has only layouts that
+        lack letters (Danish for Faroese) and that one is active under another language,
+        where turn_on_layout() adds it, switch to it there. None in every other case."""
+        klid, ids, hkls = self.os_layout(*tag.split("-")), self._ids(), self.installed_hkls()
+        own = {h & 0xFFFFFFFF: klid_from_hkl(h, ids) for h in hkls
                if locale.windows_locale.get(h & 0xFFFF) == tag.replace("-", "_")}
-        if not klid or len(own) < 2 or klid not in own.values():
+        if not klid or not own:
+            return None
+        if klid not in own.values():
+            if (klid in {klid_from_hkl(h, ids) for h in hkls}
+                    and all(self.missing_letters(*tag.split("-"), k) for k in own.values())):
+                return self._cycle_to_klid(tag, klid, ids, hkls)
+            return None
+        if len(own) < 2:
             return None
 
         def matches(_current):
