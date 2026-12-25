@@ -47,5 +47,6 @@ for i in range(winreg.QueryInfoKey(root)[0]):
     hkl = u.LoadKeyboardLayoutW(klid, 0x80)
     if not hkl: print("not loaded", klid, name); continue
     out[klid.lower()] = {"name": name, "hkl": f"{hkl & 0xffffffff:08x}", "keys": dump(hkl)}
-json.dump(out, open("all.json", "w", encoding="utf-8"), ensure_ascii=False)
-print(len(out), "layouts; German:", out["00000407"])
+with open("all.json", "w", encoding="utf-8") as f:
+    json.dump(out, f, ensure_ascii=False)
+print(len(out), "layouts written to all.json")      # no character of a layout: the console may lack it
