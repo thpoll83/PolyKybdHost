@@ -274,7 +274,7 @@ class HalfSizeAltGrTest(_RenderedKeys):
                 "kn", "ml", "or", "si",   # Indic, and Sinhala
                 "dv", "nq",               # Thaana, N'Ko: settings from fa-IR
                 "bo",                     # Tibetan: the AltGr+Shift hints (qmk#527)
-                "iu"}                     # Inuktitut: a syllable as hint on each letter
+                "iu", "il"}               # Inuktitut: a syllable as hint on each letter
         on = {lang for i, lang in enumerate(self.L.langs)
               if self._flag(self.L, "letter", i)}
         self.assertTrue(on, "nothing opted in -- the row is missing or empty")
