@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 21:28+0000\n"
+"POT-Creation-Date: 2026-12-25 21:48+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hans_CN\n"
@@ -1170,8 +1170,8 @@ msgid "Open file"
 msgstr "打开文件"
 
 #: polyhost/gui/cmd_menu.py:515 polyhost/gui/cmd_menu.py:641
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:168
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:744
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:213
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:775
 msgid "Not Connected"
 msgstr "未连接"
 
@@ -2401,10 +2401,10 @@ msgstr "按键布局"
 #: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_lang_settings.py:62
 #: polyhost/gui/user_lang_settings.py:286
 #: polyhost/gui/user_lang_settings.py:293
-#: polyhost/gui/user_languages_tab.py:312
-#: polyhost/gui/user_languages_tab.py:332
-#: polyhost/gui/user_languages_tab.py:431
-#: polyhost/gui/user_languages_tab.py:642
+#: polyhost/gui/user_languages_tab.py:313
+#: polyhost/gui/user_languages_tab.py:333
+#: polyhost/gui/user_languages_tab.py:432
+#: polyhost/gui/user_languages_tab.py:650
 msgid "Custom languages"
 msgstr "自定义语言"
 
@@ -2781,37 +2781,37 @@ msgstr "时间必须在 {lo} 到 {hi} ms 之间，步长为 {step} ms。"
 msgid "Tap dance {n}"
 msgstr "Tap Dance {n}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:65
-msgid "PolyKybd Split72 Layout"
-msgstr "PolyKybd Split72 布局"
-
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:169
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:745
-msgid "PolyKybd is not reachable. Please connect the keyboard and try again."
-msgstr "无法连接到 PolyKybd。请连接键盘后重试。"
-
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:170
-msgid "Could not read layers from device"
-msgstr "无法从设备读取层"
-
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:183
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:64
 msgid "Layers:"
 msgstr "层："
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:252
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:110
+msgid "PolyKybd Split72 Layout"
+msgstr "PolyKybd Split72 布局"
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:214
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:776
+msgid "PolyKybd is not reachable. Please connect the keyboard and try again."
+msgstr "无法连接到 PolyKybd。请连接键盘后重试。"
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:215
+msgid "Could not read layers from device"
+msgstr "无法从设备读取层"
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:282
 msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
 msgstr "将每个按键绘制成键盘上显示的键帽样子。键面字符未在此建模的按键会保留其键码文本。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:254
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:284
 msgid "Unavailable: the keycap fonts and layout tables could not be loaded, so keys show their keycode."
 msgstr "不可用：无法加载键帽字体和布局表，因此按键显示其键码。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:260
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:290
 #, python-brace-format
 msgid "Partly unavailable — {reason}"
 msgstr "部分不可用 — {reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:265
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:295
 #, python-brace-format
 msgid ""
 "Legends read from:\n"
@@ -2821,49 +2821,49 @@ msgstr ""
 "{source}"
 
 #. TRANSLATORS: keycap display mode -- show the raw keycode text.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:282
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:312
 msgid "Symbol"
 msgstr "符号"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:282
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:312
 msgid "Every key shows its keycode."
 msgstr "每个按键都显示其键码。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:286
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:316
 msgid "Through the panel simulation: emissive pixels, bloom and the diffusion of the clear keycap cover — how the key actually reads."
 msgstr "经过面板模拟：自发光像素、泛光以及透明键帽盖的漫射 — 按键实际看起来的样子。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:356
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:386
 msgid "Preview language:"
 msgstr "预览语言："
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:367
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:398
 msgid "The layout the previews draw their legends in. Only the preview changes, not the keyboard."
 msgstr "预览绘制键帽标识时使用的布局。只改变预览，不改变键盘。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:369
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:400
 msgid "Type a language, a country or a code to search the list."
 msgstr "输入语言、国家/地区或代码即可搜索列表。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:370
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:401
 msgid "Unavailable: the language table could not be loaded."
 msgstr "不可用：无法加载语言表。"
 
 #. TRANSLATORS: label of a drop-down with Windows, macOS and Linux (operating
 #. system).
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:374
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:405
 msgid "OS:"
 msgstr "操作系统："
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:381
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:412
 msgid "The operating system the previews draw their legends for. Only the preview changes, not the keyboard."
 msgstr "预览绘制键帽标识时所针对的操作系统。只改变预览，不改变键盘。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:612
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:643
 msgid "Error"
 msgstr "错误"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:612
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:643
 #, python-brace-format
 msgid ""
 "Failed to load:\n"
@@ -2874,27 +2874,27 @@ msgstr ""
 "{error}\n"
 "{details}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:651
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:682
 msgid "Edit legend…"
 msgstr "编辑键面字符…"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:678
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:709
 msgid "Click the place on the keyboard first, then the marked key below."
 msgstr "请先点击键盘上的位置，再点击下方标出的按键。"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:417
+#: polyhost/gui/layout_dialog/keycap_preview.py:418
 msgid "no preview data (shipped or checkout)"
 msgstr "无预览数据（随附或检出副本中均无）"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:464
+#: polyhost/gui/layout_dialog/keycap_preview.py:465
 msgid "the shipped language table is missing"
 msgstr "随附的语言表缺失"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:622 polyhost/host.py:3081
+#: polyhost/gui/layout_dialog/keycap_preview.py:623 polyhost/host.py:3081
 msgid "unknown"
 msgstr "未知"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:623
+#: polyhost/gui/layout_dialog/keycap_preview.py:624
 #, python-brace-format
 msgid ""
 "shipped with this host\n"
@@ -2903,7 +2903,7 @@ msgstr ""
 "随本主机端附带\n"
 "固件 {version}"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:627
+#: polyhost/gui/layout_dialog/keycap_preview.py:628
 msgid "(a firmware checkout is present but is not newer)"
 msgstr "（存在固件检出副本，但版本不更新）"
 
@@ -5114,18 +5114,18 @@ msgid "Opens the key layout, where you choose the key that gets it"
 msgstr "打开按键布局，在那里选择要放置它的按键"
 
 #. TRANSLATORS: keycap display mode -- the rendered keycap image.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:284
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:314
 #: polyhost/gui/user_lang_board.py:87
 msgid "Preview"
 msgstr "预览"
 
 #. TRANSLATORS: keycap display mode -- the keycap through the panel simulation.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:286
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:316
 #: polyhost/gui/user_lang_board.py:87
 msgid "Real"
 msgstr "真实"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:304
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:334
 #: polyhost/gui/user_lang_board.py:99
 #, python-brace-format
 msgid "Unavailable: {reason}"
@@ -5346,223 +5346,223 @@ msgstr "无法读取图片：{error}"
 msgid "The keyboard shows the picture like this, with the language code at its right. Use it?"
 msgstr "键盘将这样显示图片，右侧是语言代码。要使用吗？"
 
-#: polyhost/gui/user_languages_tab.py:47
+#: polyhost/gui/user_languages_tab.py:48
 msgid "This computer takes no Unicode input now because IBus is not running, so the keyboard sends only the other keys you chose, not the characters."
 msgstr "由于 IBus 未运行，这台电脑目前不接受 Unicode 输入，因此键盘只发送所选的其他按键，不发送字符。"
 
-#: polyhost/gui/user_languages_tab.py:49
+#: polyhost/gui/user_languages_tab.py:50
 msgid "This computer takes no Unicode input now because WinCompose is not running, so the keyboard sends only the other keys you chose, not the characters."
 msgstr "由于 WinCompose 未运行，这台电脑目前不接受 Unicode 输入，因此键盘只发送所选的其他按键，不发送字符。"
 
-#: polyhost/gui/user_languages_tab.py:51
+#: polyhost/gui/user_languages_tab.py:52
 msgid "This computer takes no Unicode input now because PolyHost has no Accessibility permission, so the keyboard sends only the other keys you chose, not the characters."
 msgstr "由于 PolyHost 没有辅助功能权限，这台电脑目前不接受 Unicode 输入，因此键盘只发送所选的其他按键，不发送字符。"
 
-#: polyhost/gui/user_languages_tab.py:90
+#: polyhost/gui/user_languages_tab.py:91
 msgid "Language settings…"
 msgstr "语言设置…"
 
-#: polyhost/gui/user_languages_tab.py:113
+#: polyhost/gui/user_languages_tab.py:114
 msgid "Type what the keys show"
 msgstr "按键面显示输入"
 
-#: polyhost/gui/user_languages_tab.py:114
+#: polyhost/gui/user_languages_tab.py:115
 msgid "Every legend without an output of its own types itself"
 msgstr "所有未单独设置输入内容的键面字符都将输入其自身"
 
-#: polyhost/gui/user_languages_tab.py:116
+#: polyhost/gui/user_languages_tab.py:117
 msgid "Save to the keyboard"
 msgstr "保存到键盘"
 
-#: polyhost/gui/user_languages_tab.py:139
+#: polyhost/gui/user_languages_tab.py:140
 msgid "Reading the custom languages…"
 msgstr "正在读取自定义语言…"
 
-#: polyhost/gui/user_languages_tab.py:197
+#: polyhost/gui/user_languages_tab.py:198
 #, python-brace-format
 msgid "Cannot read the custom languages: {error}"
 msgstr "无法读取自定义语言：{error}"
 
-#: polyhost/gui/user_languages_tab.py:200
+#: polyhost/gui/user_languages_tab.py:201
 msgid "This keyboard's firmware has no custom languages. They need firmware protocol 48 or newer."
 msgstr "此键盘的固件不支持自定义语言。该功能需要协议 48 或更高版本的固件。"
 
-#: polyhost/gui/user_languages_tab.py:255
+#: polyhost/gui/user_languages_tab.py:256
 msgid "New custom language…"
 msgstr "新建自定义语言…"
 
-#: polyhost/gui/user_languages_tab.py:263
+#: polyhost/gui/user_languages_tab.py:264
 msgid "Give at least one key a legend first."
 msgstr "请先为至少一个按键设置键面字符。"
 
-#: polyhost/gui/user_languages_tab.py:284
-#: polyhost/gui/user_languages_tab.py:338
+#: polyhost/gui/user_languages_tab.py:285
+#: polyhost/gui/user_languages_tab.py:339
 msgid "Writing to the keyboard…"
 msgstr "正在写入键盘…"
 
-#: polyhost/gui/user_languages_tab.py:296
+#: polyhost/gui/user_languages_tab.py:297
 #, python-brace-format
 msgid "The keyboard no longer has {language}."
 msgstr "键盘上已没有 {language}。"
 
-#: polyhost/gui/user_languages_tab.py:309
+#: polyhost/gui/user_languages_tab.py:310
 #, python-brace-format
 msgid "Could not save the custom language: {error}"
 msgstr "无法保存自定义语言：{error}"
 
-#: polyhost/gui/user_languages_tab.py:325
-#: polyhost/gui/user_languages_tab.py:517
+#: polyhost/gui/user_languages_tab.py:326
+#: polyhost/gui/user_languages_tab.py:518
 #, python-brace-format
 msgid "The keyboard has no glyph for: {characters}"
 msgstr "键盘中没有以下字符的字形：{characters}"
 
-#: polyhost/gui/user_languages_tab.py:333
+#: polyhost/gui/user_languages_tab.py:334
 #, python-brace-format
 msgid "Empty this custom language? The keyboard then no longer has {language}."
 msgstr "要清空此自定义语言吗？之后键盘上将不再有 {language}。"
 
-#: polyhost/gui/user_languages_tab.py:346
+#: polyhost/gui/user_languages_tab.py:347
 msgid "Emptied."
 msgstr "已清空。"
 
-#: polyhost/gui/user_languages_tab.py:348
+#: polyhost/gui/user_languages_tab.py:349
 #, python-brace-format
 msgid "Could not empty the custom language: {error}"
 msgstr "无法清空自定义语言：{error}"
 
-#: polyhost/gui/user_languages_tab.py:432
+#: polyhost/gui/user_languages_tab.py:433
 msgid "The layout gets what is saved on the keyboard. Save your changes first?"
 msgstr "布局使用的是键盘上已保存的内容。要先保存您的更改吗？"
 
-#: polyhost/gui/user_languages_tab.py:464
+#: polyhost/gui/user_languages_tab.py:465
 msgid "CLDR keyboard files (*.xml)"
 msgstr "CLDR 键盘文件 (*.xml)"
 
-#: polyhost/gui/user_languages_tab.py:464
-#: polyhost/gui/user_languages_tab.py:476
-#: polyhost/gui/user_languages_tab.py:492
+#: polyhost/gui/user_languages_tab.py:465
+#: polyhost/gui/user_languages_tab.py:477
+#: polyhost/gui/user_languages_tab.py:493
 msgid "Import a CLDR keyboard"
 msgstr "导入 CLDR 键盘"
 
-#: polyhost/gui/user_languages_tab.py:471
+#: polyhost/gui/user_languages_tab.py:472
 #, python-brace-format
 msgid "Could not import the file: {error}"
 msgstr "无法导入文件：{error}"
 
-#: polyhost/gui/user_languages_tab.py:476
+#: polyhost/gui/user_languages_tab.py:477
 msgid "The file replaces these changes. Import it?"
 msgstr "该文件将替换这些更改。要导入吗?"
 
-#: polyhost/gui/user_languages_tab.py:489
+#: polyhost/gui/user_languages_tab.py:490
 #, python-brace-format
 msgid "Imported: {name}."
 msgstr "已导入：{name}。"
 
-#: polyhost/gui/user_languages_tab.py:498
+#: polyhost/gui/user_languages_tab.py:499
 msgid "The file does not say which country the language is for. Choose it in the language settings."
 msgstr "该文件未说明此语言用于哪个国家。请在语言设置中选择。"
 
-#: polyhost/gui/user_languages_tab.py:501
+#: polyhost/gui/user_languages_tab.py:502
 #, python-brace-format
 msgid "Keys left out because a custom language has no such level (Shift+Caps Lock, for example): {n}"
 msgstr "因自定义语言没有该层级（例如 Shift+Caps Lock）而省略的按键：{n}"
 
-#: polyhost/gui/user_languages_tab.py:504
+#: polyhost/gui/user_languages_tab.py:505
 #, python-brace-format
 msgid "Keys without an output, because their rules do more than add an accent: {keys}"
 msgstr "因规则不只是添加重音符号而没有输出的按键：{keys}"
 
-#: polyhost/gui/user_languages_tab.py:506
+#: polyhost/gui/user_languages_tab.py:507
 #, python-brace-format
 msgid "Keys with more characters than one key can hold: {keys}"
 msgstr "字符数超过一个按键容量的按键：{keys}"
 
-#: polyhost/gui/user_languages_tab.py:512
+#: polyhost/gui/user_languages_tab.py:513
 msgid "The keyboard cannot do these replacements of the file:"
 msgstr "键盘无法执行文件中的以下替换:"
 
-#: polyhost/gui/user_languages_tab.py:578
+#: polyhost/gui/user_languages_tab.py:586
 msgid "Install on this computer…"
 msgstr "安装到这台电脑…"
 
-#: polyhost/gui/user_languages_tab.py:579
+#: polyhost/gui/user_languages_tab.py:587
 msgid "Layout on this computer…"
 msgstr "这台电脑上的布局…"
 
-#: polyhost/gui/user_languages_tab.py:579
+#: polyhost/gui/user_languages_tab.py:587
 msgid "Update the layout…"
 msgstr "更新布局…"
 
-#: polyhost/gui/user_languages_tab.py:601
+#: polyhost/gui/user_languages_tab.py:609
 msgid "Not saved yet"
 msgstr "尚未保存"
 
-#: polyhost/gui/user_languages_tab.py:602
+#: polyhost/gui/user_languages_tab.py:610
 msgid "The keyboard uses your changes after you save them."
 msgstr "保存后，键盘才会使用这些更改。"
 
-#: polyhost/gui/user_languages_tab.py:604
+#: polyhost/gui/user_languages_tab.py:612
 msgid "New custom language"
 msgstr "新建自定义语言"
 
-#: polyhost/gui/user_languages_tab.py:605
+#: polyhost/gui/user_languages_tab.py:613
 msgid "Click a key, then type what it shows. A key without a normal legend shows the US English one."
 msgstr "点击一个按键，然后输入它要显示的字符。没有设置普通键面字符的按键会显示美式英语的键面字符。"
 
-#: polyhost/gui/user_languages_tab.py:610
+#: polyhost/gui/user_languages_tab.py:618
 msgid "The keyboard layout of the computer decides what the keys type."
 msgstr "各按键输入什么由电脑的键盘布局决定。"
 
-#: polyhost/gui/user_languages_tab.py:613
+#: polyhost/gui/user_languages_tab.py:621
 msgid "The language always uses Unicode input."
 msgstr "该语言始终使用 Unicode 输入。"
 
-#: polyhost/gui/user_languages_tab.py:616
+#: polyhost/gui/user_languages_tab.py:624
 msgid "The language uses the layout installed on this computer."
 msgstr "该语言使用这台电脑上安装的布局。"
 
-#: polyhost/gui/user_languages_tab.py:619
+#: polyhost/gui/user_languages_tab.py:627
 #: polyhost/gui/user_layout_dialog.py:250
 msgid "The language has changed since the installation. Update the layout."
 msgstr "安装后语言已更改。请更新布局。"
 
-#: polyhost/gui/user_languages_tab.py:623
+#: polyhost/gui/user_languages_tab.py:631
 #: polyhost/gui/user_layout_dialog.py:256
 msgid "Log out and in once to use the layout."
 msgstr "请注销并重新登录一次，以使用该布局。"
 
-#: polyhost/gui/user_languages_tab.py:626
+#: polyhost/gui/user_languages_tab.py:634
 msgid "What a key types is stored on this computer. A keyboard with firmware protocol 52 or newer types it; with this one the keys type it once the language is installed as a keyboard layout (Linux)."
 msgstr "按键的输入内容存储在这台电脑上。固件协议 52 或更新版本的键盘会按其输入；使用此键盘时，将该语言安装为键盘布局后，按键才会按其输入 (Linux)。"
 
-#: polyhost/gui/user_languages_tab.py:631
+#: polyhost/gui/user_languages_tab.py:639
 msgid "The language uses Unicode input, because this computer has no layout for it."
 msgstr "该语言使用 Unicode 输入，因为这台电脑没有它的布局。"
 
-#: polyhost/gui/user_languages_tab.py:636
+#: polyhost/gui/user_languages_tab.py:644
 msgid "Saved on the keyboard"
 msgstr "已保存到键盘"
 
-#: polyhost/gui/user_languages_tab.py:642
+#: polyhost/gui/user_languages_tab.py:650
 msgid "Discard the changes that are not saved?"
 msgstr "要放弃未保存的更改吗？"
 
-#: polyhost/gui/user_languages_tab.py:648
+#: polyhost/gui/user_languages_tab.py:656
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "语言标签：{tag}"
 
-#: polyhost/gui/user_languages_tab.py:650
+#: polyhost/gui/user_languages_tab.py:658
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr "旗帜：{flag}"
 
-#: polyhost/gui/user_languages_tab.py:653
+#: polyhost/gui/user_languages_tab.py:661
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "按键：{keys}"
 
-#: polyhost/gui/user_languages_tab.py:656
+#: polyhost/gui/user_languages_tab.py:664
 msgid "These changes are not on the keyboard yet:"
 msgstr "以下更改尚未保存到键盘："
 
@@ -6703,18 +6703,22 @@ msgstr "macOS 会询问是否添加键盘布局；请确认，然后在键盘上
 msgid "macOS did not turn on the input source ({error})"
 msgstr "macOS 未启用该输入源（{error}）"
 
-#: polyhost/input/win_helper.py:56 polyhost/input/win_install.py:41
+#: polyhost/input/win_helper.py:60 polyhost/input/win_install.py:42
 #, python-brace-format
 msgid "Windows did not add the layout ({error})"
 msgstr "Windows 未添加该布局（{error}）"
 
-#: polyhost/input/win_install.py:40
+#: polyhost/input/win_install.py:41
 msgid "Windows did not get the permission of an administrator"
 msgstr "Windows 未获得管理员许可"
 
-#: polyhost/input/win_install.py:42
+#: polyhost/input/win_install.py:43
 msgid "the 32-bit version of PolyHost cannot install a layout on this Windows"
 msgstr "32 位版 PolyHost 无法在此 Windows 上安装布局"
+
+#: polyhost/input/win_install.py:44
+msgid "Windows on ARM cannot use this keyboard layout"
+msgstr "ARM 版 Windows 无法使用此键盘布局"
 
 #: polyhost/input/win_layout_list.py:24
 #, python-brace-format
