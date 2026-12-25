@@ -539,8 +539,8 @@ def load_os_legends(lang_dir: str) -> dict:
     path = os.path.join(lang_dir, "os_legends.yaml")
     if not os.path.exists(path):
         return {}
-    with open(path, encoding="utf-8") as f:
-        return yaml.safe_load(f) or {}
+    with open(path, encoding="utf-8") as f:       # the C reader is 5 times faster
+        return yaml.load(f, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}
 
 
 def os_cell(text: str, named: dict) -> str:
