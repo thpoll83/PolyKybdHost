@@ -24,7 +24,9 @@ _KLF_ACTIVATE = 0x00000001
 #: Keyboard layouts that are not their language's default layout. The LCID gives the
 #: default one (0415 is Polish (Programmers)); pz-PL is Polish (214), KLID 00010415.
 #: The next four are the second layouts of Serbian, Turkish, Bulgarian and Greek. The
-#: si-LK keycaps show Sinhala - Wij 9; the default Sinhala layout is 0000045b.
+#: si-LK keycaps show Sinhala - Wij 9; the default Sinhala layout is 0000045b. il-CA is
+#: Inuktitut in Latin letters; Windows has no layout that types the syllables of iu-CA
+#: without Caps Lock.
 _KLID_OVERRIDE = {
     "pz-PL": "00010415",
     "rl-RS": "0000081a",   # Serbian (Latin)
@@ -32,6 +34,7 @@ _KLID_OVERRIDE = {
     "bp-BG": "00040402",   # Bulgarian (Phonetic Traditional)
     "gp-GR": "00060408",   # Greek Polytonic
     "si-LK": "0001045b",   # Sinhala - Wij 9
+    "il-CA": "0001045d",   # Inuktitut - Naqittaut
 }
 
 #: Languages whose Windows culture has more than one layout: code -> (culture, KLID).
@@ -49,6 +52,7 @@ _LAYOUT_VARIANTS = {
     "el-GR": ("el-GR", "00000408"),   # Greek
     "gp-GR": ("el-GR", "00060408"),   # Greek Polytonic
     "si-LK": ("si-LK", "0001045b"),   # Sinhala - Wij 9
+    "il-CA": ("iu-CA", "0001045d"),   # Inuktitut - Naqittaut
 }
 
 
@@ -225,11 +229,20 @@ class WindowsInputHelper(InputHelper):
 
     def _set_reference_layout(self, tag):
         """When the user has several layouts under this language, switch to the one that
-        types what the keycaps show (os_layout()). None in every other case."""
-        klid, ids = self.os_layout(*tag.split("-")), self._ids()
-        own = {h & 0xFFFFFFFF: klid_from_hkl(h, ids) for h in self.installed_hkls()
+        types what the keycaps show (os_layout()). When the language has only layouts that
+        lack letters (Danish for Faroese) and that one is active under another language,
+        where turn_on_layout() adds it, switch to it there. None in every other case."""
+        klid, ids, hkls = self.os_layout(*tag.split("-")), self._ids(), self.installed_hkls()
+        own = {h & 0xFFFFFFFF: klid_from_hkl(h, ids) for h in hkls
                if locale.windows_locale.get(h & 0xFFFF) == tag.replace("-", "_")}
-        if not klid or len(own) < 2 or klid not in own.values():
+        if not klid or not own:
+            return None
+        if klid not in own.values():
+            if (klid in {klid_from_hkl(h, ids) for h in hkls}
+                    and all(self.missing_letters(*tag.split("-"), k) for k in own.values())):
+                return self._cycle_to_klid(tag, klid, ids, hkls)
+            return None
+        if len(own) < 2:
             return None
 
         def matches(_current):

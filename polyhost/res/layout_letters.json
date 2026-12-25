@@ -174,10 +174,11 @@
 "linux": "abcdefghijklmnoprstuvwyzṅịọụ",
 "macos": "abcdefghijklmnopqrstuvwxyz"
 },
+"ilCA": "abcdefghijklmnopqrstuvwxyzᐃᐅᐊᑉᑎᑐᑕᑦᑭᑯᑲᒃᒡᒥᒧᒪᒻᓂᓄᓐᓕᓗᓪᓯᓱᓴᔨᔭᔾᕐᕝᕿᖁᖃᖅᖏᖑᖓᖕ",
 "isIS": "abcdefghijklmnopqrstuvwxyzæðöþ",
 "itIT": "abcdefghijklmnopqrstuvwxyzàçèéìòù",
 "iuCA": {
-"windows": "abcdefghijklmnopqrstuvwxyz",
+"windows": "ᐃᐅᐊᐱᐳᐸᑉᑎᑐᑕᑦᑭᑯᑲᒃᒋᒍᒐᒡᒥᒧᒪᒻᓂᓄᓇᓐᓕᓗᓚᓪᓯᓱᓴᔅᔨᔪᔭᔾᕆᕈᕋᕐᕕᕗᕙᕝᕼᕿᖁᖃᖅᖏᖑᖓᖕᖖᖠᖢᖤᖦᙱᙳᙵ",
 "linux": "ᐃᐅᐊᐞᐱᐳᐸᑉᑎᑐᑕᑦᑭᑯᑲᒃᒋᒍᒐᒡᒥᒧᒪᒻᓂᓄᓇᓐᓕᓗᓚᓪᓯᓱᓴᔅᔨᔪᔭᔾᕆᕈᕋᕐᕕᕗᕙᕝᕵᕷᕹᕻᕼᕿᖁᖃᖅᖏᖑᖓᖕᖖᖠᖢᖤᖦᙱᙳᙵ",
 "macos": "ᐃᐅᐊᐱᐳᐸᑉᑎᑐᑕᑦᑭᑯᑲᒃᒋᒍᒐᒡᒥᒧᒪᒻᓂᓄᓇᓐᓕᓗᓚᓪᓯᓱᓴᔅᔨᔪᔭᔾᕆᕈᕋᕐᕕᕗᕙᕝᕼᕿᖁᖃᖅᖏᖑᖓᖕᖠᖢᖤᖦᙱᙳᙵ"
 },
@@ -1470,7 +1471,8 @@
 "own": {
 "windows": [
 "dvMV",
-"gpGR"
+"gpGR",
+"ilCA"
 ],
 "linux": [
 "dvMV"

@@ -5,6 +5,7 @@ matches can stop on the wrong one. For the codes in _LAYOUT_VARIANTS the helper
 also compares the foreground window's KLID. The Win32 calls are faked here; the
 real behaviour is checked with scripts/win_layout_probe.py on Windows.
 """
+import locale
 import os
 import sys
 import unittest
@@ -47,8 +48,9 @@ class KlidFromHklTest(unittest.TestCase):
 class LayoutVariantSwitchTest(unittest.TestCase):
     """Win+Space is faked as a step through `order`."""
 
-    def _run(self, code, order, start=0):
+    def _run(self, code, order, start=0, languages=None):
         helper = win_helper.WindowsInputHelper()
+        helper.list = languages
         state = {"i": start, "presses": 0}
 
         def press(*_a, **_k):
@@ -66,7 +68,9 @@ class LayoutVariantSwitchTest(unittest.TestCase):
         with patch.object(win_helper, "read_layout_ids", return_value=IDS), \
              patch.object(helper, "installed_hkls", return_value=list(order)), \
              patch.object(helper, "foreground_hkl", side_effect=lambda: order[state["i"]]), \
-             patch.object(helper, "get_current_language", return_value=(True, "pl-PL")), \
+             patch.object(helper, "get_current_language", side_effect=lambda: (True, (
+                 locale.windows_locale[order[state["i"]] & 0xFFFF].replace("_", "-")
+                 if languages else "pl-PL"))), \
              patch("polyhost.input.input_helper.Controller", Controller), \
              patch("polyhost.input.input_helper.Key") as key, \
              patch("polyhost.input.input_helper.time.sleep"):
@@ -107,6 +111,15 @@ class LayoutVariantSwitchTest(unittest.TestCase):
             self.assertTrue(ok)
             self.assertEqual(now, wij_9)
 
+    def test_inuktitut_in_latin_letters_is_naqittaut(self):
+        """Also when Naqittaut was turned on under the user's first language."""
+        latin, naqittaut, under_english = 0x085D085D, 0xF0A7045D, 0xF0A70409
+        with patch.dict(IDS, {0x00A7: "0001045d"}):
+            for want in (naqittaut, under_english):
+                ok, now, _ = self._run("il-CA", [US, latin, want], languages=["en-US", "iu-Cans-CA"])
+                self.assertTrue(ok)
+                self.assertEqual(now, want)
+
     def test_the_layout_of_the_keycaps_among_several_of_one_language(self):
         """Dutch (0413) is installed too, but the keycaps show United States-International."""
         dutch, international = 0x04130413, 0xF0010413
@@ -120,6 +133,17 @@ class LayoutVariantSwitchTest(unittest.TestCase):
                 with patch.object(win_helper, "read_layout_ids", return_value=IDS), \
                      patch.object(helper, "installed_hkls", return_value=order):
                     self.assertIsNone(helper._set_reference_layout("nl-NL"))
+
+    def test_the_layout_of_the_keycaps_under_another_language(self):
+        """Windows installs Danish for Faroese, which has no ð. The user turned Faeroese on:
+        it is added to their first language, and the culture fo-FO still has only Danish."""
+        danish, faeroese = 0x04060438, 0x04380409
+        ok, now, _ = self._run("fo-FO", [US, faeroese, danish], languages=["en-US", "fo-FO"])
+        self.assertTrue(ok)
+        self.assertEqual(now, faeroese)
+        ok, now, _ = self._run("fo-FO", [US, danish], languages=["en-US", "fo-FO"])   # not turned on
+        self.assertTrue(ok)
+        self.assertEqual(now, danish)
 
     def test_every_variant_culture_is_a_plain_language_and_country(self):
         """The fallback calls set_language(*culture.split("-"))."""

@@ -20,7 +20,7 @@
       "size": 57572,
       "slot_offset": 118784,
       "slot_size": 81920,
-      "sha256": "087d298daec84486"
+      "sha256": "1d85d80b8d222e5a"
     },
     {
       "id": "syllabic",
@@ -37,10 +37,10 @@
       "index": 3,
       "file": "asia.plyf",
       "content_version": 8,
-      "size": 206256,
+      "size": 206048,
       "slot_offset": 299008,
       "slot_size": 262144,
-      "sha256": "686b1e85585b61f2"
+      "sha256": "470d1b54f199f6d2"
     },
     {
       "id": "flags",
