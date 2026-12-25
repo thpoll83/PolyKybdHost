@@ -65,7 +65,7 @@
   "enIN": {"windows": "00004009", "macos": "ABC-India", "linux": "in+eng"},
   "enLK": {"windows": "00000409", "macos": "US", "linux": "us"},
   "enNG": {"windows": "00000409", "macos": "US", "linux": "ng"},
-  "enNZ": {"windows": "00001409", "macos": "US", "linux": "nz"},
+  "enNZ": {"windows": "00001409", "macos": "NewZealand", "linux": "nz"},
   "enPG": {"windows": "00000409", "macos": "US", "linux": "us"},
   "enPH": {"windows": "00000409", "macos": "US", "linux": "ph"},
   "enPK": {"windows": "00000409", "macos": "US", "linux": "us"},
