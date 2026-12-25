@@ -3,7 +3,7 @@ is what each key types at base, Shift, AltGr, Shift+AltGr and Caps ("DEAD:^" for
 A03 is the space bar: Khmer types a sign with it.
 
 Run on Windows: python scripts/dump_windows_layouts.py. It changes no setting. The file is
-the --windows input of scripts/gen_os_layouts.py and of the firmware's
+the --windows input of scripts/gen_layout_letters.py and of the firmware's
 lang/scripts/snapshot_os_layouts.py.
 """
 import ctypes
