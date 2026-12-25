@@ -93,6 +93,20 @@ class MissingLettersTest(unittest.TestCase):
         self.assertGreater(len(missing_letters("bn", "BD", "windows", "00000439")), 30)
         self.assertEqual(missing_letters("uz", "UZ", "linux", "us"), "ʻ")
 
+    def test_inuktitut_in_two_scripts(self):
+        """iu-CA shows the syllables, which Windows types only with Caps Lock. il-CA shows
+        Latin letters, and the syllables with Caps Lock: only Naqittaut of Windows does so."""
+        self.assertIsNone(layout_of("iu", "CA", "windows"))
+        self.assertIn("ᐃ", missing_letters("iu", "CA", "windows", "0001045d"))
+        self.assertEqual(missing_letters("iu", "CA", "linux", "ca+ike"), "")
+        self.assertEqual(layout_of("il", "CA", "windows"), "0001045d")
+        self.assertEqual(missing_letters("il", "CA", "windows", "0001045d"), "")
+        for system, layout in (("windows", "0000085d"), ("linux", "ca"), ("macos", "US")):
+            with self.subTest(system=system):
+                self.assertIn("ᐃ", missing_letters("il", "CA", system, layout))
+        self.assertIsNone(layout_of("il", "CA", "linux"))
+        self.assertIsNone(layout_of("il", "CA", "macos"))
+
     def test_no_letter_is_missing(self):
         for lang, country, system, layout in (
                 ("id", "ID", "windows", "00000409"), ("ru", "RU", "macos", "RussianWin"),

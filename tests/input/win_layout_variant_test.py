@@ -111,6 +111,15 @@ class LayoutVariantSwitchTest(unittest.TestCase):
             self.assertTrue(ok)
             self.assertEqual(now, wij_9)
 
+    def test_inuktitut_in_latin_letters_is_naqittaut(self):
+        """Also when Naqittaut was turned on under the user's first language."""
+        latin, naqittaut, under_english = 0x085D085D, 0xF0A7045D, 0xF0A70409
+        with patch.dict(IDS, {0x00A7: "0001045d"}):
+            for want in (naqittaut, under_english):
+                ok, now, _ = self._run("il-CA", [US, latin, want], languages=["en-US", "iu-Cans-CA"])
+                self.assertTrue(ok)
+                self.assertEqual(now, want)
+
     def test_the_layout_of_the_keycaps_among_several_of_one_language(self):
         """Dutch (0413) is installed too, but the keycaps show United States-International."""
         dutch, international = 0x04130413, 0xF0010413

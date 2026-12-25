@@ -82,6 +82,27 @@ class KeysTest(unittest.TestCase):
         table.shift_altgr = None                               # data of an older firmware
         self.assertFalse([k for k in _cells("pl", "PL") if k[1] == "shift_altgr"])
 
+    def test_the_afghani_sign_is_the_character_of_unicode(self):
+        """xkb types the private character U+E60B; the keycap and PolyHost use U+060B."""
+        self.addCleanup(builtin_layout._table.cache_clear)
+        for system in ("windows", "linux", "macos"):
+            with self.subTest(system=system), \
+                    unittest.mock.patch.object(builtin_layout, "_SYSTEM", system):
+                builtin_layout._table.cache_clear()
+                self.assertEqual(_cells("ps", "AF")["KC_4", "shift"], "\u060b")
+
+    def test_inuktitut_in_two_scripts(self):
+        self.addCleanup(builtin_layout._table.cache_clear)
+        for system in ("windows", "linux", "macos"):
+            with self.subTest(system=system), \
+                    unittest.mock.patch.object(builtin_layout, "_SYSTEM", system):
+                builtin_layout._table.cache_clear()
+                syllables, latin = _cells("iu", "CA"), _cells("il", "CA")
+                self.assertEqual((syllables["KC_A", "normal"], syllables["KC_A", "shift"]), ("ᖑ", "ᒍ"))
+                self.assertEqual([latin["KC_A", v] for v in ("normal", "shift", "caps", "altgr",
+                                                             "shift_altgr")],
+                                 ["a", "A", "ᖑ", "ᖒ", "ᒎ"])
+
     def test_the_space_bar_types_its_sign(self):
         def space(system, lang, country):
             with unittest.mock.patch.object(builtin_layout, "_SYSTEM", system):

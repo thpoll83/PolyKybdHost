@@ -24,7 +24,9 @@ _KLF_ACTIVATE = 0x00000001
 #: Keyboard layouts that are not their language's default layout. The LCID gives the
 #: default one (0415 is Polish (Programmers)); pz-PL is Polish (214), KLID 00010415.
 #: The next four are the second layouts of Serbian, Turkish, Bulgarian and Greek. The
-#: si-LK keycaps show Sinhala - Wij 9; the default Sinhala layout is 0000045b.
+#: si-LK keycaps show Sinhala - Wij 9; the default Sinhala layout is 0000045b. il-CA is
+#: Inuktitut in Latin letters; Windows has no layout that types the syllables of iu-CA
+#: without Caps Lock.
 _KLID_OVERRIDE = {
     "pz-PL": "00010415",
     "rl-RS": "0000081a",   # Serbian (Latin)
@@ -32,6 +34,7 @@ _KLID_OVERRIDE = {
     "bp-BG": "00040402",   # Bulgarian (Phonetic Traditional)
     "gp-GR": "00060408",   # Greek Polytonic
     "si-LK": "0001045b",   # Sinhala - Wij 9
+    "il-CA": "0001045d",   # Inuktitut - Naqittaut
 }
 
 #: Languages whose Windows culture has more than one layout: code -> (culture, KLID).
@@ -49,6 +52,7 @@ _LAYOUT_VARIANTS = {
     "el-GR": ("el-GR", "00000408"),   # Greek
     "gp-GR": ("el-GR", "00060408"),   # Greek Polytonic
     "si-LK": ("si-LK", "0001045b"),   # Sinhala - Wij 9
+    "il-CA": ("iu-CA", "0001045d"),   # Inuktitut - Naqittaut
 }
 
 

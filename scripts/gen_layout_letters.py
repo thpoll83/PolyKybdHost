@@ -10,7 +10,8 @@ windows.json is written on Windows by scripts/dump_windows_layouts.py. <dir> has
 What the dead keys of a Windows layout form is read from the CLDR file that types the same.
 Linux is read here through libxkbcommon: every layout and variant of evdev.xml.
 
-A language needs the letters of its Normal and Shift legends on that system, in lower case.
+A language needs the letters of its Normal and Shift legends on that system, in lower case,
+and the letters of another script that its Caps Lock legends have (il-CA: Inuktitut).
 A layout types a letter when a key gives it at any level, or a dead key with one of its
 letters. Only letters that a language needs are kept.
 
@@ -155,6 +156,9 @@ def needed(legends, tables):
             found = base | letters(legends.norm(keys[row]["shift"]) for row in rows)
             if 2 * sum(map(latin, base)) < len(base):
                 found = {c for c in found if not latin(c)}
+            else:
+                caps = letters(legends.norm(keys[row]["caps"]) for row in rows)
+                found |= {c for c in caps if not latin(c)}
             if "\u03b1" not in found:             # not Greek: the micro sign is a symbol
                 found.discard("\u03bc")
             out.setdefault(tag[:2] + tag[3:], {})[system] = found

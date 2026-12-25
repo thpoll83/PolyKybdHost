@@ -123,7 +123,7 @@ LANG_REGION_OVERRIDE = {
 
 # The second layout of a language and country, named so the two rows differ.
 LAYOUT_VARIANTS = {"pz-PL": "QWERTZ", "rl-RS": "Latin", "tf-TR": "F",
-                   "bp-BG": "Phonetic", "gp-GR": "Polytonic"}
+                   "bp-BG": "Phonetic", "gp-GR": "Polytonic", "il-CA": "Latin"}
 
 # Languages whose "YY" names the OS KEYBOARD LAYOUT rather than a place. Their
 # home country decides where they sort, which region they are listed under and
