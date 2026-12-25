@@ -1,4 +1,5 @@
 """gui/app_events.py: one Python event filter on the application."""
+import gc
 import os
 import sys
 import unittest
@@ -78,6 +79,24 @@ class AppEventsTest(unittest.TestCase):
         theme.apply_theme(_APP, theme.THEME_LIGHT)
         self.assertIn(_APP._polyhost_button_widths.eventFilter,
                       _APP._poly_app_events.by_kind[QEvent.LayoutRequest])
+
+    def test_no_window_is_freed_while_qt_restyles_the_widgets(self):
+        # Qt walks its list of widgets and crashes when a receiver of the event makes the
+        # collector free the window of the current one.
+        on = []
+        self._install(lambda obj, event: on.append(gc.isenabled()), (QEvent.StyleChange,))
+        w = QWidget()
+        self.addCleanup(w.deleteLater)
+        w.show()
+        self.addCleanup(theme.apply_theme, _APP, theme.THEME_LIGHT)
+        for change in (lambda: theme.apply_theme(_APP, theme.THEME_LIGHT),
+                       lambda: theme.apply_theme(_APP, theme.THEME_DARK),
+                       lambda: theme.apply_dark_palette(_APP)):
+            on.clear()
+            change()
+            self.assertTrue(on)
+            self.assertNotIn(True, on)
+            self.assertTrue(gc.isenabled())
 
     def test_the_gui_thread_waits_less_for_the_lock(self):
         self.addCleanup(sys.setswitchinterval, sys.getswitchinterval())
