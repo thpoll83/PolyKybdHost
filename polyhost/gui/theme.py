@@ -14,6 +14,9 @@ Windows style has no dark mode, and widgets with Fusion-shaped styling
 `fontpack_inspector_dialog`, `fontpack_extend_dialog`), mostly OLED previews.
 Left alone on purpose; every normal-user surface uses the palette.
 """
+import contextlib
+import gc
+
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QColor, QPalette
 
@@ -100,6 +103,23 @@ def palette_for(theme):
     return light_palette() if theme == THEME_LIGHT else dark_palette()
 
 
+@contextlib.contextmanager
+def _widgets_kept():
+    """Hold Python's garbage collector while Qt changes the look of every widget.
+
+    Qt walks its list of all widgets and sends an event to each one. The collector can
+    start inside the Python code that receives such an event (gui/app_events.py). When it
+    then frees a closed window that holds the current widget, Qt reads freed memory and
+    the app crashes."""
+    was_on = gc.isenabled()
+    gc.disable()
+    try:
+        yield
+    finally:
+        if was_on:
+            gc.enable()
+
+
 def apply_theme(app, setting=THEME_AUTO):
     """Dress ``app`` for `setting` ('auto' / 'light' / 'dark') and say which one
     it settled on, so a caller can tell whether the theme actually changed."""
@@ -109,13 +129,14 @@ def apply_theme(app, setting=THEME_AUTO):
     # pinned theme would otherwise pay for an answer that is thrown away.
     detected = None if is_explicit(setting) else detect_os_theme()
     theme = resolve_theme(setting, detected)
-    app.setStyle("Fusion")
-    app.setPalette(palette_for(theme))
     style = control_style(theme)
-    # The tray re-applies the theme on every menu open; setting the same
-    # sheet again would re-polish every widget for nothing.
-    if app.styleSheet() != style:
-        app.setStyleSheet(style)
+    with _widgets_kept():
+        app.setStyle("Fusion")
+        app.setPalette(palette_for(theme))
+        # The tray re-applies the theme on every menu open; setting the same
+        # sheet again would re-polish every widget for nothing.
+        if app.styleSheet() != style:
+            app.setStyleSheet(style)
     from polyhost.gui.ui_kit import install_button_width_matching
     install_button_width_matching(app)
     return theme
@@ -220,7 +241,8 @@ def apply_dark_palette(app):
 
     Kept for the dialogs' ``main()`` dev launchers and anything that wants dark
     regardless of the desktop; the apps themselves go through `apply_theme`."""
-    app.setStyle("Fusion")
     palette = dark_palette()
-    app.setPalette(palette)
+    with _widgets_kept():
+        app.setStyle("Fusion")
+        app.setPalette(palette)
     return palette
