@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-25 20:23+0000\n"
+"POT-Creation-Date: 2026-12-25 22:06+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hant_TW\n"
@@ -6724,18 +6724,22 @@ msgstr "macOS 會詢問是否加入鍵盤配置；請確認，然後在鍵盤上
 msgid "macOS did not turn on the input source ({error})"
 msgstr "macOS 未啟用該輸入來源（{error}）"
 
-#: polyhost/input/win_helper.py:56 polyhost/input/win_install.py:41
+#: polyhost/input/win_helper.py:60 polyhost/input/win_install.py:42
 #, python-brace-format
 msgid "Windows did not add the layout ({error})"
 msgstr "Windows 未加入該配置（{error}）"
 
-#: polyhost/input/win_install.py:40
+#: polyhost/input/win_install.py:41
 msgid "Windows did not get the permission of an administrator"
 msgstr "Windows 未取得系統管理員許可"
 
-#: polyhost/input/win_install.py:42
+#: polyhost/input/win_install.py:43
 msgid "the 32-bit version of PolyHost cannot install a layout on this Windows"
 msgstr "32 位元版 PolyHost 無法在此 Windows 上安裝配置"
+
+#: polyhost/input/win_install.py:44
+msgid "Windows on ARM cannot use this keyboard layout"
+msgstr "ARM 版 Windows 無法使用此鍵盤配置"
 
 #: polyhost/input/win_layout_list.py:24
 #, python-brace-format

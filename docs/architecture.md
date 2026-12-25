@@ -202,6 +202,13 @@ Per-platform implementations:
     contents for a number that it has loaded.
     An update deletes the old version, but on a computer with several user accounts it
     keeps it: another account can have it in its language list.
+  - ⚠️ The elevated step ends `ctfmon.exe` of the session, which Windows starts again by
+    itself; `install()` waits for it. `ctfmon.exe` reads the layout numbers once. Without a
+    restart, the first new layout after a sign-in works, and a second, different one is on
+    the list but Win+Space never selects it (Windows Server 2025 build 26100, 2026-12-25).
+  - Windows on ARM is refused (`unsupported()`). PolyHost is an x64 program there: it cannot
+    load our ARM64 file (error 193), and the installed layout is not in the list Windows gives
+    it, so it cannot be selected (Windows 11 build 26200, 2026-12-25). Unicode input works.
   - Windows lists our layout under the language of its tag, which is what the taskbar shows
     (LAT for `la-VA`). `win_install._LIST` adds that language when it is not in the list
     (`pcm-NG` as `pcm-Latn-NG`; Windows refuses the short form) and records it in

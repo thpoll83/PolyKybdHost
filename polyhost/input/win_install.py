@@ -27,6 +27,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 
 from polyhost.i18n import M_
 from polyhost.input import win_layout_list
@@ -40,6 +41,7 @@ log = logging.getLogger("PolyHost")
 _CANCELLED = M_("Windows did not get the permission of an administrator")
 _FAILED = M_("Windows did not add the layout ({error})")
 _BITS = M_("the 32-bit version of PolyHost cannot install a layout on this Windows")
+_ARM = M_("Windows on ARM cannot use this keyboard layout")
 
 _KEY = KEYBOARD_LAYOUTS_KEY
 #: Files of removed layouts that were still loaded; the next elevated step deletes them.
@@ -64,8 +66,11 @@ layout_name = win_layout.layout_name
 
 def unsupported() -> str:
     """⚠️ A 32-bit Windows is refused too: its kernel reads tables with 32-bit addresses,
-    and win_layout writes 64-bit ones."""
-    return _BITS if ctypes.sizeof(ctypes.c_void_p) == 4 else ""
+    and win_layout writes 64-bit ones. Windows on ARM: a program made for x64, PolyHost
+    too, cannot load an ARM64 layout file (error 193, Windows 11 25H2, 2026-12-25)."""
+    if ctypes.sizeof(ctypes.c_void_p) == 4:
+        return _BITS
+    return _ARM if machine() == "arm64" else ""
 
 
 def desktop():
@@ -269,6 +274,14 @@ def _quote(text):
     return "'" + re.sub("(['\u2018-\u201b])", r"\1\1", text) + "'"
 
 
+#: Ends ctfmon.exe of this session, which Windows starts again by itself. It switches the
+#: layouts, and it reads their numbers from the registry only once: the second new layout after
+#: a sign-in stayed on the list and could not be selected (Windows Server 2025, 2026-12-25).
+_RESTART_SWITCHER = ("try{$me=[Diagnostics.Process]::GetCurrentProcess().SessionId;"
+                     "foreach($p in [Diagnostics.Process]::GetProcessesByName('ctfmon'))"
+                     "{if($p.SessionId -eq $me){$p.Kill()}}}catch{}")
+
+
 def _script(files, new, old, old_files) -> str:
     """The PowerShell command. `files`: [(source, SHA-256, folder, name)]. `new`: (KLID,
     {value: text}) or None. `old`: KLIDs to delete, `old_files`: their files.
@@ -302,7 +315,8 @@ def _script(files, new, old, old_files) -> str:
     lines += [f"$left.DeleteValue({_quote(name)},$false)" for *_, name in files]
     lines += ["foreach($n in $left.GetValueNames()){if($n -cnotmatch '^pk[0-9a-f]{6}\\.dll$'){continue}",
               "try{foreach($d in $sys,$x86){[IO.File]::Delete([IO.Path]::Combine($d,$n))}",
-              "$left.DeleteValue($n)}catch{}}", "exit 0", "}catch{exit $step}"]
+              "$left.DeleteValue($n)}catch{}}", *([_RESTART_SWITCHER] if new else []),
+              "exit 0", "}catch{exit $step}"]
     # No ";" next to a brace: PowerShell cannot read "};elseif". A name can hold "{;".
     return "\0".join(lines).replace("{\0", "{").replace("\0}", "}").replace("\0", ";")
 
@@ -354,6 +368,28 @@ def _run_elevated(script):
     code = _elevated(script)
     if code:
         raise WinLayoutError(_FAILED.format(error=f"step {code}"))
+
+
+def _switcher_runs() -> bool:
+    try:
+        return "ctfmon" in subprocess.run(
+            ["tasklist", "/fi", "IMAGENAME eq ctfmon.exe", "/nh"], capture_output=True, text=True,
+            errors="replace", timeout=20, creationflags=_CREATE_NO_WINDOW, check=False).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def _wait_for_switcher():
+    """Until ctfmon.exe runs again after _RESTART_SWITCHER; start it when Windows does not."""
+    for _ in range(20):
+        time.sleep(.5)
+        if _switcher_runs():
+            return
+    log.warning("Windows did not start ctfmon.exe again: starting it")
+    try:
+        subprocess.Popen([os.path.join(os.path.dirname(powershell()), "..", "..", "ctfmon.exe")])
+    except OSError as e:
+        log.warning("Cannot start ctfmon.exe: %s", e)
 
 
 # ---- Install and remove -------------------------------------------------------------------
@@ -474,10 +510,12 @@ def install(layout) -> str:
                 f.write(data)
             files.append((path, hashlib.sha256(data).hexdigest(), target, layout.file))
         log.info("Installing the keyboard layout %s as %s (the user's click)", layout.tag, klid)
-        gone = [] if _shared() else old
+        gone, switcher = [] if _shared() else old, _switcher_runs()
         _run_elevated(_script(files, (klid, values), gone, [ours[k]["Layout File"] for k in gone]))
     finally:
         shutil.rmtree(folder, ignore_errors=True)
+    if switcher:
+        _wait_for_switcher()
     _change_list(klid, old, layout.tag)
     return ""
 
