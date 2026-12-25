@@ -1,14 +1,15 @@
 """MCP tools for reading the settings, the settings version 1 could not set, and the
 legends a language shows (docs/mcp-server-plan.md -> Version 6)."""
 import unittest
+import unittest.mock
 
 from polyhost.cli import polyctl
 from polyhost.mcp import tools
 from polyhost.server import protocol as p
-from polyhost.services import user_languages
+from polyhost.services import lang_legends, user_languages
 from tests.mcp.tools_test import FakeClient
 
-KC_Q, KC_Y = 0x14, 0x1C
+KC_L, KC_Q, KC_Y = 0x0F, 0x14, 0x1C
 
 
 def _link(replies):
@@ -100,9 +101,9 @@ class LegendToolsTest(unittest.TestCase):
     def setUp(self):
         from polyhost.services.key_names import load_table
         self.keys = load_table("split72")
-        self.y_key, self.q_key = "L:6.2", "L:2.2"
+        self.y_key, self.q_key, self.l_key = "L:6.2", "L:2.2", "L:3.2"
         buffer = [0] * (4 * tools.MATRIX_ROWS * tools.MATRIX_COLUMNS)
-        for name, code in ((self.y_key, KC_Y), (self.q_key, KC_Q)):
+        for name, code in ((self.y_key, KC_Y), (self.q_key, KC_Q), (self.l_key, KC_L)):
             row, col = self.keys.by_name[name]
             buffer[row * tools.MATRIX_COLUMNS + col] = code
         self.base = {p.M_KEYMAP_LAYER_COUNT: 4, p.M_KEYMAP_BUFFER: buffer}
@@ -118,14 +119,20 @@ class LegendToolsTest(unittest.TestCase):
         return result, client
 
     def test_find_in_the_current_german_layout(self):
-        result, _ = self._run("find_character", {"text": "zZ@€"}, {"current_lang": "deDE"})
-        self.assertEqual(result["language"], "deDE")
-        self.assertIn("language table", result["source"])
-        found = {c["char"]: c["keys"] for c in result["characters"]}
-        self.assertEqual(found["z"], [{"key": self.y_key, "keycode": "KC_Y", "hold": "none"}])
-        self.assertEqual(found["Z"], [{"key": self.y_key, "keycode": "KC_Y", "hold": "shift"}])
-        self.assertEqual(found["@"], [{"key": self.q_key, "keycode": "KC_Q", "hold": "altgr"}])
-        self.assertEqual(found["€"], [])      # KC_E is not on this test keymap
+        """The @ of a German Mac is on Option + L, on Windows and Linux it is on AltGr + Q."""
+        q_key = {"key": self.q_key, "keycode": "KC_Q", "hold": "altgr"}
+        l_key = {"key": self.l_key, "keycode": "KC_L", "hold": "altgr"}
+        for system, at_sign in (("windows", q_key), ("linux", q_key), ("macos", l_key)):
+            with self.subTest(system), unittest.mock.patch.object(tools, "_LANG_TABLE", None), \
+                    unittest.mock.patch.object(lang_legends, "SYSTEM", system):
+                result, _ = self._run("find_character", {"text": "zZ@€"}, {"current_lang": "deDE"})
+                self.assertEqual(result["language"], "deDE")
+                self.assertIn("language table", result["source"])
+                found = {c["char"]: c["keys"] for c in result["characters"]}
+                self.assertEqual(found["z"], [{"key": self.y_key, "keycode": "KC_Y", "hold": "none"}])
+                self.assertEqual(found["Z"], [{"key": self.y_key, "keycode": "KC_Y", "hold": "shift"}])
+                self.assertEqual(found["@"], [at_sign])
+                self.assertEqual(found["€"], [])      # KC_E is not on this test keymap
 
     def test_an_explicit_language_and_get_legends(self):
         result, _ = self._run("get_legends", {"language": "en-US"}, {"current_lang": "deDE"})
