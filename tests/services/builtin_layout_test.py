@@ -91,7 +91,7 @@ class KeysTest(unittest.TestCase):
         self.addCleanup(builtin_layout._table.cache_clear)
         self.assertEqual(space("windows", "km", "KH"), ("\u17d2", " "))
         self.assertEqual(space("linux", "km", "KH"), ("\u200b", " "))
-        self.assertEqual(space("macos", "km", "KH"), (None, None))        # an ordinary space
+        self.assertEqual(space("macos", "km", "KH"), (" ", "\u200b"))
         self.assertEqual(space("linux", "fa", "IR"), (" ", "\u200c"))
         self.assertEqual(space("windows", "de", "DE"), (None, None))
 
