@@ -104,6 +104,14 @@ These are the ones that have produced wrong diagnoses:
   handle it is about to replace — one process, same error. Count the pids (§1)
   before blaming a duplicate, and do not conclude "permissions" either: check
   whether the device works LATER in the same bundle.
+- ⚠️ **Language keys show letters instead of flags: the flag font was not found.**
+  On firmware before qmk#591 the font list held 255 fonts in all, so 24 resident plus
+  more than 231 pack fonts dropped the flags font (global index 61440) without a
+  message. Add the console's `FONTPACK_STATUS fonts=` (pack fonts only) to 24. A host
+  branch can ship bigger bundles than the firmware's manifest (2026-12-25: `asia` v8
+  with 74 fonts, 258 in all). A force reflash writes the host's own copy again; a
+  bundle rebuilt at the same version on another host build needs
+  `python -m polyhost.cli.polyctl fontpack flash <id>` from that checkout.
 - ⚠️ **`Font pack: … stale: <seven bundles>` is usually a flash in PROGRESS**,
   not a fault. Each bundle's erase can take up to 90 s, so a full first-connect
   pass is ~10 minutes; a bundle collected during it lists the rest as stale.
