@@ -90,6 +90,7 @@ XKB_VARIANTS = {
     "cv-RU": ("ru", "cv"),
     "os-RU": ("ru", "os_winkeys"),
     "fr-CH": ("ch", "fr"),
+    "lb-LU": ("ch", "fr"),
     "pz-PL": ("pl", "qwertz"),
     "rl-RS": ("rs", "latin"),
     "tf-TR": ("tr", "f"),
