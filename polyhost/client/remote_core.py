@@ -395,12 +395,14 @@ class RemoteCore(Observable):
     _OMITTED = object()
 
     def user_language_define(self, slot, tag, keys, override=False, expected=_OMITTED,
-                             flag=None):
+                             flag=None, direction=None):
         params = {"slot": slot, "tag": tag, "keys": keys, "override": bool(override)}
         if expected is not self._OMITTED:
             params["expected"] = expected
         if flag is not None:
             params["flag"] = flag
+        if direction is not None:
+            params["direction"] = direction
         return self._device(p.M_ULANG_DEFINE, params)
 
     def user_language_clear(self, slot, expected=_OMITTED):

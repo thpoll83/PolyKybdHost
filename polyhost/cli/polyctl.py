@@ -408,7 +408,9 @@ def _cmd_lang(client, args):
                 flag = f", flag of {st['flag']}" if st.get("flag") else ""
                 if str(st.get("flag")).startswith("picture"):
                     flag = ", own flag picture"
-                print(f"slot {st['slot']}: {st['tag']} as {st['code']} ({how}{flag}{half})")
+                way = {"ltr": ", written left to right",
+                       "rtl": ", written right to left"}.get(st.get("direction"), "")
+                print(f"slot {st['slot']}: {st['tag']} as {st['code']} ({how}{flag}{way}{half})")
     elif args.lang_action == "define":
         try:
             with open(args.file, encoding="utf-8") as f:
@@ -425,16 +427,19 @@ def _cmd_lang(client, args):
             except UserLanguageError as e:
                 print(f"cannot read {args.picture}: {e}", file=sys.stderr)
                 return 1
-        if flag:
-            # A PolyHost from before protocol 53 stores the language and drops the flag.
+        if flag or args.direction:
+            # An older PolyHost stores the language and drops what it does not know.
             now = client.call(protocol.M_ULANG_GET, {"with_keys": False}) or {}
-            if now.get("available") and "flags" not in now:
-                print("the running PolyHost cannot set a flag: restart it and try again",
-                      file=sys.stderr)
-                return 1
+            for wanted, field, what in ((flag, "flags", "a flag"),
+                                        (args.direction, "choose_direction", "a writing direction")):
+                if wanted and now.get("available") and field not in now:
+                    print(f"the running PolyHost cannot set {what}: restart it and try again",
+                          file=sys.stderr)
+                    return 1
         res = client.call(protocol.M_ULANG_DEFINE, {
             "slot": args.slot, "tag": args.tag, "keys": keys, "override": args.override,
-            **({"flag": flag} if flag else {})})
+            **({"flag": flag} if flag else {}),
+            **({"direction": args.direction} if args.direction else {})})
         print(f"stored {args.tag} in slot {args.slot}")
         if (res or {}).get("missing"):
             print("no glyph on the keyboard for: " + " ".join(res["missing"]))
@@ -2158,6 +2163,9 @@ def build_parser():
                              help="show this picture as the flag, in the wave of the "
                                   "keyboard's flags (firmware protocol 54); a 56x40 black and "
                                   "white image is taken pixel by pixel")
+    p_lang_def.add_argument("--direction", choices=("ltr", "rtl"),
+                            help="how the language is written; the brackets of rtl are drawn "
+                                 "mirrored (firmware protocol 56); default: the letters decide")
     p_lang_clear = lang_sub.add_parser("clear", help="empty a user language")
     p_lang_clear.add_argument("slot", type=int, choices=range(16), metavar="slot",
                               help="user language 0 to 15 (0 to 2 on firmware before protocol 51)")

@@ -331,6 +331,14 @@ full wiring, the preview rendering and the label-measurement rules are in
   `keys_com/slot_flag_art.h`). A picture with transparent parts keeps its shape, and a black
   and white one of exactly 56 x 40 is taken pixel by pixel. Window: *Choose a picture…* in the
   flag box; command line: `polyctl lang define --picture FILE`.
+- **A user language can have a chosen writing direction from v56 (`"user_lang_direction"`).**
+  The keyboard mirrors the brackets of a language that is written from right to left. Without
+  a choice the letters of A to Z decide (`user_languages.right_to_left()`), which is wrong for
+  a layout with Latin letters without Shift. cmd 51 op 1 takes flag bit 2 for left to right
+  and bit 3 for right to left, and op 0 reports the choice at `[43]` (0: none). On this
+  computer it is `direction`, `"ltr"` or `"rtl"`. It is part of undo and of the check before a
+  write, like the flag, and an assistant's write without one keeps it. Window: *Writing
+  direction* in the language settings; command line: `polyctl lang define --direction rtl`.
 - **16 user languages from v51 (`"user_lang16"`).** Index 0..15 has the language number
   8176 + index; the three user languages of an older keyboard keep 8189..8191 and are
   index 13..15. `PolyKybd.user_lang_count` is 16 on v51 and 3 on v48..v50, and the

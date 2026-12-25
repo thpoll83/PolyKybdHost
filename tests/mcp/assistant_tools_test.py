@@ -544,7 +544,34 @@ class AssistantToolsTest(unittest.TestCase):
         with mock.patch.object(self.core.keeb, "write_user_lang", write):
             self.assertFalse(core.user_language_define(0, "la-VA", old, expected=seen, flag=other)[0])
         self.assertEqual(core.user_languages_get(with_keys=True)[1]["slots"][0]["flag"], own)
+        # So does the writing direction.
+        self.assertTrue(core.user_language_define(0, "la-VA", new, expected=seen, direction="rtl")[0])
+        with_direction = core.user_languages_get(with_keys=True)[1]
+        self.assertTrue(with_direction["choose_direction"])
+        self.assertEqual(with_direction["slots"][0]["direction"], "rtl")
+        self.assertFalse(core.user_language_define(0, "la-VA", old, expected=shown())[0])
+        seen = {**shown(), "direction": "rtl"}
+        calls.clear()
+        with mock.patch.object(self.core.keeb, "write_user_lang", write):
+            self.assertFalse(core.user_language_define(0, "la-VA", old, expected=seen, direction="ltr")[0])
+        self.assertEqual(core.user_languages_get()[1]["slots"][0]["direction"], "rtl")
         self.assertTrue(core.user_language_clear(0, expected=seen)[0])
+
+    def test_an_assistant_sets_the_writing_direction(self):
+        self._clear_language_slots()
+        self.addCleanup(self._clear_language_slots)
+        def direction():
+            return self.run_tool("list_language_slots")["slots"][0]["direction"]
+        self.run_tool("define_language", slot=0, tag="ha-NG", keys={"KC_Q": "q"}, direction="rtl")
+        self.assertEqual(direction(), "rtl")
+        self.run_tool("define_language", slot=0, tag="ha-NG", keys={"KC_Q": "w"})        # it stays
+        self.assertEqual(direction(), "rtl")
+        self.run_tool("define_language", slot=0, tag="ha-NG", keys={"KC_Q": "w"}, direction="ltr")
+        self.assertEqual(direction(), "ltr")
+        self.run_tool("undo")
+        self.assertEqual(direction(), "rtl")
+        self.assertIn("direction", self.refused("define_language", slot=0, tag="ha-NG",
+                                                keys={"KC_Q": "w"}, direction="up"))
 
     def test_a_write_that_waited_too_long_does_not_run_later(self):
         self._clear_language_slots()

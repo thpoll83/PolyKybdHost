@@ -471,9 +471,9 @@ class PolyKybdMock:
         return self._wire.get_user_lang_info(slot)
 
     def write_user_lang(self, slot, tag, cells, override=False, outputs=b"",
-                        flag=None) -> tuple[bool, str]:
+                        flag=None, direction=None) -> tuple[bool, str]:
         self._log_call("write_user_lang", slot, tag, override)
-        ok, msg = self._wire.write_user_lang(slot, tag, cells, override, outputs, flag)
+        ok, msg = self._wire.write_user_lang(slot, tag, cells, override, outputs, flag, direction)
         self._relist_languages()
         return ok, msg
 

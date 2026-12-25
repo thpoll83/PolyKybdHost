@@ -50,6 +50,14 @@ class DraftTest(unittest.TestCase):
         draft.set_output("KC_E", "shift_altgr", None)
         self.assertEqual(draft.without_output(), [("KC_E", "shift_altgr")])
 
+    def test_the_writing_direction(self):
+        latin = {"KC_Q": {"normal": "q"}}
+        arabic = {"KC_Q": {"normal": "ض"}}
+        for keys, direction, mirrored in ((latin, None, False), (latin, "rtl", True), (latin, "ltr", False),
+                                          (arabic, None, True), (arabic, "ltr", False)):
+            self.assertEqual(Draft(keys=keys, direction=direction).right_to_left(), mirrored)
+        self.assertFalse(Draft(keys=latin).same_as(Draft(keys=latin, direction="ltr")))
+
     def test_what_caps_lock_follows(self):
         draft = Draft(keys={"KC_Q": {"normal": "q", "shift": "Q"}})
         for caps, same in (("", "shift"), ("q", "normal"), ("Q", "shift"), ("é", "")):

@@ -1216,6 +1216,8 @@ class MockFirmware:
             if self.protocol >= 54:
                 picture = (st or {}).get("picture", b"")
                 body += (zlib.crc32(picture) if picture else 0).to_bytes(4, "little")
+            if self.protocol >= 56:
+                body.append(UserLang.DIRECTIONS.index((st or {}).get("direction")))
             return answer(UserLang.OK, body)
         if op == UserLang.OP_BEGIN:
             record = bytes(p[5:5 + UserLang.TAG_BYTES])
@@ -1227,6 +1229,11 @@ class MockFirmware:
                 own = self.protocol >= 54 and flag == UserLang.PICTURE_FLAG
                 if flag >= len(self.builtin_languages) and not own:
                     return answer(12)
+            direction = None
+            if self.protocol >= 56:                      # both bits together are refused
+                direction = next((d for d, bit in UserLang.REQ_DIRECTION.items()
+                                  if flags & sum(UserLang.REQ_DIRECTION.values()) == bit), None)
+                flags &= ~UserLang.REQ_DIRECTION.get(direction, 0)
             if flags & ~UserLang.FLAG_OVERRIDE or tag is None:
                 return answer(6)
             override = bool(p[4] & UserLang.FLAG_OVERRIDE)
@@ -1240,6 +1247,7 @@ class MockFirmware:
             code = self.builtin_languages[builtin] if override else UserLang.slot_code(slot)
             self.user_upload = {"slot": slot, "override": override, "tag": tag, "code": code,
                                 "base": builtin if override else UserLang.NO_BASE, "flag": flag,
+                                "direction": direction,
                                 "room": UserLang.CELLS_BYTES + (
                                     UserLang.PIC_BYTES + 4 if flag == UserLang.PICTURE_FLAG else 0),
                                 "data": bytearray()}
@@ -1280,7 +1288,7 @@ class MockFirmware:
                 if any(cell[i] == 0 and cell[i + 1] for i in range(UserLang.CELL_WORDS - 1)):
                     return answer(5)
             self.user_slots[slot] = {"tag": up["tag"], "code": up["code"], "override": up["override"],
-                                     "base": up["base"], "flag": up["flag"],
+                                     "base": up["base"], "flag": up["flag"], "direction": up["direction"],
                                      "picture": picture[:-4], "cells": data, "crc": crc, "outputs": b""}
             relist()
             return answer(UserLang.OK)

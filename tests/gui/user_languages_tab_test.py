@@ -30,7 +30,7 @@ class _Core:
     def __init__(self, available=True):
         self.available, self.slots = available, {}
         self.calls, self.refuse, self.reads = [], None, []
-        self.flags, self.own_picture = [], False
+        self.flags, self.own_picture, self.choose_direction = [], False, False
         self.settings, self.typing = {}, {"supported": True, "unicode_ready": True}
 
     def settings_get(self, key):
@@ -54,16 +54,18 @@ class _Core:
             if not with_keys or keys_of is not None and st["slot"] not in keys_of:
                 st.pop("keys", None)
         return True, {"available": self.available, "typing": self.typing, "flags": self.flags,
-                      "own_picture": self.own_picture,
+                      "own_picture": self.own_picture, "choose_direction": self.choose_direction,
                       "slots": slots if self.available else []}
 
-    def user_language_define(self, slot, tag, keys, override=False, expected=None, flag=None):
+    def user_language_define(self, slot, tag, keys, override=False, expected=None, flag=None,
+                             direction=None):
         self.expected = expected
         self.calls.append(("define", slot, tag, override))
         if self.refuse:
             return False, self.refuse
         self.slots[slot] = {"tag": tag, "override": override,
-                            "keys": user_lang_outputs.normalize(keys), "flag": flag}
+                            "keys": user_lang_outputs.normalize(keys), "flag": flag,
+                            "direction": direction}
         return True, {"slot": slot, "missing": []}
 
     def user_language_clear(self, slot, expected=None):
@@ -179,6 +181,45 @@ class UserLanguagesTabTest(unittest.TestCase):
         dialog.load()
         dialog.settings_button.click()
         self.assertEqual(dialog.settings.flag.currentText(), "deAT")
+
+    def test_the_writing_direction(self):
+        core = _Core()
+        core.slots[0] = {"tag": "ha-NG", "override": False, "keys": {
+            "KC_Q": {"normal": "q"}, "KC_LEFT_BRACKET": {"normal": "["}}}
+        dialog = self.open(core)
+        dialog.settings_button.click()
+        self.assertFalse(dialog.settings.direction.isVisible())        # older firmware
+        dialog.settings.reject()
+        core.choose_direction = True
+        dialog.load()
+        def bracket():
+            return dialog.board.picture("KC_LEFT_BRACKET").toImage()
+        plain = bracket()
+        dialog.settings_button.click()
+        box = dialog.settings.direction
+        self.assertTrue(box.isVisible())
+        self.assertEqual([box.itemText(i) for i in range(box.count())],
+                         ["Automatic", "Left to right", "Right to left"])
+        self.assertIsNone(box.currentData())
+        self.choose(box, "rtl")
+        dialog.settings.accept()
+        self.assertTrue(dialog.changed())
+        self.assertNotEqual(bracket(), plain)                          # drawn mirrored at once
+        self.question.return_value = QMessageBox.No
+        self.assertFalse(dialog.may_discard())
+        self.assertIn("Writing direction: Right to left", self.question.call_args[0][2])
+        dialog.save_button.click()
+        self.assertEqual(core.slots[0]["direction"], "rtl")
+        self.assertNotIn("direction", core.expected)
+        self.assertFalse(dialog.changed())
+        dialog.settings_button.click()
+        self.assertEqual(dialog.settings.direction.currentData(), "rtl")
+        self.choose(dialog.settings.direction, None)
+        dialog.settings.accept()
+        dialog.save_button.click()
+        self.assertEqual(core.expected["direction"], "rtl")
+        self.assertIsNone(core.slots[0]["direction"])
+        self.assertEqual(bracket(), plain)
 
     def test_a_picture_as_the_flag(self):
         core = _Core()
@@ -341,7 +382,7 @@ class UserLanguagesTabTest(unittest.TestCase):
     def test_a_write_names_the_language_the_window_showed(self):
         core = _Core()
         core.user_language_define(0, "la-VA", {"KC_Q": "q"})
-        shown = {k: v for k, v in core.slots[0].items() if k != "flag"}
+        shown = {k: core.slots[0][k] for k in ("tag", "override", "keys")}
         dialog = self.open(core)
         self.type_in(dialog.card.rows["normal"].legend, "ŧ")
         dialog.save_button.click()

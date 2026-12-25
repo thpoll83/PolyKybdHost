@@ -1542,8 +1542,8 @@ class PolyCore(Observable):
     # ---- User language slots for an AI assistant (logged, undoable) -----------------
 
     def _user_lang_state(self, slot, restorable=False):
-        """(ok, None for an empty slot, or {"tag", "override", "keys"}, with "flag" when one
-        was chosen, so a state logged before protocol 53 still compares).
+        """(ok, None for an empty slot, or {"tag", "override", "keys"}, with "flag" and
+        "direction" when one was chosen, so a state logged before protocol 53 still compares).
         restorable=True refuses a slot whose legends do not encode back to the bytes
         the keyboard holds (damaged flash): undo could not put such a slot back."""
         from polyhost.services import user_languages
@@ -1573,8 +1573,9 @@ class PolyCore(Observable):
         ok, chosen = self._user_lang_flag(slot, info)
         if not ok:
             return False, chosen
-        flag = {"flag": chosen} if chosen else {}
-        return True, {"tag": info["tag"], "override": info["override"], "keys": keys, **flag}
+        choices = {"flag": chosen, "direction": info.get("direction")}
+        return True, {"tag": info["tag"], "override": info["override"], "keys": keys,
+                      **{k: v for k, v in choices.items() if v}}
 
     def _user_lang_flag(self, slot, info):
         """(ok, the flag chosen for the slot as write_user_lang() takes it): a picture of its
@@ -1628,7 +1629,8 @@ class PolyCore(Observable):
         if "tag" not in state:   # logged by a host before protocol 48, under a code
             return False, "this change was logged with a language code; a slot now takes a language tag"
         return self._user_lang_define_locked(slot, state["tag"], keys, cells, outputs,
-                                             state["override"], flag=state.get("flag"))
+                                             state["override"], flag=state.get("flag"),
+                                             direction=state.get("direction"))
 
     def _assistant_user_lang(self, slot, after):
         """Write slot `slot` to `after` (None: empty) and log the change."""
@@ -1641,8 +1643,8 @@ class PolyCore(Observable):
             ok, before = self._user_lang_state(slot, restorable=True)
             if not ok:
                 return False, before
-            if after and before and before["tag"] == after["tag"] and before.get("flag"):
-                after = {**after, "flag": before["flag"]}     # the user's choice stays
+            if after and before and before["tag"] == after["tag"]:      # the user's choices stay
+                after = {**{k: before[k] for k in ("flag", "direction") if before.get(k)}, **after}
             ok, res = self._user_lang_put(slot, after)
             if not ok:
                 # A failed upload after BEGIN leaves the slot empty on the keyboard:
@@ -1688,8 +1690,9 @@ class PolyCore(Observable):
         import json
         return json.dumps(state, ensure_ascii=False)
 
-    def assistant_user_language_define(self, slot, tag, keys, override=False):
-        """Store a language in a slot for an AI assistant, and log it.
+    def assistant_user_language_define(self, slot, tag, keys, override=False, direction=None):
+        """Store a language in a slot for an AI assistant, and log it. Without a `direction`
+        a language that stays in its slot keeps the one it has.
         (ok, {"slot", "tag", "override", "missing", "outputs", "previous"})."""
         from polyhost.services import user_lang_outputs, user_languages
         try:
@@ -1697,7 +1700,9 @@ class PolyCore(Observable):
             user_languages.check_tag(tag)
         except user_languages.UserLanguageError as e:
             return False, str(e)
-        return self._assistant_user_lang(slot, {"tag": tag, "override": bool(override), "keys": keys})
+        return self._assistant_user_lang(slot, {
+            "tag": tag, "override": bool(override), "keys": keys,
+            **({"direction": direction} if direction else {})})
 
     def assistant_user_language_clear(self, slot):
         """Empty a slot for an AI assistant, and log it. (ok, {"previous"})."""
@@ -4264,7 +4269,7 @@ class PolyCore(Observable):
     def user_languages_get(self, with_keys=False, keys_of=None):
         """(ok, {"available", "typing": _language_typing(), "slots": [...]}). Each
         slot: {"slot", "filled", "tag", "code", "override", "lang_number", "other_half",
-        "flag"},
+        "flag", "direction"},
         plus "keys" (the legends, as
         services/user_languages.decode() gives them, with their "output",
         services/user_lang_outputs.py) for a filled slot when `with_keys`. `keys_of`: the
@@ -4272,7 +4277,8 @@ class PolyCore(Observable):
         "flags" are the flags a slot can show (services/user_lang_flags.py), [] when the
         keyboard cannot take a choice (before protocol 53). "own_picture": it takes a picture
         as the flag (protocol 54); "flag" is then services/user_lang_picture.py's value, or
-        "picture" alone for a slot whose keys or whose picture were not read."""
+        "picture" alone for a slot whose keys or whose picture were not read.
+        "choose_direction": it takes a writing direction (protocol 56)."""
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
         with self._user_lang_lock:
@@ -4293,7 +4299,7 @@ class PolyCore(Observable):
             if not info["available"]:
                 return True, {"available": False, "slots": []}
             entry = {k: info[k] for k in ("slot", "filled", "tag", "code", "override",
-                                          "lang_number", "other_half", "flag")}
+                                          "lang_number", "other_half", "flag", "direction")}
             if with_keys and info["filled"] and (keys_of is None or slot in keys_of):
                 ok, cells = self._device_call(
                     "user_lang_read", lambda c, s=slot: self.keeb.read_user_lang(s))
@@ -4318,6 +4324,7 @@ class PolyCore(Observable):
             out["flags"] = user_lang_flags.choices(self.keeb.builtin_codes,
                                                    int(self.regional_mask_sent or 0))
             out["own_picture"] = protocol_supports(pv, "user_lang_picture")
+            out["choose_direction"] = protocol_supports(pv, "user_lang_direction")
         return True, out
 
     def _user_lang_count(self) -> int:
@@ -4352,7 +4359,7 @@ class PolyCore(Observable):
     def _user_lang_pin(info):
         """What identifies a slot's language, from its info report; None when empty."""
         return (info["tag"], info["crc"], info["override"], info.get("output_crc"),
-                info.get("flag"), info.get("picture_crc")) \
+                info.get("flag"), info.get("picture_crc"), info.get("direction")) \
             if info["filled"] else None
 
     def _user_lang_refusal(self, slot, expected, restorable=False):
@@ -4412,16 +4419,17 @@ class PolyCore(Observable):
         return False, msg
 
     def user_language_define(self, slot, tag, keys, override=False, expected=_UNCHECKED,
-                             flag=None):
+                             flag=None, direction=None):
         """Store a language in user language 0..15 (0..2 before protocol 51) under its language tag ("la-VA", "haw-US"):
         `keys` maps key names to legends (services/user_languages.py) and optional
         outputs (services/user_lang_outputs.py). `flag`: the code of the built-in language
         whose flag it shows (user_languages_get's "flags") or its own
         picture (services/user_lang_picture.py), None for the keyboard's choice.
+        `direction`: "ltr" or "rtl", None when the letters decide.
         (ok, {"slot", "tag", "override", "missing", "outputs"}): "missing" lists the
         characters no resident font or shipped font pack draws, "outputs" counts the
         legends with an output of their own.
-        With `expected` ({"tag", "override", "keys", "flag"?} as read before, None for empty), a
+        With `expected` ({"tag", "override", "keys", "flag"?, "direction"?} as read before, None for empty), a
         slot that holds something else is not written, and a language that a failed
         write removed is written back."""
         from polyhost.services import user_lang_outputs, user_languages
@@ -4444,12 +4452,13 @@ class PolyCore(Observable):
                 legends, old_outputs = user_lang_outputs.split(before["keys"] or {"KC_A": ""})
                 old = (before["tag"], user_languages.encode(legends), before["override"])
                 if self._keyboard_stores_outputs():
-                    old += (user_lang_outputs.encode(old_outputs, legends), before.get("flag"))
+                    old += (user_lang_outputs.encode(old_outputs, legends), before.get("flag"),
+                            before.get("direction"))
             return self._user_lang_define_locked(slot, tag, keys, cells, outputs, override,
-                                                 pin, old, flag)
+                                                 pin, old, flag, direction)
 
     def _user_lang_define_locked(self, slot, tag, keys, cells, outputs, override,
-                                 pin=_UNCHECKED, old=None, flag=None):
+                                 pin=_UNCHECKED, old=None, flag=None, direction=None):
         """The device write of user_language_define; the caller holds _user_lang_lock.
         `keys` holds the legends alone. A keyboard of protocol 52 stores the outputs. For
         an older one they are written to this computer first, so a slot never holds
@@ -4476,7 +4485,7 @@ class PolyCore(Observable):
             lambda c: self._user_lang_job(
                 slot, pin,
                 lambda: self.keeb.write_user_lang(slot, tag, cells, bool(override),
-                                                  data if stores else b"", flag), c, old,
+                                                  data if stores else b"", flag, direction), c, old,
                 int.from_bytes(data[-4:], "little") if stores and data else None),
             timeout=self.USER_LANG_WRITE_TIMEOUT)
         if not ok:

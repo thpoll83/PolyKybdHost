@@ -268,6 +268,9 @@ USER_LANG_FLAG_MIN_PROTOCOL = 53
 USER_LANG_PICTURE_MIN_PROTOCOL = 54
 # The Shift+AltGr level of a user language: version 2 of the output bytes.
 USER_LANG_SHIFT_ALTGR_MIN_PROTOCOL = 55
+# The writing direction of a user language (two flag bits of cmd 51 op 1 and [43] of op 0).
+# Older firmware refuses the bits; the letters decide there.
+USER_LANG_DIRECTION_MIN_PROTOCOL = 56
 REGIONAL_OP_GET = 0
 REGIONAL_OP_SET = 1
 REGIONAL_MASK_BITS = 64
@@ -359,6 +362,7 @@ FEATURE_MIN_PROTOCOL = {
     "user_lang_flag": USER_LANG_FLAG_MIN_PROTOCOL,
     "user_lang_picture": USER_LANG_PICTURE_MIN_PROTOCOL,
     "user_lang_shift_altgr": USER_LANG_SHIFT_ALTGR_MIN_PROTOCOL,
+    "user_lang_direction": USER_LANG_DIRECTION_MIN_PROTOCOL,
 }
 
 def _cmd40_reply_echo(reply) -> int:
@@ -1292,7 +1296,8 @@ class PolyKybd:
         what the keys type (0 without outputs, or on firmware before v52). "flag" is the
         code of the built-in language whose flag was chosen for the slot (v53), else None;
         "picture" for a picture of its own (v54, read_user_lang_picture()), with its CRC32 in
-        "picture_crc", else 0."""
+        "picture_crc", else 0. "direction" is the chosen writing direction, "ltr" or "rtl"
+        (v56), None when the letters decide."""
         from polyhost.services import user_lang_picture
         if (refusal := self._user_lang_too_old()):
             return False, refusal
@@ -1335,8 +1340,15 @@ class PolyKybd:
                     return False, "The keyboard's user language info reply is too short"
                 flag = user_lang_picture.UNREAD
                 picture_crc = int.from_bytes(bytes(reply[39:43]), "little")
+        direction = None
+        if self.supports("user_lang_direction"):
+            if len(reply) < 44:
+                return False, "The keyboard's user language info reply is too short"
+            if filled and reply[43] < len(UserLang.DIRECTIONS):
+                direction = UserLang.DIRECTIONS[reply[43]]
         return True, {
             "flag": flag,
+            "direction": direction,
             "picture_crc": picture_crc,
             "output_length": out_length,
             "output_crc": out_crc,
@@ -1368,13 +1380,15 @@ class PolyKybd:
         return self._from_device.get(fixed, fixed)
 
     def write_user_lang(self, slot: int, tag: str, cells: bytes, override: bool = False,
-                        outputs: bytes = b"", flag: str | None = None) -> tuple[bool, str]:
+                        outputs: bytes = b"", flag: str | None = None,
+                        direction: str | None = None) -> tuple[bool, str]:
         """Store a language in a slot (cmd 51 ops 1, 2, 3): begin with the 9-byte tag,
         the legend bytes in 56-byte chunks, then commit with their CRC. `cells` is
         UserLang.CELLS_BYTES bytes (services/user_languages.encode()). `outputs` (v52,
         services/user_lang_outputs.encode()) are written after them. `flag` (v53) is the code
         of the built-in language ("deDE") whose flag the slot shows, or a picture (v54,
-        services/user_lang_picture.py); without it the keyboard picks one. The language list is read again."""
+        services/user_lang_picture.py); without it the keyboard picks one. `direction` (v56):
+        "ltr" or "rtl"; without it the letters decide. The language list is read again."""
         from polyhost.services import user_lang_picture, user_languages
         if (refusal := self._user_lang_too_old()):
             return False, refusal
@@ -1412,6 +1426,14 @@ class PolyKybd:
                 return False, f"The keyboard has no built-in language {flag!r} to take the flag of"
             flags |= UserLang.REQ_FLAG
             chosen = self._builtin_codes.index(flag).to_bytes(2, "little")
+        if direction is not None:
+            if direction not in UserLang.REQ_DIRECTION:
+                return False, f"The writing direction is ltr or rtl, not {direction!r}"
+            if not self.supports("user_lang_direction"):
+                return False, (f"Firmware protocol too old for choosing the writing direction "
+                               f"(need v{USER_LANG_DIRECTION_MIN_PROTOCOL}+). Please update the "
+                               f"PolyKybd firmware.")
+            flags |= UserLang.REQ_DIRECTION[direction]
         status, _ = self._user_lang_cmd(UserLang.OP_BEGIN, slot, flags, *record, *chosen,
                                         timeout_ms=1000)
         if status is None:

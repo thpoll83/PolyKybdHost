@@ -919,8 +919,12 @@ def define_language(link, args):
     override = args.get("override", False)
     if not isinstance(override, bool):
         raise ToolError("override is true or false")
+    direction = args.get("direction")
+    if direction not in (None, "ltr", "rtl"):
+        raise ToolError("direction is ltr or rtl")
     done = link.call(p.M_ASSISTANT_ULANG_DEFINE, {
-        "slot": slot, "tag": tag, "keys": keys, "override": override}) or {}
+        "slot": slot, "tag": tag, "keys": keys, "override": override,
+        **({"direction": direction} if direction else {})}) or {}
     return {"slot": slot, "tag": tag, "override": override,
             "missing": list(done.get("missing") or []), "outputs": int(done.get("outputs") or 0),
             "previous": _without_picture(done.get("previous")),
@@ -1733,7 +1737,12 @@ TOOLS = {
                         "is not what the computer's layout gives: \"legend\" (the "
                         "characters shown), or per level \"legend\", {unicode: "
                         "text}, {remap: key name, mods} or {dead: combining mark, "
-                        "U+0300 to U+036F}. The note of the result says who types them.",
+                        "U+0300 to U+036F}. The note of the result says who types them. "
+                        "The brackets of a language written from right to left are drawn "
+                        "mirrored, as the text shows them: give the characters that the keys "
+                        "type. The letters of A to Z decide which way it is written; direction "
+                        "(ltr or rtl, needs firmware protocol 56) sets it for a layout where "
+                        "they do not tell, such as one with Latin letters without Shift.",
                         _schema({"slot": {"type": "integer", "minimum": 0, "maximum": LANG_SLOTS - 1},
                                  "tag": {"type": "string",
                                          "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?-[A-Z]{2}$"},
@@ -1745,7 +1754,8 @@ TOOLS = {
                                             {"type": "string", "enum": ["legend"]},
                                             {"type": "object", "additionalProperties": False,
                                              "properties": {v: _OUTPUT_SCHEMA for v in _LANG_LEVELS}}]}}}]}},
-                                 "override": {"type": "boolean", "default": False}},
+                                 "override": {"type": "boolean", "default": False},
+                                 "direction": {"type": "string", "enum": ["ltr", "rtl"]}},
                                 ["slot", "tag", "keys"]), _WRITE),
     "clear_language_slot": (clear_language_slot,
                             "Empty a user language. One that replaced a built-in "
