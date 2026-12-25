@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import re
 import struct
 import unicodedata
 import zlib
@@ -75,19 +76,38 @@ def by_key(outputs: dict) -> dict:
 
 
 @lru_cache(maxsize=1)
-def _mark_glyphs() -> dict:
-    """Private-use glyph of a mark on a dotted circle -> the mark it stands for
-    (DEVA_DC_094D is U+E113 and types U+094D)."""
+def _glyph_text() -> dict:
+    """Glyph -> the 1 to 4 characters it stands for, as lang_mark_text() in the firmware. The
+    name has them: DEVA_DC_094D is a mark on a dotted circle, CHEROKEE_SMALL_13A3 a small
+    letter, DEVA_CJ_0915_094D_0937 joined letters. The Arabic ligatures of lam and alef are
+    glyphs too, and a layout types their letters."""
     import json
     from polyhost.services import preview_data
     data = json.loads((preview_data.PREVIEW_DIR / "named_glyphs.json").read_text(encoding="utf-8"))
-    return {chr(cps[0]): chr(int(name.rsplit("_", 1)[1], 16))
-            for name, cps in data["named"].items() if "_DC_" in name}
+    out = {}
+    for name, cps in data["named"].items():
+        found = re.fullmatch(r"[A-Z]+_(?:DC|SMALL|CJ)((?:_[0-9A-F]{4})+)", name)
+        if found and 0xE000 <= cps[0] <= 0xF8FF:
+            out[chr(cps[0])] = "".join(chr(int(cp, 16)) for cp in found.group(1)[1:].split("_"))
+    for cp in range(0xFEF5, 0xFEFD):
+        out[chr(cp)] = unicodedata.normalize("NFKC", chr(cp))
+    return out
+
+
+@lru_cache(maxsize=1)
+def _mark_glyphs() -> dict:
+    """The glyphs that stand for one mark or letter (DEVA_DC_094D is U+E113)."""
+    return {glyph: text for glyph, text in _glyph_text().items() if len(text) == 1}
+
+
+def readable(legend: str) -> str:
+    """The legend with the characters that its glyphs stand for, where they have some."""
+    return "".join(_glyph_text().get(ch, ch) for ch in legend)
 
 
 def typed_text(legend: str) -> str | None:
     """The characters a cell with this legend types, None when a glyph has none."""
-    text = "".join(_mark_glyphs().get(ch, ch) for ch in legend)
+    text = readable(legend)
     return None if any(unicodedata.category(ch) == "Co" for ch in text) else text
 
 

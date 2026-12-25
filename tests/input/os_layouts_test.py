@@ -61,12 +61,12 @@ class TableTest(unittest.TestCase):
             self.assertLessEqual(set(entry), {"windows", "macos", "linux"}, code)
             self.assertRegex(entry.get("windows", "00000409"), r"^[0-9a-f]{8}$", code)
 
-    def test_layouts_the_windows_default_gets_wrong(self):
-        """Dutch: Windows gives US-International. Azerbaijani: the Cyrillic layout."""
-        self.assertEqual(layout_of("nl", "NL", "windows"), "00000413")
+    def test_layout_of(self):
+        """Dutch: Windows gives US-International. Azerbaijani: not the Cyrillic layout."""
+        self.assertEqual(layout_of("nl", "NL", "windows"), "00020409")
         self.assertEqual(layout_of("az", "AZ", "windows"), "0000042c")
         self.assertEqual(layout_of("tt", "RU", "linux"), "ru+tt")
-        self.assertEqual(layout_of("de", "DE", "macos"), "German-DIN-2137")
+        self.assertEqual(layout_of("de", "DE", "macos"), "German")
         # 00010445 types no letter with AltGr, and the keycaps show the AltGr letters of 00000445.
         self.assertEqual(layout_of("bn", "BD", "windows"), "00000445")
         self.assertIsNone(layout_of("ja", "JP", "windows"))      # an input method

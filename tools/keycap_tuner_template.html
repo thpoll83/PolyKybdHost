@@ -240,7 +240,10 @@ function setOS(v){endDrag();OS=v;
  for(const k of["windows","linux","macos"])document.getElementById("os_"+k).classList.toggle("on",k===v);switchLang(LANG);refreshLangBar();}
 function gen(dx,dy){const e=[];if(dy<0)for(let i=0;i<-dy/2;i++)e.push(12);if(dy>0)for(let i=0;i<dy/2;i++)e.push(5);
  if(dx<0)for(let i=0;i<-dx/2;i++)e.push(8);if(dx>0)for(let i=0;i<dx/2;i++)e.push(6);return e;}
-function glyphOf(cp){return DATA.glyphs[cp]||null;}
+// A right-to-left language stores the bracket that the key types; the keyboard draws the
+// mirrored one (base/bidi_mirror.h).
+function mirrored(cp){return LANG&&DATA.langs[LANG].rtl&&DATA.mirror[cp]||cp;}
+function glyphOf(cp){return DATA.glyphs[mirrored(cp)]||null;}
 const HINT_SMALL=0x10, HINT_HELD=0x19, HINT_TOP=0x1A, HINT_BASE=0x17, HINT_3Q=0x1B, HINT_CUT=0x1C, HALF_MIN_INK_H=C.ALTGR_HALF_MIN_INK_H;
 // glyph_3q_floor() / glyph_3q_extent() in base/font_lookup.h: a source pixel s lands
 // on floor(3s/4), offsets likewise (floored), the advance rounds up.
@@ -252,7 +255,7 @@ function tqExt(w){return w>0?Math.floor((w-1)*3/4)+1:0;}
 function halfFloor(v){return Math.floor(v/2);}
 // The glyph a SMALL run draws as it is (kdisp_gfx_small_glyph()), or null: then the
 // full-size glyph is halved.
-function hintGlyph(cp){return cp>=0x600&&cp<=0xFFFF?glyphOf(C.HINT_FACE_BASE+cp):null;}
+function hintGlyph(cp){cp=mirrored(cp);return cp>=0x600&&cp<=0xFFFF?DATA.glyphs[C.HINT_FACE_BASE+cp]||null:null;}
 // does the small font have a character of this legend
 function hasSmall(cps){return cps.some(cp=>!!hintGlyph(cp));}
 // Full ink box relative to the draw origin -- mirrors Renderer.bbox and the

@@ -23,6 +23,8 @@ from __future__ import annotations
 import ctypes
 import os
 
+from polyhost.input.os_layouts import layout_of
+
 _CF_PATH = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation"
 _CARBON_PATH = "/System/Library/Frameworks/Carbon.framework/Carbon"
 
@@ -32,7 +34,8 @@ _KEYBOARD_CATEGORY = "TISCategoryKeyboardInputSource"
 #: Disambiguation hints, keyed by the PolyKybd ``(lang, country)`` pair: input-source
 #: ID suffixes (after ``com.apple.keylayout.``) in preference order.
 #:
-#: Used ONLY to choose among sources that already match the LANGUAGE: macOS reports
+#: Used when the layout of res/os_layouts.json is not enabled, and ONLY to choose among
+#: sources that already match the LANGUAGE: macOS reports
 #: languages without a region ("U.S.", "British", "Dvorak" all answer ``("en",)``).
 #: A wrong entry costs at worst the wrong regional variant, so a few common cases
 #: are enough.
@@ -119,6 +122,12 @@ def pick_input_source(sources, lang, country, alternatives=None, hint_key=None):
     tag = f"{lang}-{country}" if country else lang
 
     usable = [s for s in sources if s.get("selectable", True)]
+
+    # 0. The layout that the keycap legends are compared with (os_layouts.py).
+    reference = layout_of(lang, country, "macos")
+    for src in usable:
+        if reference and src.get("id") == f"com.apple.keylayout.{reference}":
+            return src
 
     # 1. A source naming the full region tag. Compared in lower case on BOTH
     #    sides: some sources' metadata uses a lower-case region.

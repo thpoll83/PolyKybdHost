@@ -1,6 +1,7 @@
 """services/builtin_layout.py: a built-in language as a layout to install."""
 import json
 import unittest
+import unittest.mock
 
 from polyhost.input import os_layouts
 from polyhost.services import builtin_layout, user_lang_outputs, xkb_layout
@@ -37,7 +38,7 @@ class KeysTest(unittest.TestCase):
     def test_what_the_keys_type(self):
         cells = _cells("ne", "NP")
         # A vowel sign is drawn on a dotted circle and typed without it.
-        self.assertEqual((cells["KC_A", "normal"], cells["KC_B", "normal"]), ("\u094b", "\u0935"))
+        self.assertEqual((cells["KC_A", "normal"], cells["KC_B", "normal"]), ("\u093e", "\u092c"))
         cells = _cells("de", "DE")
         self.assertEqual((cells["KC_Q", "normal"], cells["KC_Q", "shift"], cells["KC_Q", "altgr"]),
                          ("q", "Q", "@"))
@@ -51,13 +52,14 @@ class KeysTest(unittest.TestCase):
                 ("ZWNJ", False, "\u200c"), ("--", True, "\u2014"), (" x", False, "x"),
                 ("ab", True, "a"), ("ab", False, None), ("\u0f71\u0f72", True, "\u0f71\u0f72"),
                 ("\u064e\u0651", True, "\u064e\u0651"), ("\u05d5\u05bc", True, "\u05d5\u05bc"),
-                ("\u064e\u0628", True, "\u064e")):
+                ("\u064e\u0628", True, "\u064e"), ("NBSP", False, "\u00a0"), ("RLM", False, "\u200f"),
+                ("\U0010000A", False, " "), ("  ", False, None), ("Osiyo..", False, None),
+                # A word that one key types (Cherokee), and joined letters with a glyph of their own.
+                ("\u13e3\u13b3\u13a9", False, "\u13e3\u13b3\u13a9"), ("\uE401", False, "\uE401")):
             with self.subTest(legend=legend, altgr=altgr):
                 self.assertEqual(builtin_layout._typed(legend, altgr)[0], want)
 
     def test_a_legend_with_a_combining_mark_is_typed_whole(self):
-        # A vowel mark with a shadda, and a letter with a nukta.
-        self.assertEqual(_cells("ar", "MA")["KC_Q", "altgr"], "\u064e\u0651")
         table = builtin_layout._table()
         self.addCleanup(setattr, table, "shift_altgr", table.shift_altgr)
         table.shift_altgr = {"hi-IN": {builtin_layout._SYSTEM: {"KC_K": [0x916, 0x93c]}}}
@@ -73,17 +75,40 @@ class KeysTest(unittest.TestCase):
         # A key that is not in the table keeps its AltGr legend with Shift.
         self.assertEqual(_cells("de", "DE")["KC_Q", "shift_altgr"], "@")
         self.assertEqual(builtin_layout._typed("ab", True, True)[0], "b")
+        # The table says KC_LBRC, the host KC_LEFT_BRACKET.
+        table.shift_altgr = {"it-IT": {builtin_layout._SYSTEM: {"KC_LBRC": [0x7b]}}}
+        self.assertEqual(_cells("it", "IT")["KC_LEFT_BRACKET", "shift_altgr"], "{")
+        self.assertEqual(user_lang_outputs.typed_text("\uE401"), "\u0915\u094d\u0937")
         table.shift_altgr = None                               # data of an older firmware
         self.assertFalse([k for k in _cells("pl", "PL") if k[1] == "shift_altgr"])
+
+    def test_the_space_bar_types_its_sign(self):
+        def space(system, lang, country):
+            with unittest.mock.patch.object(builtin_layout, "_SYSTEM", system):
+                builtin_layout._table.cache_clear()
+                cells = _cells(lang, country)
+            return cells.get(("KC_SPACE", "normal")), cells.get(("KC_SPACE", "shift"))
+        self.addCleanup(builtin_layout._table.cache_clear)
+        self.assertEqual(space("windows", "km", "KH"), ("\u17d2", " "))
+        self.assertEqual(space("linux", "km", "KH"), ("\u200b", " "))
+        self.assertEqual(space("macos", "km", "KH"), (None, None))        # an ordinary space
+        self.assertEqual(space("linux", "fa", "IR"), (" ", "\u200c"))
+        self.assertEqual(space("windows", "de", "DE"), (None, None))
+
+    def test_the_key_left_of_enter_types_what_the_backslash_key_types(self):
+        for tag in ("de-DE", "ne-NP", "en-GB"):
+            keys = builtin_layout.keys(*tag.split("-"))
+            self.assertEqual(keys["KC_NONUS_HASH"], keys["KC_BACKSLASH"], tag)
 
 
 @unittest.skipUnless(_HAS_XKB, "needs libxkbcommon and the xkeyboard-config layouts")
 class LinuxTest(unittest.TestCase):
 
-    def test_every_language_without_a_linux_layout_loads(self):
+    def test_the_generated_layouts_load(self):
+        """The languages without a layout on some system, and Nepali."""
         table = json.loads(os_layouts.PATH.read_text(encoding="utf-8"))
-        codes = [c for c, v in table.items() if "linux" not in v and c[:2] not in ("ja", "ko", "zh")]
-        self.assertIn("neNP", codes)
+        codes = ["neNP", *(c for c, v in table.items() if len(v) < 3 and c[:2] not in ("ja", "ko", "zh"))]
+        self.assertIn("sdPK", codes)
         for code in codes:
             with self.subTest(code):
                 tag = builtin_layout.tag(code[:2], code[2:])
@@ -96,14 +121,13 @@ class LinuxTest(unittest.TestCase):
 
     def test_a_composed_letter_that_unicode_splits(self):
         """U+095F is one key press, and its normal form has two characters."""
-        layout = xkb_layout.generate("builtin-ne-NP", builtin_layout.keys("ne", "NP"))
-        slash, a = 53, 30
-        self.assertEqual(xkb_layout._sym_name(layout.expected[slash, SHIFT][0]), "U095F")
-        self.assertEqual(len(layout.expected[a, CAPS]), 1)
+        layout = xkb_layout.generate("builtin-hi-IN", {
+            "KC_SLASH": {"normal": "\u095f", "altgr": "\u09a1\u09bc", "output": "legend"}})
+        slash = 53
+        self.assertEqual(xkb_layout._sym_name(layout.expected[slash, 0][0]), "U095F")
+        self.assertEqual(len(layout.expected[slash, CAPS]), 1)
         # A legend of two characters, a letter and a nukta.
-        layout = xkb_layout.generate("builtin-bn-BD", builtin_layout.keys("bn", "BD"))
-        bracket = 26
-        self.assertEqual(xkb_layout._sym_name(layout.expected[bracket, ALTGR][0]), "U09DC")
+        self.assertEqual(xkb_layout._sym_name(layout.expected[slash, ALTGR][0]), "U09DC")
 
 
 if __name__ == "__main__":

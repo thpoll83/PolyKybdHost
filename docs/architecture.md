@@ -74,7 +74,10 @@ OS. Four rules around it:
 
 Per-platform implementations:
 - `os_layouts.py` + `res/os_layouts.json` — the system's own layout for each built-in
-  language on Windows, macOS and Linux, measured (`scripts/gen_os_layouts.py`). When
+  language on Windows, macOS and Linux. `scripts/gen_os_layouts.py` makes the file from
+  the firmware's `lang/os_layouts.yaml`, the layouts the keycaps are drawn for. Never edit
+  it by hand. `tests/input/os_layout_contract_test.py` compares the two, and checks that
+  each helper selects that layout when several of one language are installed. When
   `set_language` fails, `gui/os_layout_offer.py` offers to turn that layout on
   (`turn_on_layout` of each helper). Only the user's click does it, no MCP tool. The
   second choice of that window lets the keyboard type the language itself
@@ -85,9 +88,8 @@ Per-platform implementations:
   each language and layout (`scripts/gen_layout_letters.py`). A related layout with all the
   letters (US English for Indonesian), or one the file does not know, is used without a
   question.
-  Where the system has no layout (Linux: bn-BD, ne-NP, ur-PK; macOS: am-ET, bo-CN,
-  hy-AM, ks-IN, ta-IN, ti-ER, ti-ET, ur-PK), the window offers to
-  install one instead. `services/builtin_layout.py` makes it of the keycap legends, in the
+  Where the system has no layout (Windows: am-ET, sd-PK, ti-ER, ti-ET; macOS: ks-IN), the
+  window offers to install one instead. `services/builtin_layout.py` makes it of the keycap legends, in the
   form of a user language. Its tag is `builtin-<tag>`, so it does not collide with a user
   language of the same tag, and the language switch takes it before a related system layout
   (`set_generated_language`). `INSTALLER` of a helper is the module that installs it.

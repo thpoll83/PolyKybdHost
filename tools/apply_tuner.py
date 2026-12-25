@@ -47,9 +47,10 @@ LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 ROW = {f"KC_{c}": f"KC_{c}" for c in LETTERS}
 ROW.update({f"KC_{i}": f"KC_{i}" for i in range(10)})
 ROW.update({k: k for k in ("KC_MINUS", "KC_EQUAL", "KC_LBRC", "KC_RBRC",
-                           "KC_BACKSLASH", "KC_NONUS_HASH", "KC_SEMICOLON",
+                           "KC_BACKSLASH", "KC_SEMICOLON",
                            "KC_QUOTE", "KC_GRAVE", "KC_COMMA", "KC_DOT",
                            "KC_SLASH", "KC_NONUS_BACKSLASH")})
+ROW["KC_NONUS_HASH"] = "KC_BACKSLASH"      # the same key to the computer: legend_row()
 SET = {c: (f"{{{c}.voffset}}", f"{{{c}.hoffset}}") for c in ("letter", "num", "sym")}
 # {letter|num|sym.heldhoffset|heldvoffset} -- the DELTA from the AltGr hint's
 # position used when AltGr is HELD, read from the VAR_ALTGR sub-column.

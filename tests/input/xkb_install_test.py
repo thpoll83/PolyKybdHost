@@ -322,6 +322,9 @@ class GnomeInstallTest(_Desktop):
     def test_a_built_in_language_has_its_own_layout(self):
         from polyhost.input.linux_gnome_helper import LinuxGnomeInputHelper
         helper = LinuxGnomeInputHelper()
+        self.assertFalse(helper.can_install("ne", "NP"))         # the system has one, as for
+        real = helper.os_layout                                  # every built-in language
+        helper.os_layout = lambda lang, country: None if lang == "ne" else real(lang, country)
         self.assertTrue(helper.can_install("ne", "NP"))
         self.assertFalse(helper.can_install("de", "DE"))         # the system has one
         self.assertFalse(helper.can_install("ja", "JP"))         # needs an input method

@@ -221,7 +221,20 @@ class WindowsInputHelper(InputHelper):
         variant = _LAYOUT_VARIANTS.get(tag)
         if variant is not None:
             return self._set_layout_variant(tag, *variant)
-        return super().set_language(*tag.split("-"))
+        return self._set_reference_layout(tag) or super().set_language(*tag.split("-"))
+
+    def _set_reference_layout(self, tag):
+        """When the user has several layouts under this language, switch to the one that
+        types what the keycaps show (os_layout()). None in every other case."""
+        klid, ids = self.os_layout(*tag.split("-")), self._ids()
+        own = {h & 0xFFFFFFFF: klid_from_hkl(h, ids) for h in self.installed_hkls()
+               if locale.windows_locale.get(h & 0xFFFF) == tag.replace("-", "_")}
+        if not klid or len(own) < 2 or klid not in own.values():
+            return None
+
+        def matches(_current):
+            return own.get((self.foreground_hkl() or 0) & 0xFFFFFFFF) == klid
+        return self._cycle_until(tag, matches, len(self.installed_hkls()) + 1)
 
     def _select_os_layout(self, lang, country):
         """A layout turned on under another language: no culture names it."""

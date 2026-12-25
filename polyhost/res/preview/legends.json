@@ -1045,7 +1045,7 @@
   "41204": "KCL_GPGR",
   "41205": "KCL_END"
  },
- "fw_version": "1.28.10",
+ "fw_version": "1.29.2",
  "ime": {
   "families": {
    "en-AU": "RALT",

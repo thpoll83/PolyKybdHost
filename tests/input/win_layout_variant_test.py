@@ -107,6 +107,20 @@ class LayoutVariantSwitchTest(unittest.TestCase):
             self.assertTrue(ok)
             self.assertEqual(now, wij_9)
 
+    def test_the_layout_of_the_keycaps_among_several_of_one_language(self):
+        """Dutch (0413) is installed too, but the keycaps show United States-International."""
+        dutch, international = 0x04130413, 0xF0010413
+        with patch.dict(IDS, {0x0001: "00020409"}):
+            for order in ([dutch, international, US], [US, 0xFFFFFFFFF0010413, dutch]):
+                ok, now, _ = self._run("nl-NL", order)
+                self.assertTrue(ok)
+                self.assertEqual(now & 0xFFFFFFFF, international)
+            helper = win_helper.WindowsInputHelper()
+            for order in ([dutch, US], [international, US]):       # one Dutch layout: by culture
+                with patch.object(win_helper, "read_layout_ids", return_value=IDS), \
+                     patch.object(helper, "installed_hkls", return_value=order):
+                    self.assertIsNone(helper._set_reference_layout("nl-NL"))
+
     def test_every_variant_culture_is_a_plain_language_and_country(self):
         """The fallback calls set_language(*culture.split("-"))."""
         for code, (culture, klid) in win_helper._LAYOUT_VARIANTS.items():

@@ -21,15 +21,22 @@ from __future__ import annotations
 import json
 import pathlib
 import re
+import sys
 import unicodedata
 
 PREVIEW_DIR = pathlib.Path(__file__).resolve().parent.parent / "res" / "preview"
 
+#: This computer in the keyboard's tables, which have legends per system.
+SYSTEM = {"win32": "windows", "darwin": "macos"}.get(sys.platform, "linux")
+
 VAR_NORMAL, VAR_SHIFT, VAR_CAPS, VAR_ALTGR = 0, 1, 2, 3
+_OS_CELLS = {"base": VAR_NORMAL, "shift": VAR_SHIFT, "caps": VAR_CAPS, "altgr": VAR_ALTGR}
+_OS_KEYS = {"KC_LBRC": "KC_LEFT_BRACKET", "KC_RBRC": "KC_RIGHT_BRACKET"}
 EN_US = 0
 
 _KC_A, _KC_Z, _KC_1, _KC_0 = 0x04, 0x1D, 0x1E, 0x27
 _KC_MINUS, _KC_SLASH, _KC_NONUS_BACKSLASH = 0x2D, 0x38, 0x64
+_KC_SPACE, _KC_BACKSLASH, _KC_NONUS_HASH = 0x2C, 0x31, 0x32
 
 _TOKEN = re.compile(r'[uU]"(?:\\.|[^"\\])*"|\S+')
 _SIMPLE_ESCAPES = {'f': 0x0c, 'v': 0x0b, 'b': 0x08, 'n': 0x0a, 'r': 0x0d, 't': 0x09,
@@ -38,7 +45,10 @@ _SIMPLE_ESCAPES = {'f': 0x0c, 'v': 0x0b, 'b': 0x08, 'n': 0x0a, 'r': 0x0d, 't': 0
 
 def table_row(keycode: int) -> int | None:
     """The language-table row of a basic keycode, or None for a key with no language
-    legend. Rows as in `tools/oled_preview.py` ROW."""
+    legend. Rows as in `tools/oled_preview.py` ROW. The # key left of Enter is the
+    backslash key to the computer, so it has the legends of that key."""
+    if keycode == _KC_NONUS_HASH:
+        keycode = _KC_BACKSLASH
     if _KC_A <= keycode <= _KC_Z:
         return keycode - _KC_A + 2
     if _KC_1 <= keycode <= _KC_0:
@@ -47,7 +57,8 @@ def table_row(keycode: int) -> int | None:
         return keycode - _KC_MINUS + 43
     if keycode == _KC_NONUS_BACKSLASH:
         return 55
-    return None
+    # Only a few layouts type a sign with the space bar; the others show its icon.
+    return 42 if keycode == _KC_SPACE else None
 
 
 LANGUAGE_KEYCODES = tuple(kc for kc in list(range(_KC_A, _KC_0 + 1))
@@ -88,10 +99,15 @@ def visible(cps) -> str:
 
 
 class LangTable:
-    """The shipped language table. `ok` is False when it is absent or unreadable."""
+    """The shipped language table. `ok` is False when it is absent or unreadable.
 
-    def __init__(self, directory=None):
+    `system` ("windows", "linux" or "macos") gives the legends of the keyboard on that
+    system (lang/os_legends.yaml in the firmware), None the table without them."""
+
+    def __init__(self, directory=None, system: str | None = None):
         self.dir = pathlib.Path(directory or PREVIEW_DIR)
+        self.system = system
+        self._os_view: dict = {}
         self.ok = False
         self.reason = ""
         self.table_fw_version = ""
@@ -112,6 +128,11 @@ class LangTable:
         self._grid = dict(lut.get("grid") or {})
         self.shift_altgr = lut.get("shift_altgr")
         self._named = {k: list(v) for k, v in (named.get("named") or {}).items()}
+        for tag, blocks in (lut.get("os_cells") or {}).items() if self.system else ():
+            for name, entry in (blocks.get(self.system) or {}).items():
+                row = table_row(_keycode(_OS_KEYS.get(name, name)))
+                for level, value in entry.items():
+                    self._os_view[self.langs.index(tag), row, _OS_CELLS[level]] = value
         self.ok = bool(self.langs and self._grid)
         if not self.ok:
             self.reason = "the shipped language table is empty"
@@ -125,6 +146,9 @@ class LangTable:
         return None
 
     def cell(self, lang_idx: int, row: int, var: int):
+        """A raw cell, the one of the system first as in the firmware's lang_cell()."""
+        if (lang_idx, row, var) in self._os_view:
+            return self._os_view[lang_idx, row, var]
         return self._grid.get(f"{row},{2 + lang_idx * 4 + var}")
 
     def resolve(self, value) -> list[int] | None:
@@ -193,6 +217,18 @@ def slot_legends(slot_keys: dict, en_us: dict) -> dict:
                 shift = base.get("shift")
         out[kc] = {"normal": normal, "shift": shift, "altgr": own.get("altgr") or None}
     return out
+
+
+def _keycode(name: str) -> int:
+    from polyhost.device.keys import KeyCode
+    return KeyCode[name].value
+
+
+def table_key(keycode: int) -> str:
+    """The name of a keycode in the firmware's tables: KC_LBRC, and KC_BACKSLASH for both
+    keys that are the backslash key to the computer."""
+    name = _kc_name(_KC_BACKSLASH if keycode == _KC_NONUS_HASH else keycode)
+    return {host: table for table, host in _OS_KEYS.items()}.get(name, name)
 
 
 def _kc_name(keycode: int) -> str:

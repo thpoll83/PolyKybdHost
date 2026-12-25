@@ -464,8 +464,8 @@ _LANG_TABLE = None
 def _lang_table():
     global _LANG_TABLE
     if _LANG_TABLE is None:
-        from polyhost.services.lang_legends import LangTable
-        _LANG_TABLE = LangTable()
+        from polyhost.services.lang_legends import SYSTEM, LangTable
+        _LANG_TABLE = LangTable(system=SYSTEM)
     if not _LANG_TABLE.ok:
         raise ToolError(f"the language table is not available: {_LANG_TABLE.reason}")
     return _LANG_TABLE
@@ -475,7 +475,7 @@ def _language_legends(link, language):
     """(code, source, {keycode: legends}) for `language`, or the current one when it
     is None. A filled user slot with the code takes priority over the table, as on
     the keyboard."""
-    from polyhost.services import lang_legends
+    from polyhost.services import lang_legends, user_lang_outputs
     status = link.call(p.M_STATUS_GET)
     code = language if language is not None else status.get("current_lang")
     if not isinstance(code, str) or not code:
@@ -498,7 +498,9 @@ def _language_legends(link, language):
     if legends is None:
         raise ToolError(f"{code} is not a known language; list_languages shows the "
                         f"keyboard's languages")
-    return code, f"the language table of firmware {table.table_fw_version}", legends
+    return code, f"the language table of firmware {table.table_fw_version}", {
+        kc: {level: text and user_lang_outputs.readable(text) for level, text in legend.items()}
+        for kc, legend in legends.items()}
 
 
 QK_MOD_TAP, QK_LAYER_TAP_MAX = 0x2000, 0x4FFF   # QMK: MT() 0x2000.., LT() 0x4000..0x4FFF

@@ -156,6 +156,14 @@ class LegendToolsTest(unittest.TestCase):
         legends, _ = self._run("get_legends", {}, {"current_lang": "deDE"})
         self.assertEqual(legends["keys"][self.y_key]["normal"], "z")
 
+    def test_a_sign_drawn_with_its_own_glyph_is_reported_as_its_character(self):
+        """The font has the Hindi vowel sign on a dotted circle in the private-use area."""
+        result, _ = self._run("get_legends", {"language": "hi-IN"}, {"current_lang": "enUS"})
+        self.assertEqual(result["keys"][self.q_key]["normal"], "\u094c")
+        found, _ = self._run("find_character", {"text": "\u094c"}, {"current_lang": "hiIN"})
+        self.assertEqual(found["characters"][0]["keys"],
+                         [{"key": self.q_key, "keycode": "KC_Q", "hold": "none"}])
+
     def test_unknown_language_and_bad_text(self):
         replies = dict(self.base)
         replies[p.M_STATUS_GET] = {"name": "Split72", "current_lang": "deDE"}

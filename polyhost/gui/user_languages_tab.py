@@ -10,6 +10,7 @@ the GUI thread.
 """
 import copy
 import logging
+import string
 import sys
 
 from PyQt5.QtCore import QSize, pyqtSignal
@@ -524,9 +525,15 @@ class UserLanguagesTab(QWidget):
         self._draw_board()
         self._show_key()
 
+    def _right_to_left(self):
+        return user_languages.right_to_left(
+            self.draft.legend(f"KC_{c}", "normal") for c in string.ascii_uppercase)
+
     def _show_key(self):
         self.board.select(self.key)
         self.card.load(self.draft, self.key)
+        if self._rtl != self._right_to_left():
+            self._draw_board()               # its brackets are drawn the other way round
         self._draw(self.key)
         self._show_picture()
 
@@ -534,6 +541,7 @@ class UserLanguagesTab(QWidget):
         self.card.show_picture(self.board.picture(self.key))
 
     def _draw_board(self):
+        self._rtl = self._right_to_left()
         for name in self.board.names.values():
             self._draw(name)
 
@@ -545,7 +553,7 @@ class UserLanguagesTab(QWidget):
                 text = user_lang_outputs.DEAD_GLYPHS.get(out["dead"], "")
             legends[level] = text
         image = self.preview.render_user_key(
-            name, legends, self.draft.tag if self.draft.override else "")
+            name, legends, self.draft.tag if self.draft.override else "", self._rtl)
         self.board.show_key(name, image, legends["normal"] or name.removeprefix("KC_"))
 
     def changed(self):
