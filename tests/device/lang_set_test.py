@@ -356,9 +356,16 @@ class SetsFileTest(unittest.TestCase):
     def test_set_6_adds_inuktitut_in_latin_letters(self):
         firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
         set6 = lang_sets.codes_of(lang_sets.load(), 6)
-        self.assertEqual(set6, firmware)
+        self.assertEqual(set6, firmware[:246])
         self.assertEqual(set6[245:], ["ilCA"])
         self.assertEqual(lang_sets.load_tags()[6][245:], ["iu-Latn-CA"])
+
+    def test_set_7_adds_the_two_cuneiform_alphabets(self):
+        firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
+        set7 = lang_sets.codes_of(lang_sets.load(), 7)
+        self.assertEqual(set7, firmware)
+        self.assertEqual(set7[246:], ["utSY", "opIR"])
+        self.assertEqual(lang_sets.load_tags()[7][246:], ["uga-SY", "peo-IR"])
 
     def test_known_codes_needs_version_count_and_crc(self):
         sets = [(1, ["enUS", "deDE"]), (2, ["akGH"])]
