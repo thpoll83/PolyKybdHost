@@ -36,7 +36,6 @@ from polyhost.i18n import _, _f
 from polyhost.input.unicode_input import get_host_os
 from polyhost.kle.kle_praser import parse_kle
 from polyhost.services import macro_label as ml
-from polyhost.services import macro_look as mkl
 from polyhost.services.lang_legends import LANGUAGE_KEYCODES
 
 def _lang_code(value):
@@ -145,15 +144,9 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         # loaded (`_default_keycap_mode`); SYMBOL until then.
         self._keycap_mode = KEYCAP_SYMBOL
         try:
-            # From the preview data, not from the firmware headers: an installed host
-            # has no headers, and its macro keys then had no picture.
-            ui = self._preview.status_faces()
-            nano, mid = ui["tiny"], ui["mid"]
-            faces = [f for f in (ui["small"], nano) if f is not None]
-            fonts, _src = mkl.load_render_fonts()
-            ladder = mkl.caption_ladder(mkl.load_pack_fonts(), mid_font=mid,
-                                        nano_font=nano)
-            self._keycap_render = MacroKeycapRenderer(fonts, nano, mid, ladder, faces)
+            # The faces from the preview data, not from the firmware headers: an
+            # installed host has no headers, and its macro keys then had no picture.
+            self._keycap_render = MacroKeycapRenderer.load(self._preview.status_faces())
         except Exception:
             self.log.debug("macro keycap fonts unavailable; keys show their keycode")
         self._keycap_mode = self._default_keycap_mode()
@@ -206,7 +199,7 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         self.hint = QLabel("")
         self.hint.hide()
 
-        self.keycode_browser = KeycodeBrowser(core=self.core)
+        self.keycode_browser = KeycodeBrowser(core=self.core, macro_keycap=self._keycap_render)
         self.keycode_browser.keycodeSelected.connect(self.keycodeSelected)
         self.keycode_browser.macrosChanged.connect(self.refresh_macro_keycaps)
 

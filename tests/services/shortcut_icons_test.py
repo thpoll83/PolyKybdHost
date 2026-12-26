@@ -244,12 +244,7 @@ class GlyphAvailabilityTest(unittest.TestCase):
         fonts, source = _fonts()
         if not fonts:
             self.skipTest("no fonts available")
-        if source != "headers":
-            # The shipped .plyf bundles are the pack half only, so resident glyphs read as
-            # absent; hand-listed exemptions went stale. Needs a qmk_firmware checkout and
-            # Pillow (tools/gfx_font parses the committed headers).
-            self.skipTest("headers unavailable (need a qmk_firmware checkout + "
-                          "Pillow); a packs-only load cannot see resident glyphs")
+        self.assertNotEqual(source, "packs", "the packs alone do not have the resident glyphs")
         missing = []
         # A catalog-only concept has no bundle glyph by design; nothing to check.
         targets = [(c, cp) for c, (cp, _, _) in si.LEXICON.items() if cp is not None]

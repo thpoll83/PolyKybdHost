@@ -151,6 +151,10 @@ class PreviewData:
 
     # -- internals ----------------------------------------------------------
 
+    def load_fonts(self) -> tuple[list, dict]:
+        """(the fonts of `_fonts`, the faces of `_ui_fonts`), without the language tables."""
+        return self._fonts(), self._ui_fonts(self._json("legends.json").get("ui_fonts") or [])
+
     def _json(self, name: str):
         return json.loads((self.dir / name).read_text(encoding="utf-8"))
 

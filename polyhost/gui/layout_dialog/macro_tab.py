@@ -58,18 +58,12 @@ class MacroTab(QWidget):
     # the dialog opened.
     macrosChanged = pyqtSignal()
 
-    def __init__(self, core, parent=None):
+    def __init__(self, core, keycap: MacroKeycapRenderer | None = None, parent=None):
         super().__init__(parent)
         self.core = core
         self._info: dict = {}
         self._macros: list[dict] = []
         self._current = 0
-        self._font = None
-        self._faces: list = []
-        self._mid = None
-        self._fonts: list = []
-        self._font_source = "packs"
-        self._ladder: list = []
         self._loaded = False
         self._icon = 0
         # None means "the body is whatever the text field says". A list means the body
@@ -77,29 +71,13 @@ class MacroTab(QWidget):
         # the two is the truth at any moment, never both.
         self._steps: list | None = None
 
-        # A missing font only costs the preview, so the tab still edits macros on a
-        # machine without the firmware checkout beside it. The packs ship with this
-        # repo, so the icon half survives even when the firmware headers do not.
-        try:
-            self._faces = ml.load_caption_faces(ml.default_font_dir())
-            self._font = self._faces[-1]
-        except Exception:
-            self._font = None
-        try:
-            self._mid = mk.load_ui_font(ml.default_font_dir(), "util_font.h",
-                                        mk.MID_FONT_SYMBOL)
-        except Exception:
-            self._mid = None
-        try:
-            self._fonts, self._font_source = mk.load_render_fonts()
-            self._ladder = mk.caption_ladder(mk.load_pack_fonts(), mid_font=self._mid,
-                                             nano_font=self._font)
-        except Exception:
-            self._fonts, self._ladder = [], []
-            self._font_source = "none"
-        # One renderer for the tab; the editor builds its own from the same fonts.
-        self._keycap = MacroKeycapRenderer(self._fonts, self._font, self._mid,
-                                           self._ladder, self._faces)
+        # The keymap editor passes its own renderer, so both draw with the same fonts.
+        # A missing font costs only the preview: the tab still edits macros.
+        self._keycap = keycap if keycap is not None else MacroKeycapRenderer.load()
+        self._font = self._keycap._font
+        self._faces = self._keycap._faces
+        self._fonts = self._keycap._fonts
+        self._font_source = self._keycap.font_source
 
         # The actions live OUTSIDE the scrolled column, in a fixed footer: the column
         # can be taller than the page is ever given (see the scroll note below), and
@@ -436,14 +414,14 @@ class MacroTab(QWidget):
             # Say so when the keyboard cannot draw it: the firmware falls back to the
             # index, so a silently-unchanged keycap would otherwise read as a bug.
             #
-            # ⚠️ Only claim that when the lookup could see the RESIDENT fonts. Falling
-            # back to the shipped packs leaves them out, so a resident-only glyph reads
-            # as absent when the keyboard draws it perfectly well -- and a confident
-            # wrong warning is worse than none.
+            # ⚠️ Only claim that when the lookup could see the RESIDENT fonts. The packs
+            # alone leave them out, so a resident-only glyph reads as absent when the
+            # keyboard draws it perfectly well -- and a confident wrong warning is worse
+            # than none.
             cp = f"U+{self._icon:04X}"
             if drawable:
                 self.icon_btn.setText(cp)
-            elif self._font_source == "headers":
+            elif self._font_source in ("headers", "shipped"):
                 self.icon_btn.setText(_f("{codepoint} (no glyph)", codepoint=cp))
             else:
                 self.icon_btn.setText(_f("{codepoint} (unverified)", codepoint=cp))

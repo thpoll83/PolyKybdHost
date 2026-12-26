@@ -23,8 +23,6 @@ try:
 except Exception as e:  # pragma: no cover
     _IMPORT_ERR = e
 
-HAVE_FONT = os.path.isfile(os.path.join(ml.default_font_dir(), "nano_font.h")) \
-    if _IMPORT_ERR is None else False
 
 MACROS = [
     {"id": 0, "label": "push", "style": 0, "icon": 0, "steps": [], "text": "", "bytes": 9},
@@ -94,7 +92,6 @@ def _assign(dlg, idx, keycode):
 
 
 @unittest.skipIf(_IMPORT_ERR, f"PyQt5/offscreen unavailable: {_IMPORT_ERR}")
-@unittest.skipUnless(HAVE_FONT, "keycap fonts not present")
 class MacroKeycapInEditorTest(unittest.TestCase):
 
     def test_BOTH_a_macro_key_and_an_ordinary_key_draw_a_keycap(self):
@@ -407,6 +404,30 @@ class _DeadPreview:
     def source_info(self):
         # Called by the tooltip builder.
         return ""
+
+
+@unittest.skipIf(_IMPORT_ERR, f"PyQt5/offscreen unavailable: {_IMPORT_ERR}")
+class NoCheckoutTest(unittest.TestCase):
+    """An installed host has no qmk_firmware directory beside it."""
+
+    def setUp(self):
+        p = unittest.mock.patch.object(ml, "default_font_dir", return_value="/nonexistent")
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_the_macros_tab_draws_its_keycap(self):
+        tab = MacroTab(FakeCore())
+        self.assertEqual(tab._font_source, "shipped")
+        self.assertTrue(tab._keycap.usable)
+        tab.reload()
+        tab._repaint_preview()
+        self.assertFalse(tab.preview.pixmap().isNull())
+        self.assertIn("px", tab.width_meter.format())
+
+    def test_the_editor_hands_its_renderer_to_the_tab(self):
+        dlg = _editor()
+        self.assertTrue(dlg._keycap_render.usable)
+        self.assertIs(dlg.keycode_browser.macro_tab._keycap, dlg._keycap_render)
 
 
 @unittest.skipIf(_IMPORT_ERR, f"PyQt5/offscreen unavailable: {_IMPORT_ERR}")

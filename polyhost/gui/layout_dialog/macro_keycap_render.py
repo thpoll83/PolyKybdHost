@@ -23,12 +23,38 @@ from PyQt5.QtGui import QColor, QImage
 from polyhost.device.command_ids import MacroStyle
 from polyhost.services import macro_look as mk
 from polyhost.services import macro_label as ml
+from polyhost.services.preview_data import PreviewData
 
 
 class MacroKeycapRenderer:
     """Holds the loaded fonts; renders one 72x40 keycap per call."""
 
+    @classmethod
+    def load(cls, ui=None):
+        """The renderer with the fonts of this host. Never raises: see `usable`.
+
+        `ui` holds the standalone faces `small`, `tiny` and `mid`, as
+        `KeycapPreview.status_faces()` gives them. Without it they come from the
+        shipped preview data.
+        """
+        if ui is None:
+            try:
+                shipped = PreviewData().load_fonts()[1]
+            except Exception:
+                shipped = {}
+            ui = {"small": shipped.get(ml.SMALL_FONT_SYMBOL),
+                  "tiny": shipped.get(ml.NANO_FONT_SYMBOL),
+                  "mid": shipped.get(mk.MID_FONT_SYMBOL)}
+        nano, mid = ui.get("tiny"), ui.get("mid")
+        fonts, source = mk.load_render_fonts()
+        ladder = mk.caption_ladder(mk.load_pack_fonts(), mid_font=mid, nano_font=nano)
+        faces = [f for f in (ui.get("small"), nano) if f is not None]
+        renderer = cls(fonts, nano, mid, ladder, faces)
+        renderer.font_source = source
+        return renderer
+
     def __init__(self, fonts, nano, mid, ladder, caption_faces=None):
+        self.font_source = ""      # which fonts `load` found (macro_look.load_render_fonts)
         self._fonts = fonts or []
         # The caption band's faces, largest first. `nano` alone is the floor, kept as
         # the fallback so a caller that cannot load the bigger face still renders.
