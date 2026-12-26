@@ -61,6 +61,21 @@ class KeyListKeycapsTest(unittest.TestCase):
         self.assertNotEqual(self._image("KC_A"), self._image("KC_B"))
         self.assertEqual(self.buttons["KC_A"].size(), self.buttons["KC_NO"].size())
 
+    def test_each_strip_is_beside_the_part_it_changes(self):
+        self.dlg.show()
+        self.app.processEvents()
+        try:
+            for strip, part in ((self.dlg.keycap_modes, self.dlg.view),
+                                (self.dlg.list_modes, self.browser)):
+                a, b = strip.geometry(), part.geometry()
+                self.assertEqual((a.top(), a.bottom()), (b.top(), b.bottom()))
+                self.assertGreater(a.left(), b.right())
+                for button in strip.buttons.values():
+                    self.assertTrue(strip.rect().contains(button.geometry()), button.text())
+                    self.assertGreater(button.height(), button.width())
+        finally:
+            self.dlg.hide()
+
     def test_names_only_brings_the_square_tiles_back(self):
         self.dlg.list_buttons[False].click()
         self.assertFalse(self.buttons["KC_A"].has_keycap())

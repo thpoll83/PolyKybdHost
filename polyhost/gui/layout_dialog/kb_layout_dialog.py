@@ -7,8 +7,8 @@ from PyQt5.QtGui import QGuiApplication, QCursor, QPixmap
 from PyQt5.QtWidgets import (
     QBoxLayout, QMenu, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel,
-    QToolButton, QButtonGroup, QComboBox,
-    QGraphicsScene,
+    QComboBox, QGridLayout,
+    QGraphicsScene, QWIDGETSIZE_MAX,
 )
 
 from polyhost.gui import message_box
@@ -28,6 +28,7 @@ from polyhost.gui.layout_dialog.board_scene import (
 from polyhost.gui.layout_dialog import status_screen_render as ssr
 from polyhost.gui.layout_dialog.status_screen_render import StatusScreenRenderer
 from polyhost.gui.layout_dialog.keycode_browser import KeycodeBrowser
+from polyhost.gui.side_strip import SideStrip
 from polyhost.gui.ui_kit import CHOICE_STYLE, px, ui_scale
 from polyhost.gui.user_lang_board import tap_keycode
 from polyhost.gui.zoomable_graphics_view import ZoomableGraphicsView
@@ -53,13 +54,13 @@ def _lang_code(value):
 
 
 class HeaderRow(QWidget):
-    """The layer buttons, and the choices for the preview beside them. In a window too
-    narrow for both, the choices go to a line of their own, so no layer is hidden."""
+    """The layer buttons, and what the preview draws its legends for beside them. In a
+    window too narrow for both, that goes to a line of its own, so no layer is hidden."""
 
-    def __init__(self, layers, language, modes):
+    def __init__(self, layers, view_choices):
         super().__init__()
         self.setStyleSheet(CHOICE_STYLE)
-        self.layers, self.view_choices = layers, QWidget()
+        self.layers, self.view_choices = layers, view_choices
         # ⚠️ No width cap on the label: 50 px cut "Layers:" off.
         self.label = QLabel(_("Layers:"))
         self.label.setMinimumHeight(layers.minimumSizeHint().height())   # beside line one
@@ -68,12 +69,6 @@ class HeaderRow(QWidget):
         # The stretch factor is on the buttons. An addStretch() beside them would take the
         # width, and the buttons would wrap one by one.
         first.addWidget(layers, 1)
-        second = QHBoxLayout(self.view_choices)
-        second.setContentsMargins(0, 0, 0, 0)
-        second.addWidget(language)
-        second.addSpacing(px(8))
-        second.addStretch(1)
-        second.addWidget(modes)
         self._lines = QBoxLayout(QBoxLayout.LeftToRight, self)
         self._lines.setContentsMargins(0, 0, 0, 0)
         self._lines.setSpacing(px(8))
@@ -82,9 +77,11 @@ class HeaderRow(QWidget):
 
     def one_line_width(self) -> int:
         """The width from which the layer buttons and the choices fit beside each other."""
+        return self._layers_width() + self.view_choices.minimumSizeHint().width()
+
+    def _layers_width(self):
         gaps = 2 * self._lines.spacing()        # after the label, and after the buttons
-        return (self.label.sizeHint().width() + self.layers.one_line_width()
-                + self.view_choices.sizeHint().width() + gaps)
+        return self.label.sizeHint().width() + self.layers.one_line_width() + gaps
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -94,6 +91,9 @@ class HeaderRow(QWidget):
         # A stretch factor acts along the direction. On two lines it would make the header
         # take height from the keyboard picture.
         self._lines.setStretch(0, 1 if one_line else 0)
+        # The language field gives way before a layer button goes to a second line.
+        self.view_choices.setMaximumWidth(self.width() - self._layers_width() if one_line
+                                          else QWIDGETSIZE_MAX)
 
 
 # The preview's OS list: an `OsType` name and its text (product names, not translated).
@@ -139,7 +139,7 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         # keycaps came from, so one board cannot show two firmwares.
         self._status_render = None
         self._board_items: list = []
-        # SYMBOL / PREVIEW / REAL, driving the header's button group. A plain field
+        # SYMBOL / PREVIEW / REAL, driving the strip beside the board. A plain field
         # rather than reading a widget back, so `_keycap_for` does not depend on one
         # init_ui has not built yet. Set to the default once the fonts below have
         # loaded (`_default_keycap_mode`); SYMBOL until then.
@@ -169,7 +169,7 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         """REAL when it can draw, else the best mode that can: the editor opens on
         the board as it looks (the maintainer's call), and falls back
         to Preview without the panel simulation and to Symbol without the fonts,
-        the same rules that enable the header's buttons."""
+        the same rules that enable the buttons of the strip."""
         if not self._previews_usable():
             return KEYCAP_SYMBOL
         return KEYCAP_REAL if oled_look.available() else KEYCAP_PREVIEW
@@ -228,12 +228,19 @@ class KbLayoutDialog(BoardScene, QMainWindow):
 
         self.layers = ButtonArray(my_options)
         self.layers.connect(self.layerChanged)
-        self.header = HeaderRow(self.layers, self._build_preview_language(),
-                                self._build_keycap_modes())
+        self.header = HeaderRow(self.layers, self._build_preview_language())
         main_layout.addWidget(self.header)
-        main_layout.addWidget(self.view)
-        main_layout.addWidget(self._build_list_header())
-        main_layout.addWidget(self.keycode_browser)
+        # Each strip is beside the part that it changes.
+        parts = QGridLayout()
+        parts.setHorizontalSpacing(px(4))
+        parts.addWidget(self.view, 0, 0)
+        parts.addWidget(self._build_keycap_modes(), 0, 1)
+        parts.addWidget(self.hint, 1, 0)
+        parts.addWidget(self.keycode_browser, 2, 0)
+        parts.addWidget(self._build_list_modes(), 2, 1)
+        parts.setColumnStretch(0, 1)
+        parts.setRowStretch(0, 1)
+        main_layout.addLayout(parts, 1)
         central.setLayout(main_layout)
         self.setCentralWidget(central)
 
@@ -264,44 +271,23 @@ class KbLayoutDialog(BoardScene, QMainWindow):
 
     # -- the key list -------------------------------------------------------
 
-    def _build_list_header(self):
-        """The line above the key list: the hint of find_place_for(), and whether the list
-        shows names or keycaps."""
-        row = QWidget()
-        row.setStyleSheet(CHOICE_STYLE)
-        lay = QHBoxLayout(row)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(0)
-        lay.addWidget(self.hint)
-        lay.addStretch(1)
-        # TRANSLATORS: label of the buttons "Names" and "Preview". The key list is the list
-        # of all keys that can be put on the keyboard.
-        lay.addWidget(QLabel(_("Key list:"), row))
-        lay.addSpacing(px(8))
+    def _build_list_modes(self):
+        """The strip beside the key list: names, or keycaps with the names."""
         usable = self._previews_usable()
-        self.list_group = QButtonGroup(row)
-        self.list_buttons = {}
-        for keycaps, text, tip in (
+        self.list_modes = SideStrip((
             # TRANSLATORS: the key list shows the name of each key.
-            (False, _("Names"), _("Each key in the list shows its name.")),
+            (False, _("Names"), _("Each key in the list shows its name."), True),
             (True, _("Preview"),
              _("Each key in the list shows its keycap as the keyboard draws it, with the "
                "name below. A key without a preview shows only its name.") if usable else
              _("Unavailable: the keycap fonts and layout tables could not be loaded, so "
-               "keys show their keycode.")),
-        ):
-            b = QToolButton(row)
-            b.setText(text)
-            b.setCheckable(True)
-            b.setToolTip(tip)
-            b.setEnabled(usable or not keycaps)
-            b.setChecked(keycaps == self._list_keycaps)
-            self.list_group.addButton(b)
-            self.list_buttons[keycaps] = b
-            lay.addWidget(b)
-        self.list_group.buttonClicked.connect(
-            lambda b: self.set_list_keycaps(b is self.list_buttons[True]))
-        return row
+               "keys show their keycode."), usable),
+        ))
+        self.list_buttons = self.list_modes.buttons
+        self.list_buttons[self._list_keycaps].setChecked(True)
+        self.list_modes.group.buttonClicked.connect(
+            lambda b: self.set_list_keycaps(self.list_modes.value_of(b)))
+        return self.list_modes
 
     def set_list_keycaps(self, on):
         """Show keycaps in the key list, or only the names."""
@@ -329,7 +315,7 @@ class KbLayoutDialog(BoardScene, QMainWindow):
     # -- macro keycaps ------------------------------------------------------
 
     def _build_keycap_modes(self):
-        """The header's Symbol / Preview / Real group.
+        """The strip beside the board: Symbol / Preview / Real.
 
         SYMBOL is the keycode text. PREVIEW draws the keycap the KEYBOARD draws
         (macros through the host's composer, the rest through `keycap_preview`).
@@ -362,48 +348,29 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         src = self._preview.source_info()
         if src:
             tip += "\n\n" + _f("Legends read from:\n{source}", source=src)
-        # One exclusive group of push buttons rather than three checkboxes: the modes
-        # are alternatives, and a segmented control says so where three ticks would
-        # invite the reader to look for a combination that does not exist.
-        # ⚠️ Parented to the ROW, not to the dialog: a test builds this through
-        # __new__ to check the no-fonts state, and a QObject parented to a QWidget
-        # whose super().__init__ never ran raises rather than being disabled.
-        row = QWidget()
-        self.keycap_group = QButtonGroup(row)
-        self.keycap_group.setExclusive(True)
-        self.keycap_buttons = {}
-        lay = QHBoxLayout(row)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.setSpacing(0)
         real_ok = usable and oled_look.available()
-        for mode, text, hint in (
+        self.keycap_modes = SideStrip((
             # TRANSLATORS: keycap display mode -- show the raw keycode text.
-            (KEYCAP_SYMBOL, _("Symbol"), _("Every key shows its keycode.")),
-            # TRANSLATORS: keycap display mode -- the rendered keycap image.
-            (KEYCAP_PREVIEW, _("Preview"), tip),
-            # TRANSLATORS: keycap display mode -- the keycap through the panel simulation.
-            (KEYCAP_REAL, _("Real"), tip + "\n\n" + _("Through the panel simulation: emissive "
-                                                       "pixels, bloom and the diffusion of the clear "
-                                                       "keycap cover — how the key actually reads.")),
-        ):
-            b = QToolButton(row)
-            b.setText(text)
-            b.setCheckable(True)
-            b.setToolTip(hint if mode == KEYCAP_SYMBOL or usable else tip)
             # ⚠️ Symbol stays available even with no fonts: it is the FALLBACK, so
             # disabling it would leave the group with nothing selectable at all.
-            b.setEnabled(True if mode == KEYCAP_SYMBOL
-                         else (real_ok if mode == KEYCAP_REAL else usable))
-            b.setChecked(mode == self._keycap_mode)
-            self.keycap_group.addButton(b)
-            self.keycap_buttons[mode] = b
-            lay.addWidget(b)
+            (KEYCAP_SYMBOL, _("Symbol"), _("Every key shows its keycode."), True),
+            # TRANSLATORS: keycap display mode -- the rendered keycap image.
+            (KEYCAP_PREVIEW, _("Preview"), tip, usable),
+            # TRANSLATORS: keycap display mode -- the keycap through the panel simulation.
+            (KEYCAP_REAL, _("Real"),
+             tip + "\n\n" + _("Through the panel simulation: emissive "
+                              "pixels, bloom and the diffusion of the clear "
+                              "keycap cover — how the key actually reads.") if usable else tip,
+             real_ok),
+        ))
+        self.keycap_buttons = self.keycap_modes.buttons
+        self.keycap_buttons[self._keycap_mode].setChecked(True)
         if not oled_look.available():
             self.keycap_buttons[KEYCAP_REAL].setToolTip(
                 _f("Unavailable: {reason}", reason=oled_look.reason()))
-        self.keycap_group.buttonClicked.connect(self._on_keycap_button)
-        self.keycap_modes = row
-        return row
+        self.keycap_modes.group.buttonClicked.connect(
+            lambda b: self.set_keycap_mode(self.keycap_modes.value_of(b)))
+        return self.keycap_modes
 
     # -- preview language ---------------------------------------------------
 
@@ -452,10 +419,12 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         row = QWidget()
         lay = QHBoxLayout(row)
         lay.setContentsMargins(0, 0, 0, 0)
-        lay.addWidget(QLabel(_("Preview language:"), row))
+        # TRANSLATORS: label of the drop-downs for the language and the operating system that
+        # the preview is drawn for.
+        lay.addWidget(QLabel(_("Preview:"), row))
         langs = list(self._preview.languages)
         self.preview_lang = LanguagePicker(langs, row)
-        self.preview_lang.setMinimumWidth(px(160))       # gives way in a narrow window
+        self.preview_lang.setMinimumWidth(px(280))       # gives way in a narrow window
         current = self._keyboard_lang()
         pick = (current if current in langs
                 else DEFAULT_LANG if DEFAULT_LANG in langs
@@ -470,8 +439,6 @@ class KbLayoutDialog(BoardScene, QMainWindow):
             _("Unavailable: the language table could not be loaded."))
         self.preview_lang.languageChanged.connect(self.set_preview_language)
         lay.addWidget(self.preview_lang)
-        # TRANSLATORS: label of a drop-down with Windows, macOS and Linux (operating system).
-        lay.addWidget(QLabel(_("OS:"), row))
         self.preview_os = QComboBox(row)
         for name, text in PREVIEW_OS:
             self.preview_os.addItem(text, name)
@@ -484,6 +451,7 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         self.preview_os.currentIndexChanged.connect(
             lambda _i: self.set_preview_os(self.preview_os.currentData()))
         lay.addWidget(self.preview_os)
+        lay.addStretch(1)
         self._sync_preview_lang_enabled()
         return row
 
@@ -520,12 +488,6 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         if self.key_buffer is not None:
             self.set_keycodes_for_layer(self.current_layer)
         self._redraw_key_list()
-
-    def _on_keycap_button(self, button):
-        for mode, b in self.keycap_buttons.items():
-            if b is button:
-                self.set_keycap_mode(mode)
-                return
 
     def set_keycap_mode(self, mode):
         """Switch how every key is drawn, and repaint.

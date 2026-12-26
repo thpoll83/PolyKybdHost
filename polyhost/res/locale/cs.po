@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-26 22:05+0000\n"
+"POT-Creation-Date: 2026-12-26 22:24+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: cs\n"
@@ -1173,7 +1173,7 @@ msgstr "Otevřít soubor"
 
 #: polyhost/gui/cmd_menu.py:515 polyhost/gui/cmd_menu.py:641
 #: polyhost/gui/layout_dialog/kb_layout_dialog.py:218
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:848
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:810
 msgid "Not Connected"
 msgstr "Nepřipojeno"
 
@@ -1559,7 +1559,11 @@ msgstr "Surový vzhled OLED: studeně bílé pixely + záře + ostrá pixelová 
 msgid "As seen through the clear keycap cover: adds per-pixel brightness shimmer, a staggered grid and a diffusion blur"
 msgstr "Jak to vypadá přes průhledný kryt klávesy: přidává kolísání jasu jednotlivých pixelů, posunutou mřížku a rozptylové rozmazání"
 
+#. TRANSLATORS: label of the drop-downs for the language and the operating
+#. system that
+#. the preview is drawn for.
 #: polyhost/gui/fontpack_extend_dialog.py:228
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:424
 msgid "Preview:"
 msgstr "Náhled:"
 
@@ -2795,7 +2799,7 @@ msgstr "Čas musí být od {lo} do {hi} ms v krocích po {step} ms."
 msgid "Tap dance {n}"
 msgstr "Tap dance {n}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:64
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:65
 msgid "Layers:"
 msgstr "Vrstvy:"
 
@@ -2804,7 +2808,7 @@ msgid "PolyKybd Split72 Layout"
 msgstr "Rozložení PolyKybd Split72"
 
 #: polyhost/gui/layout_dialog/kb_layout_dialog.py:219
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:849
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:811
 msgid "PolyKybd is not reachable. Please connect the keyboard and try again."
 msgstr "PolyKybd není dostupná. Připojte klávesnici a zkuste to znovu."
 
@@ -2812,41 +2816,34 @@ msgstr "PolyKybd není dostupná. Připojte klávesnici a zkuste to znovu."
 msgid "Could not read layers from device"
 msgstr "Nelze přečíst vrstvy ze zařízení"
 
-#. TRANSLATORS: label of the buttons "Names" and "Preview". The key list is the
-#. list
-#. of all keys that can be put on the keyboard.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:279
-msgid "Key list:"
-msgstr "Seznam kláves:"
-
 #. TRANSLATORS: the key list shows the name of each key.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:286
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:279
 msgid "Names"
 msgstr "Názvy"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:286
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:279
 msgid "Each key in the list shows its name."
 msgstr "Každá klávesa v seznamu ukazuje svůj název."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:288
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:281
 msgid "Each key in the list shows its keycap as the keyboard draws it, with the name below. A key without a preview shows only its name."
 msgstr "Každá klávesa v seznamu vypadá tak, jak ji kreslí klávesnice, s názvem pod obrázkem. Klávesa bez náhledu ukazuje jen svůj název."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:290
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:353
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:283
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:339
 msgid "Unavailable: the keycap fonts and layout tables could not be loaded, so keys show their keycode."
 msgstr "Nedostupné: písma kláves a tabulky rozložení se nepodařilo načíst, takže klávesy zobrazují svůj kód."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:351
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:337
 msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
 msgstr "Vykreslit každou klávesu tak, jak ji zobrazuje klávesnice. Klávesa, jejíž popisek zde není modelován, zobrazí text svého kódu klávesy."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:359
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:345
 #, python-brace-format
 msgid "Partly unavailable — {reason}"
 msgstr "Částečně nedostupné — {reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:364
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:350
 #, python-brace-format
 msgid ""
 "Legends read from:\n"
@@ -2856,49 +2853,41 @@ msgstr ""
 "{source}"
 
 #. TRANSLATORS: keycap display mode -- show the raw keycode text.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:381
+#. ⚠️ Symbol stays available even with no fonts: it is the FALLBACK, so
+#. disabling it would leave the group with nothing selectable at all.
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:356
 msgid "Symbol"
 msgstr "Symbol"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:381
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:356
 msgid "Every key shows its keycode."
 msgstr "Každá klávesa zobrazuje svůj kód klávesy."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:385
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:361
 msgid "Through the panel simulation: emissive pixels, bloom and the diffusion of the clear keycap cover — how the key actually reads."
 msgstr "Přes simulaci panelu: svítící pixely, záře a rozptyl průhledného krytu klávesy — jak klávesa skutečně vypadá."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:455
-msgid "Preview language:"
-msgstr "Jazyk náhledu:"
-
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:467
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:436
 msgid "The layout the previews draw their legends in. Only the preview changes, not the keyboard."
 msgstr "Rozložení, ve kterém náhledy kreslí popisky kláves. Mění se jen náhled, ne klávesnice."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:469
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:438
 msgid "Type a language, a country or a code to search the list."
 msgstr "Zadejte jazyk, zemi nebo kód pro hledání v seznamu."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:470
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:439
 msgid "Unavailable: the language table could not be loaded."
 msgstr "Nedostupné: tabulku jazyků se nepodařilo načíst."
 
-#. TRANSLATORS: label of a drop-down with Windows, macOS and Linux (operating
-#. system).
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:474
-msgid "OS:"
-msgstr "Systém:"
-
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:481
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:448
 msgid "The operating system the previews draw their legends for. Only the preview changes, not the keyboard."
 msgstr "Operační systém, pro který náhledy kreslí popisky kláves. Mění se jen náhled, ne klávesnice."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:716
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:678
 msgid "Error"
 msgstr "Chyba"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:716
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:678
 #, python-brace-format
 msgid ""
 "Failed to load:\n"
@@ -2909,11 +2898,11 @@ msgstr ""
 "{error}\n"
 "{details}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:755
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:717
 msgid "Edit legend…"
 msgstr "Upravit popisek…"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:782
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:744
 msgid "Click the place on the keyboard first, then the marked key below."
 msgstr "Nejprve klikněte na místo na klávesnici, potom na označenou klávesu níže."
 
@@ -5173,19 +5162,19 @@ msgid "Opens the key layout, where you choose the key that gets it"
 msgstr "Otevře rozložení kláves, kde vyberete klávesu, která ji dostane"
 
 #. TRANSLATORS: keycap display mode -- the rendered keycap image.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:287
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:383
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:280
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:358
 #: polyhost/gui/user_lang_board.py:87
 msgid "Preview"
 msgstr "Náhled"
 
 #. TRANSLATORS: keycap display mode -- the keycap through the panel simulation.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:385
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:360
 #: polyhost/gui/user_lang_board.py:87
 msgid "Real"
 msgstr "Skutečné"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:403
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:370
 #: polyhost/gui/user_lang_board.py:99
 #, python-brace-format
 msgid "Unavailable: {reason}"

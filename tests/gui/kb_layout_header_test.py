@@ -1,4 +1,4 @@
-"""The header of the key layout: the layer buttons and the choices for the preview."""
+"""The header of the key layout: the layer buttons, and the language and OS of the preview."""
 import os
 import unittest
 
@@ -77,8 +77,8 @@ class HeaderTest(unittest.TestCase):
                                   if not self.dlg.layers.rect().contains(b.geometry())], [])
                 self.assertTrue(header.rect().contains(self.dlg.layers.geometry()))
                 self.assertTrue(header.rect().contains(header.view_choices.geometry()))
-                self.assertTrue(header.view_choices.rect().contains(
-                    self.dlg.keycap_modes.geometry()))
+                for field in (self.dlg.preview_lang, self.dlg.preview_os):
+                    self.assertTrue(header.view_choices.rect().contains(field.geometry()))
 
     def test_the_preview_choices_move_below_the_layers_and_back(self):
         header, layers = self.dlg.header, self.dlg.layers
@@ -93,6 +93,11 @@ class HeaderTest(unittest.TestCase):
                     last = max(b.mapTo(self.dlg, b.rect().topRight()).x() for b in self.buttons)
                     self.assertGreater(choices.mapTo(self.dlg, choices.rect().topLeft()).x(), last)
                     self.assertEqual(len({b.geometry().center().y() for b in self.buttons}), 1)
+                    # the narrowest field on this line still shows the whole usual name
+                    edit = self.dlg.preview_lang.lineEdit()
+                    self.assertEqual(edit.text(), "English, United States (en-US)")
+                    self.assertGreater(edit.width(),
+                                       edit.fontMetrics().horizontalAdvance(edit.text()))
 
     def test_a_tall_window_gives_its_height_to_the_keyboard_not_to_the_header(self):
         """On two lines the header took half of the spare height."""
