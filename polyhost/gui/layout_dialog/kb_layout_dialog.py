@@ -424,7 +424,6 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         lay.addWidget(QLabel(_("Preview:"), row))
         langs = list(self._preview.languages)
         self.preview_lang = LanguagePicker(langs, row)
-        self.preview_lang.setMinimumWidth(px(280))       # gives way in a narrow window
         current = self._keyboard_lang()
         pick = (current if current in langs
                 else DEFAULT_LANG if DEFAULT_LANG in langs

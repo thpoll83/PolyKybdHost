@@ -5,6 +5,7 @@ import unittest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 try:
+    from PyQt5.QtGui import QFont
     from PyQt5.QtWidgets import QApplication
 except ImportError as e:                      # pragma: no cover - PyQt5 not installed
     _IMPORT_ERR = e
@@ -93,11 +94,29 @@ class HeaderTest(unittest.TestCase):
                     last = max(b.mapTo(self.dlg, b.rect().topRight()).x() for b in self.buttons)
                     self.assertGreater(choices.mapTo(self.dlg, choices.rect().topLeft()).x(), last)
                     self.assertEqual(len({b.geometry().center().y() for b in self.buttons}), 1)
-                    # the narrowest field on this line still shows the whole usual name
-                    edit = self.dlg.preview_lang.lineEdit()
-                    self.assertEqual(edit.text(), "English, United States (en-US)")
+
+    def test_the_narrowest_language_field_shows_a_whole_name_in_every_font(self):
+        """A fixed minimum of 280 px cut the name off with the font of the app theme."""
+        header, picker = self.dlg.header, self.dlg.preview_lang
+        edit = picker.lineEdit()
+        old, old_edit = picker.font(), edit.font()
+        self.assertEqual(edit.text(), "English, United States (en-US)")
+        try:
+            for pixels in (12, 17, 26):
+                with self.subTest(pixels=pixels):
+                    font = QFont(old)
+                    font.setPixelSize(pixels)
+                    picker.setFont(font)
+                    edit.setFont(font)       # does not follow the box by itself
+                    self.app.processEvents()
+                    self._resize(header.one_line_width() + self.dlg.width() - header.width())
+                    self.assertLessEqual(header.view_choices.geometry().top(),
+                                         header.layers.geometry().bottom())
                     self.assertGreater(edit.width(),
                                        edit.fontMetrics().horizontalAdvance(edit.text()))
+        finally:
+            picker.setFont(old)
+            edit.setFont(old_edit)
 
     def test_a_tall_window_gives_its_height_to_the_keyboard_not_to_the_header(self):
         """On two lines the header took half of the spare height."""
