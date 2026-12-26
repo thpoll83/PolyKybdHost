@@ -180,7 +180,10 @@ An amber `*` marks everything that differs from the loaded layout.
   - **resting** — the legend plus its two hints. This is the view the offsets are
     tuned against, and the only one that feeds the layout bar's warning badges (a
     held view has different offsets, so folding its clip count in would quietly
-    change what "N clipped keys" means).
+    change what "N clipped keys" means). A **striped** hint (every other line dark) is a
+    character that needs Shift+AltGr, on a key without an AltGr hint: `}` on 0 of Russian
+    on macOS. The firmware chooses these keys (`lang/shift_altgr.py --rest`), so there is no
+    box for them. A key whose AltGr hint you hide shows one when it is in that list.
   - **Shift held** — `translate_keycode(shift=true)`: the **Shift cell becomes the
     legend**, and where the layout has none it falls back to the base. The legend is
     coloured by provenance — **blue** from the Shift cell, **green** fallen back —

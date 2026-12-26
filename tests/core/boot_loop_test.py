@@ -27,7 +27,9 @@ class BootLoopTest(unittest.TestCase):
         for p in (mock.patch.object(PolySettings, "get", get),
                   mock.patch.object(PolySettings, "save", lambda *a, **k: True),
                   mock.patch.object(PolyCore, "_compute_daylight_value", lambda self: 20),
-                  mock.patch.object(PolyCore, "BOOT_LOOP_RECONNECT_TIMEOUT_S", 4.0),
+                  # Only a keyboard that never comes back waits this long. A loaded
+                  # macOS runner needed more than 4 s for a reconnect that takes 1 s.
+                  mock.patch.object(PolyCore, "BOOT_LOOP_RECONNECT_TIMEOUT_S", 30.0),
                   mock.patch.object(PolyCore, "BOOT_LOOP_SLAVE_WAIT_S", 0.3),
                   mock.patch.object(PolyCore, "BOOT_LOOP_POLL_S", 0.1)):
             p.start()
@@ -118,7 +120,8 @@ class BootLoopTest(unittest.TestCase):
 
     def test_a_board_that_never_comes_back_is_a_timeout(self):
         core = self._core(boot_hang_on_reboot=1)
-        done = self._run(core, 5)
+        with mock.patch.object(PolyCore, "BOOT_LOOP_RECONNECT_TIMEOUT_S", 2.0):
+            done = self._run(core, 5)
         self.assertEqual(done["result"], "timeout", done)
         self.assertEqual(done["rounds_done"], 0)
 

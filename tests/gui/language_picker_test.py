@@ -73,10 +73,11 @@ class LanguagePickerTest(unittest.TestCase):
         self.assertEqual(self._matches(picker, "qwertz"), ["pz-PL"])
         self.assertNotIn("sv-SE", self._matches(picker, "de"))            # Swe-de-n
 
-    def test_the_second_layouts_of_set_5_are_found_by_their_name(self):
+    def test_the_second_layouts_are_found_by_their_name(self):
         picker = self._picker()
         for typed, code in (("turkish f", "tf-TR"), ("srpski", "rl-RS"),
-                            ("greek poly", "gp-GR"), ("bulgarian phon", "bp-BG")):
+                            ("greek poly", "gp-GR"), ("bulgarian phon", "bp-BG"),
+                            ("inuktitut lat", "il-CA")):
             self.assertEqual(self._matches(picker, typed), [code], typed)
 
     def test_the_language_ranks_before_the_country_and_the_main_layout_first(self):

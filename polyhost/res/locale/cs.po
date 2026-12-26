@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-23 14:20+0000\n"
+"POT-Creation-Date: 2026-12-25 21:48+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: cs\n"
@@ -559,7 +559,7 @@ msgstr ""
 "(tento počítač)"
 
 #: polyhost/gui/about_dialog.py:200 polyhost/gui/settings_dialog.py:80
-#: polyhost/host.py:2160
+#: polyhost/host.py:2172
 msgid "Keyboard"
 msgstr "Klávesnice"
 
@@ -1147,7 +1147,7 @@ msgid "ok"
 msgstr "ok"
 
 #. TRANSLATORS: font-pack bundle state in a status table
-#: polyhost/gui/cmd_menu.py:474 polyhost/host.py:2358
+#: polyhost/gui/cmd_menu.py:474 polyhost/host.py:2370
 msgid "stale"
 msgstr "zastaralá"
 
@@ -1167,13 +1167,13 @@ msgstr "dodáno"
 msgid "PolyKybd commands (*.poly.cmd)"
 msgstr "Příkazy PolyKybd (*.poly.cmd)"
 
-#: polyhost/gui/cmd_menu.py:485 polyhost/host.py:2489
+#: polyhost/gui/cmd_menu.py:485 polyhost/host.py:2501
 msgid "Open file"
 msgstr "Otevřít soubor"
 
 #: polyhost/gui/cmd_menu.py:515 polyhost/gui/cmd_menu.py:641
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:168
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:744
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:213
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:775
 msgid "Not Connected"
 msgstr "Nepřipojeno"
 
@@ -1381,8 +1381,8 @@ msgid "pick one from Source fonts below, or Browse…"
 msgstr "vyberte jedno ze zdrojových písem níže, nebo Procházet…"
 
 #: polyhost/gui/fontpack_extend_dialog.py:120
-#: polyhost/gui/keycap_tuner_dialog.py:70 polyhost/gui/settings_dialog.py:1471
-#: polyhost/gui/settings_dialog.py:1472
+#: polyhost/gui/keycap_tuner_dialog.py:70 polyhost/gui/settings_dialog.py:1472
+#: polyhost/gui/settings_dialog.py:1473
 msgid "Browse…"
 msgstr "Procházet…"
 
@@ -2193,8 +2193,8 @@ msgstr "Odhlaste se a znovu přihlaste, aby se rozšíření spustilo."
 msgid "Log out and back in: GNOME starts a new extension only at login."
 msgstr "Odhlaste se a znovu přihlaste: GNOME spouští nové rozšíření jen při přihlášení."
 
-#: polyhost/gui/hid_fw_up_dialog.py:170 polyhost/host.py:3051
-#: polyhost/host.py:3095 polyhost/host.py:3138
+#: polyhost/gui/hid_fw_up_dialog.py:170 polyhost/host.py:3063
+#: polyhost/host.py:3107 polyhost/host.py:3150
 msgid "Firmware Update"
 msgstr "Aktualizace firmwaru"
 
@@ -2415,10 +2415,10 @@ msgstr "Rozložení kláves"
 #: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_lang_settings.py:62
 #: polyhost/gui/user_lang_settings.py:286
 #: polyhost/gui/user_lang_settings.py:293
-#: polyhost/gui/user_languages_tab.py:312
-#: polyhost/gui/user_languages_tab.py:332
-#: polyhost/gui/user_languages_tab.py:431
-#: polyhost/gui/user_languages_tab.py:642
+#: polyhost/gui/user_languages_tab.py:313
+#: polyhost/gui/user_languages_tab.py:333
+#: polyhost/gui/user_languages_tab.py:432
+#: polyhost/gui/user_languages_tab.py:650
 msgid "Custom languages"
 msgstr "Uživatelské jazyky"
 
@@ -2529,7 +2529,7 @@ msgid "Eden"
 msgstr "Eden"
 
 #. TRANSLATORS: shown in the Flow Tap spin box when its value is 0.
-#: polyhost/gui/keyboard_settings.py:79 polyhost/gui/settings_dialog.py:1286
+#: polyhost/gui/keyboard_settings.py:79 polyhost/gui/settings_dialog.py:1287
 msgid "Off"
 msgstr "Vypnuto"
 
@@ -2795,37 +2795,37 @@ msgstr "Čas musí být od {lo} do {hi} ms v krocích po {step} ms."
 msgid "Tap dance {n}"
 msgstr "Tap dance {n}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:65
-msgid "PolyKybd Split72 Layout"
-msgstr "Rozložení PolyKybd Split72"
-
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:169
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:745
-msgid "PolyKybd is not reachable. Please connect the keyboard and try again."
-msgstr "PolyKybd není dostupná. Připojte klávesnici a zkuste to znovu."
-
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:170
-msgid "Could not read layers from device"
-msgstr "Nelze přečíst vrstvy ze zařízení"
-
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:183
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:64
 msgid "Layers:"
 msgstr "Vrstvy:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:252
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:110
+msgid "PolyKybd Split72 Layout"
+msgstr "Rozložení PolyKybd Split72"
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:214
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:776
+msgid "PolyKybd is not reachable. Please connect the keyboard and try again."
+msgstr "PolyKybd není dostupná. Připojte klávesnici a zkuste to znovu."
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:215
+msgid "Could not read layers from device"
+msgstr "Nelze přečíst vrstvy ze zařízení"
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:282
 msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
 msgstr "Vykreslit každou klávesu tak, jak ji zobrazuje klávesnice. Klávesa, jejíž popisek zde není modelován, zobrazí text svého kódu klávesy."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:254
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:284
 msgid "Unavailable: the keycap fonts and layout tables could not be loaded, so keys show their keycode."
 msgstr "Nedostupné: písma kláves a tabulky rozložení se nepodařilo načíst, takže klávesy zobrazují svůj kód."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:260
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:290
 #, python-brace-format
 msgid "Partly unavailable — {reason}"
 msgstr "Částečně nedostupné — {reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:265
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:295
 #, python-brace-format
 msgid ""
 "Legends read from:\n"
@@ -2835,49 +2835,49 @@ msgstr ""
 "{source}"
 
 #. TRANSLATORS: keycap display mode -- show the raw keycode text.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:282
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:312
 msgid "Symbol"
 msgstr "Symbol"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:282
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:312
 msgid "Every key shows its keycode."
 msgstr "Každá klávesa zobrazuje svůj kód klávesy."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:286
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:316
 msgid "Through the panel simulation: emissive pixels, bloom and the diffusion of the clear keycap cover — how the key actually reads."
 msgstr "Přes simulaci panelu: svítící pixely, záře a rozptyl průhledného krytu klávesy — jak klávesa skutečně vypadá."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:356
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:386
 msgid "Preview language:"
 msgstr "Jazyk náhledu:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:367
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:398
 msgid "The layout the previews draw their legends in. Only the preview changes, not the keyboard."
 msgstr "Rozložení, ve kterém náhledy kreslí popisky kláves. Mění se jen náhled, ne klávesnice."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:369
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:400
 msgid "Type a language, a country or a code to search the list."
 msgstr "Zadejte jazyk, zemi nebo kód pro hledání v seznamu."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:370
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:401
 msgid "Unavailable: the language table could not be loaded."
 msgstr "Nedostupné: tabulku jazyků se nepodařilo načíst."
 
 #. TRANSLATORS: label of a drop-down with Windows, macOS and Linux (operating
 #. system).
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:374
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:405
 msgid "OS:"
 msgstr "Systém:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:381
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:412
 msgid "The operating system the previews draw their legends for. Only the preview changes, not the keyboard."
 msgstr "Operační systém, pro který náhledy kreslí popisky kláves. Mění se jen náhled, ne klávesnice."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:612
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:643
 msgid "Error"
 msgstr "Chyba"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:612
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:643
 #, python-brace-format
 msgid ""
 "Failed to load:\n"
@@ -2888,27 +2888,27 @@ msgstr ""
 "{error}\n"
 "{details}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:651
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:682
 msgid "Edit legend…"
 msgstr "Upravit popisek…"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:678
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:709
 msgid "Click the place on the keyboard first, then the marked key below."
 msgstr "Nejprve klikněte na místo na klávesnici, potom na označenou klávesu níže."
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:416
+#: polyhost/gui/layout_dialog/keycap_preview.py:418
 msgid "no preview data (shipped or checkout)"
 msgstr "žádná data náhledu (dodaná ani ze zdrojového stromu)"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:463
+#: polyhost/gui/layout_dialog/keycap_preview.py:465
 msgid "the shipped language table is missing"
 msgstr "dodaná tabulka jazyků chybí"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:621 polyhost/host.py:3069
+#: polyhost/gui/layout_dialog/keycap_preview.py:623 polyhost/host.py:3081
 msgid "unknown"
 msgstr "neznámé"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:622
+#: polyhost/gui/layout_dialog/keycap_preview.py:624
 #, python-brace-format
 msgid ""
 "shipped with this host\n"
@@ -2917,7 +2917,7 @@ msgstr ""
 "dodáno s touto aplikací\n"
 "firmware {version}"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:626
+#: polyhost/gui/layout_dialog/keycap_preview.py:628
 msgid "(a firmware checkout is present but is not newer)"
 msgstr "(zdrojový strom firmwaru je k dispozici, ale není novější)"
 
@@ -3565,7 +3565,7 @@ msgstr "Žádné shody"
 msgid "{index} of {total}"
 msgstr "{index} z {total}"
 
-#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:2052
+#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:2064
 msgid "Mock keyboard"
 msgstr "Simulovaná klávesnice"
 
@@ -3714,60 +3714,75 @@ msgstr "Zjištěn novější firmware klávesnice"
 msgid "Pillow is unavailable: {error}"
 msgstr "Pillow není k dispozici: {error}"
 
-#: polyhost/gui/os_layout_offer.py:75
+#: polyhost/gui/os_layout_offer.py:79
+#, python-brace-format
+msgid "{layout} cannot type these letters: {letters}"
+msgstr "{layout} neumí napsat tato písmena: {letters}"
+
+#: polyhost/gui/os_layout_offer.py:82
 #, python-brace-format
 msgid "The system has a layout for it: {layout}. Install it? It is added to your keyboard layouts, and you can remove it in the settings of the system."
 msgstr "Systém pro něj má rozložení: {layout}. Nainstalovat ho? Přidá se k vašim rozložením klávesnice a můžete ho odebrat v nastavení systému."
 
-#: polyhost/gui/os_layout_offer.py:79
+#: polyhost/gui/os_layout_offer.py:86
 msgid "The system has no layout for it. PolyHost can install one that types what the keycaps show. You can remove it in the Custom languages window."
 msgstr "Systém pro něj nemá rozložení. PolyHost může nainstalovat rozložení, které píše to, co ukazují klávesy. Odebrat ho můžete v okně Uživatelské jazyky."
 
-#: polyhost/gui/os_layout_offer.py:83
+#: polyhost/gui/os_layout_offer.py:90
 msgid "The keyboard can type the characters itself, as Unicode. That installs nothing, but some programs do not accept it. You can change it later in Settings > Keyboard. The computer then uses its US English layout, if it has one."
 msgstr "Klávesnice může znaky psát sama jako Unicode. Nic se přitom neinstaluje, ale některé programy to nepřijímají. Později to lze změnit v Nastavení > Klávesnice. Počítač pak používá své rozložení americké angličtiny, pokud ho má."
 
-#: polyhost/gui/os_layout_offer.py:88 polyhost/gui/os_layout_offer.py:197
+#: polyhost/gui/os_layout_offer.py:96 polyhost/gui/os_layout_offer.py:209
 msgid "Keyboard layout"
 msgstr "Rozložení klávesnice"
 
-#: polyhost/gui/os_layout_offer.py:89
+#: polyhost/gui/os_layout_offer.py:97
+#, python-brace-format
+msgid "The keyboard shows {language}, but this computer uses the layout {layout} for it."
+msgstr "Klávesnice zobrazuje {language}, ale tento počítač pro tento jazyk používá rozložení {layout}."
+
+#: polyhost/gui/os_layout_offer.py:99
 #, python-brace-format
 msgid "The keyboard shows {language}, but no active keyboard layout of this computer types it."
 msgstr "Klávesnice zobrazuje {language}, ale žádné aktivní rozložení klávesnice tohoto počítače tímto jazykem nepíše."
 
-#: polyhost/gui/os_layout_offer.py:93
+#: polyhost/gui/os_layout_offer.py:103
 #, python-brace-format
 msgid "Install {system} layout"
 msgstr "Nainstalovat rozložení {system}"
 
-#: polyhost/gui/os_layout_offer.py:95
+#: polyhost/gui/os_layout_offer.py:105
 msgid "Install PolyKybd layout"
 msgstr "Nainstalovat rozložení PolyKybd"
 
-#: polyhost/gui/os_layout_offer.py:97
+#: polyhost/gui/os_layout_offer.py:107
 msgid "Use Unicode input"
 msgstr "Použít zadávání Unicode"
 
-#: polyhost/gui/os_layout_offer.py:99
+#: polyhost/gui/os_layout_offer.py:110
 msgid "Not now"
 msgstr "Teď ne"
 
-#: polyhost/gui/os_layout_offer.py:100
+#: polyhost/gui/os_layout_offer.py:111
+#, python-brace-format
+msgid "Keep {layout}"
+msgstr "Ponechat {layout}"
+
+#: polyhost/gui/os_layout_offer.py:112
 msgid "Don't ask again"
 msgstr "Příště se neptat"
 
-#: polyhost/gui/os_layout_offer.py:136 polyhost/gui/os_layout_offer.py:149
-#: polyhost/host.py:1740
+#: polyhost/gui/os_layout_offer.py:148 polyhost/gui/os_layout_offer.py:161
+#: polyhost/host.py:1752
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "Nastavení jsou použita, ale nepodařilo se je uložit do souboru nastavení. Soubor možná drží otevřený jiný program. Pro nový pokus později znovu změňte některé nastavení, nebo se podívejte do protokolu."
 
-#: polyhost/gui/os_layout_offer.py:183 polyhost/gui/user_layout_dialog.py:297
+#: polyhost/gui/os_layout_offer.py:195 polyhost/gui/user_layout_dialog.py:297
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "Zbývá jeden krok: {step}"
 
-#: polyhost/gui/os_layout_offer.py:189
+#: polyhost/gui/os_layout_offer.py:201
 #, python-brace-format
 msgid "The layout could not be installed: {error}"
 msgstr "Rozložení se nepodařilo nainstalovat: {error}"
@@ -3926,11 +3941,11 @@ msgstr "Klávesy"
 msgid "Language flags"
 msgstr "Vlajky jazyků"
 
-#: polyhost/gui/settings_dialog.py:84 polyhost/host.py:1810
+#: polyhost/gui/settings_dialog.py:84 polyhost/host.py:1822
 msgid "Tap-Hold Timing"
 msgstr "Časování klepnutí a podržení"
 
-#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1806
+#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1818
 msgid "Key lighting"
 msgstr "Podsvícení kláves"
 
@@ -4006,12 +4021,12 @@ msgstr "Zjišťování problémů"
 msgid "Logs"
 msgstr "Protokoly"
 
-#: polyhost/gui/settings_dialog.py:125 polyhost/host.py:633
+#: polyhost/gui/settings_dialog.py:125 polyhost/host.py:634
 msgid "Developer"
 msgstr "Vývojář"
 
 #: polyhost/gui/settings_dialog.py:129 polyhost/gui/tutorials_dialog.py:38
-#: polyhost/services/lang_regions.py:164
+#: polyhost/services/lang_regions.py:168
 msgid "Other"
 msgstr "Ostatní"
 
@@ -4027,7 +4042,7 @@ msgstr "Vždy použít zadávání Unicode pro"
 msgid "Send Unicode input mode"
 msgstr "Odesílat režim zadávání Unicode"
 
-#: polyhost/gui/settings_dialog.py:151 polyhost/host.py:1802
+#: polyhost/gui/settings_dialog.py:151 polyhost/host.py:1814
 msgid "Keycap brightness"
 msgstr "Jas kláves"
 
@@ -4035,23 +4050,23 @@ msgstr "Jas kláves"
 msgid "Idle animation"
 msgstr "Animace při nečinnosti"
 
-#: polyhost/gui/settings_dialog.py:153 polyhost/host.py:1765
+#: polyhost/gui/settings_dialog.py:153 polyhost/host.py:1777
 msgid "Idle After"
 msgstr "Nečinnost po"
 
-#: polyhost/gui/settings_dialog.py:154 polyhost/host.py:1766
+#: polyhost/gui/settings_dialog.py:154 polyhost/host.py:1778
 msgid "Displays off after"
 msgstr "Vypnout displeje po"
 
-#: polyhost/gui/settings_dialog.py:155 polyhost/host.py:1767
+#: polyhost/gui/settings_dialog.py:155 polyhost/host.py:1779
 msgid "Keycap Script"
 msgstr "Písmo kláves"
 
-#: polyhost/gui/settings_dialog.py:156 polyhost/host.py:1768
+#: polyhost/gui/settings_dialog.py:156 polyhost/host.py:1780
 msgid "Script placement"
 msgstr "Umístění písma"
 
-#: polyhost/gui/settings_dialog.py:157 polyhost/host.py:1769
+#: polyhost/gui/settings_dialog.py:157 polyhost/host.py:1781
 msgid "Keycap Size"
 msgstr "Velikost popisků"
 
@@ -4449,255 +4464,255 @@ msgid "Tells the keyboard which Unicode input method this computer uses (for exa
 msgstr "Sděluje klávesnici, jakou metodu zadávání Unicode tento počítač používá (například WinCompose ve Windows), při připojení a při každé změně metody. Klávesnice to potřebuje, aby mohla psát znaky, které na vašem rozložení nejsou, například emoji. Vypnuto: klávesnice si ponechá metodu, kterou má uloženou."
 
 #: polyhost/gui/settings_dialog.py:334
-msgid "When the keyboard switches to a language that this computer has no active keyboard layout for, the app offers to turn one on. It does not for the languages listed here, for example deDE,ruRU. Empty: it always asks."
-msgstr "Když klávesnice přepne na jazyk, pro který tento počítač nemá aktivní rozložení klávesnice, aplikace nabídne jeho zapnutí. Pro jazyky uvedené zde to nedělá, například deDE,ruRU. Prázdné: ptá se vždy."
+msgid "When the keyboard switches to a language that this computer has no active keyboard layout for, or only a related one that lacks letters, the app offers to turn one on. It does not for the languages listed here, for example deDE,ruRU. Empty: it always asks."
+msgstr "Když klávesnice přepne na jazyk, pro který tento počítač nemá aktivní rozložení klávesnice nebo má jen podobné, ve kterém chybějí písmena, aplikace nabídne zapnutí vhodného rozložení. Pro jazyky uvedené zde to nedělá, například deDE,ruRU. Prázdné: ptá se vždy."
 
-#: polyhost/gui/settings_dialog.py:338
+#: polyhost/gui/settings_dialog.py:339
 msgid "Languages that the keyboard types itself, even when a keyboard layout is installed for them on this computer, for example de-DE,haw-US. The keyboard types what its keycaps show, with this computer's Unicode input method. Not for Japanese, Korean and Chinese. While such a language is active, the app selects the US English layout on this computer. Letters and shortcuts then work as normal key presses, and only characters such as ü are sent as Unicode. Without a US English layout, every character is sent as Unicode: held keys do not repeat, and some programs do not accept it."
 msgstr "Jazyky, které klávesnice píše sama, i když je pro ně v tomto počítači nainstalováno rozložení klávesnice, například de-DE,haw-US. Klávesnice píše to, co ukazují její klávesy, metodou zadávání Unicode tohoto počítače. Neplatí pro japonštinu, korejštinu a čínštinu. Dokud je takový jazyk aktivní, aplikace v tomto počítači vybere rozložení americké angličtiny. Písmena a zkratky pak fungují jako běžné stisky kláves a jako Unicode se posílají jen znaky jako ü. Bez tohoto rozložení se jako Unicode posílá každý znak: klávesy se při podržení neopakují a některé programy to nepřijímají."
 
-#: polyhost/gui/settings_dialog.py:347
+#: polyhost/gui/settings_dialog.py:348
 msgid "Sets the keycap brightness from the daylight at your location, every ten minutes."
 msgstr "Nastavuje jas kláves podle denního světla ve vaší poloze, každých deset minut."
 
-#: polyhost/gui/settings_dialog.py:350
+#: polyhost/gui/settings_dialog.py:351
 msgid "Asks open-meteo.com for this hour's sunlight at your location, including clouds. Off: the host computes a cloudless-sky value from the location and time."
 msgstr "Zjišťuje z open-meteo.com sluneční svit ve vaší poloze pro aktuální hodinu, včetně oblačnosti. Vypnuto: aplikace vypočítá hodnotu pro bezoblačnou oblohu z polohy a času."
 
-#: polyhost/gui/settings_dialog.py:354
+#: polyhost/gui/settings_dialog.py:355
 msgid "Looks up your approximate location from your IP address over HTTPS (poly-geo.polykybd.workers.dev), once a day, for the daylight brightness and the regional flags. Off: the brightness follows the hour of the day, and the regional flags use only the region and time zone of this computer."
 msgstr "Zjišťuje vaši přibližnou polohu z IP adresy přes HTTPS (poly-geo.polykybd.workers.dev), jednou denně, pro jas podle denního světla a pro regionální vlajky. Vypnuto: jas se řídí denní dobou a regionální vlajky používají jen region a časové pásmo tohoto počítače."
 
-#: polyhost/gui/settings_dialog.py:360
+#: polyhost/gui/settings_dialog.py:361
 msgid "Language keys show a regional flag where one exists. A flag that may not be allowed in your country is not shown. Off: national flags only. Needs firmware 1.24 or later."
 msgstr "Klávesy jazyků zobrazují regionální vlajku, pokud existuje. Vlajka, která ve vaší zemi nemusí být povolená, se nezobrazí. Vypnuto: jen státní vlajky. Vyžaduje firmware 1.24 nebo novější."
 
-#: polyhost/gui/settings_dialog.py:364
+#: polyhost/gui/settings_dialog.py:365
 msgid "The sunlight value at which the keycaps are at their dimmest. Less sunlight keeps them at the dimmest level."
 msgstr "Hodnota slunečního svitu, při které klávesy svítí nejslaběji. Při menším slunečním svitu zůstávají na nejnižší úrovni."
 
-#: polyhost/gui/settings_dialog.py:367
+#: polyhost/gui/settings_dialog.py:368
 msgid "The sunlight value at which the keycaps are at their brightest. Lower it to reach full brightness on a cloudy day."
 msgstr "Hodnota slunečního svitu, při které klávesy svítí nejjasněji. Snižte ji, aby klávesy dosáhly plného jasu i za zataženého dne."
 
-#: polyhost/gui/settings_dialog.py:370
+#: polyhost/gui/settings_dialog.py:371
 msgid "Multiplies the sunlight value before it is compared with Sunlight at dimmest and Sunlight at brightest. Below 1 makes the keycaps dimmer for the same daylight."
 msgstr "Vynásobí hodnotu slunečního svitu před porovnáním s „Sluneční svit při minimu“ a „Sluneční svit při maximu“. Hodnota pod 1 dělá klávesy při stejném denním světle tmavšími."
 
-#: polyhost/gui/settings_dialog.py:374
+#: polyhost/gui/settings_dialog.py:375
 msgid "Shapes the daylight curve. Above 1 the middle of the day gets dimmer, below 1 brighter. The dimmest and brightest levels do not change."
 msgstr "Určuje tvar křivky denního světla. Nad 1 je střed dne tmavší, pod 1 jasnější. Nejnižší a nejvyšší úroveň se nemění."
 
-#: polyhost/gui/settings_dialog.py:377
+#: polyhost/gui/settings_dialog.py:378
 msgid "Draws icons for apps that have no overlay of their own: the app's logo on the Escape key and an icon on each shortcut key. Off: these apps get no icons. Apps with their own overlay are not affected."
 msgstr "Vykresluje ikony pro aplikace, které nemají vlastní překryv: logo aplikace na klávese Escape a ikonu na každé klávese zkratky. Vypnuto: tyto aplikace ikony nedostanou. Aplikací s vlastním překryvem se to netýká."
 
-#: polyhost/gui/settings_dialog.py:381
+#: polyhost/gui/settings_dialog.py:382
 msgid "An app with its own overlay also gets its logo on the Escape key, when its overlay leaves Escape blank."
 msgstr "Aplikace s vlastním překryvem také dostane své logo na klávese Escape, pokud její překryv nechává Escape prázdnou."
 
-#: polyhost/gui/settings_dialog.py:384
+#: polyhost/gui/settings_dialog.py:385
 msgid "Only for an app that comes with its own overlay: the keys its overlay leaves blank also get icons from the app's menus. Off: such an app shows only its overlay. Needs Read shortcuts from app menus."
 msgstr "Jen pro aplikaci, která má vlastní překryv: klávesy, které její překryv nechává prázdné, také dostanou ikony z nabídek aplikace. Vypnuto: taková aplikace ukazuje jen svůj překryv. Vyžaduje zapnuté „Číst zkratky z nabídek aplikací“."
 
-#: polyhost/gui/settings_dialog.py:388
+#: polyhost/gui/settings_dialog.py:389
 msgid "The main switch for shortcut icons. On: an app without its own overlay also gets icons on its shortcut keys, when its menus can be read. PolyKybdHost reads the shortcuts listed in the focused app's menus, through the accessibility interface of the operating system. The reading runs in the background, one app at a time, so the other keycaps do not wait for it. It stops after 3 minutes on Windows, and after 4,000 parts of the app's window on Linux (3,000 on macOS). The shortcuts stay on this computer. Off: no app's menus are read, and an app that comes with its own overlay still shows it."
 msgstr "Hlavní vypínač ikon zkratek. Zapnuto: i aplikace bez vlastního překryvu dostane ikony na klávesách svých zkratek, pokud lze přečíst její nabídky. PolyKybdHost čte zkratky uvedené v nabídkách aktivní aplikace přes rozhraní zpřístupnění operačního systému. Čtení běží na pozadí, vždy jen pro jednu aplikaci, takže ostatní klávesy na něj nečekají. Zastaví se po 3 minutách ve Windows a po 4 000 částech okna aplikace v Linuxu (3 000 v macOS). Zkratky zůstávají v tomto počítači. Vypnuto: nabídky žádné aplikace se nečtou a aplikace s vlastním překryvem ho dál ukazuje."
 
-#: polyhost/gui/settings_dialog.py:398
+#: polyhost/gui/settings_dialog.py:399
 msgid "Downloads app logos and shortcut icons that this computer does not have yet from the internet (simple-icons and Iconify). They are stored on this computer. Off: icons already downloaded keep working, and an app without a stored icon gets none."
 msgstr "Stahuje z internetu loga aplikací a ikony zkratek, které tento počítač ještě nemá (simple-icons a Iconify). Ukládají se v tomto počítači. Vypnuto: již stažené ikony fungují dál a aplikace bez uložené ikony žádnou nedostane."
 
-#: polyhost/gui/settings_dialog.py:403
+#: polyhost/gui/settings_dialog.py:404
 msgid "Linux only. Turns on the desktop's accessibility switch, so Qt and KDE apps list their shortcuts for Read shortcuts from app menus. Off: only apps that list them anyway (GTK) are read."
 msgstr "Pouze Linux. Zapne přepínač zpřístupnění v prostředí plochy, aby aplikace Qt a KDE poskytovaly své zkratky pro „Číst zkratky z nabídek aplikací“. Vypnuto: čtou se jen aplikace, které je poskytují i tak (GTK)."
 
-#: polyhost/gui/settings_dialog.py:407
+#: polyhost/gui/settings_dialog.py:408
 msgid "USB transport: how many image messages are sent before a short pause, so the keyboard keeps reacting to typing. Change it only when asked to while reporting a problem."
 msgstr "Přenos přes USB: kolik zpráv s obrázky se odešle před krátkou pauzou, aby klávesnice dál reagovala na psaní. Měňte jen na požádání při hlášení problému."
 
-#: polyhost/gui/settings_dialog.py:411
+#: polyhost/gui/settings_dialog.py:412
 msgid "USB transport: the length of that pause, in seconds. Change it only when asked to while reporting a problem."
 msgstr "Přenos přes USB: délka této pauzy v sekundách. Měňte jen na požádání při hlášení problému."
 
-#: polyhost/gui/settings_dialog.py:414
+#: polyhost/gui/settings_dialog.py:415
 msgid "How many times the app asks the keyboard for its ID without an answer before it closes and reopens the USB connection. Change it only when asked to while reporting a problem."
 msgstr "Kolikrát se aplikace zeptá klávesnice na její ID bez odpovědi, než zavře a znovu otevře připojení USB. Měňte tuto hodnotu jen tehdy, když vás o to někdo požádá při hlášení problému."
 
-#: polyhost/gui/settings_dialog.py:418
+#: polyhost/gui/settings_dialog.py:419
 msgid "The look of the tray menu and dialogs. Automatic follows the desktop's light or dark setting."
 msgstr "Vzhled nabídky v oznamovací oblasti a dialogů. Automaticky se řídí světlým nebo tmavým nastavením pracovní plochy."
 
-#: polyhost/gui/settings_dialog.py:421
+#: polyhost/gui/settings_dialog.py:422
 msgid "The language of the menus and dialogs. Applies when the tray app restarts."
 msgstr "Jazyk nabídek a dialogů. Projeví se po restartu aplikace v oznamovací oblasti."
 
-#: polyhost/gui/settings_dialog.py:423
+#: polyhost/gui/settings_dialog.py:424
 msgid "Shows the developer settings in this dialog, and the Developer submenu in the tray menu after a restart."
 msgstr "Zobrazí vývojářská nastavení v tomto dialogu a po restartu podnabídku Vývojář v nabídce oznamovací oblasti."
 
-#: polyhost/gui/settings_dialog.py:426
+#: polyhost/gui/settings_dialog.py:427
 msgid "How much the app writes to its log. Debug and Detailed help when you report a problem, and make the log grow faster. Applies after a restart."
 msgstr "Kolik toho aplikace zapisuje do protokolu. Úrovně „Ladění“ a „Podrobné“ pomáhají při hlášení problému a protokol s nimi roste rychleji. Projeví se po restartu."
 
-#: polyhost/gui/settings_dialog.py:428
+#: polyhost/gui/settings_dialog.py:429
 msgid "Adds a simulated keyboard next to the real one."
 msgstr "Přidá simulovanou klávesnici vedle skutečné."
 
-#: polyhost/gui/settings_dialog.py:430
+#: polyhost/gui/settings_dialog.py:431
 msgid "The qmk_firmware checkout that Developer > Keycap tuner builds the local copy from. Empty: a qmk_firmware folder next to this app's folder."
 msgstr "Checkout qmk_firmware, ze kterého „Vývojář > Ladicí nástroj kláves“ sestaví místní kopii. Prázdné: složka qmk_firmware vedle složky této aplikace."
 
-#: polyhost/gui/settings_dialog.py:433
+#: polyhost/gui/settings_dialog.py:434
 msgid "The https link in the Remote field of Developer > Keycap tuner."
 msgstr "Odkaz https v poli „Vzdálený“ v „Vývojář > Ladicí nástroj kláves“."
 
-#: polyhost/gui/settings_dialog.py:435
+#: polyhost/gui/settings_dialog.py:436
 msgid "Uses a simulated keyboard instead of a real one, so the app runs without hardware."
 msgstr "Použije simulovanou klávesnici místo skutečné, takže aplikace běží bez hardwaru."
 
-#: polyhost/gui/settings_dialog.py:438
+#: polyhost/gui/settings_dialog.py:439
 msgid "The protocol version the simulated keyboard reports. 0 uses the newest version this host knows."
 msgstr "Verze protokolu, kterou simulovaná klávesnice hlásí. 0 znamená nejnovější verzi, kterou tato aplikace zná."
 
-#: polyhost/gui/settings_dialog.py:441
+#: polyhost/gui/settings_dialog.py:442
 msgid "Tracks the active window even when no keyboard is connected."
 msgstr "Sleduje aktivní okno, i když není připojena žádná klávesnice."
 
-#: polyhost/gui/settings_dialog.py:443
+#: polyhost/gui/settings_dialog.py:444
 msgid "Windows only, experimental. Switches the input language with Win32 calls instead of the standard method, and falls back to it on a failure."
 msgstr "Pouze Windows, experimentální. Přepíná vstupní jazyk voláními Win32 místo standardní metody a při selhání se k ní vrátí."
 
-#: polyhost/gui/settings_dialog.py:446
+#: polyhost/gui/settings_dialog.py:447
 msgid "Windows only, experimental. Offers to install a keyboard layout for a custom language, or for a language that Windows has no layout for. Windows asks for an administrator. Not tested on every version of Windows."
 msgstr "Pouze Windows, experimentální. Nabízí instalaci rozložení klávesnice pro uživatelský jazyk nebo pro jazyk, pro který Windows rozložení nemají. Windows žádají o správce. Nevyzkoušeno ve všech verzích Windows."
 
-#: polyhost/gui/settings_dialog.py:450
+#: polyhost/gui/settings_dialog.py:451
 msgid "Uses the USB HID channel only, as if the keyboard had no fast link: firmware updates go over HID. For testing the HID path by hand."
 msgstr "Používá pouze kanál USB HID, jako by klávesnice neměla rychlé spojení: aktualizace firmwaru jdou přes HID. Pro ruční testování cesty HID."
 
-#: polyhost/gui/settings_dialog.py:453
+#: polyhost/gui/settings_dialog.py:454
 msgid "Accepts window reports from old forwarders over unencrypted, unauthenticated TCP (port 50162) on every network interface. Turn it on only for an old forwarder."
 msgstr "Přijímá hlášení o oknech od starých přeposílačů přes nešifrované, neověřené TCP (port 50162) na všech síťových rozhraních. Zapínejte jen pro starý přeposílač."
 
-#: polyhost/gui/settings_dialog.py:457
+#: polyhost/gui/settings_dialog.py:458
 msgid "Runs the keyboard connection in a background process that the tray app connects to, so the connection stays up when the tray app restarts."
 msgstr "Spouští připojení ke klávesnici v procesu na pozadí, ke kterému se připojuje aplikace v oznamovací oblasti, takže připojení vydrží i restart aplikace v oznamovací oblasti."
 
-#: polyhost/gui/settings_dialog.py:460
+#: polyhost/gui/settings_dialog.py:461
 msgid "Lets an AI assistant such as Claude or ChatGPT change the keyboard's language, brightness, idle style, glyph script, overlays and single keys when you ask it to, through the MCP server (polyctl mcp) that you add to the assistant. It cannot update the firmware or turn on network features. Applies at once."
 msgstr "Umožní asistentovi AI, jako je Claude nebo ChatGPT, na vaši žádost měnit jazyk, jas, styl nečinnosti, písmo glyfů, překryvy a jednotlivé klávesy klávesnice, přes server MCP (polyctl mcp), který přidáte do asistenta. Nemůže aktualizovat firmware ani zapnout síťové funkce. Platí ihned."
 
-#: polyhost/gui/settings_dialog.py:466
+#: polyhost/gui/settings_dialog.py:467
 msgid "Accepts reports of the focused window from the forwarder app on another computer, for example one you use through remote desktop, so the keyboard shows the icons of that computer's apps. Opens a network port. Applies after a restart."
 msgstr "Přijímá hlášení o aktivním okně od přeposílače na jiném počítači, například na tom, který používáte přes vzdálenou plochu, aby klávesnice zobrazovala ikony aplikací toho počítače. Otevře síťový port. Projeví se po restartu."
 
-#: polyhost/gui/settings_dialog.py:471
+#: polyhost/gui/settings_dialog.py:472
 msgid "On a computer with the forwarder that you reach through NoMachine or Remote Desktop: the forwarder reports to the computer that is connected to this one, found from the connection on port 4000 or 3389. It is used when no host or host file names an address, and only over the paired connection (or --report-rpc). Applies within a few seconds."
 msgstr "Na počítači s forwarderem, ke kterému se připojujete přes NoMachine nebo Vzdálenou plochu: forwarder hlásí počítači, který je k tomuto připojen a který se najde podle spojení na portu 4000 nebo 3389. Použije se, když žádný hostitel ani soubor hostitele neuvádí adresu, a jen přes spárované spojení (nebo --report-rpc). Projeví se během několika sekund."
 
-#: polyhost/gui/settings_dialog.py:477
+#: polyhost/gui/settings_dialog.py:478
 msgid "Start this computer as a forwarder instead of the tray app for a keyboard: it reports its windows to the keyboard computer, found from the NoMachine or Remote Desktop connection. The tray's Switch to Forwarder and Switch to Keyboard Mode set it and restart. A start option such as --host or --headless wins over it. Applies after a restart."
 msgstr "Spustit tento počítač jako přeposílač místo aplikace v oznamovací oblasti pro klávesnici: hlásí svá okna počítači klávesnice, který se najde podle připojení NoMachine nebo Vzdálené plochy. Příkazy „Přepnout do režimu přeposílače“ a „Přepnout do režimu klávesnice“ v oznamovací oblasti to nastaví a restartují aplikaci. Spouštěcí volba, například --host nebo --headless, má před tímto nastavením přednost. Platí po restartu."
 
-#: polyhost/gui/settings_dialog.py:483
+#: polyhost/gui/settings_dialog.py:484
 msgid "The language of the words the keyboard's emoji search matches. The dictionary is sent to the keyboard when you click OK, and when it connects if Send font packs on connect is on. Own dictionary file, when set, is used instead."
 msgstr "Jazyk slov, podle kterých hledá hledání emoji na klávesnici. Slovník se odešle do klávesnice, když kliknete na OK, a při jejím připojení, pokud je zapnuto „Odesílat balíčky písem při připojení“. Pokud je nastaven „Vlastní soubor slovníku“, použije se místo toho on."
 
-#: polyhost/gui/settings_dialog.py:488
+#: polyhost/gui/settings_dialog.py:489
 msgid "A dictionary file you built yourself (.plyd), sent to the keyboard instead of the Search language dictionary. Empty: the dictionary for the Search language is used."
 msgstr "Soubor slovníku, který jste si sami sestavili (.plyd); odešle se do klávesnice místo slovníku podle „Jazyk hledání“. Prázdné: použije se slovník pro „Jazyk hledání“."
 
-#: polyhost/gui/settings_dialog.py:492
+#: polyhost/gui/settings_dialog.py:493
 msgid "When the keyboard connects, sends it the font packs it is missing or has in an older version. Font packs hold the characters for languages, symbols and emoji."
 msgstr "Když se klávesnice připojí, odešle jí balíčky písem, které jí chybějí nebo které má ve starší verzi. Balíčky písem obsahují znaky pro jazyky, symboly a emoji."
 
-#: polyhost/gui/settings_dialog.py:496
+#: polyhost/gui/settings_dialog.py:497
 msgid "A font-pack file (.plyf) to send to the keyboard instead of the one that comes with this app. Empty: the font pack that comes with this app is used."
 msgstr "Soubor balíčku písem (.plyf), který se odešle do klávesnice místo balíčku dodávaného s touto aplikací. Prázdné: použije se balíček písem dodávaný s touto aplikací."
 
-#: polyhost/gui/settings_dialog.py:499
+#: polyhost/gui/settings_dialog.py:500
 msgid "Chooses a website's overlay from the address of the focused browser tab. The address comes from the PolyKybd browser extension; on macOS, Safari and Chromium browsers such as Chrome also give it without the extension. Off: a website's overlay is chosen from the window title only."
 msgstr "Vybírá překryv webu podle adresy aktivní karty prohlížeče. Adresu poskytuje rozšíření prohlížeče PolyKybd; v macOS ji Safari a prohlížeče založené na Chromium, například Chrome, poskytují i bez rozšíření. Vypnuto: překryv webu se vybírá jen podle názvu okna."
 
-#: polyhost/gui/settings_dialog.py:504
+#: polyhost/gui/settings_dialog.py:505
 msgid "Runs the receiver that the PolyKybd browser extension sends the address of the focused tab to. It accepts connections from this computer only (127.0.0.1)."
 msgstr "Spouští přijímač, kterému rozšíření prohlížeče PolyKybd posílá adresu aktivní karty. Přijímá připojení pouze z tohoto počítače (127.0.0.1)."
 
-#: polyhost/gui/settings_dialog.py:508
+#: polyhost/gui/settings_dialog.py:509
 msgid "The receiver's port. It must match the Host port in the browser extension."
 msgstr "Port přijímače. Musí odpovídat poli Host port v rozšíření prohlížeče."
 
-#: polyhost/gui/settings_dialog.py:510
+#: polyhost/gui/settings_dialog.py:511
 msgid "A shared secret. When set, the browser extension must send the same token."
 msgstr "Sdílený tajný klíč. Je-li nastaven, rozšíření prohlížeče musí posílat stejný token."
 
-#: polyhost/gui/settings_dialog.py:512
+#: polyhost/gui/settings_dialog.py:513
 msgid "Sends one anonymous usage report per day: versions, operating system and a few counters. Never window titles or app names."
 msgstr "Jednou denně odešle anonymní hlášení o používání: verze, operační systém a několik čítačů. Nikdy názvy oken ani aplikací."
 
-#: polyhost/gui/settings_dialog.py:515
+#: polyhost/gui/settings_dialog.py:516
 msgid "The web address the usage report is sent to. Empty: no report is sent."
 msgstr "Webová adresa, na kterou se odesílá hlášení o používání. Prázdné: žádné hlášení se neodesílá."
 
-#: polyhost/gui/settings_dialog.py:517
+#: polyhost/gui/settings_dialog.py:518
 msgid "The random ID of this installation, created with the first report. Delete it to count as a new installation."
 msgstr "Náhodné ID této instalace, vytvořené s prvním hlášením. Smažte ho, aby se instalace počítala jako nová."
 
-#: polyhost/gui/settings_dialog.py:520
+#: polyhost/gui/settings_dialog.py:521
 msgid "Watches the messages the keyboard sends over USB for known failures, and offers to report a problem."
 msgstr "Kontroluje zprávy, které klávesnice posílá přes USB, zda neobsahují známé chyby, a nabídne nahlášení problému."
 
-#: polyhost/gui/settings_dialog.py:523
+#: polyhost/gui/settings_dialog.py:524
 msgid "Watches this app's own log for known failure messages, and offers to report a problem."
 msgstr "Kontroluje vlastní protokol této aplikace, zda neobsahuje známé chybové zprávy, a nabídne nahlášení problému."
 
-#: polyhost/gui/settings_dialog.py:525
+#: polyhost/gui/settings_dialog.py:526
 msgid "What counts as a problem: errors only, or errors and warnings."
 msgstr "Co se považuje za problém: jen chyby, nebo chyby a varování."
 
-#: polyhost/gui/settings_dialog.py:527
+#: polyhost/gui/settings_dialog.py:528
 msgid "Draws some game overlays from the game's own files when the game is installed on this computer. The images stay on this computer. Off: the shipped overlays are used."
 msgstr "Kreslí některé herní překryvy ze souborů samotné hry, pokud je hra na tomto počítači nainstalovaná. Obrázky zůstávají na tomto počítači. Vypnuto: použijí se dodané překryvy."
 
-#: polyhost/gui/settings_dialog.py:1004
+#: polyhost/gui/settings_dialog.py:1005
 msgid "Advanced"
 msgstr "Pokročilé"
 
-#: polyhost/gui/settings_dialog.py:1013
+#: polyhost/gui/settings_dialog.py:1014
 msgid "Shows the settings that most people never change."
 msgstr "Zobrazí nastavení, která většina lidí nikdy nemění."
 
-#: polyhost/gui/settings_dialog.py:1048 polyhost/host.py:1783
+#: polyhost/gui/settings_dialog.py:1049 polyhost/host.py:1795
 msgid "PolyKybd Settings"
 msgstr "Nastavení PolyKybd"
 
-#: polyhost/gui/settings_dialog.py:1117
+#: polyhost/gui/settings_dialog.py:1118
 msgid "Search settings"
 msgstr "Hledat v nastavení"
 
-#: polyhost/gui/settings_dialog.py:1169
+#: polyhost/gui/settings_dialog.py:1170
 msgid "An overlay is a set of icons for one app. Help & About, Basics shows an example."
 msgstr "Překryv je sada ikon pro jednu aplikaci. Příklad najdete v „Nápověda & O aplikaci“, „Základy“."
 
-#: polyhost/gui/settings_dialog.py:1173
+#: polyhost/gui/settings_dialog.py:1174
 msgid "Reading the settings stored on the keyboard…"
 msgstr "Čtení nastavení uložených v klávesnici…"
 
-#: polyhost/gui/settings_dialog.py:1177
+#: polyhost/gui/settings_dialog.py:1178
 msgid "No setting matches the search."
 msgstr "Hledání neodpovídá žádné nastavení."
 
-#: polyhost/gui/settings_dialog.py:1192
+#: polyhost/gui/settings_dialog.py:1193
 msgid "Some settings might need a restart to take effect."
 msgstr "Některá nastavení se mohou projevit až po restartu."
 
-#: polyhost/gui/settings_dialog.py:1227
+#: polyhost/gui/settings_dialog.py:1228
 #, python-brace-format
 msgid "Set by {flag} for this run. This setting applies when the app starts without it."
 msgstr "Nastaveno pomocí {flag} pro toto spuštění. Toto nastavení platí, když se aplikace spustí bez něj."
 
-#: polyhost/gui/settings_dialog.py:1248
+#: polyhost/gui/settings_dialog.py:1249
 msgid "Blink"
 msgstr "Zablikat"
 
@@ -4705,35 +4720,35 @@ msgstr "Zablikat"
 #. TRANSLATORS: unit suffix of a duration spin box (milliseconds).
 #: polyhost/gui/layout_dialog/combo_tab.py:371
 #: polyhost/gui/layout_dialog/macro_steps_dialog.py:326
-#: polyhost/gui/settings_dialog.py:1283
+#: polyhost/gui/settings_dialog.py:1284
 msgid " ms"
 msgstr " ms"
 
-#: polyhost/gui/settings_dialog.py:1336
+#: polyhost/gui/settings_dialog.py:1337
 msgid "This keyboard's firmware does not have this setting."
 msgstr "Firmware této klávesnice toto nastavení nemá."
 
-#: polyhost/gui/settings_dialog.py:1338
+#: polyhost/gui/settings_dialog.py:1339
 msgid "Could not read this setting from the keyboard."
 msgstr "Toto nastavení se nepodařilo přečíst z klávesnice."
 
-#: polyhost/gui/settings_dialog.py:1352
+#: polyhost/gui/settings_dialog.py:1353
 msgid "Connect the keyboard to change the settings stored on it."
 msgstr "Připojte klávesnici, abyste mohli změnit nastavení v ní uložená."
 
-#: polyhost/gui/settings_dialog.py:1354
+#: polyhost/gui/settings_dialog.py:1355
 msgid "Some settings could not be read from the keyboard. Update the keyboard firmware to change them here."
 msgstr "Některá nastavení se nepodařilo přečíst z klávesnice. Aktualizujte firmware klávesnice, abyste je mohli měnit zde."
 
-#: polyhost/gui/settings_dialog.py:1409
+#: polyhost/gui/settings_dialog.py:1410
 msgid "These developer settings are not at their default, so they stay in effect while developer mode is off."
 msgstr "Tato vývojářská nastavení nemají výchozí hodnotu, a proto platí i při vypnutém vývojářském režimu."
 
-#: polyhost/gui/settings_dialog.py:1479
+#: polyhost/gui/settings_dialog.py:1480
 msgid "Generate"
 msgstr "Vygenerovat"
 
-#: polyhost/gui/settings_dialog.py:1480
+#: polyhost/gui/settings_dialog.py:1481
 msgid "Fills in a new random token and copies it. Paste it into the browser extension's Options and save both."
 msgstr "Vyplní nový náhodný token a zkopíruje ho. Vložte ho do možností rozšíření prohlížeče („Options“) a uložte obojí."
 
@@ -4996,7 +5011,7 @@ msgid "{prefix} — firmware v{fw_version} available"
 msgstr "{prefix} — k dispozici firmware v{fw_version}"
 
 #: polyhost/forwarder.py:283 polyhost/gui/tray_notify.py:75
-#: polyhost/host.py:509
+#: polyhost/host.py:510
 msgid "Updates"
 msgstr "Aktualizace"
 
@@ -5137,18 +5152,18 @@ msgid "Opens the key layout, where you choose the key that gets it"
 msgstr "Otevře rozložení kláves, kde vyberete klávesu, která ji dostane"
 
 #. TRANSLATORS: keycap display mode -- the rendered keycap image.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:284
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:314
 #: polyhost/gui/user_lang_board.py:87
 msgid "Preview"
 msgstr "Náhled"
 
 #. TRANSLATORS: keycap display mode -- the keycap through the panel simulation.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:286
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:316
 #: polyhost/gui/user_lang_board.py:87
 msgid "Real"
 msgstr "Skutečné"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:304
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:334
 #: polyhost/gui/user_lang_board.py:99
 #, python-brace-format
 msgid "Unavailable: {reason}"
@@ -5369,223 +5384,223 @@ msgstr "Obrázek se nepodařilo načíst: {error}"
 msgid "The keyboard shows the picture like this, with the language code at its right. Use it?"
 msgstr "Klávesnice zobrazí obrázek takto, vpravo od něj je kód jazyka. Použít ho?"
 
-#: polyhost/gui/user_languages_tab.py:47
+#: polyhost/gui/user_languages_tab.py:48
 msgid "This computer takes no Unicode input now because IBus is not running, so the keyboard sends only the other keys you chose, not the characters."
 msgstr "Tento počítač teď nepřijímá zadávání Unicode, protože IBus neběží, takže klávesnice posílá jen zvolené jiné klávesy, ne znaky."
 
-#: polyhost/gui/user_languages_tab.py:49
+#: polyhost/gui/user_languages_tab.py:50
 msgid "This computer takes no Unicode input now because WinCompose is not running, so the keyboard sends only the other keys you chose, not the characters."
 msgstr "Tento počítač teď nepřijímá zadávání Unicode, protože WinCompose neběží, takže klávesnice posílá jen zvolené jiné klávesy, ne znaky."
 
-#: polyhost/gui/user_languages_tab.py:51
+#: polyhost/gui/user_languages_tab.py:52
 msgid "This computer takes no Unicode input now because PolyHost has no Accessibility permission, so the keyboard sends only the other keys you chose, not the characters."
 msgstr "Tento počítač teď nepřijímá zadávání Unicode, protože PolyHost nemá oprávnění Zpřístupnění, takže klávesnice posílá jen zvolené jiné klávesy, ne znaky."
 
-#: polyhost/gui/user_languages_tab.py:90
+#: polyhost/gui/user_languages_tab.py:91
 msgid "Language settings…"
 msgstr "Nastavení jazyka…"
 
-#: polyhost/gui/user_languages_tab.py:113
+#: polyhost/gui/user_languages_tab.py:114
 msgid "Type what the keys show"
 msgstr "Psát to, co klávesy zobrazují"
 
-#: polyhost/gui/user_languages_tab.py:114
+#: polyhost/gui/user_languages_tab.py:115
 msgid "Every legend without an output of its own types itself"
 msgstr "Každý popisek bez vlastního výstupu píše sám sebe"
 
-#: polyhost/gui/user_languages_tab.py:116
+#: polyhost/gui/user_languages_tab.py:117
 msgid "Save to the keyboard"
 msgstr "Uložit do klávesnice"
 
-#: polyhost/gui/user_languages_tab.py:139
+#: polyhost/gui/user_languages_tab.py:140
 msgid "Reading the custom languages…"
 msgstr "Načítání uživatelských jazyků…"
 
-#: polyhost/gui/user_languages_tab.py:197
+#: polyhost/gui/user_languages_tab.py:198
 #, python-brace-format
 msgid "Cannot read the custom languages: {error}"
 msgstr "Nelze načíst uživatelské jazyky: {error}"
 
-#: polyhost/gui/user_languages_tab.py:200
+#: polyhost/gui/user_languages_tab.py:201
 msgid "This keyboard's firmware has no custom languages. They need firmware protocol 48 or newer."
 msgstr "Firmware této klávesnice nepodporuje uživatelské jazyky. Vyžadují protokol firmwaru 48 nebo novější."
 
-#: polyhost/gui/user_languages_tab.py:255
+#: polyhost/gui/user_languages_tab.py:256
 msgid "New custom language…"
 msgstr "Nový uživatelský jazyk…"
 
-#: polyhost/gui/user_languages_tab.py:263
+#: polyhost/gui/user_languages_tab.py:264
 msgid "Give at least one key a legend first."
 msgstr "Nejprve zadejte popisek alespoň pro jednu klávesu."
 
-#: polyhost/gui/user_languages_tab.py:284
-#: polyhost/gui/user_languages_tab.py:338
+#: polyhost/gui/user_languages_tab.py:285
+#: polyhost/gui/user_languages_tab.py:339
 msgid "Writing to the keyboard…"
 msgstr "Zápis do klávesnice…"
 
-#: polyhost/gui/user_languages_tab.py:296
+#: polyhost/gui/user_languages_tab.py:297
 #, python-brace-format
 msgid "The keyboard no longer has {language}."
 msgstr "Klávesnice už nemá {language}."
 
-#: polyhost/gui/user_languages_tab.py:309
+#: polyhost/gui/user_languages_tab.py:310
 #, python-brace-format
 msgid "Could not save the custom language: {error}"
 msgstr "Uživatelský jazyk se nepodařilo uložit: {error}"
 
-#: polyhost/gui/user_languages_tab.py:325
-#: polyhost/gui/user_languages_tab.py:517
+#: polyhost/gui/user_languages_tab.py:326
+#: polyhost/gui/user_languages_tab.py:518
 #, python-brace-format
 msgid "The keyboard has no glyph for: {characters}"
 msgstr "Klávesnice nemá glyf pro: {characters}"
 
-#: polyhost/gui/user_languages_tab.py:333
+#: polyhost/gui/user_languages_tab.py:334
 #, python-brace-format
 msgid "Empty this custom language? The keyboard then no longer has {language}."
 msgstr "Vyprázdnit tento uživatelský jazyk? Klávesnice pak už nebude mít jazyk {language}."
 
-#: polyhost/gui/user_languages_tab.py:346
+#: polyhost/gui/user_languages_tab.py:347
 msgid "Emptied."
 msgstr "Vyprázdněno."
 
-#: polyhost/gui/user_languages_tab.py:348
+#: polyhost/gui/user_languages_tab.py:349
 #, python-brace-format
 msgid "Could not empty the custom language: {error}"
 msgstr "Uživatelský jazyk se nepodařilo vyprázdnit: {error}"
 
-#: polyhost/gui/user_languages_tab.py:432
+#: polyhost/gui/user_languages_tab.py:433
 msgid "The layout gets what is saved on the keyboard. Save your changes first?"
 msgstr "Rozložení převezme to, co je uloženo v klávesnici. Chcete nejprve uložit změny?"
 
-#: polyhost/gui/user_languages_tab.py:464
+#: polyhost/gui/user_languages_tab.py:465
 msgid "CLDR keyboard files (*.xml)"
 msgstr "Soubory klávesnic CLDR (*.xml)"
 
-#: polyhost/gui/user_languages_tab.py:464
-#: polyhost/gui/user_languages_tab.py:476
-#: polyhost/gui/user_languages_tab.py:492
+#: polyhost/gui/user_languages_tab.py:465
+#: polyhost/gui/user_languages_tab.py:477
+#: polyhost/gui/user_languages_tab.py:493
 msgid "Import a CLDR keyboard"
 msgstr "Importovat klávesnici CLDR"
 
-#: polyhost/gui/user_languages_tab.py:471
+#: polyhost/gui/user_languages_tab.py:472
 #, python-brace-format
 msgid "Could not import the file: {error}"
 msgstr "Soubor se nepodařilo importovat: {error}"
 
-#: polyhost/gui/user_languages_tab.py:476
+#: polyhost/gui/user_languages_tab.py:477
 msgid "The file replaces these changes. Import it?"
 msgstr "Soubor tyto změny nahradí. Importovat ho?"
 
-#: polyhost/gui/user_languages_tab.py:489
+#: polyhost/gui/user_languages_tab.py:490
 #, python-brace-format
 msgid "Imported: {name}."
 msgstr "Importováno: {name}."
 
-#: polyhost/gui/user_languages_tab.py:498
+#: polyhost/gui/user_languages_tab.py:499
 msgid "The file does not say which country the language is for. Choose it in the language settings."
 msgstr "V souboru není uvedeno, pro kterou zemi jazyk je. Zemi vyberte v nastavení jazyka."
 
-#: polyhost/gui/user_languages_tab.py:501
+#: polyhost/gui/user_languages_tab.py:502
 #, python-brace-format
 msgid "Keys left out because a custom language has no such level (Shift+Caps Lock, for example): {n}"
 msgstr "Vynechané klávesy, protože uživatelský jazyk takovou úroveň nemá (například Shift+Caps Lock): {n}"
 
-#: polyhost/gui/user_languages_tab.py:504
+#: polyhost/gui/user_languages_tab.py:505
 #, python-brace-format
 msgid "Keys without an output, because their rules do more than add an accent: {keys}"
 msgstr "Klávesy bez výstupu, protože jejich pravidla dělají víc než přidání diakritiky: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:506
+#: polyhost/gui/user_languages_tab.py:507
 #, python-brace-format
 msgid "Keys with more characters than one key can hold: {keys}"
 msgstr "Klávesy s více znaky, než se vejde na jednu klávesu: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:512
+#: polyhost/gui/user_languages_tab.py:513
 msgid "The keyboard cannot do these replacements of the file:"
 msgstr "Klávesnice neumí tato nahrazení ze souboru:"
 
-#: polyhost/gui/user_languages_tab.py:578
+#: polyhost/gui/user_languages_tab.py:586
 msgid "Install on this computer…"
 msgstr "Nainstalovat do tohoto počítače…"
 
-#: polyhost/gui/user_languages_tab.py:579
+#: polyhost/gui/user_languages_tab.py:587
 msgid "Layout on this computer…"
 msgstr "Rozložení v tomto počítači…"
 
-#: polyhost/gui/user_languages_tab.py:579
+#: polyhost/gui/user_languages_tab.py:587
 msgid "Update the layout…"
 msgstr "Aktualizovat rozložení…"
 
-#: polyhost/gui/user_languages_tab.py:601
+#: polyhost/gui/user_languages_tab.py:609
 msgid "Not saved yet"
 msgstr "Zatím neuloženo"
 
-#: polyhost/gui/user_languages_tab.py:602
+#: polyhost/gui/user_languages_tab.py:610
 msgid "The keyboard uses your changes after you save them."
 msgstr "Klávesnice použije změny až po uložení."
 
-#: polyhost/gui/user_languages_tab.py:604
+#: polyhost/gui/user_languages_tab.py:612
 msgid "New custom language"
 msgstr "Nový uživatelský jazyk"
 
-#: polyhost/gui/user_languages_tab.py:605
+#: polyhost/gui/user_languages_tab.py:613
 msgid "Click a key, then type what it shows. A key without a normal legend shows the US English one."
 msgstr "Klikněte na klávesu a napište, co má zobrazovat. Klávesa bez běžného popisku zobrazuje popisek z anglického rozložení (USA)."
 
-#: polyhost/gui/user_languages_tab.py:610
+#: polyhost/gui/user_languages_tab.py:618
 msgid "The keyboard layout of the computer decides what the keys type."
 msgstr "O tom, co klávesy píšou, rozhoduje rozložení klávesnice počítače."
 
-#: polyhost/gui/user_languages_tab.py:613
+#: polyhost/gui/user_languages_tab.py:621
 msgid "The language always uses Unicode input."
 msgstr "Jazyk vždy používá zadávání Unicode."
 
-#: polyhost/gui/user_languages_tab.py:616
+#: polyhost/gui/user_languages_tab.py:624
 msgid "The language uses the layout installed on this computer."
 msgstr "Jazyk používá rozložení nainstalované v tomto počítači."
 
-#: polyhost/gui/user_languages_tab.py:619
+#: polyhost/gui/user_languages_tab.py:627
 #: polyhost/gui/user_layout_dialog.py:250
 msgid "The language has changed since the installation. Update the layout."
 msgstr "Jazyk se od instalace změnil. Aktualizujte rozložení."
 
-#: polyhost/gui/user_languages_tab.py:623
+#: polyhost/gui/user_languages_tab.py:631
 #: polyhost/gui/user_layout_dialog.py:256
 msgid "Log out and in once to use the layout."
 msgstr "Chcete-li rozložení používat, jednou se odhlaste a znovu přihlaste."
 
-#: polyhost/gui/user_languages_tab.py:626
+#: polyhost/gui/user_languages_tab.py:634
 msgid "What a key types is stored on this computer. A keyboard with firmware protocol 52 or newer types it; with this one the keys type it once the language is installed as a keyboard layout (Linux)."
 msgstr "To, co klávesa píše, je uloženo v tomto počítači. Klávesnice s protokolem firmwaru 52 nebo novějším to píše sama; s touto klávesnicí to klávesy píší, jakmile je jazyk nainstalován jako rozložení klávesnice (Linux)."
 
-#: polyhost/gui/user_languages_tab.py:631
+#: polyhost/gui/user_languages_tab.py:639
 msgid "The language uses Unicode input, because this computer has no layout for it."
 msgstr "Jazyk používá zadávání Unicode, protože tento počítač pro něj nemá rozložení."
 
-#: polyhost/gui/user_languages_tab.py:636
+#: polyhost/gui/user_languages_tab.py:644
 msgid "Saved on the keyboard"
 msgstr "Uloženo v klávesnici"
 
-#: polyhost/gui/user_languages_tab.py:642
+#: polyhost/gui/user_languages_tab.py:650
 msgid "Discard the changes that are not saved?"
 msgstr "Zahodit neuložené změny?"
 
-#: polyhost/gui/user_languages_tab.py:648
+#: polyhost/gui/user_languages_tab.py:656
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "Značka jazyka: {tag}"
 
-#: polyhost/gui/user_languages_tab.py:650
+#: polyhost/gui/user_languages_tab.py:658
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr "Vlajka: {flag}"
 
-#: polyhost/gui/user_languages_tab.py:653
+#: polyhost/gui/user_languages_tab.py:661
 #, python-brace-format
 msgid "Keys: {keys}"
 msgstr "Klávesy: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:656
+#: polyhost/gui/user_languages_tab.py:664
 msgid "These changes are not on the keyboard yet:"
 msgstr "Tyto změny ještě nejsou v klávesnici:"
 
@@ -5926,11 +5941,11 @@ msgstr "Balíček enginu klávesnice je aktuální."
 msgid "Engine pack update failed: {error}"
 msgstr "Aktualizace balíčku enginu selhala: {error}"
 
-#: polyhost/host.py:349 polyhost/host.py:1394
+#: polyhost/host.py:349 polyhost/host.py:1403
 msgid "Waiting for PolyKybd..."
 msgstr "Čekání na PolyKybd..."
 
-#: polyhost/host.py:350 polyhost/host.py:1159
+#: polyhost/host.py:350 polyhost/host.py:1160
 msgid "Press to pause connection"
 msgstr "Stisknutím pozastavíte připojení"
 
@@ -5976,7 +5991,7 @@ msgstr "Prozkoumat balíčky písem..."
 
 #. TRANSLATORS: menu action (verb): pause the keyboard connection.
 #: polyhost/forwarder.py:271 polyhost/forwarder.py:434 polyhost/host.py:435
-#: polyhost/host.py:1161
+#: polyhost/host.py:1162
 msgid "Pause"
 msgstr "Pozastavit"
 
@@ -6000,79 +6015,79 @@ msgstr "Uživatelské jazyky…"
 msgid "Tutorials…"
 msgstr "Návody…"
 
-#: polyhost/host.py:511
+#: polyhost/host.py:512
 msgid "Check for host update..."
 msgstr "Vyhledat aktualizaci aplikace..."
 
-#: polyhost/host.py:553 polyhost/host.py:3066 polyhost/host.py:3269
+#: polyhost/host.py:554 polyhost/host.py:3078 polyhost/host.py:3281
 msgid "Check for firmware update…"
 msgstr "Vyhledat aktualizaci firmwaru…"
 
-#: polyhost/host.py:561
+#: polyhost/host.py:562
 msgid "Keyboard fonts"
 msgstr "Písma klávesnice"
 
-#: polyhost/host.py:593
+#: polyhost/host.py:594
 msgid "Install WinCompose…"
 msgstr "Nainstalovat WinCompose…"
 
-#: polyhost/host.py:610
+#: polyhost/host.py:611
 msgid "Allow access to the keyboard (udev rule)…"
 msgstr "Povolit přístup ke klávesnici (pravidlo udev)…"
 
-#: polyhost/host.py:635
+#: polyhost/host.py:636
 msgid "Change System Input Language"
 msgstr "Změnit vstupní jazyk systému"
 
-#: polyhost/host.py:641
+#: polyhost/host.py:642
 msgid "Inspect MRU Cache..."
 msgstr "Prozkoumat mezipaměť MRU..."
 
-#: polyhost/host.py:647
+#: polyhost/host.py:648
 msgid "Mock Keyboard..."
 msgstr "Simulovaná klávesnice..."
 
-#: polyhost/host.py:653
+#: polyhost/host.py:654
 msgid "Keycap tuner..."
 msgstr "Ladicí nástroj kláves..."
 
-#: polyhost/host.py:660
+#: polyhost/host.py:661
 msgid "Refresh unicode input mode"
 msgstr "Obnovit režim vstupu Unicode"
 
-#: polyhost/host.py:664
+#: polyhost/host.py:665
 msgid "Save MRU cache now"
 msgstr "Uložit mezipaměť MRU nyní"
 
-#: polyhost/forwarder.py:360 polyhost/host.py:679
+#: polyhost/forwarder.py:360 polyhost/host.py:680
 msgid "Help && About"
 msgstr "Nápověda && O aplikaci"
 
-#: polyhost/forwarder.py:356 polyhost/host.py:687
+#: polyhost/forwarder.py:356 polyhost/host.py:688
 msgid "Open config folder"
 msgstr "Otevřít složku konfigurace"
 
-#: polyhost/host.py:694
+#: polyhost/host.py:695
 msgid "Switch to Forwarder…"
 msgstr "Přepnout do režimu přeposílače…"
 
-#: polyhost/host.py:701
+#: polyhost/host.py:702
 msgid "Made by AI assistants…"
 msgstr "Vytvořeno asistenty AI…"
 
-#: polyhost/host.py:707
+#: polyhost/host.py:708
 msgid "Remove keyboard layouts…"
 msgstr "Odebrat rozložení klávesnice…"
 
-#: polyhost/host.py:719
+#: polyhost/host.py:720
 msgid "Only quit GUI"
 msgstr "Ukončit jen rozhraní"
 
-#: polyhost/host.py:823
+#: polyhost/host.py:824
 msgid "System language query not supported for this platform."
 msgstr "Zjištění jazyka systému není na této platformě podporováno."
 
-#: polyhost/host.py:998
+#: polyhost/host.py:999
 #, python-brace-format
 msgid "Retry keyboard fonts ({n} failed)…"
 msgid_plural "Retry keyboard fonts ({n} failed)…"
@@ -6080,12 +6095,12 @@ msgstr[0] "Zkusit znovu písma klávesnice ({n} selhala)…"
 msgstr[1] "Zkusit znovu písma klávesnice ({n} selhaly)…"
 msgstr[2] "Zkusit znovu písma klávesnice ({n} selhalo)…"
 
-#: polyhost/host.py:1000
+#: polyhost/host.py:1001
 #, python-brace-format
 msgid "Re-flash the font bundles whose last attempt failed: {bundles}"
 msgstr "Znovu nahrát sady písem, jejichž poslední pokus selhal: {bundles}"
 
-#: polyhost/host.py:1006
+#: polyhost/host.py:1007
 #, python-brace-format
 msgid "Update keyboard fonts ({n})…"
 msgid_plural "Update keyboard fonts ({n})…"
@@ -6093,16 +6108,16 @@ msgstr[0] "Aktualizovat písma klávesnice ({n})…"
 msgstr[1] "Aktualizovat písma klávesnice ({n})…"
 msgstr[2] "Aktualizovat písma klávesnice ({n})…"
 
-#: polyhost/host.py:1008
+#: polyhost/host.py:1009
 #, python-brace-format
 msgid "Flash the font bundles the keyboard is missing, behind on, or failed to take: {bundles}"
 msgstr "Nahrát sady písem, které klávesnici chybí, jsou zastaralé nebo se je nepodařilo nahrát: {bundles}"
 
-#: polyhost/host.py:1013
+#: polyhost/host.py:1014
 msgid "Keyboard fonts: up to date"
 msgstr "Písma klávesnice: aktuální"
 
-#: polyhost/host.py:1014
+#: polyhost/host.py:1015
 msgid ""
 "Every shipped font bundle is already on the keyboard.\n"
 "Developer → Font Pack → Re-flash all bundles forces a re-send if the keycaps still render wrong."
@@ -6110,101 +6125,101 @@ msgstr ""
 "Všechny dodané sady písem už jsou v klávesnici.\n"
 "Pokud klávesy stále vykreslují špatně, Vývojář → Balíček písem → Znovu nahrát všechny sady vynutí opětovné odeslání."
 
-#: polyhost/forwarder.py:894 polyhost/host.py:1050
+#: polyhost/forwarder.py:894 polyhost/host.py:1051
 msgid "Config folder"
 msgstr "Složka konfigurace"
 
 #. TRANSLATORS: {rate} is like "0.6 MB/s"; the fast USB link's measured speed.
-#: polyhost/host.py:1128
+#: polyhost/host.py:1129
 #, python-brace-format
 msgid "{rate} link"
 msgstr "spojení {rate}"
 
 #. TRANSLATORS: {kbps} is the HID channel's ceiling in KB/s (64).
-#: polyhost/host.py:1130
+#: polyhost/host.py:1131
 #, python-brace-format
 msgid "HID link, up to {kbps} KB/s"
 msgstr "spojení HID, až {kbps} KB/s"
 
 #. TRANSLATORS: tray tooltip line; {link} is "0.6 MB/s link" or "HID link, up
 #. to 64 KB/s".
-#: polyhost/host.py:1137
+#: polyhost/host.py:1138
 #, python-brace-format
 msgid "Connected: {link}"
 msgstr "Připojeno: {link}"
 
 #. TRANSLATORS: status row while paused; clicking it reconnects (verb).
-#: polyhost/host.py:1153
+#: polyhost/host.py:1154
 msgid "Reconnect"
 msgstr "Znovu připojit"
 
 #. TRANSLATORS: menu action (verb): resume the keyboard connection.
-#: polyhost/forwarder.py:434 polyhost/host.py:1156
+#: polyhost/forwarder.py:434 polyhost/host.py:1157
 msgid "Resume"
 msgstr "Pokračovat"
 
-#: polyhost/host.py:1234 polyhost/host.py:1321 polyhost/host.py:1376
+#: polyhost/host.py:1237 polyhost/host.py:1329 polyhost/host.py:1384
 #, python-brace-format
 msgid "Could not change OS language {language}."
 msgstr "Nelze změnit jazyk systému {language}."
 
 #. TRANSLATORS: file-dialog filter; keep "(*.bin)" unchanged.
-#: polyhost/host.py:1409
+#: polyhost/host.py:1418
 msgid "Firmware image (*.bin)"
 msgstr "Obraz firmwaru (*.bin)"
 
-#: polyhost/host.py:1410
+#: polyhost/host.py:1419
 msgid "Select firmware .bin"
 msgstr "Vybrat firmware .bin"
 
-#: polyhost/host.py:1459
+#: polyhost/host.py:1468
 msgid "Firmware apply failed"
 msgstr "Použití firmwaru selhalo"
 
-#: polyhost/host.py:1460
+#: polyhost/host.py:1469
 msgid "Firmware flash failed"
 msgstr "Nahrání firmwaru selhalo"
 
-#: polyhost/host.py:1531 polyhost/host.py:1582
+#: polyhost/host.py:1540 polyhost/host.py:1591
 #, python-brace-format
 msgid "Selected Language: {language} {country}"
 msgstr "Vybraný jazyk: {language} {country}"
 
-#: polyhost/host.py:1739
+#: polyhost/host.py:1751
 msgid "PolyHost settings"
 msgstr "Nastavení PolyHost"
 
-#: polyhost/host.py:1764
+#: polyhost/host.py:1776
 msgid "Idle Display"
 msgstr "Zobrazení při nečinnosti"
 
-#: polyhost/host.py:1784
+#: polyhost/host.py:1796
 #, python-brace-format
 msgid "The keyboard did not accept this setting: {setting}"
 msgstr "Klávesnice toto nastavení nepřijala: {setting}"
 
-#: polyhost/host.py:1820 polyhost/host.py:1829
+#: polyhost/host.py:1832 polyhost/host.py:1841
 msgid "Switch to Forwarder"
 msgstr "Přepnout do režimu přeposílače"
 
-#: polyhost/host.py:1821
+#: polyhost/host.py:1833
 msgid "Use this computer as a forwarder? It will stop controlling a keyboard, and report its windows to the keyboard computer instead. This is for a computer with no keyboard, reached through NoMachine or Remote Desktop. Restart now?"
 msgstr "Používat tento počítač jako přeposílač? Přestane ovládat klávesnici a bude hlásit svá okna počítači klávesnice. Je to pro počítač bez klávesnice, ke kterému se připojujete přes NoMachine nebo Vzdálenou plochu. Restartovat nyní?"
 
-#: polyhost/forwarder.py:928 polyhost/forwarder.py:968 polyhost/host.py:1830
+#: polyhost/forwarder.py:928 polyhost/forwarder.py:968 polyhost/host.py:1842
 msgid "The settings could not be saved to the settings file, so they will not take effect. Another program may be holding it open. Try again, or see the log."
 msgstr "Nastavení se nepodařilo uložit do souboru nastavení, takže se neprojeví. Soubor možná drží otevřený jiný program. Zkuste to znovu nebo se podívejte do protokolu."
 
-#: polyhost/host.py:1932
+#: polyhost/host.py:1944
 #, python-brace-format
 msgid "{side}: unreadable record {record}"
 msgstr "{side}: nečitelný záznam {record}"
 
-#: polyhost/host.py:1935
+#: polyhost/host.py:1947
 msgid "Neither keyboard half holds a crash record."
 msgstr "Ani jedna polovina klávesnice nemá uložen záznam o pádu."
 
-#: polyhost/host.py:1937
+#: polyhost/host.py:1949
 #, python-brace-format
 msgid ""
 "Could not read the crash record.\n"
@@ -6215,54 +6230,54 @@ msgstr ""
 "\n"
 "{errors}"
 
-#: polyhost/host.py:1939
+#: polyhost/host.py:1951
 msgid "Keyboard crash record"
 msgstr "Záznam o pádu klávesnice"
 
-#: polyhost/host.py:1948
+#: polyhost/host.py:1960
 #, python-brace-format
 msgid "Copied to the clipboard. Not read: {errors}"
 msgstr "Zkopírováno do schránky. Nepřečteno: {errors}"
 
-#: polyhost/host.py:2031
+#: polyhost/host.py:2043
 msgid "MRU Cache"
 msgstr "Mezipaměť MRU"
 
-#: polyhost/host.py:2031
+#: polyhost/host.py:2043
 msgid "MRU cache is not active (device not connected or MRU mode disabled)."
 msgstr "Mezipaměť MRU není aktivní (zařízení není připojeno nebo je režim MRU vypnutý)."
 
-#: polyhost/host.py:2094
+#: polyhost/host.py:2106
 msgid "daemon client"
 msgstr "klient démona"
 
-#: polyhost/host.py:2094
+#: polyhost/host.py:2106
 msgid "standalone"
 msgstr "samostatně"
 
 #. TRANSLATORS: keyboard connection state (adjective).
 #. TRANSLATORS: the forwarder's relay state, shown in brackets after its target
-#: polyhost/forwarder.py:1000 polyhost/host.py:2150
+#: polyhost/forwarder.py:1000 polyhost/host.py:2162
 msgid "paused"
 msgstr "pozastaveno"
 
-#: polyhost/host.py:2152
+#: polyhost/host.py:2164
 msgid "connected"
 msgstr "připojeno"
 
-#: polyhost/host.py:2153
+#: polyhost/host.py:2165
 msgid "present — not connected (protocol/version)"
 msgstr "přítomna — nepřipojena (protokol/verze)"
 
-#: polyhost/host.py:2161
+#: polyhost/host.py:2173
 msgid "No keyboard connected."
 msgstr "Není připojena žádná klávesnice."
 
-#: polyhost/host.py:2165
+#: polyhost/host.py:2177
 msgid "⚠ mismatch"
 msgstr "⚠ neshoda"
 
-#: polyhost/host.py:2167
+#: polyhost/host.py:2179
 #, python-brace-format
 msgid "{n} languages loaded"
 msgid_plural "{n} languages loaded"
@@ -6270,37 +6285,37 @@ msgstr[0] "Načten {n} jazyk"
 msgstr[1] "Načteny {n} jazyky"
 msgstr[2] "Načteno {n} jazyků"
 
-#: polyhost/host.py:2170
+#: polyhost/host.py:2182
 #, python-brace-format
 msgid "<b>Connected keyboard:</b> {name} {state}"
 msgstr "<b>Připojená klávesnice:</b> {name} {state}"
 
-#: polyhost/host.py:2172
+#: polyhost/host.py:2184
 #, python-brace-format
 msgid "<b>Firmware:</b> {firmware} &nbsp;·&nbsp; protocol {protocol}"
 msgstr "<b>Firmware:</b> {firmware} &nbsp;·&nbsp; protokol {protocol}"
 
-#: polyhost/host.py:2174
+#: polyhost/host.py:2186
 #, python-brace-format
 msgid "<b>Hardware:</b> {hardware}"
 msgstr "<b>Hardware:</b> {hardware}"
 
-#: polyhost/host.py:2175
+#: polyhost/host.py:2187
 #, python-brace-format
 msgid "<b>Language:</b> {language}"
 msgstr "<b>Jazyk:</b> {language}"
 
-#: polyhost/host.py:2178
+#: polyhost/host.py:2190
 #, python-brace-format
 msgid "<b>Link:</b> {link}"
 msgstr "<b>Spojení:</b> {link}"
 
-#: polyhost/host.py:2185
+#: polyhost/host.py:2197
 #, python-brace-format
 msgid "<b>Uptime:</b> {uptime}"
 msgstr "<b>Doba provozu:</b> {uptime}"
 
-#: polyhost/host.py:2187
+#: polyhost/host.py:2199
 #, python-brace-format
 msgid "<b>Overlay mappings:</b> {n} apps"
 msgid_plural "<b>Overlay mappings:</b> {n} apps"
@@ -6308,26 +6323,26 @@ msgstr[0] "<b>Mapování překryvů:</b> {n} aplikace"
 msgstr[1] "<b>Mapování překryvů:</b> {n} aplikace"
 msgstr[2] "<b>Mapování překryvů:</b> {n} aplikací"
 
-#: polyhost/forwarder.py:1020 polyhost/host.py:2189
+#: polyhost/forwarder.py:1020 polyhost/host.py:2201
 #, python-brace-format
 msgid "<b>Config:</b> {path}"
 msgstr "<b>Konfigurace:</b> {path}"
 
-#: polyhost/forwarder.py:1021 polyhost/host.py:2190
+#: polyhost/forwarder.py:1021 polyhost/host.py:2202
 #, python-brace-format
 msgid "<b>Logs:</b> {path}"
 msgstr "<b>Protokoly:</b> {path}"
 
-#: polyhost/forwarder.py:1034 polyhost/host.py:2238
+#: polyhost/forwarder.py:1034 polyhost/host.py:2250
 #, python-brace-format
 msgid "HID protocol P{protocol}"
 msgstr "Protokol HID P{protocol}"
 
-#: polyhost/host.py:2243
+#: polyhost/host.py:2255
 msgid "Host software for the PolyKybd split keyboard with per-keycap OLED displays — tracks the active window and pushes overlays, language and keymap updates to the keyboard."
 msgstr "Hostitelský software pro dělenou klávesnici PolyKybd s OLED displejem na každé klávese — sleduje aktivní okno a posílá do klávesnice překryvy, jazyk a změny rozložení kláves."
 
-#: polyhost/host.py:2267
+#: polyhost/host.py:2279
 #, python-brace-format
 msgid ""
 "Changing input language to '{language}' failed with:\n"
@@ -6336,125 +6351,125 @@ msgstr ""
 "Změna vstupního jazyka na '{language}' selhala s chybou:\n"
 "\"{error}\""
 
-#: polyhost/host.py:2286 polyhost/host.py:2303
+#: polyhost/host.py:2298 polyhost/host.py:2315
 #, python-brace-format
 msgid "Could not set {language}: {error}"
 msgstr "Nelze nastavit {language}: {error}"
 
-#: polyhost/host.py:2316
+#: polyhost/host.py:2328
 msgid "Show on the Number Row"
 msgstr "Zobrazit v řadě číslic"
 
-#: polyhost/host.py:2325
+#: polyhost/host.py:2337
 msgid "Remove Agent"
 msgstr "Odebrat agenta"
 
-#: polyhost/host.py:2330
+#: polyhost/host.py:2342
 msgid "Set Up Hooks…"
 msgstr "Nastavit hooky…"
 
-#: polyhost/host.py:2335
+#: polyhost/host.py:2347
 msgid "Pair a Forwarder…"
 msgstr "Spárovat přeposílač…"
 
-#: polyhost/host.py:2339
+#: polyhost/host.py:2351
 msgid "Connect Cloud Sessions…"
 msgstr "Připojit cloudové relace…"
 
-#: polyhost/host.py:2354
+#: polyhost/host.py:2366
 msgid "No agents reported"
 msgstr "Žádní agenti nehlásí"
 
-#: polyhost/host.py:2357
+#: polyhost/host.py:2369
 msgid "working"
 msgstr "pracuje"
 
-#: polyhost/host.py:2357
+#: polyhost/host.py:2369
 msgid "waiting"
 msgstr "čeká"
 
-#: polyhost/host.py:2357
+#: polyhost/host.py:2369
 msgid "done"
 msgstr "hotovo"
 
-#: polyhost/host.py:2358
+#: polyhost/host.py:2370
 msgid "idle"
 msgstr "nečinný"
 
-#: polyhost/host.py:2361
+#: polyhost/host.py:2373
 #, python-brace-format
 msgid "Key {key}: {name}, {state}, {title}"
 msgstr "Klávesa {key}: {name}, {state}, {title}"
 
-#: polyhost/host.py:2366
+#: polyhost/host.py:2378
 #, python-brace-format
 msgid "Page {page}, {text}"
 msgstr "Stránka {page}, {text}"
 
-#: polyhost/host.py:2389
+#: polyhost/host.py:2401
 msgid "Remove All Inactive"
 msgstr "Odebrat všechny neaktivní"
 
-#: polyhost/host.py:2450
+#: polyhost/host.py:2462
 msgid "Open Cloud Session"
 msgstr "Otevřít cloudovou relaci"
 
-#: polyhost/host.py:2451
+#: polyhost/host.py:2463
 #, python-brace-format
 msgid "No browser tab or Claude app window shows the cloud session \"{title}\". Open it in the browser?"
 msgstr "Cloudovou relaci „{title}“ nezobrazuje žádná karta prohlížeče ani okno aplikace Claude. Otevřít ji v prohlížeči?"
 
-#: polyhost/host.py:2458
+#: polyhost/host.py:2470
 msgid "Open in Browser"
 msgstr "Otevřít v prohlížeči"
 
 #. TRANSLATORS: file-dialog filter; keep "(*.poly.yaml)" unchanged.
-#: polyhost/host.py:2488
+#: polyhost/host.py:2500
 msgid "PolyKybd overlay mapping (*.poly.yaml)"
 msgstr "Mapování překryvů PolyKybd (*.poly.yaml)"
 
 #: polyhost/forwarder.py:1071 polyhost/forwarder.py:1082
-#: polyhost/forwarder.py:1088 polyhost/host.py:2571 polyhost/host.py:2700
-#: polyhost/host.py:2714
+#: polyhost/forwarder.py:1088 polyhost/host.py:2583 polyhost/host.py:2712
+#: polyhost/host.py:2726
 msgid "Check for updates..."
 msgstr "Vyhledat aktualizace..."
 
-#: polyhost/host.py:2628 polyhost/host.py:3025 polyhost/host.py:3170
-#: polyhost/host.py:3207
+#: polyhost/host.py:2640 polyhost/host.py:3037 polyhost/host.py:3182
+#: polyhost/host.py:3219
 #, python-brace-format
 msgid "Update firmware to v{version}…"
 msgstr "Aktualizovat firmware na v{version}…"
 
-#: polyhost/host.py:2652 polyhost/host.py:2707
+#: polyhost/host.py:2664 polyhost/host.py:2719
 #, python-brace-format
 msgid "Update to v{version} available"
 msgstr "K dispozici je aktualizace na v{version}"
 
 #: polyhost/forwarder.py:1084 polyhost/forwarder.py:1090
-#: polyhost/forwarder.py:1101 polyhost/host.py:2663 polyhost/host.py:2698
-#: polyhost/host.py:2715 polyhost/host.py:2738
+#: polyhost/forwarder.py:1101 polyhost/host.py:2675 polyhost/host.py:2710
+#: polyhost/host.py:2727 polyhost/host.py:2750
 msgid "PolyKybdHost Update"
 msgstr "Aktualizace PolyKybdHost"
 
-#: polyhost/host.py:2664
+#: polyhost/host.py:2676
 #, python-brace-format
 msgid "Version {version} is available. Click the tray icon to update."
 msgstr "Je k dispozici verze {version}. Aktualizujte kliknutím na ikonu v oznamovací oblasti."
 
-#: polyhost/forwarder.py:1058 polyhost/host.py:2687
+#: polyhost/forwarder.py:1058 polyhost/host.py:2699
 msgid "Checking for updates..."
 msgstr "Vyhledávání aktualizací..."
 
-#: polyhost/host.py:2697
+#: polyhost/host.py:2709
 msgid "No updates available"
 msgstr "Žádné aktualizace nejsou k dispozici"
 
-#: polyhost/forwarder.py:1085 polyhost/host.py:2699
+#: polyhost/forwarder.py:1085 polyhost/host.py:2711
 #, python-brace-format
 msgid "You are running the latest version (v{version})."
 msgstr "Používáte nejnovější verzi (v{version})."
 
-#: polyhost/forwarder.py:1091 polyhost/host.py:2716
+#: polyhost/forwarder.py:1091 polyhost/host.py:2728
 #, python-brace-format
 msgid ""
 "Could not check for updates:\n"
@@ -6469,42 +6484,42 @@ msgstr ""
 "\n"
 "Podrobnosti zobrazíte spuštěním s --dev 1."
 
-#: polyhost/host.py:2721 polyhost/host.py:3099
+#: polyhost/host.py:2733 polyhost/host.py:3111
 #, python-brace-format
 msgid "Released: {date}"
 msgstr "Vydáno: {date}"
 
-#: polyhost/forwarder.py:1072 polyhost/host.py:2722
+#: polyhost/forwarder.py:1072 polyhost/host.py:2734
 #, python-brace-format
 msgid "Version {version} is available."
 msgstr "Je k dispozici verze {version}."
 
-#: polyhost/forwarder.py:1073 polyhost/host.py:2723
+#: polyhost/forwarder.py:1073 polyhost/host.py:2735
 msgid "Update PolyKybdHost"
 msgstr "Aktualizovat PolyKybdHost"
 
-#: polyhost/host.py:2727
+#: polyhost/host.py:2739
 msgid "Download, install, and restart now?"
 msgstr "Stáhnout, nainstalovat a restartovat nyní?"
 
-#: polyhost/forwarder.py:1100 polyhost/host.py:2738
+#: polyhost/forwarder.py:1100 polyhost/host.py:2750
 #, python-brace-format
 msgid "Downloading v{version}…"
 msgstr "Stahování v{version}…"
 
-#: polyhost/forwarder.py:1143 polyhost/host.py:2847
+#: polyhost/forwarder.py:1143 polyhost/host.py:2859
 msgid "Could not start the update relay; the update is incomplete. See the log for details."
 msgstr "Nepodařilo se spustit předávání aktualizace; aktualizace není dokončena. Podrobnosti najdete v protokolu."
 
-#: polyhost/forwarder.py:1155 polyhost/host.py:2862
+#: polyhost/forwarder.py:1155 polyhost/host.py:2874
 msgid "Update failed"
 msgstr "Aktualizace selhala"
 
-#: polyhost/forwarder.py:1155 polyhost/host.py:2862
+#: polyhost/forwarder.py:1155 polyhost/host.py:2874
 msgid "The update did not finish."
 msgstr "Aktualizace nebyla dokončena."
 
-#: polyhost/host.py:2986
+#: polyhost/host.py:2998
 #, python-brace-format
 msgid "{n} keyboard font bundle is out of date, and Auto Flash is off. Use Updates → Update keyboard fonts."
 msgid_plural "{n} keyboard font bundles are out of date, and Auto Flash is off. Use Updates → Update keyboard fonts."
@@ -6512,28 +6527,28 @@ msgstr[0] "{n} sada písem klávesnice je zastaralá a Automaticky nahrávat je 
 msgstr[1] "{n} sady písem klávesnice jsou zastaralé a Automaticky nahrávat je vypnuto. Použijte Aktualizace → Aktualizovat písma klávesnice."
 msgstr[2] "{n} sad písem klávesnice je zastaralých a Automaticky nahrávat je vypnuto. Použijte Aktualizace → Aktualizovat písma klávesnice."
 
-#: polyhost/host.py:3037
+#: polyhost/host.py:3049
 msgid "PolyKybd Firmware Update"
 msgstr "Aktualizace firmwaru PolyKybd"
 
-#: polyhost/host.py:3038
+#: polyhost/host.py:3050
 #, python-brace-format
 msgid "New firmware v{version} is available. Click the tray icon to update."
 msgstr "Je k dispozici nový firmware v{version}. Aktualizujte kliknutím na ikonu v oznamovací oblasti."
 
-#: polyhost/host.py:3052 polyhost/host.py:3096
+#: polyhost/host.py:3064 polyhost/host.py:3108
 msgid "The keyboard must be connected to update the firmware."
 msgstr "Pro aktualizaci firmwaru musí být klávesnice připojena."
 
-#: polyhost/host.py:3058
+#: polyhost/host.py:3070
 msgid "Checking for firmware update…"
 msgstr "Vyhledávání aktualizace firmwaru…"
 
-#: polyhost/host.py:3073 polyhost/host.py:3083 polyhost/host.py:3086
+#: polyhost/host.py:3085 polyhost/host.py:3095 polyhost/host.py:3098
 msgid "PolyKybd Firmware"
 msgstr "Firmware PolyKybd"
 
-#: polyhost/host.py:3074
+#: polyhost/host.py:3086
 #, python-brace-format
 msgid ""
 "Firmware v{version} has been released, but it does not include a downloadable firmware file, so it cannot be installed yet.\n"
@@ -6544,73 +6559,73 @@ msgstr ""
 "\n"
 "Vaše klávesnice má v{current}. Obvykle to znamená, že sestavení vydání selhalo — stránka vydání dostane firmware, jakmile bude chyba opravena."
 
-#: polyhost/host.py:3084
+#: polyhost/host.py:3096
 msgid "No firmware release could be found."
 msgstr "Nebylo nalezeno žádné vydání firmwaru."
 
-#: polyhost/host.py:3087
+#: polyhost/host.py:3099
 #, python-brace-format
 msgid "You are running the latest firmware (v{version})."
 msgstr "Používáte nejnovější firmware (v{version})."
 
-#: polyhost/host.py:3101
+#: polyhost/host.py:3113
 #, python-brace-format
 msgid "Installed: v{version}"
 msgstr "Nainstalováno: v{version}"
 
-#: polyhost/host.py:3102
+#: polyhost/host.py:3114
 msgid "Installed: unknown (the keyboard did not report its version)"
 msgstr "Nainstalováno: neznámé (klávesnice nenahlásila svou verzi)"
 
-#: polyhost/host.py:3103
+#: polyhost/host.py:3115
 #, python-brace-format
 msgid "Firmware {version} is available."
 msgstr "Je k dispozici firmware {version}."
 
-#: polyhost/host.py:3105
+#: polyhost/host.py:3117
 msgid "Both halves update over HID and reboot automatically."
 msgstr "Obě poloviny se aktualizují přes HID a automaticky se restartují."
 
-#: polyhost/host.py:3107
+#: polyhost/host.py:3119
 #, python-brace-format
 msgid "You chose v{old}, but v{version} is the latest release now."
 msgstr "Vybrali jste v{old}, ale nejnovější verze je teď v{version}."
 
-#: polyhost/host.py:3113
+#: polyhost/host.py:3125
 #, python-brace-format
 msgid "Firmware v{newer} has been released without a firmware file, so this offers v{version}, the newest release that has one."
 msgstr "Firmware v{newer} byl vydán bez souboru firmwaru, proto se zde nabízí v{version}, nejnovější vydání, které ho obsahuje."
 
-#: polyhost/host.py:3119
+#: polyhost/host.py:3131
 msgid "This update changes your stored keymap once:"
 msgstr "Tato aktualizace jednorázově změní uložené rozložení kláves:"
 
-#: polyhost/host.py:3121
+#: polyhost/host.py:3133
 msgid "Keys you remapped and your macros stay as they are."
 msgstr "Klávesy, které jste přemapovali, a vaše makra zůstanou beze změny."
 
-#: polyhost/host.py:3122
+#: polyhost/host.py:3134
 msgid "Update PolyKybd Firmware"
 msgstr "Aktualizovat firmware PolyKybd"
 
-#: polyhost/host.py:3126
+#: polyhost/host.py:3138
 msgid "Download and flash now?"
 msgstr "Stáhnout a nahrát nyní?"
 
-#: polyhost/host.py:3137
+#: polyhost/host.py:3149
 #, python-brace-format
 msgid "Downloading firmware v{version}…"
 msgstr "Stahování firmwaru v{version}…"
 
-#: polyhost/host.py:3183 polyhost/host.py:3447
+#: polyhost/host.py:3195 polyhost/host.py:3459
 msgid "Cancelling…"
 msgstr "Rušení…"
 
-#: polyhost/host.py:3218
+#: polyhost/host.py:3230
 msgid "Firmware Update Failed"
 msgstr "Aktualizace firmwaru selhala"
 
-#: polyhost/host.py:3219
+#: polyhost/host.py:3231
 #, python-brace-format
 msgid ""
 "Could not download the firmware:\n"
@@ -6621,11 +6636,11 @@ msgstr ""
 "\n"
 "{error}"
 
-#: polyhost/host.py:3311 polyhost/host.py:3350 polyhost/host.py:3358
+#: polyhost/host.py:3323 polyhost/host.py:3362 polyhost/host.py:3370
 msgid "Allow access to the keyboard"
 msgstr "Povolit přístup ke klávesnici"
 
-#: polyhost/host.py:3312
+#: polyhost/host.py:3324
 msgid ""
 "On Linux a udev rule lets this app open the keyboard without root: its HID interface, and its serial port for faster firmware and font-pack updates. The rule file is /etc/udev/rules.d/99-hid.rules.\n"
 "\n"
@@ -6635,7 +6650,7 @@ msgstr ""
 "\n"
 "Systém se zeptá na vaše heslo (PolicyKit). Poté klávesnici odpojte a znovu ji připojte."
 
-#: polyhost/host.py:3351
+#: polyhost/host.py:3363
 msgid ""
 "The udev rule is installed.\n"
 "\n"
@@ -6645,11 +6660,11 @@ msgstr ""
 "\n"
 "Odpojte klávesnici a znovu ji připojte, aby se nová oprávnění projevila."
 
-#: polyhost/host.py:3359
+#: polyhost/host.py:3371
 msgid "The udev rule was not installed."
 msgstr "Pravidlo udev nebylo nainstalováno."
 
-#: polyhost/host.py:3360
+#: polyhost/host.py:3372
 #, python-brace-format
 msgid ""
 "{error}\n"
@@ -6662,12 +6677,12 @@ msgstr ""
 "Tyto příkazy můžete také spustit v terminálu:\n"
 "{commands}"
 
-#: polyhost/host.py:3413 polyhost/host.py:3427 polyhost/host.py:3471
-#: polyhost/host.py:3480 polyhost/host.py:3486
+#: polyhost/host.py:3425 polyhost/host.py:3439 polyhost/host.py:3483
+#: polyhost/host.py:3492 polyhost/host.py:3498
 msgid "Install WinCompose"
 msgstr "Nainstalovat WinCompose"
 
-#: polyhost/host.py:3414
+#: polyhost/host.py:3426
 msgid ""
 "WinCompose lets your PolyKybd type any unicode character on Windows — emoji, accents and the language layers all go through it. Without it the keyboard falls back to the far more limited native Windows input.\n"
 "\n"
@@ -6677,11 +6692,11 @@ msgstr ""
 "\n"
 "Sestavení WinCompose od PolyKybd se stáhne z GitHubu a spustí se jeho instalační program (Windows vás požádají o potvrzení)."
 
-#: polyhost/host.py:3427
+#: polyhost/host.py:3439
 msgid "Looking for the latest WinCompose release…"
 msgstr "Vyhledávání nejnovějšího vydání WinCompose…"
 
-#: polyhost/host.py:3472
+#: polyhost/host.py:3484
 msgid ""
 "No ready-made installer was found for download.\n"
 "\n"
@@ -6691,7 +6706,7 @@ msgstr ""
 "\n"
 "V prohlížeči se otevře stránka vydání — stáhněte a spusťte instalaci odtud."
 
-#: polyhost/host.py:3481
+#: polyhost/host.py:3493
 #, python-brace-format
 msgid ""
 "The download failed:\n"
@@ -6702,7 +6717,7 @@ msgstr ""
 "\n"
 "{error}"
 
-#: polyhost/host.py:3487
+#: polyhost/host.py:3499
 #, python-brace-format
 msgid ""
 "The installer could not be started:\n"
@@ -6719,7 +6734,7 @@ msgstr ""
 "Byl uložen do:\n"
 "{path}"
 
-#: polyhost/host.py:3494
+#: polyhost/host.py:3506
 msgid "The WinCompose installer has started. Once it finishes and WinCompose is running, PolyKybd will switch to it automatically."
 msgstr "Instalační program WinCompose byl spuštěn. Jakmile instalace skončí a WinCompose poběží, PolyKybd na něj automaticky přepne."
 
@@ -6736,18 +6751,22 @@ msgstr "macOS se zeptá, zda přidat rozložení klávesnice; potvrďte to a pak
 msgid "macOS did not turn on the input source ({error})"
 msgstr "macOS nezapnul vstupní zdroj ({error})"
 
-#: polyhost/input/win_helper.py:56 polyhost/input/win_install.py:41
+#: polyhost/input/win_helper.py:60 polyhost/input/win_install.py:42
 #, python-brace-format
 msgid "Windows did not add the layout ({error})"
 msgstr "Windows nepřidal rozložení ({error})"
 
-#: polyhost/input/win_install.py:40
+#: polyhost/input/win_install.py:41
 msgid "Windows did not get the permission of an administrator"
 msgstr "Windows nedostaly povolení správce"
 
-#: polyhost/input/win_install.py:42
+#: polyhost/input/win_install.py:43
 msgid "the 32-bit version of PolyHost cannot install a layout on this Windows"
 msgstr "32bitová verze PolyHost nemůže do těchto Windows nainstalovat rozložení"
+
+#: polyhost/input/win_install.py:44
+msgid "Windows on ARM cannot use this keyboard layout"
+msgstr "Windows na procesorech ARM nemohou toto rozložení klávesnice používat"
 
 #: polyhost/input/win_layout_list.py:24
 #, python-brace-format
@@ -7037,27 +7056,27 @@ msgstr "GDI"
 msgid "Nod"
 msgstr "Nod"
 
-#: polyhost/services/lang_regions.py:170
+#: polyhost/services/lang_regions.py:174
 msgid "Americas"
 msgstr "Amerika"
 
-#: polyhost/services/lang_regions.py:171
+#: polyhost/services/lang_regions.py:175
 msgid "Europe"
 msgstr "Evropa"
 
-#: polyhost/services/lang_regions.py:172
+#: polyhost/services/lang_regions.py:176
 msgid "Middle East & Caucasus"
 msgstr "Blízký východ & Kavkaz"
 
-#: polyhost/services/lang_regions.py:173
+#: polyhost/services/lang_regions.py:177
 msgid "Africa"
 msgstr "Afrika"
 
-#: polyhost/services/lang_regions.py:174
+#: polyhost/services/lang_regions.py:178
 msgid "Asia"
 msgstr "Asie"
 
-#: polyhost/services/lang_regions.py:175
+#: polyhost/services/lang_regions.py:179
 msgid "Oceania"
 msgstr "Oceánie"
 

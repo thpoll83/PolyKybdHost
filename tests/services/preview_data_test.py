@@ -133,6 +133,20 @@ class ShippedDataTest(unittest.TestCase):
         self.assertIsInstance(L, op.Lang)
         self.assertIn("de-DE", L.langs)
 
+    @unittest.skipIf(TOOLS_ERR, TOOLS_ERR)
+    def test_the_lang_reader_has_the_striped_hints(self):
+        # An export of an older firmware has none; the reader must not look for a checkout.
+        L = self.d.lang_reader()
+        row = op.ROW["KC_0"]
+        self.addCleanup(setattr, self.d, "rest_hints", self.d.rest_hints)
+        self.d.rest_hints = {}
+        self.assertIsNone(op.rest_hint(self.d.lang_reader(), L.langs.index("ru-RU"), row))
+        self.d.rest_hints = {"ru-RU": {"macos": ["KC_0"]}}
+        L = self.d.lang_reader()
+        L.shift_altgr = {"ru-RU": {"macos": {"KC_0": [0x7D]}}}
+        L.set_os("macos")
+        self.assertEqual(op.rest_hint(L, L.langs.index("ru-RU"), row), [0x7D])
+
 
 class MissingDataTest(unittest.TestCase):
     def test_an_absent_export_reports_why_rather_than_raising(self):

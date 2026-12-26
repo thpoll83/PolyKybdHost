@@ -20,7 +20,7 @@ Usage:
     python tools/oled_preview.py --lang hy-AM --shift          # show the shifted view
 """
 from __future__ import annotations
-import argparse, json, os, re, sys
+import argparse, json, os, re, sys, unicodedata
 from PIL import Image, ImageDraw, ImageFont
 
 from gfx_font import (load_all_fonts, load_ui_font, MID_FONT_FILE, MID_FONT_SYMBOL,
@@ -260,9 +260,10 @@ ROW = {f"KC_{c}": 2 + i for i, c in enumerate(LETTERS)}
 for i in range(1, 10): ROW[f"KC_{i}"] = 27 + i
 ROW["KC_0"] = 37
 ROW.update({"KC_MINUS": 43, "KC_EQUAL": 44, "KC_LBRC": 45, "KC_RBRC": 46,
-            "KC_BACKSLASH": 47, "KC_NONUS_HASH": 48, "KC_SEMICOLON": 49,
+            "KC_BACKSLASH": 47, "KC_SEMICOLON": 49,
             "KC_QUOTE": 50, "KC_GRAVE": 51, "KC_COMMA": 52, "KC_DOT": 53,
             "KC_SLASH": 54, "KC_NONUS_BACKSLASH": 55})
+ROW["KC_NONUS_HASH"] = ROW["KC_BACKSLASH"]      # the same key to the computer: legend_row()
 # contact-sheet layout (rows of keycodes); None = gap
 SHEET = [
     ["KC_GRAVE","KC_1","KC_2","KC_3","KC_4","KC_5","KC_6","KC_7","KC_8","KC_9","KC_0","KC_MINUS","KC_EQUAL"],
@@ -538,8 +539,8 @@ def load_os_legends(lang_dir: str) -> dict:
     path = os.path.join(lang_dir, "os_legends.yaml")
     if not os.path.exists(path):
         return {}
-    with open(path, encoding="utf-8") as f:
-        return yaml.safe_load(f) or {}
+    with open(path, encoding="utf-8") as f:       # the C reader is 5 times faster
+        return yaml.load(f, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}
 
 
 def os_cell(text: str, named: dict) -> str:
@@ -1111,6 +1112,29 @@ class _BakedShiftRule:
         return (_cell_key(base), _cell_key(shift)) in self.pairs
 
 
+#: base/bidi_mirror.h: a right-to-left language stores the bracket that the key types and
+#: draws the mirrored one.
+MIRROR = {ord(a): ord(b) for pair in ("()", "[]", "{}", "<>", "«»", "‹›", "⟨⟩") for a, b in (pair, pair[::-1])}
+
+
+def right_to_left(L: Lang, li: int) -> bool:
+    """lang_is_rtl(): most letter keys of the language have a letter of such a script.
+    A user language's `Lang` says so itself (keycap_preview.py)."""
+    if getattr(L, "rtl", None) is not None:
+        return L.rtl
+    score = 0
+    for kc in LETTERS:
+        cps = [c for c in L.resolve(L.cell(li, ROW["KC_" + kc], VAR_SMALL)) or () if c >= 0x20]
+        if cps:
+            score += 1 if unicodedata.bidirectional(chr(cps[0])) in ("R", "AL") else -1
+    return score > 0
+
+
+def as_drawn(cps, rtl: bool):
+    """The legend with its brackets mirrored for a right-to-left language."""
+    return type(cps)(MIRROR.get(c, c) for c in cps) if cps and rtl else cps
+
+
 def _cell_key(v):
     """A raw key_lut cell as the one string form both sides agree on.
 
@@ -1225,23 +1249,43 @@ def altgr_hint(L: Lang, li: int, row: int, shift: bool):
     return alt
 
 
-def altgr_held_table(L: Lang) -> dict:
-    """{lang: {os: {keycode: codepoints}}}: what AltGr types on the keys without an AltGr
-    cell, from the firmware's lang/shift_altgr.py --held. {} on a checkout that cannot say."""
-    table = getattr(L, "altgr_held", None)
+def _firmware_table(L: Lang, name: str, option: str, function: str) -> dict:
+    """The output of the firmware's lang/shift_altgr.py with an option, kept as L.<name>.
+    {} on a checkout whose file does not have `function`: it ignores the option."""
+    table = getattr(L, name, None)
     if table is None:
-        path = os.path.join(getattr(L, "lang_dir", None) or "", "shift_altgr.py")
-        table = {}
-        if os.path.exists(path):
+        table, folder = {}, getattr(L, "lang_dir", None)     # None: the shipped preview data
+        path = os.path.join(folder or "", "shift_altgr.py")
+        if folder and os.path.exists(path):
             with open(path, encoding="utf-8") as f:
-                known = "def held_entries" in f.read()      # an older one ignores --held
+                known = f"def {function}(" in f.read()
             if known:
                 import subprocess
                 # nosemgrep
-                out = subprocess.run([sys.executable, path, "--held"], capture_output=True, check=True)
+                out = subprocess.run([sys.executable, path, option], capture_output=True, check=True)
                 table = json.loads(out.stdout)
-        L.altgr_held = table
+        setattr(L, name, table)
     return table
+
+
+def altgr_held_table(L: Lang) -> dict:
+    """{lang: {os: {keycode: codepoints}}}: what AltGr types on the keys without an AltGr
+    cell."""
+    return _firmware_table(L, "altgr_held", "--held", "held_entries")
+
+
+def rest_hint_table(L: Lang) -> dict:
+    """{lang: {os: [keycode]}}: the keys without an AltGr hint whose Shift+AltGr character
+    shows at rest, with every other line dark."""
+    return _firmware_table(L, "rest_hints", "--rest", "rest_hints")
+
+
+def rest_hint(L: Lang, li: int, row: int):
+    """The Shift+AltGr character a key without an AltGr hint shows at rest, or None:
+    translate_keycode_rest_hint() in lang/lang_lut.c."""
+    kc = next((k for k, r in ROW.items() if r == row), None)
+    rest = (rest_hint_table(L).get(L.langs[li]) or {}).get(L._os_name) or ()
+    return altgr_hint(L, li, row, True) if kc in rest else None
 
 
 def altgr_legend(L: Lang, li: int, row: int, shift: bool):
@@ -1365,6 +1409,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
     px = img.load()
     if base is None:
         return img
+    rtl = right_to_left(L, li)
 
     held = altgr_legend(L, li, row, shift) if altgr else None
     if held is not None:
@@ -1377,6 +1422,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
             marks = [c for c in held if c >= 0x20]
             if marks in ([0x093C], [0x09BC]):       # a bare nukta is drawn on the base
                 held = list(base) + marks
+            held = as_drawn(held, rtl)
             dv, dh = (0 if no_cell else get_setting(L, r, li, VAR_ALTGR) for r in HELD[cat])
             box = R.bbox(held)
             x, y = clamp_legend(28 + h_off + (0 if dh == HIDE else dh),
@@ -1388,7 +1434,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
                 return plot
             R.draw(setter(0), held, x, y)
             # the corner: in the place and at the size of the AltGr hint, as with Shift held
-            corner = None if shift or caps else altgr_corner(L, li, row)
+            corner = None if shift or caps else as_drawn(altgr_corner(L, li, row), rtl)
             v_off, h_off = (get_setting(L, r, li, VAR_ALTGR) for r in (vrow, hrow))
             if corner is not None and HIDE not in (h_off, v_off):
                 corner, cx, cy, _ = place_altgr_hint(
@@ -1410,6 +1456,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
     # skip_preview_prefix() in keys_com/render_key.c does.
     if up is not None or (caps and capc is not None and not shift):
         base = skip_preview_prefix(base)
+    base = as_drawn(base, rtl)
 
     h_small = get_setting(L, hrow, li, VAR_SMALL); v_small = get_setting(L, vrow, li, VAR_SMALL)
     base_x = 28 + h_small; base_v = v_small
@@ -1442,6 +1489,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
             shift_letter = shift_preview(L, li, row)
             if shift_letter and shift_letter[0] == HINT_HELD:
                 shift_letter = None     # held-only: no preview (cell_is_held_only)
+            shift_letter = as_drawn(shift_letter, rtl)
             shift_top = keeps_top(shift_letter)
             if shift_letter is not None:
                 pmin, pmax, pymn, pymx = R.bbox(shift_letter)
@@ -1459,7 +1507,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
     # Resolve the AltGr hint before drawing: the two hints are laid out as a pair. It
     # stays while Shift is held or Caps Lock is on, and shows the Shift+AltGr character
     # with Shift.
-    alt = None; alt_x = 0; alt_y = BASELINE
+    alt = None; alt_x = 0; alt_y = BASELINE; alt_dim = False
     v_off = get_setting(L, vrow, li, VAR_ALTGR); h_off = get_setting(L, hrow, li, VAR_ALTGR)
     if v_off != HIDE and h_off != HIDE:
         alt = L.var(li, row, VAR_ALTGR)
@@ -1469,6 +1517,12 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
             alt = None              # held-only: no hint
         elif shift_held:
             alt = altgr_hint(L, li, row, True)
+        if not alt and not shift_held:
+            # No AltGr hint: the Shift+AltGr character, with every other line dark.
+            alt = rest_hint(L, li, row)
+            alt_dim = alt is not None
+        alt = as_drawn(alt, rtl)
+        alt_top = keeps_top(alt)    # before the ½ prefix goes in front
         if alt is not None:
             alt, alt_x, alt_y, (amin, amax, aymn, aymx) = place_altgr_hint(
                 R, alt, get_setting(L, ALTGR_HALF[cat], li, VAR_ALTGR), h_off, v_off,
@@ -1490,6 +1544,12 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
             if want < preview_x: preview_x = want
             # Re-clamp through the shared helper.
             preview_x, preview_y = clamp_legend(preview_x, preview_y, pmin, pmax, pymn, pymx, shift_top)
+            # No room on the left: a hint without a cell of its own, whose position nobody
+            # can tune, goes to the right of the preview.
+            if alt_dim and alt_x + amin < preview_x + pmax + 2:
+                alt_x, alt_y = clamp_legend(preview_x + pmax + 2 - amin, alt_y, amin, amax, aymn, aymx, alt_top)
+                if alt_x + amin <= preview_x + pmax:    # none on the right either: below it
+                    alt_x, alt_y = clamp_legend(alt_x, preview_y + pymx + 2 - aymn, amin, amax, aymn, aymx, alt_top)
 
     EXP = OVERSHOOT
     # report: per-element pixel sets so callers can flag out-of-bounds (a pixel the
@@ -1512,7 +1572,9 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
     if shift_letter is not None:
         R.draw(sp_shift, shift_letter, preview_x, preview_y)
     if alt is not None:
-        R.draw(sp_alt, alt, alt_x, alt_y)
+        # kdisp_set_gfx_scanline(): the top line of the ink is lit, every other one is dark
+        top_line = alt_y + aymn
+        R.draw((lambda x, y: (y - top_line) % 2 or sp_alt(x, y)) if alt_dim else sp_alt, alt, alt_x, alt_y)
     if report is not None:
         def _oob(s): return sum(1 for (vx, vy) in s if vx < 0 or vx >= OLED_W or vy < 0 or vy >= OLED_H)
         report['oob'] = {k: _oob(v) for k, v in rpx.items()}

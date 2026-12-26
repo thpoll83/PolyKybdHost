@@ -162,6 +162,7 @@ def build(pk: pathlib.Path) -> dict:
                           "os_cells": L.os_legends,
                           # lang/shift_altgr.py: the AltGr hint while Shift is held.
                           "shift_altgr": op.shift_altgr_table(L),
+                          "rest_hints": op.rest_hint_table(L),
                           "shift_suppressed": [list(p) for p in
                                                op.shift_suppressed_pairs(L)]},
         "named_glyphs.json": {"fw_version": version,

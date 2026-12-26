@@ -1043,9 +1043,10 @@
   "41202": "KCL_TFTR",
   "41203": "KCL_BPBG",
   "41204": "KCL_GPGR",
-  "41205": "KCL_END"
+  "41205": "KCL_ILCA",
+  "41206": "KCL_END"
  },
- "fw_version": "1.28.0",
+ "fw_version": "1.29.2",
  "ime": {
   "families": {
    "en-AU": "RALT",

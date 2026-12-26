@@ -45,6 +45,11 @@ import numpy as np
 import yaml
 from PIL import Image, ImageDraw, ImageFont
 
+try:                                    # libyaml's loader, 8 times as fast
+    from yaml import CSafeLoader as SafeLoader
+except ImportError:
+    from yaml import SafeLoader
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
@@ -604,6 +609,11 @@ def member_output(spec: dict, member: str) -> str:
     return name
 
 
+def load_spec(path: Path) -> dict:
+    """The data of a spec file."""
+    return yaml.load(path.read_text(encoding="utf-8"), Loader=SafeLoader)
+
+
 _UNIFIED: dict[str, int] | None = None
 
 
@@ -620,7 +630,7 @@ def unified_icon_heights(sources: Path | None = None) -> dict[str, int]:
     looks: dict[str, tuple[Path, set]] = {}
     for y in sorted(set(root.glob("*/bindings.yaml")) | set(root.glob("*/*.yaml"))):
         try:
-            spec = yaml.safe_load(y.read_text(encoding="utf-8"))
+            spec = load_spec(y)
         except Exception:
             continue
         if not isinstance(spec, dict) or "bindings" not in spec:

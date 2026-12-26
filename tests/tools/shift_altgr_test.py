@@ -16,9 +16,10 @@ class _Lang:
     langs = ["xx-XX"]
     _os_name = "windows"
 
-    def __init__(self, table, held=None):
+    def __init__(self, table, held=None, rest=None):
         self.shift_altgr = table
         self.altgr_held = held or {}
+        self.rest_hints = rest or {}
 
     def var(self, li, row, var):
         return [0x101] if row in (A, E) else None
@@ -52,6 +53,15 @@ class HintTest(unittest.TestCase):
         self.assertEqual(op.altgr_legend(L, 0, q, False), [0x3C])
         self.assertEqual(op.altgr_legend(L, 0, A, False), [0x101])     # the cell has priority
         self.assertEqual(op.altgr_corner(L, 0, q), [0x21])
+
+    def test_a_striped_hint_only_on_the_keys_of_the_firmware(self):
+        q = op.ROW["KC_Q"]
+        L = _Lang(self.L.shift_altgr, rest={"xx-XX": {"windows": ["KC_Q"]}})
+        self.assertEqual(op.rest_hint(L, 0, q), [0x21])
+        self.assertIsNone(op.rest_hint(L, 0, E))
+        self.assertIsNone(op.rest_hint(self.L, 0, q))       # a firmware without the list
+        L._os_name = "linux"
+        self.assertIsNone(op.rest_hint(L, 0, q))
 
     def test_no_corner_with_the_character_of_the_legend(self):
         L = _Lang(self.L.shift_altgr, {"xx-XX": {"windows": {"KC_Q": [0x21]}}})

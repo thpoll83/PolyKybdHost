@@ -95,7 +95,7 @@ class MacLayoutTest(unittest.TestCase):
 
     def test_remaps_follow_the_base_layout(self):
         def read(name):
-            self.assertEqual(name, "German-DIN-2137")
+            self.assertEqual(name, "German")
             return mac_layout.us_keys() | {Y: ("z", "Z", "Z", "¡", "‡")}
         layout = generate("de-DE", {"KC_Z": {"output": {
             "normal": {"remap": "KC_Y"}, "shift": {"remap": "KC_Y", "mods": ["shift", "altgr"]},
@@ -103,7 +103,7 @@ class MacLayoutTest(unittest.TestCase):
         keys = Keylayout(layout.text)
         self.assertEqual([keys.press((Z, lv)) for lv in (BASE, SHIFT, OPTION)], ["z", "‡", "\r"])
         self.assertEqual(keys.press((Y, SHIFT_OPTION)), "‡")
-        self.assertEqual(layout.base, "German-DIN-2137")
+        self.assertEqual(layout.base, "German")
 
     def test_an_output_on_enter(self):
         keys, layout = self._keys({"KC_ENTER": {"output": {"altgr": {"unicode": "x"}}}})

@@ -95,9 +95,9 @@ firmware: the `LAYOUT_left_right_stacked(...)` arguments of `[_L0]` in
 `split72/keymaps/default/keymap.c`, in the order of `keyboard.json`'s layout
 list, which carries each key's matrix position.
 
-⚠️ The shipped `res/preview/*.json` files are a release-time export. `board.json`
-was generated alone from firmware 1.3.2 when it was added, while the others are
-older. Regenerate them all together at the next release.
+⚠️ The shipped `res/preview/*.json` files are an export of one released firmware.
+Each file names it in `fw_version`. Regenerate them all together after a firmware
+release.
 
 ## What the emulator copies from the firmware
 

@@ -1,0 +1,76 @@
+# Runs the test files that can read the firmware sources, with the current default branch of
+# qmk_firmware beside this repository. In host-tests.yml they skip, because there is no
+# firmware checkout.
+#
+# It runs after a merge, not on a pull request: a change in the firmware can make one of
+# these tests fail, and that must not block a pull request here that has nothing to do
+# with it. A red run means: fix the test or the preview, or the firmware.
+#
+# The same run on a computer with both checkouts:
+#   xvfb-run -a .venv/bin/python scripts/run_tests.py --firmware all --timeout 600
+name: Firmware tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '!.claude/**'
+  pull_request:
+    paths:
+      - '.github/workflows/firmware-tests.yml'
+      - 'scripts/run_tests.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  firmware-tests:
+    name: tests that read the firmware
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          path: PolyKybdHost
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          repository: thpoll83/qmk_firmware
+          ref: PolyKybd
+          path: qmk_firmware
+          sparse-checkout: |
+            keyboards/polykybd
+            quantum
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+        with:
+          python-version: "3.12"
+
+      # The same packages as the Linux job of host-tests.yml, which says what needs them.
+      - name: Install system packages
+        run: |
+          grep -l packages.microsoft.com /etc/apt/sources.list.d/* 2>/dev/null | xargs -r sudo rm -f
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libhidapi-hidraw0 libhidapi-libusb0 \
+            libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 \
+            libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
+            libxcb-xinerama0 libxcb-xfixes0 x11-xserver-utils xvfb
+
+      - name: Install the test requirements
+        working-directory: PolyKybdHost
+        run: python -m pip install -q -r requirements-test.txt
+
+      - name: Run the tests
+        working-directory: PolyKybdHost
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          echo "Firmware: $(git -C ../qmk_firmware log -1 --format='%h %s')"
+          xvfb-run -a python scripts/run_tests.py --firmware all --timeout 600

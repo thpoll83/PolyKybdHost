@@ -240,7 +240,10 @@ function setOS(v){endDrag();OS=v;
  for(const k of["windows","linux","macos"])document.getElementById("os_"+k).classList.toggle("on",k===v);switchLang(LANG);refreshLangBar();}
 function gen(dx,dy){const e=[];if(dy<0)for(let i=0;i<-dy/2;i++)e.push(12);if(dy>0)for(let i=0;i<dy/2;i++)e.push(5);
  if(dx<0)for(let i=0;i<-dx/2;i++)e.push(8);if(dx>0)for(let i=0;i<dx/2;i++)e.push(6);return e;}
-function glyphOf(cp){return DATA.glyphs[cp]||null;}
+// A right-to-left language stores the bracket that the key types; the keyboard draws the
+// mirrored one (base/bidi_mirror.h).
+function mirrored(cp){return LANG&&DATA.langs[LANG].rtl&&DATA.mirror[cp]||cp;}
+function glyphOf(cp){return DATA.glyphs[mirrored(cp)]||null;}
 const HINT_SMALL=0x10, HINT_HELD=0x19, HINT_TOP=0x1A, HINT_BASE=0x17, HINT_3Q=0x1B, HINT_CUT=0x1C, HALF_MIN_INK_H=C.ALTGR_HALF_MIN_INK_H;
 // glyph_3q_floor() / glyph_3q_extent() in base/font_lookup.h: a source pixel s lands
 // on floor(3s/4), offsets likewise (floored), the advance rounds up.
@@ -252,7 +255,7 @@ function tqExt(w){return w>0?Math.floor((w-1)*3/4)+1:0;}
 function halfFloor(v){return Math.floor(v/2);}
 // The glyph a SMALL run draws as it is (kdisp_gfx_small_glyph()), or null: then the
 // full-size glyph is halved.
-function hintGlyph(cp){return cp>=0x600&&cp<=0xFFFF?glyphOf(C.HINT_FACE_BASE+cp):null;}
+function hintGlyph(cp){cp=mirrored(cp);return cp>=0x600&&cp<=0xFFFF?DATA.glyphs[C.HINT_FACE_BASE+cp]||null:null;}
 // does the small font have a character of this legend
 function hasSmall(cps){return cps.some(cp=>!!hintGlyph(cp));}
 // Full ink box relative to the draw origin -- mirrors Renderer.bbox and the
@@ -361,7 +364,7 @@ let PEEK=false,BACK="normal";
 {const peek=on=>{if(on!==PEEK&&(!on||VIEW!=="shift")){PEEK=on;buildGrid();}};
  for(const b of document.querySelectorAll(".shiftbtn")){b.onpointerenter=e=>{if(e.pointerType==="mouse")peek(true);};b.onpointerleave=()=>peek(false);
  b.onclick=()=>setView(VIEW==="shift"?BACK:"shift");}}
-const VIEWS=[["normal","Resting","the legend, the Shift preview (blue) and the AltGr hint (red)"],
+const VIEWS=[["normal","Resting","the legend, the Shift preview (blue) and the AltGr hint (red); a striped hint is a character that needs Shift+AltGr"],
  ["shift","Shift","Shift held: the Shift legend, or the base where the layout has none, at the base offsets; the hint shows the Shift+AltGr character, and nothing where Shift+AltGr types nothing"],
  ["altgr","AltGr","AltGr held: what AltGr types at the original size, at the offsets of the hint plus the held offsets, or in the place of the base legend on a key without a hint; the Shift+AltGr character in the place of the hint (blue), as while Shift is held"],
  ["both","Shift+AltGr","Shift and AltGr held: the Shift+AltGr character at the original size, or the Shift legend where Shift+AltGr types nothing"]];
@@ -401,6 +404,11 @@ function placePreview(x,y,b,pv,so,top){let px=28+so.H,py=BL+so.V;
  [px,py]=clampLegend(px,py,...pv,top);
  if(px+pv[0]<=x+b[1]){[x,y]=clampLegend(x,y-6,...b);[px,py]=clampLegend(px,py+4,...pv,top);}
  return[x,y,px,py];}
+// translate_keycode_rest_hint() in lang_lut.c: a key without an AltGr hint shows its
+// Shift+AltGr character at rest when it is an everyday one (lang/altgr_use.py), with every
+// other line dark. null for the other keys.
+function restHint(kc){const E=(st[kc]||{}).altgr;
+ return(!E||E.drop)&&((DATA.langs[LANG].rest||{})[OS]||[]).includes(kc)?shiftHint(kc,true):null;}
 function setView(v){if(v==="shift"&&VIEW!=="shift")BACK=VIEW;VIEW=v;PEEK=false;
  for(const b of document.querySelectorAll(".shiftbtn")){b.classList.toggle("on",v==="shift");b.setAttribute("aria-pressed",v==="shift");};
  buildGrid();buildEditor();}
@@ -479,7 +487,8 @@ function renderKey(kc,view){view=view||"normal";
  // Shift+AltGr character. This
  // is why a SUPPRESSED preview still has to be carried rather than dropped: the
  // cell it suppresses is exactly what this view draws.
- const held=view==="shift"||withShift,corner=view==="altgr"?altgrCorner(kc):null,H=corner||(held?shiftHint(kc):K.altgr);
+ const held=view==="shift"||withShift,corner=view==="altgr"?altgrCorner(kc):null,
+  own=corner||(held?shiftHint(kc):K.altgr),R=held||(own&&!own.drop)?null:restHint(kc),H=R||own;
  const sEl=(K.shift&&!K.shift.drop)?K.shift:null;
  const mainIsShift=held&&!!sEl;
  const mainNm=mainIsShift?"shift":"base",mainCh=mainIsShift?4:2;
@@ -506,14 +515,19 @@ function renderKey(kc,view){view=view||"normal";
    if(px2+pmin<=axx+amax&&axx+amin<=px2+pmax&&sy0<=ay1&&ay0<=sy1){
     let want=axx+amin-2-pmax;const floorX=bx+bmax+2-pmin;
     if(want<floorX)want=floorX;if(want<px2)px2=want;
-    [px2,py]=clampLegend(px2,py,pmin,pmax,pymn,pymx,!!pEl.top);}}}
+    [px2,py]=clampLegend(px2,py,pmin,pmax,pymn,pymx,!!pEl.top);
+    // No room on the left: a striped hint, which has no cell to tune, goes to the right.
+    if(R&&axx+amin<px2+pmax+2){[axx,ay]=clampLegend(px2+pmax+2-amin,ay,amin,amax,aymn,aymx,!!H.top);
+     if(axx+amin<=px2+pmax)[axx,ay]=clampLegend(axx,py+pymx+2-aymn,amin,amax,aymn,aymx,!!H.top);}}}}
  const map={},sets=newSets();
  const mk=(ch,nm)=>(vx,vy)=>{const k=vx+","+vy;map[k]=(map[k]||0)|ch;sets[nm].add(k);};
  // In the Shift-held view the legend is coloured by PROVENANCE -- blue when it came
  // from the Shift cell, green when the layout has none and it fell back to the base.
  // That answers "does this key have a real uppercase?" at a glance, which is the
  // question the suppression bug was about.
- draw(base,bx,by,mk(mainCh,mainNm));if(scps)draw(scps,px2,py,mk(4,"shift"));if(acps)draw(acps,axx,ay,mk(1,"altgr"));
+ draw(base,bx,by,mk(mainCh,mainNm));if(scps)draw(scps,px2,py,mk(4,"shift"));
+ // kdisp_set_gfx_scanline(): the top line of the ink is lit, every other one is dark
+ if(acps){const p=mk(1,"altgr"),t=ay+aymn;draw(acps,axx,ay,R?(x,y)=>{if(!((y-t)&1))p(x,y);}:p);}
  const origins={base:null,shift:null,altgr:acps?[axx-BX,ay]:null};
  origins[mainNm]=[bx-BX,by];if(scps)origins.shift=[px2-BX,py];
  return finishKey(map,sets,origins,ahalf);}

@@ -322,29 +322,32 @@ class GnomeInstallTest(_Desktop):
     def test_a_built_in_language_has_its_own_layout(self):
         from polyhost.input.linux_gnome_helper import LinuxGnomeInputHelper
         helper = LinuxGnomeInputHelper()
-        self.assertTrue(helper.can_install("bn", "BD"))
+        self.assertFalse(helper.can_install("ne", "NP"))         # the system has one, as for
+        real = helper.os_layout                                  # every built-in language
+        helper.os_layout = lambda lang, country: None if lang == "ne" else real(lang, country)
+        self.assertTrue(helper.can_install("ne", "NP"))
         self.assertFalse(helper.can_install("de", "DE"))         # the system has one
         self.assertFalse(helper.can_install("ja", "JP"))         # needs an input method
-        self.assertFalse(helper.layout_installed("bn", "BD"))
-        self.assertFalse(helper.set_generated_language("bn", "BD")[0])
+        self.assertFalse(helper.layout_installed("ne", "NP"))
+        self.assertFalse(helper.set_generated_language("ne", "NP")[0])
         self._sources("[('xkb', 'us')]")
         with mock.patch.object(layout_installer, "still_allowed", lambda: False), \
                 self.assertRaisesRegex(LayoutError, "turned off"):
-            helper.install_layout("bn", "BD")
-        self.assertEqual(helper.install_layout("bn", "BD"), NEEDS_LOGIN)
-        self.assertTrue(helper.layout_installed("bn", "BD"))
-        self.assertEqual(xkb_install.installed_tags(), ["builtin-bn-BD"])
-        self.assertIsNone(xkb_install.installed("bn-BD"))        # a user language of that tag
+            helper.install_layout("ne", "NP")
+        self.assertEqual(helper.install_layout("ne", "NP"), NEEDS_LOGIN)
+        self.assertTrue(helper.layout_installed("ne", "NP"))
+        self.assertEqual(xkb_install.installed_tags(), ["builtin-ne-NP"])
+        self.assertIsNone(xkb_install.installed("ne-NP"))        # a user language of that tag
         with mock.patch.object(helper, "set_user_language", return_value=(True, "x")) as switch:
-            self.assertEqual(helper.set_generated_language("bn", "BD"), (True, "x"))
-        switch.assert_called_once_with("builtin-bn-BD")
-        self.assertIn("PolyKybd bn-BD (built-in)", self._file("xkb", "rules", "evdev.xml"))
-        xkb_install.remove("builtin-bn-BD")
+            self.assertEqual(helper.set_generated_language("ne", "NP"), (True, "x"))
+        switch.assert_called_once_with("builtin-ne-NP")
+        self.assertIn("PolyKybd ne-NP (built-in)", self._file("xkb", "rules", "evdev.xml"))
+        xkb_install.remove("builtin-ne-NP")
         self.assertEqual(xkb_install.installed_tags(), [])
         with mock.patch.dict(os.environ, {"XDG_SESSION_TYPE": "x11"}):
-            self.assertFalse(helper.can_install("bn", "BD"))
+            self.assertFalse(helper.can_install("ne", "NP"))
             with self.assertRaises(LayoutError):
-                helper.install_layout("bn", "BD")
+                helper.install_layout("ne", "NP")
 
     def test_x11_is_refused(self):
         with mock.patch.dict(os.environ, {"XDG_SESSION_TYPE": "x11"}), \

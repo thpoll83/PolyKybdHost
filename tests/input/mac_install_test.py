@@ -82,21 +82,22 @@ class FilesTest(unittest.TestCase):
 
     def test_the_helper_installs_and_selects(self):
         helper = MacOSInputHelper()
-        self.assertTrue(helper.can_install("am", "ET"))
+        self.assertTrue(helper.can_install("tt", "RU"))
         self.assertFalse(helper.can_install("de", "DE"))
+        self.assertFalse(helper.can_install("am", "ET"))         # Geez - QWERTY
         self.assertFalse(helper.can_install("zh", "TW"))
-        self.assertEqual(helper.install_layout("am", "ET"), mac_install._CONFIRM)
-        self.assertFalse(helper.set_generated_language("am", "ET")[0])      # not confirmed yet
+        self.assertEqual(helper.install_layout("tt", "RU"), mac_install._CONFIRM)
+        self.assertFalse(helper.set_generated_language("tt", "RU")[0])      # not confirmed yet
         self.confirm = True
-        self.assertEqual(helper.install_layout("am", "ET"), "")
+        self.assertEqual(helper.install_layout("tt", "RU"), "")
         with mock.patch.object(tis, "select_input_source", return_value=(True, None)) as select:
-            self.assertEqual(helper.set_generated_language("am", "ET"), (True, "builtin-am-ET"))
+            self.assertEqual(helper.set_generated_language("tt", "RU"), (True, "builtin-tt-RU"))
             select.assert_called_once_with(
-                "org.polykybd.keyboardlayout.builtin-am-et.keylayout.PolyKybdam-ET(built-in)")
+                "org.polykybd.keyboardlayout.builtin-tt-ru.keylayout.PolyKybdtt-RU(built-in)")
             # Our layouts are not taken for the ones of the system.
             self.assertFalse(helper.set_language("la", "VA")[0])
             select.assert_called_once()
-        self.assertFalse(InputHelper().can_install("am", "ET"))
+        self.assertFalse(InputHelper().can_install("tt", "RU"))
 
 
 @unittest.skipUnless(sys.platform == "darwin" and os.environ.get("GITHUB_ACTIONS"),

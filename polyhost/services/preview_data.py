@@ -77,6 +77,7 @@ class PreviewData:
         self._grid: dict = {}      # (row, col) -> raw cell, as Lang holds it
         self.shift_suppressed: list = []   # (base, shift) cell pairs the board hides
         self.shift_altgr: dict = {}        # {lang: {os: {keycode: codepoints}}}, the hint with Shift
+        self.rest_hints: dict = {}         # {lang: {os: [keycode]}}, the striped hints at rest
         self.named: dict = {}      # glyph macro -> codepoints
         self.fonts: list = []
         self.ui_fonts: dict = {}   # symbol name -> the standalone face
@@ -114,6 +115,7 @@ class PreviewData:
         self.shift_suppressed = [tuple(p) for p in (lut.get("shift_suppressed") or [])]
         # The AltGr hint while Shift is held; an older export has none.
         self.shift_altgr = dict(lut.get("shift_altgr") or {})
+        self.rest_hints = dict(lut.get("rest_hints") or {})
         try:
             self.fonts = self._fonts()
             self.ui_fonts = self._ui_fonts(legends.get("ui_fonts") or [])
@@ -142,6 +144,7 @@ class PreviewData:
         L.named = dict(self.named)
         L.os_legends = self.os_cells
         L.shift_altgr = self.shift_altgr
+        L.rest_hints = self.rest_hints
         if self.shift_suppressed:
             L.shift_suppressed = list(self.shift_suppressed)
         return L

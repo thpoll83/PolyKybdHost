@@ -96,18 +96,23 @@ class HintPairTest(_RenderedKeys):
                 rep = self._both_hints(lang, kc)
                 self.assertEqual(rep["overlap_detail"]["shift^altgr"], 0)
 
-    def test_no_key_of_any_layout_draws_the_two_hints_through_each_other(self):
-        """Every key of every layout, so a new collision shows without a case for it."""
-        both, overlaps = 0, {}
-        for lang in self.L.langs:
-            for kc in op.ROW:
-                rep = self._report(lang, kc)
-                if {"shift", "altgr"} <= set(rep.get("box", {})):
-                    both += 1
-                    if rep["overlap_detail"]["shift^altgr"]:
-                        overlaps[lang, kc] = rep["overlap_detail"]["shift^altgr"]
-        self.assertGreater(both, 0, "no key draws both hints")
-        self.assertEqual(overlaps, {})
+    def test_no_key_of_any_layout_draws_two_legends_through_each_other(self):
+        """Every key of every layout on every system, so a new collision shows without a
+        case for it. km-KH [ (Linux) and si-LK [ overlapped until firmware 1.28.6."""
+        self.addCleanup(self.L.set_os, None)
+        for os_name in (None, "linux", "macos"):
+            self.L.set_os(os_name)
+            both, overlaps = 0, {}
+            for lang in self.L.langs:
+                for kc in op.ROW:
+                    rep = self._report(lang, kc)
+                    both += {"shift", "altgr"} <= set(rep.get("box", {}))
+                    found = {k: px for k, px in rep["overlap_detail"].items() if px}
+                    if found:
+                        overlaps[lang, kc] = found
+            with self.subTest(os=os_name or "windows"):
+                self.assertGreater(both, 0, "no key draws both hints")
+                self.assertEqual(overlaps, {})
 
     def test_pulling_the_shift_left_does_not_push_it_into_the_base(self):
         """The pull is floored at the base's own 2 px margin, so it can only ever
@@ -269,7 +274,7 @@ class HalfSizeAltGrTest(_RenderedKeys):
                 "kn", "ml", "or", "si",   # Indic, and Sinhala
                 "dv", "nq",               # Thaana, N'Ko: settings from fa-IR
                 "bo",                     # Tibetan: the AltGr+Shift hints (qmk#527)
-                "iu"}                     # Inuktitut: a syllable as hint on each letter
+                "iu", "il"}               # Inuktitut: a syllable as hint on each letter
         on = {lang for i, lang in enumerate(self.L.langs)
               if self._flag(self.L, "letter", i)}
         self.assertTrue(on, "nothing opted in -- the row is missing or empty")

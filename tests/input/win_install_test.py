@@ -23,6 +23,9 @@ FOREIGN = {"00000409": {"Layout File": "KBDUS.DLL", "Layout Text": "US"},
            "a0c10409": {"Layout File": "kernel32.dll", "PolyKybd Tag": "la-VA", "Layout Id": "0c01"}}
 
 
+WAIT = win_install._wait_for_switcher                   # setUp replaces it
+
+
 class InstallTest(unittest.TestCase):
     """The steps with a Windows made of dictionaries."""
 
@@ -32,6 +35,8 @@ class InstallTest(unittest.TestCase):
         for name, new in (("_entries", lambda: self.entries), ("_user_klids", lambda: self.user),
                           ("_elevated", self._elevated), ("_change_list", self._change_list),
                           ("machine", lambda: "x64"), ("loaded_hkls", lambda: []),
+                          ("_switcher_runs", lambda: True),
+                          ("_wait_for_switcher", lambda: self.scripts.append("wait")),
                           ("_shared", lambda: self.shared)):
             patch = mock.patch.object(win_install, name, new)
             patch.start()
@@ -51,6 +56,7 @@ class InstallTest(unittest.TestCase):
         return 0
 
     def _change_list(self, new, old, _tag):
+        self.scripts.append("list")
         self.user = self.user - set(old) | ({new} if new else set())
 
     def test_install_update_and_remove(self):
@@ -65,11 +71,40 @@ class InstallTest(unittest.TestCase):
         win_install.install(newer)
         self.assertNotEqual((win_install.klids("la-VA"), newer.file), ([klid], layout.file))
         self.assertEqual((win_install.installed("la-VA"), len(win_install.klids("la-VA"))), (newer.text, 1))
-        self.assertIn(layout.file, self.scripts[-1])
-        for script in self.scripts:          # PowerShell cannot read "};elseif"
+        self.assertIn(layout.file, self.scripts[-3])
+        for script in [x for x in self.scripts if x not in ("wait", "list")]:    # PowerShell cannot read "};elseif"
             self.assertNotRegex(script, r";(else|elseif|catch)\b|\{;|;\}")
         win_install.remove("la-VA")
         self.assertEqual((self.entries, self.user), (FOREIGN, {"00000409"}))
+
+    def test_the_switcher_reads_the_new_layout_before_the_list_has_it(self):
+        """ctfmon.exe reads the layout numbers once: without a restart Windows never selects
+        the second new layout after a sign-in."""
+        win_install.install(win_install.generate("la-VA", LA))
+        script, *rest = self.scripts
+        self.assertEqual(rest, ["wait", "list"])
+        self.assertLess(script.index("'Layout Id'"), script.index("GetProcessesByName('ctfmon')"))
+        self.assertLess(script.index("GetProcessesByName('ctfmon')"), script.index("exit 0"))
+        self.scripts.clear()
+        win_install.remove("la-VA")
+        self.assertNotIn("ctfmon", self.scripts[0])
+        self.assertEqual(self.scripts[1:], ["list"])
+
+    def test_the_switcher_is_started_when_windows_does_not(self):
+        for runs, started in ((True, 0), (False, 1)):
+            with self.subTest(runs=runs), \
+                    mock.patch.object(win_install, "_switcher_runs", lambda runs=runs: runs), \
+                    mock.patch.object(win_install, "powershell", lambda: "/sys/WindowsPowerShell/v1.0/p.exe"), \
+                    mock.patch.object(win_install.time, "sleep"), \
+                    mock.patch.object(win_install.subprocess, "Popen") as popen:
+                WAIT()
+                self.assertEqual(popen.call_count, started)
+
+    def test_windows_on_arm_is_refused(self):
+        with mock.patch.object(win_install.ctypes, "sizeof", lambda _t: 8):
+            self.assertEqual(win_install.unsupported(), "")
+            with mock.patch.object(win_install, "machine", lambda: "arm64"):
+                self.assertIn("ARM", win_install.unsupported())
 
     def test_the_users_own_name(self):
         plain = win_install.generate("la-VA", LA)
@@ -94,7 +129,7 @@ class InstallTest(unittest.TestCase):
         self.user, self.scripts = {"00000409"}, []
         self.assertIsNone(win_install.installed("la-VA"))
         win_install.install(layout)
-        self.assertEqual((self.scripts, win_install.installed("la-VA")), ([], layout.text))
+        self.assertEqual((self.scripts, win_install.installed("la-VA")), (["list"], layout.text))
 
     def test_an_update_keeps_the_version_of_another_account(self):
         self.shared = True
@@ -240,6 +275,11 @@ class WindowsTest(unittest.TestCase):
                 win_install.remove(tag)
                 self.assertEqual(languages(), before)
                 self.assertEqual(win_layout_list.leftovers(), [])
+
+    def test_the_switcher_runs_again_after_an_installation(self):
+        self.addCleanup(win_install.remove, "la-VA")
+        win_install.install(win_install.generate("la-VA", LA))
+        self.assertTrue(win_install._switcher_runs())
 
     def test_a_language_the_user_added_again_stays(self):
         """The mark of the first installation is still there: nothing removed it."""

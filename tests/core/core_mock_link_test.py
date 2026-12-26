@@ -11,7 +11,6 @@ absent or `dev_force_hid_link` is set.
 import os
 import struct
 import tempfile
-import threading
 import unittest
 import unittest.mock as mock
 
@@ -55,7 +54,10 @@ class MockLinkTest(unittest.TestCase):
         self.addCleanup(core.shutdown)
         self.events = []
         core.subscribe(lambda name, payload: self.events.append((name, payload)))
-        snapshot = core._reconnect_probe(threading.Event())
+        # On the worker, as in the app: a probe on this thread can overlap the periodic one
+        # when a slow machine needs more than its interval. The two then disturb each other's
+        # rate measurement on the pipe, and the link reads as HID.
+        snapshot = core.worker.run_sync("probe", core._reconnect_probe, timeout=60)
         core.apply_reconnect(snapshot)
         self._settle(core)
         self.assertTrue(core.connected)

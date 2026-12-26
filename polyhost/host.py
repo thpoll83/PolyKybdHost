@@ -501,6 +501,7 @@ class PolyHost(QApplication):
         self.tutorials_dialog = None
         self.tutorial_panel = None
         self.os_layout_offer = None
+        self._related_layout = None      # InputHelper.related_layout() of the last switch
         self.menu.addAction(self.tutorials_action)
 
         self.menu.addSeparator()
@@ -1229,6 +1230,8 @@ class PolyHost(QApplication):
             success, msg = self._switch_os_language(kb_lang, user_tag)
             if success:
                 self._resend_overlay_data()
+                if self._related_layout:
+                    self._offer_os_layout(kb_lang, user_tag)
             else:
                 self.icon_manager.set_warning(
                     _f("Could not change OS language {language}.", language=kb_lang), 5000)
@@ -1245,7 +1248,10 @@ class PolyHost(QApplication):
         """Switch the OS to the keyboard's language. A user language takes the layout
         installed for it when there is one, else the OS layout of its code, else US
         English: the keyboard types what differs from that (core/language_typing.py). A
-        language that the user chose to type from the keyboard takes US English."""
+        language that the user chose to type from the keyboard takes US English.
+
+        Sets _related_layout when a built-in language got a layout that lacks letters."""
+        self._related_layout = None
         chosen = self._keyboard_types_by_choice(code, user_tag)
         language = get_lang_and_country(code)
         if chosen:
@@ -1256,6 +1262,7 @@ class PolyHost(QApplication):
             ok, msg = self.helper.set_generated_language(*language)
             if not ok:
                 ok, msg = self.helper.set_language(*language)
+                self._related_layout = self.helper.related_layout(*language) if ok else None
         typed, us = ok, False
         if not ok and (chosen or user_tag):
             self.log.info("Language %s: %s", user_tag or code, msg)
@@ -1291,8 +1298,8 @@ class PolyHost(QApplication):
 
     def _offer_os_layout(self, code, user_tag):
         """Offer to turn on the system's layout for a built-in language that no active
-        layout types, or to type it from the keyboard. A user language has its own window
-        for that."""
+        layout types, or only one that lacks letters, or to type it from the keyboard. A user
+        language has its own window for that."""
         from polyhost.core.language_typing import can_type
         if user_tag:
             return
@@ -1301,7 +1308,8 @@ class PolyHost(QApplication):
             self.os_layout_offer = OsLayoutOffer(self.helper, self.core,
                                                  self._os_layout_turned_on)
         self.os_layout_offer.offer(code, from_keyboard=can_type(code) and bool(
-            self._os_typing.get("supported") and self._os_typing.get("unicode_ready")))
+            self._os_typing.get("supported") and self._os_typing.get("unicode_ready")),
+            related=self._related_layout)
 
     def _close_os_layout_offer(self):
         if self.os_layout_offer is not None:
@@ -1375,6 +1383,7 @@ class PolyHost(QApplication):
                 self.icon_manager.set_warning(
                     _f("Could not change OS language {language}.", language=lang), 5000)
                 self.log.warning("Could not change OS language %s. (%s)", lang, msg)
+            if not success or self._related_layout:
                 self._offer_os_layout(lang, user_tag)
             self.current_lang, self._os_user_tag = lang, user_tag
             self.icon_manager.set_idle()
@@ -1663,7 +1672,10 @@ class PolyHost(QApplication):
     def _select_layout_again(self):
         """The user changed which languages the keyboard types itself."""
         if self.current_lang and self.connected and not self.paused:
-            self._switch_os_language(self.current_lang, self._os_user_tag)
+            self._close_os_layout_offer()        # its text names the layout before this switch
+            ok, _msg = self._switch_os_language(self.current_lang, self._os_user_tag)
+            if not ok or self._related_layout:
+                self._offer_os_layout(self.current_lang, self._os_user_tag)
 
     def _reload_language_menu(self):
         """Show the languages the keyboard lists after a user language changed."""

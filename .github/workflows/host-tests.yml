@@ -73,11 +73,10 @@ jobs:
     name: unit suite (${{ matrix.os }})
     needs: systems
     runs-on: ${{ matrix.os }}
-    # The whole suite took 12 min 22 s (Linux), 13 min 24 s (macOS) and 12 min 6 s
-    # (Windows) per job in run 47454110562 (2026-12-05). 25 minutes is about twice
-    # the slowest of the three. The Intel Mac needs about 30 minutes
-    # (estimated from a run stopped at 25, 2026-12-22) and gets 45.
-    timeout-minutes: ${{ startsWith(matrix.os, 'macos') && 45 || 25 }}
+    # Linux took 16 to 25 minutes in five runs of 2026-12-23, and a run that was still
+    # going through the tests was stopped at 25 the next day. The Intel Mac took 34 to
+    # 44. Windows took 6 to 11: it leaves out tests/gui, tests/services and others.
+    timeout-minutes: ${{ startsWith(matrix.os, 'windows') && 25 || 45 }}
     strategy:
       fail-fast: false
       matrix:
