@@ -74,7 +74,10 @@ OS. Four rules around it:
 
 Per-platform implementations:
 - `os_layouts.py` + `res/os_layouts.json` — the system's own layout for each built-in
-  language on Windows, macOS and Linux, measured (`scripts/gen_os_layouts.py`). When
+  language on Windows, macOS and Linux. `scripts/gen_os_layouts.py` makes the file from
+  the firmware's `lang/os_layouts.yaml`, the layouts the keycaps are drawn for. Never edit
+  it by hand. `tests/input/os_layout_contract_test.py` compares the two, and checks that
+  each helper selects that layout when several of one language are installed. When
   `set_language` fails, `gui/os_layout_offer.py` offers to turn that layout on
   (`turn_on_layout` of each helper). Only the user's click does it, no MCP tool. The
   second choice of that window lets the keyboard type the language itself
@@ -85,9 +88,8 @@ Per-platform implementations:
   each language and layout (`scripts/gen_layout_letters.py`). A related layout with all the
   letters (US English for Indonesian), or one the file does not know, is used without a
   question.
-  Where the system has no layout (Linux: bn-BD, ne-NP, ur-PK; macOS: am-ET, bo-CN,
-  hy-AM, ks-IN, ta-IN, ti-ER, ti-ET, ur-PK), the window offers to
-  install one instead. `services/builtin_layout.py` makes it of the keycap legends, in the
+  Where the system has no layout (Windows: am-ET, sd-PK, ti-ER, ti-ET; macOS: ks-IN), the
+  window offers to install one instead. `services/builtin_layout.py` makes it of the keycap legends, in the
   form of a user language. Its tag is `builtin-<tag>`, so it does not collide with a user
   language of the same tag, and the language switch takes it before a related system layout
   (`set_generated_language`). `INSTALLER` of a helper is the module that installs it.
@@ -200,6 +202,13 @@ Per-platform implementations:
     contents for a number that it has loaded.
     An update deletes the old version, but on a computer with several user accounts it
     keeps it: another account can have it in its language list.
+  - ⚠️ The elevated step ends `ctfmon.exe` of the session, which Windows starts again by
+    itself; `install()` waits for it. `ctfmon.exe` reads the layout numbers once. Without a
+    restart, the first new layout after a sign-in works, and a second, different one is on
+    the list but Win+Space never selects it (Windows Server 2025 build 26100, 2026-12-25).
+  - Windows on ARM is refused (`unsupported()`). PolyHost is an x64 program there: it cannot
+    load our ARM64 file (error 193), and the installed layout is not in the list Windows gives
+    it, so it cannot be selected (Windows 11 build 26200, 2026-12-25). Unicode input works.
   - Windows lists our layout under the language of its tag, which is what the taskbar shows
     (LAT for `la-VA`). `win_install._LIST` adds that language when it is not in the list
     (`pcm-NG` as `pcm-Latn-NG`; Windows refuses the short form) and records it in

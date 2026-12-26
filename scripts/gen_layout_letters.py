@@ -3,14 +3,15 @@
 letters that each keyboard layout of Windows, Linux and macOS types.
 
     python scripts/gen_layout_letters.py --qmk ../qmk_firmware \
-        --cldr <cldr-release-42>/keyboards --macos <dir>
+        --cldr <cldr-release-42>/keyboards --windows windows.json --macos <dir>
 
-<dir> has one <name>.json per layout, written on a Mac by qmk_firmware's
-lang/scripts/dump_macos_layout.py. The Windows layouts are those of the firmware's
-lang/os_typed.yaml; what their dead keys form is read from the CLDR file each one names.
+windows.json is written on Windows by scripts/dump_windows_layouts.py. <dir> has one
+<name>.json per layout, written on a Mac by qmk_firmware's lang/scripts/dump_macos_layout.py.
+What the dead keys of a Windows layout form is read from the CLDR file that types the same.
 Linux is read here through libxkbcommon: every layout and variant of evdev.xml.
 
-A language needs the letters of its Normal and Shift legends on that system, in lower case.
+A language needs the letters of its Normal and Shift legends on that system, in lower case,
+and the letters of another script that its Caps Lock legends have (il-CA: Inuktitut).
 A layout types a letter when a key gives it at any level, or a dead key with one of its
 letters. Only letters that a language needs are kept.
 
@@ -21,6 +22,7 @@ Bulgarian on macOS without the rare ѝ, and the host does not ask about it.
 import argparse
 import json
 import os
+import pathlib
 import sys
 import unicodedata
 import xml.etree.ElementTree as ET
@@ -31,6 +33,7 @@ OUT = os.path.join(RES, "layout_letters.json")
 SYSTEMS = ("windows", "linux", "macos")
 IME = ("ja", "ko", "zh")
 XKB_RULES = "/usr/share/X11/xkb/rules/evdev.xml"
+DEAD = ("dead", True)
 ACCENTS = "\u02c6\u02c7"                # letters to Unicode, but accents on a keycap
 COMBINING = {"acute": "\u0301", "grave": "\u0300", "circumflex": "\u0302", "tilde": "\u0303",
              "diaeresis": "\u0308", "cedilla": "\u0327", "ogonek": "\u0328", "breve": "\u0306",
@@ -47,12 +50,37 @@ def latin(char):
     return unicodedata.name(char, "").startswith("LATIN ")
 
 
-def windows_layouts(typed, cldr):
+def windows_layouts(dump, cldr):
+    """What the dead keys of a layout form is in the CLDR file that types the same, and of
+    several (German, Sorbian Standard) the one with its name. A dead key is ("dead", True) here: Windows and CLDR can name
+    another accent for it."""
+    files = []
+    for path in sorted(pathlib.Path(cldr, "windows").glob("*.xml")):
+        root, cells = ET.parse(path), {}
+        transforms = [(t.get("from"), t.get("to")) for t in root.iter("transform")]
+        accents = {before[0] for before, _to in transforms}
+        for keymap in root.iter("keyMap"):
+            level = {"": "base", "shift": "shift", "shift+caps?": "shift", "altR": "altgr",
+                     "altR+caps?": "altgr"}.get((keymap.get("modifiers") or "").partition(" ")[0])
+            for m in keymap.iter("map") if level else ():
+                cells[m.get("iso"), level] = DEAD if m.get("to") in accents else m.get("to")
+        name = next((n.get("value") for n in root.iter("name")), None)
+        files.append((cells, name, [to for _before, to in transforms]))
     out = {}
-    for klid, layout in typed["windows"].items():
-        path = os.path.join(cldr, "windows", layout["source"].split()[-1] + ".xml")
-        formed = [t.get("to") for t in ET.parse(path).iter("transform")]
-        out[klid] = letters([c for quad in layout["keys"].values() for c in quad] + formed)
+    with open(dump, encoding="utf-8") as f:
+        layouts = json.load(f)
+    for klid, layout in sorted(layouts.items()):
+        own = {(iso, level): DEAD if row[level].startswith("DEAD:") else row[level]
+               for iso, row in layout["keys"].items() for level in ("base", "shift", "altgr")
+               if row.get(level)}
+        wrong, _other, formed = min(
+            ((sum(cells.get(at) != text for at, text in own.items()), name != layout["name"], formed)
+             for cells, name, formed in files), key=lambda file: file[:2])
+        if wrong > 15 and DEAD in own.values():
+            print(f"{klid}: the letters of its dead keys are not known ({wrong} keys differ)")
+        out[klid] = letters([row.get(level, "").removeprefix("DEAD:") for row in layout["keys"].values()
+                             for level in ("base", "shift", "altgr", "shift+altgr")]
+                            + (formed if wrong <= 15 else []))
     return out
 
 
@@ -128,6 +156,9 @@ def needed(legends, tables):
             found = base | letters(legends.norm(keys[row]["shift"]) for row in rows)
             if 2 * sum(map(latin, base)) < len(base):
                 found = {c for c in found if not latin(c)}
+            else:
+                caps = letters(legends.norm(keys[row]["caps"]) for row in rows)
+                found |= {c for c in caps if not latin(c)}
             if "\u03b1" not in found:             # not Greek: the micro sign is a symbol
                 found.discard("\u03bc")
             out.setdefault(tag[:2] + tag[3:], {})[system] = found
@@ -139,6 +170,7 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--qmk", required=True)
     ap.add_argument("--cldr", required=True)
+    ap.add_argument("--windows", required=True)
     ap.add_argument("--macos", required=True)
     a = ap.parse_args()
     lang = os.path.join(a.qmk, "keyboards", "polykybd", "lang")
@@ -147,7 +179,7 @@ def main():
     import gen_altgr_levels as gal  # noqa: PLC0415
 
     languages = needed(legends, legends.tables())
-    layouts = {"windows": windows_layouts(legends.load("os_typed.yaml"), a.cldr),
+    layouts = {"windows": windows_layouts(a.windows, a.cldr),
                "linux": linux_layouts(gal), "macos": macos_layouts(a.macos)}
     with open(os.path.join(RES, "os_layouts.json"), encoding="utf-8") as f:
         chosen = json.load(f)

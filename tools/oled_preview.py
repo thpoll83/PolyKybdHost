@@ -20,7 +20,7 @@ Usage:
     python tools/oled_preview.py --lang hy-AM --shift          # show the shifted view
 """
 from __future__ import annotations
-import argparse, json, os, re, sys
+import argparse, json, os, re, sys, unicodedata
 from PIL import Image, ImageDraw, ImageFont
 
 from gfx_font import (load_all_fonts, load_ui_font, MID_FONT_FILE, MID_FONT_SYMBOL,
@@ -260,9 +260,10 @@ ROW = {f"KC_{c}": 2 + i for i, c in enumerate(LETTERS)}
 for i in range(1, 10): ROW[f"KC_{i}"] = 27 + i
 ROW["KC_0"] = 37
 ROW.update({"KC_MINUS": 43, "KC_EQUAL": 44, "KC_LBRC": 45, "KC_RBRC": 46,
-            "KC_BACKSLASH": 47, "KC_NONUS_HASH": 48, "KC_SEMICOLON": 49,
+            "KC_BACKSLASH": 47, "KC_SEMICOLON": 49,
             "KC_QUOTE": 50, "KC_GRAVE": 51, "KC_COMMA": 52, "KC_DOT": 53,
             "KC_SLASH": 54, "KC_NONUS_BACKSLASH": 55})
+ROW["KC_NONUS_HASH"] = ROW["KC_BACKSLASH"]      # the same key to the computer: legend_row()
 # contact-sheet layout (rows of keycodes); None = gap
 SHEET = [
     ["KC_GRAVE","KC_1","KC_2","KC_3","KC_4","KC_5","KC_6","KC_7","KC_8","KC_9","KC_0","KC_MINUS","KC_EQUAL"],
@@ -538,8 +539,8 @@ def load_os_legends(lang_dir: str) -> dict:
     path = os.path.join(lang_dir, "os_legends.yaml")
     if not os.path.exists(path):
         return {}
-    with open(path, encoding="utf-8") as f:
-        return yaml.safe_load(f) or {}
+    with open(path, encoding="utf-8") as f:       # the C reader is 5 times faster
+        return yaml.load(f, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}
 
 
 def os_cell(text: str, named: dict) -> str:
@@ -1111,6 +1112,29 @@ class _BakedShiftRule:
         return (_cell_key(base), _cell_key(shift)) in self.pairs
 
 
+#: base/bidi_mirror.h: a right-to-left language stores the bracket that the key types and
+#: draws the mirrored one.
+MIRROR = {ord(a): ord(b) for pair in ("()", "[]", "{}", "<>", "«»", "‹›", "⟨⟩") for a, b in (pair, pair[::-1])}
+
+
+def right_to_left(L: Lang, li: int) -> bool:
+    """lang_is_rtl(): most letter keys of the language have a letter of such a script.
+    A user language's `Lang` says so itself (keycap_preview.py)."""
+    if getattr(L, "rtl", None) is not None:
+        return L.rtl
+    score = 0
+    for kc in LETTERS:
+        cps = [c for c in L.resolve(L.cell(li, ROW["KC_" + kc], VAR_SMALL)) or () if c >= 0x20]
+        if cps:
+            score += 1 if unicodedata.bidirectional(chr(cps[0])) in ("R", "AL") else -1
+    return score > 0
+
+
+def as_drawn(cps, rtl: bool):
+    """The legend with its brackets mirrored for a right-to-left language."""
+    return type(cps)(MIRROR.get(c, c) for c in cps) if cps and rtl else cps
+
+
 def _cell_key(v):
     """A raw key_lut cell as the one string form both sides agree on.
 
@@ -1278,6 +1302,8 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
     # skip_preview_prefix() in keys_com/render_key.c does.
     if up is not None or (caps and capc is not None and not shift):
         base = skip_preview_prefix(base)
+    rtl = right_to_left(L, li)
+    base = as_drawn(base, rtl)
 
     h_small = get_setting(L, hrow, li, VAR_SMALL); v_small = get_setting(L, vrow, li, VAR_SMALL)
     base_x = 28 + h_small; base_v = v_small
@@ -1313,6 +1339,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
             shift_letter = shift_preview(L, li, row)
             if shift_letter and shift_letter[0] == HINT_HELD:
                 shift_letter = None     # held-only: no preview (cell_is_held_only)
+            shift_letter = as_drawn(shift_letter, rtl)
             shift_top = keeps_top(shift_letter)
             if shift_letter is not None:
                 pmin, pmax, pymn, pymx = R.bbox(shift_letter)
@@ -1342,6 +1369,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
             alt = None              # held-only: no hint
         elif shift_held:
             alt = altgr_hint(L, li, row, True)
+        alt = as_drawn(alt, rtl)
         alt_top = keeps_top(alt)    # before the ½ prefix goes in front
         if alt is not None:
             amin, amax, aymn, aymx = R.bbox(alt)

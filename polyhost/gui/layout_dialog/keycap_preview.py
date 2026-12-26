@@ -216,7 +216,8 @@ class _UserKeyLang:
 
     _LEVELS = ("normal", "shift", "caps", "altgr")
 
-    def __init__(self, base, op, row, replaces, legends):
+    def __init__(self, base, op, row, replaces, legends, rtl=False):
+        self.rtl = rtl                  # its brackets are drawn mirrored
         self._base, self._row, self._op = base, row, op
         self._offsets = base.langs.index(replaces) if replaces in base.langs else 0
         self._cells = [[ord(c) for c in legends[v]] if legends.get(v) else None
@@ -748,10 +749,11 @@ class KeycapPreview:
             return None
         return self._to_qimage(img)
 
-    def render_user_key(self, name: str, legends: dict, replaces: str = "") -> QImage | None:
+    def render_user_key(self, name: str, legends: dict, replaces: str = "", rtl: bool = False) -> QImage | None:
         """The keycap of a user language's key at rest. `name` is a key name (KC_Q),
         `legends` {"normal", "shift", "caps", "altgr"} as plain text, empty for none,
-        `replaces` the tag of the built-in language it overrides.
+        `replaces` the tag of the built-in language it overrides, `rtl` whether it is
+        written from right to left (user_languages.right_to_left()).
         None when there is no preview data or the key shows no language legend."""
         if not self._load() or not self._lang_ok:
             return None
@@ -762,7 +764,7 @@ class KeycapPreview:
         try:
             lang = _UserKeyLang(self._L, self._op, row, replaces, {
                 k: "".join(c if self._R._font(ord(c)) else _DEAD_STAND_IN.get(c, c) for c in v)
-                for k, v in legends.items() if v})
+                for k, v in legends.items() if v}, rtl)
             return self._to_qimage(self._op.render_key(lang, self._R, lang.langs[-1], kc,
                                                        shift=False, caps=False))
         except Exception as e:

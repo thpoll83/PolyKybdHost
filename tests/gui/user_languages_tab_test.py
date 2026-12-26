@@ -856,6 +856,19 @@ class UserLanguagesTabTest(unittest.TestCase):
         self.assertEqual(german, preview.render(0x14, "KC_Q"))
         self.assertTrue(ink("KC_QUOTE", normal="\U0010004E"))
         self.assertIsNone(preview.render_user_key("KC_ENTER", {}))
+        # A right-to-left language shows the bracket as it stands in its text.
+        self.assertEqual(preview.render_user_key("KC_9", {"normal": "("}, rtl=True),
+                         preview.render_user_key("KC_9", {"normal": ")"}))
+
+    def test_the_brackets_follow_the_letters(self):
+        dialog = self.open(_Core())
+        dialog.draft.set_legend("KC_9", "normal", "(")
+        dialog._show_draft()
+        before = dialog.board.picture("KC_9").toImage()
+        dialog._key_clicked("KC_Q")
+        dialog._legend_edited("normal", "\u05e9")
+        self.assertTrue(dialog._rtl)
+        self.assertNotEqual(dialog.board.picture("KC_9").toImage(), before)
 
 
 if __name__ == "__main__":

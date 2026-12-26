@@ -5,16 +5,20 @@ keyboards/polykybd/lang/os_layouts.yaml: the reference layout per language and O
 firmware's CI compares every legend with that layout. If the host selected another one,
 the keycaps would be wrong although the firmware check passes.
 """
+import json
 import os
 import sys
 import unittest
 
 import yaml
 
-from polyhost.input.macos_input_source import _ID_HINTS
+from polyhost.input.macos_input_source import pick_input_source
+from polyhost.input.os_layouts import PATH
 from polyhost.input.xkb_variants import XKB_VARIANTS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "scripts"))
+import gen_os_layouts  # noqa: E402
 FORCED = os.path.join(HERE, "..", "..", "polyhost", "res", "forced_country_match_linux.txt")
 
 
@@ -54,12 +58,21 @@ class OsLayoutContractTest(unittest.TestCase):
             with self.subTest(tag=tag):
                 self.assertEqual(self.languages[tag]["windows"]["klid"], klid)
 
-    def test_the_macos_sources_of_languages_with_two_layouts(self):
-        for tag in ("pl-PL", "pz-PL", "sr-RS", "rl-RS", "tr-TR", "tf-TR", "bg-BG", "bp-BG",
-                    "el-GR", "gp-GR"):
+    def test_the_table_of_the_host_is_the_one_of_the_firmware(self):
+        """Run scripts/gen_os_layouts.py after a change of the firmware's file."""
+        self.assertEqual(json.loads(PATH.read_text(encoding="utf-8")),
+                         gen_os_layouts.host_table(self.languages))
+
+    def test_the_macos_source(self):
+        """With every Apple layout enabled, each language selects its reference layout."""
+        names = {on["macos"]["source"] for on in self.languages.values() if "source" in on["macos"]}
+        sources = [{"id": f"com.apple.keylayout.{name}", "languages": ["en"]} for name in sorted(names)]
+        for tag, on in self.languages.items():
+            if "source" not in on["macos"] or tag.startswith(gen_os_layouts.INPUT_METHOD):
+                continue
             with self.subTest(tag=tag):
-                self.assertEqual(self.languages[tag]["macos"]["source"],
-                                 _ID_HINTS[tuple(tag.split("-"))][0])
+                self.assertEqual(pick_input_source(sources, *tag.split("-"))["id"],
+                                 "com.apple.keylayout." + on["macos"]["source"])
 
 
 if __name__ == "__main__":

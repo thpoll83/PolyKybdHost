@@ -61,12 +61,12 @@ class TableTest(unittest.TestCase):
             self.assertLessEqual(set(entry), {"windows", "macos", "linux"}, code)
             self.assertRegex(entry.get("windows", "00000409"), r"^[0-9a-f]{8}$", code)
 
-    def test_layouts_the_windows_default_gets_wrong(self):
-        """Dutch: Windows gives US-International. Azerbaijani: the Cyrillic layout."""
-        self.assertEqual(layout_of("nl", "NL", "windows"), "00000413")
+    def test_layout_of(self):
+        """Dutch: Windows gives US-International. Azerbaijani: not the Cyrillic layout."""
+        self.assertEqual(layout_of("nl", "NL", "windows"), "00020409")
         self.assertEqual(layout_of("az", "AZ", "windows"), "0000042c")
         self.assertEqual(layout_of("tt", "RU", "linux"), "ru+tt")
-        self.assertEqual(layout_of("de", "DE", "macos"), "German-DIN-2137")
+        self.assertEqual(layout_of("de", "DE", "macos"), "German")
         # 00010445 types no letter with AltGr, and the keycaps show the AltGr letters of 00000445.
         self.assertEqual(layout_of("bn", "BD", "windows"), "00000445")
         self.assertIsNone(layout_of("ja", "JP", "windows"))      # an input method
@@ -92,6 +92,20 @@ class MissingLettersTest(unittest.TestCase):
         self.assertEqual(set(missing_letters("ba", "RU", "macos", "RussianWin")), set("ғҙҡңҫүһәө"))
         self.assertGreater(len(missing_letters("bn", "BD", "windows", "00000439")), 30)
         self.assertEqual(missing_letters("uz", "UZ", "linux", "us"), "ʻ")
+
+    def test_inuktitut_in_two_scripts(self):
+        """iu-CA shows the syllables, which Windows types only with Caps Lock. il-CA shows
+        Latin letters, and the syllables with Caps Lock: only Naqittaut of Windows does so."""
+        self.assertIsNone(layout_of("iu", "CA", "windows"))
+        self.assertIn("ᐃ", missing_letters("iu", "CA", "windows", "0001045d"))
+        self.assertEqual(missing_letters("iu", "CA", "linux", "ca+ike"), "")
+        self.assertEqual(layout_of("il", "CA", "windows"), "0001045d")
+        self.assertEqual(missing_letters("il", "CA", "windows", "0001045d"), "")
+        for system, layout in (("windows", "0000085d"), ("linux", "ca"), ("macos", "US")):
+            with self.subTest(system=system):
+                self.assertIn("ᐃ", missing_letters("il", "CA", system, layout))
+        self.assertIsNone(layout_of("il", "CA", "linux"))
+        self.assertIsNone(layout_of("il", "CA", "macos"))
 
     def test_no_letter_is_missing(self):
         for lang, country, system, layout in (

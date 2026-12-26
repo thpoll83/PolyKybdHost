@@ -92,6 +92,18 @@ def check_legend(text, where: str) -> list[int]:
     return cps
 
 
+def right_to_left(normal_legends) -> bool:
+    """The keyboard draws the brackets of the language mirrored: more of the legends of
+    KC_A..KC_Z begin with a letter of Hebrew, Arabic, Syriac, Thaana or N'Ko than with
+    another one. lang_is_rtl() in the firmware (1.29.0)."""
+    score = 0
+    for text in normal_legends:
+        if text:
+            cp = ord(text[0])
+            score += 1 if 0x590 <= cp <= 0x8FF or 0xFB1D <= cp <= 0xFDFF or 0xFE70 <= cp <= 0xFEFE else -1
+    return score > 0
+
+
 def variants(spec, key: str) -> dict:
     """The legends of one key by variant, with the Shift legend a single letter implies."""
     if isinstance(spec, str):

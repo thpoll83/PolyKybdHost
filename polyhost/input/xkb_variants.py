@@ -34,7 +34,8 @@ Cyrillic. Samoan and Tongan have no xkb layout; `us(haw)` types their macrons an
 An empty variant names the default layout of ANOTHER country, for a language whose own
 country's layout is a different script or arrangement: `et` is Ethiopic (om-ET is
 Latin), `tz` is Swahili in Arabic script, `lk` Sinhala, `pk` Urdu, `my` Jawi, and `cd`
-a layout of its own with accents on the number row. Without the entry the country's
+a layout of its own with accents on the number row. `ca` is Canadian French, so en-CA and cr-CA
+(whose keycaps show the English layout) use `us`. Without the entry the country's
 layout would be selected whenever it is installed.
 
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
@@ -62,6 +63,7 @@ XKB_VARIANTS = {
     "as-IN": ("in", "ben"),
     "bn-BD": ("in", "ben"),
     "ks-IN": ("in", "urd-winkeys"),
+    "ur-PK": ("pk", "urd-nla"),
     "en-IN": ("in", "eng"),
     "bo-CN": ("cn", "tib"),
     "zg-MA": ("ma", "tifinagh"),
@@ -88,6 +90,7 @@ XKB_VARIANTS = {
     "cv-RU": ("ru", "cv"),
     "os-RU": ("ru", "os_winkeys"),
     "fr-CH": ("ch", "fr"),
+    "lb-LU": ("ch", "fr"),
     "pz-PL": ("pl", "qwertz"),
     "rl-RS": ("rs", "latin"),
     "tf-TR": ("tr", "f"),
@@ -105,6 +108,8 @@ XKB_VARIANTS = {
     "ln-CD": ("fr", ""),
     "om-ET": ("us", ""),
     "sw-TZ": ("us", ""),
+    "en-CA": ("us", ""),
+    "cr-CA": ("us", ""),
     "en-LK": ("us", ""),
     "en-PK": ("us", ""),
     "ms-MY": ("us", ""),

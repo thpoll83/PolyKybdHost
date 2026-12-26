@@ -95,6 +95,8 @@ def split_cps(cps, tok_for):
     return el
 
 
+# KC_NONUS_HASH shows the legends of KC_BACKSLASH: one tile for both.
+SHEET = [[kc for kc in row if kc != "KC_NONUS_HASH"] for row in op.SHEET]
 DC_NAME = re.compile(r"_DC_([0-9A-F]{4,5})$")
 
 
@@ -136,7 +138,7 @@ def extract_lang(L: "op.Lang", li: int, tok_for, pairs: dict | None = None,
     caller folds into the shared pool.
     """
     keys, used = {}, set()
-    for rowk in op.SHEET:
+    for rowk in SHEET:
         for kc in rowk:
             if kc not in op.ROW:
                 continue
@@ -537,13 +539,14 @@ def build_data(qmk: str, codes=None) -> dict:
                     "lvnote": {o: v.get("note") for o, v in (levels.get(c) or {}).items()
                                if isinstance(v, dict) and v.get("note")},
                     "altgrhalf": {cat: op.get_setting(L, row, li, op.VAR_ALTGR)
-                                  for cat, row in op.ALTGR_HALF.items()}}
-        used |= u
+                                  for cat, row in op.ALTGR_HALF.items()},
+                    "rtl": op.right_to_left(L, li)}
+        used |= {op.MIRROR.get(x, x) for x in u} if langs[c]["rtl"] else u
 
     pool = glyph_pool(R, used)
     add_boxes(pool, langs, R.fonts[0].yAdvance)
-    return {"order": order, "langs": langs, "glyphs": pool, "rows": op.SHEET,
-            "base_yadv": R.fonts[0].yAdvance, "HIDE": op.HIDE,
+    return {"order": order, "langs": langs, "glyphs": pool, "rows": SHEET,
+            "base_yadv": R.fonts[0].yAdvance, "HIDE": op.HIDE, "mirror": op.MIRROR,
             "regions": LANG_REGION_ORDER + ["Other"],
             "consts": {"BASELINE": op.BASELINE, "BUFFER_X": op.BUFFER_X, "OLED_W": op.OLED_W,
                        "OLED_H": op.OLED_H, "SCREEN_WIDTH": op.SCREEN_WIDTH,
