@@ -266,7 +266,7 @@ class TestPolyKybdMockAllFirmwareLanguages(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(langs, _ALL_FIRMWARE_LANGS)
 
-    def test_lang_list_has_245_entries(self):
+    def test_lang_list_has_every_entry(self):
         self.assertEqual(len(self.mock.get_lang_list()), 251)
 
     def test_all_language_codes_present(self):
