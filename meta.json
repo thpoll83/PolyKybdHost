@@ -1,0 +1,20 @@
+{
+ "format": 1,
+ "repo": "PolyKybdHost",
+ "commit": "569ffcaef489d1a5c204634c125cce224e80c9a0",
+ "dirty": false,
+ "scope": [
+  "polyhost/",
+  "scripts/",
+  "tools/",
+  "tests/"
+ ],
+ "variants": [],
+ "created": "2026-12-26T22:03:53+00:00",
+ "stats": {
+  "files": 1320,
+  "symbols": 22403,
+  "calls": 140567,
+  "imports": 10721
+ }
+}
