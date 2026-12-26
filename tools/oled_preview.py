@@ -1508,6 +1508,7 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
     # stays while Shift is held or Caps Lock is on, and shows the Shift+AltGr character
     # with Shift.
     alt = None; alt_x = 0; alt_y = BASELINE; alt_dim = False
+    alt_top = False; amin = amax = aymn = aymx = 0
     v_off = get_setting(L, vrow, li, VAR_ALTGR); h_off = get_setting(L, hrow, li, VAR_ALTGR)
     if v_off != HIDE and h_off != HIDE:
         alt = L.var(li, row, VAR_ALTGR)
