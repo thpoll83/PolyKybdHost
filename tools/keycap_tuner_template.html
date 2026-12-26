@@ -956,8 +956,8 @@ function exportLang(S){const out=[];
  for(const os in S.lvSet||{}){const sv=(S.osOwn||{})[os]||{};
   for(const kc in S.lvSet[os]){const E=(sv[kc]||{}).altgr,
     fromData=((((DATA.langs[S.code].os||{})[os]||{})[kc]||{}).ov||[]).includes("altgr"),
-    ref=fromData?(E&&!E.odrop?E.otok:""):tk(S.st[kc].altgr);
-   const cur=tk(E);if(cur===ref||(fromData&&E&&!E.drop&&cur===E.ocell))continue;
+    ref=fromData?((E&&E.ocell)||""):tk(S.st[kc].altgr);
+   const cur=tk(E);if(cur===ref)continue;
    out.push(`[os ${os}] ${kc} altgr: `+(cur||"<drop / empty>"));}}
  // cells moved or changed in a Linux / macOS view (cellEd): an os_legends.yaml entry
  for(const os in S.osEd||{})for(const kc in S.osEd[os])for(const el in S.osEd[os][kc]){
