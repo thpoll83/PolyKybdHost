@@ -8,6 +8,7 @@ import unittest.mock as mock
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 try:
+    from PyQt5.QtCore import QEvent
     from PyQt5.QtWidgets import QApplication, QMenu
     from polyhost.host import PolyHost
     _QT = True
@@ -161,9 +162,18 @@ class AgentOpenRequestTest(unittest.TestCase):
         host = _Stub()
         host.log = mock.MagicMock()
         host._on_agent_open_request = types.MethodType(PolyHost._on_agent_open_request, host)
-        self.addCleanup(lambda: getattr(host, "_agent_open_box", None)
-                        and host._agent_open_box.close())
+        self.addCleanup(self._destroy_box, host)
         return host
+
+    def _destroy_box(self, host):
+        """Free the box now. The offscreen platform keeps a closed window as the focus
+        window, and `host` is a reference cycle: Python's collector freed the box in the
+        event filter of a later test, while Qt sent the box an event (segmentation fault)."""
+        box = getattr(host, "_agent_open_box", None)
+        if box is not None:
+            box.close()
+            box.deleteLater()
+            self.app.sendPostedEvents(None, QEvent.DeferredDelete)
 
     def test_asks_and_opens_only_on_open(self):
         url = "https://claude.ai/code/session_abc"
