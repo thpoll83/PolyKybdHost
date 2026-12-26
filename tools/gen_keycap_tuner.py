@@ -199,36 +199,41 @@ load_os_legends = op.load_os_legends
 
 
 def os_keys(L: "op.Lang", li: int, code: str, legends: dict, tok_for,
-            pairs: dict | None, dc_cps: set | None) -> dict:
+            pairs: dict | None, dc_cps: set | None, windows: dict | None = None) -> dict:
     """{os: {keycode: {base, shift, altgr}}} for the keys an OS block in
     os_legends.yaml changes, drawn the way the firmware draws them on that OS:
     the entry replaces single cells of the layout's column, and a key whose base
-    ends up empty is drawn from en-US, all of it (lang_cell, translate_keycode)."""
+    ends up empty takes base and Shift from en-US on that OS (lang_cell,
+    translate_keycode). `windows` is the keys of extract_lang(): a preview that
+    differs from it is the OS's own too."""
+    def with_entry(lang, row, entry):
+        raw = {c: L.cell(lang, row, v) for c, v in CELLS.items()}
+        raw.update({c: v if v != "" else None for c, v in entry.items() if c in raw})
+        return raw
+
     out = {}
     for os_name in OS_VIEWS:
         block = (legends.get(code) or {}).get(os_name) or {}
+        first = (legends.get(L.langs[0]) or {}).get(os_name) or {}
         keys = {}
-        for kc, entry in block.items():
+        for kc in [*block, *(k for k in first if k not in block)]:
+            entry, us_entry = block.get(kc, {}), first.get(kc) or {}
             if kc not in op.ROW or not isinstance(entry, dict):
                 continue
             row = op.ROW[kc]
-            raw = {c: L.cell(li, row, v) for c, v in CELLS.items()}
-            for c, v in entry.items():
-                if c in raw:
-                    raw[c] = v if v != "" else None
+            raw = with_entry(li, row, entry)
             base = L.resolve(raw["base"])
+            if base is not None and kc not in block:
+                continue              # the layout has the key: nothing from en-US
             if base is None:          # base and Shift come from en-US
-                # ...but the AltGr legend is the key's own AltGr cell when it has one,
-                # and en-US's only when it has none (translate_keycode_only_altgr).
-                altgr = L.resolve(raw["altgr"])
-                if altgr is None:
-                    altgr = L.resolve(L.cell(0, row, op.VAR_ALTGR))
-                e = {"base": split_cps(L.resolve(L.cell(0, row, op.VAR_SMALL)), tok_for),
-                     "shift": split_cps(L.resolve(L.cell(0, row, op.VAR_SHIFT)), tok_for),
-                     "altgr": split_cps(altgr, tok_for)}
+                us = with_entry(0, row, us_entry)
+                # ...but the AltGr legend is the key's own (translate_keycode_only_altgr).
+                e = {"base": split_cps(L.resolve(us["base"]), tok_for),
+                     "shift": split_cps(L.resolve(us["shift"]), tok_for),
+                     "altgr": split_cps(L.resolve(raw["altgr"]), tok_for)}
                 if e["base"]:
                     e["base"]["fb"] = True
-                e["ov"] = list(CELLS)     # the whole key is the OS's
+                e["ov"] = [c for c in CELLS if kc in block or c != "altgr"]   # the whole key is the OS's
             else:
                 e = {"base": split_cps(base, tok_for),
                      "shift": split_cps(L.resolve(raw["shift"]), tok_for),
@@ -242,6 +247,9 @@ def os_keys(L: "op.Lang", li: int, code: str, legends: dict, tok_for,
             for k, el in e.items():
                 if k != "ov" and el and pairs:
                     add_circle_alt(el, pairs, tok_for, dc_cps)
+            # On Windows the preview is hidden, or comes from en-US: not so on this OS.
+            if windows and "shift" not in e["ov"] and e["shift"] != (windows.get(kc) or {}).get("shift"):
+                e["ov"].append("shift")
             keys[kc] = e
         if keys:
             out[os_name] = keys
@@ -345,11 +353,13 @@ def level_choices(L: "op.Lang", li: int, code: str, levels: dict, legends: dict,
     return out
 
 
-def shift_hints(L: "op.Lang", code: str) -> dict:
-    """{os: {keycode: glyph codepoints}}: what the AltGr hint shows while Shift is held,
-    [] for no hint. The cell's size codes are left out, the template has them already."""
+def level_glyphs(table: dict, code: str) -> dict:
+    """{os: {keycode: glyph codepoints}} of a layout, from op.shift_altgr_table() (what the
+    AltGr hint shows while Shift is held, [] for no hint) or op.altgr_held_table() (what
+    AltGr types on a key without a hint). The cell's size codes are left out, the template
+    has them already."""
     return {os_name: {kc: [c for c in cps if c >= 0x20] for kc, cps in keys.items()}
-            for os_name, keys in (op.shift_altgr_table(L).get(code) or {}).items()}
+            for os_name, keys in (table.get(code) or {}).items()}
 
 
 ELEMENTS = {"base": "Base", "shift": "Shift", "altgr": "AltGr"}
@@ -409,6 +419,11 @@ def to_check(new: dict, marks: dict) -> list:
     "To check" row. These have a changed base or Shift legend, or a new AltGr hint that is a
     letter or a vowel sign. A new sign (– ™) or a removed hint alone has a green dot on its
     key and no button: it follows a rule and looks the same on every layout."""
+    # A sign on the dotted circle is a private codepoint: judge it by the sign itself.
+    bare = {el["glyph"][0]: el["alt"]["glyph"][0]
+            for lang in new["langs"].values()
+            for keys in (lang["keys"], *lang["os"].values()) for cells in keys.values()
+            for el in (cells.get(e) for e in ELEMENTS) if el and el.get("circ") and el.get("alt")}
     groups = {}
     for code, per_os in marks.items():
         if per_os == "new":
@@ -417,9 +432,12 @@ def to_check(new: dict, marks: dict) -> list:
         seen, look = [], False
         for os_name, keys in per_os.items():
             for kc, why in sorted(keys.items()):
-                altgr = _look(new, code, os_name, kc)["altgr"]
-                text = "".join(chr(c) for c in (altgr[1] if altgr else []) if c >= 0x20)
-                seen.append((os_name, kc, why, text))
+                drawn = {el: tuple(c for c in (cell[1] if cell else ()) if c >= 0x20)
+                         for el, cell in _look(new, code, os_name, kc).items()}
+                names = why.split(" changed")[0].split(", ") if "changed" in why else []
+                seen.append((os_name, kc, why, drawn["altgr"],
+                             tuple(drawn[el] for el, n in ELEMENTS.items() if n in names)))
+                text = "".join(chr(bare.get(c, c)) for c in drawn["altgr"])
                 if "changed" in why:   # not a mark that only points at the hint's level
                     look |= (not why.startswith("AltGr changed")
                              or any(unicodedata.category(c)[0] in "LM" for c in text))
@@ -510,15 +528,15 @@ def build_data(qmk: str, codes=None) -> dict:
     for c in order:
         li = L.langs.index(c)
         keys, offsets, u = extract_lang(L, li, tok_for, pairs, dc_cps)
-        per_os = os_keys(L, li, c, legends, tok_for, pairs, dc_cps)
+        per_os = os_keys(L, li, c, legends, tok_for, pairs, dc_cps, keys)
         lv = level_choices(L, li, c, levels, legends, tok_for, R, dc_of, comp)
         for k in lv.values():
             for e in k.values():
                 for el in (e["a"], e["s"]):
                     if el and not el["miss"]:
                         u.update(x for x in el["glyph"] if x >= 0x20)
-        sa = shift_hints(L, c)
-        u.update(x for k in sa.values() for cps in k.values() for x in cps)
+        sa, ha = level_glyphs(op.shift_altgr_table(L), c), level_glyphs(op.altgr_held_table(L), c)
+        u.update(x for t in (sa, ha) for k in t.values() for cps in k.values() for x in cps)
         for k in per_os.values():
             for e in k.values():
                 for n, el in e.items():
@@ -530,7 +548,9 @@ def build_data(qmk: str, codes=None) -> dict:
         # AltGr hint (0 original, 1 small font, 2 half), round-tripped like an offset. `region` groups the
         # layout bar like the keyboard's language menu (from the host's table).
         langs[c] = {"keys": keys, "offsets": offsets, "region": region_of(c), "name": name_of(c), "os": per_os,
-                    "lv": lv, "sa": sa,
+                    "lv": lv, "sa": sa, "ha": ha,
+                    # the keys without a hint that show the Shift+AltGr character at rest
+                    "rest": op.rest_hint_table(L).get(c) or {},
                     # clipping accepted in an earlier session (lang/bounds_accept.yaml):
                     # {keycode: {base|shift|altgr: px}}
                     "accept": accept.get(c) or {},

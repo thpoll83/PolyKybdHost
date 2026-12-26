@@ -60,8 +60,8 @@ Shift+AltGr character at rest although AltGr types another gets the dot too. Cap
 because the tuner draws none.
 
 The **Shift** buttons on both sides of the keyboard draw every key with Shift held, so
-the hints show the Shift+AltGr characters. They do so while the mouse is on one. A click
-keeps that view, and the next click goes back to the view from before. The Shift picture of
+the hints show the Shift+AltGr characters, also on a key without a hint at rest. They do
+so while the mouse is on a button. A click keeps that view, and the next click goes back to the view from before. The Shift picture of
 a key sets the same view.
 
 Every layout is **scanned at load** (~1 s for all 160, chunked so the page stays
@@ -180,7 +180,10 @@ An amber `*` marks everything that differs from the loaded layout.
   - **resting** — the legend plus its two hints. This is the view the offsets are
     tuned against, and the only one that feeds the layout bar's warning badges (a
     held view has different offsets, so folding its clip count in would quietly
-    change what "N clipped keys" means).
+    change what "N clipped keys" means). A **striped** hint (every other line dark) is a
+    character that needs Shift+AltGr, on a key without an AltGr hint: `}` on 0 of Russian
+    on macOS. The firmware chooses these keys (`lang/shift_altgr.py --rest`), so there is no
+    box for them. A key whose AltGr hint you hide shows one when it is in that list.
   - **Shift held** — `translate_keycode(shift=true)`: the **Shift cell becomes the
     legend**, and where the layout has none it falls back to the base. The legend is
     coloured by provenance — **blue** from the Shift cell, **green** fallen back —
@@ -194,9 +197,9 @@ An amber `*` marks everything that differs from the loaded layout.
     key's own category, `VAR_ALTGR` — so holding AltGr enlarges the glyph *in place*
     rather than moving it. It differs from the hint only in being full size (never
     the ½-AltGr), alone on the keycap, and clamped as a legend rather than laid out
-    around the base. A key with no AltGr cell, or a `HIDE` on either axis, falls
-    through to the resting legend — so this view always shows what the key would
-    actually type. A bare nukta (U+093C / U+09BC) is composed onto the base
+    around the base. A key with no AltGr cell shows the character AltGr types in the
+    place of the base legend. A key on which AltGr types nothing, or a `HIDE` on
+    either axis, keeps the resting legend. A bare nukta (U+093C / U+09BC) is composed onto the base
     consonant, as the firmware does.
     **Shift+AltGr held** draws the Shift+AltGr character the same way.
     **So the AltGr position of an All tab moves the hint and the held glyph together**, which is
@@ -219,6 +222,8 @@ An amber `*` marks everything that differs from the loaded layout.
     **1148 (67%)** now land exactly on the hint's position and the rest are pulled
     back a median **5 px**, worst the `ar-*` `KC_F` letters at 34–38 px where a wide
     script glyph cannot fit at `x=+55`.
+    The Shift+AltGr character is in the lower right, in blue: in the place and at the size
+    of the AltGr hint, the same as while Shift is held.
 - ⚠️ A key whose Shift preview the firmware **suppresses** as a case pair carries a
   blue **no preview** badge while the keyboard shows Shift held, and a note in the
   editor. The cell is still live — it is the uppercase — it is just not

@@ -16,8 +16,10 @@ class _Lang:
     langs = ["xx-XX"]
     _os_name = "windows"
 
-    def __init__(self, table):
+    def __init__(self, table, held=None, rest=None):
         self.shift_altgr = table
+        self.altgr_held = held or {}
+        self.rest_hints = rest or {}
 
     def var(self, li, row, var):
         return [0x101] if row in (A, E) else None
@@ -35,8 +37,39 @@ class HintTest(unittest.TestCase):
     def test_nothing_typed_is_no_hint(self):
         self.assertIsNone(op.altgr_hint(self.L, 0, E, True))
 
-    def test_a_key_without_a_legend_gets_none(self):
-        self.assertIsNone(op.altgr_hint(self.L, 0, op.ROW["KC_Q"], True))
+    def test_a_key_without_a_hint_shows_it_too(self):
+        q = op.ROW["KC_Q"]
+        self.assertIsNone(op.altgr_hint(self.L, 0, q, False))
+        self.assertEqual(op.altgr_hint(self.L, 0, q, True), [0x21])
+
+    def test_altgr_held_has_it_in_the_corner(self):
+        self.assertEqual(op.altgr_corner(self.L, 0, A), [0x100])
+        self.assertEqual(op.altgr_corner(self.L, 0, op.ROW["KC_Q"]), [0x21])
+
+    def test_altgr_held_shows_what_it_types_without_a_hint(self):
+        q = op.ROW["KC_Q"]
+        L = _Lang(self.L.shift_altgr, {"xx-XX": {"windows": {"KC_Q": [0x3C], "KC_A": [0x3D]}}})
+        self.assertIsNone(op.altgr_hint(L, 0, q, False))
+        self.assertEqual(op.altgr_legend(L, 0, q, False), [0x3C])
+        self.assertEqual(op.altgr_legend(L, 0, A, False), [0x101])     # the cell has priority
+        self.assertEqual(op.altgr_corner(L, 0, q), [0x21])
+
+    def test_a_striped_hint_only_on_the_keys_of_the_firmware(self):
+        q = op.ROW["KC_Q"]
+        L = _Lang(self.L.shift_altgr, rest={"xx-XX": {"windows": ["KC_Q"]}})
+        self.assertEqual(op.rest_hint(L, 0, q), [0x21])
+        self.assertIsNone(op.rest_hint(L, 0, E))
+        self.assertIsNone(op.rest_hint(self.L, 0, q))       # a firmware without the list
+        L._os_name = "linux"
+        self.assertIsNone(op.rest_hint(L, 0, q))
+
+    def test_no_corner_with_the_character_of_the_legend(self):
+        L = _Lang(self.L.shift_altgr, {"xx-XX": {"windows": {"KC_Q": [0x21]}}})
+        self.assertIsNone(op.altgr_corner(L, 0, op.ROW["KC_Q"]))
+
+    def test_no_corner_without_a_character_of_its_own(self):
+        self.assertIsNone(op.altgr_corner(self.L, 0, E))
+        self.assertIsNone(op.altgr_corner(_Lang({}), 0, A))
 
     def test_without_an_entry_the_cell_stays(self):
         self.assertEqual(op.altgr_hint(_Lang({}), 0, A, True), [0x101])
@@ -115,11 +148,25 @@ class ToCheckTest(unittest.TestCase):
     def test_a_new_sign_or_a_removed_hint_is_no_entry(self):
         self.assertEqual(self.check(a="™", b=None), [])
 
+    def test_different_base_legends_are_two_entries(self):
+        new, old = data(), data()
+        for d in (new, old):
+            lang = d["langs"].pop("xx-XX")
+            d["langs"], d["order"] = {c: copy.deepcopy(lang) for c in "abc"}, list("abc")
+        for code, char in zip("abc", "xyx"):
+            new["langs"][code]["keys"]["KC_A"]["base"] = cell(ord(char))
+        self.assertEqual(G.to_check(new, G.change_marks(new, old)), [["a", "c"], ["b"]])
+
+    def test_a_vowel_sign_on_the_dotted_circle_is_an_entry(self):
+        new = data()
+        new["langs"]["xx-XX"]["keys"]["KC_E"]["altgr"] = {
+            **cell(0xE10E), "circ": True, "alt": {"glyph": [0x948], "tok": ""}}
+        self.assertEqual(G.to_check(new, G.change_marks(new, data())), [["xx-XX"]])
+
     def test_a_changed_shift_legend_is_one(self):
         new = data()
         new["langs"]["xx-XX"]["keys"]["KC_A"]["base"] = cell(33)
         self.assertEqual(G.to_check(new, G.change_marks(new, data())), [["xx-XX"]])
-
 
     def test_a_hint_with_the_shift_altgr_character_alone_is_no_entry(self):
         new = data()
