@@ -70,9 +70,11 @@ class PreviewOsTest(unittest.TestCase):
         self.assertEqual(dlg._key_cache, {})
         self.assertEqual(dlg._preview._os, "MACOS")
 
-    def test_symbol_mode_disables_it(self):
+    def test_symbol_mode_and_a_list_of_names_disable_it(self):
         dlg = self._dialog()
         dlg.set_keycap_mode(kb.KEYCAP_SYMBOL)
+        self.assertTrue(dlg.preview_os.isEnabled())     # the key list draws keycaps
+        dlg.set_list_keycaps(False)
         self.assertFalse(dlg.preview_os.isEnabled())
         dlg.set_keycap_mode(kb.KEYCAP_PREVIEW)
         self.assertTrue(dlg.preview_os.isEnabled())

@@ -116,9 +116,11 @@ class PreviewLanguageTest(unittest.TestCase):
         # ㅁ is not a: the picture ON the key changed, not just a cache
         self.assertNotEqual(before.toImage(), after.toImage())
 
-    def test_symbol_mode_disables_it(self):
+    def test_symbol_mode_and_a_list_of_names_disable_it(self):
         dlg = self._dialog(_CoreWithLang("enUS"))
         dlg.set_keycap_mode(kb.KEYCAP_SYMBOL)
+        self.assertTrue(dlg.preview_lang.isEnabled())     # the key list draws keycaps
+        dlg.set_list_keycaps(False)
         self.assertFalse(dlg.preview_lang.isEnabled())
         dlg.set_keycap_mode(kb.KEYCAP_PREVIEW)
         self.assertTrue(dlg.preview_lang.isEnabled())

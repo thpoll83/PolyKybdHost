@@ -22,6 +22,8 @@ SEARCH_ROLE = Qt.UserRole + 1
 MAIN_ROLE = Qt.UserRole + 2
 MAX_VISIBLE = 16
 FIELD_CHARS = 26
+USUAL_LANG = "en-US"     # its name is never cut off, see minimumSizeHint()
+FIELD_MARGIN = 8         # px: the margins of the text field in the box, and the cursor
 
 
 @functools.lru_cache(maxsize=1)
@@ -156,6 +158,16 @@ class LanguagePicker(QComboBox):
         edit.installEventFilter(self)
         # noinspection PyUnresolvedReferences
         self.currentIndexChanged.connect(self._on_index_changed)
+
+    def minimumSizeHint(self):  # noqa: N802 — Qt override
+        """Room for the whole name of the usual language, in the font of the field."""
+        size, metrics = super().sizeHint(), self.fontMetrics()
+        # sizeHint() is the frame and the arrow around FIELD_CHARS times an "X".
+        around = size.width() - FIELD_CHARS * metrics.horizontalAdvance("X")
+        # The text field can have another font than the box around it.
+        name = self.lineEdit().fontMetrics().horizontalAdvance(label(USUAL_LANG))
+        size.setWidth(around + name + FIELD_MARGIN)
+        return size
 
     def language(self):
         return self.currentData()

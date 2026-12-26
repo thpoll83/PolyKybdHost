@@ -668,6 +668,31 @@ tab by prefix. A name that matches no rule lands in "Additional", the second tab
 
 ---
 
+## Keycaps in the key list (`keycode_browser.py`)
+
+The strip beside the key list (`SideStrip`) has two buttons, Names and Preview. With Preview (the default)
+each tile shows the picture of its key and the name below it. A key without a picture keeps
+its name only: `KC_NO`, the steno keys and most of QMK's own keys, which the firmware has no
+legend for. With firmware data 1.25 about 650 of the 1529 tiles have a picture, 98 of 102 on
+the Standard tab.
+
+- `KbLayoutDialog._list_keycap()` draws a tile through the same renderers as the board, in
+  the preview language and for the preview OS. The two lists stay enabled in Symbol mode
+  while the key list shows keycaps.
+- The picture is always the flat 72x40 bitmap at a whole number of screen pixels, also in
+  Real mode: the panel simulation needs three screen pixels for each display pixel.
+- `KeycodeBrowser.set_keycaps()` draws the tab in front and marks the others. They are drawn
+  when they are shown, because the largest one (Additional, 664 keys) takes 0.2 to 0.3 s.
+  Call it again after everything that changes a legend: language, OS, macros.
+- **The buttons are turned by 90 degrees, in a strip to the right of the part they change**
+  (`gui/side_strip.py`, the maintainer's call, 2026-12-26): Symbol / Preview / Real beside the
+  board, Names / Preview beside the list. A strip takes 35 px of width. A line above the list
+  took height: with the strips the board is 10 % larger at 1500x950, 7 % larger
+  at 1920x1000 and 1 % smaller at 2560x1340.
+- The language and the OS of the preview are on the line of the layer buttons, behind one
+  label. Below HeaderRow's `one_line_width()` they go to a second line. The language field
+  gives way first, down to a width that still shows "English, United States (en-US)".
+
 ## The preview-language picker (`language_picker.py`)
 
 An editable combo box over the languages of the preview data (241 with firmware 1.25.3).
@@ -718,7 +743,7 @@ Two sources change with the OS, and both are in the export:
 - **The editor opens maximized and in Real** (the maintainer's call, 2026-10-07).
   `_default_keycap_mode()` falls back to Preview when the panel simulation is
   unavailable and to Symbol without the fonts, the same rules that enable the
-  header's buttons; `tests/gui/macro_keycap_editor_test.py` pins both.
+  strip's buttons; `tests/gui/macro_keycap_editor_test.py` pins both.
 - **Each key is MOVED onto its photographed OLED**: its `display_rect()` is mapped
   onto the quad with `QTransform.quadToQuad`, and the key then paints only the
   simulated panel (`set_photo_mode`). ⚠️ The keys therefore sit where the PCB puts

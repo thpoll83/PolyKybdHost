@@ -40,3 +40,26 @@ def fits_at(font: QFont, text: str, px: int, width: float, height: float) -> boo
     f.setPixelSize(px)
     w, h = text_size(f, text)
     return w <= width and h <= height
+
+
+def fit_words(font: QFont, text: str, width: float, height: float,
+              max_px: int, min_px: int) -> tuple[str, int]:
+    """`text` with new line breaks, and the largest pixel size at which it fits.
+
+    The breaks of `text` are not kept: each line takes as many words as its width allows.
+    """
+    f = QFont(font)
+    out = text
+    for px in range(max_px, min_px - 1, -1):
+        f.setPixelSize(px)
+        lines = []
+        for word in text.split():
+            joined = f"{lines[-1]} {word}" if lines else word
+            if lines and text_size(f, joined)[0] <= width:
+                lines[-1] = joined
+            else:
+                lines.append(word)
+        out = "\n".join(lines)
+        if fits_at(f, out, px, width, height):
+            return out, px
+    return out, min_px

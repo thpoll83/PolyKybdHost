@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-25 22:06+0000\n"
+"POT-Creation-Date: 2026-12-26 22:24+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hant_TW\n"
@@ -1170,8 +1170,8 @@ msgid "Open file"
 msgstr "開啟檔案"
 
 #: polyhost/gui/cmd_menu.py:515 polyhost/gui/cmd_menu.py:641
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:213
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:775
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:218
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:810
 msgid "Not Connected"
 msgstr "未連線"
 
@@ -1553,7 +1553,11 @@ msgstr "原始 OLED 外觀：冷白色像素 + 光暈 + 純黑背景上清晰的
 msgid "As seen through the clear keycap cover: adds per-pixel brightness shimmer, a staggered grid and a diffusion blur"
 msgstr "透過透明鍵帽外蓋所見：加上逐像素亮度閃爍、交錯格線與擴散模糊"
 
+#. TRANSLATORS: label of the drop-downs for the language and the operating
+#. system that
+#. the preview is drawn for.
 #: polyhost/gui/fontpack_extend_dialog.py:228
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:424
 msgid "Preview:"
 msgstr "預覽："
 
@@ -2216,7 +2220,7 @@ msgid "Cancelling — waiting for current chunk to finish…"
 msgstr "正在取消 — 等待目前的區塊完成…"
 
 #: polyhost/gui/i18n_qt.py:89 polyhost/gui/settings_dialog.py:187
-#: polyhost/gui/user_lang_settings.py:188
+#: polyhost/gui/user_lang_settings.py:189
 msgid "Language"
 msgstr "語言"
 
@@ -2399,8 +2403,8 @@ msgid "Key layout"
 msgstr "按鍵佈局"
 
 #: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_lang_settings.py:65
-#: polyhost/gui/user_lang_settings.py:299
-#: polyhost/gui/user_lang_settings.py:306
+#: polyhost/gui/user_lang_settings.py:300
+#: polyhost/gui/user_lang_settings.py:307
 #: polyhost/gui/user_languages_tab.py:315
 #: polyhost/gui/user_languages_tab.py:335
 #: polyhost/gui/user_languages_tab.py:436
@@ -2521,7 +2525,7 @@ msgstr "關閉"
 
 #: polyhost/gui/keyboard_settings.py:326 polyhost/gui/settings_dialog.py:54
 #: polyhost/gui/user_lang_settings.py:23 polyhost/gui/user_lang_settings.py:127
-#: polyhost/gui/user_lang_settings.py:269
+#: polyhost/gui/user_lang_settings.py:270
 msgid "Automatic"
 msgstr "自動"
 
@@ -2781,7 +2785,7 @@ msgstr "時間必須介於 {lo} 到 {hi} ms 之間，間隔為 {step} ms。"
 msgid "Tap dance {n}"
 msgstr "Tap Dance {n}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:64
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:65
 msgid "Layers:"
 msgstr "層："
 
@@ -2789,29 +2793,43 @@ msgstr "層："
 msgid "PolyKybd Split72 Layout"
 msgstr "PolyKybd Split72 配置"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:214
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:776
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:219
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:811
 msgid "PolyKybd is not reachable. Please connect the keyboard and try again."
 msgstr "無法連線到 PolyKybd。請連接鍵盤後再試一次。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:215
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:220
 msgid "Could not read layers from device"
 msgstr "無法從裝置讀取層"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:282
-msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
-msgstr "將每個按鍵繪製成鍵盤上顯示的鍵帽。此處未建模其字樣的按鍵會保留鍵碼文字。"
+#. TRANSLATORS: the key list shows the name of each key.
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:279
+msgid "Names"
+msgstr "名稱"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:284
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:279
+msgid "Each key in the list shows its name."
+msgstr "清單中的每個按鍵顯示其名稱。"
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:281
+msgid "Each key in the list shows its keycap as the keyboard draws it, with the name below. A key without a preview shows only its name."
+msgstr "清單中的每個按鍵依鍵盤繪製的鍵帽顯示，名稱在下方。沒有預覽的按鍵只顯示名稱。"
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:283
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:339
 msgid "Unavailable: the keycap fonts and layout tables could not be loaded, so keys show their keycode."
 msgstr "無法使用：無法載入鍵帽字型與配置表，因此按鍵顯示其鍵碼。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:290
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:337
+msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
+msgstr "將每個按鍵繪製成鍵盤上顯示的鍵帽。此處未建模其字樣的按鍵會保留鍵碼文字。"
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:345
 #, python-brace-format
 msgid "Partly unavailable — {reason}"
 msgstr "部分無法使用 — {reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:295
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:350
 #, python-brace-format
 msgid ""
 "Legends read from:\n"
@@ -2821,49 +2839,41 @@ msgstr ""
 "{source}"
 
 #. TRANSLATORS: keycap display mode -- show the raw keycode text.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:312
+#. ⚠️ Symbol stays available even with no fonts: it is the FALLBACK, so
+#. disabling it would leave the group with nothing selectable at all.
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:356
 msgid "Symbol"
 msgstr "符號"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:312
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:356
 msgid "Every key shows its keycode."
 msgstr "每個按鍵都顯示其鍵碼。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:316
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:361
 msgid "Through the panel simulation: emissive pixels, bloom and the diffusion of the clear keycap cover — how the key actually reads."
 msgstr "透過面板模擬：自發光像素、光暈與透明鍵帽外蓋的擴散效果 — 按鍵實際看起來的樣子。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:386
-msgid "Preview language:"
-msgstr "預覽語言："
-
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:398
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:436
 msgid "The layout the previews draw their legends in. Only the preview changes, not the keyboard."
 msgstr "預覽繪製鍵帽標示時使用的配置。只會變更預覽，不會變更鍵盤。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:400
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:438
 msgid "Type a language, a country or a code to search the list."
 msgstr "輸入語言、國家/地區或代碼即可搜尋清單。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:401
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:439
 msgid "Unavailable: the language table could not be loaded."
 msgstr "無法使用：無法載入語言表。"
 
-#. TRANSLATORS: label of a drop-down with Windows, macOS and Linux (operating
-#. system).
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:405
-msgid "OS:"
-msgstr "作業系統："
-
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:412
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:448
 msgid "The operating system the previews draw their legends for. Only the preview changes, not the keyboard."
 msgstr "預覽繪製鍵帽標示時所針對的作業系統。只會變更預覽，不會變更鍵盤。"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:643
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:678
 msgid "Error"
 msgstr "錯誤"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:643
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:678
 #, python-brace-format
 msgid ""
 "Failed to load:\n"
@@ -2874,11 +2884,11 @@ msgstr ""
 "{error}\n"
 "{details}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:682
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:717
 msgid "Edit legend…"
 msgstr "編輯字樣…"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:709
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:744
 msgid "Click the place on the keyboard first, then the marked key below."
 msgstr "請先點選鍵盤上的位置，再點選下方標示的按鍵。"
 
@@ -2907,15 +2917,15 @@ msgstr ""
 msgid "(a firmware checkout is present but is not newer)"
 msgstr "（有韌體簽出版本，但並未較新）"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:67
+#: polyhost/gui/layout_dialog/keycode_browser.py:71
 msgid "Layers && Mods"
 msgstr "層 && 修飾鍵"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:88
+#: polyhost/gui/layout_dialog/keycode_browser.py:92
 msgid "Combos"
 msgstr "組合鍵"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:91
+#: polyhost/gui/layout_dialog/keycode_browser.py:95
 msgid "Tap Dance"
 msgstr "Tap Dance"
 
@@ -5114,18 +5124,19 @@ msgid "Opens the key layout, where you choose the key that gets it"
 msgstr "開啟按鍵佈局，在那裡選擇要放置它的按鍵"
 
 #. TRANSLATORS: keycap display mode -- the rendered keycap image.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:314
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:280
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:358
 #: polyhost/gui/user_lang_board.py:87
 msgid "Preview"
 msgstr "預覽"
 
 #. TRANSLATORS: keycap display mode -- the keycap through the panel simulation.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:316
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:360
 #: polyhost/gui/user_lang_board.py:87
 msgid "Real"
 msgstr "擬真"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:334
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:370
 #: polyhost/gui/user_lang_board.py:99
 #, python-brace-format
 msgid "Unavailable: {reason}"
@@ -5288,77 +5299,77 @@ msgstr "電腦和鍵盤使用此標籤。是否正確？"
 msgid "Own picture"
 msgstr "自訂圖片"
 
-#: polyhost/gui/user_lang_settings.py:171
+#: polyhost/gui/user_lang_settings.py:172
 msgid "Language settings"
 msgstr "語言設定"
 
-#: polyhost/gui/user_lang_settings.py:180
+#: polyhost/gui/user_lang_settings.py:181
 #, python-brace-format
 msgid "e.g. {tag}"
 msgstr "例如 {tag}"
 
-#: polyhost/gui/user_lang_settings.py:181
+#: polyhost/gui/user_lang_settings.py:182
 msgid "Type a language or a country and pick an entry. You can also type the tag, e.g. la-VA, haw-US or sr-Latn-RS."
 msgstr "輸入語言或國家，然後選擇一項。也可以輸入標籤，例如 la-VA、haw-US 或 sr-Latn-RS。"
 
-#: polyhost/gui/user_lang_settings.py:193
+#: polyhost/gui/user_lang_settings.py:194
 msgid "The flag that the keyboard shows for this language. Automatic is the flag of the country in the language tag."
 msgstr "鍵盤為此語言顯示的旗幟。「自動」表示語言標籤中國家的旗幟。"
 
-#: polyhost/gui/user_lang_settings.py:198
+#: polyhost/gui/user_lang_settings.py:199
 msgid "Flag"
 msgstr "旗幟"
 
-#: polyhost/gui/user_lang_settings.py:201
+#: polyhost/gui/user_lang_settings.py:202
 msgid "The keyboard mirrors the brackets of a language that is written from right to left, as the text on the screen shows them. Automatic looks at the letters of the keys A to Z."
 msgstr "對於由右至左書寫的語言，鍵盤會像螢幕上的文字一樣以鏡像方式顯示括號。「自動」依據 A 到 Z 鍵的字母判斷。"
 
-#: polyhost/gui/user_lang_settings.py:208
+#: polyhost/gui/user_lang_settings.py:209
 msgid "Writing direction"
 msgstr "書寫方向"
 
-#: polyhost/gui/user_lang_settings.py:212
+#: polyhost/gui/user_lang_settings.py:213
 msgid "Replace the built-in language with this tag"
 msgstr "取代使用此標籤的內建語言"
 
-#: polyhost/gui/user_lang_settings.py:215
+#: polyhost/gui/user_lang_settings.py:216
 msgid "Always use Unicode input"
 msgstr "一律使用 Unicode 輸入"
 
-#: polyhost/gui/user_lang_settings.py:217
+#: polyhost/gui/user_lang_settings.py:218
 msgid "Also when a keyboard layout is installed for it on this computer"
 msgstr "即使這台電腦上已為其安裝鍵盤配置"
 
-#: polyhost/gui/user_lang_settings.py:223
+#: polyhost/gui/user_lang_settings.py:224
 msgid "Import a CLDR keyboard…"
 msgstr "匯入 CLDR 鍵盤…"
 
-#: polyhost/gui/user_lang_settings.py:224
+#: polyhost/gui/user_lang_settings.py:225
 msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
 msgstr "將 Unicode CLDR 專案的鍵盤配置檔 (.xml) 讀入此視窗。之後由您儲存。"
 
-#: polyhost/gui/user_lang_settings.py:227
+#: polyhost/gui/user_lang_settings.py:228
 msgid "Empty this custom language…"
 msgstr "清空此自訂語言…"
 
-#: polyhost/gui/user_lang_settings.py:271
+#: polyhost/gui/user_lang_settings.py:272
 msgid "Choose a picture…"
 msgstr "選擇圖片…"
 
-#: polyhost/gui/user_lang_settings.py:292
+#: polyhost/gui/user_lang_settings.py:293
 msgid "Choose a picture for the flag"
 msgstr "選擇用作旗幟的圖片"
 
-#: polyhost/gui/user_lang_settings.py:293
+#: polyhost/gui/user_lang_settings.py:294
 msgid "Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 msgstr "圖片 (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 
-#: polyhost/gui/user_lang_settings.py:300
+#: polyhost/gui/user_lang_settings.py:301
 #, python-brace-format
 msgid "Could not read the picture: {error}"
 msgstr "無法讀取圖片：{error}"
 
-#: polyhost/gui/user_lang_settings.py:307
+#: polyhost/gui/user_lang_settings.py:308
 msgid "The keyboard shows the picture like this, with the language code at its right. Use it?"
 msgstr "鍵盤會這樣顯示圖片，右側是語言代碼。要使用嗎？"
 
@@ -5794,7 +5805,7 @@ msgstr "步驟：{n}"
 msgid "Remove the tutorial {title}."
 msgstr "移除教學 {title}。"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:84
+#: polyhost/gui/layout_dialog/keycode_browser.py:88
 #: polyhost/gui/user_overlays_dialog.py:194
 msgid "Macros"
 msgstr "巨集"

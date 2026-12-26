@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-25 22:06+0000\n"
+"POT-Creation-Date: 2026-12-26 22:24+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: pl\n"
@@ -1172,8 +1172,8 @@ msgid "Open file"
 msgstr "Otwórz plik"
 
 #: polyhost/gui/cmd_menu.py:515 polyhost/gui/cmd_menu.py:641
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:213
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:775
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:218
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:810
 msgid "Not Connected"
 msgstr "Nie połączono"
 
@@ -1559,7 +1559,11 @@ msgstr "Surowy wygląd OLED: zimnobiałe piksele + poświata + ostra siatka piks
 msgid "As seen through the clear keycap cover: adds per-pixel brightness shimmer, a staggered grid and a diffusion blur"
 msgstr "Jak widać przez przezroczystą osłonę nasadki: dodaje migotanie jasności pikseli, przesuniętą siatkę i rozmycie dyfuzyjne"
 
+#. TRANSLATORS: label of the drop-downs for the language and the operating
+#. system that
+#. the preview is drawn for.
 #: polyhost/gui/fontpack_extend_dialog.py:228
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:424
 msgid "Preview:"
 msgstr "Podgląd:"
 
@@ -2230,7 +2234,7 @@ msgid "Cancelling — waiting for current chunk to finish…"
 msgstr "Anulowanie — oczekiwanie na zakończenie bieżącego fragmentu…"
 
 #: polyhost/gui/i18n_qt.py:89 polyhost/gui/settings_dialog.py:187
-#: polyhost/gui/user_lang_settings.py:188
+#: polyhost/gui/user_lang_settings.py:189
 msgid "Language"
 msgstr "Język"
 
@@ -2413,8 +2417,8 @@ msgid "Key layout"
 msgstr "Układ klawiszy"
 
 #: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_lang_settings.py:65
-#: polyhost/gui/user_lang_settings.py:299
-#: polyhost/gui/user_lang_settings.py:306
+#: polyhost/gui/user_lang_settings.py:300
+#: polyhost/gui/user_lang_settings.py:307
 #: polyhost/gui/user_languages_tab.py:315
 #: polyhost/gui/user_languages_tab.py:335
 #: polyhost/gui/user_languages_tab.py:436
@@ -2535,7 +2539,7 @@ msgstr "Wyłączona"
 
 #: polyhost/gui/keyboard_settings.py:326 polyhost/gui/settings_dialog.py:54
 #: polyhost/gui/user_lang_settings.py:23 polyhost/gui/user_lang_settings.py:127
-#: polyhost/gui/user_lang_settings.py:269
+#: polyhost/gui/user_lang_settings.py:270
 msgid "Automatic"
 msgstr "Automatyczny"
 
@@ -2795,7 +2799,7 @@ msgstr "Czas musi wynosić od {lo} do {hi} ms w krokach co {step} ms."
 msgid "Tap dance {n}"
 msgstr "Tap dance {n}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:64
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:65
 msgid "Layers:"
 msgstr "Warstwy:"
 
@@ -2803,29 +2807,43 @@ msgstr "Warstwy:"
 msgid "PolyKybd Split72 Layout"
 msgstr "Układ PolyKybd Split72"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:214
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:776
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:219
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:811
 msgid "PolyKybd is not reachable. Please connect the keyboard and try again."
 msgstr "PolyKybd jest nieosiągalna. Podłącz klawiaturę i spróbuj ponownie."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:215
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:220
 msgid "Could not read layers from device"
 msgstr "Nie można odczytać warstw z urządzenia"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:282
-msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
-msgstr "Rysuj każdy klawisz tak, jak nasadkę wyświetlaną przez klawiaturę. Klawisz, którego oznaczenia nie da się tu odwzorować, zachowuje tekst kodu klawisza."
+#. TRANSLATORS: the key list shows the name of each key.
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:279
+msgid "Names"
+msgstr "Nazwy"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:284
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:279
+msgid "Each key in the list shows its name."
+msgstr "Każdy klawisz na liście pokazuje swoją nazwę."
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:281
+msgid "Each key in the list shows its keycap as the keyboard draws it, with the name below. A key without a preview shows only its name."
+msgstr "Każdy klawisz na liście wygląda tak, jak rysuje go klawiatura, z nazwą poniżej. Klawisz bez podglądu pokazuje tylko nazwę."
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:283
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:339
 msgid "Unavailable: the keycap fonts and layout tables could not be loaded, so keys show their keycode."
 msgstr "Niedostępne: nie udało się wczytać czcionek nasadek i tabel układów, więc klawisze pokazują swój kod."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:290
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:337
+msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
+msgstr "Rysuj każdy klawisz tak, jak nasadkę wyświetlaną przez klawiaturę. Klawisz, którego oznaczenia nie da się tu odwzorować, zachowuje tekst kodu klawisza."
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:345
 #, python-brace-format
 msgid "Partly unavailable — {reason}"
 msgstr "Częściowo niedostępne — {reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:295
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:350
 #, python-brace-format
 msgid ""
 "Legends read from:\n"
@@ -2835,49 +2853,41 @@ msgstr ""
 "{source}"
 
 #. TRANSLATORS: keycap display mode -- show the raw keycode text.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:312
+#. ⚠️ Symbol stays available even with no fonts: it is the FALLBACK, so
+#. disabling it would leave the group with nothing selectable at all.
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:356
 msgid "Symbol"
 msgstr "Symbol"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:312
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:356
 msgid "Every key shows its keycode."
 msgstr "Każdy klawisz pokazuje swój kod."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:316
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:361
 msgid "Through the panel simulation: emissive pixels, bloom and the diffusion of the clear keycap cover — how the key actually reads."
 msgstr "Przez symulację panelu: świecące piksele, poświata i rozproszenie przez przezroczystą osłonę nasadki — tak klawisz wygląda naprawdę."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:386
-msgid "Preview language:"
-msgstr "Język podglądu:"
-
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:398
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:436
 msgid "The layout the previews draw their legends in. Only the preview changes, not the keyboard."
 msgstr "Układ, w którym podgląd rysuje oznaczenia klawiszy. Zmienia się tylko podgląd, nie klawiatura."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:400
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:438
 msgid "Type a language, a country or a code to search the list."
 msgstr "Wpisz język, kraj lub kod, aby przeszukać listę."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:401
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:439
 msgid "Unavailable: the language table could not be loaded."
 msgstr "Niedostępne: nie udało się wczytać tabeli języków."
 
-#. TRANSLATORS: label of a drop-down with Windows, macOS and Linux (operating
-#. system).
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:405
-msgid "OS:"
-msgstr "System:"
-
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:412
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:448
 msgid "The operating system the previews draw their legends for. Only the preview changes, not the keyboard."
 msgstr "System operacyjny, dla którego podgląd rysuje oznaczenia klawiszy. Zmienia się tylko podgląd, nie klawiatura."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:643
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:678
 msgid "Error"
 msgstr "Błąd"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:643
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:678
 #, python-brace-format
 msgid ""
 "Failed to load:\n"
@@ -2888,11 +2898,11 @@ msgstr ""
 "{error}\n"
 "{details}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:682
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:717
 msgid "Edit legend…"
 msgstr "Edytuj oznaczenie…"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:709
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:744
 msgid "Click the place on the keyboard first, then the marked key below."
 msgstr "Najpierw kliknij miejsce na klawiaturze, a potem zaznaczony klawisz poniżej."
 
@@ -2921,15 +2931,15 @@ msgstr ""
 msgid "(a firmware checkout is present but is not newer)"
 msgstr "(kopia robocza oprogramowania układowego istnieje, ale nie jest nowsza)"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:67
+#: polyhost/gui/layout_dialog/keycode_browser.py:71
 msgid "Layers && Mods"
 msgstr "Warstwy && modyfikatory"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:88
+#: polyhost/gui/layout_dialog/keycode_browser.py:92
 msgid "Combos"
 msgstr "Kombinacje"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:91
+#: polyhost/gui/layout_dialog/keycode_browser.py:95
 msgid "Tap Dance"
 msgstr "Tap Dance"
 
@@ -5152,18 +5162,19 @@ msgid "Opens the key layout, where you choose the key that gets it"
 msgstr "Otwiera układ klawiszy, gdzie wybierasz klawisz, który go otrzyma"
 
 #. TRANSLATORS: keycap display mode -- the rendered keycap image.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:314
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:280
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:358
 #: polyhost/gui/user_lang_board.py:87
 msgid "Preview"
 msgstr "Podgląd"
 
 #. TRANSLATORS: keycap display mode -- the keycap through the panel simulation.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:316
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:360
 #: polyhost/gui/user_lang_board.py:87
 msgid "Real"
 msgstr "Realistyczny"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:334
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:370
 #: polyhost/gui/user_lang_board.py:99
 #, python-brace-format
 msgid "Unavailable: {reason}"
@@ -5326,77 +5337,77 @@ msgstr "Komputer i klawiatura używają tego znacznika. Czy jest poprawny?"
 msgid "Own picture"
 msgstr "Własny obraz"
 
-#: polyhost/gui/user_lang_settings.py:171
+#: polyhost/gui/user_lang_settings.py:172
 msgid "Language settings"
 msgstr "Ustawienia języka"
 
-#: polyhost/gui/user_lang_settings.py:180
+#: polyhost/gui/user_lang_settings.py:181
 #, python-brace-format
 msgid "e.g. {tag}"
 msgstr "np. {tag}"
 
-#: polyhost/gui/user_lang_settings.py:181
+#: polyhost/gui/user_lang_settings.py:182
 msgid "Type a language or a country and pick an entry. You can also type the tag, e.g. la-VA, haw-US or sr-Latn-RS."
 msgstr "Wpisz język lub kraj i wybierz pozycję. Możesz też wpisać tag, np. la-VA, haw-US lub sr-Latn-RS."
 
-#: polyhost/gui/user_lang_settings.py:193
+#: polyhost/gui/user_lang_settings.py:194
 msgid "The flag that the keyboard shows for this language. Automatic is the flag of the country in the language tag."
 msgstr "Flaga, którą klawiatura pokazuje dla tego języka. „Automatyczny” oznacza flagę kraju ze znacznika języka."
 
-#: polyhost/gui/user_lang_settings.py:198
+#: polyhost/gui/user_lang_settings.py:199
 msgid "Flag"
 msgstr "Flaga"
 
-#: polyhost/gui/user_lang_settings.py:201
+#: polyhost/gui/user_lang_settings.py:202
 msgid "The keyboard mirrors the brackets of a language that is written from right to left, as the text on the screen shows them. Automatic looks at the letters of the keys A to Z."
 msgstr "W języku pisanym od prawej do lewej klawiatura pokazuje nawiasy w lustrzanym odbiciu, tak jak tekst na ekranie. „Automatyczny” zależy od liter klawiszy od A do Z."
 
-#: polyhost/gui/user_lang_settings.py:208
+#: polyhost/gui/user_lang_settings.py:209
 msgid "Writing direction"
 msgstr "Kierunek pisania"
 
-#: polyhost/gui/user_lang_settings.py:212
+#: polyhost/gui/user_lang_settings.py:213
 msgid "Replace the built-in language with this tag"
 msgstr "Zastąp wbudowany język o tym znaczniku"
 
-#: polyhost/gui/user_lang_settings.py:215
+#: polyhost/gui/user_lang_settings.py:216
 msgid "Always use Unicode input"
 msgstr "Zawsze używaj wprowadzania Unicode"
 
-#: polyhost/gui/user_lang_settings.py:217
+#: polyhost/gui/user_lang_settings.py:218
 msgid "Also when a keyboard layout is installed for it on this computer"
 msgstr "Także gdy na tym komputerze jest zainstalowany jego układ klawiatury"
 
-#: polyhost/gui/user_lang_settings.py:223
+#: polyhost/gui/user_lang_settings.py:224
 msgid "Import a CLDR keyboard…"
 msgstr "Importuj klawiaturę CLDR…"
 
-#: polyhost/gui/user_lang_settings.py:224
+#: polyhost/gui/user_lang_settings.py:225
 msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
 msgstr "Wczytuje do tego okna plik układu klawiatury (.xml) projektu Unicode CLDR. Potem trzeba go zapisać."
 
-#: polyhost/gui/user_lang_settings.py:227
+#: polyhost/gui/user_lang_settings.py:228
 msgid "Empty this custom language…"
 msgstr "Opróżnij ten język użytkownika…"
 
-#: polyhost/gui/user_lang_settings.py:271
+#: polyhost/gui/user_lang_settings.py:272
 msgid "Choose a picture…"
 msgstr "Wybierz obraz…"
 
-#: polyhost/gui/user_lang_settings.py:292
+#: polyhost/gui/user_lang_settings.py:293
 msgid "Choose a picture for the flag"
 msgstr "Wybierz obraz flagi"
 
-#: polyhost/gui/user_lang_settings.py:293
+#: polyhost/gui/user_lang_settings.py:294
 msgid "Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 msgstr "Obrazy (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 
-#: polyhost/gui/user_lang_settings.py:300
+#: polyhost/gui/user_lang_settings.py:301
 #, python-brace-format
 msgid "Could not read the picture: {error}"
 msgstr "Nie można odczytać obrazu: {error}"
 
-#: polyhost/gui/user_lang_settings.py:307
+#: polyhost/gui/user_lang_settings.py:308
 msgid "The keyboard shows the picture like this, with the language code at its right. Use it?"
 msgstr "Klawiatura pokazuje obraz w ten sposób, z kodem języka po prawej stronie. Użyć go?"
 
@@ -5832,7 +5843,7 @@ msgstr "Kroki: {n}"
 msgid "Remove the tutorial {title}."
 msgstr "Usuń samouczek {title}."
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:84
+#: polyhost/gui/layout_dialog/keycode_browser.py:88
 #: polyhost/gui/user_overlays_dialog.py:194
 msgid "Macros"
 msgstr "Makra"

@@ -1,4 +1,4 @@
-from PyQt5.QtCore import Qt, pyqtSignal
+from PyQt5.QtCore import QCoreApplication, QEvent, Qt, pyqtSignal
 from PyQt5.QtWidgets import (
     QWidget,
     QTabWidget,
@@ -25,6 +25,10 @@ class KeycodeBrowser(QWidget):
         self.codes_to_name = build_keycode_to_name(self.keycodes)
 
         self.wanted = None                    # the marked button of show_key()
+        self._tiles = {}                      # tab page -> its (button, keycode) pairs
+        self._picture = None                  # see set_keycaps()
+        self._picture_size = None
+        self._stale = set()                   # pages not drawn since the last set_keycaps()
         tabs = QTabWidget()
         tabs.setTabPosition(QTabWidget.North)
         self.tabs = tabs
@@ -89,7 +93,7 @@ class KeycodeBrowser(QWidget):
             self.tap_dance_tab = TapDanceTab(core)
             self.tap_dance_tab.keycodeSelected.connect(self.keycodeSelected)
             tabs.addTab(self.tap_dance_tab, _("Tap Dance"))
-            tabs.currentChanged.connect(self._on_tab_changed)
+        tabs.currentChanged.connect(self._on_tab_changed)
 
         layout = QVBoxLayout(self)
         layout.addWidget(tabs)
@@ -98,8 +102,31 @@ class KeycodeBrowser(QWidget):
         # Load on first show rather than in __init__: the macro list is three device
         # round trips, and most sessions never open the tab at all.
         page = self.tabs.widget(index)
+        self._draw_tiles(page)
         if page is not None and page in (self.macro_tab, self.combo_tab, self.tap_dance_tab):
             page.reload()
+
+    def set_keycaps(self, picture, size=None):
+        """Show a picture of `size` on every key that has one, its name below it.
+
+        `picture(keycode)` gives a QPixmap or None; None instead of a function shows the
+        names only. Call it again when the pictures changed. Only the tab in front is drawn
+        now, the others when they are shown: the largest has more than 600 keys.
+        """
+        self._picture = picture
+        self._picture_size = size if picture is not None else None
+        self._stale = set(self._tiles)
+        self._draw_tiles(self.tabs.currentWidget())
+
+    def _draw_tiles(self, page):
+        if page not in self._stale:
+            return
+        self._stale.discard(page)
+        for button, keycode in self._tiles[page]:
+            button.set_keycap(self._picture(keycode) if self._picture else None,
+                              self._picture_size)
+        # Place the tiles at their new size now: show_key() scrolls to one of them next.
+        QCoreApplication.sendPostedEvents(page.widget(), QEvent.LayoutRequest)
 
     def set_layer_count(self, num_layers: int):
         """Update the composer's layer range once the device layer count is known."""
@@ -142,17 +169,20 @@ class KeycodeBrowser(QWidget):
         container = QWidget()
         container.setLayout(flow_layout)
 
+        tiles = []
         for name, keycode in cat_keycodes.items():
             caption = create_nice_name(name)
             btn = KeycodeBrowserButton(caption, name)
             btn.clicked.connect(lambda _checked, c=caption, k=name, v=keycode, s=btn.get_font_size(): self.on_keycode_clicked(c, k, v, s))
             flow_layout.addWidget(btn)
+            tiles.append((btn, keycode))
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setWidget(container)
         container.setContentsMargins(12, 12, 12, 12)
         scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self._tiles[scroll] = tiles
         return scroll
 
     def on_keycode_clicked(self, nice_name, name, keycode, font_size_hint):
