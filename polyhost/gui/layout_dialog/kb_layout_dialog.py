@@ -145,10 +145,11 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         # loaded (`_default_keycap_mode`); SYMBOL until then.
         self._keycap_mode = KEYCAP_SYMBOL
         try:
-            faces = ml.load_caption_faces(ml.default_font_dir())
-            nano = faces[-1]
-            mid = mkl.load_ui_font(ml.default_font_dir(), "util_font.h",
-                                   mkl.MID_FONT_SYMBOL)
+            # From the preview data, not from the firmware headers: an installed host
+            # has no headers, and its macro keys then had no picture.
+            ui = self._preview.status_faces()
+            nano, mid = ui["tiny"], ui["mid"]
+            faces = [f for f in (ui["small"], nano) if f is not None]
             fonts, _src = mkl.load_render_fonts()
             ladder = mkl.caption_ladder(mkl.load_pack_fonts(), mid_font=mid,
                                         nano_font=nano)
