@@ -92,10 +92,13 @@ def check_legend(text, where: str) -> list[int]:
     return cps
 
 
-def right_to_left(normal_legends) -> bool:
-    """The keyboard draws the brackets of the language mirrored: more of the legends of
-    KC_A..KC_Z begin with a letter of Hebrew, Arabic, Syriac, Thaana or N'Ko than with
-    another one. lang_is_rtl() in the firmware (1.29.0)."""
+def right_to_left(normal_legends, direction=None) -> bool:
+    """The keyboard draws the brackets of the language mirrored. The chosen `direction`
+    ("ltr" or "rtl") decides. Without one: more of the legends of KC_A..KC_Z begin with a
+    letter of Hebrew, Arabic, Syriac, Thaana or N'Ko than with another one. lang_is_rtl()
+    in the firmware (1.29.0, the choice since protocol 56)."""
+    if direction:
+        return direction == "rtl"
     score = 0
     for text in normal_legends:
         if text:

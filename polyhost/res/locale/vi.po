@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-25 21:48+0000\n"
+"POT-Creation-Date: 2026-12-25 22:06+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: vi\n"
@@ -2216,7 +2216,7 @@ msgid "Cancelling — waiting for current chunk to finish…"
 msgstr "Đang hủy — chờ phần dữ liệu hiện tại hoàn tất…"
 
 #: polyhost/gui/i18n_qt.py:89 polyhost/gui/settings_dialog.py:187
-#: polyhost/gui/user_lang_settings.py:185
+#: polyhost/gui/user_lang_settings.py:188
 msgid "Language"
 msgstr "Ngôn ngữ"
 
@@ -2398,13 +2398,13 @@ msgstr "Cấu hình sơ đồ phím"
 msgid "Key layout"
 msgstr "Bố trí phím"
 
-#: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_lang_settings.py:62
-#: polyhost/gui/user_lang_settings.py:286
-#: polyhost/gui/user_lang_settings.py:293
-#: polyhost/gui/user_languages_tab.py:313
-#: polyhost/gui/user_languages_tab.py:333
-#: polyhost/gui/user_languages_tab.py:432
-#: polyhost/gui/user_languages_tab.py:650
+#: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_lang_settings.py:65
+#: polyhost/gui/user_lang_settings.py:299
+#: polyhost/gui/user_lang_settings.py:306
+#: polyhost/gui/user_languages_tab.py:315
+#: polyhost/gui/user_languages_tab.py:335
+#: polyhost/gui/user_languages_tab.py:436
+#: polyhost/gui/user_languages_tab.py:651
 msgid "Custom languages"
 msgstr "Ngôn ngữ tự tạo"
 
@@ -2520,8 +2520,8 @@ msgid "Off"
 msgstr "Tắt"
 
 #: polyhost/gui/keyboard_settings.py:326 polyhost/gui/settings_dialog.py:54
-#: polyhost/gui/user_lang_settings.py:124
-#: polyhost/gui/user_lang_settings.py:256
+#: polyhost/gui/user_lang_settings.py:23 polyhost/gui/user_lang_settings.py:127
+#: polyhost/gui/user_lang_settings.py:269
 msgid "Automatic"
 msgstr "Tự động"
 
@@ -5239,126 +5239,142 @@ msgstr "Khi bật Caps Lock, phím gõ ra giống như mức {level}. Chọn ở
 msgid "The keyboard layout of the computer decides what the key types."
 msgstr "Bố cục bàn phím của máy tính quyết định phím gõ ra gì."
 
-#: polyhost/gui/user_lang_settings.py:28 polyhost/gui/user_lang_settings.py:147
+#: polyhost/gui/user_lang_settings.py:23
+msgid "Left to right"
+msgstr "Từ trái sang phải"
+
+#: polyhost/gui/user_lang_settings.py:23
+msgid "Right to left"
+msgstr "Từ phải sang trái"
+
+#: polyhost/gui/user_lang_settings.py:31 polyhost/gui/user_lang_settings.py:150
 #, python-brace-format
 msgid "A language of your own: {tag}"
 msgstr "Ngôn ngữ của riêng bạn: {tag}"
 
-#: polyhost/gui/user_lang_settings.py:40
+#: polyhost/gui/user_lang_settings.py:43
 msgid "Type a language, e.g. Latin, and pick an entry of the list."
 msgstr "Nhập một ngôn ngữ, ví dụ Latin, rồi chọn một mục trong danh sách."
 
-#: polyhost/gui/user_lang_settings.py:42
+#: polyhost/gui/user_lang_settings.py:45
 #, python-brace-format
 msgid "{tag} is a language of your own. No real language has this tag."
 msgstr "{tag} là ngôn ngữ của riêng bạn. Không có ngôn ngữ thật nào có thẻ này."
 
-#: polyhost/gui/user_lang_settings.py:44
+#: polyhost/gui/user_lang_settings.py:47
 #, python-brace-format
 msgid "{tag}: no language with the code {code} is known."
 msgstr "{tag}: không có ngôn ngữ nào được biết đến với mã {code}."
 
-#: polyhost/gui/user_lang_settings.py:47
+#: polyhost/gui/user_lang_settings.py:50
 #, python-brace-format
 msgid "{tag}: no country with the code {code} is known."
 msgstr "{tag}: không có quốc gia nào được biết đến với mã {code}."
 
-#: polyhost/gui/user_lang_settings.py:49
+#: polyhost/gui/user_lang_settings.py:52
 #, python-brace-format
 msgid "{tag} is {language}, {country}."
 msgstr "{tag} là {language}, {country}."
 
-#: polyhost/gui/user_lang_settings.py:52
+#: polyhost/gui/user_lang_settings.py:55
 msgid "This language is not common there. Is it the one you mean?"
 msgstr "Ngôn ngữ này không phổ biến ở đó. Đây có phải là ngôn ngữ bạn muốn không?"
 
-#: polyhost/gui/user_lang_settings.py:63
+#: polyhost/gui/user_lang_settings.py:66
 msgid "The computer and the keyboard use this tag. Is it right?"
 msgstr "Máy tính và bàn phím dùng thẻ này. Thẻ đã đúng chưa?"
 
-#: polyhost/gui/user_lang_settings.py:126
+#: polyhost/gui/user_lang_settings.py:129
 msgid "Own picture"
 msgstr "Hình ảnh riêng"
 
-#: polyhost/gui/user_lang_settings.py:168
+#: polyhost/gui/user_lang_settings.py:171
 msgid "Language settings"
 msgstr "Cài đặt ngôn ngữ"
 
-#: polyhost/gui/user_lang_settings.py:177
+#: polyhost/gui/user_lang_settings.py:180
 #, python-brace-format
 msgid "e.g. {tag}"
 msgstr "vd. {tag}"
 
-#: polyhost/gui/user_lang_settings.py:178
+#: polyhost/gui/user_lang_settings.py:181
 msgid "Type a language or a country and pick an entry. You can also type the tag, e.g. la-VA, haw-US or sr-Latn-RS."
 msgstr "Nhập một ngôn ngữ hoặc quốc gia rồi chọn một mục. Bạn cũng có thể nhập thẻ, ví dụ la-VA, haw-US hoặc sr-Latn-RS."
 
-#: polyhost/gui/user_lang_settings.py:190
+#: polyhost/gui/user_lang_settings.py:193
 msgid "The flag that the keyboard shows for this language. Automatic is the flag of the country in the language tag."
 msgstr "Lá cờ mà bàn phím hiển thị cho ngôn ngữ này. Tự động là cờ của quốc gia trong thẻ ngôn ngữ."
 
-#: polyhost/gui/user_lang_settings.py:195
+#: polyhost/gui/user_lang_settings.py:198
 msgid "Flag"
 msgstr "Cờ"
 
-#: polyhost/gui/user_lang_settings.py:199
+#: polyhost/gui/user_lang_settings.py:201
+msgid "The keyboard mirrors the brackets of a language that is written from right to left, as the text on the screen shows them. Automatic looks at the letters of the keys A to Z."
+msgstr "Với ngôn ngữ viết từ phải sang trái, bàn phím hiển thị các dấu ngoặc theo chiều ngược lại, giống như văn bản trên màn hình. “Tự động” dựa vào các chữ cái của các phím A đến Z."
+
+#: polyhost/gui/user_lang_settings.py:208
+msgid "Writing direction"
+msgstr "Hướng viết"
+
+#: polyhost/gui/user_lang_settings.py:212
 msgid "Replace the built-in language with this tag"
 msgstr "Thay thế ngôn ngữ tích hợp sẵn có thẻ này"
 
-#: polyhost/gui/user_lang_settings.py:202
+#: polyhost/gui/user_lang_settings.py:215
 msgid "Always use Unicode input"
 msgstr "Luôn dùng nhập Unicode"
 
-#: polyhost/gui/user_lang_settings.py:204
+#: polyhost/gui/user_lang_settings.py:217
 msgid "Also when a keyboard layout is installed for it on this computer"
 msgstr "Kể cả khi máy tính này đã cài bố cục bàn phím cho ngôn ngữ"
 
-#: polyhost/gui/user_lang_settings.py:210
+#: polyhost/gui/user_lang_settings.py:223
 msgid "Import a CLDR keyboard…"
 msgstr "Nhập bàn phím CLDR…"
 
-#: polyhost/gui/user_lang_settings.py:211
+#: polyhost/gui/user_lang_settings.py:224
 msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
 msgstr "Đọc tệp bố cục bàn phím (.xml) của dự án Unicode CLDR vào cửa sổ này. Bạn lưu sau đó."
 
-#: polyhost/gui/user_lang_settings.py:214
+#: polyhost/gui/user_lang_settings.py:227
 msgid "Empty this custom language…"
 msgstr "Làm trống ngôn ngữ tự tạo này…"
 
-#: polyhost/gui/user_lang_settings.py:258
+#: polyhost/gui/user_lang_settings.py:271
 msgid "Choose a picture…"
 msgstr "Chọn hình ảnh…"
 
-#: polyhost/gui/user_lang_settings.py:279
+#: polyhost/gui/user_lang_settings.py:292
 msgid "Choose a picture for the flag"
 msgstr "Chọn hình ảnh cho lá cờ"
 
-#: polyhost/gui/user_lang_settings.py:280
+#: polyhost/gui/user_lang_settings.py:293
 msgid "Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 msgstr "Hình ảnh (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 
-#: polyhost/gui/user_lang_settings.py:287
+#: polyhost/gui/user_lang_settings.py:300
 #, python-brace-format
 msgid "Could not read the picture: {error}"
 msgstr "Không thể đọc hình ảnh: {error}"
 
-#: polyhost/gui/user_lang_settings.py:294
+#: polyhost/gui/user_lang_settings.py:307
 msgid "The keyboard shows the picture like this, with the language code at its right. Use it?"
 msgstr "Bàn phím hiển thị hình ảnh như thế này, với mã ngôn ngữ ở bên phải. Dùng hình ảnh này?"
 
-#: polyhost/gui/user_languages_tab.py:48
+#: polyhost/gui/user_languages_tab.py:47
 msgid "This computer takes no Unicode input now because IBus is not running, so the keyboard sends only the other keys you chose, not the characters."
 msgstr "Máy tính này hiện không nhận nhập Unicode vì IBus không chạy, nên bàn phím chỉ gửi các phím khác đã chọn, không gửi ký tự."
 
-#: polyhost/gui/user_languages_tab.py:50
+#: polyhost/gui/user_languages_tab.py:49
 msgid "This computer takes no Unicode input now because WinCompose is not running, so the keyboard sends only the other keys you chose, not the characters."
 msgstr "Máy tính này hiện không nhận nhập Unicode vì WinCompose không chạy, nên bàn phím chỉ gửi các phím khác đã chọn, không gửi ký tự."
 
-#: polyhost/gui/user_languages_tab.py:52
+#: polyhost/gui/user_languages_tab.py:51
 msgid "This computer takes no Unicode input now because PolyHost has no Accessibility permission, so the keyboard sends only the other keys you chose, not the characters."
 msgstr "Máy tính này hiện không nhận nhập Unicode vì PolyHost không có quyền Trợ năng, nên bàn phím chỉ gửi các phím khác đã chọn, không gửi ký tự."
 
-#: polyhost/gui/user_languages_tab.py:91
+#: polyhost/gui/user_languages_tab.py:90
 msgid "Language settings…"
 msgstr "Cài đặt ngôn ngữ…"
 
@@ -5387,182 +5403,187 @@ msgstr "Không thể đọc các ngôn ngữ tự tạo: {error}"
 msgid "This keyboard's firmware has no custom languages. They need firmware protocol 48 or newer."
 msgstr "Firmware của bàn phím này không hỗ trợ ngôn ngữ tự tạo. Tính năng này cần firmware có giao thức 48 trở lên."
 
-#: polyhost/gui/user_languages_tab.py:256
+#: polyhost/gui/user_languages_tab.py:257
 msgid "New custom language…"
 msgstr "Ngôn ngữ tự tạo mới…"
 
-#: polyhost/gui/user_languages_tab.py:264
+#: polyhost/gui/user_languages_tab.py:265
 msgid "Give at least one key a legend first."
 msgstr "Trước tiên, hãy đặt ký hiệu cho ít nhất một phím."
 
-#: polyhost/gui/user_languages_tab.py:285
-#: polyhost/gui/user_languages_tab.py:339
+#: polyhost/gui/user_languages_tab.py:287
+#: polyhost/gui/user_languages_tab.py:341
 msgid "Writing to the keyboard…"
 msgstr "Đang ghi vào bàn phím…"
 
-#: polyhost/gui/user_languages_tab.py:297
+#: polyhost/gui/user_languages_tab.py:299
 #, python-brace-format
 msgid "The keyboard no longer has {language}."
 msgstr "Bàn phím không còn {language}."
 
-#: polyhost/gui/user_languages_tab.py:310
+#: polyhost/gui/user_languages_tab.py:312
 #, python-brace-format
 msgid "Could not save the custom language: {error}"
 msgstr "Không thể lưu ngôn ngữ tự tạo: {error}"
 
-#: polyhost/gui/user_languages_tab.py:326
-#: polyhost/gui/user_languages_tab.py:518
+#: polyhost/gui/user_languages_tab.py:328
+#: polyhost/gui/user_languages_tab.py:523
 #, python-brace-format
 msgid "The keyboard has no glyph for: {characters}"
 msgstr "Bàn phím không có glyph cho: {characters}"
 
-#: polyhost/gui/user_languages_tab.py:334
+#: polyhost/gui/user_languages_tab.py:336
 #, python-brace-format
 msgid "Empty this custom language? The keyboard then no longer has {language}."
 msgstr "Làm trống ngôn ngữ tự tạo này? Bàn phím sẽ không còn {language} nữa."
 
-#: polyhost/gui/user_languages_tab.py:347
+#: polyhost/gui/user_languages_tab.py:349
 msgid "Emptied."
 msgstr "Đã làm trống."
 
-#: polyhost/gui/user_languages_tab.py:349
+#: polyhost/gui/user_languages_tab.py:351
 #, python-brace-format
 msgid "Could not empty the custom language: {error}"
 msgstr "Không thể làm trống ngôn ngữ tự tạo: {error}"
 
-#: polyhost/gui/user_languages_tab.py:433
+#: polyhost/gui/user_languages_tab.py:437
 msgid "The layout gets what is saved on the keyboard. Save your changes first?"
 msgstr "Bố cục lấy nội dung đã lưu trên bàn phím. Lưu các thay đổi trước?"
 
-#: polyhost/gui/user_languages_tab.py:465
+#: polyhost/gui/user_languages_tab.py:469
 msgid "CLDR keyboard files (*.xml)"
 msgstr "Tệp bàn phím CLDR (*.xml)"
 
-#: polyhost/gui/user_languages_tab.py:465
-#: polyhost/gui/user_languages_tab.py:477
-#: polyhost/gui/user_languages_tab.py:493
+#: polyhost/gui/user_languages_tab.py:469
+#: polyhost/gui/user_languages_tab.py:481
+#: polyhost/gui/user_languages_tab.py:498
 msgid "Import a CLDR keyboard"
 msgstr "Nhập bàn phím CLDR"
 
-#: polyhost/gui/user_languages_tab.py:472
+#: polyhost/gui/user_languages_tab.py:476
 #, python-brace-format
 msgid "Could not import the file: {error}"
 msgstr "Không thể nhập tệp: {error}"
 
-#: polyhost/gui/user_languages_tab.py:477
+#: polyhost/gui/user_languages_tab.py:481
 msgid "The file replaces these changes. Import it?"
 msgstr "Tệp sẽ thay thế các thay đổi này. Nhập tệp?"
 
-#: polyhost/gui/user_languages_tab.py:490
+#: polyhost/gui/user_languages_tab.py:495
 #, python-brace-format
 msgid "Imported: {name}."
 msgstr "Đã nhập: {name}."
 
-#: polyhost/gui/user_languages_tab.py:499
+#: polyhost/gui/user_languages_tab.py:504
 msgid "The file does not say which country the language is for. Choose it in the language settings."
 msgstr "Tệp không cho biết ngôn ngữ này dành cho quốc gia nào. Hãy chọn trong cài đặt ngôn ngữ."
 
-#: polyhost/gui/user_languages_tab.py:502
+#: polyhost/gui/user_languages_tab.py:507
 #, python-brace-format
 msgid "Keys left out because a custom language has no such level (Shift+Caps Lock, for example): {n}"
 msgstr "Số phím bị bỏ qua vì ngôn ngữ người dùng không có mức đó (ví dụ Shift+Caps Lock): {n}"
 
-#: polyhost/gui/user_languages_tab.py:505
+#: polyhost/gui/user_languages_tab.py:510
 #, python-brace-format
 msgid "Keys without an output, because their rules do more than add an accent: {keys}"
 msgstr "Phím không có đầu ra vì quy tắc của chúng làm nhiều hơn việc thêm dấu: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:507
+#: polyhost/gui/user_languages_tab.py:512
 #, python-brace-format
 msgid "Keys with more characters than one key can hold: {keys}"
 msgstr "Phím có nhiều ký tự hơn mức một phím chứa được: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:513
+#: polyhost/gui/user_languages_tab.py:518
 msgid "The keyboard cannot do these replacements of the file:"
 msgstr "Bàn phím không thể thực hiện các phép thay thế này của tệp:"
 
-#: polyhost/gui/user_languages_tab.py:586
+#: polyhost/gui/user_languages_tab.py:587
 msgid "Install on this computer…"
 msgstr "Cài đặt trên máy tính này…"
 
-#: polyhost/gui/user_languages_tab.py:587
+#: polyhost/gui/user_languages_tab.py:588
 msgid "Layout on this computer…"
 msgstr "Bố cục trên máy tính này…"
 
-#: polyhost/gui/user_languages_tab.py:587
+#: polyhost/gui/user_languages_tab.py:588
 msgid "Update the layout…"
 msgstr "Cập nhật bố cục…"
 
-#: polyhost/gui/user_languages_tab.py:609
+#: polyhost/gui/user_languages_tab.py:610
 msgid "Not saved yet"
 msgstr "Chưa lưu"
 
-#: polyhost/gui/user_languages_tab.py:610
+#: polyhost/gui/user_languages_tab.py:611
 msgid "The keyboard uses your changes after you save them."
 msgstr "Bàn phím dùng các thay đổi sau khi bạn lưu."
 
-#: polyhost/gui/user_languages_tab.py:612
+#: polyhost/gui/user_languages_tab.py:613
 msgid "New custom language"
 msgstr "Ngôn ngữ tự tạo mới"
 
-#: polyhost/gui/user_languages_tab.py:613
+#: polyhost/gui/user_languages_tab.py:614
 msgid "Click a key, then type what it shows. A key without a normal legend shows the US English one."
 msgstr "Nhấp vào một phím, rồi nhập nội dung phím hiển thị. Phím không có ký hiệu ở mức thường sẽ hiển thị ký hiệu tiếng Anh (Mỹ)."
 
-#: polyhost/gui/user_languages_tab.py:618
+#: polyhost/gui/user_languages_tab.py:619
 msgid "The keyboard layout of the computer decides what the keys type."
 msgstr "Bố cục bàn phím của máy tính quyết định các phím gõ ra gì."
 
-#: polyhost/gui/user_languages_tab.py:621
+#: polyhost/gui/user_languages_tab.py:622
 msgid "The language always uses Unicode input."
 msgstr "Ngôn ngữ này luôn dùng nhập Unicode."
 
-#: polyhost/gui/user_languages_tab.py:624
+#: polyhost/gui/user_languages_tab.py:625
 msgid "The language uses the layout installed on this computer."
 msgstr "Ngôn ngữ này dùng bố cục đã cài trên máy tính này."
 
-#: polyhost/gui/user_languages_tab.py:627
+#: polyhost/gui/user_languages_tab.py:628
 #: polyhost/gui/user_layout_dialog.py:250
 msgid "The language has changed since the installation. Update the layout."
 msgstr "Ngôn ngữ đã thay đổi sau khi cài đặt. Hãy cập nhật bố cục."
 
-#: polyhost/gui/user_languages_tab.py:631
+#: polyhost/gui/user_languages_tab.py:632
 #: polyhost/gui/user_layout_dialog.py:256
 msgid "Log out and in once to use the layout."
 msgstr "Đăng xuất rồi đăng nhập lại một lần để dùng bố cục."
 
-#: polyhost/gui/user_languages_tab.py:634
+#: polyhost/gui/user_languages_tab.py:635
 msgid "What a key types is stored on this computer. A keyboard with firmware protocol 52 or newer types it; with this one the keys type it once the language is installed as a keyboard layout (Linux)."
 msgstr "Nội dung mà phím gõ ra được lưu trên máy tính này. Bàn phím có giao thức firmware 52 trở lên sẽ gõ nội dung đó; với bàn phím này, các phím gõ nội dung đó khi ngôn ngữ đã được cài đặt làm bố cục bàn phím (Linux)."
 
-#: polyhost/gui/user_languages_tab.py:639
+#: polyhost/gui/user_languages_tab.py:640
 msgid "The language uses Unicode input, because this computer has no layout for it."
 msgstr "Ngôn ngữ này dùng nhập Unicode vì máy tính này chưa có bố cục cho nó."
 
-#: polyhost/gui/user_languages_tab.py:644
+#: polyhost/gui/user_languages_tab.py:645
 msgid "Saved on the keyboard"
 msgstr "Đã lưu trên bàn phím"
 
-#: polyhost/gui/user_languages_tab.py:650
+#: polyhost/gui/user_languages_tab.py:651
 msgid "Discard the changes that are not saved?"
 msgstr "Bỏ các thay đổi chưa lưu?"
 
-#: polyhost/gui/user_languages_tab.py:656
+#: polyhost/gui/user_languages_tab.py:657
 #, python-brace-format
 msgid "Language tag: {tag}"
 msgstr "Thẻ ngôn ngữ: {tag}"
 
-#: polyhost/gui/user_languages_tab.py:658
+#: polyhost/gui/user_languages_tab.py:659
 #, python-brace-format
 msgid "Flag: {flag}"
 msgstr "Cờ: {flag}"
 
 #: polyhost/gui/user_languages_tab.py:661
 #, python-brace-format
+msgid "Writing direction: {direction}"
+msgstr "Hướng viết: {direction}"
+
+#: polyhost/gui/user_languages_tab.py:665
+#, python-brace-format
 msgid "Keys: {keys}"
 msgstr "Phím: {keys}"
 
-#: polyhost/gui/user_languages_tab.py:664
+#: polyhost/gui/user_languages_tab.py:668
 msgid "These changes are not on the keyboard yet:"
 msgstr "Các thay đổi này chưa có trên bàn phím:"
 

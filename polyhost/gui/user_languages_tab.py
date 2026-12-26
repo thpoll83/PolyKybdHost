@@ -10,7 +10,6 @@ the GUI thread.
 """
 import copy
 import logging
-import string
 import sys
 
 from PyQt5.QtCore import QSize, pyqtSignal
@@ -26,8 +25,8 @@ from polyhost.gui.ui_kit import CARD_STYLE, CHOICE_STYLE, set_button_icon
 from polyhost.gui.user_lang_board import UserLangBoard, tap_keycode
 from polyhost.gui.user_lang_draft import Draft, output_kind
 from polyhost.gui.user_lang_key_card import KeyCard
-from polyhost.gui.user_lang_settings import (LanguageSettings, flag_icon, flag_name, language_label,
-                                             tag_is_meant)
+from polyhost.gui.user_lang_settings import (DIRECTIONS, LanguageSettings, flag_icon, flag_name,
+                                             language_label, tag_is_meant)
 from polyhost.gui.user_layout_dialog import UserLayoutDialog, offered, types_something
 from polyhost.i18n import N_, _, _f
 from polyhost.services import (cldr_keyboard, language_tags, user_lang_outputs, user_languages)
@@ -91,6 +90,7 @@ class UserLanguagesTab(QWidget):
         self.settings_button = set_button_icon(QPushButton(_("Language settings…")), "edit")
         self.settings_button.clicked.connect(lambda: self.open_settings())
         self._icons, self.flags, self.own_picture = UnicodeCache(), [], False
+        self.choose_direction = False         # the keyboard takes one (protocol 56)
         self.board = UserLangBoard([canonical_name(k) for row in BOARD for k in row], self.preview)
         self.board.picked.connect(self._key_clicked)
         self.board.place_wanted.connect(self.place_wanted)
@@ -186,8 +186,8 @@ class UserLanguagesTab(QWidget):
         st = self.slots[self.slot]
         if not st.get("filled"):
             return None
-        return {k: st[k] for k in ("tag", "override", "keys", "flag")
-                if k != "flag" or st.get("flag")}
+        return {k: st[k] for k in ("tag", "override", "keys", "flag", "direction")
+                if k not in ("flag", "direction") or st.get(k)}
 
     def _loaded(self, ok, found, message, then, kind):
         log.info("User languages read: ok=%s, filled: %s", ok,
@@ -205,6 +205,7 @@ class UserLanguagesTab(QWidget):
             self.typing = found.get("typing") or {}
             self.flags = found.get("flags") or []
             self.own_picture = bool(found.get("own_picture"))
+            self.choose_direction = bool(found.get("choose_direction"))
         self._message, self._message_kind = message, kind
         self._set_busy(None)
         # The selected one, else the first one on the keyboard, else a new one.
@@ -224,7 +225,7 @@ class UserLanguagesTab(QWidget):
         self.slot = slot
         st = self.slots[slot] if self.slots else {}
         self.saved = Draft(st.get("tag") or "", bool(st.get("override")), st.get("keys"),
-                           st.get("flag")) \
+                           st.get("flag"), st.get("direction")) \
             if st.get("filled") else Draft()
         self.draft = copy.deepcopy(self.saved)
         self.always = bool(self.saved.tag) and self.saved.tag in self._always_tags()
@@ -280,11 +281,12 @@ class UserLanguagesTab(QWidget):
                 self.open_settings(lambda: self._save(then))
                 return
             self._meant = tag
-        flag = {"flag": self.draft.flag} if self.draft.flag else {}
+        choices = {k: v for k, v in (("flag", self.draft.flag),
+                                     ("direction", self.draft.direction)) if v}
         keys, shown = self.draft.description(), self._shown()
         self._set_busy(_("Writing to the keyboard…"))
         self.run_async(lambda: self.core.user_language_define(
-            slot, tag, keys, override, expected=shown, **flag),
+            slot, tag, keys, override, expected=shown, **choices),
                        lambda ok, result: self._written(ok, result, lambda: self._read_back(
                            slot, tag, then)))
 
@@ -390,7 +392,8 @@ class UserLanguagesTab(QWidget):
             self.draft, self._own_tag(), self._icons, self.flags, self.own_picture,
             always=always if self.saved.tag and self.typing.get("supported") else None,
             stored=bool(self.slots[self.slot].get("filled")),
-            meant=(self.saved.tag, self._meant), parent=self)
+            meant=(self.saved.tag, self._meant), parent=self,
+            choose_direction=self.choose_direction)
 
         def done(result):
             dialog.deleteLater()
@@ -410,6 +413,7 @@ class UserLanguagesTab(QWidget):
 
     def _settings_edited(self, dialog):
         self.draft.tag, self.draft.flag = dialog.tag_value(), dialog.flag_value
+        self.draft.direction = dialog.direction.currentData()
         self.draft.override = dialog.override.isChecked()
         self._list_languages()
         self._show_draft()                # the legends stand where those of a replaced one do
@@ -483,8 +487,9 @@ class UserLanguagesTab(QWidget):
         except UserLanguageError:         # most files name a language without a country
             if tag.split("-")[0].lower() != found.locale.split("-")[0].lower():
                 tag, override = "", False    # the tag of another language: ask for one
-        self.draft = Draft(tag, override, found.keys,
-                           self.draft.flag if tag == self.draft.tag else None)
+        same = tag == self.draft.tag      # its own choices stay
+        self.draft = Draft(tag, override, found.keys, self.draft.flag if same else None,
+                           self.draft.direction if same else None)
         self._list_languages()
         self._show_draft()
         self._say(_f("Imported: {name}.", name=found.name))
@@ -525,14 +530,10 @@ class UserLanguagesTab(QWidget):
         self._draw_board()
         self._show_key()
 
-    def _right_to_left(self):
-        return user_languages.right_to_left(
-            self.draft.legend(f"KC_{c}", "normal") for c in string.ascii_uppercase)
-
     def _show_key(self):
         self.board.select(self.key)
         self.card.load(self.draft, self.key)
-        if self._rtl != self._right_to_left():
+        if self._rtl != self.draft.right_to_left():
             self._draw_board()               # its brackets are drawn the other way round
         self._draw(self.key)
         self._show_picture()
@@ -541,7 +542,7 @@ class UserLanguagesTab(QWidget):
         self.card.show_picture(self.board.picture(self.key))
 
     def _draw_board(self):
-        self._rtl = self._right_to_left()
+        self._rtl = self.draft.right_to_left()
         for name in self.board.names.values():
             self._draw(name)
 
@@ -656,6 +657,9 @@ class UserLanguagesTab(QWidget):
             what.append(_f("Language tag: {tag}", tag=self.draft.tag or "-"))
         if self.draft.flag != self.saved.flag:
             what.append(_f("Flag: {flag}", flag=flag_name(self.draft.flag, self.flags)))
+        if self.draft.direction != self.saved.direction:
+            what.append(_f("Writing direction: {direction}",
+                           direction=_(DIRECTIONS[self.draft.direction])))
         keys = [k.removeprefix("KC_") for k in self.draft.changed_keys(self.saved)]
         if keys:
             what.append(_f("Keys: {keys}", keys=", ".join(keys)))

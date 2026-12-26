@@ -160,6 +160,24 @@ class PolyctlTest(unittest.TestCase):
         self.assertEqual(params, {"lang": "deDE"})
         self.assertIn("language set to deDE", out)
 
+    def test_a_direction_needs_a_host_that_knows_directions(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
+            f.write('{"KC_Q": "q"}')
+        self.addCleanup(os.unlink, f.name)
+        old = {"available": True, "slots": [], "flags": []}
+        for found, want in ((old, 1), ({**old, "choose_direction": True}, 0)):
+            rc, _out, err, server = run_main(
+                ["lang", "define", "0", "ha-NG", f.name, "--direction", "rtl"],
+                {protocol.M_ULANG_GET: found, protocol.M_ULANG_DEFINE: {"slot": 0}})
+            self.assertEqual(rc, want, err)
+            sent = [p for m, p in server.received if m == protocol.M_ULANG_DEFINE]
+            self.assertEqual([p.get("direction") for p in sent], ["rtl"] if want == 0 else [])
+        slot = {"slot": 0, "filled": True, "tag": "ha-NG", "code": "haNG", "other_half": True}
+        for direction, text in (("rtl", "written right to left"), (None, "(new language)")):
+            _rc, out, _err, _server = run_main(["lang", "slots"], {protocol.M_ULANG_GET: {
+                "available": True, "slots": [{**slot, "direction": direction}]}})
+            self.assertIn(text, out)
+
     def test_a_flag_needs_a_host_that_knows_flags(self):
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
             f.write('{"KC_Q": "q"}')

@@ -4,6 +4,7 @@ A key in it is {"normal", "shift", "caps", "altgr", "shift_altgr", "output"}, ea
 set, as user_lang_outputs.split() takes it.
 """
 import copy
+import string
 
 from polyhost.services import user_lang_outputs, user_languages
 from polyhost.services.user_languages import LEVEL_NAMES, UserLanguageError
@@ -19,8 +20,9 @@ def output_kind(output):
 
 class Draft:
 
-    def __init__(self, tag="", override=False, keys=None, flag=None):
+    def __init__(self, tag="", override=False, keys=None, flag=None, direction=None):
         self.tag, self.override, self.keys, self.flag = tag, override, {}, flag
+        self.direction = direction           # "ltr" or "rtl", None: the letters decide
         for name, spec in (keys or {}).items():
             spec = copy.deepcopy(spec)
             for level, out in (spec.get("output") or {}).items():
@@ -31,8 +33,13 @@ class Draft:
             self.keys[name] = spec
 
     def same_as(self, other):
-        return (self.tag, self.override, self.flag, self.description()) == \
-            (other.tag, other.override, other.flag, other.description())
+        return (self.tag, self.override, self.flag, self.direction, self.description()) == \
+            (other.tag, other.override, other.flag, other.direction, other.description())
+
+    def right_to_left(self):
+        """The keyboard draws the brackets mirrored."""
+        return user_languages.right_to_left(
+            (self.legend(f"KC_{c}", "normal") for c in string.ascii_uppercase), self.direction)
 
     def changed_keys(self, other):
         """The keys that differ from `other`, in its order and then this one's."""

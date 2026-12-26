@@ -537,6 +537,9 @@ class UserLang:
     FLAG_OVERRIDE = 0x01
     REQ_FLAG = 0x02                  # begin only (v53): the number of the chosen flag follows the tag
     NO_FLAG = 0xFFFF                 # info [37..38] (v53): no chosen flag
+    # v56: the writing direction, begin only; info [43] has the choice, 0 for none.
+    REQ_DIRECTION = {"ltr": 0x04, "rtl": 0x08}
+    DIRECTIONS = (None, "ltr", "rtl")
     # v54: this number in place of a language: the slot has its own picture, sent after the
     # legends with its CRC32 (services/user_lang_picture.py). Info [39..42] has the CRC32.
     PICTURE_FLAG = 0xFFFE

@@ -12,12 +12,15 @@ from PyQt5.QtWidgets import (QCheckBox, QComboBox, QCompleter, QDialog, QDialogB
 from polyhost.gui import file_dialogs, message_box
 from polyhost.gui.layout_dialog import language_picker
 from polyhost.gui.ui_kit import WrapLabel, set_button_icon, style_button_box
-from polyhost.i18n import _, _f, isolate
+from polyhost.i18n import N_, _, _f, isolate
 from polyhost.services import language_tags, user_lang_picture, user_languages
 from polyhost.services.user_languages import UserLanguageError
 
 #: The last entry of the flag box: it asks for a file.
 CHOOSE_PICTURE = "choose"
+
+#: The writing directions of a custom language, by the value the keyboard stores.
+DIRECTIONS = {None: N_("Automatic"), "ltr": N_("Left to right"), "rtl": N_("Right to left")}
 #: The mask of regional_flags with every flag on.
 ALL_REGIONAL = 2 ** 64 - 1
 
@@ -159,11 +162,12 @@ class LanguageSettings(QDialog):
     IMPORT, EMPTY = 2, 3
 
     def __init__(self, draft, own_tag, icons, flags=(), own_picture=False, always=None,
-                 stored=False, meant=(), parent=None):
+                 stored=False, meant=(), parent=None, choose_direction=False):
         """`own_tag`: the tag for a made-up language. `flags`: what the keyboard has, empty
-        before protocol 53. `always`: does this language always use Unicode input, None
-        when that cannot be chosen. `stored`: it is on the keyboard, so it can be emptied.
-        `meant`: the tags that need no question (see tag_is_meant())."""
+        before protocol 53. `choose_direction`: it takes a writing direction (protocol 56).
+        `always`: does this language always use Unicode input, None when that cannot be
+        chosen. `stored`: it is on the keyboard, so it can be emptied. `meant`: the tags that
+        need no question (see tag_is_meant())."""
         super().__init__(parent)
         self.setWindowTitle(_("Language settings"))
         self._icons, self.flag_value, self._meant = icons, draft.flag, meant
@@ -194,6 +198,16 @@ class LanguageSettings(QDialog):
             self.flag.activated.connect(self._flag_picked)
             grid.addWidget(QLabel(_("Flag")), 2, 0)
             grid.addWidget(self.flag, 2, 1)
+        self.direction = QComboBox()
+        self.direction.setToolTip(_("The keyboard mirrors the brackets of a language that is "
+                                    "written from right to left, as the text on the screen shows "
+                                    "them. Automatic looks at the letters of the keys A to Z."))
+        for value, text in DIRECTIONS.items():
+            self.direction.addItem(_(text), value)
+        self.direction.setCurrentIndex(list(DIRECTIONS).index(draft.direction))
+        if choose_direction:
+            grid.addWidget(QLabel(_("Writing direction")), 3, 0)
+            grid.addWidget(self.direction, 3, 1)
         main.addLayout(grid)
 
         self.override = QCheckBox(_("Replace the built-in language with this tag"))

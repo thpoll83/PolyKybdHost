@@ -469,6 +469,36 @@ class UserLangWireTest(unittest.TestCase):
         self.assertIn("too old", msg)
         self.assertEqual(self.sent, [])
 
+    def test_the_chosen_writing_direction(self):
+        cells = ul.encode({"KC_A": "a"})
+        for direction, bit in (("ltr", 0x04), ("rtl", 0x08), (None, 0)):
+            self.sent.clear()
+            self.assertTrue(self.keeb.write_user_lang(2, "ha-NG", cells, direction=direction)[0])
+            self.assertEqual(self.sent[0][1:5], bytes([Cmd.USER_LANG.value, UserLang.OP_BEGIN, 2, bit]))
+            self.assertEqual(self.keeb.get_user_lang_info(2)[1]["direction"], direction)
+        self.assertIsNone(self.keeb.get_user_lang_info(3)[1]["direction"])     # empty
+        self.assertTrue(self.keeb.enumerate_lang()[0])
+        self.assertTrue(self.keeb.write_user_lang(2, "ha-NG", cells, flag="frFR", direction="rtl")[0])
+        info = self.keeb.get_user_lang_info(2)[1]
+        self.assertEqual((info["flag"], info["direction"], info["override"]), ("frFR", "rtl", False))
+        # Both bits together are no direction, and the keyboard refuses them.
+        for flags, refused in ((0x0C, True), (0x08, False)):
+            reply = self.fw._user_lang(bytes([0, Cmd.USER_LANG.value, UserLang.OP_BEGIN, 3, flags])
+                                       + b"la\0\0\0\0\0VA" + bytes(50))
+            self.assertEqual(reply[3] == UserLang.OK, not refused)
+        self.sent.clear()
+        self.assertFalse(self.keeb.write_user_lang(2, "ha-NG", cells, direction="up")[0])
+        self.keeb.protocol_version = 55
+        ok, msg = self.keeb.write_user_lang(2, "ha-NG", cells, direction="rtl")
+        self.assertFalse(ok)
+        self.assertIn("too old", msg)
+        self.assertEqual(self.sent, [])
+
+    def test_a_keyboard_before_protocol_56_tells_no_direction(self):
+        self.fw.protocol = self.keeb.protocol_version = 55
+        self.assertTrue(self.keeb.write_user_lang(2, "ha-NG", ul.encode({"KC_A": "a"}))[0])
+        self.assertIsNone(self.keeb.get_user_lang_info(2)[1]["direction"])
+
     def test_a_flag_picture_of_its_own(self):
         cells = ul.encode({"KC_A": "a"})
         self.assertTrue(self.keeb.enumerate_lang()[0])
