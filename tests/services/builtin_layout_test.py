@@ -32,7 +32,8 @@ class KeysTest(unittest.TestCase):
                 keys = builtin_layout.keys(*tag.split("-"))
                 legends, outputs = user_lang_outputs.split(keys)
                 user_lang_outputs.encode(outputs, legends)
-                self.assertGreater(len(outputs), 90)
+                # The runes and Ogham have fewer signs than a keyboard has keys: 90 and 77 cells
+                self.assertGreater(len(outputs), {"fk-SE": 85, "og-IE": 70}.get(tag, 90))
         self.assertIsNone(builtin_layout.keys("xx", "XX"))
 
     def test_what_the_keys_type(self):

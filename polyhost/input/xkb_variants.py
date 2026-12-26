@@ -38,7 +38,8 @@ a layout of its own with accents on the number row. `ca` is Canadian French, so 
 (whose keycaps show the English layout) use `us`. Without the entry the country's
 layout would be selected whenever it is installed.
 
-ut-SY is Ugaritic, `ancient(uga)`. The country has its own layout, `sy`, in Arabic.
+ut-SY is Ugaritic, `ancient(uga)`, and gt-UA is Gothic, `ancient(got)`. og-IE is Ogham,
+`ie(ogam)`. Their countries have layouts of their own: `sy` in Arabic, `ua` and `ie`.
 
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
@@ -116,6 +117,8 @@ XKB_VARIANTS = {
     "en-PK": ("us", ""),
     "ms-MY": ("us", ""),
     "ut-SY": ("ancient", "uga"),
+    "gt-UA": ("ancient", "got"),
+    "og-IE": ("ie", "ogam"),
 }
 
 

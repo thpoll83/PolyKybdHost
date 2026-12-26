@@ -145,6 +145,9 @@ CUSTOM_FLAG = {
     "yiIL": "yi",        # Yiddish: two bars and a menorah
     "utSY": "ugaritic",      # a cuneiform sign on black; no state of today is theirs
     "opIR": "old-persian",
+    "fkSE": "futhark",       # ᚠ, 𐌲 and the word ogam, for the same reason
+    "gtUA": "gothic",
+    "ogIE": "ogham",
 }
 
 

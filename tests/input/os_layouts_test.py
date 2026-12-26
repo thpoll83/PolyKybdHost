@@ -116,6 +116,16 @@ class MissingLettersTest(unittest.TestCase):
                 self.assertIsNone(layout_of(lang, country, system))
         self.assertIsNone(layout_of("op", "IR", "linux"))
 
+    def test_the_layouts_of_runes_gothic_and_ogham(self):
+        for lang, country, klid, xkb in (("fk", "SE", "00120c00", None), ("gt", "UA", "000c0c00", "ancient+got"),
+                                         ("og", "IE", "00040c00", "ie+ogam")):
+            self.assertEqual(layout_of(lang, country, "windows"), klid)
+            self.assertEqual(missing_letters(lang, country, "windows", klid), "")
+            self.assertEqual(layout_of(lang, country, "linux"), xkb)
+            if xkb:
+                self.assertEqual(missing_letters(lang, country, "linux", xkb), "")
+            self.assertIsNone(layout_of(lang, country, "macos"))
+
     def test_no_letter_is_missing(self):
         for lang, country, system, layout in (
                 ("id", "ID", "windows", "00000409"), ("ru", "RU", "macos", "RussianWin"),

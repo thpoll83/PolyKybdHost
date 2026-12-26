@@ -26,11 +26,11 @@
       "id": "syllabic",
       "index": 2,
       "file": "syllabic.plyf",
-      "content_version": 5,
-      "size": 53680,
+      "content_version": 6,
+      "size": 62240,
       "slot_offset": 200704,
       "slot_size": 98304,
-      "sha256": "c65fda3291335b92"
+      "sha256": "88c861e210e5bde3"
     },
     {
       "id": "asia",
@@ -47,10 +47,10 @@
       "index": 4,
       "file": "flags.plyf",
       "content_version": 10,
-      "size": 77320,
+      "size": 78556,
       "slot_offset": 561152,
       "slot_size": 131072,
-      "sha256": "91bbf714bcb7145a"
+      "sha256": "f7408c56568e051a"
     },
     {
       "id": "emoji",

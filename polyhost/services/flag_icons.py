@@ -1,4 +1,4 @@
-"""Flag icons of the drawn flags: the regional flags, Yiddish and the cuneiform languages.
+"""Flag icons of the drawn flags: the regional flags, Yiddish and the ancient scripts.
 
 The designs are the firmware's: services/regional_flag_designs.py is a byte-identical
 copy of qmk_firmware keyboards/polykybd/fonts/regional_flags.py, whose ICONS maps each

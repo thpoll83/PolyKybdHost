@@ -9,7 +9,7 @@ windows.json is written on Windows by scripts/dump_windows_layouts.py. <dir> has
 <name>.json per layout, written on a Mac by qmk_firmware's lang/scripts/dump_macos_layout.py.
 What the dead keys of a Windows layout form is read from the CLDR file that types the same.
 Linux is read here through libxkbcommon: every layout and variant of evdev.xml, and those of
-evdev.extras.xml that os_layouts.json names (Ugaritic).
+evdev.extras.xml that os_layouts.json names (Ugaritic, Gothic).
 
 A language needs the letters of its Normal and Shift legends on that system, in lower case,
 and the letters of another script that its Caps Lock legends have (il-CA: Inuktitut).

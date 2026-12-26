@@ -22,7 +22,7 @@ class ShippedFilesTest(unittest.TestCase):
     def test_shipped_files_match_the_designs(self):
         # scripts/build_flag_icons.py --check
         files = fi.shipped_files(rf.load())
-        self.assertLessEqual({"custom-yi.png", "custom-ugaritic.png", "custom-old-persian.png"},
+        self.assertLessEqual({f"custom-{fid}.png" for fid in ("yi", "ugaritic", "old-persian", "futhark", "gothic", "ogham")},
                              set(files))
         for name, fid in files.items():
             with Image.open(os.path.join(FLAGS_DIR, name)) as im:

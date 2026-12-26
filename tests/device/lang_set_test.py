@@ -363,9 +363,16 @@ class SetsFileTest(unittest.TestCase):
     def test_set_7_adds_the_two_cuneiform_alphabets(self):
         firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
         set7 = lang_sets.codes_of(lang_sets.load(), 7)
-        self.assertEqual(set7, firmware)
+        self.assertEqual(set7, firmware[:248])
         self.assertEqual(set7[246:], ["utSY", "opIR"])
         self.assertEqual(lang_sets.load_tags()[7][246:], ["uga-SY", "peo-IR"])
+
+    def test_set_8_adds_runes_gothic_and_ogham(self):
+        firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
+        set8 = lang_sets.codes_of(lang_sets.load(), 8)
+        self.assertEqual(set8, firmware)
+        self.assertEqual(set8[248:], ["fkSE", "gtUA", "ogIE"])
+        self.assertEqual(lang_sets.load_tags()[8][248:], ["gem-SE", "got-UA", "sga-IE"])
 
     def test_known_codes_needs_version_count_and_crc(self):
         sets = [(1, ["enUS", "deDE"]), (2, ["akGH"])]

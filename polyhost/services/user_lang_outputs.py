@@ -86,7 +86,7 @@ def _glyph_text() -> dict:
     data = json.loads((preview_data.PREVIEW_DIR / "named_glyphs.json").read_text(encoding="utf-8"))
     out = {}
     for name, cps in data["named"].items():
-        found = re.fullmatch(r"[A-Z]+_(?:DC|SMALL|CJ)((?:_[0-9A-F]{4})+)", name)
+        found = re.fullmatch(r"[A-Z]+_(?:DC|SMALL|CJ)((?:_[0-9A-F]{4,5})+)", name)
         if found and 0xE000 <= cps[0] <= 0xF8FF:
             out[chr(cps[0])] = "".join(chr(int(cp, 16)) for cp in found.group(1)[1:].split("_"))
     for cp in range(0xFEF5, 0xFEFD):
