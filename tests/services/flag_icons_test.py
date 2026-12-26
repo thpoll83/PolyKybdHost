@@ -22,7 +22,8 @@ class ShippedFilesTest(unittest.TestCase):
     def test_shipped_files_match_the_designs(self):
         # scripts/build_flag_icons.py --check
         files = fi.shipped_files(rf.load())
-        self.assertIn("custom-yi.png", files)
+        self.assertLessEqual({"custom-yi.png", "custom-ugaritic.png", "custom-old-persian.png"},
+                             set(files))
         for name, fid in files.items():
             with Image.open(os.path.join(FLAGS_DIR, name)) as im:
                 self.assertEqual(im.convert("RGBA").tobytes(), fi.render_rgba(fid), name)

@@ -1,11 +1,12 @@
-"""Flag icons of the drawn flags: the regional flags and Yiddish.
+"""Flag icons of the drawn flags: the regional flags, Yiddish and the cuneiform languages.
 
 The designs are the firmware's: services/regional_flag_designs.py is a byte-identical
 copy of qmk_firmware keyboards/polykybd/fonts/regional_flags.py, whose ICONS maps each
 drawn flag to a function from a 51x34 grid to a colour letter.
 
-- A flag without a block list ships as res/flags/regional-<id>.png (custom-yi.png for
-  Yiddish), written by scripts/build_flag_icons.py from these designs.
+- A flag without a block list ships as res/flags/regional-<id>.png, and the flag of a
+  language in lang_regions.CUSTOM_FLAG as custom-<id>.png, both written by
+  scripts/build_flag_icons.py from these designs.
 - A flag with a block list ships as no file. The tray draws it in memory, and only
   while its bit is in the mask the host sent for this location.
 - A regional flag that reuses a country's glyph (Kanak, Taiwan) shows that country's
@@ -21,7 +22,7 @@ RGB = {"B": (0, 85, 164), "W": (255, 255, 255), "R": (239, 65, 53), "K": (20, 20
        "Y": (255, 206, 0), "G": (0, 146, 70), "L": (117, 170, 219), "O": (255, 153, 51),
        "D": (200, 16, 46)}
 REGIONAL_PREFIX = "regional-"
-YIDDISH_FILE = "custom-yi.png"
+CUSTOM_PREFIX = "custom-"
 
 
 def designs():
@@ -79,10 +80,11 @@ def _country_of_glyph(glyph: int, sequence: str | None = None):
 
 def shipped_files(regional: dict) -> dict:
     """{file name: flag id} of every drawn flag icon that ships as a file: the regional
-    flags without a block list, and Yiddish. `regional` is the "regional" record of
+    flags without a block list, and those of lang_regions.CUSTOM_FLAG. `regional` is the "regional" record of
     lang_flags.json (services/regional_flags.load)."""
+    from polyhost.services.lang_regions import CUSTOM_FLAG
     drawn = set(designs().ICONS)
-    files = {YIDDISH_FILE: "yi"}
+    files = {f"{CUSTOM_PREFIX}{fid}.png": fid for fid in CUSTOM_FLAG.values()}
     for f in regional.get("flags", []):
         if f["id"] in drawn and not f.get("block"):
             files[f"{REGIONAL_PREFIX}{f['id']}.png"] = f["id"]

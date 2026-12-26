@@ -434,7 +434,8 @@ full wiring, the preview rendering and the label-measurement rules are in
 - **Flag icons (`services/flag_icons.py`)** come from the firmware's designs:
   `services/regional_flag_designs.py` is a byte-identical copy of qmk_firmware
   `keyboards/polykybd/fonts/regional_flags.py` (`ICONS`). A regional flag without a
-  block list, and Yiddish, ship as `res/flags/regional-<id>.png` and `custom-yi.png`,
+  block list ships as `res/flags/regional-<id>.png`, and the drawn flag of a language in
+  `lang_regions.CUSTOM_FLAG` (Yiddish, Ugaritic, Old Persian) as `custom-<id>.png`, both
   written by `scripts/build_flag_icons.py` (`--check` compares). A flag with a block
   list ships as no file: the tray draws it in memory while its bit is set. A flag that
   reuses a country glyph (Kanak, Taiwan) shows that country's icon.

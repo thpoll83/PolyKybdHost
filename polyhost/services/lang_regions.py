@@ -143,6 +143,8 @@ LANG_HOME_COUNTRY = {
 # so zg-MA shows Morocco and the host ships no Amazigh icon.
 CUSTOM_FLAG = {
     "yiIL": "yi",        # Yiddish: two bars and a menorah
+    "utSY": "ugaritic",      # a cuneiform sign on black; no state of today is theirs
+    "opIR": "old-persian",
 }
 
 
