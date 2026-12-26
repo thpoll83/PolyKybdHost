@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-25 22:06+0000\n"
+"POT-Creation-Date: 2026-12-26 22:05+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fa\n"
@@ -1170,8 +1170,8 @@ msgid "Open file"
 msgstr "باز کردن فایل"
 
 #: polyhost/gui/cmd_menu.py:515 polyhost/gui/cmd_menu.py:641
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:213
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:775
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:218
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:848
 msgid "Not Connected"
 msgstr "متصل نیست"
 
@@ -2216,7 +2216,7 @@ msgid "Cancelling — waiting for current chunk to finish…"
 msgstr "در حال لغو — منتظر پایان قطعهٔ کنونی…"
 
 #: polyhost/gui/i18n_qt.py:89 polyhost/gui/settings_dialog.py:187
-#: polyhost/gui/user_lang_settings.py:188
+#: polyhost/gui/user_lang_settings.py:189
 msgid "Language"
 msgstr "زبان"
 
@@ -2399,8 +2399,8 @@ msgid "Key layout"
 msgstr "چیدمان کلیدها"
 
 #: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_lang_settings.py:65
-#: polyhost/gui/user_lang_settings.py:299
-#: polyhost/gui/user_lang_settings.py:306
+#: polyhost/gui/user_lang_settings.py:300
+#: polyhost/gui/user_lang_settings.py:307
 #: polyhost/gui/user_languages_tab.py:315
 #: polyhost/gui/user_languages_tab.py:335
 #: polyhost/gui/user_languages_tab.py:436
@@ -2521,7 +2521,7 @@ msgstr "خاموش"
 
 #: polyhost/gui/keyboard_settings.py:326 polyhost/gui/settings_dialog.py:54
 #: polyhost/gui/user_lang_settings.py:23 polyhost/gui/user_lang_settings.py:127
-#: polyhost/gui/user_lang_settings.py:269
+#: polyhost/gui/user_lang_settings.py:270
 msgid "Automatic"
 msgstr "خودکار"
 
@@ -2789,29 +2789,50 @@ msgstr "لایه‌ها:"
 msgid "PolyKybd Split72 Layout"
 msgstr "چیدمان PolyKybd Split72"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:214
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:776
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:219
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:849
 msgid "PolyKybd is not reachable. Please connect the keyboard and try again."
 msgstr "PolyKybd در دسترس نیست. لطفاً صفحه‌کلید را وصل کنید و دوباره تلاش کنید."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:215
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:220
 msgid "Could not read layers from device"
 msgstr "خواندن لایه‌ها از دستگاه ممکن نشد"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:282
-msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
-msgstr "هر کلید همان‌طور رسم شود که صفحه‌کلید کلاهک آن را نشان می‌دهد. کلیدی که نوشته‌اش اینجا مدل نشده، متن کد کلیدش را نگه می‌دارد."
+#. TRANSLATORS: label of the buttons "Names" and "Preview". The key list is the
+#. list
+#. of all keys that can be put on the keyboard.
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:279
+msgid "Key list:"
+msgstr "فهرست کلیدها:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:284
+#. TRANSLATORS: the key list shows the name of each key.
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:286
+msgid "Names"
+msgstr "نام‌ها"
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:286
+msgid "Each key in the list shows its name."
+msgstr "هر کلید در فهرست نام خود را نشان می‌دهد."
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:288
+msgid "Each key in the list shows its keycap as the keyboard draws it, with the name below. A key without a preview shows only its name."
+msgstr "هر کلید در فهرست همان‌گونه که صفحه‌کلید آن را رسم می‌کند نمایش داده می‌شود و نام آن زیرش می‌آید. کلید بدون پیش‌نمایش فقط نام خود را نشان می‌دهد."
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:290
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:353
 msgid "Unavailable: the keycap fonts and layout tables could not be loaded, so keys show their keycode."
 msgstr "در دسترس نیست: فونت‌های کلاهک و جدول‌های چیدمان بارگذاری نشدند، بنابراین کلیدها کد کلیدشان را نشان می‌دهند."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:290
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:351
+msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
+msgstr "هر کلید همان‌طور رسم شود که صفحه‌کلید کلاهک آن را نشان می‌دهد. کلیدی که نوشته‌اش اینجا مدل نشده، متن کد کلیدش را نگه می‌دارد."
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:359
 #, python-brace-format
 msgid "Partly unavailable — {reason}"
 msgstr "تا حدی در دسترس نیست — {reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:295
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:364
 #, python-brace-format
 msgid ""
 "Legends read from:\n"
@@ -2821,49 +2842,49 @@ msgstr ""
 "{source}"
 
 #. TRANSLATORS: keycap display mode -- show the raw keycode text.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:312
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:381
 msgid "Symbol"
 msgstr "نماد"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:312
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:381
 msgid "Every key shows its keycode."
 msgstr "هر کلید کد کلید خود را نشان می‌دهد."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:316
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:385
 msgid "Through the panel simulation: emissive pixels, bloom and the diffusion of the clear keycap cover — how the key actually reads."
 msgstr "از طریق شبیه‌سازی پنل: پیکسل‌های نورانی، درخشش و پخش نور پوشش شفاف کلاهک — همان‌طور که کلید واقعاً دیده می‌شود."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:386
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:455
 msgid "Preview language:"
 msgstr "زبان پیش‌نمایش:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:398
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:467
 msgid "The layout the previews draw their legends in. Only the preview changes, not the keyboard."
 msgstr "چیدمانی که پیش‌نمایش‌ها نشان کلیدها را با آن می‌کشند. فقط پیش‌نمایش تغییر می‌کند، نه صفحه‌کلید."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:400
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:469
 msgid "Type a language, a country or a code to search the list."
 msgstr "برای جست‌وجو در فهرست، زبان، کشور یا کد را بنویسید."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:401
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:470
 msgid "Unavailable: the language table could not be loaded."
 msgstr "در دسترس نیست: جدول زبان‌ها بارگیری نشد."
 
 #. TRANSLATORS: label of a drop-down with Windows, macOS and Linux (operating
 #. system).
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:405
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:474
 msgid "OS:"
 msgstr "سیستم‌عامل:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:412
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:481
 msgid "The operating system the previews draw their legends for. Only the preview changes, not the keyboard."
 msgstr "سیستم‌عاملی که پیش‌نمایش‌ها نشان کلیدها را برای آن می‌کشند. فقط پیش‌نمایش تغییر می‌کند، نه صفحه‌کلید."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:643
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:716
 msgid "Error"
 msgstr "خطا"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:643
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:716
 #, python-brace-format
 msgid ""
 "Failed to load:\n"
@@ -2874,11 +2895,11 @@ msgstr ""
 "{error}\n"
 "{details}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:682
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:755
 msgid "Edit legend…"
 msgstr "ویرایش نوشته…"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:709
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:782
 msgid "Click the place on the keyboard first, then the marked key below."
 msgstr "ابتدا روی محل موردنظر در صفحه‌کلید و سپس روی کلید علامت‌گذاری‌شدهٔ پایین کلیک کنید."
 
@@ -2907,15 +2928,15 @@ msgstr ""
 msgid "(a firmware checkout is present but is not newer)"
 msgstr "(یک checkout میان‌افزار وجود دارد اما جدیدتر نیست)"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:67
+#: polyhost/gui/layout_dialog/keycode_browser.py:71
 msgid "Layers && Mods"
 msgstr "لایه‌ها && اصلاح‌گرها"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:88
+#: polyhost/gui/layout_dialog/keycode_browser.py:92
 msgid "Combos"
 msgstr "Combos"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:91
+#: polyhost/gui/layout_dialog/keycode_browser.py:95
 msgid "Tap Dance"
 msgstr "Tap Dance"
 
@@ -5114,18 +5135,19 @@ msgid "Opens the key layout, where you choose the key that gets it"
 msgstr "چیدمان کلیدها را باز می‌کند تا کلیدی را که آن را می‌گیرد انتخاب کنید"
 
 #. TRANSLATORS: keycap display mode -- the rendered keycap image.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:314
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:287
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:383
 #: polyhost/gui/user_lang_board.py:87
 msgid "Preview"
 msgstr "پیش‌نمایش"
 
 #. TRANSLATORS: keycap display mode -- the keycap through the panel simulation.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:316
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:385
 #: polyhost/gui/user_lang_board.py:87
 msgid "Real"
 msgstr "واقعی"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:334
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:403
 #: polyhost/gui/user_lang_board.py:99
 #, python-brace-format
 msgid "Unavailable: {reason}"
@@ -5288,77 +5310,77 @@ msgstr "رایانه و صفحه‌کلید از این برچسب استفاد�
 msgid "Own picture"
 msgstr "تصویر دلخواه"
 
-#: polyhost/gui/user_lang_settings.py:171
+#: polyhost/gui/user_lang_settings.py:172
 msgid "Language settings"
 msgstr "تنظیمات زبان"
 
-#: polyhost/gui/user_lang_settings.py:180
+#: polyhost/gui/user_lang_settings.py:181
 #, python-brace-format
 msgid "e.g. {tag}"
 msgstr "مثلاً {tag}"
 
-#: polyhost/gui/user_lang_settings.py:181
+#: polyhost/gui/user_lang_settings.py:182
 msgid "Type a language or a country and pick an entry. You can also type the tag, e.g. la-VA, haw-US or sr-Latn-RS."
 msgstr "یک زبان یا کشور بنویسید و یک مورد را انتخاب کنید. می‌توانید برچسب را هم بنویسید، مثلاً la-VA، haw-US یا sr-Latn-RS."
 
-#: polyhost/gui/user_lang_settings.py:193
+#: polyhost/gui/user_lang_settings.py:194
 msgid "The flag that the keyboard shows for this language. Automatic is the flag of the country in the language tag."
 msgstr "پرچمی که صفحه‌کلید برای این زبان نشان می‌دهد. «خودکار» پرچم کشوری است که در برچسب زبان آمده است."
 
-#: polyhost/gui/user_lang_settings.py:198
+#: polyhost/gui/user_lang_settings.py:199
 msgid "Flag"
 msgstr "پرچم"
 
-#: polyhost/gui/user_lang_settings.py:201
+#: polyhost/gui/user_lang_settings.py:202
 msgid "The keyboard mirrors the brackets of a language that is written from right to left, as the text on the screen shows them. Automatic looks at the letters of the keys A to Z."
 msgstr "صفحه‌کلید پرانتزها و کروشه‌های زبانی را که از راست به چپ نوشته می‌شود آینه‌ای نشان می‌دهد، همان‌طور که متن روی صفحه نشان می‌دهد. «خودکار» به حروف کلیدهای A تا Z نگاه می‌کند."
 
-#: polyhost/gui/user_lang_settings.py:208
+#: polyhost/gui/user_lang_settings.py:209
 msgid "Writing direction"
 msgstr "جهت نوشتار"
 
-#: polyhost/gui/user_lang_settings.py:212
+#: polyhost/gui/user_lang_settings.py:213
 msgid "Replace the built-in language with this tag"
 msgstr "جایگزینی زبان داخلی دارای این برچسب"
 
-#: polyhost/gui/user_lang_settings.py:215
+#: polyhost/gui/user_lang_settings.py:216
 msgid "Always use Unicode input"
 msgstr "همیشه استفاده از ورودی Unicode"
 
-#: polyhost/gui/user_lang_settings.py:217
+#: polyhost/gui/user_lang_settings.py:218
 msgid "Also when a keyboard layout is installed for it on this computer"
 msgstr "حتی وقتی چیدمان صفحه‌کلیدی برای آن در این رایانه نصب شده است"
 
-#: polyhost/gui/user_lang_settings.py:223
+#: polyhost/gui/user_lang_settings.py:224
 msgid "Import a CLDR keyboard…"
 msgstr "وارد کردن صفحه‌کلید CLDR…"
 
-#: polyhost/gui/user_lang_settings.py:224
+#: polyhost/gui/user_lang_settings.py:225
 msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
 msgstr "یک پروندهٔ چیدمان صفحه‌کلید (.xml) از پروژهٔ Unicode CLDR را در این پنجره می‌خواند. پس از آن باید آن را ذخیره کنید."
 
-#: polyhost/gui/user_lang_settings.py:227
+#: polyhost/gui/user_lang_settings.py:228
 msgid "Empty this custom language…"
 msgstr "خالی کردن این زبان سفارشی…"
 
-#: polyhost/gui/user_lang_settings.py:271
+#: polyhost/gui/user_lang_settings.py:272
 msgid "Choose a picture…"
 msgstr "انتخاب تصویر…"
 
-#: polyhost/gui/user_lang_settings.py:292
+#: polyhost/gui/user_lang_settings.py:293
 msgid "Choose a picture for the flag"
 msgstr "انتخاب تصویر برای پرچم"
 
-#: polyhost/gui/user_lang_settings.py:293
+#: polyhost/gui/user_lang_settings.py:294
 msgid "Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 msgstr "تصاویر (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 
-#: polyhost/gui/user_lang_settings.py:300
+#: polyhost/gui/user_lang_settings.py:301
 #, python-brace-format
 msgid "Could not read the picture: {error}"
 msgstr "خواندن تصویر ممکن نشد: {error}"
 
-#: polyhost/gui/user_lang_settings.py:307
+#: polyhost/gui/user_lang_settings.py:308
 msgid "The keyboard shows the picture like this, with the language code at its right. Use it?"
 msgstr "صفحه‌کلید تصویر را این‌گونه نشان می‌دهد و کد زبان در سمت راست آن است. استفاده شود؟"
 
@@ -5794,7 +5816,7 @@ msgstr "مراحل: {n}"
 msgid "Remove the tutorial {title}."
 msgstr "حذف آموزش {title}."
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:84
+#: polyhost/gui/layout_dialog/keycode_browser.py:88
 #: polyhost/gui/user_overlays_dialog.py:194
 msgid "Macros"
 msgstr "ماکروها"

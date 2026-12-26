@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-25 22:06+0000\n"
+"POT-Creation-Date: 2026-12-26 22:05+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: id\n"
@@ -1171,8 +1171,8 @@ msgid "Open file"
 msgstr "Buka file"
 
 #: polyhost/gui/cmd_menu.py:515 polyhost/gui/cmd_menu.py:641
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:213
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:775
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:218
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:848
 msgid "Not Connected"
 msgstr "Tidak Terhubung"
 
@@ -2223,7 +2223,7 @@ msgid "Cancelling — waiting for current chunk to finish…"
 msgstr "Membatalkan — menunggu potongan saat ini selesai…"
 
 #: polyhost/gui/i18n_qt.py:89 polyhost/gui/settings_dialog.py:187
-#: polyhost/gui/user_lang_settings.py:188
+#: polyhost/gui/user_lang_settings.py:189
 msgid "Language"
 msgstr "Bahasa"
 
@@ -2406,8 +2406,8 @@ msgid "Key layout"
 msgstr "Tata letak tombol"
 
 #: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_lang_settings.py:65
-#: polyhost/gui/user_lang_settings.py:299
-#: polyhost/gui/user_lang_settings.py:306
+#: polyhost/gui/user_lang_settings.py:300
+#: polyhost/gui/user_lang_settings.py:307
 #: polyhost/gui/user_languages_tab.py:315
 #: polyhost/gui/user_languages_tab.py:335
 #: polyhost/gui/user_languages_tab.py:436
@@ -2528,7 +2528,7 @@ msgstr "Mati"
 
 #: polyhost/gui/keyboard_settings.py:326 polyhost/gui/settings_dialog.py:54
 #: polyhost/gui/user_lang_settings.py:23 polyhost/gui/user_lang_settings.py:127
-#: polyhost/gui/user_lang_settings.py:269
+#: polyhost/gui/user_lang_settings.py:270
 msgid "Automatic"
 msgstr "Otomatis"
 
@@ -2796,29 +2796,50 @@ msgstr "Lapisan:"
 msgid "PolyKybd Split72 Layout"
 msgstr "Tata Letak PolyKybd Split72"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:214
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:776
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:219
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:849
 msgid "PolyKybd is not reachable. Please connect the keyboard and try again."
 msgstr "PolyKybd tidak dapat dijangkau. Hubungkan keyboard lalu coba lagi."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:215
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:220
 msgid "Could not read layers from device"
 msgstr "Tidak dapat membaca lapisan dari perangkat"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:282
-msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
-msgstr "Gambar setiap tombol sebagai keycap yang ditampilkan keyboard. Tombol yang legendanya tidak dimodelkan di sini tetap menampilkan teks keycode-nya."
+#. TRANSLATORS: label of the buttons "Names" and "Preview". The key list is the
+#. list
+#. of all keys that can be put on the keyboard.
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:279
+msgid "Key list:"
+msgstr "Daftar tombol:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:284
+#. TRANSLATORS: the key list shows the name of each key.
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:286
+msgid "Names"
+msgstr "Nama"
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:286
+msgid "Each key in the list shows its name."
+msgstr "Setiap tombol dalam daftar menampilkan namanya."
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:288
+msgid "Each key in the list shows its keycap as the keyboard draws it, with the name below. A key without a preview shows only its name."
+msgstr "Setiap tombol dalam daftar tampil seperti yang digambar keyboard, dengan namanya di bawah. Tombol tanpa pratinjau hanya menampilkan namanya."
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:290
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:353
 msgid "Unavailable: the keycap fonts and layout tables could not be loaded, so keys show their keycode."
 msgstr "Tidak tersedia: font keycap dan tabel tata letak tidak dapat dimuat, jadi tombol menampilkan keycode-nya."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:290
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:351
+msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
+msgstr "Gambar setiap tombol sebagai keycap yang ditampilkan keyboard. Tombol yang legendanya tidak dimodelkan di sini tetap menampilkan teks keycode-nya."
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:359
 #, python-brace-format
 msgid "Partly unavailable — {reason}"
 msgstr "Sebagian tidak tersedia — {reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:295
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:364
 #, python-brace-format
 msgid ""
 "Legends read from:\n"
@@ -2828,49 +2849,49 @@ msgstr ""
 "{source}"
 
 #. TRANSLATORS: keycap display mode -- show the raw keycode text.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:312
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:381
 msgid "Symbol"
 msgstr "Simbol"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:312
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:381
 msgid "Every key shows its keycode."
 msgstr "Setiap tombol menampilkan keycode-nya."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:316
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:385
 msgid "Through the panel simulation: emissive pixels, bloom and the diffusion of the clear keycap cover — how the key actually reads."
 msgstr "Melalui simulasi panel: piksel bercahaya, bloom, dan difusi penutup keycap bening — seperti tampilan tombol yang sebenarnya."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:386
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:455
 msgid "Preview language:"
 msgstr "Bahasa pratinjau:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:398
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:467
 msgid "The layout the previews draw their legends in. Only the preview changes, not the keyboard."
 msgstr "Tata letak yang digunakan pratinjau untuk menggambar label tombol. Hanya pratinjau yang berubah, bukan keyboard."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:400
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:469
 msgid "Type a language, a country or a code to search the list."
 msgstr "Ketik bahasa, negara, atau kode untuk mencari dalam daftar."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:401
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:470
 msgid "Unavailable: the language table could not be loaded."
 msgstr "Tidak tersedia: tabel bahasa tidak dapat dimuat."
 
 #. TRANSLATORS: label of a drop-down with Windows, macOS and Linux (operating
 #. system).
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:405
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:474
 msgid "OS:"
 msgstr "Sistem operasi:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:412
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:481
 msgid "The operating system the previews draw their legends for. Only the preview changes, not the keyboard."
 msgstr "Sistem operasi yang menjadi acuan pratinjau untuk menggambar label tombol. Hanya pratinjau yang berubah, bukan keyboard."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:643
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:716
 msgid "Error"
 msgstr "Kesalahan"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:643
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:716
 #, python-brace-format
 msgid ""
 "Failed to load:\n"
@@ -2881,11 +2902,11 @@ msgstr ""
 "{error}\n"
 "{details}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:682
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:755
 msgid "Edit legend…"
 msgstr "Edit legenda…"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:709
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:782
 msgid "Click the place on the keyboard first, then the marked key below."
 msgstr "Klik dulu tempatnya pada keyboard, lalu tombol yang ditandai di bawah."
 
@@ -2914,15 +2935,15 @@ msgstr ""
 msgid "(a firmware checkout is present but is not newer)"
 msgstr "(ada checkout firmware tetapi tidak lebih baru)"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:67
+#: polyhost/gui/layout_dialog/keycode_browser.py:71
 msgid "Layers && Mods"
 msgstr "Lapisan && Modifier"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:88
+#: polyhost/gui/layout_dialog/keycode_browser.py:92
 msgid "Combos"
 msgstr "Combos"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:91
+#: polyhost/gui/layout_dialog/keycode_browser.py:95
 msgid "Tap Dance"
 msgstr "Tap Dance"
 
@@ -5133,18 +5154,19 @@ msgid "Opens the key layout, where you choose the key that gets it"
 msgstr "Membuka tata letak tombol, tempat Anda memilih tombol yang akan menerimanya"
 
 #. TRANSLATORS: keycap display mode -- the rendered keycap image.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:314
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:287
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:383
 #: polyhost/gui/user_lang_board.py:87
 msgid "Preview"
 msgstr "Pratinjau"
 
 #. TRANSLATORS: keycap display mode -- the keycap through the panel simulation.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:316
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:385
 #: polyhost/gui/user_lang_board.py:87
 msgid "Real"
 msgstr "Nyata"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:334
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:403
 #: polyhost/gui/user_lang_board.py:99
 #, python-brace-format
 msgid "Unavailable: {reason}"
@@ -5307,77 +5329,77 @@ msgstr "Komputer dan keyboard memakai tag ini. Apakah sudah benar?"
 msgid "Own picture"
 msgstr "Gambar sendiri"
 
-#: polyhost/gui/user_lang_settings.py:171
+#: polyhost/gui/user_lang_settings.py:172
 msgid "Language settings"
 msgstr "Pengaturan bahasa"
 
-#: polyhost/gui/user_lang_settings.py:180
+#: polyhost/gui/user_lang_settings.py:181
 #, python-brace-format
 msgid "e.g. {tag}"
 msgstr "mis. {tag}"
 
-#: polyhost/gui/user_lang_settings.py:181
+#: polyhost/gui/user_lang_settings.py:182
 msgid "Type a language or a country and pick an entry. You can also type the tag, e.g. la-VA, haw-US or sr-Latn-RS."
 msgstr "Ketik bahasa atau negara lalu pilih satu entri. Anda juga dapat mengetik tag, mis. la-VA, haw-US, atau sr-Latn-RS."
 
-#: polyhost/gui/user_lang_settings.py:193
+#: polyhost/gui/user_lang_settings.py:194
 msgid "The flag that the keyboard shows for this language. Automatic is the flag of the country in the language tag."
 msgstr "Bendera yang ditampilkan keyboard untuk bahasa ini. Otomatis berarti bendera negara dalam tag bahasa."
 
-#: polyhost/gui/user_lang_settings.py:198
+#: polyhost/gui/user_lang_settings.py:199
 msgid "Flag"
 msgstr "Bendera"
 
-#: polyhost/gui/user_lang_settings.py:201
+#: polyhost/gui/user_lang_settings.py:202
 msgid "The keyboard mirrors the brackets of a language that is written from right to left, as the text on the screen shows them. Automatic looks at the letters of the keys A to Z."
 msgstr "Untuk bahasa yang ditulis dari kanan ke kiri, keyboard menampilkan tanda kurung secara terbalik (dicerminkan), seperti teks di layar. “Otomatis” melihat huruf pada tombol A sampai Z."
 
-#: polyhost/gui/user_lang_settings.py:208
+#: polyhost/gui/user_lang_settings.py:209
 msgid "Writing direction"
 msgstr "Arah penulisan"
 
-#: polyhost/gui/user_lang_settings.py:212
+#: polyhost/gui/user_lang_settings.py:213
 msgid "Replace the built-in language with this tag"
 msgstr "Ganti bahasa bawaan yang memiliki tag ini"
 
-#: polyhost/gui/user_lang_settings.py:215
+#: polyhost/gui/user_lang_settings.py:216
 msgid "Always use Unicode input"
 msgstr "Selalu gunakan input Unicode"
 
-#: polyhost/gui/user_lang_settings.py:217
+#: polyhost/gui/user_lang_settings.py:218
 msgid "Also when a keyboard layout is installed for it on this computer"
 msgstr "Juga saat tata letak keyboard untuknya terpasang di komputer ini"
 
-#: polyhost/gui/user_lang_settings.py:223
+#: polyhost/gui/user_lang_settings.py:224
 msgid "Import a CLDR keyboard…"
 msgstr "Impor keyboard CLDR…"
 
-#: polyhost/gui/user_lang_settings.py:224
+#: polyhost/gui/user_lang_settings.py:225
 msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
 msgstr "Membaca berkas tata letak keyboard (.xml) dari proyek Unicode CLDR ke jendela ini. Anda menyimpannya setelah itu."
 
-#: polyhost/gui/user_lang_settings.py:227
+#: polyhost/gui/user_lang_settings.py:228
 msgid "Empty this custom language…"
 msgstr "Kosongkan bahasa buatan sendiri ini…"
 
-#: polyhost/gui/user_lang_settings.py:271
+#: polyhost/gui/user_lang_settings.py:272
 msgid "Choose a picture…"
 msgstr "Pilih gambar…"
 
-#: polyhost/gui/user_lang_settings.py:292
+#: polyhost/gui/user_lang_settings.py:293
 msgid "Choose a picture for the flag"
 msgstr "Pilih gambar untuk bendera"
 
-#: polyhost/gui/user_lang_settings.py:293
+#: polyhost/gui/user_lang_settings.py:294
 msgid "Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 msgstr "Gambar (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 
-#: polyhost/gui/user_lang_settings.py:300
+#: polyhost/gui/user_lang_settings.py:301
 #, python-brace-format
 msgid "Could not read the picture: {error}"
 msgstr "Tidak dapat membaca gambar: {error}"
 
-#: polyhost/gui/user_lang_settings.py:307
+#: polyhost/gui/user_lang_settings.py:308
 msgid "The keyboard shows the picture like this, with the language code at its right. Use it?"
 msgstr "Keyboard menampilkan gambar seperti ini, dengan kode bahasa di sebelah kanannya. Gunakan?"
 
@@ -5813,7 +5835,7 @@ msgstr "Langkah: {n}"
 msgid "Remove the tutorial {title}."
 msgstr "Hapus tutorial {title}."
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:84
+#: polyhost/gui/layout_dialog/keycode_browser.py:88
 #: polyhost/gui/user_overlays_dialog.py:194
 msgid "Macros"
 msgstr "Makro"

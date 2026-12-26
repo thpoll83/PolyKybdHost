@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-25 22:06+0000\n"
+"POT-Creation-Date: 2026-12-26 22:05+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -1171,8 +1171,8 @@ msgid "Open file"
 msgstr "Bestand openen"
 
 #: polyhost/gui/cmd_menu.py:515 polyhost/gui/cmd_menu.py:641
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:213
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:775
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:218
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:848
 msgid "Not Connected"
 msgstr "Niet verbonden"
 
@@ -2223,7 +2223,7 @@ msgid "Cancelling — waiting for current chunk to finish…"
 msgstr "Annuleren — wachten tot het huidige blok klaar is…"
 
 #: polyhost/gui/i18n_qt.py:89 polyhost/gui/settings_dialog.py:187
-#: polyhost/gui/user_lang_settings.py:188
+#: polyhost/gui/user_lang_settings.py:189
 msgid "Language"
 msgstr "Taal"
 
@@ -2406,8 +2406,8 @@ msgid "Key layout"
 msgstr "Toetsindeling"
 
 #: polyhost/gui/keyboard_editor.py:88 polyhost/gui/user_lang_settings.py:65
-#: polyhost/gui/user_lang_settings.py:299
-#: polyhost/gui/user_lang_settings.py:306
+#: polyhost/gui/user_lang_settings.py:300
+#: polyhost/gui/user_lang_settings.py:307
 #: polyhost/gui/user_languages_tab.py:315
 #: polyhost/gui/user_languages_tab.py:335
 #: polyhost/gui/user_languages_tab.py:436
@@ -2528,7 +2528,7 @@ msgstr "Uit"
 
 #: polyhost/gui/keyboard_settings.py:326 polyhost/gui/settings_dialog.py:54
 #: polyhost/gui/user_lang_settings.py:23 polyhost/gui/user_lang_settings.py:127
-#: polyhost/gui/user_lang_settings.py:269
+#: polyhost/gui/user_lang_settings.py:270
 msgid "Automatic"
 msgstr "Automatisch"
 
@@ -2796,29 +2796,50 @@ msgstr "Lagen:"
 msgid "PolyKybd Split72 Layout"
 msgstr "PolyKybd Split72-indeling"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:214
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:776
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:219
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:849
 msgid "PolyKybd is not reachable. Please connect the keyboard and try again."
 msgstr "PolyKybd is niet bereikbaar. Sluit het toetsenbord aan en probeer het opnieuw."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:215
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:220
 msgid "Could not read layers from device"
 msgstr "Kan de lagen niet van het apparaat lezen"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:282
-msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
-msgstr "Elke toets tekenen als de toetskap die het toetsenbord toont. Een toets waarvan de legenda hier niet wordt nagebootst, behoudt zijn keycodetekst."
+#. TRANSLATORS: label of the buttons "Names" and "Preview". The key list is the
+#. list
+#. of all keys that can be put on the keyboard.
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:279
+msgid "Key list:"
+msgstr "Toetsenlijst:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:284
+#. TRANSLATORS: the key list shows the name of each key.
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:286
+msgid "Names"
+msgstr "Namen"
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:286
+msgid "Each key in the list shows its name."
+msgstr "Elke toets in de lijst toont zijn naam."
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:288
+msgid "Each key in the list shows its keycap as the keyboard draws it, with the name below. A key without a preview shows only its name."
+msgstr "Elke toets in de lijst wordt getoond zoals het toetsenbord hem tekent, met de naam eronder. Een toets zonder voorbeeld toont alleen zijn naam."
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:290
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:353
 msgid "Unavailable: the keycap fonts and layout tables could not be loaded, so keys show their keycode."
 msgstr "Niet beschikbaar: de toetskaplettertypen en indelingstabellen konden niet worden geladen, dus toetsen tonen hun keycode."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:290
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:351
+msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
+msgstr "Elke toets tekenen als de toetskap die het toetsenbord toont. Een toets waarvan de legenda hier niet wordt nagebootst, behoudt zijn keycodetekst."
+
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:359
 #, python-brace-format
 msgid "Partly unavailable — {reason}"
 msgstr "Gedeeltelijk niet beschikbaar — {reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:295
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:364
 #, python-brace-format
 msgid ""
 "Legends read from:\n"
@@ -2828,49 +2849,49 @@ msgstr ""
 "{source}"
 
 #. TRANSLATORS: keycap display mode -- show the raw keycode text.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:312
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:381
 msgid "Symbol"
 msgstr "Symbool"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:312
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:381
 msgid "Every key shows its keycode."
 msgstr "Elke toets toont zijn keycode."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:316
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:385
 msgid "Through the panel simulation: emissive pixels, bloom and the diffusion of the clear keycap cover — how the key actually reads."
 msgstr "Via de paneelsimulatie: lichtgevende pixels, gloed en de diffusie van de doorzichtige toetskapafdekking — hoe de toets er werkelijk uitziet."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:386
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:455
 msgid "Preview language:"
 msgstr "Voorbeeldtaal:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:398
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:467
 msgid "The layout the previews draw their legends in. Only the preview changes, not the keyboard."
 msgstr "De indeling waarin de voorbeelden hun opschriften tekenen. Alleen het voorbeeld verandert, niet het toetsenbord."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:400
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:469
 msgid "Type a language, a country or a code to search the list."
 msgstr "Typ een taal, een land of een code om in de lijst te zoeken."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:401
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:470
 msgid "Unavailable: the language table could not be loaded."
 msgstr "Niet beschikbaar: de talentabel kon niet worden geladen."
 
 #. TRANSLATORS: label of a drop-down with Windows, macOS and Linux (operating
 #. system).
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:405
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:474
 msgid "OS:"
 msgstr "Systeem:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:412
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:481
 msgid "The operating system the previews draw their legends for. Only the preview changes, not the keyboard."
 msgstr "Het besturingssysteem waarvoor de voorbeelden hun opschriften tekenen. Alleen het voorbeeld verandert, niet het toetsenbord."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:643
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:716
 msgid "Error"
 msgstr "Fout"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:643
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:716
 #, python-brace-format
 msgid ""
 "Failed to load:\n"
@@ -2881,11 +2902,11 @@ msgstr ""
 "{error}\n"
 "{details}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:682
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:755
 msgid "Edit legend…"
 msgstr "Opschrift bewerken…"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:709
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:782
 msgid "Click the place on the keyboard first, then the marked key below."
 msgstr "Klik eerst op de plaats op het toetsenbord en dan op de gemarkeerde toets hieronder."
 
@@ -2914,15 +2935,15 @@ msgstr ""
 msgid "(a firmware checkout is present but is not newer)"
 msgstr "(er is een firmware-checkout aanwezig, maar die is niet nieuwer)"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:67
+#: polyhost/gui/layout_dialog/keycode_browser.py:71
 msgid "Layers && Mods"
 msgstr "Lagen && modifiers"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:88
+#: polyhost/gui/layout_dialog/keycode_browser.py:92
 msgid "Combos"
 msgstr "Combo's"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:91
+#: polyhost/gui/layout_dialog/keycode_browser.py:95
 msgid "Tap Dance"
 msgstr "Tap Dance"
 
@@ -5133,18 +5154,19 @@ msgid "Opens the key layout, where you choose the key that gets it"
 msgstr "Opent de toetsindeling, waar u de toets kiest die deze krijgt"
 
 #. TRANSLATORS: keycap display mode -- the rendered keycap image.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:314
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:287
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:383
 #: polyhost/gui/user_lang_board.py:87
 msgid "Preview"
 msgstr "Voorbeeld"
 
 #. TRANSLATORS: keycap display mode -- the keycap through the panel simulation.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:316
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:385
 #: polyhost/gui/user_lang_board.py:87
 msgid "Real"
 msgstr "Echt"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:334
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:403
 #: polyhost/gui/user_lang_board.py:99
 #, python-brace-format
 msgid "Unavailable: {reason}"
@@ -5307,77 +5329,77 @@ msgstr "De computer en het toetsenbord gebruiken deze tag. Klopt die?"
 msgid "Own picture"
 msgstr "Eigen afbeelding"
 
-#: polyhost/gui/user_lang_settings.py:171
+#: polyhost/gui/user_lang_settings.py:172
 msgid "Language settings"
 msgstr "Taalinstellingen"
 
-#: polyhost/gui/user_lang_settings.py:180
+#: polyhost/gui/user_lang_settings.py:181
 #, python-brace-format
 msgid "e.g. {tag}"
 msgstr "bijv. {tag}"
 
-#: polyhost/gui/user_lang_settings.py:181
+#: polyhost/gui/user_lang_settings.py:182
 msgid "Type a language or a country and pick an entry. You can also type the tag, e.g. la-VA, haw-US or sr-Latn-RS."
 msgstr "Typ een taal of een land en kies een item. U kunt ook de tag typen, bijv. la-VA, haw-US of sr-Latn-RS."
 
-#: polyhost/gui/user_lang_settings.py:193
+#: polyhost/gui/user_lang_settings.py:194
 msgid "The flag that the keyboard shows for this language. Automatic is the flag of the country in the language tag."
 msgstr "De vlag die het toetsenbord voor deze taal toont. Automatisch is de vlag van het land in de taaltag."
 
-#: polyhost/gui/user_lang_settings.py:198
+#: polyhost/gui/user_lang_settings.py:199
 msgid "Flag"
 msgstr "Vlag"
 
-#: polyhost/gui/user_lang_settings.py:201
+#: polyhost/gui/user_lang_settings.py:202
 msgid "The keyboard mirrors the brackets of a language that is written from right to left, as the text on the screen shows them. Automatic looks at the letters of the keys A to Z."
 msgstr "Bij een taal die van rechts naar links wordt geschreven, toont het toetsenbord de haakjes gespiegeld, zoals de tekst op het scherm. ‘Automatisch’ kijkt naar de letters van de toetsen A tot en met Z."
 
-#: polyhost/gui/user_lang_settings.py:208
+#: polyhost/gui/user_lang_settings.py:209
 msgid "Writing direction"
 msgstr "Schrijfrichting"
 
-#: polyhost/gui/user_lang_settings.py:212
+#: polyhost/gui/user_lang_settings.py:213
 msgid "Replace the built-in language with this tag"
 msgstr "De ingebouwde taal met deze tag vervangen"
 
-#: polyhost/gui/user_lang_settings.py:215
+#: polyhost/gui/user_lang_settings.py:216
 msgid "Always use Unicode input"
 msgstr "Altijd Unicode-invoer gebruiken"
 
-#: polyhost/gui/user_lang_settings.py:217
+#: polyhost/gui/user_lang_settings.py:218
 msgid "Also when a keyboard layout is installed for it on this computer"
 msgstr "Ook als er op deze computer een toetsenbordindeling voor is geïnstalleerd"
 
-#: polyhost/gui/user_lang_settings.py:223
+#: polyhost/gui/user_lang_settings.py:224
 msgid "Import a CLDR keyboard…"
 msgstr "Een CLDR-toetsenbord importeren…"
 
-#: polyhost/gui/user_lang_settings.py:224
+#: polyhost/gui/user_lang_settings.py:225
 msgid "Reads a keyboard layout file (.xml) of the Unicode CLDR project into this window. You save it afterwards."
 msgstr "Leest een toetsenbordindelingsbestand (.xml) van het Unicode CLDR-project in dit venster. Opslaan doe je daarna."
 
-#: polyhost/gui/user_lang_settings.py:227
+#: polyhost/gui/user_lang_settings.py:228
 msgid "Empty this custom language…"
 msgstr "Deze eigen taal leegmaken…"
 
-#: polyhost/gui/user_lang_settings.py:271
+#: polyhost/gui/user_lang_settings.py:272
 msgid "Choose a picture…"
 msgstr "Afbeelding kiezen…"
 
-#: polyhost/gui/user_lang_settings.py:292
+#: polyhost/gui/user_lang_settings.py:293
 msgid "Choose a picture for the flag"
 msgstr "Een afbeelding voor de vlag kiezen"
 
-#: polyhost/gui/user_lang_settings.py:293
+#: polyhost/gui/user_lang_settings.py:294
 msgid "Pictures (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 msgstr "Afbeeldingen (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 
-#: polyhost/gui/user_lang_settings.py:300
+#: polyhost/gui/user_lang_settings.py:301
 #, python-brace-format
 msgid "Could not read the picture: {error}"
 msgstr "Kan de afbeelding niet lezen: {error}"
 
-#: polyhost/gui/user_lang_settings.py:307
+#: polyhost/gui/user_lang_settings.py:308
 msgid "The keyboard shows the picture like this, with the language code at its right. Use it?"
 msgstr "Het toetsenbord toont de afbeelding zo, met de taalcode rechts ervan. Gebruiken?"
 
@@ -5813,7 +5835,7 @@ msgstr "Stappen: {n}"
 msgid "Remove the tutorial {title}."
 msgstr "De tutorial {title} verwijderen."
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:84
+#: polyhost/gui/layout_dialog/keycode_browser.py:88
 #: polyhost/gui/user_overlays_dialog.py:194
 msgid "Macros"
 msgstr "Macro's"

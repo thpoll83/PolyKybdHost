@@ -668,6 +668,26 @@ tab by prefix. A name that matches no rule lands in "Additional", the second tab
 
 ---
 
+## Keycaps in the key list (`keycode_browser.py`)
+
+The line above the key list has two buttons, Names and Preview. With Preview (the default)
+each tile shows the picture of its key and the name below it. A key without a picture keeps
+its name only: `KC_NO`, the steno keys and most of QMK's own keys, which the firmware has no
+legend for. With firmware data 1.25 about 650 of the 1529 tiles have a picture, 98 of 102 on
+the Standard tab.
+
+- `KbLayoutDialog._list_keycap()` draws a tile through the same renderers as the board, in
+  the preview language and for the preview OS. The two lists stay enabled in Symbol mode
+  while the key list shows keycaps.
+- The picture is always the flat 72x40 bitmap at a whole number of screen pixels, also in
+  Real mode: the panel simulation needs three screen pixels for each display pixel.
+- `KeycodeBrowser.set_keycaps()` draws the tab in front and marks the others. They are drawn
+  when they are shown, because the largest one (Additional, 664 keys) takes 0.2 to 0.3 s.
+  Call it again after everything that changes a legend: language, OS, macros.
+- The choice is a line above the list, not a panel beside the board. Calculated with a
+  250 px panel, the board is 7 % smaller at 1500x950, 3 % larger at 1920x1000 and 10 %
+  smaller at 2560x1340 (2026-12-26).
+
 ## The preview-language picker (`language_picker.py`)
 
 An editable combo box over the languages of the preview data (241 with firmware 1.25.3).

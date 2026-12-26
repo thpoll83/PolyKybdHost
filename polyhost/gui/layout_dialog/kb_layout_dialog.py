@@ -2,8 +2,8 @@ import json
 import logging
 import traceback
 
-from PyQt5.QtCore import Qt, pyqtSignal
-from PyQt5.QtGui import QGuiApplication, QCursor
+from PyQt5.QtCore import QSize, Qt, pyqtSignal
+from PyQt5.QtGui import QGuiApplication, QCursor, QPixmap
 from PyQt5.QtWidgets import (
     QBoxLayout, QMenu, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QLabel,
@@ -28,7 +28,7 @@ from polyhost.gui.layout_dialog.board_scene import (
 from polyhost.gui.layout_dialog import status_screen_render as ssr
 from polyhost.gui.layout_dialog.status_screen_render import StatusScreenRenderer
 from polyhost.gui.layout_dialog.keycode_browser import KeycodeBrowser
-from polyhost.gui.ui_kit import CHOICE_STYLE, px
+from polyhost.gui.ui_kit import CHOICE_STYLE, px, ui_scale
 from polyhost.gui.user_lang_board import tap_keycode
 from polyhost.gui.zoomable_graphics_view import ZoomableGraphicsView
 from polyhost.i18n import _, _f
@@ -156,16 +156,21 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         except Exception:
             self.log.debug("macro keycap fonts unavailable; keys show their keycode")
         self._keycap_mode = self._default_keycap_mode()
+        # Whether the key list below the board shows keycaps, or only the names.
+        self._list_keycaps = self._previews_usable()
 
         self.init_ui()
+
+    def _previews_usable(self):
+        return (self._keycap_render is not None and self._keycap_render.usable
+                or self._preview.usable)
 
     def _default_keycap_mode(self):
         """REAL when it can draw, else the best mode that can: the editor opens on
         the board as it looks (the maintainer's call), and falls back
         to Preview without the panel simulation and to Symbol without the fonts,
         the same rules that enable the header's buttons."""
-        macro_ok = self._keycap_render is not None and self._keycap_render.usable
-        if not (macro_ok or self._preview.usable):
+        if not self._previews_usable():
             return KEYCAP_SYMBOL
         return KEYCAP_REAL if oled_look.available() else KEYCAP_PREVIEW
 
@@ -227,7 +232,7 @@ class KbLayoutDialog(BoardScene, QMainWindow):
                                 self._build_keycap_modes())
         main_layout.addWidget(self.header)
         main_layout.addWidget(self.view)
-        main_layout.addWidget(self.hint)
+        main_layout.addWidget(self._build_list_header())
         main_layout.addWidget(self.keycode_browser)
         central.setLayout(main_layout)
         self.setCentralWidget(central)
@@ -255,7 +260,72 @@ class KbLayoutDialog(BoardScene, QMainWindow):
             # index it and crash, so lock the interactive widgets down.
             self.layers.setEnabled(False)
             self.keycode_browser.setEnabled(False)
-    
+        self._redraw_key_list()              # after the macros, which it draws too
+
+    # -- the key list -------------------------------------------------------
+
+    def _build_list_header(self):
+        """The line above the key list: the hint of find_place_for(), and whether the list
+        shows names or keycaps."""
+        row = QWidget()
+        row.setStyleSheet(CHOICE_STYLE)
+        lay = QHBoxLayout(row)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(0)
+        lay.addWidget(self.hint)
+        lay.addStretch(1)
+        # TRANSLATORS: label of the buttons "Names" and "Preview". The key list is the list
+        # of all keys that can be put on the keyboard.
+        lay.addWidget(QLabel(_("Key list:"), row))
+        lay.addSpacing(px(8))
+        usable = self._previews_usable()
+        self.list_group = QButtonGroup(row)
+        self.list_buttons = {}
+        for keycaps, text, tip in (
+            # TRANSLATORS: the key list shows the name of each key.
+            (False, _("Names"), _("Each key in the list shows its name.")),
+            (True, _("Preview"),
+             _("Each key in the list shows its keycap as the keyboard draws it, with the "
+               "name below. A key without a preview shows only its name.") if usable else
+             _("Unavailable: the keycap fonts and layout tables could not be loaded, so "
+               "keys show their keycode.")),
+        ):
+            b = QToolButton(row)
+            b.setText(text)
+            b.setCheckable(True)
+            b.setToolTip(tip)
+            b.setEnabled(usable or not keycaps)
+            b.setChecked(keycaps == self._list_keycaps)
+            self.list_group.addButton(b)
+            self.list_buttons[keycaps] = b
+            lay.addWidget(b)
+        self.list_group.buttonClicked.connect(
+            lambda b: self.set_list_keycaps(b is self.list_buttons[True]))
+        return row
+
+    def set_list_keycaps(self, on):
+        """Show keycaps in the key list, or only the names."""
+        if on == self._list_keycaps:
+            return
+        self._list_keycaps = on
+        self.list_buttons[on].setChecked(True)
+        self._sync_preview_lang_enabled()
+        self._redraw_key_list()
+
+    def _redraw_key_list(self):
+        # A whole number of screen pixels for each display pixel keeps the picture sharp.
+        size = QSize(ml.PANEL_W, ml.PANEL_H) * int(ui_scale())
+        self.keycode_browser.set_keycaps(
+            (lambda keycode: self._list_keycap(keycode, size)) if self._list_keycaps else None,
+            size)
+
+    def _list_keycap(self, keycode, size):
+        """The picture for the key list. Never the panel simulation of Real mode: it needs
+        three screen pixels for each display pixel, and the tiles have one."""
+        idx = self._macro_index(keycode)
+        img = self._preview_image(keycode) if idx is None else self._macro_image(idx)
+        return None if img is None else QPixmap.fromImage(img.scaled(size))
+
     # -- macro keycaps ------------------------------------------------------
 
     def _build_keycap_modes(self):
@@ -271,8 +341,7 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         When neither loads, PREVIEW and REAL are DISABLED and say why; SYMBOL
         always stays enabled as the fallback.
         """
-        macro_ok = self._keycap_render is not None and self._keycap_render.usable
-        usable = macro_ok or self._preview.usable
+        usable = self._previews_usable()
         # ⚠️ Say WHY when a half is missing. A partly-loaded preview renders macros and
         # modifiers while every letter falls back to text, which reads as "broken" with
         # nothing anywhere to explain it -- the shape that shipped once already, when a
@@ -429,12 +498,11 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         return "LINUX" if name.startswith("LINUX") else name
 
     def _sync_preview_lang_enabled(self):
-        # Symbol mode draws keycode text, which no language and no OS changes.
+        # Keycode text and key names are the same in every language and on every OS.
         if hasattr(self, "preview_lang"):
-            self.preview_lang.setEnabled(self.preview_lang.count() > 0
-                                         and self._keycap_mode != KEYCAP_SYMBOL)
-            self.preview_os.setEnabled(self._keycap_mode != KEYCAP_SYMBOL
-                                       and self._preview.usable)
+            drawn = self._keycap_mode != KEYCAP_SYMBOL or self._list_keycaps
+            self.preview_lang.setEnabled(self.preview_lang.count() > 0 and drawn)
+            self.preview_os.setEnabled(drawn and self._preview.usable)
 
     def set_preview_language(self, lang):
         """Redraw the keys in `lang`. The keycode->pixmap cache is per language, so
@@ -451,6 +519,7 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         self._key_cache.clear()
         if self.key_buffer is not None:
             self.set_keycodes_for_layer(self.current_layer)
+        self._redraw_key_list()
 
     def _on_keycap_button(self, button):
         for mode, b in self.keycap_buttons.items():
@@ -528,16 +597,21 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         if idx is None:
             # Not a macro: the firmware composes this legend.
             return self._preview_for(keycode)
-        if self._keycap_render is None or not self._keycap_render.usable:
-            return None
         hit = self._keycap_cache.get(idx)
         if hit is None:
-            m = self._macros[idx]
-            img = self._keycap_render.render(m.get("label", ""), m.get("style", 0),
-                                             icon=m.get("icon", 0), index=m.get("id", idx))
-            hit = self._pixmap(img)
-            self._keycap_cache[idx] = hit
+            hit = self._keycap_cache[idx] = self._pixmap(self._macro_image(idx))
         return hit
+
+    def _macro_image(self, idx):
+        if self._keycap_render is None or not self._keycap_render.usable:
+            return None
+        m = self._macros[idx]
+        return self._keycap_render.render(m.get("label", ""), m.get("style", 0),
+                                          icon=m.get("icon", 0), index=m.get("id", idx))
+
+    def _preview_image(self, keycode):
+        name = self.keycode_browser.get_keycode_to_name_mapping().get(keycode)
+        return self._preview.render(keycode, name)
 
     def _resolve(self, idx, layer):
         """The keycode at this slot, WITHOUT following a transparent fall-through.
@@ -557,9 +631,7 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         """
         if keycode in self._key_cache:
             return self._key_cache[keycode]
-        name = self.keycode_browser.get_keycode_to_name_mapping().get(keycode)
-        img = self._preview.render(keycode, name)
-        pm = self._pixmap(img)
+        pm = self._pixmap(self._preview_image(keycode))
         self._key_cache[keycode] = pm
         return pm
 
@@ -583,6 +655,7 @@ class KbLayoutDialog(BoardScene, QMainWindow):
         self._load_macros()
         if self.key_buffer is not None:
             self.set_keycodes_for_layer(self.current_layer)
+        self._redraw_key_list()
 
     def set_keycodes_for_layer(self, layer):
         """Draw `layer` on every key, and on the two status panels.
