@@ -920,8 +920,8 @@ def define_language(link, args):
     if not isinstance(override, bool):
         raise ToolError("override is true or false")
     direction = args.get("direction")
-    if direction not in (None, "ltr", "rtl"):
-        raise ToolError("direction is ltr or rtl")
+    if direction not in (None, "ltr", "rtl", "auto"):
+        raise ToolError("direction is ltr, rtl or auto")
     done = link.call(p.M_ASSISTANT_ULANG_DEFINE, {
         "slot": slot, "tag": tag, "keys": keys, "override": override,
         **({"direction": direction} if direction else {})}) or {}
@@ -1742,7 +1742,9 @@ TOOLS = {
                         "mirrored, as the text shows them: give the characters that the keys "
                         "type. The letters of A to Z decide which way it is written; direction "
                         "(ltr or rtl, needs firmware protocol 56) sets it for a layout where "
-                        "they do not tell, such as one with Latin letters without Shift.",
+                        "they do not tell, such as one with Latin letters without Shift. "
+                        "Without direction the language keeps the choice it has; auto lets "
+                        "the letters decide again.",
                         _schema({"slot": {"type": "integer", "minimum": 0, "maximum": LANG_SLOTS - 1},
                                  "tag": {"type": "string",
                                          "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?-[A-Z]{2}$"},
@@ -1755,7 +1757,7 @@ TOOLS = {
                                             {"type": "object", "additionalProperties": False,
                                              "properties": {v: _OUTPUT_SCHEMA for v in _LANG_LEVELS}}]}}}]}},
                                  "override": {"type": "boolean", "default": False},
-                                 "direction": {"type": "string", "enum": ["ltr", "rtl"]}},
+                                 "direction": {"type": "string", "enum": ["ltr", "rtl", "auto"]}},
                                 ["slot", "tag", "keys"]), _WRITE),
     "clear_language_slot": (clear_language_slot,
                             "Empty a user language. One that replaced a built-in "

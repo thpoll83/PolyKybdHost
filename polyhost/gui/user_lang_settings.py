@@ -164,9 +164,10 @@ class LanguageSettings(QDialog):
     def __init__(self, draft, own_tag, icons, flags=(), own_picture=False, always=None,
                  stored=False, meant=(), parent=None, choose_direction=False):
         """`own_tag`: the tag for a made-up language. `flags`: what the keyboard has, empty
-        before protocol 53. `choose_direction`: it takes a writing direction (protocol 56). `always`: does this language always use Unicode input, None
-        when that cannot be chosen. `stored`: it is on the keyboard, so it can be emptied.
-        `meant`: the tags that need no question (see tag_is_meant())."""
+        before protocol 53. `choose_direction`: it takes a writing direction (protocol 56).
+        `always`: does this language always use Unicode input, None when that cannot be
+        chosen. `stored`: it is on the keyboard, so it can be emptied. `meant`: the tags that
+        need no question (see tag_is_meant())."""
         super().__init__(parent)
         self.setWindowTitle(_("Language settings"))
         self._icons, self.flag_value, self._meant = icons, draft.flag, meant

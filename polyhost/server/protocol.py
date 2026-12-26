@@ -96,7 +96,7 @@ M_TUTORIAL_DELETE = "tutorial.delete"  # {"id"} -> {"removed"} (assistant script
 # The MCP server writes keys, combos and macros only through these.
 M_ASSISTANT_KEYS_SET = "assistant.keys.set"      # {"changes": [{layer,row,col,keycode}]} -> {changes}
 M_ASSISTANT_COMBO_SET = "assistant.combo.set"    # {"kind", "slot", "words"} -> {previous}
-M_ASSISTANT_ULANG_DEFINE = "assistant.user_lang.define"  # {"slot", "tag", "keys", "override"?, "direction"?} -> {slot, tag, override, missing, outputs, previous}
+M_ASSISTANT_ULANG_DEFINE = "assistant.user_lang.define"  # {"slot", "tag", "keys", "override"?, "direction"? (also "auto")} -> {slot, tag, override, missing, outputs, previous}
 M_ASSISTANT_ULANG_CLEAR = "assistant.user_lang.clear"    # {"slot"} -> {previous}
 M_ASSISTANT_MACROS = "assistant.macros"          # {} -> {capacity, used, macros} (no text)
 M_ASSISTANT_MACRO_SET = "assistant.macro.set"    # {"id", "text", "label"?, "replace"?} -> {id, label}

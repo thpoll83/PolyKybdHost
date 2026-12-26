@@ -337,8 +337,9 @@ full wiring, the preview rendering and the label-measurement rules are in
   a layout with Latin letters without Shift. cmd 51 op 1 takes flag bit 2 for left to right
   and bit 3 for right to left, and op 0 reports the choice at `[43]` (0: none). On this
   computer it is `direction`, `"ltr"` or `"rtl"`. It is part of undo and of the check before a
-  write, like the flag, and an assistant's write without one keeps it. Window: *Writing
-  direction* in the language settings; command line: `polyctl lang define --direction rtl`.
+  write, like the flag. An assistant's write without one keeps it, and `"auto"` removes it.
+  Window: *Writing direction* in the language settings; command line: `polyctl lang define
+  --direction rtl`.
 - **16 user languages from v51 (`"user_lang16"`).** Index 0..15 has the language number
   8176 + index; the three user languages of an older keyboard keep 8189..8191 and are
   index 13..15. `PolyKybd.user_lang_count` is 16 on v51 and 3 on v48..v50, and the

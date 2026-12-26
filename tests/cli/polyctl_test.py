@@ -161,7 +161,7 @@ class PolyctlTest(unittest.TestCase):
         self.assertIn("language set to deDE", out)
 
     def test_a_direction_needs_a_host_that_knows_directions(self):
-        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
             f.write('{"KC_Q": "q"}')
         self.addCleanup(os.unlink, f.name)
         old = {"available": True, "slots": [], "flags": []}

@@ -570,6 +570,10 @@ class AssistantToolsTest(unittest.TestCase):
         self.assertEqual(direction(), "ltr")
         self.run_tool("undo")
         self.assertEqual(direction(), "rtl")
+        self.run_tool("define_language", slot=0, tag="ha-NG", keys={"KC_Q": "w"}, direction="auto")
+        self.assertIsNone(direction())
+        self.run_tool("undo")
+        self.assertEqual(direction(), "rtl")
         self.assertIn("direction", self.refused("define_language", slot=0, tag="ha-NG",
                                                 keys={"KC_Q": "w"}, direction="up"))
 

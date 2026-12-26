@@ -1645,6 +1645,8 @@ class PolyCore(Observable):
                 return False, before
             if after and before and before["tag"] == after["tag"]:      # the user's choices stay
                 after = {**{k: before[k] for k in ("flag", "direction") if before.get(k)}, **after}
+            if after and after.get("direction") == "auto":              # stored as no choice
+                del after["direction"]
             ok, res = self._user_lang_put(slot, after)
             if not ok:
                 # A failed upload after BEGIN leaves the slot empty on the keyboard:
@@ -1691,8 +1693,9 @@ class PolyCore(Observable):
         return json.dumps(state, ensure_ascii=False)
 
     def assistant_user_language_define(self, slot, tag, keys, override=False, direction=None):
-        """Store a language in a slot for an AI assistant, and log it. Without a `direction`
-        a language that stays in its slot keeps the one it has.
+        """Store a language in a slot for an AI assistant, and log it. `direction`: "ltr",
+        "rtl" or "auto" (the letters decide). Without one a language that stays in its slot
+        keeps the one it has.
         (ok, {"slot", "tag", "override", "missing", "outputs", "previous"})."""
         from polyhost.services import user_lang_outputs, user_languages
         try:
