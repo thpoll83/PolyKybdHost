@@ -159,14 +159,14 @@ def plan_caption(text: str, ladder, panel_w: int = ml.PANEL_W, panel_h: int = ml
 def load_render_fonts(font_dir: str | None = None, pack_dir: str | None = None):
     """The best available model of the keyboard's ``g_all_fonts``.
 
-    Two sources:
+    The first of these that can be read, and its name:
 
-    * the firmware's committed headers (``load_all_fonts()``): the real
-      ALL_FONTS order including resident faces; needs a qmk_firmware checkout
-      beside this repo;
-    * the ``.plyf`` bundles this host ships: always there, but PACK half only.
-
-    Reports which came back.
+    * "headers": the firmware's committed headers (``load_all_fonts()``), which need a
+      qmk_firmware checkout beside this repo;
+    * "shipped": the exported resident fonts in ``res/preview`` with the ``.plyf``
+      bundles. An installed host uses these;
+    * "packs": the ``.plyf`` bundles alone, without the resident fonts. A glyph missing
+      from them can still be on the keyboard.
 
     ⚠️ UNIONED: headers first (their priority decides what they cover), shipped
     bundles appended. The shipped bundles can be AHEAD of the checkout. Appending only adds
@@ -184,9 +184,14 @@ def load_render_fonts(font_dir: str | None = None, pack_dir: str | None = None):
             return fonts + packs, "headers"
     except Exception:
         # Deliberately swallowed: no qmk_firmware checkout beside this repo is the
-        # NORMAL case for an installed host, and the pack fallback below covers it.
-        # Anything else that goes wrong reading the headers has the same remedy, so
-        # there is nothing to distinguish here -- the caller is told which source it
-        # got and can be honest about the difference.
+        # NORMAL case for an installed host, and the shipped fonts cover it.
         pass
+    if pack_dir is None:
+        try:
+            from polyhost.services.preview_data import PreviewData
+            shipped = PreviewData()
+            if (shipped.dir / "resident.plyf").exists():
+                return shipped.load_fonts()[0], "shipped"
+        except Exception:
+            pass     # the caller is told that it got the packs only
     return packs, "packs"

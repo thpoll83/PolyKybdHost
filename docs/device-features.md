@@ -125,10 +125,9 @@ and relative links were adjusted to suit a standalone file.
     against the committed `nano_font.h`: `'email'` 25 px, `'work mail'` 48,
     `'password'` 49, `'Hello World!'` 61, `'WWWWWWWW'` **exactly 72** — so the real
     budget is ~12 characters, 8 in the worst case, and a character count is wrong in
-    both directions. It parses `nano_font.h` **directly** rather than through
-    `load_all_fonts()`, which returns the `ALL_FONTS[]` priority list and deliberately
-    excludes the three standalone UI faces (no codepoint can reach them — that is why
-    the firmware draws a label through a single-font array).
+    both directions. The three standalone UI faces are not in `load_all_fonts()`, which
+    returns the `ALL_FONTS[]` priority list: no codepoint can reach them, so the
+    firmware draws a label through a single-font array.
   - **What a macro can type is keystrokes, not characters.** `macro_body.encode_text`
     REFUSES anything outside printable ASCII + tab/newline rather than dropping it: a
     macro that silently types less than you asked for is worse than one that refuses,
@@ -152,15 +151,15 @@ and relative links were adjusted to suit a standalone file.
     so appending can only ADD hits. **It fixes the icon PICKER for the same reason** —
     it enumerates candidates from the bundles and then looks each one up, so a glyph
     the headers lacked was dropped from the grid and could not be chosen at all.
-    ⚠️ The `(no glyph)` warning still rests on the source being `"headers"`, i.e. on
-    the RESIDENT faces having been visible; keep that meaning if the value is reworked.
-  - ✅ **The CAPTION half of that preview used to have no such fallback — `_Small_`
-    was NOT in `res/preview/ui_fonts.plyf` (it shipped `_Nano_` and `_Mid_` only), so
-    `load_caption_faces()` needed a firmware checkout. FIXED by exporting the third
-    face**, which is what this note already said the right answer was ("exporting the
-    third face, not another fallback path"). It landed for a different consumer — the
-    status-screen preview draws every row with it — which is the usual way a
-    long-standing gap gets closed.
+    Without a checkout the resident half comes from `res/preview/resident.plyf`
+    (source `"shipped"`). ⚠️ The `(no glyph)` warning needs the RESIDENT faces, so it
+    shows for `"headers"` and `"shipped"`, not for `"packs"`; keep that meaning if the
+    value is reworked.
+  - **The three caption faces come from the preview data, not from the headers.** The
+    keymap editor builds one `MacroKeycapRenderer` with `KeycapPreview.status_faces()`
+    and hands it to the Macros tab, so an installed host draws macro keycaps on the
+    board, in the key list and in the tab. Tests that need these faces must not skip
+    without a firmware checkout.
 
 - ⚠️ **`tools/apply_tuner.py`'s export grammar CANNOT express the `caps` column** —
   its key-line regex is `base|shift|altgr`, matching what the keycap tuner emits, and

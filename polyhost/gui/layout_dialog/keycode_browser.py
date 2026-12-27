@@ -18,7 +18,8 @@ class KeycodeBrowser(QWidget):
     keycodeSelected = pyqtSignal(str, str, int, int)  # uint16
     macrosChanged = pyqtSignal()          # relayed from the Macros tab
 
-    def __init__(self, num_layers: int = 9, core=None):
+    def __init__(self, num_layers: int = 9, core=None, macro_keycap=None):
+        """`macro_keycap` is the MacroKeycapRenderer of the editor, for the Macros tab."""
         super().__init__()
 
         self.keycodes = editor_keycodes(HEADER_FILE)
@@ -82,7 +83,7 @@ class KeycodeBrowser(QWidget):
         self.combo_tab = None
         self.tap_dance_tab = None
         if core is not None:
-            self.macro_tab = MacroTab(core)
+            self.macro_tab = MacroTab(core, macro_keycap)
             self.macro_tab.keycodeSelected.connect(self.keycodeSelected)
             self.macro_tab.macrosChanged.connect(self.macrosChanged)
             tabs.addTab(self.macro_tab, _("Macros"))

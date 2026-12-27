@@ -21,8 +21,6 @@ try:
 except Exception as e:  # pragma: no cover
     _IMPORT_ERR = e
 
-HAVE_FONT = os.path.isfile(os.path.join(ml.default_font_dir(), "nano_font.h")) \
-    if _IMPORT_ERR is None else False
 
 
 def setUpModule():
@@ -232,7 +230,6 @@ class MacroTabTest(unittest.TestCase):
 
 
 @unittest.skipIf(_IMPORT_ERR, f"PyQt5/offscreen unavailable: {_IMPORT_ERR}")
-@unittest.skipUnless(HAVE_FONT, "firmware fonts not available")
 class MacroTabPreviewTest(unittest.TestCase):
     def _tab(self):
         tab = MacroTab(_core())
@@ -250,7 +247,7 @@ class MacroTabPreviewTest(unittest.TestCase):
         self.assertEqual(tab.width_meter.value(), 71)
         self.assertIn("71 / 72 px", tab.width_meter.format())
         # …and the smaller number is the one the ladder rejected, not a stale constant.
-        self.assertEqual(ml.measure("work mail", ml.load_nano_font(ml.default_font_dir())), 48)
+        self.assertEqual(ml.measure("work mail", tab._font), 48)
 
     def test_an_overlong_label_is_flagged_rather_than_refused(self):
         """The label is still accepted -- it is just cut -- so the meter goes amber
@@ -315,9 +312,11 @@ class MacroTabPreviewTest(unittest.TestCase):
         tab = self._tab()
         tab.style_box.setCurrentIndex(1)
         tab._icon = 0x10FFFD
-        tab._font_source = "headers"
-        tab._refresh_icon_button()
-        self.assertIn("no glyph", tab.icon_btn.text())
+        for source in ("headers", "shipped"):
+            with self.subTest(source):
+                tab._font_source = source
+                tab._refresh_icon_button()
+                self.assertIn("no glyph", tab.icon_btn.text())
 
     def test_it_does_not_claim_a_missing_glyph_it_could_not_have_seen(self):
         """Falling back to the shipped packs leaves the RESIDENT fonts out, so a
