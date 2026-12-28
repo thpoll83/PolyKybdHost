@@ -1751,7 +1751,7 @@ class MockFirmware:
             count = info.get("font_count", 0) if ok else 0
         abi = getattr(self, "fontpack_abi", fp.FONTPACK_ABI_VERSION)   # a test sets an older one
         return _reply(p[1], body=bytes([1 if version else 0, abi])
-                      + struct.pack("<H", version) + bytes([count]))
+                      + struct.pack("<HH", version, count))
 
     def _fw_get_version(self, p):
         image = self.running_image
