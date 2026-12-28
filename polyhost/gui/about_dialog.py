@@ -137,7 +137,7 @@ BASICS = (
         "you control through remote desktop. It tells PolyKybdHost which app is in "
         "front on that computer, so the keyboard shows that app's icons. Turn on "
         "Accept forwarders in Settings, Connections, then pair the two computers "
-        "with AI Agents, Pair a Forwarder in the tray menu."),
+        "with Maintenance, Pair a Forwarder in the tray menu."),
      "forwarder"),
 )
 

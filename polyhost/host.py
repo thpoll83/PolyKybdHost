@@ -691,6 +691,11 @@ class PolyHost(QApplication):
         # Open config folder works with no keyboard, so Maintenance stays enabled; the
         # crash record has its own gate. A computer reached through NoMachine or Remote
         # Desktop runs the forwarder instead (services/start_mode.py).
+        # The pairing code is for every forwarder, also one that reports no AI agents.
+        self.pair_forwarder_action = QAction(get_icon("sync_alt.svg"),
+                                             _("Pair a Forwarder…"), parent=self)
+        # noinspection PyUnresolvedReferences
+        self.pair_forwarder_action.triggered.connect(self._show_pairing_code)
         self.switch_to_forwarder_action = QAction(get_icon("sync_alt.svg"),
                                                   _("Switch to Forwarder…"), parent=self)
         # noinspection PyUnresolvedReferences
@@ -711,7 +716,7 @@ class PolyHost(QApplication):
         self.installed_layouts_dialog = None
         self.cmdMenu.add_always_enabled_maintenance_action(
             self.crash_record_action, self.open_config_action,
-            self.switch_to_forwarder_action, self.user_overlays_action,
+            self.pair_forwarder_action, self.switch_to_forwarder_action, self.user_overlays_action,
             self.installed_layouts_action)
 
         if self.exit_with_daemon is not None:
@@ -2319,8 +2324,8 @@ class PolyHost(QApplication):
         self._menu_fetch.fetch("agents", self.core.agents_list, self._apply_agents_menu)
 
     def _build_agents_menu(self):
-        """The fixed part of AI Agents: the switch, a placeholder row, Set Up Hooks
-        and Pair a Forwarder. _apply_agents_menu() changes only the switch and the
+        """The fixed part of AI Agents: the switch, a placeholder row, Remove
+        Agent, Set Up Hooks and Connect Cloud Sessions. _apply_agents_menu() changes only the switch and the
         rows between the separators. A full rebuild left the menu empty until the
         answer came, and on Windows could empty an open popup."""
         from polyhost.gui.integrations_dialog import AGENTS
@@ -2343,11 +2348,6 @@ class PolyHost(QApplication):
         # noinspection PyUnresolvedReferences
         hooks.triggered.connect(lambda: self.open_integrations(AGENTS))
         menu.addAction(hooks)
-        # The same icons as the forwarder's own Set Up Agent Hooks and Pair entries.
-        pair = QAction(get_icon("sync_alt.svg"), _("Pair a Forwarder…"), parent=menu)
-        # noinspection PyUnresolvedReferences
-        pair.triggered.connect(self._show_pairing_code)
-        menu.addAction(pair)
         cloud = QAction(get_icon("cloud.svg"), _("Connect Cloud Sessions…"), parent=menu)
         # noinspection PyUnresolvedReferences
         cloud.triggered.connect(self._show_cloud_sessions)
