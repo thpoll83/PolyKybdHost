@@ -152,7 +152,7 @@ class IdleTimeout(Enum):
     """How long before the keyboard goes idle — mirrors the firmware's
     poly_idle_timeout (HID cmd 40, protocol v18+).
 
-    Replaces the firmware's FADE_OUT_TIME (2 minutes), so MIN_2 is the default.
+    The firmware's default is MIN_1 since firmware 1.29.9 (MIN_2 before).
 
     A CLOSED set, like GlyphSize and unlike GlyphScript: the firmware NACKs an
     unknown value. Do not send a value that is not in this enum.
@@ -163,8 +163,8 @@ class IdleTimeout(Enum):
     SEC_15 = 0
     SEC_30 = 1
     SEC_45 = 2
-    MIN_1 = 3
-    MIN_2 = 4   # the firmware default, and what FADE_OUT_TIME always was
+    MIN_1 = 3   # the firmware default
+    MIN_2 = 4   # the default before firmware 1.29.9
     MIN_5 = 5
 
     @property

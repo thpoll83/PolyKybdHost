@@ -392,7 +392,7 @@ class PolyKybdMock:
         self._log_call("get_idle_timeout")
         if self._too_old("idle_timeout"):
             return False, (0, 0)
-        value = getattr(self, "_idle_timeout", IdleTimeout.MIN_2.value)
+        value = getattr(self, "_idle_timeout", IdleTimeout.MIN_1.value)
         try:
             seconds = IdleTimeout(value).seconds
         except ValueError:
