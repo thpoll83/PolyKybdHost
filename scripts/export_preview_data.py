@@ -61,6 +61,24 @@ def fw_version(pk: pathlib.Path) -> str:
     return m.group(1) if m else "unknown"
 
 
+def letters(pk: pathlib.Path):
+    """(reader, named glyphs, the part of lang_lut.json that says what the keys type)."""
+    import oled_preview as op
+
+    named = op.load_named_glyphs(str(pk / "lang" / "named_glyphs.h"))
+    named.update(op.load_named_glyphs(fw_file(pk, "keys_com/keycode_helper.h")))
+    # ⚠️ The WHOLE grid, raw, plus the named-glyph table: `render_key` also reads
+    # SETTING cells, so the host instantiates the REAL `Lang`.
+    L = op.Lang(str(pk / "lang"), named)
+    grid = {f"{r},{c}": ("" if v is None else str(v)) for (r, c), v in L.grid.items()
+            if v is not None and str(v) != ""}
+    return L, named, {"langs": list(L.langs), "grid": grid,
+                      # lang/os_legends.yaml: the cells one OS replaces.
+                      "os_cells": L.os_legends,
+                      # lang/shift_altgr.py: the AltGr hint while Shift is held.
+                      "shift_altgr": op.shift_altgr_table(L)}
+
+
 def build(pk: pathlib.Path) -> dict:
     """Every artifact, as {filename: python object}. Pure -- no writes."""
     import lang_demo as ld
@@ -68,8 +86,7 @@ def build(pk: pathlib.Path) -> dict:
     import oled_preview as op
 
     fonts_dir = font_dir(pk)
-    named = op.load_named_glyphs(str(pk / "lang" / "named_glyphs.h"))
-    named.update(op.load_named_glyphs(fw_file(pk, "keys_com/keycode_helper.h")))
+    L, named, lang_lut = letters(pk)       # the per-language letter table (the LUT)
 
     # The two legend switches, in the firmware's own precedence order.
     legends_src = {
@@ -98,13 +115,6 @@ def build(pk: pathlib.Path) -> dict:
     midi = mld.midi_legends(pk, log=lambda m: print(f"  note: {m}"))
     if midi:
         legends.update(midi)
-
-    # The per-language letter table (the LUT).
-    # ⚠️ The WHOLE grid, raw, plus the named-glyph table: `render_key` also reads
-    # SETTING cells, so the host instantiates the REAL `Lang`.
-    L = op.Lang(str(pk / "lang"), named)
-    grid = {f"{r},{c}": ("" if v is None else str(v)) for (r, c), v in L.grid.items()
-            if v is not None and str(v) != ""}
 
     # The RESIDENT fonts -- compiled into the firmware image, so they are in no
     # `.plyf` bundle and are the only glyphs the host does not already ship. Same
@@ -156,12 +166,7 @@ def build(pk: pathlib.Path) -> dict:
                                  qh.parse_layers_h(pathlib.Path(fw_file(pk, "keys_com/layers.h"))).items()}},
         # ⚠️ The Shift-preview suppression is BAKED here: the rule is in the
         # firmware tree (`lang/shift_preview.py`), which the host cannot import.
-        "lang_lut.json": {"fw_version": version, "langs": list(L.langs),
-                          "grid": grid,
-                          # lang/os_legends.yaml: the cells one OS replaces.
-                          "os_cells": L.os_legends,
-                          # lang/shift_altgr.py: the AltGr hint while Shift is held.
-                          "shift_altgr": op.shift_altgr_table(L),
+        "lang_lut.json": {"fw_version": version, **lang_lut,
                           "rest_hints": op.rest_hint_table(L),
                           "shift_suppressed": [list(p) for p in
                                                op.shift_suppressed_pairs(L)]},
