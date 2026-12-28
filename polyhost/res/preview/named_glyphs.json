@@ -1,5 +1,5 @@
 {
- "fw_version": "1.29.6",
+ "fw_version": "1.29.9",
  "named": {
   "ACUTE_ACCENT": [
    180
@@ -2896,6 +2896,15 @@
   ],
   "GEORGIAN_1CAF": [
    7343
+  ],
+  "GOTH_CJ_0331_0304": [
+   58617
+  ],
+  "GOTH_CJ_10339_0308": [
+   58616
+  ],
+  "GOTH_DC_0305": [
+   58618
   ],
   "GRAVE_ACCENT": [
    96
@@ -7468,6 +7477,9 @@
   ],
   "N_WITH_TILDE_SMALL": [
    241
+  ],
+  "OGHAM_1680": [
+   5760
   ],
   "OKINA": [
    699

@@ -32,14 +32,16 @@ TAGS_OUT = ROOT / "polyhost" / "res" / "language_tags.json"
 # www.polykybd.org.
 ENGLISH_LANGUAGES = {"cnr": "Montenegrin", "nah": "Nahuatl", "bn": "Bengali",
                      "tl": "Filipino", "kl": "Greenlandic", "ff": "Fulah",
-                     "rar": "Cook Islands Māori", "os": "Ossetian"}
+                     "rar": "Cook Islands Māori", "os": "Ossetian",
+                     "gem": "Runes (Futhark)", "sga": "Old Irish (Ogham)"}
 ENGLISH_COUNTRIES = {"TR": "Turkey", "HK": "Hong Kong", "PS": "Palestine",
                      "CD": "DR Congo", "MM": "Myanmar", "BA": "Bosnia and Herzegovina"}
 # Each language's own name where CLDR has none. Used for the search only.
 NATIVE = {"ay": "aymar aru", "bi": "Bislama", "ch": "CHamoru", "cnr": "crnogorski",
           "cr": "nēhiyawēwin ᓀᐦᐃᔭᐍᐏᐣ", "crh": "qırımtatar tili", "csb": "kaszëbsczi",
-          "fj": "vosa Vakaviti", "mh": "kajin M̧ajeļ", "nah": "nāhuatl", "peo": "Pārsa 𐎱𐎠𐎼𐎿",
-          "rar": "Māori Kūki ʻĀirani", "sm": "gagana Sāmoa", "tl": "Filipino",
+          "fj": "vosa Vakaviti", "gem": "Runic ᚠᚢᚦᚨᚱᚲ", "got": "gutisk 𐌲𐌿𐍄𐌹𐍃𐌺",
+          "mh": "kajin M̧ajeļ", "nah": "nāhuatl", "peo": "Pārsa 𐎱𐎠𐎼𐎿",
+          "rar": "Māori Kūki ʻĀirani", "sga": "ogam ᚑᚌᚐᚋ", "sm": "gagana Sāmoa", "tl": "Filipino",
           "ty": "reo Tahiti", "uga": "ugrt 𐎜𐎂𐎗𐎚"}
 # ISO 639-3 tag of a second layout -> the code CLDR names the language by.
 CLDR_LANGUAGE = {"pol": "pl"}

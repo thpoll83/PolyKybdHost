@@ -1046,9 +1046,12 @@
   "41205": "KCL_ILCA",
   "41206": "KCL_UTSY",
   "41207": "KCL_OPIR",
-  "41208": "KCL_END"
+  "41208": "KCL_FKSE",
+  "41209": "KCL_GTUA",
+  "41210": "KCL_OGIE",
+  "41211": "KCL_END"
  },
- "fw_version": "1.29.6",
+ "fw_version": "1.29.9",
  "ime": {
   "families": {
    "en-AU": "RALT",

@@ -32,8 +32,18 @@ class KeysTest(unittest.TestCase):
                 keys = builtin_layout.keys(*tag.split("-"))
                 legends, outputs = user_lang_outputs.split(keys)
                 user_lang_outputs.encode(outputs, legends)
-                self.assertGreater(len(outputs), 90)
+                # The runes and Ogham have fewer signs than a keyboard has keys: 90 and 77 cells
+                self.assertGreater(len(outputs), {"fk-SE": 85, "og-IE": 70}.get(tag, 90))
         self.assertIsNone(builtin_layout.keys("xx", "XX"))
+
+    def test_more_signs_where_the_system_has_no_layout(self):
+        # The keys that the Windows layouts of runes and Ogham leave empty.
+        self.addCleanup(builtin_layout._table.cache_clear)
+        for system, rune, ogham in (("windows", None, None), ("linux", "\u16c6", None), ("macos", "\u16c6", "1")):
+            with unittest.mock.patch.object(builtin_layout, "_SYSTEM", system):
+                builtin_layout._table.cache_clear()
+                self.assertEqual(_cells("fk", "SE").get(("KC_1", "normal")), rune, system)
+                self.assertEqual(_cells("og", "IE").get(("KC_1", "normal")), ogham, system)
 
     def test_what_the_keys_type(self):
         cells = _cells("ne", "NP")
