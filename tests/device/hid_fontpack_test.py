@@ -134,7 +134,7 @@ def _status_reply(present: int, abi: int, content_version: int, font_count: int)
     buf[3] = present
     buf[4] = abi
     struct.pack_into('<H', buf, 5, content_version)
-    buf[7] = font_count
+    struct.pack_into('<H', buf, 7, font_count)
     return buf
 
 
@@ -236,6 +236,12 @@ class TestGetFontpackStatus(unittest.TestCase):
         pkt = hid.send_and_read.call_args[0][0]
         self.assertEqual(pkt[0], HID_POLYKYBD)
         self.assertEqual(pkt[1], CMD_FONTPACK_STATUS)
+
+    def test_font_count_above_a_byte(self):
+        hid = _make_hid([(True, _status_reply(present=1, abi=4, content_version=1, font_count=300))])
+        ok, info = get_fontpack_status(hid)
+        self.assertTrue(ok)
+        self.assertEqual(info["font_count"], 300)
 
     def test_hid_failure_returns_false(self):
         hid = _make_hid([(False, bytearray(64))])

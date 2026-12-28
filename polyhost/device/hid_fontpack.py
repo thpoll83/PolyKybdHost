@@ -18,7 +18,7 @@ HID_POLYKYBD        = 0x50   # ord('P')
 CMD_FONTPACK_BEGIN  = 0x50   # data[2..5]=pack_size, data[6..9]=pack_crc32, data[10]=bundle_id
 CMD_FONTPACK_CHUNK  = 0x51   # data[2..5]=offset, data[6..]=FONTPACK_CHUNK_SIZE bytes
 CMD_FONTPACK_COMMIT = 0x52   # verify CRC from flash + reload (no reboot); reply[3..4]=content_version
-CMD_FONTPACK_STATUS = 0x53   # reply: [3]=present [4]=abi [5..6]=content_version [7]=font_count
+CMD_FONTPACK_STATUS = 0x53   # reply: [3]=present [4]=abi [5..6]=content_version [7..8]=font_count
 
 # COMMIT outcomes (qmk hid_fontpack.h FONTPACK_COMMIT_*). A LINK failure and a
 # DATA failure need opposite responses:
@@ -197,7 +197,8 @@ def get_fontpack_status(hid) -> tuple[bool, dict]:
         "present": bool(reply[3]),
         "abi": int(reply[4]),
         "content_version": int(content_version),
-        "font_count": int(reply[7]),
+        # 16 bits; byte 8 is 0 on firmware that sends the low byte only.
+        "font_count": int.from_bytes(reply[7:9], "little"),
     }
 
 
