@@ -980,7 +980,7 @@ class PolyForwarder(QApplication):
         answer = QMessageBox.question(
             None, _("Pair with the Keyboard Computer"),
             _("This computer now reports its windows to a keyboard computer. Pair it with "
-              "that computer now? You need the code from AI Agents → Pair a Forwarder… in "
+              "that computer now? You need the code from Maintenance → Pair a Forwarder… in "
               "the keyboard computer's tray menu."))
         if answer == QMessageBox.Yes:
             self._pair_clicked()

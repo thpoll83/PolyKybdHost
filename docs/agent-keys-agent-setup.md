@@ -89,7 +89,7 @@ call starts Python (about 0.3 s), so this removes that delay before every tool c
 On a computer that runs the PolyKybdHost **forwarder** (the keyboard is on another
 computer), first pair the forwarder with the keyboard computer, once:
 
-1. On the keyboard computer: tray > AI Agents > "Pair a Forwarder…" (or
+1. On the keyboard computer: tray > Maintenance > "Pair a Forwarder…" (or
    `polyctl forwarder pairing-code`) shows a code. It is the key of the network
    endpoint: anyone with it can send reports to that computer.
 2. On the forwarder's computer: forwarder tray > "Pair with the Keyboard Computer…"

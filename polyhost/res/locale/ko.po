@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-26 22:24+0000\n"
+"POT-Creation-Date: 2026-12-28 16:31+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ko\n"
@@ -413,8 +413,8 @@ msgid "This computer will stop reporting its windows to a keyboard computer, and
 msgstr "이 컴퓨터는 더 이상 창 정보를 키보드 컴퓨터에 보고하지 않으며, 여기에 연결된 키보드용 PolyKybd 트레이 앱으로 시작합니다. 지금 다시 시작하시겠습니까?"
 
 #: polyhost/forwarder.py:982
-msgid "This computer now reports its windows to a keyboard computer. Pair it with that computer now? You need the code from AI Agents → Pair a Forwarder… in the keyboard computer's tray menu."
-msgstr "이 컴퓨터는 이제 창 정보를 키보드 컴퓨터에 보고합니다. 지금 그 컴퓨터와 페어링하시겠습니까? 키보드 컴퓨터의 트레이 메뉴에서 AI 에이전트 → 포워더 페어링… 에 표시되는 코드가 필요합니다."
+msgid "This computer now reports its windows to a keyboard computer. Pair it with that computer now? You need the code from Maintenance → Pair a Forwarder… in the keyboard computer's tray menu."
+msgstr "이 컴퓨터는 이제 창 정보를 키보드 컴퓨터에 보고합니다. 지금 그 컴퓨터와 페어링하시겠습니까? 키보드 컴퓨터의 트레이 메뉴에서 유지 관리 → 포워더 페어링… 에 표시되는 코드가 필요합니다."
 
 #: polyhost/forwarder.py:996
 #, python-brace-format
@@ -539,8 +539,8 @@ msgid "Forwarder"
 msgstr "포워더"
 
 #: polyhost/gui/about_dialog.py:136
-msgid "The forwarder is a small second app for another computer, for example one you control through remote desktop. It tells PolyKybdHost which app is in front on that computer, so the keyboard shows that app's icons. Turn on Accept forwarders in Settings, Connections, then pair the two computers with AI Agents, Pair a Forwarder in the tray menu."
-msgstr "포워더는 다른 컴퓨터(예: 원격 데스크톱으로 제어하는 컴퓨터)에서 실행하는 작은 보조 앱입니다. 그 컴퓨터에서 앞에 있는 앱을 PolyKybdHost에 알려 주므로, 키보드에 그 앱의 아이콘이 표시됩니다. 설정, 연결에서 '포워더 허용'을 켠 다음, 트레이 메뉴의 AI 에이전트, 포워더 페어링으로 두 컴퓨터를 페어링하십시오."
+msgid "The forwarder is a small second app for another computer, for example one you control through remote desktop. It tells PolyKybdHost which app is in front on that computer, so the keyboard shows that app's icons. Turn on Accept forwarders in Settings, Connections, then pair the two computers with Maintenance, Pair a Forwarder in the tray menu."
+msgstr "포워더는 다른 컴퓨터(예: 원격 데스크톱으로 제어하는 컴퓨터)에서 실행하는 작은 보조 앱입니다. 그 컴퓨터에서 앞에 있는 앱을 PolyKybdHost에 알려 주므로, 키보드에 그 앱의 아이콘이 표시됩니다. 설정, 연결에서 '포워더 허용'을 켠 다음, 트레이 메뉴의 유지 관리, 포워더 페어링으로 두 컴퓨터를 페어링하십시오."
 
 #: polyhost/gui/about_dialog.py:198
 msgid ""
@@ -559,7 +559,7 @@ msgstr ""
 "(이 컴퓨터)"
 
 #: polyhost/gui/about_dialog.py:200 polyhost/gui/settings_dialog.py:80
-#: polyhost/host.py:2172
+#: polyhost/host.py:2177
 msgid "Keyboard"
 msgstr "키보드"
 
@@ -1170,8 +1170,8 @@ msgid "Open file"
 msgstr "파일 열기"
 
 #: polyhost/gui/cmd_menu.py:515 polyhost/gui/cmd_menu.py:641
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:218
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:810
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:212
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:803
 msgid "Not Connected"
 msgstr "연결되지 않음"
 
@@ -1276,8 +1276,8 @@ msgstr "GitHub에 보고…"
 
 #: polyhost/gui/crash_alert_dialog.py:86
 #: polyhost/gui/layout_dialog/combo_tab.py:105
-#: polyhost/gui/layout_dialog/macro_tab.py:217
-#: polyhost/gui/layout_dialog/macro_tab.py:241
+#: polyhost/gui/layout_dialog/macro_tab.py:195
+#: polyhost/gui/layout_dialog/macro_tab.py:219
 msgid "Clear"
 msgstr "지우기"
 
@@ -1557,7 +1557,7 @@ msgstr "투명 키캡 덮개를 통해 보이는 모습: 픽셀별 밝기 일렁
 #. system that
 #. the preview is drawn for.
 #: polyhost/gui/fontpack_extend_dialog.py:228
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:424
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:418
 msgid "Preview:"
 msgstr "미리 보기:"
 
@@ -2060,8 +2060,8 @@ msgid "Pair with the Keyboard Computer"
 msgstr "키보드 컴퓨터와 페어링"
 
 #: polyhost/gui/forwarder_pairing.py:38
-msgid "Enter the code that \"Pair a Forwarder…\" shows on the keyboard computer (tray menu, AI Agents):"
-msgstr "키보드 컴퓨터의 “포워더 페어링…”(트레이 메뉴, AI 에이전트)에 표시되는 코드를 입력하십시오:"
+msgid "Enter the code that \"Pair a Forwarder…\" shows on the keyboard computer (tray menu, Maintenance):"
+msgstr "키보드 컴퓨터의 “포워더 페어링…”(트레이 메뉴, 유지 관리)에 표시되는 코드를 입력하십시오:"
 
 #: polyhost/gui/forwarder_pairing.py:45
 msgid "That is not a pairing code: it has 64 letters and digits (a to f, 0 to 9), in groups of 8."
@@ -2738,7 +2738,7 @@ msgid "Decide after"
 msgstr "판정 시간"
 
 #: polyhost/gui/layout_dialog/combo_tab.py:375
-#: polyhost/gui/layout_dialog/macro_tab.py:245
+#: polyhost/gui/layout_dialog/macro_tab.py:223
 msgid "Use on selected key"
 msgstr "선택한 키에 사용"
 
@@ -2785,51 +2785,51 @@ msgstr "시간은 {lo}~{hi} ms 범위에서 {step} ms 단위여야 합니다."
 msgid "Tap dance {n}"
 msgstr "탭 댄스 {n}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:65
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:64
 msgid "Layers:"
 msgstr "레이어:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:110
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:109
 msgid "PolyKybd Split72 Layout"
 msgstr "PolyKybd Split72 레이아웃"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:219
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:811
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:213
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:804
 msgid "PolyKybd is not reachable. Please connect the keyboard and try again."
 msgstr "PolyKybd에 연결할 수 없습니다. 키보드를 연결한 후 다시 시도하십시오."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:220
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:214
 msgid "Could not read layers from device"
 msgstr "장치에서 레이어를 읽을 수 없습니다"
 
 #. TRANSLATORS: the key list shows the name of each key.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:279
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:273
 msgid "Names"
 msgstr "이름"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:279
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:273
 msgid "Each key in the list shows its name."
 msgstr "목록의 각 키에 이름을 표시합니다."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:281
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:275
 msgid "Each key in the list shows its keycap as the keyboard draws it, with the name below. A key without a preview shows only its name."
 msgstr "목록의 각 키를 키보드가 그리는 키캡 그대로 표시하고 그 아래에 이름을 표시합니다. 미리보기가 없는 키는 이름만 표시합니다."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:283
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:339
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:277
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:333
 msgid "Unavailable: the keycap fonts and layout tables could not be loaded, so keys show their keycode."
 msgstr "사용할 수 없음: 키캡 글꼴과 레이아웃 표를 불러올 수 없어 키에 키코드가 표시됩니다."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:337
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:331
 msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
 msgstr "각 키를 키보드에 표시되는 키캡 모습으로 그립니다. 여기서 범례가 모델링되지 않은 키는 키코드 텍스트를 유지합니다."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:345
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:339
 #, python-brace-format
 msgid "Partly unavailable — {reason}"
 msgstr "일부 사용할 수 없음 — {reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:350
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:344
 #, python-brace-format
 msgid ""
 "Legends read from:\n"
@@ -2841,39 +2841,39 @@ msgstr ""
 #. TRANSLATORS: keycap display mode -- show the raw keycode text.
 #. ⚠️ Symbol stays available even with no fonts: it is the FALLBACK, so
 #. disabling it would leave the group with nothing selectable at all.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:356
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:350
 msgid "Symbol"
 msgstr "기호"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:356
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:350
 msgid "Every key shows its keycode."
 msgstr "모든 키에 키코드가 표시됩니다."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:361
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:355
 msgid "Through the panel simulation: emissive pixels, bloom and the diffusion of the clear keycap cover — how the key actually reads."
 msgstr "패널 시뮬레이션을 통해 봅니다: 발광 픽셀, 번짐, 투명 키캡 덮개의 확산 — 실제로 키가 보이는 모습입니다."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:436
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:429
 msgid "The layout the previews draw their legends in. Only the preview changes, not the keyboard."
 msgstr "미리 보기에서 레전드를 그릴 때 사용하는 레이아웃입니다. 미리 보기만 바뀌고 키보드는 바뀌지 않습니다."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:438
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:431
 msgid "Type a language, a country or a code to search the list."
 msgstr "언어, 국가 또는 코드를 입력하면 목록을 검색합니다."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:439
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:432
 msgid "Unavailable: the language table could not be loaded."
 msgstr "사용할 수 없음: 언어 표를 불러오지 못했습니다."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:448
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:441
 msgid "The operating system the previews draw their legends for. Only the preview changes, not the keyboard."
 msgstr "미리 보기에서 레전드를 그릴 때 기준으로 삼는 운영 체제입니다. 미리 보기만 바뀌고 키보드는 바뀌지 않습니다."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:678
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:671
 msgid "Error"
 msgstr "오류"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:678
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:671
 #, python-brace-format
 msgid ""
 "Failed to load:\n"
@@ -2884,27 +2884,27 @@ msgstr ""
 "{error}\n"
 "{details}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:717
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:710
 msgid "Edit legend…"
 msgstr "레전드 편집…"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:744
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:737
 msgid "Click the place on the keyboard first, then the marked key below."
 msgstr "먼저 키보드에서 위치를 클릭한 다음 아래에 표시된 키를 클릭하십시오."
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:418
+#: polyhost/gui/layout_dialog/keycap_preview.py:420
 msgid "no preview data (shipped or checkout)"
 msgstr "미리 보기 데이터 없음(제공 또는 체크아웃)"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:465
+#: polyhost/gui/layout_dialog/keycap_preview.py:467
 msgid "the shipped language table is missing"
 msgstr "제공된 언어 표가 없습니다"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:623 polyhost/host.py:3081
+#: polyhost/gui/layout_dialog/keycap_preview.py:625 polyhost/host.py:3081
 msgid "unknown"
 msgstr "알 수 없음"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:624
+#: polyhost/gui/layout_dialog/keycap_preview.py:626
 #, python-brace-format
 msgid ""
 "shipped with this host\n"
@@ -2913,19 +2913,19 @@ msgstr ""
 "이 호스트와 함께 제공됨\n"
 "펌웨어 {version}"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:628
+#: polyhost/gui/layout_dialog/keycap_preview.py:630
 msgid "(a firmware checkout is present but is not newer)"
 msgstr "(펌웨어 체크아웃이 있지만 더 최신이 아님)"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:71
+#: polyhost/gui/layout_dialog/keycode_browser.py:72
 msgid "Layers && Mods"
 msgstr "레이어 && 모디파이어"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:92
+#: polyhost/gui/layout_dialog/keycode_browser.py:93
 msgid "Combos"
 msgstr "콤보"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:95
+#: polyhost/gui/layout_dialog/keycode_browser.py:96
 msgid "Tap Dance"
 msgstr "탭 댄스"
 
@@ -3169,118 +3169,118 @@ msgstr[0] "녹화 중 — {n}단계. 끝나면 중지(또는 Esc)를 누르십�
 msgid "stored unencrypted, readable by anything on the USB; do not store passwords"
 msgstr "암호화되지 않은 채 저장되며, USB에 연결된 모든 것이 읽을 수 있음; 비밀번호는 저장하지 마세요"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:150
-#: polyhost/gui/layout_dialog/macro_tab.py:283
+#: polyhost/gui/layout_dialog/macro_tab.py:128
+#: polyhost/gui/layout_dialog/macro_tab.py:261
 msgid "Keycap:"
 msgstr "키캡:"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:168
+#: polyhost/gui/layout_dialog/macro_tab.py:146
 msgid "Number above the label"
 msgstr "레이블 위에 번호"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:169
+#: polyhost/gui/layout_dialog/macro_tab.py:147
 msgid "Icon above the label"
 msgstr "레이블 위에 아이콘"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:170
+#: polyhost/gui/layout_dialog/macro_tab.py:148
 msgid "Label only, as large as it fits"
 msgstr "레이블만, 들어갈 수 있는 최대 크기로"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:171
+#: polyhost/gui/layout_dialog/macro_tab.py:149
 msgid "Icon only, filling the key"
 msgstr "아이콘만, 키를 가득 채움"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:174
+#: polyhost/gui/layout_dialog/macro_tab.py:152
 msgid "Style:"
 msgstr "스타일:"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:183
+#: polyhost/gui/layout_dialog/macro_tab.py:161
 msgid "Types:"
 msgstr "입력:"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:190
+#: polyhost/gui/layout_dialog/macro_tab.py:168
 msgid "Steps…"
 msgstr "단계…"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:193
+#: polyhost/gui/layout_dialog/macro_tab.py:171
 msgid "Build the macro out of key presses, key combinations and pauses — or record them"
 msgstr "키 누름, 조합 키, 일시 정지로 매크로를 만들거나 녹화합니다"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:208
+#: polyhost/gui/layout_dialog/macro_tab.py:186
 msgid "How the keycap will look"
 msgstr "키캡이 보일 모습"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:213
-#: polyhost/gui/layout_dialog/macro_tab.py:433
+#: polyhost/gui/layout_dialog/macro_tab.py:191
+#: polyhost/gui/layout_dialog/macro_tab.py:411
 msgid "Choose icon…"
 msgstr "아이콘 선택…"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:237
+#: polyhost/gui/layout_dialog/macro_tab.py:215
 msgid "Save macro"
 msgstr "매크로 저장"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:257
+#: polyhost/gui/layout_dialog/macro_tab.py:235
 msgid "All the macros share one pool on the keyboard, so a long one leaves less for the others"
 msgstr "모든 매크로가 키보드의 저장 공간 하나를 공유하므로, 긴 매크로가 있으면 다른 매크로에 남는 공간이 줄어듭니다"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:309
+#: polyhost/gui/layout_dialog/macro_tab.py:287
 #, python-brace-format
 msgid "M{number} (empty)"
 msgstr "M{number}(비어 있음)"
 
 #. TRANSLATORS: %p% is Qt's percentage placeholder -- keep it as it is.
-#: polyhost/gui/layout_dialog/macro_tab.py:326
+#: polyhost/gui/layout_dialog/macro_tab.py:304
 #, python-brace-format
 msgid "{used} / {capacity} bytes  ·  %p%"
 msgstr "{used} / {capacity}바이트  ·  %p%"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:354
-#: polyhost/gui/layout_dialog/macro_tab.py:411
+#: polyhost/gui/layout_dialog/macro_tab.py:332
+#: polyhost/gui/layout_dialog/macro_tab.py:389
 #, python-brace-format
 msgid "{n} byte  ·  {caveat}"
 msgid_plural "{n} bytes  ·  {caveat}"
 msgstr[0] "{n}바이트  ·  {caveat}"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:371
+#: polyhost/gui/layout_dialog/macro_tab.py:349
 #, python-brace-format
 msgid "{n} step — press Steps… to edit  ·  {caveat}"
 msgid_plural "{n} steps — press Steps… to edit  ·  {caveat}"
 msgstr[0] "{n}단계 — 편집하려면 단계…를 누르십시오  ·  {caveat}"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:375
+#: polyhost/gui/layout_dialog/macro_tab.py:353
 #, python-brace-format
 msgid "{size} bytes  ·  {n} step — press Steps… to edit  ·  {caveat}"
 msgid_plural "{size} bytes  ·  {n} steps — press Steps… to edit  ·  {caveat}"
 msgstr[0] "{size}바이트  ·  {n}단계 — 편집하려면 단계…를 누르십시오  ·  {caveat}"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:396
+#: polyhost/gui/layout_dialog/macro_tab.py:374
 msgid "That text cannot become steps"
 msgstr "이 텍스트는 단계로 변환할 수 없습니다"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:447
+#: polyhost/gui/layout_dialog/macro_tab.py:425
 #, python-brace-format
 msgid "{codepoint} (no glyph)"
 msgstr "{codepoint}(글리프 없음)"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:449
+#: polyhost/gui/layout_dialog/macro_tab.py:427
 #, python-brace-format
 msgid "{codepoint} (unverified)"
 msgstr "{codepoint}(확인되지 않음)"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:468
+#: polyhost/gui/layout_dialog/macro_tab.py:446
 msgid "no font — preview unavailable"
 msgstr "글꼴 없음 — 미리 보기를 사용할 수 없음"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:476
+#: polyhost/gui/layout_dialog/macro_tab.py:454
 #, python-brace-format
 msgid "{width} / {panel_width} px"
 msgstr "{width} / {panel_width} px"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:528
+#: polyhost/gui/layout_dialog/macro_tab.py:506
 msgid "Could not save the macro"
 msgstr "매크로를 저장할 수 없습니다"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:539
+#: polyhost/gui/layout_dialog/macro_tab.py:517
 msgid "Could not clear the macro"
 msgstr "매크로를 지울 수 없습니다"
 
@@ -3545,7 +3545,7 @@ msgstr "일치 항목 없음"
 msgid "{index} of {total}"
 msgstr "{index}/{total}"
 
-#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:2064
+#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:2069
 msgid "Mock keyboard"
 msgstr "모의 키보드"
 
@@ -3751,7 +3751,7 @@ msgid "Don't ask again"
 msgstr "다시 묻지 않기"
 
 #: polyhost/gui/os_layout_offer.py:148 polyhost/gui/os_layout_offer.py:161
-#: polyhost/host.py:1752
+#: polyhost/host.py:1757
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "설정은 적용되었지만 설정 파일에 저장할 수 없습니다. 다른 프로그램이 파일을 열고 있을 수 있습니다. 나중에 설정을 다시 변경하여 재시도하거나 로그를 확인하십시오."
 
@@ -3917,11 +3917,11 @@ msgstr "키캡"
 msgid "Language flags"
 msgstr "언어 깃발"
 
-#: polyhost/gui/settings_dialog.py:84 polyhost/host.py:1822
+#: polyhost/gui/settings_dialog.py:84 polyhost/host.py:1827
 msgid "Tap-Hold Timing"
 msgstr "탭-홀드 타이밍"
 
-#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1818
+#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1823
 msgid "Key lighting"
 msgstr "키 조명"
 
@@ -4018,7 +4018,7 @@ msgstr "항상 유니코드 입력을 사용할 언어"
 msgid "Send Unicode input mode"
 msgstr "유니코드 입력 모드 전송"
 
-#: polyhost/gui/settings_dialog.py:151 polyhost/host.py:1814
+#: polyhost/gui/settings_dialog.py:151 polyhost/host.py:1819
 msgid "Keycap brightness"
 msgstr "키캡 밝기"
 
@@ -4026,23 +4026,23 @@ msgstr "키캡 밝기"
 msgid "Idle animation"
 msgstr "유휴 애니메이션"
 
-#: polyhost/gui/settings_dialog.py:153 polyhost/host.py:1777
+#: polyhost/gui/settings_dialog.py:153 polyhost/host.py:1782
 msgid "Idle After"
 msgstr "유휴 전환 시간"
 
-#: polyhost/gui/settings_dialog.py:154 polyhost/host.py:1778
+#: polyhost/gui/settings_dialog.py:154 polyhost/host.py:1783
 msgid "Displays off after"
 msgstr "화면 꺼짐 시간"
 
-#: polyhost/gui/settings_dialog.py:155 polyhost/host.py:1779
+#: polyhost/gui/settings_dialog.py:155 polyhost/host.py:1784
 msgid "Keycap Script"
 msgstr "키캡 문자 체계"
 
-#: polyhost/gui/settings_dialog.py:156 polyhost/host.py:1780
+#: polyhost/gui/settings_dialog.py:156 polyhost/host.py:1785
 msgid "Script placement"
 msgstr "문자 체계 위치"
 
-#: polyhost/gui/settings_dialog.py:157 polyhost/host.py:1781
+#: polyhost/gui/settings_dialog.py:157 polyhost/host.py:1786
 msgid "Keycap Size"
 msgstr "키캡 크기"
 
@@ -4659,7 +4659,7 @@ msgstr "고급"
 msgid "Shows the settings that most people never change."
 msgstr "대부분의 사람이 변경하지 않는 설정을 표시합니다."
 
-#: polyhost/gui/settings_dialog.py:1049 polyhost/host.py:1795
+#: polyhost/gui/settings_dialog.py:1049 polyhost/host.py:1800
 msgid "PolyKybd Settings"
 msgstr "PolyKybd 설정"
 
@@ -5124,19 +5124,19 @@ msgid "Opens the key layout, where you choose the key that gets it"
 msgstr "키 배치를 엽니다. 여기에서 이 키를 넣을 자리를 선택합니다"
 
 #. TRANSLATORS: keycap display mode -- the rendered keycap image.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:280
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:358
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:274
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:352
 #: polyhost/gui/user_lang_board.py:87
 msgid "Preview"
 msgstr "미리 보기"
 
 #. TRANSLATORS: keycap display mode -- the keycap through the panel simulation.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:360
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:354
 #: polyhost/gui/user_lang_board.py:87
 msgid "Real"
 msgstr "실제"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:370
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:364
 #: polyhost/gui/user_lang_board.py:99
 #, python-brace-format
 msgid "Unavailable: {reason}"
@@ -5805,7 +5805,7 @@ msgstr "단계: {n}"
 msgid "Remove the tutorial {title}."
 msgstr "튜토리얼 {title}을(를) 제거합니다."
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:88
+#: polyhost/gui/layout_dialog/keycode_browser.py:89
 #: polyhost/gui/user_overlays_dialog.py:194
 msgid "Macros"
 msgstr "매크로"
@@ -5935,11 +5935,11 @@ msgstr "키보드 엔진 팩이 최신 상태입니다."
 msgid "Engine pack update failed: {error}"
 msgstr "엔진 팩 업데이트 실패: {error}"
 
-#: polyhost/host.py:349 polyhost/host.py:1403
+#: polyhost/host.py:349 polyhost/host.py:1408
 msgid "Waiting for PolyKybd..."
 msgstr "PolyKybd를 기다리는 중..."
 
-#: polyhost/host.py:350 polyhost/host.py:1160
+#: polyhost/host.py:350 polyhost/host.py:1165
 msgid "Press to pause connection"
 msgstr "연결을 일시 중지하려면 누르십시오"
 
@@ -5985,7 +5985,7 @@ msgstr "글꼴 팩 검사..."
 
 #. TRANSLATORS: menu action (verb): pause the keyboard connection.
 #: polyhost/forwarder.py:271 polyhost/forwarder.py:434 polyhost/host.py:435
-#: polyhost/host.py:1162
+#: polyhost/host.py:1167
 msgid "Pause"
 msgstr "일시 중지"
 
@@ -6061,53 +6061,57 @@ msgstr "도움말 && 정보"
 msgid "Open config folder"
 msgstr "구성 폴더 열기"
 
-#: polyhost/host.py:695
+#: polyhost/host.py:696
+msgid "Pair a Forwarder…"
+msgstr "포워더 페어링…"
+
+#: polyhost/host.py:700
 msgid "Switch to Forwarder…"
 msgstr "포워더로 전환…"
 
-#: polyhost/host.py:702
+#: polyhost/host.py:707
 msgid "Made by AI assistants…"
 msgstr "AI 어시스턴트가 만든 항목…"
 
-#: polyhost/host.py:708
+#: polyhost/host.py:713
 msgid "Remove keyboard layouts…"
 msgstr "키보드 레이아웃 제거…"
 
-#: polyhost/host.py:720
+#: polyhost/host.py:725
 msgid "Only quit GUI"
 msgstr "GUI만 종료"
 
-#: polyhost/host.py:824
+#: polyhost/host.py:829
 msgid "System language query not supported for this platform."
 msgstr "이 플랫폼에서는 시스템 언어 조회를 지원하지 않습니다."
 
-#: polyhost/host.py:999
+#: polyhost/host.py:1004
 #, python-brace-format
 msgid "Retry keyboard fonts ({n} failed)…"
 msgid_plural "Retry keyboard fonts ({n} failed)…"
 msgstr[0] "키보드 글꼴 다시 시도({n}개 실패)…"
 
-#: polyhost/host.py:1001
+#: polyhost/host.py:1006
 #, python-brace-format
 msgid "Re-flash the font bundles whose last attempt failed: {bundles}"
 msgstr "마지막 시도에 실패한 글꼴 번들을 다시 플래시합니다: {bundles}"
 
-#: polyhost/host.py:1007
+#: polyhost/host.py:1012
 #, python-brace-format
 msgid "Update keyboard fonts ({n})…"
 msgid_plural "Update keyboard fonts ({n})…"
 msgstr[0] "키보드 글꼴 업데이트({n})…"
 
-#: polyhost/host.py:1009
+#: polyhost/host.py:1014
 #, python-brace-format
 msgid "Flash the font bundles the keyboard is missing, behind on, or failed to take: {bundles}"
 msgstr "키보드에 없거나, 오래되었거나, 적용에 실패한 글꼴 번들을 플래시합니다: {bundles}"
 
-#: polyhost/host.py:1014
+#: polyhost/host.py:1019
 msgid "Keyboard fonts: up to date"
 msgstr "키보드 글꼴: 최신 상태"
 
-#: polyhost/host.py:1015
+#: polyhost/host.py:1020
 msgid ""
 "Every shipped font bundle is already on the keyboard.\n"
 "Developer → Font Pack → Re-flash all bundles forces a re-send if the keycaps still render wrong."
@@ -6115,101 +6119,101 @@ msgstr ""
 "제공되는 모든 글꼴 번들이 이미 키보드에 있습니다.\n"
 "키캡이 여전히 잘못 표시되면 개발자 → 글꼴 팩 → 모든 번들 다시 플래시로 강제로 다시 보낼 수 있습니다."
 
-#: polyhost/forwarder.py:894 polyhost/host.py:1051
+#: polyhost/forwarder.py:894 polyhost/host.py:1056
 msgid "Config folder"
 msgstr "구성 폴더"
 
 #. TRANSLATORS: {rate} is like "0.6 MB/s"; the fast USB link's measured speed.
-#: polyhost/host.py:1129
+#: polyhost/host.py:1134
 #, python-brace-format
 msgid "{rate} link"
 msgstr "{rate} 링크"
 
 #. TRANSLATORS: {kbps} is the HID channel's ceiling in KB/s (64).
-#: polyhost/host.py:1131
+#: polyhost/host.py:1136
 #, python-brace-format
 msgid "HID link, up to {kbps} KB/s"
 msgstr "HID 링크, 최대 {kbps} KB/s"
 
 #. TRANSLATORS: tray tooltip line; {link} is "0.6 MB/s link" or "HID link, up
 #. to 64 KB/s".
-#: polyhost/host.py:1138
+#: polyhost/host.py:1143
 #, python-brace-format
 msgid "Connected: {link}"
 msgstr "연결됨: {link}"
 
 #. TRANSLATORS: status row while paused; clicking it reconnects (verb).
-#: polyhost/host.py:1154
+#: polyhost/host.py:1159
 msgid "Reconnect"
 msgstr "다시 연결"
 
 #. TRANSLATORS: menu action (verb): resume the keyboard connection.
-#: polyhost/forwarder.py:434 polyhost/host.py:1157
+#: polyhost/forwarder.py:434 polyhost/host.py:1162
 msgid "Resume"
 msgstr "재개"
 
-#: polyhost/host.py:1237 polyhost/host.py:1329 polyhost/host.py:1384
+#: polyhost/host.py:1242 polyhost/host.py:1334 polyhost/host.py:1389
 #, python-brace-format
 msgid "Could not change OS language {language}."
 msgstr "OS 언어를 {language}(으)로 변경할 수 없습니다."
 
 #. TRANSLATORS: file-dialog filter; keep "(*.bin)" unchanged.
-#: polyhost/host.py:1418
+#: polyhost/host.py:1423
 msgid "Firmware image (*.bin)"
 msgstr "펌웨어 이미지(*.bin)"
 
-#: polyhost/host.py:1419
+#: polyhost/host.py:1424
 msgid "Select firmware .bin"
 msgstr "펌웨어 .bin 선택"
 
-#: polyhost/host.py:1468
+#: polyhost/host.py:1473
 msgid "Firmware apply failed"
 msgstr "펌웨어 적용 실패"
 
-#: polyhost/host.py:1469
+#: polyhost/host.py:1474
 msgid "Firmware flash failed"
 msgstr "펌웨어 플래시 실패"
 
-#: polyhost/host.py:1540 polyhost/host.py:1591
+#: polyhost/host.py:1545 polyhost/host.py:1596
 #, python-brace-format
 msgid "Selected Language: {language} {country}"
 msgstr "선택한 언어: {language} {country}"
 
-#: polyhost/host.py:1751
+#: polyhost/host.py:1756
 msgid "PolyHost settings"
 msgstr "PolyHost 설정"
 
-#: polyhost/host.py:1776
+#: polyhost/host.py:1781
 msgid "Idle Display"
 msgstr "유휴 화면"
 
-#: polyhost/host.py:1796
+#: polyhost/host.py:1801
 #, python-brace-format
 msgid "The keyboard did not accept this setting: {setting}"
 msgstr "키보드가 이 설정을 받아들이지 않았습니다: {setting}"
 
-#: polyhost/host.py:1832 polyhost/host.py:1841
+#: polyhost/host.py:1837 polyhost/host.py:1846
 msgid "Switch to Forwarder"
 msgstr "포워더로 전환"
 
-#: polyhost/host.py:1833
+#: polyhost/host.py:1838
 msgid "Use this computer as a forwarder? It will stop controlling a keyboard, and report its windows to the keyboard computer instead. This is for a computer with no keyboard, reached through NoMachine or Remote Desktop. Restart now?"
 msgstr "이 컴퓨터를 포워더로 사용하시겠습니까? 키보드를 더 이상 제어하지 않으며, 창 정보를 키보드 컴퓨터에 보고합니다. 키보드가 없고 NoMachine 또는 원격 데스크톱으로 접속하는 컴퓨터용입니다. 지금 다시 시작하시겠습니까?"
 
-#: polyhost/forwarder.py:928 polyhost/forwarder.py:968 polyhost/host.py:1842
+#: polyhost/forwarder.py:928 polyhost/forwarder.py:968 polyhost/host.py:1847
 msgid "The settings could not be saved to the settings file, so they will not take effect. Another program may be holding it open. Try again, or see the log."
 msgstr "설정을 설정 파일에 저장할 수 없어 적용되지 않습니다. 다른 프로그램이 파일을 열고 있을 수 있습니다. 다시 시도하거나 로그를 확인하십시오."
 
-#: polyhost/host.py:1944
+#: polyhost/host.py:1949
 #, python-brace-format
 msgid "{side}: unreadable record {record}"
 msgstr "{side}: 읽을 수 없는 기록 {record}"
 
-#: polyhost/host.py:1947
+#: polyhost/host.py:1952
 msgid "Neither keyboard half holds a crash record."
 msgstr "어느 키보드 반쪽에도 충돌 기록이 없습니다."
 
-#: polyhost/host.py:1949
+#: polyhost/host.py:1954
 #, python-brace-format
 msgid ""
 "Could not read the crash record.\n"
@@ -6220,115 +6224,115 @@ msgstr ""
 "\n"
 "{errors}"
 
-#: polyhost/host.py:1951
+#: polyhost/host.py:1956
 msgid "Keyboard crash record"
 msgstr "키보드 충돌 기록"
 
-#: polyhost/host.py:1960
+#: polyhost/host.py:1965
 #, python-brace-format
 msgid "Copied to the clipboard. Not read: {errors}"
 msgstr "클립보드에 복사했습니다. 읽지 못함: {errors}"
 
-#: polyhost/host.py:2043
+#: polyhost/host.py:2048
 msgid "MRU Cache"
 msgstr "MRU 캐시"
 
-#: polyhost/host.py:2043
+#: polyhost/host.py:2048
 msgid "MRU cache is not active (device not connected or MRU mode disabled)."
 msgstr "MRU 캐시가 활성 상태가 아닙니다(장치가 연결되지 않았거나 MRU 모드가 꺼져 있음)."
 
-#: polyhost/host.py:2106
+#: polyhost/host.py:2111
 msgid "daemon client"
 msgstr "데몬 클라이언트"
 
-#: polyhost/host.py:2106
+#: polyhost/host.py:2111
 msgid "standalone"
 msgstr "독립 실행형"
 
 #. TRANSLATORS: keyboard connection state (adjective).
 #. TRANSLATORS: the forwarder's relay state, shown in brackets after its target
-#: polyhost/forwarder.py:1000 polyhost/host.py:2162
+#: polyhost/forwarder.py:1000 polyhost/host.py:2167
 msgid "paused"
 msgstr "일시 중지됨"
 
-#: polyhost/host.py:2164
+#: polyhost/host.py:2169
 msgid "connected"
 msgstr "연결됨"
 
-#: polyhost/host.py:2165
+#: polyhost/host.py:2170
 msgid "present — not connected (protocol/version)"
 msgstr "있음 — 연결되지 않음(프로토콜/버전)"
 
-#: polyhost/host.py:2173
+#: polyhost/host.py:2178
 msgid "No keyboard connected."
 msgstr "연결된 키보드가 없습니다."
 
-#: polyhost/host.py:2177
+#: polyhost/host.py:2182
 msgid "⚠ mismatch"
 msgstr "⚠ 불일치"
 
-#: polyhost/host.py:2179
+#: polyhost/host.py:2184
 #, python-brace-format
 msgid "{n} languages loaded"
 msgid_plural "{n} languages loaded"
 msgstr[0] "언어 {n}개 로드됨"
 
-#: polyhost/host.py:2182
+#: polyhost/host.py:2187
 #, python-brace-format
 msgid "<b>Connected keyboard:</b> {name} {state}"
 msgstr "<b>연결된 키보드:</b> {name} {state}"
 
-#: polyhost/host.py:2184
+#: polyhost/host.py:2189
 #, python-brace-format
 msgid "<b>Firmware:</b> {firmware} &nbsp;·&nbsp; protocol {protocol}"
 msgstr "<b>펌웨어:</b> {firmware} &nbsp;·&nbsp; 프로토콜 {protocol}"
 
-#: polyhost/host.py:2186
+#: polyhost/host.py:2191
 #, python-brace-format
 msgid "<b>Hardware:</b> {hardware}"
 msgstr "<b>하드웨어:</b> {hardware}"
 
-#: polyhost/host.py:2187
+#: polyhost/host.py:2192
 #, python-brace-format
 msgid "<b>Language:</b> {language}"
 msgstr "<b>언어:</b> {language}"
 
-#: polyhost/host.py:2190
+#: polyhost/host.py:2195
 #, python-brace-format
 msgid "<b>Link:</b> {link}"
 msgstr "<b>링크:</b> {link}"
 
-#: polyhost/host.py:2197
+#: polyhost/host.py:2202
 #, python-brace-format
 msgid "<b>Uptime:</b> {uptime}"
 msgstr "<b>가동 시간:</b> {uptime}"
 
-#: polyhost/host.py:2199
+#: polyhost/host.py:2204
 #, python-brace-format
 msgid "<b>Overlay mappings:</b> {n} apps"
 msgid_plural "<b>Overlay mappings:</b> {n} apps"
 msgstr[0] "<b>오버레이 매핑:</b> 앱 {n}개"
 
-#: polyhost/forwarder.py:1020 polyhost/host.py:2201
+#: polyhost/forwarder.py:1020 polyhost/host.py:2206
 #, python-brace-format
 msgid "<b>Config:</b> {path}"
 msgstr "<b>구성:</b> {path}"
 
-#: polyhost/forwarder.py:1021 polyhost/host.py:2202
+#: polyhost/forwarder.py:1021 polyhost/host.py:2207
 #, python-brace-format
 msgid "<b>Logs:</b> {path}"
 msgstr "<b>로그:</b> {path}"
 
-#: polyhost/forwarder.py:1034 polyhost/host.py:2250
+#: polyhost/forwarder.py:1034 polyhost/host.py:2255
 #, python-brace-format
 msgid "HID protocol P{protocol}"
 msgstr "HID 프로토콜 P{protocol}"
 
-#: polyhost/host.py:2255
+#: polyhost/host.py:2260
 msgid "Host software for the PolyKybd split keyboard with per-keycap OLED displays — tracks the active window and pushes overlays, language and keymap updates to the keyboard."
 msgstr "키캡마다 OLED 디스플레이가 있는 PolyKybd 분리형 키보드용 호스트 소프트웨어 — 활성 창을 추적하여 오버레이, 언어 및 키맵 업데이트를 키보드로 보냅니다."
 
-#: polyhost/host.py:2279
+#: polyhost/host.py:2284
 #, python-brace-format
 msgid ""
 "Changing input language to '{language}' failed with:\n"
@@ -6337,26 +6341,22 @@ msgstr ""
 "입력 언어를 '{language}'(으)로 변경하지 못했습니다:\n"
 "\"{error}\""
 
-#: polyhost/host.py:2298 polyhost/host.py:2315
+#: polyhost/host.py:2303 polyhost/host.py:2320
 #, python-brace-format
 msgid "Could not set {language}: {error}"
 msgstr "{language}을(를) 설정할 수 없음: {error}"
 
-#: polyhost/host.py:2328
+#: polyhost/host.py:2333
 msgid "Show on the Number Row"
 msgstr "숫자 행에 표시"
 
-#: polyhost/host.py:2337
+#: polyhost/host.py:2342
 msgid "Remove Agent"
 msgstr "에이전트 제거"
 
-#: polyhost/host.py:2342
+#: polyhost/host.py:2347
 msgid "Set Up Hooks…"
 msgstr "훅 설정…"
-
-#: polyhost/host.py:2347
-msgid "Pair a Forwarder…"
-msgstr "포워더 페어링…"
 
 #: polyhost/host.py:2351
 msgid "Connect Cloud Sessions…"

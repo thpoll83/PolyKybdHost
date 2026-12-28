@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-26 22:24+0000\n"
+"POT-Creation-Date: 2026-12-28 16:31+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ru\n"
@@ -413,8 +413,8 @@ msgid "This computer will stop reporting its windows to a keyboard computer, and
 msgstr "Этот компьютер перестанет передавать сведения о своих окнах на компьютер клавиатуры и запустится как приложение PolyKybd в трее для клавиатуры, подключённой к нему. Перезапустить сейчас?"
 
 #: polyhost/forwarder.py:982
-msgid "This computer now reports its windows to a keyboard computer. Pair it with that computer now? You need the code from AI Agents → Pair a Forwarder… in the keyboard computer's tray menu."
-msgstr "Этот компьютер теперь передаёт сведения о своих окнах на компьютер клавиатуры. Связать его с тем компьютером сейчас? Вам нужен код из пункта ИИ-агенты → Связать модуль пересылки… в меню в трее компьютера клавиатуры."
+msgid "This computer now reports its windows to a keyboard computer. Pair it with that computer now? You need the code from Maintenance → Pair a Forwarder… in the keyboard computer's tray menu."
+msgstr "Этот компьютер теперь передаёт сведения о своих окнах на компьютер клавиатуры. Связать его с тем компьютером сейчас? Вам нужен код из пункта Обслуживание → Связать модуль пересылки… в меню в трее компьютера клавиатуры."
 
 #: polyhost/forwarder.py:996
 #, python-brace-format
@@ -539,8 +539,8 @@ msgid "Forwarder"
 msgstr "Модуль пересылки"
 
 #: polyhost/gui/about_dialog.py:136
-msgid "The forwarder is a small second app for another computer, for example one you control through remote desktop. It tells PolyKybdHost which app is in front on that computer, so the keyboard shows that app's icons. Turn on Accept forwarders in Settings, Connections, then pair the two computers with AI Agents, Pair a Forwarder in the tray menu."
-msgstr "Модуль пересылки — это небольшое второе приложение для другого компьютера, например того, которым вы управляете через удалённый рабочий стол. Он сообщает PolyKybdHost, какое приложение находится на переднем плане на том компьютере, чтобы клавиатура показывала значки этого приложения. Включите «Принимать модули пересылки» в разделе «Настройки», «Подключения», затем свяжите два компьютера через «ИИ-агенты», «Связать модуль пересылки» в меню в трее."
+msgid "The forwarder is a small second app for another computer, for example one you control through remote desktop. It tells PolyKybdHost which app is in front on that computer, so the keyboard shows that app's icons. Turn on Accept forwarders in Settings, Connections, then pair the two computers with Maintenance, Pair a Forwarder in the tray menu."
+msgstr "Модуль пересылки — это небольшое второе приложение для другого компьютера, например того, которым вы управляете через удалённый рабочий стол. Он сообщает PolyKybdHost, какое приложение находится на переднем плане на том компьютере, чтобы клавиатура показывала значки этого приложения. Включите «Принимать модули пересылки» в разделе «Настройки», «Подключения», затем свяжите два компьютера через «Обслуживание», «Связать модуль пересылки» в меню в трее."
 
 #: polyhost/gui/about_dialog.py:198
 msgid ""
@@ -559,7 +559,7 @@ msgstr ""
 "(этот компьютер)"
 
 #: polyhost/gui/about_dialog.py:200 polyhost/gui/settings_dialog.py:80
-#: polyhost/host.py:2172
+#: polyhost/host.py:2177
 msgid "Keyboard"
 msgstr "Клавиатура"
 
@@ -1172,8 +1172,8 @@ msgid "Open file"
 msgstr "Открыть файл"
 
 #: polyhost/gui/cmd_menu.py:515 polyhost/gui/cmd_menu.py:641
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:218
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:810
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:212
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:803
 msgid "Not Connected"
 msgstr "Не подключено"
 
@@ -1278,8 +1278,8 @@ msgstr "Сообщить на GitHub…"
 
 #: polyhost/gui/crash_alert_dialog.py:86
 #: polyhost/gui/layout_dialog/combo_tab.py:105
-#: polyhost/gui/layout_dialog/macro_tab.py:217
-#: polyhost/gui/layout_dialog/macro_tab.py:241
+#: polyhost/gui/layout_dialog/macro_tab.py:195
+#: polyhost/gui/layout_dialog/macro_tab.py:219
 msgid "Clear"
 msgstr "Очистить"
 
@@ -1563,7 +1563,7 @@ msgstr "Как видно сквозь прозрачную крышку кла�
 #. system that
 #. the preview is drawn for.
 #: polyhost/gui/fontpack_extend_dialog.py:228
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:424
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:418
 msgid "Preview:"
 msgstr "Предпросмотр:"
 
@@ -2074,8 +2074,8 @@ msgid "Pair with the Keyboard Computer"
 msgstr "Связать с компьютером клавиатуры"
 
 #: polyhost/gui/forwarder_pairing.py:38
-msgid "Enter the code that \"Pair a Forwarder…\" shows on the keyboard computer (tray menu, AI Agents):"
-msgstr "Введите код, который показывает «Связать модуль пересылки…» на компьютере клавиатуры (меню в трее, «ИИ-агенты»):"
+msgid "Enter the code that \"Pair a Forwarder…\" shows on the keyboard computer (tray menu, Maintenance):"
+msgstr "Введите код, который показывает «Связать модуль пересылки…» на компьютере клавиатуры (меню в трее, «Обслуживание»):"
 
 #: polyhost/gui/forwarder_pairing.py:45
 msgid "That is not a pairing code: it has 64 letters and digits (a to f, 0 to 9), in groups of 8."
@@ -2752,7 +2752,7 @@ msgid "Decide after"
 msgstr "Решение через"
 
 #: polyhost/gui/layout_dialog/combo_tab.py:375
-#: polyhost/gui/layout_dialog/macro_tab.py:245
+#: polyhost/gui/layout_dialog/macro_tab.py:223
 msgid "Use on selected key"
 msgstr "Назначить выбранной клавише"
 
@@ -2799,51 +2799,51 @@ msgstr "Время должно быть от {lo} до {hi} ms с шагом {s
 msgid "Tap dance {n}"
 msgstr "Tap dance {n}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:65
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:64
 msgid "Layers:"
 msgstr "Слои:"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:110
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:109
 msgid "PolyKybd Split72 Layout"
 msgstr "Раскладка PolyKybd Split72"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:219
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:811
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:213
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:804
 msgid "PolyKybd is not reachable. Please connect the keyboard and try again."
 msgstr "PolyKybd недоступна. Подключите клавиатуру и повторите попытку."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:220
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:214
 msgid "Could not read layers from device"
 msgstr "Не удалось прочитать слои с устройства"
 
 #. TRANSLATORS: the key list shows the name of each key.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:279
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:273
 msgid "Names"
 msgstr "Названия"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:279
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:273
 msgid "Each key in the list shows its name."
 msgstr "Каждая клавиша в списке показывает своё название."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:281
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:275
 msgid "Each key in the list shows its keycap as the keyboard draws it, with the name below. A key without a preview shows only its name."
 msgstr "Каждая клавиша в списке выглядит так, как её рисует клавиатура, а под ней стоит название. Клавиша без предпросмотра показывает только название."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:283
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:339
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:277
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:333
 msgid "Unavailable: the keycap fonts and layout tables could not be loaded, so keys show their keycode."
 msgstr "Недоступно: не удалось загрузить шрифты клавиш и таблицы раскладок, поэтому клавиши показывают свои коды."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:337
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:331
 msgid "Draw each key as the keycap the keyboard shows. A key whose legend is not modelled here keeps its keycode text."
 msgstr "Рисовать каждую клавишу так, как её показывает клавиатура. Клавиша, чья надпись здесь не моделируется, показывает текст своего кода."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:345
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:339
 #, python-brace-format
 msgid "Partly unavailable — {reason}"
 msgstr "Частично недоступно — {reason}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:350
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:344
 #, python-brace-format
 msgid ""
 "Legends read from:\n"
@@ -2855,39 +2855,39 @@ msgstr ""
 #. TRANSLATORS: keycap display mode -- show the raw keycode text.
 #. ⚠️ Symbol stays available even with no fonts: it is the FALLBACK, so
 #. disabling it would leave the group with nothing selectable at all.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:356
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:350
 msgid "Symbol"
 msgstr "Символ"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:356
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:350
 msgid "Every key shows its keycode."
 msgstr "Каждая клавиша показывает свой код."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:361
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:355
 msgid "Through the panel simulation: emissive pixels, bloom and the diffusion of the clear keycap cover — how the key actually reads."
 msgstr "С имитацией панели: светящиеся пиксели, свечение и рассеивание прозрачной крышки клавиши — как клавиша выглядит на самом деле."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:436
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:429
 msgid "The layout the previews draw their legends in. Only the preview changes, not the keyboard."
 msgstr "Раскладка, в которой предпросмотр рисует обозначения клавиш. Меняется только предпросмотр, а не клавиатура."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:438
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:431
 msgid "Type a language, a country or a code to search the list."
 msgstr "Введите язык, страну или код для поиска в списке."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:439
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:432
 msgid "Unavailable: the language table could not be loaded."
 msgstr "Недоступно: не удалось загрузить таблицу языков."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:448
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:441
 msgid "The operating system the previews draw their legends for. Only the preview changes, not the keyboard."
 msgstr "Операционная система, для которой предпросмотр рисует обозначения клавиш. Меняется только предпросмотр, а не клавиатура."
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:678
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:671
 msgid "Error"
 msgstr "Ошибка"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:678
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:671
 #, python-brace-format
 msgid ""
 "Failed to load:\n"
@@ -2898,27 +2898,27 @@ msgstr ""
 "{error}\n"
 "{details}"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:717
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:710
 msgid "Edit legend…"
 msgstr "Изменить надпись…"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:744
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:737
 msgid "Click the place on the keyboard first, then the marked key below."
 msgstr "Сначала щёлкните место на клавиатуре, затем отмеченную клавишу ниже."
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:418
+#: polyhost/gui/layout_dialog/keycap_preview.py:420
 msgid "no preview data (shipped or checkout)"
 msgstr "нет данных для предпросмотра (ни в поставке, ни в исходниках)"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:465
+#: polyhost/gui/layout_dialog/keycap_preview.py:467
 msgid "the shipped language table is missing"
 msgstr "отсутствует поставляемая таблица языков"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:623 polyhost/host.py:3081
+#: polyhost/gui/layout_dialog/keycap_preview.py:625 polyhost/host.py:3081
 msgid "unknown"
 msgstr "неизвестно"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:624
+#: polyhost/gui/layout_dialog/keycap_preview.py:626
 #, python-brace-format
 msgid ""
 "shipped with this host\n"
@@ -2927,19 +2927,19 @@ msgstr ""
 "поставляется с этим хостом\n"
 "микропрограмма {version}"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:628
+#: polyhost/gui/layout_dialog/keycap_preview.py:630
 msgid "(a firmware checkout is present but is not newer)"
 msgstr "(исходники микропрограммы есть, но они не новее)"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:71
+#: polyhost/gui/layout_dialog/keycode_browser.py:72
 msgid "Layers && Mods"
 msgstr "Слои && модификаторы"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:92
+#: polyhost/gui/layout_dialog/keycode_browser.py:93
 msgid "Combos"
 msgstr "Комбинации"
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:95
+#: polyhost/gui/layout_dialog/keycode_browser.py:96
 msgid "Tap Dance"
 msgstr "Tap Dance"
 
@@ -3189,73 +3189,73 @@ msgstr[2] "Запись — {n} шагов. По окончании нажмит
 msgid "stored unencrypted, readable by anything on the USB; do not store passwords"
 msgstr "хранится в незашифрованном виде, доступно любому устройству на USB; не храните пароли"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:150
-#: polyhost/gui/layout_dialog/macro_tab.py:283
+#: polyhost/gui/layout_dialog/macro_tab.py:128
+#: polyhost/gui/layout_dialog/macro_tab.py:261
 msgid "Keycap:"
 msgstr "Клавиша:"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:168
+#: polyhost/gui/layout_dialog/macro_tab.py:146
 msgid "Number above the label"
 msgstr "Номер над подписью"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:169
+#: polyhost/gui/layout_dialog/macro_tab.py:147
 msgid "Icon above the label"
 msgstr "Значок над подписью"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:170
+#: polyhost/gui/layout_dialog/macro_tab.py:148
 msgid "Label only, as large as it fits"
 msgstr "Только подпись, максимально крупно"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:171
+#: polyhost/gui/layout_dialog/macro_tab.py:149
 msgid "Icon only, filling the key"
 msgstr "Только значок на всю клавишу"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:174
+#: polyhost/gui/layout_dialog/macro_tab.py:152
 msgid "Style:"
 msgstr "Стиль:"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:183
+#: polyhost/gui/layout_dialog/macro_tab.py:161
 msgid "Types:"
 msgstr "Печатает:"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:190
+#: polyhost/gui/layout_dialog/macro_tab.py:168
 msgid "Steps…"
 msgstr "Шаги…"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:193
+#: polyhost/gui/layout_dialog/macro_tab.py:171
 msgid "Build the macro out of key presses, key combinations and pauses — or record them"
 msgstr "Составить макрос из нажатий клавиш, сочетаний и пауз — или записать их"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:208
+#: polyhost/gui/layout_dialog/macro_tab.py:186
 msgid "How the keycap will look"
 msgstr "Как будет выглядеть клавиша"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:213
-#: polyhost/gui/layout_dialog/macro_tab.py:433
+#: polyhost/gui/layout_dialog/macro_tab.py:191
+#: polyhost/gui/layout_dialog/macro_tab.py:411
 msgid "Choose icon…"
 msgstr "Выбрать значок…"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:237
+#: polyhost/gui/layout_dialog/macro_tab.py:215
 msgid "Save macro"
 msgstr "Сохранить макрос"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:257
+#: polyhost/gui/layout_dialog/macro_tab.py:235
 msgid "All the macros share one pool on the keyboard, so a long one leaves less for the others"
 msgstr "Все макросы используют общую память клавиатуры, поэтому длинный макрос оставляет меньше места остальным"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:309
+#: polyhost/gui/layout_dialog/macro_tab.py:287
 #, python-brace-format
 msgid "M{number} (empty)"
 msgstr "M{number} (пусто)"
 
 #. TRANSLATORS: %p% is Qt's percentage placeholder -- keep it as it is.
-#: polyhost/gui/layout_dialog/macro_tab.py:326
+#: polyhost/gui/layout_dialog/macro_tab.py:304
 #, python-brace-format
 msgid "{used} / {capacity} bytes  ·  %p%"
 msgstr "{used} / {capacity} байт  ·  %p%"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:354
-#: polyhost/gui/layout_dialog/macro_tab.py:411
+#: polyhost/gui/layout_dialog/macro_tab.py:332
+#: polyhost/gui/layout_dialog/macro_tab.py:389
 #, python-brace-format
 msgid "{n} byte  ·  {caveat}"
 msgid_plural "{n} bytes  ·  {caveat}"
@@ -3263,7 +3263,7 @@ msgstr[0] "{n} байт  ·  {caveat}"
 msgstr[1] "{n} байта  ·  {caveat}"
 msgstr[2] "{n} байт  ·  {caveat}"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:371
+#: polyhost/gui/layout_dialog/macro_tab.py:349
 #, python-brace-format
 msgid "{n} step — press Steps… to edit  ·  {caveat}"
 msgid_plural "{n} steps — press Steps… to edit  ·  {caveat}"
@@ -3271,7 +3271,7 @@ msgstr[0] "{n} шаг — нажмите «Шаги…», чтобы измен�
 msgstr[1] "{n} шага — нажмите «Шаги…», чтобы изменить  ·  {caveat}"
 msgstr[2] "{n} шагов — нажмите «Шаги…», чтобы изменить  ·  {caveat}"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:375
+#: polyhost/gui/layout_dialog/macro_tab.py:353
 #, python-brace-format
 msgid "{size} bytes  ·  {n} step — press Steps… to edit  ·  {caveat}"
 msgid_plural "{size} bytes  ·  {n} steps — press Steps… to edit  ·  {caveat}"
@@ -3279,34 +3279,34 @@ msgstr[0] "{size} байт  ·  {n} шаг — нажмите «Шаги…», �
 msgstr[1] "{size} байт  ·  {n} шага — нажмите «Шаги…», чтобы изменить  ·  {caveat}"
 msgstr[2] "{size} байт  ·  {n} шагов — нажмите «Шаги…», чтобы изменить  ·  {caveat}"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:396
+#: polyhost/gui/layout_dialog/macro_tab.py:374
 msgid "That text cannot become steps"
 msgstr "Этот текст нельзя преобразовать в шаги"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:447
+#: polyhost/gui/layout_dialog/macro_tab.py:425
 #, python-brace-format
 msgid "{codepoint} (no glyph)"
 msgstr "{codepoint} (нет глифа)"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:449
+#: polyhost/gui/layout_dialog/macro_tab.py:427
 #, python-brace-format
 msgid "{codepoint} (unverified)"
 msgstr "{codepoint} (не проверено)"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:468
+#: polyhost/gui/layout_dialog/macro_tab.py:446
 msgid "no font — preview unavailable"
 msgstr "нет шрифта — предпросмотр недоступен"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:476
+#: polyhost/gui/layout_dialog/macro_tab.py:454
 #, python-brace-format
 msgid "{width} / {panel_width} px"
 msgstr "{width} / {panel_width} px"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:528
+#: polyhost/gui/layout_dialog/macro_tab.py:506
 msgid "Could not save the macro"
 msgstr "Не удалось сохранить макрос"
 
-#: polyhost/gui/layout_dialog/macro_tab.py:539
+#: polyhost/gui/layout_dialog/macro_tab.py:517
 msgid "Could not clear the macro"
 msgstr "Не удалось очистить макрос"
 
@@ -3575,7 +3575,7 @@ msgstr "Нет совпадений"
 msgid "{index} of {total}"
 msgstr "{index} из {total}"
 
-#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:2064
+#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:2069
 msgid "Mock keyboard"
 msgstr "Имитация клавиатуры"
 
@@ -3783,7 +3783,7 @@ msgid "Don't ask again"
 msgstr "Больше не спрашивать"
 
 #: polyhost/gui/os_layout_offer.py:148 polyhost/gui/os_layout_offer.py:161
-#: polyhost/host.py:1752
+#: polyhost/host.py:1757
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "Настройки применены, но их не удалось сохранить в файл настроек. Возможно, файл открыт другой программой. Чтобы повторить попытку, позже снова измените любую настройку, или посмотрите журнал."
 
@@ -3951,11 +3951,11 @@ msgstr "Клавиши"
 msgid "Language flags"
 msgstr "Флаги языков"
 
-#: polyhost/gui/settings_dialog.py:84 polyhost/host.py:1822
+#: polyhost/gui/settings_dialog.py:84 polyhost/host.py:1827
 msgid "Tap-Hold Timing"
 msgstr "Время нажатия и удержания"
 
-#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1818
+#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1823
 msgid "Key lighting"
 msgstr "Подсветка клавиш"
 
@@ -4052,7 +4052,7 @@ msgstr "Всегда использовать ввод Unicode для"
 msgid "Send Unicode input mode"
 msgstr "Отправлять режим ввода Юникода"
 
-#: polyhost/gui/settings_dialog.py:151 polyhost/host.py:1814
+#: polyhost/gui/settings_dialog.py:151 polyhost/host.py:1819
 msgid "Keycap brightness"
 msgstr "Яркость клавиш"
 
@@ -4060,23 +4060,23 @@ msgstr "Яркость клавиш"
 msgid "Idle animation"
 msgstr "Анимация простоя"
 
-#: polyhost/gui/settings_dialog.py:153 polyhost/host.py:1777
+#: polyhost/gui/settings_dialog.py:153 polyhost/host.py:1782
 msgid "Idle After"
 msgstr "Простой через"
 
-#: polyhost/gui/settings_dialog.py:154 polyhost/host.py:1778
+#: polyhost/gui/settings_dialog.py:154 polyhost/host.py:1783
 msgid "Displays off after"
 msgstr "Отключать экраны через"
 
-#: polyhost/gui/settings_dialog.py:155 polyhost/host.py:1779
+#: polyhost/gui/settings_dialog.py:155 polyhost/host.py:1784
 msgid "Keycap Script"
 msgstr "Начертание на клавишах"
 
-#: polyhost/gui/settings_dialog.py:156 polyhost/host.py:1780
+#: polyhost/gui/settings_dialog.py:156 polyhost/host.py:1785
 msgid "Script placement"
 msgstr "Положение начертания"
 
-#: polyhost/gui/settings_dialog.py:157 polyhost/host.py:1781
+#: polyhost/gui/settings_dialog.py:157 polyhost/host.py:1786
 msgid "Keycap Size"
 msgstr "Размер надписей на клавишах"
 
@@ -4693,7 +4693,7 @@ msgstr "Дополнительно"
 msgid "Shows the settings that most people never change."
 msgstr "Показывает настройки, которые большинство людей никогда не меняет."
 
-#: polyhost/gui/settings_dialog.py:1049 polyhost/host.py:1795
+#: polyhost/gui/settings_dialog.py:1049 polyhost/host.py:1800
 msgid "PolyKybd Settings"
 msgstr "Настройки PolyKybd"
 
@@ -5162,19 +5162,19 @@ msgid "Opens the key layout, where you choose the key that gets it"
 msgstr "Открывает расположение клавиш, где выбирается клавиша, которая её получит"
 
 #. TRANSLATORS: keycap display mode -- the rendered keycap image.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:280
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:358
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:274
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:352
 #: polyhost/gui/user_lang_board.py:87
 msgid "Preview"
 msgstr "Предпросмотр"
 
 #. TRANSLATORS: keycap display mode -- the keycap through the panel simulation.
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:360
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:354
 #: polyhost/gui/user_lang_board.py:87
 msgid "Real"
 msgstr "Реалистично"
 
-#: polyhost/gui/layout_dialog/kb_layout_dialog.py:370
+#: polyhost/gui/layout_dialog/kb_layout_dialog.py:364
 #: polyhost/gui/user_lang_board.py:99
 #, python-brace-format
 msgid "Unavailable: {reason}"
@@ -5843,7 +5843,7 @@ msgstr "Шагов: {n}"
 msgid "Remove the tutorial {title}."
 msgstr "Удалить обучение {title}."
 
-#: polyhost/gui/layout_dialog/keycode_browser.py:88
+#: polyhost/gui/layout_dialog/keycode_browser.py:89
 #: polyhost/gui/user_overlays_dialog.py:194
 msgid "Macros"
 msgstr "Макросы"
@@ -5973,11 +5973,11 @@ msgstr "Пакет движка на клавиатуре актуален."
 msgid "Engine pack update failed: {error}"
 msgstr "Ошибка обновления пакета движка: {error}"
 
-#: polyhost/host.py:349 polyhost/host.py:1403
+#: polyhost/host.py:349 polyhost/host.py:1408
 msgid "Waiting for PolyKybd..."
 msgstr "Ожидание PolyKybd..."
 
-#: polyhost/host.py:350 polyhost/host.py:1160
+#: polyhost/host.py:350 polyhost/host.py:1165
 msgid "Press to pause connection"
 msgstr "Нажмите, чтобы приостановить подключение"
 
@@ -6023,7 +6023,7 @@ msgstr "Инспектор пакетов шрифтов..."
 
 #. TRANSLATORS: menu action (verb): pause the keyboard connection.
 #: polyhost/forwarder.py:271 polyhost/forwarder.py:434 polyhost/host.py:435
-#: polyhost/host.py:1162
+#: polyhost/host.py:1167
 msgid "Pause"
 msgstr "Приостановить"
 
@@ -6099,27 +6099,31 @@ msgstr "Справка && о программе"
 msgid "Open config folder"
 msgstr "Открыть папку конфигурации"
 
-#: polyhost/host.py:695
+#: polyhost/host.py:696
+msgid "Pair a Forwarder…"
+msgstr "Связать модуль пересылки…"
+
+#: polyhost/host.py:700
 msgid "Switch to Forwarder…"
 msgstr "Переключить в режим пересылки…"
 
-#: polyhost/host.py:702
+#: polyhost/host.py:707
 msgid "Made by AI assistants…"
 msgstr "Создано ИИ-ассистентами…"
 
-#: polyhost/host.py:708
+#: polyhost/host.py:713
 msgid "Remove keyboard layouts…"
 msgstr "Удалить раскладки клавиатуры…"
 
-#: polyhost/host.py:720
+#: polyhost/host.py:725
 msgid "Only quit GUI"
 msgstr "Выйти только из интерфейса"
 
-#: polyhost/host.py:824
+#: polyhost/host.py:829
 msgid "System language query not supported for this platform."
 msgstr "Запрос языка системы не поддерживается на этой платформе."
 
-#: polyhost/host.py:999
+#: polyhost/host.py:1004
 #, python-brace-format
 msgid "Retry keyboard fonts ({n} failed)…"
 msgid_plural "Retry keyboard fonts ({n} failed)…"
@@ -6127,12 +6131,12 @@ msgstr[0] "Повторить установку шрифтов клавиату
 msgstr[1] "Повторить установку шрифтов клавиатуры ({n} сбоя)…"
 msgstr[2] "Повторить установку шрифтов клавиатуры ({n} сбоев)…"
 
-#: polyhost/host.py:1001
+#: polyhost/host.py:1006
 #, python-brace-format
 msgid "Re-flash the font bundles whose last attempt failed: {bundles}"
 msgstr "Прошить заново наборы шрифтов, последняя попытка для которых не удалась: {bundles}"
 
-#: polyhost/host.py:1007
+#: polyhost/host.py:1012
 #, python-brace-format
 msgid "Update keyboard fonts ({n})…"
 msgid_plural "Update keyboard fonts ({n})…"
@@ -6140,16 +6144,16 @@ msgstr[0] "Обновить шрифты клавиатуры ({n} набор)�
 msgstr[1] "Обновить шрифты клавиатуры ({n} набора)…"
 msgstr[2] "Обновить шрифты клавиатуры ({n} наборов)…"
 
-#: polyhost/host.py:1009
+#: polyhost/host.py:1014
 #, python-brace-format
 msgid "Flash the font bundles the keyboard is missing, behind on, or failed to take: {bundles}"
 msgstr "Прошить наборы шрифтов, которых нет на клавиатуре, которые устарели или не установились: {bundles}"
 
-#: polyhost/host.py:1014
+#: polyhost/host.py:1019
 msgid "Keyboard fonts: up to date"
 msgstr "Шрифты клавиатуры: актуальны"
 
-#: polyhost/host.py:1015
+#: polyhost/host.py:1020
 msgid ""
 "Every shipped font bundle is already on the keyboard.\n"
 "Developer → Font Pack → Re-flash all bundles forces a re-send if the keycaps still render wrong."
@@ -6157,101 +6161,101 @@ msgstr ""
 "Все поставляемые наборы шрифтов уже есть на клавиатуре.\n"
 "«Разработчик → Пакет шрифтов → Прошить заново ВСЕ наборы» принудительно отправит их снова, если клавиши всё ещё отображаются неправильно."
 
-#: polyhost/forwarder.py:894 polyhost/host.py:1051
+#: polyhost/forwarder.py:894 polyhost/host.py:1056
 msgid "Config folder"
 msgstr "Папка конфигурации"
 
 #. TRANSLATORS: {rate} is like "0.6 MB/s"; the fast USB link's measured speed.
-#: polyhost/host.py:1129
+#: polyhost/host.py:1134
 #, python-brace-format
 msgid "{rate} link"
 msgstr "канал {rate}"
 
 #. TRANSLATORS: {kbps} is the HID channel's ceiling in KB/s (64).
-#: polyhost/host.py:1131
+#: polyhost/host.py:1136
 #, python-brace-format
 msgid "HID link, up to {kbps} KB/s"
 msgstr "канал HID, до {kbps} КБ/с"
 
 #. TRANSLATORS: tray tooltip line; {link} is "0.6 MB/s link" or "HID link, up
 #. to 64 KB/s".
-#: polyhost/host.py:1138
+#: polyhost/host.py:1143
 #, python-brace-format
 msgid "Connected: {link}"
 msgstr "Подключено: {link}"
 
 #. TRANSLATORS: status row while paused; clicking it reconnects (verb).
-#: polyhost/host.py:1154
+#: polyhost/host.py:1159
 msgid "Reconnect"
 msgstr "Переподключить"
 
 #. TRANSLATORS: menu action (verb): resume the keyboard connection.
-#: polyhost/forwarder.py:434 polyhost/host.py:1157
+#: polyhost/forwarder.py:434 polyhost/host.py:1162
 msgid "Resume"
 msgstr "Возобновить"
 
-#: polyhost/host.py:1237 polyhost/host.py:1329 polyhost/host.py:1384
+#: polyhost/host.py:1242 polyhost/host.py:1334 polyhost/host.py:1389
 #, python-brace-format
 msgid "Could not change OS language {language}."
 msgstr "Не удалось сменить язык ОС на {language}."
 
 #. TRANSLATORS: file-dialog filter; keep "(*.bin)" unchanged.
-#: polyhost/host.py:1418
+#: polyhost/host.py:1423
 msgid "Firmware image (*.bin)"
 msgstr "Образ микропрограммы (*.bin)"
 
-#: polyhost/host.py:1419
+#: polyhost/host.py:1424
 msgid "Select firmware .bin"
 msgstr "Выбор файла микропрограммы .bin"
 
-#: polyhost/host.py:1468
+#: polyhost/host.py:1473
 msgid "Firmware apply failed"
 msgstr "Ошибка применения микропрограммы"
 
-#: polyhost/host.py:1469
+#: polyhost/host.py:1474
 msgid "Firmware flash failed"
 msgstr "Ошибка прошивки микропрограммы"
 
-#: polyhost/host.py:1540 polyhost/host.py:1591
+#: polyhost/host.py:1545 polyhost/host.py:1596
 #, python-brace-format
 msgid "Selected Language: {language} {country}"
 msgstr "Выбранный язык: {language} {country}"
 
-#: polyhost/host.py:1751
+#: polyhost/host.py:1756
 msgid "PolyHost settings"
 msgstr "Настройки PolyHost"
 
-#: polyhost/host.py:1776
+#: polyhost/host.py:1781
 msgid "Idle Display"
 msgstr "Экран простоя"
 
-#: polyhost/host.py:1796
+#: polyhost/host.py:1801
 #, python-brace-format
 msgid "The keyboard did not accept this setting: {setting}"
 msgstr "Клавиатура не приняла эту настройку: {setting}"
 
-#: polyhost/host.py:1832 polyhost/host.py:1841
+#: polyhost/host.py:1837 polyhost/host.py:1846
 msgid "Switch to Forwarder"
 msgstr "Переключить в режим пересылки"
 
-#: polyhost/host.py:1833
+#: polyhost/host.py:1838
 msgid "Use this computer as a forwarder? It will stop controlling a keyboard, and report its windows to the keyboard computer instead. This is for a computer with no keyboard, reached through NoMachine or Remote Desktop. Restart now?"
 msgstr "Использовать этот компьютер как модуль пересылки? Он перестанет управлять клавиатурой и будет передавать сведения о своих окнах на компьютер клавиатуры. Это для компьютера без клавиатуры, доступ к которому идёт через NoMachine или Удалённый рабочий стол. Перезапустить сейчас?"
 
-#: polyhost/forwarder.py:928 polyhost/forwarder.py:968 polyhost/host.py:1842
+#: polyhost/forwarder.py:928 polyhost/forwarder.py:968 polyhost/host.py:1847
 msgid "The settings could not be saved to the settings file, so they will not take effect. Another program may be holding it open. Try again, or see the log."
 msgstr "Не удалось сохранить настройки в файл настроек, поэтому они не вступят в силу. Возможно, файл открыт другой программой. Повторите попытку или посмотрите журнал."
 
-#: polyhost/host.py:1944
+#: polyhost/host.py:1949
 #, python-brace-format
 msgid "{side}: unreadable record {record}"
 msgstr "{side}: нечитаемая запись {record}"
 
-#: polyhost/host.py:1947
+#: polyhost/host.py:1952
 msgid "Neither keyboard half holds a crash record."
 msgstr "Ни на одной половине клавиатуры нет записи о сбое."
 
-#: polyhost/host.py:1949
+#: polyhost/host.py:1954
 #, python-brace-format
 msgid ""
 "Could not read the crash record.\n"
@@ -6262,54 +6266,54 @@ msgstr ""
 "\n"
 "{errors}"
 
-#: polyhost/host.py:1951
+#: polyhost/host.py:1956
 msgid "Keyboard crash record"
 msgstr "Запись о сбое клавиатуры"
 
-#: polyhost/host.py:1960
+#: polyhost/host.py:1965
 #, python-brace-format
 msgid "Copied to the clipboard. Not read: {errors}"
 msgstr "Скопировано в буфер обмена. Не прочитано: {errors}"
 
-#: polyhost/host.py:2043
+#: polyhost/host.py:2048
 msgid "MRU Cache"
 msgstr "MRU-кэш"
 
-#: polyhost/host.py:2043
+#: polyhost/host.py:2048
 msgid "MRU cache is not active (device not connected or MRU mode disabled)."
 msgstr "MRU-кэш не активен (устройство не подключено или режим MRU отключён)."
 
-#: polyhost/host.py:2106
+#: polyhost/host.py:2111
 msgid "daemon client"
 msgstr "клиент фоновой службы"
 
-#: polyhost/host.py:2106
+#: polyhost/host.py:2111
 msgid "standalone"
 msgstr "автономно"
 
 #. TRANSLATORS: keyboard connection state (adjective).
 #. TRANSLATORS: the forwarder's relay state, shown in brackets after its target
-#: polyhost/forwarder.py:1000 polyhost/host.py:2162
+#: polyhost/forwarder.py:1000 polyhost/host.py:2167
 msgid "paused"
 msgstr "приостановлено"
 
-#: polyhost/host.py:2164
+#: polyhost/host.py:2169
 msgid "connected"
 msgstr "подключена"
 
-#: polyhost/host.py:2165
+#: polyhost/host.py:2170
 msgid "present — not connected (protocol/version)"
 msgstr "обнаружена — не подключена (протокол/версия)"
 
-#: polyhost/host.py:2173
+#: polyhost/host.py:2178
 msgid "No keyboard connected."
 msgstr "Клавиатура не подключена."
 
-#: polyhost/host.py:2177
+#: polyhost/host.py:2182
 msgid "⚠ mismatch"
 msgstr "⚠ несовпадение"
 
-#: polyhost/host.py:2179
+#: polyhost/host.py:2184
 #, python-brace-format
 msgid "{n} languages loaded"
 msgid_plural "{n} languages loaded"
@@ -6317,37 +6321,37 @@ msgstr[0] "Загружен {n} язык"
 msgstr[1] "Загружено {n} языка"
 msgstr[2] "Загружено {n} языков"
 
-#: polyhost/host.py:2182
+#: polyhost/host.py:2187
 #, python-brace-format
 msgid "<b>Connected keyboard:</b> {name} {state}"
 msgstr "<b>Подключённая клавиатура:</b> {name} {state}"
 
-#: polyhost/host.py:2184
+#: polyhost/host.py:2189
 #, python-brace-format
 msgid "<b>Firmware:</b> {firmware} &nbsp;·&nbsp; protocol {protocol}"
 msgstr "<b>Микропрограмма:</b> {firmware} &nbsp;·&nbsp; протокол {protocol}"
 
-#: polyhost/host.py:2186
+#: polyhost/host.py:2191
 #, python-brace-format
 msgid "<b>Hardware:</b> {hardware}"
 msgstr "<b>Оборудование:</b> {hardware}"
 
-#: polyhost/host.py:2187
+#: polyhost/host.py:2192
 #, python-brace-format
 msgid "<b>Language:</b> {language}"
 msgstr "<b>Язык:</b> {language}"
 
-#: polyhost/host.py:2190
+#: polyhost/host.py:2195
 #, python-brace-format
 msgid "<b>Link:</b> {link}"
 msgstr "<b>Канал:</b> {link}"
 
-#: polyhost/host.py:2197
+#: polyhost/host.py:2202
 #, python-brace-format
 msgid "<b>Uptime:</b> {uptime}"
 msgstr "<b>Время работы:</b> {uptime}"
 
-#: polyhost/host.py:2199
+#: polyhost/host.py:2204
 #, python-brace-format
 msgid "<b>Overlay mappings:</b> {n} apps"
 msgid_plural "<b>Overlay mappings:</b> {n} apps"
@@ -6355,26 +6359,26 @@ msgstr[0] "<b>Сопоставления оверлеев:</b> {n} прилож�
 msgstr[1] "<b>Сопоставления оверлеев:</b> {n} приложения"
 msgstr[2] "<b>Сопоставления оверлеев:</b> {n} приложений"
 
-#: polyhost/forwarder.py:1020 polyhost/host.py:2201
+#: polyhost/forwarder.py:1020 polyhost/host.py:2206
 #, python-brace-format
 msgid "<b>Config:</b> {path}"
 msgstr "<b>Конфигурация:</b> {path}"
 
-#: polyhost/forwarder.py:1021 polyhost/host.py:2202
+#: polyhost/forwarder.py:1021 polyhost/host.py:2207
 #, python-brace-format
 msgid "<b>Logs:</b> {path}"
 msgstr "<b>Журналы:</b> {path}"
 
-#: polyhost/forwarder.py:1034 polyhost/host.py:2250
+#: polyhost/forwarder.py:1034 polyhost/host.py:2255
 #, python-brace-format
 msgid "HID protocol P{protocol}"
 msgstr "Протокол HID P{protocol}"
 
-#: polyhost/host.py:2255
+#: polyhost/host.py:2260
 msgid "Host software for the PolyKybd split keyboard with per-keycap OLED displays — tracks the active window and pushes overlays, language and keymap updates to the keyboard."
 msgstr "Программа-хост для раздельной клавиатуры PolyKybd с OLED-дисплеем в каждой клавише — отслеживает активное окно и отправляет на клавиатуру оверлеи, язык и изменения раскладки клавиш."
 
-#: polyhost/host.py:2279
+#: polyhost/host.py:2284
 #, python-brace-format
 msgid ""
 "Changing input language to '{language}' failed with:\n"
@@ -6383,26 +6387,22 @@ msgstr ""
 "Не удалось сменить язык ввода на «{language}»:\n"
 "\"{error}\""
 
-#: polyhost/host.py:2298 polyhost/host.py:2315
+#: polyhost/host.py:2303 polyhost/host.py:2320
 #, python-brace-format
 msgid "Could not set {language}: {error}"
 msgstr "Не удалось установить {language}: {error}"
 
-#: polyhost/host.py:2328
+#: polyhost/host.py:2333
 msgid "Show on the Number Row"
 msgstr "Показывать на цифровом ряду"
 
-#: polyhost/host.py:2337
+#: polyhost/host.py:2342
 msgid "Remove Agent"
 msgstr "Удалить агента"
 
-#: polyhost/host.py:2342
+#: polyhost/host.py:2347
 msgid "Set Up Hooks…"
 msgstr "Настроить хуки…"
-
-#: polyhost/host.py:2347
-msgid "Pair a Forwarder…"
-msgstr "Связать модуль пересылки…"
 
 #: polyhost/host.py:2351
 msgid "Connect Cloud Sessions…"

@@ -397,9 +397,9 @@ flowchart TD
     P -- "incompatible / auth mismatch" --> X["Defer (exit)"]
 ```
 
-### Forwarder (multi-machine)
+### Forwarder (remote machines)
 
-A keyboard can follow whichever computer you're working on. The remote machine
+The keycaps can follow the app in a remote-desktop window. The remote machine
 runs a forwarder that reports its active window over TCP to the keyboard
 machine; see [`forwarder.py`](polyhost/forwarder.py) and
 [`handler/remote_window.py`](polyhost/handler/remote_window.py).
@@ -448,7 +448,7 @@ must never touch Qt objects. Full contract:
 | Headless daemon | [`polyhost/headless.py`](polyhost/headless.py) |
 | CLI | [`polyhost/cli/polyctl.py`](polyhost/cli/polyctl.py) |
 | Active-window tracking | [`polyhost/handler/active_window.py`](polyhost/handler/active_window.py) |
-| Forwarder (multi-machine) | [`polyhost/forwarder.py`](polyhost/forwarder.py) |
+| Forwarder (remote machines) | [`polyhost/forwarder.py`](polyhost/forwarder.py) |
 | Firmware-flash dialog | [`polyhost/gui/hid_fw_up_dialog.py`](polyhost/gui/hid_fw_up_dialog.py) |
 
 ### Further reading

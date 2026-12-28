@@ -47,6 +47,7 @@ class TestPolyHostModes(unittest.TestCase):
         # Switch to Forwarder… (services/start_mode.py): under Maintenance, and it asks,
         # sets the setting, then restarts; declining or a failed save changes nothing.
         self.assertIn("SWITCH_ITEM True Switch to Forwarder…", proc.stdout)
+        self.assertIn("PAIR_ITEM True True Pair a Forwarder… True", proc.stdout)
         scenarios = json.loads(_grab(proc.stdout, "SWITCH_SCENARIOS"))
         self.assertEqual(scenarios["yes"]["calls"], [[True, "Switch to Forwarder"]])
         self.assertEqual((scenarios["yes"]["restart"], scenarios["yes"]["quit"]), (True, 1))
@@ -553,6 +554,11 @@ def _smoke_default():
         maint_menu = next(a for a in app.menu.actions() if a.text() == "Maintenance").menu()
         print("SWITCH_ITEM", app.switch_to_forwarder_action in maint_menu.actions(),
               app.switch_to_forwarder_action.text())
+        with mock.patch("polyhost.gui.forwarder_pairing.show_pairing_code") as show_code:
+            app.pair_forwarder_action.trigger()
+        print("PAIR_ITEM", app.pair_forwarder_action in maint_menu.actions(),
+              app.pair_forwarder_action.isEnabled(),
+              app.pair_forwarder_action.text(), show_code.call_count == 1)
         print("SWITCH_SCENARIOS", json.dumps(_switch_to_forwarder_scenarios(app)))
         # Contextual row: built, but invisible until the core reports safe mode.
         print("NEWER_FW_ROW", app.newer_fw_action.isVisible())

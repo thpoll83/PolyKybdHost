@@ -36,7 +36,7 @@ def ask_pairing_code(parent=None, log=None) -> bool:
     text, ok = QInputDialog.getText(
         parent, _("Pair with the Keyboard Computer"),
         _("Enter the code that \"Pair a Forwarder…\" shows on the keyboard computer "
-          "(tray menu, AI Agents):"), QLineEdit.Normal, "")
+          "(tray menu, Maintenance):"), QLineEdit.Normal, "")
     if not ok:
         return False
     key = parse_code(text)
