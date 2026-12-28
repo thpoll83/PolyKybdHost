@@ -76,6 +76,7 @@ gh fula
 gr nodeadkeys
 gr polytonic
 gr simple
+id javanese
 ie ogam
 in asm-kagapa
 in ben
