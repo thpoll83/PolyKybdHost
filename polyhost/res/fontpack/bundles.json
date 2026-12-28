@@ -16,11 +16,11 @@
       "id": "mideast",
       "index": 1,
       "file": "mideast.plyf",
-      "content_version": 9,
-      "size": 57572,
+      "content_version": 10,
+      "size": 66084,
       "slot_offset": 118784,
       "slot_size": 81920,
-      "sha256": "2186c4885e329b8d"
+      "sha256": "62d5929b4ce75607"
     },
     {
       "id": "syllabic",
@@ -46,11 +46,11 @@
       "id": "flags",
       "index": 4,
       "file": "flags.plyf",
-      "content_version": 9,
-      "size": 76500,
+      "content_version": 10,
+      "size": 77320,
       "slot_offset": 561152,
       "slot_size": 131072,
-      "sha256": "d88f27bd1c4176ef"
+      "sha256": "91bbf714bcb7145a"
     },
     {
       "id": "emoji",

@@ -16,10 +16,11 @@ class UserLangFlagsTest(unittest.TestCase):
     def test_each_country_once(self):
         found = user_lang_flags.choices([*self.codes, None])
         countries = {f["country"]: f["lang"] for f in found if "country" in f}
-        self.assertEqual(len(countries) + 1, len(found))
+        drawn = [{"lang": "opIR", "name": "Old Persian"}, {"lang": "utSY", "name": "Ugaritic"},
+                 {"lang": "yiIL", "name": "Yiddish"}]
+        self.assertEqual(found[len(countries):], drawn)
         self.assertEqual(countries["DE"], "deDE")
         self.assertIn(countries["FR"], self.codes)
-        self.assertEqual(found[-1], {"lang": "yiIL", "name": "Yiddish"})
 
     def test_a_regional_language_does_not_stand_for_its_country(self):
         for codes in (["caES", "esES"], ["esES", "caES"]):

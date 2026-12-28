@@ -45,6 +45,12 @@ class CustomFlagTest(unittest.TestCase):
         self.assertEqual(custom_flag("yiIL"), "yi")
         self.assertIsNone(custom_flag("heIL"))
 
+    def test_ancient_languages_show_no_flag_of_a_state(self):
+        self.assertEqual(custom_flag("utSY"), "ugaritic")
+        self.assertEqual(custom_flag("opIR"), "old-persian")
+        self.assertIsNone(custom_flag("arSY"))
+        self.assertIsNone(custom_flag("faIR"))
+
     def test_tamazight_has_no_drawn_icon(self):
         # The Amazigh flag is a regional flag; the host shows only national flags.
         self.assertIsNone(custom_flag("zgMA"))

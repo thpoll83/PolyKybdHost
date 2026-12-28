@@ -38,9 +38,9 @@ ENGLISH_COUNTRIES = {"TR": "Turkey", "HK": "Hong Kong", "PS": "Palestine",
 # Each language's own name where CLDR has none. Used for the search only.
 NATIVE = {"ay": "aymar aru", "bi": "Bislama", "ch": "CHamoru", "cnr": "crnogorski",
           "cr": "nēhiyawēwin ᓀᐦᐃᔭᐍᐏᐣ", "crh": "qırımtatar tili", "csb": "kaszëbsczi",
-          "fj": "vosa Vakaviti", "mh": "kajin M̧ajeļ", "nah": "nāhuatl",
+          "fj": "vosa Vakaviti", "mh": "kajin M̧ajeļ", "nah": "nāhuatl", "peo": "Pārsa 𐎱𐎠𐎼𐎿",
           "rar": "Māori Kūki ʻĀirani", "sm": "gagana Sāmoa", "tl": "Filipino",
-          "ty": "reo Tahiti"}
+          "ty": "reo Tahiti", "uga": "ugrt 𐎜𐎂𐎗𐎚"}
 # ISO 639-3 tag of a second layout -> the code CLDR names the language by.
 CLDR_LANGUAGE = {"pol": "pl"}
 # Keyboard code -> the CLDR locale whose own name for itself it uses.

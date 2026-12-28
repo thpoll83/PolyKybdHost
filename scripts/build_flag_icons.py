@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Write the icons of the drawn flags that ship as files: polyhost/res/flags/
-regional-<id>.png for each regional flag without a block list, and custom-yi.png.
+regional-<id>.png for each regional flag without a block list, and custom-<id>.png for
+each flag of lang_regions.CUSTOM_FLAG.
 
     python scripts/build_flag_icons.py           # write the files
     python scripts/build_flag_icons.py --check   # exit 1 if a file is missing or differs

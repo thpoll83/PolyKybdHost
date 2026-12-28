@@ -8,7 +8,8 @@ letters that each keyboard layout of Windows, Linux and macOS types.
 windows.json is written on Windows by scripts/dump_windows_layouts.py. <dir> has one
 <name>.json per layout, written on a Mac by qmk_firmware's lang/scripts/dump_macos_layout.py.
 What the dead keys of a Windows layout form is read from the CLDR file that types the same.
-Linux is read here through libxkbcommon: every layout and variant of evdev.xml.
+Linux is read here through libxkbcommon: every layout and variant of evdev.xml, and those of
+evdev.extras.xml that os_layouts.json names (Ugaritic).
 
 A language needs the letters of its Normal and Shift legends on that system, in lower case,
 and the letters of another script that its Caps Lock legends have (il-CA: Inuktitut).
@@ -97,12 +98,14 @@ def macos_layouts(directory):
     return out
 
 
-def linux_layouts(gal):
+def linux_layouts(gal, chosen=()):
+    """{"ru+tt": letters} of the layouts of evdev.xml and of the names in `chosen`."""
     xkb, out = gal.Xkb(), {}
     pairs = []
     for layout in ET.parse(XKB_RULES).iter("layout"):
         name = layout.findtext("configItem/name")
         pairs += [(name, "")] + [(name, v.findtext("configItem/name")) for v in layout.iter("variant")]
+    pairs += sorted({(*name.split("+"), "")[:2] for name in chosen} - set(pairs))
     for name, variant in pairs:
         dead, plain = xkb_levels(gal, xkb, name, variant)
         if plain is None:
@@ -179,10 +182,11 @@ def main():
     import gen_altgr_levels as gal  # noqa: PLC0415
 
     languages = needed(legends, legends.tables())
-    layouts = {"windows": windows_layouts(a.windows, a.cldr),
-               "linux": linux_layouts(gal), "macos": macos_layouts(a.macos)}
     with open(os.path.join(RES, "os_layouts.json"), encoding="utf-8") as f:
         chosen = json.load(f)
+    linux = {on["linux"] for on in chosen.values() if "linux" in on}
+    layouts = {"windows": windows_layouts(a.windows, a.cldr),
+               "linux": linux_layouts(gal, linux), "macos": macos_layouts(a.macos)}
     own = {}
     for system in SYSTEMS:
         lacks = {}                       # {layout: {language: number of letters}}

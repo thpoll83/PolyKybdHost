@@ -1,6 +1,9 @@
 # The xkb variants of the layouts in polyhost/input/xkb_variants.py, as
 # "<layout> <variant>", from /usr/share/X11/xkb/rules/evdev.lst of
 # xkeyboard-config 2.41. Add the lines of a new layout from that file.
+# Of evdev.extras.xml, only the variant that XKB_VARIANTS names:
+ancient uga
+# Of evdev.lst:
 af fa-olpc
 af ps
 af ps-olpc

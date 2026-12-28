@@ -107,6 +107,15 @@ class MissingLettersTest(unittest.TestCase):
         self.assertIsNone(layout_of("il", "CA", "linux"))
         self.assertIsNone(layout_of("il", "CA", "macos"))
 
+    def test_ugaritic_has_a_layout_on_linux_only(self):
+        self.assertEqual(layout_of("ut", "SY", "linux"), "ancient+uga")
+        self.assertEqual(missing_letters("ut", "SY", "linux", "ancient+uga"), "")
+        self.assertIn("\U00010380", missing_letters("ut", "SY", "linux", "sy"))
+        for lang, country in (("ut", "SY"), ("op", "IR")):
+            for system in ("windows", "macos"):
+                self.assertIsNone(layout_of(lang, country, system))
+        self.assertIsNone(layout_of("op", "IR", "linux"))
+
     def test_no_letter_is_missing(self):
         for lang, country, system, layout in (
                 ("id", "ID", "windows", "00000409"), ("ru", "RU", "macos", "RussianWin"),
