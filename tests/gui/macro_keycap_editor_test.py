@@ -15,6 +15,7 @@ try:
     from polyhost.gui import oled_look
     from polyhost.gui.layout_dialog.kb_layout_dialog import (
         KEYCAP_PREVIEW, KEYCAP_REAL, KEYCAP_SYMBOL, KbLayoutDialog)
+    from polyhost.gui.layout_dialog import keycap_preview
     from polyhost.gui.layout_dialog.keycap_preview import KC_TRANSPARENT, KeycapPreview
     from polyhost.gui.layout_dialog.macro_tab import MacroTab, QK_MACRO
     from polyhost.services import macro_label as ml
@@ -411,9 +412,12 @@ class NoCheckoutTest(unittest.TestCase):
     """An installed host has no qmk_firmware directory beside it."""
 
     def setUp(self):
-        p = unittest.mock.patch.object(ml, "default_font_dir", return_value="/nonexistent")
-        p.start()
-        self.addCleanup(p.stop)
+        for p in (unittest.mock.patch.object(ml, "default_font_dir",
+                                             return_value="/nonexistent"),
+                  unittest.mock.patch.object(keycap_preview, "checkout_dir",
+                                             return_value="/nonexistent")):
+            p.start()
+            self.addCleanup(p.stop)
 
     def test_the_macros_tab_draws_its_keycap(self):
         tab = MacroTab(FakeCore())

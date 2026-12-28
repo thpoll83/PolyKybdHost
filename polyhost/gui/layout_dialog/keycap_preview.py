@@ -145,8 +145,8 @@ def _tools_dir() -> str:
 def _checkout_dir() -> str:
     """<fw>/keyboards/polykybd beside this repo, or "" when there is none.
 
-    Resolved through `macro_label.default_font_dir()` so the preview, the macro
-    label meter and `scripts/export_preview_data.py` all look in the same place.
+    From `util/fw_checkout.checkout_dir()`, which `macro_label.default_font_dir()` uses
+    too. A test without a checkout must patch `checkout_dir` in this module as well.
     """
     try:
         pk = checkout_dir()
