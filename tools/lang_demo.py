@@ -325,14 +325,16 @@ STATIC_CALL_DEFAULTS = {
     'kc_os_gui_icon()': 'DINGBAT_BLACK_DIA_X',
     # These build their legend from the CURRENT setting: show the boot value.
     #
-    # ⚠️ The boot value is NOT always index 0: the idle TIMEOUT defaults to
-    # IDLE_TIMEOUT_2MIN (index 4, POLY_DEFAULT_IDLE_TIMEOUT in base/idle_timeout.h).
+    # ⚠️ The boot value is NOT always index 0: the idle timeout is IDLE_TIMEOUT_1MIN
+    # (index 3, base/idle_timeout.h) and the idle style of the split72 is
+    # IDLE_STYLE_EDEN (index 3, lib/system/state.h). tests/tools/setting_defaults_test.py
+    # compares both with the firmware. After a change here, export res/preview/ again.
     #
     # ⚠️ Add an entry whenever keycode_to_static_text() gains a `return
     # <helper>();`, or the editor shows the raw keycode name and nothing fails.
-    'idle_style_legend()': 'SETTING_LBL("IDLE:", "Pulse")',
+    'idle_style_legend()': 'SETTING_LBL("IDLE:", "Eden")',
     'glyph_script_legend()': 'SETTING_LBL("SCRIPT:", "Std")',
-    'idle_timeout_legend()': 'IDLE_TIMEOUT_LBL("2min")',
+    'idle_timeout_legend()': 'IDLE_TIMEOUT_LBL("1min")',
 }
 
 

@@ -503,7 +503,7 @@ class TestPolyKybdMockIdleTimeout(unittest.TestCase):
     def test_the_default_is_the_firmware_default(self):
         ok, (preset, seconds) = self.mock.get_idle_timeout()
         self.assertTrue(ok)
-        self.assertEqual((preset, seconds), (IdleTimeout.MIN_2.value, 120))
+        self.assertEqual((preset, seconds), (IdleTimeout.MIN_1.value, 60))
 
     def test_an_unknown_preset_is_refused_and_not_stored(self):
         self.mock.set_idle_timeout(IdleTimeout.SEC_30)
