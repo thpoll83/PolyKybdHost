@@ -469,7 +469,7 @@ Two sources, each behind its own setting, and one level for both:
     daemon-by-default the daemon still owns the device and keeps switching overlays
     with no GUI attached, which is exactly why nothing looks broken.
 
-- **Multi-machine forwarding fails SILENTLY in three different ways, and NONE of
+- **Forwarding from a remote machine fails SILENTLY in three different ways, and NONE of
   them is diagnosable from the forwarder's own log.** All three were hit on one
   setup that had worked for weeks (field, 2026-08-17); the forwarder log showed
   nothing but a repeating error with no cause in it. Check these before reading
@@ -495,7 +495,7 @@ Two sources, each behind its own setting, and one level for both:
     healthy — the forwarder reports windows, the daemon receives them — and the
     keycaps simply never change.
   - The user-facing version of all three is the docs site's
-    [Multi-Machine Setup](https://www.polykybd.org/using/multi-machine/) page
+    [Remote Machines](https://www.polykybd.org/using/multi-machine/) page
     (rewritten 2026-08-17, docs#51). ⚠️ **The relay gate that caused this shipped
     in 0.10.5 and the docs kept recommending the dead path for six weeks** — when
     you flip a transport off by default, move that page in the same change.
@@ -560,7 +560,7 @@ _Moved verbatim from `CLAUDE.md` on 2026-10-10. CLAUDE.md keeps a short pointer.
 
 Logs, crash reporting and the guided problem report are
 [`docs/diagnostics.md`](diagnostics.md); the three silent failure modes of
-multi-machine forwarding are in the same file; the telemetry client and its collector
+remote-machine forwarding are in the same file; the telemetry client and its collector
 are [`docs/telemetry-internals.md`](telemetry-internals.md). Eight rules bind code
 outside those files:
 
