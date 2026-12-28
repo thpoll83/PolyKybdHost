@@ -4,16 +4,20 @@ The firmware tables have what the reference layout of each language types on Win
 and macOS (qmk_firmware `lang/os_layouts.yaml`, `lang/os_typed.yaml`). A computer without that
 layout gets the one of `services/builtin_layout.py`, so the two must agree.
 """
+import importlib.util
+import json
 import pathlib
+import tempfile
 import unicodedata
 import unittest
 import unittest.mock
 
 import yaml
 
-from polyhost.services import builtin_layout, user_lang_outputs
+from polyhost.services import builtin_layout, lang_legends, user_lang_outputs
 
-LANG = pathlib.Path(__file__).resolve().parents[3] / "qmk_firmware" / "keyboards" / "polykybd" / "lang"
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+LANG = ROOT.parent / "qmk_firmware" / "keyboards" / "polykybd" / "lang"
 LAYOUT = {"windows": "klid", "linux": "xkb", "macos": "source"}
 ROWS = {"KC_LEFT_BRACKET": "KC_LBRC", "KC_RIGHT_BRACKET": "KC_RBRC"}
 INPUT_METHOD = ("ja", "ko", "zh")
@@ -40,6 +44,28 @@ def _same(text):
     return unicodedata.normalize("NFKC", "".join(LOOKS_THE_SAME.get(c, c) for c in text))
 
 
+def _changed_languages():
+    """The languages of the checkout whose keys type something else than the host's table
+    says, or that the host does not have yet."""
+    spec = importlib.util.spec_from_file_location("export_preview_data", ROOT / "scripts" / "export_preview_data.py")
+    export = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(export)
+    _, named, lut = export.letters(LANG.parent)
+    changed = set()
+    with tempfile.TemporaryDirectory() as tmp:
+        for name, data in (("lang_lut.json", lut), ("named_glyphs.json", {"named": named})):
+            (pathlib.Path(tmp) / name).write_text(json.dumps(data), encoding="utf-8")
+        for system in LAYOUT:
+            keys = []
+            for folder in (None, tmp):
+                table = lang_legends.LangTable(folder, system)
+                with unittest.mock.patch.object(builtin_layout, "_SYSTEM", system), \
+                        unittest.mock.patch.object(builtin_layout, "_table", lambda table=table: table):
+                    keys.append({tag: builtin_layout.keys(*tag.split("-")) for tag in lut["langs"]})
+            changed |= {tag for tag in lut["langs"] if keys[0][tag] != keys[1][tag]}
+    return sorted(changed)
+
+
 @unittest.skipUnless((LANG / "os_typed.yaml").is_file(), "needs the qmk_firmware checkout")
 class SameAsTheSystemTest(unittest.TestCase):
 
@@ -47,7 +73,11 @@ class SameAsTheSystemTest(unittest.TestCase):
     def setUpClass(cls):
         config = (LANG.parent / "config.h").read_text(encoding="utf-8")
         if f'"{builtin_layout._table().table_fw_version}"' not in config:
-            raise unittest.SkipTest("the preview data is exported from another firmware version")
+            # The firmware's version changes with every merge there, its letters seldom.
+            changed = _changed_languages()
+            if changed:
+                raise unittest.SkipTest("the firmware checkout has other letters than the preview data: "
+                                        + ", ".join(changed))
         cls.layouts, cls.typed = _load("os_layouts.yaml")["languages"], _load("os_typed.yaml")
 
     def _compare(self, system):
