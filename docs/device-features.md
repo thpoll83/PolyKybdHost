@@ -192,7 +192,7 @@ full wiring, the preview rendering and the label-measurement rules are in
 
 - **The idle TIMEOUT (cmd 40, v18+) is the same wiring one more time**, gated on
   `"idle_timeout"`: six fixed presets (15 s…5 min) replacing what was a compile-time
-  2 minutes in the firmware (default 1 minute since firmware 1.29.9). ⚠️ **Its reply
+  2 minutes in the firmware (default 1 minute since firmware 1.30.0). ⚠️ **Its reply
   carries the duration in SECONDS as well as the preset index, and the UI labels from the SECONDS** — that is the only way a
   host older than a firmware which adds a preset renders "10 min" instead of "preset
   6". `IdleTimeout.label_for()` is the one place that decides; don't relabel from the
