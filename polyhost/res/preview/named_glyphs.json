@@ -1255,6 +1255,18 @@
   "BLACK_RECTANGLE": [
    9644
   ],
+  "BOX_LRM": [
+   8206
+  ],
+  "BOX_NBSP": [
+   9085
+  ],
+  "BOX_NNBSP": [
+   8239
+  ],
+  "BOX_RLM": [
+   8207
+  ],
   "BOX_WITH_CHECK_MARK": [
    9745
   ],
@@ -7065,9 +7077,6 @@
   ],
   "MOD_TILDE": [
    732
-  ],
-  "MONGOLIAN_202F": [
-   8239
   ],
   "MTB_ALT_LB": [
    56,
