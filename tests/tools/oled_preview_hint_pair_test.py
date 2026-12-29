@@ -282,7 +282,7 @@ class HalfSizeAltGrTest(_RenderedKeys):
         on = {lang for i, lang in enumerate(self.L.langs)
               if self._flag(self.L, "letter", i)}
         self.assertTrue(on, "nothing opted in -- the row is missing or empty")
-        self.assertEqual({l for l in on if l[:2] not in want}, set())
+        self.assertEqual({l for l in on if l[:2] not in want}, {"az-IR"})   # az-AZ is Latin
 
     def test_all_three_rows_EXIST_even_the_one_nothing_uses(self):
         """⚠️ A row nothing has opted into still has to be in the spreadsheet -- the
