@@ -525,6 +525,13 @@ def build_data(qmk: str, codes=None) -> dict:
     comp = {unicodedata.normalize("NFD", chr(cps[0])): cps[0] for cps in named.values()
             if len(cps) == 1 and len(unicodedata.normalize("NFD", chr(cps[0]))) > 1}
     langs, used, name_of = {}, set(), layout_names()
+    # what a key shows that types nothing in a layout: the en-US legend
+    us = {}
+    for os_name in ("windows", "linux", "macos"):
+        L.set_os(None if os_name == "windows" else os_name)
+        us[os_name] = {kc: list(L.small(0, row)[1]) for kc, row in op.ROW.items() if L.small(0, row)[1]}
+        used.update(x for cps in us[os_name].values() for x in cps if x >= 0x20)
+    L.set_os(None)
     for c in order:
         li = L.langs.index(c)
         keys, offsets, u = extract_lang(L, li, tok_for, pairs, dc_cps)
@@ -565,7 +572,7 @@ def build_data(qmk: str, codes=None) -> dict:
 
     pool = glyph_pool(R, used)
     add_boxes(pool, langs, R.fonts[0].yAdvance)
-    return {"order": order, "langs": langs, "glyphs": pool, "rows": SHEET,
+    return {"order": order, "langs": langs, "glyphs": pool, "rows": SHEET, "us": us,
             "base_yadv": R.fonts[0].yAdvance, "HIDE": op.HIDE, "mirror": op.MIRROR,
             "regions": LANG_REGION_ORDER + ["Other"],
             "consts": {"BASELINE": op.BASELINE, "BUFFER_X": op.BUFFER_X, "OLED_W": op.OLED_W,

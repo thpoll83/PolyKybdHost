@@ -242,7 +242,8 @@ function gen(dx,dy){const e=[];if(dy<0)for(let i=0;i<-dy/2;i++)e.push(12);if(dy>
  if(dx<0)for(let i=0;i<-dx/2;i++)e.push(8);if(dx>0)for(let i=0;i<dx/2;i++)e.push(6);return e;}
 // A right-to-left language stores the bracket that the key types; the keyboard draws the
 // mirrored one (base/bidi_mirror.h).
-function mirrored(cp){return LANG&&DATA.langs[LANG].rtl&&DATA.mirror[cp]||cp;}
+let ASUS=false;   // drawing the en-US legend of an unused key: no mirrored bracket
+function mirrored(cp){return LANG&&!ASUS&&DATA.langs[LANG].rtl&&DATA.mirror[cp]||cp;}
 function glyphOf(cp){return DATA.glyphs[mirrored(cp)]||null;}
 const HINT_SMALL=0x10, HINT_HELD=0x19, HINT_TOP=0x1A, HINT_BASE=0x17, HINT_3Q=0x1B, HINT_CUT=0x1C, HALF_MIN_INK_H=C.ALTGR_HALF_MIN_INK_H;
 // glyph_3q_floor() / glyph_3q_extent() in base/font_lookup.h: a source pixel s lands
@@ -437,7 +438,19 @@ function newSets(){return{base:new Set(),shift:new Set(),altgr:new Set()};}
 // (scanLayout) keeps measuring the resting view by construction. The offsets are
 // tuned against that view; a held-view clip count would silently redefine what the
 // layout bar's warning badges mean.
+// key_is_unused() in render_key.c with Caps Lock off: no legend of the key shows anything. Such a key shows the
+// en-US legend with every other line dark, in every view.
+function isBlank(e){return !!e&&!e.drop&&glyphsOf(e).length>0&&glyphsOf(e).every(c=>c<=0x20);}
+function usLegend(kc){return((DATA.us||{})[OS]||{})[kc];}
+function isUnused(kc){const K=st[kc];if(!K||!isBlank(K.base)||!usLegend(kc))return false;
+ if(K.shift&&!K.shift.drop&&!isBlank(K.shift))return false;
+ return[K.altgr,shiftHint(kc,true)].every(e=>!e||e.drop||isBlank(e));}
+function renderUnused(kc){ASUS=true;const cps=usLegend(kc),b=bbox(cps),[x,y]=clampLegend(28,BL,...b);
+ const map={},sets=newSets();
+ draw(cps,x,y,(vx,vy)=>{if(!((vy-y-b[2])&1)){const k=vx+","+vy;map[k]=2;sets.base.add(k);}});ASUS=false;
+ return finishKey(map,sets,{base:[x-BX,y],shift:null,altgr:null},false);}
 function renderKey(kc,view){view=view||"normal";
+ if(isUnused(kc))return renderUnused(kc);
  const cat=catOf(kc),o=OFF[cat],K=st[kc];
  // ── AltGr HELD ────────────────────────────────────────────────────────────
  // keys_com/render_key.c render_key(), the `mods & MOD_RALT` branch: the AltGr cell IS the

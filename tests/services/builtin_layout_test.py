@@ -37,9 +37,10 @@ class KeysTest(unittest.TestCase):
         self.assertIsNone(builtin_layout.keys("xx", "XX"))
 
     def test_more_signs_where_the_system_has_no_layout(self):
-        # The keys that the Windows layouts of runes and Ogham leave empty.
+        # The keys that the Windows layout of the runes leaves empty. Ogham has them empty on
+        # every system: the keycap shows the US character in stripes and the key types nothing.
         self.addCleanup(builtin_layout._table.cache_clear)
-        for system, rune, ogham in (("windows", None, None), ("linux", "\u16c6", None), ("macos", "\u16c6", "1")):
+        for system, rune, ogham in (("windows", None, None), ("linux", "\u16c6", None), ("macos", "\u16c6", None)):
             with unittest.mock.patch.object(builtin_layout, "_SYSTEM", system):
                 builtin_layout._table.cache_clear()
                 self.assertEqual(_cells("fk", "SE").get(("KC_1", "normal")), rune, system)

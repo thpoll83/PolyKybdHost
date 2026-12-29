@@ -52,6 +52,12 @@ class ComposeBundleTest(unittest.TestCase):
                                    ("\u0303", "N", "Ñ"), ("\u030c", "s", "š"), ("\u0301", "ü", "ǘ")):
             self.assertEqual(pairs[mark, letter], char)
 
+    def test_the_dead_vowels_of_the_ethiopic_layout_of_linux(self):
+        pairs = _pairs(self.data)
+        for vowel, letter, char in (("ኣ", "ለ", "ላ"), ("እ", "ለ", "ል"), ("ኳ", "ለ", "ሏ"), ("ኵ", "ከ", "ኵ"), ("ኦ", "ፐ", "ፖ")):
+            self.assertEqual(pairs[vowel, letter], char)
+        self.assertEqual(sum("\u12a1" <= vowel <= "\u12b5" for vowel, _letter in pairs), 273)
+
     def test_a_keyboard_without_the_slot_is_left_alone(self):
         for versions, wanted in (({}, False), ({i: 1 for i in range(10)}, False),
                                  ({i: 0 for i in range(11)}, True)):
