@@ -57,6 +57,10 @@ kv-RU, ma-RU, xl-RU and um-RU are Komi `ru(kom)`, Mari `ru(chm)`, Kalmyk `ru(xal
 `ru(udm)`. ab-GE is Abkhaz, whose layout is in the Russian file: `ru(ab)`. az-IR is Azerbaijani in
 Arabic script, `ir(azb)`. ih-RU (Ingush) and ht-HT (Haitian Creole) have no xkb layout.
 
+cw-US, ci-US, mu-US, ap-US, np-US and ls-US (Choctaw, Chickasaw, Mvskoke, Western Apache, Nez
+Perce, Lushootseed) have no xkb layout, and the default `us` is the closest one. mc-CA (Mi'kmaw)
+and pq-CA (Wolastoqey) have none either; they use `us`, as cr-CA does.
+
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
 
@@ -129,6 +133,8 @@ XKB_VARIANTS = {
     "sw-TZ": ("us", ""),
     "en-CA": ("us", ""),
     "cr-CA": ("us", ""),
+    "mc-CA": ("us", ""),
+    "pq-CA": ("us", ""),
     "en-LK": ("us", ""),
     "en-PK": ("us", ""),
     "ms-MY": ("us", ""),

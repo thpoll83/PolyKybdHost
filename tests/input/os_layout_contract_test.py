@@ -33,7 +33,8 @@ class OsLayoutContractTest(unittest.TestCase):
         for tag, (layout, variant) in XKB_VARIANTS.items():
             with self.subTest(tag=tag):
                 want = f"{layout}({variant})" if variant else layout
-                self.assertEqual(self.languages[tag]["linux"]["xkb"], want)
+                linux = self.languages[tag]["linux"]
+                self.assertEqual(linux.get("xkb") or linux["offer"], want)
 
     def test_a_language_without_a_variant_uses_its_country_or_a_listed_layout(self):
         forced = {}

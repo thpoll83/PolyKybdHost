@@ -1080,7 +1080,15 @@
   "41239": "KCL_ABGE",
   "41240": "KCL_AZIR",
   "41241": "KCL_HTHT",
-  "41242": "KCL_END"
+  "41242": "KCL_CWUS",
+  "41243": "KCL_CIUS",
+  "41244": "KCL_MUUS",
+  "41245": "KCL_APUS",
+  "41246": "KCL_NPUS",
+  "41247": "KCL_LSUS",
+  "41248": "KCL_MCCA",
+  "41249": "KCL_PQCA",
+  "41250": "KCL_END"
  },
  "fw_version": "1.30.5",
  "ime": {

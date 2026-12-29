@@ -190,6 +190,21 @@ class MissingLettersTest(unittest.TestCase):
                     else:
                         self.assertIn(letter, missing)
 
+    def test_the_layouts_of_language_set_13(self):
+        """Only macOS has a layout. The US layout of the other systems lacks letters."""
+        for lang, country, letter, mac in (
+                ("cw", "US", "ʋ", "Choctaw"), ("ci", "US", "ʼ", "Chickasaw"), ("mu", "US", "ē", "Mvskoke"),
+                ("ap", "US", "ł", "Apache"), ("np", "US", "ł", "NezPerce"), ("ls", "US", "ə", "Lushootseed"),
+                ("mc", "CA", "ɨ", "Mikmaw"), ("pq", "CA", "ĩ", "Wolastoqey")):
+            for system, layout in (("windows", "00000409"), ("linux", "us"), ("macos", mac)):
+                with self.subTest(lang=lang, system=system):
+                    self.assertEqual(layout_of(lang, country, system), layout)
+                    missing = missing_letters(lang, country, system, layout)
+                    if system == "macos":
+                        self.assertEqual(missing, "")
+                    else:
+                        self.assertIn(letter, missing)
+
     def test_no_letter_is_missing(self):
         for lang, country, system, layout in (
                 ("id", "ID", "windows", "00000409"), ("ru", "RU", "macos", "RussianWin"),
