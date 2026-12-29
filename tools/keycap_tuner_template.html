@@ -440,7 +440,7 @@ function newSets(){return{base:new Set(),shift:new Set(),altgr:new Set()};}
 // layout bar's warning badges mean.
 // key_is_unused() in render_key.c with Caps Lock off: no legend of the key shows anything. Such a key shows the
 // en-US legend with every other line dark, in every view.
-function isBlank(e){return !!e&&!e.drop&&glyphsOf(e).length>0&&glyphsOf(e).every(c=>c<=0x20);}
+function isBlank(e){return !!e&&!e.drop&&glyphsOf(e).includes(0x20)&&glyphsOf(e).every(c=>c<=0x20);}
 function usLegend(kc){return((DATA.us||{})[OS]||{})[kc];}
 function isUnused(kc){const K=st[kc];if(!K||!isBlank(K.base)||!usLegend(kc))return false;
  if(K.shift&&!K.shift.drop&&!isBlank(K.shift))return false;
