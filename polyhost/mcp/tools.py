@@ -742,8 +742,11 @@ def set_lighting(link, args):
         raise ToolError("give at least one of " + ", ".join(RGB_FIELDS))
     if ("hue" in values) != ("sat" in values):
         raise ToolError("hue and sat go together")
+    save = args.get("save", False)
+    if not isinstance(save, bool):
+        raise ToolError("save is true or false")
     previous = get_lighting(link, {})
-    link.call(p.M_RGB_MATRIX_SET, values)
+    link.call(p.M_RGB_MATRIX_SET, {**values, "save": True} if save else values)
     return {"set": values, "previous": previous}
 
 
@@ -1684,9 +1687,11 @@ TOOLS = {
     "set_lighting": (set_lighting,
                      "Change the key lighting. hue and sat (0-255) go together: hue 0 is "
                      "red, 85 green, 170 blue. effect 1 is one plain colour. effect 0 "
-                     "is off, so setting another effect turns the lighting on. Returns "
-                     "the previous values to set back.",
-                     _schema({"enabled": {"type": "boolean"},
+                     "is off, so setting another effect turns the lighting on. The change "
+                     "lasts until the keyboard restarts; save true stores it (keyboard "
+                     "protocol 57), for a change the user wants to keep. Returns the "
+                     "previous values to set back.",
+                     _schema({"enabled": {"type": "boolean"}, "save": {"type": "boolean"},
                               **{k: {"type": "integer", "minimum": 0, "maximum": 255}
                                  for k in RGB_FIELDS[1:]}}), _SET),
     "list_combos": (list_combos,

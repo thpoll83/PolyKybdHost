@@ -124,13 +124,14 @@ class HostSendTest(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
-    def _host(self):
+    def _host(self, features=()):
         from polyhost.host import PolyHost
         calls = []
         core = types.SimpleNamespace(
             set_rgb_matrix=lambda v: calls.append(("rgb", v)) or (True, "ok"),
             indicate_device=lambda: calls.append(("indicate",)) or (True, "ok"))
         host = types.SimpleNamespace(_menu_fetch=MenuFetcher(), core=core,
+                                     supports=lambda f: f in features,
                                      log=logging.getLogger("test"),
                                      report_device_result=lambda *a: calls.append(("err", a)))
         host._core_click = lambda fn, done: PolyHost._core_click(host, fn, done)
@@ -142,6 +143,12 @@ class HostSendTest(unittest.TestCase):
                                         {kbd.RGB_HUE: 10, kbd.RGB_SAT: 200})
         self.assertTrue(host._menu_fetch.wait_idle())
         self.assertEqual(calls, [("rgb", {"enabled": False, "hue": 10, "sat": 9})])
+
+    def test_changes_are_stored_when_the_firmware_can(self):
+        host, PolyHost, calls = self._host(features=("rgb_save",))
+        PolyHost._send_keyboard_changes(host, {kbd.RGB_BRIGHTNESS: 9}, {})
+        self.assertTrue(host._menu_fetch.wait_idle())
+        self.assertEqual(calls, [("rgb", {"brightness": 9, "save": True})])
 
     def test_blink_calls_indicate(self):
         host, PolyHost, calls = self._host()

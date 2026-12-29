@@ -1898,15 +1898,21 @@ def _cmd_hwid(client, args):
 
 
 def _cmd_rgb(client, args):
-    """Read or change the RGB matrix (firmware v39+). Changes are RAM only: a
-    reboot restores the stored settings."""
+    """Read or change the RGB matrix (firmware v39+). A change lasts until the keyboard
+    restarts; --save (firmware v57+) stores it."""
     action = args.rgb_action
+    save = {"save": True} if args.save or action == "save" else {}
+    if save and action in ("status", "indicate"):
+        print(f"rgb {action}: --save goes with on, off or set", file=sys.stderr)
+        return 2
     if action == "indicate":
         client.call(protocol.M_INDICATE, {})
         print("indicated")
         return 0
     if action in ("on", "off"):
-        client.call(protocol.M_RGB_MATRIX_SET, {"enabled": action == "on"})
+        client.call(protocol.M_RGB_MATRIX_SET, {"enabled": action == "on", **save})
+    elif action == "save":
+        client.call(protocol.M_RGB_MATRIX_SET, save)
     elif action == "set":
         values = {k: getattr(args, k) for k in ("effect", "brightness", "speed", "hue", "sat")
                   if getattr(args, k) is not None}
@@ -1919,7 +1925,7 @@ def _cmd_rgb(client, args):
             now = client.call(protocol.M_RGB_MATRIX_GET, {}) or {}
             values.setdefault("hue", now.get("hue", 0))
             values.setdefault("sat", now.get("sat", 0))
-        client.call(protocol.M_RGB_MATRIX_SET, values)
+        client.call(protocol.M_RGB_MATRIX_SET, {**values, **save})
     state = client.call(protocol.M_RGB_MATRIX_GET, {}) or {}
     print(f"rgb:         {'on' if state.get('enabled') else 'off'}")
     for key in ("effect", "brightness", "speed", "hue", "sat"):
@@ -2623,11 +2629,16 @@ def build_parser():
     p_hwid.set_defaults(func=_cmd_hwid)
 
     p_rgb = sub.add_parser(
-        "rgb", help="show or change the RGB matrix, RAM only (firmware v39+)")
-    p_rgb.add_argument("rgb_action", nargs="?", choices=["status", "on", "off", "set", "indicate"],
+        "rgb", help="show or change the RGB matrix (firmware v39+)")
+    p_rgb.add_argument("rgb_action", nargs="?",
+                       choices=["status", "on", "off", "set", "save", "indicate"],
                        default="status",
                        help="status (default) | on | off | set (with the options below) | "
+                            "save (store the current lights) | "
                             "indicate (blink to find the keyboard)")
+    p_rgb.add_argument("--save", action="store_true",
+                       help="with on, off or set: store the change on the keyboard, so it stays "
+                            "after a restart (firmware v57+)")
     for opt in ("effect", "brightness", "speed", "hue", "sat"):
         p_rgb.add_argument(f"--{opt}", type=int, default=None, metavar="0..255")
     p_rgb.set_defaults(func=_cmd_rgb)
