@@ -1063,9 +1063,18 @@
   "41222": "KCL_MJMY",
   "41223": "KCL_BCBA",
   "41224": "KCL_NSZA",
-  "41225": "KCL_END"
+  "41225": "KCL_LJSE",
+  "41226": "KCL_AJSE",
+  "41227": "KCL_NJFI",
+  "41228": "KCL_TJFI",
+  "41229": "KCL_SAIN",
+  "41230": "KCL_KQIN",
+  "41231": "KCL_BXIN",
+  "41232": "KCL_DGIN",
+  "41233": "KCL_MQIN",
+  "41234": "KCL_END"
  },
- "fw_version": "1.30.3",
+ "fw_version": "1.30.4",
  "ime": {
   "families": {
    "en-AU": "RALT",
