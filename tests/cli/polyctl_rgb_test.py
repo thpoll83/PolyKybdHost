@@ -34,6 +34,22 @@ class RgbCliTest(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertEqual(dict(server.received)[protocol.M_RGB_MATRIX_SET], {"hue": 40, "sat": STATE["sat"]})
 
+    def test_save_goes_with_a_change_or_alone(self):
+        for argv, sent in ((["rgb", "off", "--save"], {"enabled": False, "save": True}),
+                           (["rgb", "set", "--brightness", "9", "--save"], {"brightness": 9, "save": True}),
+                           (["rgb", "save"], {"save": True})):
+            rc, _, _, server = run_main(argv, {protocol.M_RGB_MATRIX_SET: "ok",
+                                               protocol.M_RGB_MATRIX_GET: STATE})
+            self.assertEqual(rc, 0, argv)
+            self.assertEqual(dict(server.received)[protocol.M_RGB_MATRIX_SET], sent, argv)
+
+    def test_save_without_a_change_is_an_error(self):
+        for argv in (["rgb", "--save"], ["rgb", "indicate", "--save"]):
+            rc, _, err, server = run_main(argv, {})
+            self.assertEqual(rc, 2, argv)
+            self.assertIn("--save", err)
+            self.assertNotIn(protocol.M_RGB_MATRIX_SET, [m for m, _ in server.received])
+
     def test_set_without_values_is_an_error(self):
         rc, _, err, server = run_main(["rgb", "set"], {})
         self.assertEqual(rc, 2)

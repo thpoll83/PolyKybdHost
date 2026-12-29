@@ -303,6 +303,15 @@ class ControlServerTest(unittest.TestCase):
         self.assertEqual(resp["error"]["code"], p.ERR_INVALID_PARAMS)
         self.assertFalse([c for c in self.core.calls if c[0] == "set_rgb_matrix"])
 
+    def test_rgb_set_save_is_a_bool(self):
+        conn = self._connect()
+        self._hello_then(conn)
+        resp = self._call(conn, 14, p.M_RGB_MATRIX_SET, {"brightness": 9, "save": True})
+        self.assertEqual(resp["result"], "ok")
+        self.assertIn(("set_rgb_matrix", {"brightness": 9, "save": True}), self.core.calls)
+        resp = self._call(conn, 15, p.M_RGB_MATRIX_SET, {"brightness": 9, "save": 1})
+        self.assertEqual(resp["error"]["code"], p.ERR_INVALID_PARAMS)
+
     def test_rgb_set_refuses_a_non_bool_enabled(self):
         conn = self._connect()
         self._hello_then(conn)

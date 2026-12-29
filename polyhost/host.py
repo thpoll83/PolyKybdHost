@@ -1819,6 +1819,9 @@ class PolyHost(QApplication):
             self._core_click(call, done_for(kbd.BRIGHTNESS, _("Keycap brightness")))
         rgb = kbd.rgb_matrix_call(changes, read or {})
         if rgb is not None:
+            # Firmware before v57 cannot store it: there the change lasts until a restart.
+            if self.supports("rgb_save"):
+                rgb["save"] = True
             self._core_click(lambda: self.core.set_rgb_matrix(rgb),
                              done_for(kbd.RGB_ENABLED, _("Key lighting")))
         tap = kbd.tap_terms_call(changes)

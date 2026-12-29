@@ -73,6 +73,7 @@ def _rgb_forms(kb):
     # keyword-only: every wire form (on, off, effect, brightness, speed, colour)
     kb.set_rgb_matrix(enabled=True)
     kb.set_rgb_matrix(enabled=False)
+    kb.set_rgb_matrix(brightness=9, save=True)
     return kb.set_rgb_matrix(effect=3, brightness=200, speed=50, hue=10, sat=255)
 
 

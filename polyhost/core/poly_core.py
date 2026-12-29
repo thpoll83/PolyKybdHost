@@ -4738,9 +4738,9 @@ class PolyCore(Observable):
         return self._device_call("rgb_matrix_get", lambda c: self.keeb.get_rgb_matrix())
 
     def set_rgb_matrix(self, values):
-        """Change the RGB matrix in RAM. ``values`` is a dict of enabled, effect,
-        brightness, speed, hue, sat (PolyKybd.set_rgb_matrix). A reboot restores the
-        stored settings."""
+        """Change the RGB matrix. ``values`` is a dict of enabled, effect, brightness,
+        speed, hue, sat and save (PolyKybd.set_rgb_matrix). Without save a reboot
+        restores the stored settings."""
         if self.safe_mode:
             return False, SAFE_MODE_REFUSAL
         values = dict(values)

@@ -302,7 +302,9 @@ class AssistantToolsTest(unittest.TestCase):
         self.assertEqual(done["previous"], before)
         now = self.run_tool("get_lighting")
         self.assertEqual((now["effect"], now["hue"], now["sat"]), (1, 170, 255))
-        for bad in ({"hue": 10}, {"effect": 300}, {"enabled": 1}, {}):
+        self.run_tool("set_lighting", brightness=51, save=True)
+        for bad in ({"hue": 10}, {"effect": 300}, {"enabled": 1}, {}, {"save": True},
+                    {"brightness": 51, "save": 1}):
             self.refused("set_lighting", **bad)
 
     # -- user language slots ----------------------------------------------------------

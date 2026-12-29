@@ -133,6 +133,41 @@ class WireTest(unittest.TestCase):
         clock.t += 1
         self.assertEqual(kb.get_uptime_ms(), (True, 1000))
 
+    def test_save_is_the_last_report_and_survives_a_reboot(self):
+        # (arguments, the on/off byte of the save: 0 off, 1 on, 2 not changed)
+        for kw, op in (({"brightness": 255}, 2), ({"enabled": False}, 0),
+                       ({"enabled": True}, 1), ({"effect": 3}, 1), ({"effect": 0}, 0), ({}, 2)):
+            kb, fw = _keyboard(57)
+            self.assertEqual(kb.set_rgb_matrix(save=True, **kw), (True, "ok"), kw)
+            self.assertEqual(_via_writes(fw)[-1], bytes([0x07, 3, 5, op, 0, 0]), kw)
+            now = dict(fw.rgb)
+            fw.reboot()
+            self.assertEqual(fw.rgb, now, kw)
+
+    def test_without_save_no_save_report_goes_out(self):
+        kb, fw = _keyboard(57)
+        self.assertTrue(kb.set_rgb_matrix(brightness=255)[0])
+        self.assertEqual(_via_writes(fw), [bytes([0x07, 3, 1, 255, 0, 0])])
+        self.assertNotEqual(fw.rgb, fw.rgb_stored)
+
+    def test_save_needs_v57_and_then_sends_nothing(self):
+        self.assertEqual(FEATURE_MIN_PROTOCOL["rgb_save"], 57)
+        kb, fw = _keyboard(56)
+        ok, msg = kb.set_rgb_matrix(brightness=255, save=True)
+        self.assertFalse(ok)
+        self.assertIn("v57+", msg)
+        self.assertEqual(_via_writes(fw), [])
+        self.assertTrue(kb.set_rgb_matrix(brightness=255)[0])   # the unsaved form still works
+
+    def test_a_refused_save_is_reported(self):
+        kb, fw = _keyboard(57)
+        stored = dict(fw.rgb_stored)
+        fw.rgb_busy = True
+        ok, msg = kb.set_rgb_matrix(brightness=255, save=True)
+        self.assertFalse(ok)
+        self.assertIn("did not store", msg)
+        self.assertEqual(fw.rgb_stored, stored)
+
     def test_device_indication_toggles(self):
         kb, fw = _keyboard(39)
         for i in range(6):

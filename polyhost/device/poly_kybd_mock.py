@@ -942,11 +942,12 @@ class PolyKybdMock:
 
     def set_rgb_matrix(self, *, enabled: bool | None = None, effect: int | None = None,
                        brightness: int | None = None, speed: int | None = None,
-                       hue: int | None = None, sat: int | None = None) -> tuple[bool, str]:
+                       hue: int | None = None, sat: int | None = None,
+                       save: bool = False) -> tuple[bool, str]:
         self._log_call("set_rgb_matrix", enabled=enabled, effect=effect, brightness=brightness,
-                       speed=speed, hue=hue, sat=sat)
+                       speed=speed, hue=hue, sat=sat, save=save)
         return self._wire.set_rgb_matrix(enabled=enabled, effect=effect, brightness=brightness,
-                                         speed=speed, hue=hue, sat=sat)
+                                         speed=speed, hue=hue, sat=sat, save=save)
 
     def get_uptime_ms(self) -> tuple[bool, Any]:
         self._log_call("get_uptime_ms")

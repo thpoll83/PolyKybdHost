@@ -33,7 +33,7 @@ MCP_DISABLED_MESSAGE = ("AI assistants are turned off in PolyKybdHost. Turn on "
                         "Settings > Connections > AI assistants > Allow AI assistants "
                         "(MCP), or run `polyctl settings set mcp_enabled true`.")
 
-_RGB_KEYS = ("enabled", "effect", "brightness", "speed", "hue", "sat")
+_RGB_KEYS = ("enabled", "effect", "brightness", "speed", "hue", "sat", "save")
 
 
 def _rgb_params(params):
@@ -44,6 +44,8 @@ def _rgb_params(params):
     # PolyKybd.set_rgb_matrix tests `enabled is False`: a 0 would leave the lights on.
     if params.get("enabled") is not None and not isinstance(params["enabled"], bool):
         raise RpcError(p.ERR_INVALID_PARAMS, "enabled must be true or false")
+    if not isinstance(params.get("save", False), bool):
+        raise RpcError(p.ERR_INVALID_PARAMS, "save must be true or false")
     return {k: params[k] for k in _RGB_KEYS if k in params}
 
 

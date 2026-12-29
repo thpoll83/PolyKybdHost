@@ -198,6 +198,7 @@ def bundle_slot_count(protocol: int) -> int:
 # hid_com.c): get/set keyboard value, custom set/get value.
 _VIA_VALUE_IDS = frozenset({0x02, 0x03, 0x07, 0x08})
 VIA_VALUES_MIN = 39
+RGB_SAVE_MIN = 57               # value id 5 of the RGB channel stores the lights
 
 
 def _pad(data: bytes) -> bytes:
@@ -371,6 +372,7 @@ class MockFirmware:
         # rgb_stored: the EEPROM settings a reboot restores (the VIA setters are RAM only).
         self.rgb_stored = {"enabled": True, "mode": 1, "val": 20, "speed": 128, "hue": 0, "sat": 255}
         self.rgb = dict(self.rgb_stored)
+        self.rgb_busy = False            # the flash cue, a tutorial or Doom has the matrix
         self.rgb_max_brightness = 100     # RGB_MATRIX_MAXIMUM_BRIGHTNESS (both variants)
         self.rgb_effect_max = 40          # RGB_MATRIX_EFFECT_MAX
         self.debug_enable = False
@@ -617,6 +619,10 @@ class MockFirmware:
                 g["hue"], g["sat"] = v[0], v[1]
             else:
                 r[3], r[4] = g["hue"], g["sat"]
+        elif vid == 5 and set_ and self.protocol >= RGB_SAVE_MIN:
+            if v[0] > 2 or self.rgb_busy:
+                return False
+            self.rgb_stored = dict(g, enabled=g["enabled"] if v[0] == 2 else v[0] == 1)
         else:
             return False
         return True

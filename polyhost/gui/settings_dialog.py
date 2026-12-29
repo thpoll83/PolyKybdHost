@@ -268,24 +268,20 @@ SETTING_DESCRIPTIONS = {
     kbd.AUTO_SHIFT_MS: N_("How long you hold a key before Auto Shift types its shifted "
                           "character."),
     kbd.RGB_ENABLED: N_(
-        "Switches the LEDs under the keys on or off. The keyboard keeps the change until "
-        "it restarts, then uses its stored setting again. Needs keyboard firmware with "
-        "protocol 39."),
+        "Switches the LEDs under the keys on or off. The keyboard stores all lighting "
+        "settings. Firmware older than protocol 57 keeps them only until the keyboard "
+        "restarts. Needs keyboard firmware with protocol 39."),
     kbd.RGB_BRIGHTNESS: N_(
-        "How bright the LEDs under the keys are, from 0 to 255. The keyboard keeps the "
-        "change until it restarts."),
+        "How bright the LEDs under the keys are, from 0 to 255."),
     kbd.RGB_EFFECT: N_(
         "The number of the lighting animation, from 1. The keyboard uses the nearest one "
-        "it has. It keeps the change until it restarts."),
+        "it has."),
     kbd.RGB_SPEED: N_(
-        "How fast the lighting animation runs, from 0 to 255. The keyboard keeps the "
-        "change until it restarts."),
+        "How fast the lighting animation runs, from 0 to 255."),
     kbd.RGB_HUE: N_(
-        "The colour of the lighting, from 0 to 255 around the colour wheel. The keyboard "
-        "keeps the change until it restarts."),
+        "The colour of the lighting, from 0 to 255 around the colour wheel."),
     kbd.RGB_SAT: N_(
-        "How strong the lighting colour is, from 0 (white) to 255. The keyboard keeps the "
-        "change until it restarts."),
+        "How strong the lighting colour is, from 0 (white) to 255."),
     kbd.RGB_INDICATE: N_(
         "Blinks the LEDs under the keys three times, so you can see which keyboard this "
         "dialog changes."),

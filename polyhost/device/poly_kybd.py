@@ -219,7 +219,7 @@ HW_ID_MIN_PROTOCOL = 37
 MAC_COMPOSE_MIN_PROTOCOL = 38
 # Minimum firmware PROTOCOL_VERSION for the VIA values ported into the firmware's
 # legacy raw HID handler: the RGB matrix channel on ids 0x07 / 0x08 (on/off, effect,
-# brightness, speed, colour, RAM only), uptime (0x02 value 0x01), device indication
+# brightness, speed, colour, RAM only without value id 5), uptime (0x02 value 0x01), device indication
 # (0x03 value 0x05) and switch matrix state (0x02 value 0x03, only while the
 # keyboard's debug mode is on). Older firmware sends no reply to these ids.
 VIA_VALUES_MIN_PROTOCOL = 39
@@ -271,6 +271,9 @@ USER_LANG_SHIFT_ALTGR_MIN_PROTOCOL = 55
 # The writing direction of a user language (two flag bits of cmd 51 op 1 and [43] of op 0).
 # Older firmware refuses the bits; the letters decide there.
 USER_LANG_DIRECTION_MIN_PROTOCOL = 56
+# Storing the key lighting (value id 5 of VIA's RGB matrix channel). Older firmware
+# refuses the id: there a change from the host lasts until the keyboard restarts.
+RGB_SAVE_MIN_PROTOCOL = 57
 REGIONAL_OP_GET = 0
 REGIONAL_OP_SET = 1
 REGIONAL_MASK_BITS = 64
@@ -287,6 +290,8 @@ VIA_RGB_MATRIX_BRIGHTNESS = 1
 VIA_RGB_MATRIX_EFFECT = 2
 VIA_RGB_MATRIX_SPEED = 3
 VIA_RGB_MATRIX_COLOR = 4
+VIA_RGB_MATRIX_SAVE = 5            # ours, not VIA's (firmware v57+): enum poly_rgb_save
+RGB_SAVE_OFF, RGB_SAVE_ON, RGB_SAVE_KEEP = 0, 1, 2
 HW_ID_LEN = 8
 AGENT_KEY_COUNT = 10
 # Card slots: the 10 number keys, then '-' (dictation) and '+' (next waiting agent).
@@ -363,6 +368,7 @@ FEATURE_MIN_PROTOCOL = {
     "user_lang_picture": USER_LANG_PICTURE_MIN_PROTOCOL,
     "user_lang_shift_altgr": USER_LANG_SHIFT_ALTGR_MIN_PROTOCOL,
     "user_lang_direction": USER_LANG_DIRECTION_MIN_PROTOCOL,
+    "rgb_save": RGB_SAVE_MIN_PROTOCOL,
 }
 
 def _cmd40_reply_echo(reply) -> int:
@@ -2217,15 +2223,21 @@ class PolyKybd:
 
     def set_rgb_matrix(self, *, enabled: bool | None = None, effect: int | None = None,
                        brightness: int | None = None, speed: int | None = None,
-                       hue: int | None = None, sat: int | None = None) -> tuple[bool, str]:
-        """Change the RGB matrix in RAM (VIA channel 3, v39+); a reboot restores the
-        stored settings. ``enabled=False`` switches the matrix off (effect 0).
+                       hue: int | None = None, sat: int | None = None,
+                       save: bool = False) -> tuple[bool, str]:
+        """Change the RGB matrix (VIA channel 3, v39+). Without ``save`` the change is in
+        RAM and a reboot restores the stored settings; ``save=True`` (v57+) then stores
+        the lights, also with no other value. ``enabled=False`` switches the matrix off (effect 0).
         ``enabled=True`` without ``effect`` switches it on with the effect it had: a
         get reads 0 while the matrix is off, so this sends one device indication
         (0x03 value 0x05), which toggles the matrix and keeps its effect. ``hue`` and
         ``sat`` go together."""
         if (refusal := self._via_too_old("the RGB matrix commands")):
             return refusal
+        # Before any value is sent, so a refusal leaves the lights as they were.
+        if save and not self.supports("rgb_save"):
+            return False, (f"Firmware protocol too old to store the key lighting (need "
+                           f"v{RGB_SAVE_MIN_PROTOCOL}+). Please update the PolyKybd firmware.")
         for name, v in (("effect", effect), ("brightness", brightness), ("speed", speed),
                         ("hue", hue), ("sat", sat)):
             if v is not None and not 0 <= v <= 255:
@@ -2236,6 +2248,8 @@ class PolyKybd:
             return False, "enabled=False contradicts a non-zero effect"
         if enabled is True and effect == 0:
             return False, "enabled=True contradicts effect 0 (off)"
+        save_op = (RGB_SAVE_OFF if enabled is False or effect == 0
+                   else RGB_SAVE_ON if enabled or effect else RGB_SAVE_KEEP)
         turn_on = False
         if enabled is True and effect is None:
             ok, reply = self._via_request(
@@ -2258,13 +2272,19 @@ class PolyKybd:
             sets.append([VIA_RGB_MATRIX_SPEED, speed])
         if hue is not None:
             sets.append([VIA_RGB_MATRIX_COLOR, hue, sat])
-        if not sets and enabled is None:
+        if not sets and enabled is None and not save:
             return False, "nothing to set"
         for value in sets:
             ok, _ = self._via_request(
                 [HidId.ID_CUSTOM_SET_VALUE.value, VIA_RGB_MATRIX_CHANNEL, *value], 3)
             if not ok:
                 return False, f"RGB matrix set (value {value[0]}) was refused by the keyboard."
+        if save:
+            ok, _ = self._via_request([HidId.ID_CUSTOM_SET_VALUE.value, VIA_RGB_MATRIX_CHANNEL,
+                                       VIA_RGB_MATRIX_SAVE, save_op], 3)
+            if not ok:
+                return False, ("The keyboard did not store the key lighting. It refuses that "
+                               "during an update, a tutorial or a game. Try again after it.")
         return True, "ok"
 
     def get_uptime_ms(self) -> tuple[bool, Any]:
