@@ -26,21 +26,21 @@
       "id": "syllabic",
       "index": 2,
       "file": "syllabic.plyf",
-      "content_version": 6,
-      "size": 62240,
+      "content_version": 7,
+      "size": 68692,
       "slot_offset": 200704,
       "slot_size": 98304,
-      "sha256": "88c861e210e5bde3"
+      "sha256": "ebeaa8757a2e3ba3"
     },
     {
       "id": "asia",
       "index": 3,
       "file": "asia.plyf",
-      "content_version": 9,
-      "size": 206048,
+      "content_version": 10,
+      "size": 223280,
       "slot_offset": 299008,
       "slot_size": 262144,
-      "sha256": "221c392973f72e83"
+      "sha256": "d8847a0a1deb4bc1"
     },
     {
       "id": "flags",

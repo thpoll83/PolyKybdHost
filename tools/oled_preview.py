@@ -1114,7 +1114,7 @@ class _BakedShiftRule:
 
 #: base/bidi_mirror.h: a right-to-left language stores the bracket that the key types and
 #: draws the mirrored one.
-MIRROR = {ord(a): ord(b) for pair in ("()", "[]", "{}", "<>", "«»", "‹›", "⟨⟩") for a, b in (pair, pair[::-1])}
+MIRROR = {ord(a): ord(b) for pair in ("()", "[]", "{}", "<>", "«»", "‹›", "⟨⟩", "⸨⸩") for a, b in (pair, pair[::-1])}
 
 
 def right_to_left(L: Lang, li: int) -> bool:

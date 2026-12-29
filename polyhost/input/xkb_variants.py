@@ -40,6 +40,8 @@ layout would be selected whenever it is installed.
 
 ut-SY is Ugaritic, `ancient(uga)`, and gt-UA is Gothic, `ancient(got)`. og-IE is Ogham,
 `ie(ogam)`. Their countries have layouts of their own: `sy` in Arabic, `ua` and `ie`.
+mn-CN is the Mongolian script, `cn(mon_trad)`, and jw-ID the Javanese script, `id(javanese)`;
+jv-ID is Javanese in Latin letters. ff-GN needs none: xkb has no Adlam layout.
 
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
@@ -119,6 +121,8 @@ XKB_VARIANTS = {
     "ut-SY": ("ancient", "uga"),
     "gt-UA": ("ancient", "got"),
     "og-IE": ("ie", "ogam"),
+    "mn-CN": ("cn", "mon_trad"),
+    "jw-ID": ("id", "javanese"),
 }
 
 

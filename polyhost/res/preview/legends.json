@@ -1049,7 +1049,10 @@
   "41208": "KCL_FKSE",
   "41209": "KCL_GTUA",
   "41210": "KCL_OGIE",
-  "41211": "KCL_END"
+  "41211": "KCL_MNCN",
+  "41212": "KCL_JWID",
+  "41213": "KCL_FFGN",
+  "41214": "KCL_END"
  },
  "fw_version": "1.30.0",
  "ime": {

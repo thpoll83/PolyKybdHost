@@ -121,9 +121,11 @@ LANG_REGION_OVERRIDE = {
     "hwUS": "Oceania",   # Hawaiian: US country code, but Polynesian
 }
 
-# The second layout of a language and country, named so the two rows differ.
+# The second layout of a language and country, named so the two rows differ. And the script
+# of a language that another country writes in another one, by its own name: people search it.
 LAYOUT_VARIANTS = {"pz-PL": "QWERTZ", "rl-RS": "Latin", "tf-TR": "F",
-                   "bp-BG": "Phonetic", "gp-GR": "Polytonic", "il-CA": "Latin"}
+                   "bp-BG": "Phonetic", "gp-GR": "Polytonic", "il-CA": "Latin",
+                   "jw-ID": "Aksara Jawa", "mn-CN": "Bichig", "ff-GN": "Adlam"}
 
 # Languages whose "YY" names the OS KEYBOARD LAYOUT rather than a place. Their
 # home country decides where they sort, which region they are listed under and

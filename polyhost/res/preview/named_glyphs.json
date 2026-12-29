@@ -4,6 +4,27 @@
   "ACUTE_ACCENT": [
    180
   ],
+  "ADLM_DC_1E944": [
+   58272
+  ],
+  "ADLM_DC_1E945": [
+   58273
+  ],
+  "ADLM_DC_1E946": [
+   58274
+  ],
+  "ADLM_DC_1E947": [
+   58275
+  ],
+  "ADLM_DC_1E948": [
+   58276
+  ],
+  "ADLM_DC_1E949": [
+   58277
+  ],
+  "ADLM_DC_1E94A": [
+   58278
+  ],
   "ARABIC_0600": [
    1536
   ],
@@ -1236,6 +1257,15 @@
   ],
   "BOX_WITH_CHECK_MARK": [
    9745
+  ],
+  "BOX_ZWJ": [
+   8205
+  ],
+  "BOX_ZWNJ": [
+   8204
+  ],
+  "BOX_ZWSP": [
+   8203
   ],
   "BROKEN_BAR": [
    166
@@ -4867,6 +4897,75 @@
   "I_WITH_GRAVE_SMALL": [
    236
   ],
+  "JAVA_CJ_A984_A9B4": [
+   58258
+  ],
+  "JAVA_CJ_A984_A9BC": [
+   58257
+  ],
+  "JAVA_CJ_A9BA_A9B4": [
+   58261
+  ],
+  "JAVA_CJ_A9C0_A9AD": [
+   58259
+  ],
+  "JAVA_CJ_A9C0_A9AE": [
+   58260
+  ],
+  "JAVA_DC_A980": [
+   58240
+  ],
+  "JAVA_DC_A981": [
+   58241
+  ],
+  "JAVA_DC_A982": [
+   58242
+  ],
+  "JAVA_DC_A983": [
+   58243
+  ],
+  "JAVA_DC_A9B3": [
+   58244
+  ],
+  "JAVA_DC_A9B4": [
+   58245
+  ],
+  "JAVA_DC_A9B5": [
+   58246
+  ],
+  "JAVA_DC_A9B6": [
+   58247
+  ],
+  "JAVA_DC_A9B7": [
+   58248
+  ],
+  "JAVA_DC_A9B8": [
+   58249
+  ],
+  "JAVA_DC_A9B9": [
+   58250
+  ],
+  "JAVA_DC_A9BA": [
+   58251
+  ],
+  "JAVA_DC_A9BB": [
+   58262
+  ],
+  "JAVA_DC_A9BC": [
+   58252
+  ],
+  "JAVA_DC_A9BD": [
+   58253
+  ],
+  "JAVA_DC_A9BE": [
+   58254
+  ],
+  "JAVA_DC_A9BF": [
+   58255
+  ],
+  "JAVA_DC_A9C0": [
+   58256
+  ],
   "KANGXI_RADICAL_BAMBOO": [
    12149
   ],
@@ -6966,6 +7065,9 @@
   ],
   "MOD_TILDE": [
    732
+  ],
+  "MONGOLIAN_202F": [
+   8239
   ],
   "MTB_ALT_LB": [
    56,

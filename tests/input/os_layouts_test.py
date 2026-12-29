@@ -126,6 +126,19 @@ class MissingLettersTest(unittest.TestCase):
                 self.assertEqual(missing_letters(lang, country, "linux", xkb), "")
             self.assertIsNone(layout_of(lang, country, "macos"))
 
+    def test_the_layouts_of_mongolian_javanese_and_adlam(self):
+        for lang, country, klid, xkb, mac in (("mn", "CN", "00010850", "cn+mon_trad", None),
+                                              ("jw", "ID", "00110c00", "id+javanese", None),
+                                              ("ff", "GN", "00140c00", None, "Adlam-QWERTY")):
+            for system, layout in (("windows", klid), ("linux", xkb), ("macos", mac)):
+                with self.subTest(lang=lang, system=system):
+                    self.assertEqual(layout_of(lang, country, system), layout)
+                    if layout:
+                        self.assertEqual(missing_letters(lang, country, system, layout), "")
+        # The country's own layouts have none of the letters.
+        self.assertIn("\ua98f", missing_letters("jw", "ID", "linux", "id"))
+        self.assertIn("\u1820", missing_letters("mn", "CN", "linux", "cn"))
+
     def test_no_letter_is_missing(self):
         for lang, country, system, layout in (
                 ("id", "ID", "windows", "00000409"), ("ru", "RU", "macos", "RussianWin"),
