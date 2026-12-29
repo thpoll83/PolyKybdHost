@@ -87,11 +87,11 @@
       "index": 10,
       "file": "compose.plyc",
       "kind": "compose",
-      "content_version": 1,
-      "size": 3342,
+      "content_version": 2,
+      "size": 4500,
       "slot_offset": 1339392,
       "slot_size": 8192,
-      "sha256": "30ca277b4e4bc130"
+      "sha256": "86a9940bbcf6db5f"
     },
     {
       "id": "icons",

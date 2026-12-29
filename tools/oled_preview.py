@@ -1385,6 +1385,22 @@ def skip_preview_prefix(cps):
     return cps[i:]
 
 
+def is_blank(cps) -> bool:
+    """A legend that shows nothing: the key types nothing there. ltype_blank() in
+    base/legend_typing.h."""
+    return bool(cps) and all(c <= 0x20 for c in cps) and 0x20 in cps
+
+
+def key_is_unused(L: Lang, li: int, row: int, caps: bool = False) -> bool:
+    """The layout has no character on this key: key_is_unused() in keys_com/render_key.c.
+    One that needs Caps Lock counts only while Caps Lock is on."""
+    if not is_blank(L.small(li, row)[1]):
+        return False
+    if any((cps := L.var(li, row, v)) is not None and not is_blank(cps) for v in (VAR_SHIFT, VAR_CAPS)[:1 + caps]):
+        return False
+    return all(not cps or is_blank(cps) for cps in (altgr_hint(L, li, row, s) for s in (False, True)))
+
+
 def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool,
                channels: bool = False, report: dict | None = None,
                size: int = 0, altgr: bool = False) -> Image.Image:
@@ -1408,6 +1424,24 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
     img = Image.new('RGB', (ew, eh), (0, 0, 0)) if channels else Image.new('L', (ew, eh), 0)
     px = img.load()
     if base is None:
+        return img
+    if key_is_unused(L, li, row, caps):
+        # render_unused_key(): the en-US legend with every other line dark, in every state.
+        # ⚠️ Not mirrored in a right-to-left language: it is what the US key has.
+        text = L.small(0, row)[1]
+        box = R.bbox(text)
+        big = R.relocate(text, size)
+        if big is not None:
+            text, box = big, R.bbox(big)
+        x, y = clamp_legend(28, BASELINE if big is None else GLYPH_SIZE_BASELINE[size], *box)
+        lit = (0, 255, 0) if channels else 255
+        def plot_us(vx, vy):
+            if (vy - y - box[2]) % 2 == 0:
+                px[vx + OVERSHOOT, vy + OVERSHOOT] = lit
+        R.draw(plot_us, text, x, y)
+        if report is not None:
+            report.update(oob=dict.fromkeys(('base', 'shift', 'altgr'), 0), overlap=0,
+                          overlap_detail={}, box={})
         return img
     rtl = right_to_left(L, li)
 
