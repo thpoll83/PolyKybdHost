@@ -125,7 +125,9 @@ LANG_REGION_OVERRIDE = {
 # of a language that another country writes in another one, by its own name: people search it.
 LAYOUT_VARIANTS = {"pz-PL": "QWERTZ", "rl-RS": "Latin", "tf-TR": "F",
                    "bp-BG": "Phonetic", "gp-GR": "Polytonic", "il-CA": "Latin",
-                   "jw-ID": "Aksara Jawa", "mn-CN": "Bichig", "ff-GN": "Adlam"}
+                   "jw-ID": "Aksara Jawa", "mn-CN": "Bichig", "ff-GN": "Adlam",
+                   "uc-UZ": "Cyrillic", "ac-AZ": "Cyrillic", "bc-BA": "Cyrillic",
+                   "mm-IN": "Meetei Mayek", "mj-MY": "Jawi"}
 
 # Languages whose "YY" names the OS KEYBOARD LAYOUT rather than a place. Their
 # home country decides where they sort, which region they are listed under and

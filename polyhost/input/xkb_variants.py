@@ -43,6 +43,12 @@ ut-SY is Ugaritic, `ancient(uga)`, and gt-UA is Gothic, `ancient(got)`. og-IE is
 mn-CN is the Mongolian script, `cn(mon_trad)`, and jw-ID the Javanese script, `id(javanese)`;
 jv-ID is Javanese in Latin letters. ff-GN needs none: xkb has no Adlam layout.
 
+sy-SY is Syriac, `sy(syc)`; ol-IN is Santali in Ol Chiki, `in(sat)`, mm-IN Manipuri in Meetei
+Mayek, `in(mni)`, yk-RU Sakha, `ru(sah)`, and ac-AZ Azerbaijani in Cyrillic, `az(cyrillic)`.
+bc-BA, Bosnian in Cyrillic, uses the Serbian `rs`: the `ba` layouts are all Latin. uc-UZ needs
+`uz`, whose default is Cyrillic, mj-MY the default `my`, fa-AF the default `af` and ns-ZA the
+default `za`. oz-US has no xkb layout.
+
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
 
@@ -123,6 +129,12 @@ XKB_VARIANTS = {
     "og-IE": ("ie", "ogam"),
     "mn-CN": ("cn", "mon_trad"),
     "jw-ID": ("id", "javanese"),
+    "sy-SY": ("sy", "syc"),
+    "ol-IN": ("in", "sat"),
+    "mm-IN": ("in", "mni"),
+    "yk-RU": ("ru", "sah"),
+    "ac-AZ": ("az", "cyrillic"),
+    "bc-BA": ("rs", ""),
 }
 
 

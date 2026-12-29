@@ -72,6 +72,8 @@ class LanguagePickerTest(unittest.TestCase):
         self.assertEqual(self._matches(picker, "turkce"), ["tf-TR", "tr-TR"])  # own name
         self.assertEqual(self._matches(picker, "adlam"), ["ff-GN"])       # the script
         self.assertEqual(self._matches(picker, "aksara"), ["jw-ID"])
+        self.assertEqual(self._matches(picker, "cyrillic"), ["ac-AZ", "bc-BA", "uc-UZ"])
+        self.assertEqual(self._matches(picker, "jawi"), ["mj-MY"])
         self.assertEqual(self._matches(picker, "qwertz"), ["pz-PL"])
         self.assertNotIn("sv-SE", self._matches(picker, "de"))            # Swe-de-n
 

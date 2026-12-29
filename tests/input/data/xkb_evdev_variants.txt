@@ -17,6 +17,7 @@ ara digits
 ara mac
 ara mac-phonetic
 ara olpc
+az cyrillic
 bg bas_phonetic
 bg bekl
 bg phonetic
@@ -199,6 +200,7 @@ se svdvorak
 se swl
 se us
 se us_dvorak
+sy syc
 tr alt
 tr e
 tr f
