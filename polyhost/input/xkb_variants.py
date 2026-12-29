@@ -135,6 +135,10 @@ XKB_VARIANTS = {
     "yk-RU": ("ru", "sah"),
     "ac-AZ": ("az", "cyrillic"),
     "bc-BA": ("rs", ""),
+    "lj-SE": ("se", "smi"),
+    "aj-SE": ("se", "smi"),
+    "nj-FI": ("fi", "smi"),
+    "tj-FI": ("fi", "smi"),
 }
 
 
