@@ -1,4 +1,5 @@
 """The Custom languages tab (gui/user_languages_tab.py)."""
+import gc
 import os
 import tempfile
 import unittest
@@ -815,6 +816,10 @@ class UserLanguagesTabTest(unittest.TestCase):
 
     def test_the_board_is_not_mirrored_in_a_right_to_left_language(self):
         self.addCleanup(QApplication.setLayoutDirection, QApplication.layoutDirection())
+        # Qt walks a list of all windows here. A window of an earlier test that Python
+        # collects during that walk crashes it, so delete those first.
+        gc.collect()
+        QApplication.sendPostedEvents(None, QEvent.DeferredDelete)
         QApplication.setLayoutDirection(Qt.RightToLeft)
         dialog = self.open(_Core())
         self.app.processEvents()

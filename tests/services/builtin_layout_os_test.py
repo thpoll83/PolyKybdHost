@@ -41,7 +41,9 @@ def _load(name):
 
 def _same(text):
     """One form for texts that are the same letters: composed, without ligatures."""
-    return unicodedata.normalize("NFKC", "".join(LOOKS_THE_SAME.get(c, c) for c in text))
+    text = "".join(LOOKS_THE_SAME.get(c, c) for c in text)
+    # Windows types the word of the Rial sign with the Persian ye in Dari
+    return unicodedata.normalize("NFKC", text.replace("\u0631\u06cc\u0627\u0644", LOOKS_THE_SAME["\ufdfc"]))
 
 
 def _changed_languages():
