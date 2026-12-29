@@ -49,6 +49,10 @@ bc-BA, Bosnian in Cyrillic, uses the Serbian `rs`: the `ba` layouts are all Lati
 `uz`, whose default is Cyrillic, mj-MY the default `my`, fa-AF the default `af` and ns-ZA the
 default `za`. oz-US has no xkb layout.
 
+lj-SE and aj-SE, Lule and Southern Sámi, use the one Sámi layout of Sweden, `se(smi)`; nj-FI and
+tj-FI, Inari and Skolt Sámi, the one of Finland, `fi(smi)`. sa-IN, kq-IN, bx-IN, dg-IN and mq-IN
+(Sanskrit, Konkani, Bodo, Dogri, Maithili) use the default `in`, which is Devanagari.
+
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
 

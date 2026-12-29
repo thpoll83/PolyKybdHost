@@ -384,12 +384,22 @@ class SetsFileTest(unittest.TestCase):
     def test_set_10_adds_11_languages(self):
         firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
         set10 = lang_sets.codes_of(lang_sets.load(), 10)
-        self.assertEqual(set10, firmware)
+        self.assertEqual(set10, firmware[:265])
         self.assertEqual(set10[254:], ["ucUZ", "sySY", "olIN", "faAF", "ykRU", "acAZ",
                                        "ozUS", "mmIN", "mjMY", "bcBA", "nsZA"])
         self.assertEqual(lang_sets.load_tags()[10][254:],
                          ["uz-Cyrl-UZ", "syr-SY", "sat-IN", "fa-AF", "sah-RU", "az-Cyrl-AZ",
                           "osa-US", "mni-Mtei-IN", "ms-Arab-MY", "bs-Cyrl-BA", "nso-ZA"])
+
+    def test_set_11_adds_4_sami_and_5_indian_languages(self):
+        firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
+        set11 = lang_sets.codes_of(lang_sets.load(), 11)
+        self.assertEqual(set11, firmware)
+        self.assertEqual(set11[265:], ["ljSE", "ajSE", "njFI", "tjFI", "saIN", "kqIN", "bxIN",
+                                       "dgIN", "mqIN"])
+        self.assertEqual(lang_sets.load_tags()[11][265:],
+                         ["smj-SE", "sma-SE", "smn-FI", "sms-FI", "sa-IN", "kok-IN", "brx-IN",
+                          "doi-IN", "mai-IN"])
 
     def test_known_codes_needs_version_count_and_crc(self):
         sets = [(1, ["enUS", "deDE"]), (2, ["akGH"])]

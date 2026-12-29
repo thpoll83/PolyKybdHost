@@ -35,7 +35,7 @@ SYSTEMS = ("windows", "linux", "macos")
 IME = ("ja", "ko", "zh")
 XKB_RULES = "/usr/share/X11/xkb/rules/evdev.xml"
 DEAD = ("dead", True)
-ACCENTS = "\u02c6\u02c7"                # letters to Unicode, but accents on a keycap
+ACCENTS = "\u02c6\u02c7\u037a"          # letters to Unicode, but accents on a keycap
 COMBINING = {"acute": "\u0301", "grave": "\u0300", "circumflex": "\u0302", "tilde": "\u0303",
              "diaeresis": "\u0308", "cedilla": "\u0327", "ogonek": "\u0328", "breve": "\u0306",
              "caron": "\u030c", "macron": "\u0304", "abovering": "\u030a", "abovedot": "\u0307",
@@ -146,8 +146,10 @@ def xkb_levels(gal, xkb, layout, variant):
 
 def needed(legends, tables):
     """{language code: {system: letters}} from the keycaps. The Latin letters on the keys of
-    another script do not count: Hebrew shows capitals there, and "ZWNJ" is a name."""
+    another script do not count: Hebrew shows capitals there, and "ZWNJ" is a name. Nor does
+    the vowel on a dead key of the Ethiopic layouts: the key types it only with a letter."""
     names, overrides = legends.names_to_cp(), legends.load("os_legends.yaml")
+    dead_levels = legends.load("dead_levels.yaml")
     out = {}
     for tag, cells in tables.items():
         if tag[:2] in IME:
@@ -155,8 +157,14 @@ def needed(legends, tables):
         for system in SYSTEMS:
             keys = legends.drawn(tag, system, cells, tables["en-US"], overrides, names)
             rows = [row for row in keys if row != "KC_ESCAPE"]
-            base = letters(legends.norm(keys[row]["base"]) for row in rows)
-            found = base | letters(legends.norm(keys[row]["shift"]) for row in rows)
+            dead = dead_levels.get(tag, {})
+            dead = dead.get(system, {} if set(dead) & set(SYSTEMS) else dead)
+
+            def shown(level):
+                return letters(legends.norm(keys[row][level]) for row in rows
+                               if level not in dead.get(row, ()))
+            base = shown("base")
+            found = base | shown("shift")
             if 2 * sum(map(latin, base)) < len(base):
                 found = {c for c in found if not latin(c)}
             else:
