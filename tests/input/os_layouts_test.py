@@ -139,6 +139,22 @@ class MissingLettersTest(unittest.TestCase):
         self.assertIn("\ua98f", missing_letters("jw", "ID", "linux", "id"))
         self.assertIn("\u1820", missing_letters("mn", "CN", "linux", "cn"))
 
+    def test_the_layouts_of_language_set_10(self):
+        for lang, country, klid, xkb, mac in (
+                ("uc", "UZ", "00000843", "uz", "Uzbek-Cyrillic"), ("sy", "SY", "0000045a", "sy+syc", "Syriac-Arabic"),
+                ("ol", "IN", "000d0c00", "in+sat", "Santali-OlChiki"), ("fa", "AF", "00050429", "af", "AfghanDari"),
+                ("oz", "US", "00150c00", None, "Osage-QWERTY"), ("mm", "IN", None, "in+mni", "Manipuri-MeeteiMayek"),
+                ("bc", "BA", "0000201a", "rs", "Serbian"), ("ns", "ZA", "0000046c", "za", "US")):
+            for system, layout in (("windows", klid), ("linux", xkb), ("macos", mac)):
+                with self.subTest(lang=lang, system=system):
+                    self.assertEqual(layout_of(lang, country, system), layout)
+                    if layout:
+                        self.assertEqual(missing_letters(lang, country, system, layout), "")
+        # The layout that is offered types part of the alphabet only
+        for lang, country, letter in (("yk", "RU", "ҥ"), ("ac", "AZ", "ғ")):
+            self.assertIn(letter, missing_letters(lang, country, "macos", layout_of(lang, country, "macos")))
+        self.assertIn("ڠ", missing_letters("mj", "MY", "windows", layout_of("mj", "MY", "windows")))
+
     def test_no_letter_is_missing(self):
         for lang, country, system, layout in (
                 ("id", "ID", "windows", "00000409"), ("ru", "RU", "macos", "RussianWin"),

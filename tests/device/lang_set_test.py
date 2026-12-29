@@ -377,9 +377,19 @@ class SetsFileTest(unittest.TestCase):
     def test_set_9_adds_mongolian_javanese_and_adlam(self):
         firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
         set9 = lang_sets.codes_of(lang_sets.load(), 9)
-        self.assertEqual(set9, firmware)
+        self.assertEqual(set9, firmware[:254])
         self.assertEqual(set9[251:], ["mnCN", "jwID", "ffGN"])
         self.assertEqual(lang_sets.load_tags()[9][251:], ["mn-Mong-CN", "jv-Java-ID", "ff-Adlm-GN"])
+
+    def test_set_10_adds_11_languages(self):
+        firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
+        set10 = lang_sets.codes_of(lang_sets.load(), 10)
+        self.assertEqual(set10, firmware)
+        self.assertEqual(set10[254:], ["ucUZ", "sySY", "olIN", "faAF", "ykRU", "acAZ",
+                                       "ozUS", "mmIN", "mjMY", "bcBA", "nsZA"])
+        self.assertEqual(lang_sets.load_tags()[10][254:],
+                         ["uz-Cyrl-UZ", "syr-SY", "sat-IN", "fa-AF", "sah-RU", "az-Cyrl-AZ",
+                          "osa-US", "mni-Mtei-IN", "ms-Arab-MY", "bs-Cyrl-BA", "nso-ZA"])
 
     def test_known_codes_needs_version_count_and_crc(self):
         sets = [(1, ["enUS", "deDE"]), (2, ["akGH"])]

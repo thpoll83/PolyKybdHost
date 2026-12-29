@@ -23,7 +23,7 @@ _MAX_TYPED = 4                          # UOUT_PRESS_TEXT: characters of one key
 
 #: Legends that are drawn with other characters than the key types.
 _NAMES = {"ZWSP": "\u200b", "ZWNJ": "\u200c", "ZWJ": "\u200d", "LRM": "\u200e", "RLM": "\u200f",
-          "NBSP": "\u00a0", "--": "\u2014", ",,": "\u201e", "\u00b4\u00b4": "\u201c",
+          "NBSP": "\u00a0", "\u237d": "\u00a0", "--": "\u2014", ",,": "\u201e", "\u00b4\u00b4": "\u201c",
           ". . .": "\u2026"}
 _MAX_DRAWN = 6                          # a longer legend is a label
 

@@ -1052,9 +1052,20 @@
   "41211": "KCL_MNCN",
   "41212": "KCL_JWID",
   "41213": "KCL_FFGN",
-  "41214": "KCL_END"
+  "41214": "KCL_UCUZ",
+  "41215": "KCL_SYSY",
+  "41216": "KCL_OLIN",
+  "41217": "KCL_FAAF",
+  "41218": "KCL_YKRU",
+  "41219": "KCL_ACAZ",
+  "41220": "KCL_OZUS",
+  "41221": "KCL_MMIN",
+  "41222": "KCL_MJMY",
+  "41223": "KCL_BCBA",
+  "41224": "KCL_NSZA",
+  "41225": "KCL_END"
  },
- "fw_version": "1.30.0",
+ "fw_version": "1.30.1",
  "ime": {
   "families": {
    "en-AU": "RALT",

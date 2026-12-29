@@ -266,7 +266,7 @@ class HalfSizeAltGrTest(_RenderedKeys):
         return op.get_setting(L, op.ALTGR_HALF[cat], i, op.VAR_ALTGR)
 
     def test_the_opted_in_set_is_the_scripts_it_claims(self):
-        """The setting, read back: every layout that opted in has an Arabic, Indic,
+        """The setting, read back: every layout that opted in has an Arabic, Syriac, Indic,
         Tibetan, Javanese, Canadian syllabic or cuneiform script. Nothing else would catch a stray 1 on a
         Latin layout."""
         want = {"ar", "fa", "ur", "ku", "ps", "sd", "ug", "ks",   # Arabic script
@@ -276,7 +276,8 @@ class HalfSizeAltGrTest(_RenderedKeys):
                 "bo",                     # Tibetan: the AltGr+Shift hints (qmk#527)
                 "iu", "il",               # Inuktitut: a syllable as hint on each letter
                 "op",                     # Old Persian: the word signs
-                "jw"}                     # Javanese in its own script
+                "jw",                     # Javanese in its own script
+                "sy", "mj"}               # Syriac, and Malay in Arabic script
         on = {lang for i, lang in enumerate(self.L.langs)
               if self._flag(self.L, "letter", i)}
         self.assertTrue(on, "nothing opted in -- the row is missing or empty")

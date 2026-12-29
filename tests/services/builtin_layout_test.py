@@ -62,7 +62,8 @@ class KeysTest(unittest.TestCase):
                 ("ZWNJ", False, "\u200c"), ("--", True, "\u2014"), (" x", False, "x"),
                 ("ab", True, "a"), ("ab", False, None), ("\u0f71\u0f72", True, "\u0f71\u0f72"),
                 ("\u064e\u0651", True, "\u064e\u0651"), ("\u05d5\u05bc", True, "\u05d5\u05bc"),
-                ("\u064e\u0628", True, "\u064e"), ("NBSP", False, "\u00a0"), ("RLM", False, "\u200f"),
+                ("\u064e\u0628", True, "\u064e"), ("NBSP", False, "\u00a0"), ("\u237d", False, "\u00a0"),
+                ("RLM", False, "\u200f"),
                 ("\U0010000A", False, " "), ("  ", False, None), ("Osiyo..", False, None),
                 # A word that one key types (Cherokee), and joined letters with a glyph of their own.
                 ("\u13e3\u13b3\u13a9", False, "\u13e3\u13b3\u13a9"), ("\uE401", False, "\uE401")):

@@ -46,7 +46,8 @@ NATIVE = {"ay": "aymar aru", "bi": "Bislama", "ch": "CHamoru", "cnr": "crnogorsk
 # ISO 639-3 tag of a second layout -> the code CLDR names the language by.
 CLDR_LANGUAGE = {"pol": "pl"}
 # Keyboard code -> the CLDR locale whose own name for itself it uses.
-OWN_NAME_LOCALE = {"rl": "sr_Latn"}
+OWN_NAME_LOCALE = {"rl": "sr_Latn", "uc": "uz_Cyrl", "ac": "az_Cyrl", "bc": "bs_Cyrl",
+                   "mm": "mni_Mtei", "mj": "ms_Arab"}
 
 
 def tags():
