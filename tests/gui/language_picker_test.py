@@ -76,8 +76,14 @@ class LanguagePickerTest(unittest.TestCase):
         self.assertEqual(self._matches(picker, "jawi"), ["mj-MY"])
         self.assertEqual(self._matches(picker, "maithili"), ["mq-IN"])
         self.assertEqual(self._matches(picker, "skolt"), ["tj-FI"])
+        self.assertEqual(self._matches(picker, "udmurt"), ["um-RU"])
+        self.assertEqual(self._matches(picker, "azerb arabic"), ["az-IR"])
         self.assertEqual(self._matches(picker, "qwertz"), ["pz-PL"])
         self.assertNotIn("sv-SE", self._matches(picker, "de"))            # Swe-de-n
+
+    def test_a_layout_in_another_script_has_the_name_in_that_script(self):
+        self.assertIn(lp.fold("تۆرکجه"), lp.search_words("az-IR")[0])
+        self.assertIn(lp.fold("azərbaycan"), lp.search_words("az-AZ")[0])
 
     def test_the_second_layouts_are_found_by_their_name(self):
         picker = self._picker()

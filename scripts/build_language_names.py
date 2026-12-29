@@ -37,12 +37,16 @@ ENGLISH_LANGUAGES = {"cnr": "Montenegrin", "nah": "Nahuatl", "bn": "Bengali",
 ENGLISH_COUNTRIES = {"TR": "Turkey", "HK": "Hong Kong", "PS": "Palestine",
                      "CD": "DR Congo", "MM": "Myanmar", "BA": "Bosnia and Herzegovina"}
 # Each language's own name where CLDR has none. Used for the search only.
-NATIVE = {"ay": "aymar aru", "bi": "Bislama", "ch": "CHamoru", "cnr": "crnogorski",
+NATIVE = {"ay": "aymar aru", "bi": "Bislama", "ch": "CHamoru",
+          "chm": "марий йылме", "cnr": "crnogorski",
           "cr": "nēhiyawēwin ᓀᐦᐃᔭᐍᐏᐣ", "crh": "qırımtatar tili", "csb": "kaszëbsczi",
           "fj": "vosa Vakaviti", "gem": "Runic ᚠᚢᚦᚨᚱᚲ", "got": "gutisk 𐌲𐌿𐍄𐌹𐍃𐌺",
+          "inh": "гӀалгӀай мотт", "kv": "коми кыв",
           "mh": "kajin M̧ajeļ", "nah": "nāhuatl", "peo": "Pārsa 𐎱𐎠𐎼𐎿",
           "rar": "Māori Kūki ʻĀirani", "sga": "ogam ᚑᚌᚐᚋ", "sm": "gagana Sāmoa", "tl": "Filipino",
-          "ty": "reo Tahiti", "uga": "ugrt 𐎜𐎂𐎗𐎚"}
+          "ty": "reo Tahiti", "udm": "удмурт кыл", "uga": "ugrt 𐎜𐎂𐎗𐎚", "xal": "хальмг келн"}
+# A language that is in another script in one country: keyboard code -> its own name there
+NATIVE_IN = {"az-IR": "تۆرکجه"}
 # ISO 639-3 tag of a second layout -> the code CLDR names the language by.
 CLDR_LANGUAGE = {"pol": "pl"}
 # Keyboard code -> the CLDR locale whose own name for itself it uses.
@@ -86,7 +90,7 @@ def build():
         if not name:
             sys.exit(f"{key} ({lang}): CLDR has no own name for it. Add it to NATIVE.")
         native[key] = name
-    return {"native": native, "ui": ui}
+    return {"native": native | NATIVE_IN, "ui": ui}
 
 
 #: Codes in CLDR's list of countries that are no country, or a test.

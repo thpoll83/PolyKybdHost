@@ -53,6 +53,10 @@ lj-SE and aj-SE, Lule and Southern Sámi, use the one Sámi layout of Sweden, `s
 tj-FI, Inari and Skolt Sámi, the one of Finland, `fi(smi)`. sa-IN, kq-IN, bx-IN, dg-IN and mq-IN
 (Sanskrit, Konkani, Bodo, Dogri, Maithili) use the default `in`, which is Devanagari.
 
+kv-RU, ma-RU, xl-RU and um-RU are Komi `ru(kom)`, Mari `ru(chm)`, Kalmyk `ru(xal)` and Udmurt
+`ru(udm)`. ab-GE is Abkhaz, whose layout is in the Russian file: `ru(ab)`. az-IR is Azerbaijani in
+Arabic script, `ir(azb)`. ih-RU (Ingush) and ht-HT (Haitian Creole) have no xkb layout.
+
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
 
@@ -143,6 +147,12 @@ XKB_VARIANTS = {
     "aj-SE": ("se", "smi"),
     "nj-FI": ("fi", "smi"),
     "tj-FI": ("fi", "smi"),
+    "kv-RU": ("ru", "kom"),
+    "ma-RU": ("ru", "chm"),
+    "xl-RU": ("ru", "xal"),
+    "um-RU": ("ru", "udm"),
+    "ab-GE": ("ru", "ab"),
+    "az-IR": ("ir", "azb"),
 }
 
 

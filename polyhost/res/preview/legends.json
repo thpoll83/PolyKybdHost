@@ -1072,9 +1072,17 @@
   "41231": "KCL_BXIN",
   "41232": "KCL_DGIN",
   "41233": "KCL_MQIN",
-  "41234": "KCL_END"
+  "41234": "KCL_KVRU",
+  "41235": "KCL_MARU",
+  "41236": "KCL_XLRU",
+  "41237": "KCL_UMRU",
+  "41238": "KCL_IHRU",
+  "41239": "KCL_ABGE",
+  "41240": "KCL_AZIR",
+  "41241": "KCL_HTHT",
+  "41242": "KCL_END"
  },
- "fw_version": "1.30.4",
+ "fw_version": "1.30.5",
  "ime": {
   "families": {
    "en-AU": "RALT",
