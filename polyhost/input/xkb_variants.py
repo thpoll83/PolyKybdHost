@@ -66,6 +66,10 @@ eo-XW is Esperanto, `epo`. jh-IN, jk-IN and sd-IN (Santali, Kashmiri and Sindhi 
 the default `in`; mb-IN, Manipuri in Bengali script, uses the Bengali layout as bn-IN does. None of
 the last three has a layout with all of its letters.
 
+pj-SE and uj-SE, Pite and Ume Sámi, use `se(smi)` as Lule Sámi does. uz-AF is Uzbek in Arabic
+script, `af(uz)`, and mw-MM is Mon, `mm(mnw)`. dj-RU (Kildin Sámi) and rh-MM (Rohingya) have no xkb
+layout; the default `ru` is the closest one for Kildin Sámi.
+
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
 
@@ -169,6 +173,10 @@ XKB_VARIANTS = {
     "ry-RS": ("rs", "rue"),
     "zm-LT": ("lt", "sgs"),
     "eo-XW": ("epo", ""),
+    "pj-SE": ("se", "smi"),
+    "uj-SE": ("se", "smi"),
+    "uz-AF": ("af", "uz"),
+    "mw-MM": ("mm", "mnw"),
 }
 
 

@@ -82,6 +82,9 @@ class LanguagePickerTest(unittest.TestCase):
         self.assertEqual(self._matches(picker, "santali devanagari"), ["jh-IN"])
         self.assertEqual(self._matches(picker, "esperanto"), ["eo-XW"])
         self.assertEqual(self._matches(picker, "rusyn"), ["ry-RS"])
+        self.assertEqual(self._matches(picker, "kildin"), ["dj-RU"])
+        self.assertEqual(self._matches(picker, "uzbek arabic"), ["uz-AF"])
+        self.assertEqual(self._matches(picker, "hanifi"), ["rh-MM"])
         self.assertEqual(self._matches(picker, "azerb arabic"), ["az-IR"])
         self.assertEqual(self._matches(picker, "qwertz"), ["pz-PL"])
         self.assertNotIn("sv-SE", self._matches(picker, "de"))            # Swe-de-n
