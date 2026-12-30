@@ -37,10 +37,10 @@
       "index": 3,
       "file": "asia.plyf",
       "content_version": 10,
-      "size": 241796,
+      "size": 245164,
       "slot_offset": 299008,
       "slot_size": 262144,
-      "sha256": "b8dc95a3068e46fa"
+      "sha256": "7f02fcc801f1e578"
     },
     {
       "id": "flags",
@@ -76,11 +76,11 @@
       "id": "latinbig",
       "index": 7,
       "file": "latinbig.plyf",
-      "content_version": 2,
-      "size": 176208,
+      "content_version": 3,
+      "size": 184224,
       "slot_offset": 1347584,
       "slot_size": 225280,
-      "sha256": "eab42af8e2485281"
+      "sha256": "b6a9947dcc73f1d7"
     },
     {
       "id": "compose",

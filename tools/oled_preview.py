@@ -717,7 +717,7 @@ class Renderer:
         """(font, codepoint, halved) for one codepoint of a text run. A SMALL run takes
         the hint-face glyph where a font has one and draws it as it is, else it halves
         the full-size glyph: kdisp_gfx_small_glyph(). `cut` (HINT_CUT) always halves."""
-        if small and not cut and 0x600 <= cp <= 0xFFFF:
+        if small and not cut and 0x20 < cp <= 0xFFFF:
             f = self._font_in(pool, HINT_FACE_BASE + cp)
             if f is not None:
                 return f, HINT_FACE_BASE + cp, False
