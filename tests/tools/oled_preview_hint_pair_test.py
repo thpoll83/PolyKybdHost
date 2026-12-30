@@ -141,8 +141,10 @@ class HalfSizeAltGrTest(_RenderedKeys):
     """
 
     # in scope, a letter, and above the mark guard -> halves.
-    HALVES = [("ps-AF", "KC_H"), ("ps-AF", "KC_K"), ("bn-BD", "KC_D"),
+    HALVES = [("ps-AF", "KC_H"), ("ps-AF", "KC_K"),
               ("si-LK", "KC_C"), ("or-IN", "KC_R"), ("iu-CA", "KC_A")]
+    # The small letters of Devanagari and Bengali are 20 px, and the large ones 31 px.
+    TWENTY_PX = [("bn-BD", "KC_D"), ("hi-IN", "KC_K"), ("sd-IN", "KC_P")]
     # Each of the three ways OUT of the gate, one fixture apiece.
     NOT_IN_SCOPE  = [("de-DE", "KC_Q"), ("de-DE", "KC_E"), ("fr-FR", "KC_E")]
     # ⚠️ DERIVED, not hardcoded. This used to be `ar-SA`, which opted in for
@@ -194,6 +196,12 @@ class HalfSizeAltGrTest(_RenderedKeys):
             with self.subTest(lang=lang, kc=kc):
                 self.assertTrue(self._opted_in(lang, kc), "no longer opted in")
                 self._assert_halved(lang, kc)
+
+    def test_a_devanagari_or_bengali_hint_is_two_thirds_of_its_size(self):
+        for lang, kc in self.TWENTY_PX:
+            with self.subTest(lang=lang, kc=kc):
+                self.assertTrue(self._opted_in(lang, kc), "no longer opted in")
+                self.assertAlmostEqual(self._drawn_height(lang, kc), self._full_height(lang, kc) * 20 / 31, delta=2)
 
     def test_a_layout_that_did_not_opt_in_is_untouched(self):
         """A Latin AltGr glyph is the same HEIGHT as an Arabic one, so only the
@@ -278,7 +286,8 @@ class HalfSizeAltGrTest(_RenderedKeys):
                 "op",                     # Old Persian: the word signs
                 "jw",                     # Javanese in its own script
                 "sy", "mj",               # Syriac, and Malay in Arabic script
-                "sa", "kq", "bx", "dg", "mq"}   # five more languages in Devanagari
+                "sa", "kq", "bx", "dg", "mq", "jh", "jk",   # seven more languages in Devanagari
+                "mb"}                     # Manipuri in Bengali script
         on = {lang for i, lang in enumerate(self.L.langs)
               if self._flag(self.L, "letter", i)}
         self.assertTrue(on, "nothing opted in -- the row is missing or empty")

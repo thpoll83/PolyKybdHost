@@ -259,7 +259,8 @@ def _vtext(px, font, col_x, text, selected):
         return
     top_y = (SCREEN_HEIGHT - total) // 2
     if top_y + total > SCREEN_HEIGHT - 1:
-        top_y = SCREEN_HEIGHT - 1 - total
+        top_y = SCREEN_HEIGHT - 1 - total + font.glyphs[next(
+            cp for cp in cps if font.first <= cp <= font.last) - font.first]['xOffset']
     if selected:
         bx = min_x - 3
         for sx in range(bx, BUFFER_X + SCREEN_WIDTH):

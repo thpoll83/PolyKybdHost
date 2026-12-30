@@ -37,20 +37,20 @@
       "index": 3,
       "file": "asia.plyf",
       "content_version": 10,
-      "size": 232608,
+      "size": 240596,
       "slot_offset": 299008,
       "slot_size": 262144,
-      "sha256": "f068624e7b99b90d"
+      "sha256": "d620c462eb0ca1e2"
     },
     {
       "id": "flags",
       "index": 4,
       "file": "flags.plyf",
       "content_version": 11,
-      "size": 81432,
+      "size": 83076,
       "slot_offset": 561152,
       "slot_size": 131072,
-      "sha256": "b920d67c5f293b38"
+      "sha256": "4dd31b672cbd29d4"
     },
     {
       "id": "emoji",
