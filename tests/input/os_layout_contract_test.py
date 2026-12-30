@@ -34,7 +34,8 @@ class OsLayoutContractTest(unittest.TestCase):
             with self.subTest(tag=tag):
                 want = f"{layout}({variant})" if variant else layout
                 linux = self.languages[tag]["linux"]
-                self.assertEqual(linux.get("xkb") or linux["offer"], want)
+                # "none": Linux has no layout for the language, the host offers another one.
+                self.assertEqual(linux["offer" if "none" in linux else "xkb"], want)
 
     def test_a_language_without_a_variant_uses_its_country_or_a_listed_layout(self):
         forced = {}

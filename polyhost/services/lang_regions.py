@@ -119,6 +119,7 @@ LANG_REGION = {
 # Keep in sync with REGION_LANGS in qmk_firmware .../polykybd/keys_com/lang_layer.c.
 LANG_REGION_OVERRIDE = {
     "hwUS": "Oceania",   # Hawaiian: US country code, but Polynesian
+    "eoXW": "Europe",    # Esperanto (eo-001, the world): first published in Warsaw
 }
 
 # The second layout of a language and country, named so the two rows differ. And the script
@@ -127,7 +128,9 @@ LAYOUT_VARIANTS = {"pz-PL": "QWERTZ", "rl-RS": "Latin", "tf-TR": "F",
                    "bp-BG": "Phonetic", "gp-GR": "Polytonic", "il-CA": "Latin",
                    "jw-ID": "Aksara Jawa", "mn-CN": "Bichig", "ff-GN": "Adlam",
                    "uc-UZ": "Cyrillic", "ac-AZ": "Cyrillic", "bc-BA": "Cyrillic",
-                   "mm-IN": "Meetei Mayek", "mj-MY": "Jawi", "az-IR": "Arabic"}
+                   "mm-IN": "Meetei Mayek", "mj-MY": "Jawi", "az-IR": "Arabic",
+                   "jh-IN": "Devanagari", "jk-IN": "Devanagari", "sd-IN": "Devanagari",
+                   "mb-IN": "Bangla"}
 
 # Languages whose "YY" names the OS KEYBOARD LAYOUT rather than a place. Their
 # home country decides where they sort, which region they are listed under and
@@ -152,6 +155,7 @@ CUSTOM_FLAG = {
     "fkSE": "futhark",       # ᚠ, 𐌲 and the word ogam, for the same reason
     "gtUA": "gothic",
     "ogIE": "ogham",
+    "eoXW": "esperanto",     # the green star; the language has no country
 }
 
 

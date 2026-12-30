@@ -1088,9 +1088,17 @@
   "41247": "KCL_LSUS",
   "41248": "KCL_MCCA",
   "41249": "KCL_PQCA",
-  "41250": "KCL_END"
+  "41250": "KCL_JHIN",
+  "41251": "KCL_JKIN",
+  "41252": "KCL_SDIN",
+  "41253": "KCL_MBIN",
+  "41254": "KCL_GZMD",
+  "41255": "KCL_RYRS",
+  "41256": "KCL_ZMLT",
+  "41257": "KCL_EOXW",
+  "41258": "KCL_END"
  },
- "fw_version": "1.30.5",
+ "fw_version": "1.30.6",
  "ime": {
   "families": {
    "en-AU": "RALT",

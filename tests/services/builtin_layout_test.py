@@ -30,8 +30,8 @@ class KeysTest(unittest.TestCase):
         for tag in builtin_layout._table().langs:
             with self.subTest(tag):
                 keys = builtin_layout.keys(*tag.split("-"))
-                legends, outputs = user_lang_outputs.split(keys)
-                user_lang_outputs.encode(outputs, legends)
+                outputs = user_lang_outputs.split(keys)[1]
+                user_lang_outputs.normalize(keys)
                 # The runes and Ogham have fewer signs than a keyboard has keys: 90 and 77 cells
                 self.assertGreater(len(outputs), {"fk-SE": 85, "og-IE": 70}.get(tag, 90))
         self.assertIsNone(builtin_layout.keys("xx", "XX"))

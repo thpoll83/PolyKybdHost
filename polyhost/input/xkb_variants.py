@@ -61,6 +61,11 @@ cw-US, ci-US, mu-US, ap-US, np-US and ls-US (Choctaw, Chickasaw, Mvskoke, Wester
 Perce, Lushootseed) have no xkb layout, and the default `us` is the closest one. mc-CA (Mi'kmaw)
 and pq-CA (Wolastoqey) have none either; they use `us`, as cr-CA does.
 
+gz-MD, ry-RS and zm-LT are Gagauz `md(gag)`, Pannonian Rusyn `rs(rue)` and Samogitian `lt(sgs)`.
+eo-XW is Esperanto, `epo`. jh-IN, jk-IN and sd-IN (Santali, Kashmiri and Sindhi in Devanagari) use
+the default `in`; mb-IN, Manipuri in Bengali script, uses the Bengali layout as bn-IN does. None of
+the last three has a layout with all of its letters.
+
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
 
@@ -159,6 +164,11 @@ XKB_VARIANTS = {
     "um-RU": ("ru", "udm"),
     "ab-GE": ("ru", "ab"),
     "az-IR": ("ir", "azb"),
+    "mb-IN": ("in", "ben"),
+    "gz-MD": ("md", "gag"),
+    "ry-RS": ("rs", "rue"),
+    "zm-LT": ("lt", "sgs"),
+    "eo-XW": ("epo", ""),
 }
 
 

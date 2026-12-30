@@ -1,5 +1,5 @@
 {
- "fw_version": "1.30.5",
+ "fw_version": "1.30.6",
  "named": {
   "ACUTE_ACCENT": [
    180
@@ -1122,6 +1122,12 @@
   ],
   "BENGALI_09CE": [
    2510
+  ],
+  "BENGALI_09DC": [
+   2524
+  ],
+  "BENGALI_09DD": [
+   2525
   ],
   "BENGALI_09DF": [
    2527
@@ -2272,6 +2278,9 @@
   "DEVANAGARI_0958": [
    2392
   ],
+  "DEVANAGARI_0959": [
+   2393
+  ],
   "DEVANAGARI_095A": [
    2394
   ],
@@ -2280,6 +2289,9 @@
   ],
   "DEVANAGARI_095C": [
    2396
+  ],
+  "DEVANAGARI_095D": [
+   2397
   ],
   "DEVANAGARI_095E": [
    2398
@@ -2434,6 +2446,12 @@
   "DEVA_DC_0903": [
    57602
   ],
+  "DEVA_DC_093A": [
+   58800
+  ],
+  "DEVA_DC_093B": [
+   58801
+  ],
   "DEVA_DC_093C": [
    57603
   ],
@@ -2484,6 +2502,15 @@
   ],
   "DEVA_DC_094D": [
    57619
+  ],
+  "DEVA_DC_094F": [
+   58802
+  ],
+  "DEVA_DC_0956": [
+   58803
+  ],
+  "DEVA_DC_0957": [
+   58804
   ],
   "DEVISION_SIGN": [
    247
