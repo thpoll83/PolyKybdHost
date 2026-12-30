@@ -9,6 +9,11 @@ from polyhost.services.win_layout import BASE, CAPS, OPTION, SHIFT, SHIFT_OPTION
 Q, W, E, A, Y, Z, ONE, QUOTE, HASH, O = 0x10, 0x11, 0x12, 0x1E, 0x15, 0x2C, 2, 0x28, 0x2B, 0x18
 CAPS_SHIFT, CONTROL = 5, 6
 
+# Dead keys that type another character with Caps Lock on macOS (˘ and ;, ˉ and /). Windows reads
+# the row after a key for the accents or for the Caps Lock characters, so the layout has the
+# accents only. Both characters are on another key too: Shift+, and AltGr+/.
+DEAD_WITH_CAPS = {"mc-CA": ("KC_SEMICOLON", "KC_SLASH")}
+
 
 class Dll:
     """A layout DLL as win32k.sys reads it. Every address must be inside the section and be
@@ -255,7 +260,9 @@ class WinLayoutTest(unittest.TestCase):
             with self.subTest(tag):
                 keys = builtin_layout.keys(*tag.split("-"))
                 layout = generate("builtin-" + tag, keys)
-                self.assertEqual({s[2] for s in layout.skipped}, {win_layout.SAME_KEY})
+                self.assertIn(win_layout.SAME_KEY, {s[2] for s in layout.skipped})
+                self.assertEqual({s for s in layout.skipped if s[2] != win_layout.SAME_KEY},
+                                 {(key, "caps", win_layout.NO_CAPS) for key in DEAD_WITH_CAPS.get(tag, ())})
                 windows = Windows(Dll(layout.dll("x64"), "x64"))
                 for (code, level), want in layout.expected.items():
                     if isinstance(want, tuple):
