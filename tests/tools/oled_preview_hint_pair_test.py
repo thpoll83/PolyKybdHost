@@ -278,7 +278,7 @@ class HalfSizeAltGrTest(_RenderedKeys):
                 "op",                     # Old Persian: the word signs
                 "jw",                     # Javanese in its own script
                 "sy", "mj",               # Syriac, and Malay in Arabic script
-                "sa", "kq", "bx", "dg", "mq",   # five more languages in Devanagari
+                "sa", "kq", "bx", "dg", "mq", "jh", "jk",   # seven more languages in Devanagari
                 "mb"}                     # Manipuri in Bengali script
         on = {lang for i, lang in enumerate(self.L.langs)
               if self._flag(self.L, "letter", i)}

@@ -37,10 +37,10 @@
       "index": 3,
       "file": "asia.plyf",
       "content_version": 10,
-      "size": 233004,
+      "size": 240596,
       "slot_offset": 299008,
       "slot_size": 262144,
-      "sha256": "ad5bbf0ce85d7123"
+      "sha256": "d620c462eb0ca1e2"
     },
     {
       "id": "flags",
