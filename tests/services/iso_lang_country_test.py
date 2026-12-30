@@ -81,7 +81,7 @@ class TestPackedCodec(unittest.TestCase):
         # Without on_skip the unknown pair is still skipped (no exception raised).
         buf = bytearray(iso.encode_packed(["enUS"]))
         buf[0] = 2
-        buf += bytes([254, 0])
+        buf += bytes([0, 255])                 # every language index is in use since set 15
         self.assertEqual(iso.decode_packed(buf), ["enUS"])
 
 

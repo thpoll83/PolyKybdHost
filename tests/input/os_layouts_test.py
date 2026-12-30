@@ -228,6 +228,27 @@ class MissingLettersTest(unittest.TestCase):
                     else:
                         self.assertIn(letter, missing)
 
+    def test_the_layouts_of_language_set_15(self):
+        """The Russian layouts lack letters of Kildin Sámi, and the Myanmar ones letters of Mon."""
+        for lang, country, letter, windows, linux, mac in (
+                ("pj", "SE", "", "0002083b", "se+smi", "PiteSami"),
+                ("uj", "SE", "", "0002083b", "se+smi", "UmeSami"),
+                ("dj", "RU", "ӈ", "00000419", "ru", "*KildinSami"),
+                ("uz", "AF", "", "00000463", "af+uz", "AfghanUzbek"),
+                ("mw", "MM", "ၚ", "00130c00", "*mm+mnw", "Myanmar")):
+            for system, layout in (("windows", windows), ("linux", linux), ("macos", mac)):
+                with self.subTest(lang=lang, system=system):
+                    own = layout.lstrip("*")
+                    self.assertEqual(layout_of(lang, country, system), own)
+                    missing = missing_letters(lang, country, system, own)
+                    if own != layout or not letter:
+                        self.assertEqual(missing, "")
+                    else:
+                        self.assertIn(letter, missing)
+        # Only macOS has the Rohingya script, and no layout of another language is close to it
+        self.assertEqual([layout_of("rh", "MM", system) for system in ("windows", "linux", "macos")],
+                         [None, None, "Hanifi-Rohingya-QWERTY"])
+
     def test_no_letter_is_missing(self):
         for lang, country, system, layout in (
                 ("id", "ID", "windows", "00000409"), ("ru", "RU", "macos", "RussianWin"),

@@ -275,8 +275,8 @@ class HalfSizeAltGrTest(_RenderedKeys):
 
     def test_the_opted_in_set_is_the_scripts_it_claims(self):
         """The setting, read back: every layout that opted in has an Arabic, Syriac, Indic,
-        Tibetan, Javanese, Canadian syllabic or cuneiform script. Nothing else would catch a stray 1 on a
-        Latin layout."""
+        Tibetan, Javanese, Canadian syllabic, cuneiform or Myanmar script, or is a Sami layout.
+        Nothing else would catch a stray 1 on a Latin layout."""
         want = {"ar", "fa", "ur", "ku", "ps", "sd", "ug", "ks",   # Arabic script
                 "hi", "mr", "ne", "bn", "te", "ta", "gu", "pa", "as",
                 "kn", "ml", "or", "si",   # Indic, and Sinhala
@@ -287,11 +287,13 @@ class HalfSizeAltGrTest(_RenderedKeys):
                 "jw",                     # Javanese in its own script
                 "sy", "mj",               # Syriac, and Malay in Arabic script
                 "sa", "kq", "bx", "dg", "mq", "jh", "jk",   # seven more languages in Devanagari
-                "mb"}                     # Manipuri in Bengali script
+                "mb",                     # Manipuri in Bengali script
+                "my", "mw",               # Burmese and Mon: the Latin letter beside two letters
+                "se", "lj", "aj", "nj", "tj", "pj", "uj", "dj"}   # Sami (maintainer, 2026-12-30)
         on = {lang for i, lang in enumerate(self.L.langs)
               if self._flag(self.L, "letter", i)}
         self.assertTrue(on, "nothing opted in -- the row is missing or empty")
-        self.assertEqual({l for l in on if l[:2] not in want}, {"az-IR"})   # az-AZ is Latin
+        self.assertEqual({l for l in on if l[:2] not in want}, {"az-IR", "uz-AF"})   # az-AZ and uz-UZ are Latin
 
     def test_all_three_rows_EXIST_even_the_one_nothing_uses(self):
         """⚠️ A row nothing has opted into still has to be in the spreadsheet -- the

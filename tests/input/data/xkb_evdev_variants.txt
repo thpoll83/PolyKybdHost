@@ -153,6 +153,11 @@ ma tifinagh-extended
 ma tifinagh-extended-phonetic
 ma tifinagh-phonetic
 md gag
+mm mnw
+mm mnw-a1
+mm shn
+mm zawgyi
+mm zgt
 ng hausa
 ng igbo
 ng yoruba
