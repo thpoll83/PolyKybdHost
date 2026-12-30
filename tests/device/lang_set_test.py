@@ -404,10 +404,18 @@ class SetsFileTest(unittest.TestCase):
     def test_set_12_adds_8_languages(self):
         firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
         set12 = lang_sets.codes_of(lang_sets.load(), 12)
-        self.assertEqual(set12, firmware)
+        self.assertEqual(set12, firmware[:282])
         self.assertEqual(set12[274:], ["kvRU", "maRU", "xlRU", "umRU", "ihRU", "abGE", "azIR", "htHT"])
         self.assertEqual(lang_sets.load_tags()[12][274:],
                          ["kv-RU", "chm-RU", "xal-RU", "udm-RU", "inh-RU", "ab-GE", "az-Arab-IR", "ht-HT"])
+
+    def test_set_13_adds_8_languages(self):
+        firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
+        set13 = lang_sets.codes_of(lang_sets.load(), 13)
+        self.assertEqual(set13, firmware)
+        self.assertEqual(set13[282:], ["cwUS", "ciUS", "muUS", "apUS", "npUS", "lsUS", "mcCA", "pqCA"])
+        self.assertEqual(lang_sets.load_tags()[13][282:],
+                         ["cho-US", "cic-US", "mus-US", "apw-US", "nez-US", "lut-US", "mic-CA", "pqm-CA"])
 
     def test_known_codes_needs_version_count_and_crc(self):
         sets = [(1, ["enUS", "deDE"]), (2, ["akGH"])]

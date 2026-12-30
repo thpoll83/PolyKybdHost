@@ -33,18 +33,22 @@ TAGS_OUT = ROOT / "polyhost" / "res" / "language_tags.json"
 ENGLISH_LANGUAGES = {"cnr": "Montenegrin", "nah": "Nahuatl", "bn": "Bengali",
                      "tl": "Filipino", "kl": "Greenlandic", "ff": "Fulah",
                      "rar": "Cook Islands Māori", "os": "Ossetian",
-                     "gem": "Runes (Futhark)", "sga": "Old Irish (Ogham)"}
+                     "gem": "Runes (Futhark)", "sga": "Old Irish (Ogham)",
+                     "nez": "Nez Perce", "lut": "Lushootseed", "mus": "Muscogee (Creek)",
+                     "pqm": "Wolastoqey (Maliseet-Passamaquoddy)"}
 ENGLISH_COUNTRIES = {"TR": "Turkey", "HK": "Hong Kong", "PS": "Palestine",
                      "CD": "DR Congo", "MM": "Myanmar", "BA": "Bosnia and Herzegovina"}
 # Each language's own name where CLDR has none. Used for the search only.
-NATIVE = {"ay": "aymar aru", "bi": "Bislama", "ch": "CHamoru",
-          "chm": "марий йылме", "cnr": "crnogorski",
-          "cr": "nēhiyawēwin ᓀᐦᐃᔭᐍᐏᐣ", "crh": "qırımtatar tili", "csb": "kaszëbsczi",
-          "fj": "vosa Vakaviti", "gem": "Runic ᚠᚢᚦᚨᚱᚲ", "got": "gutisk 𐌲𐌿𐍄𐌹𐍃𐌺",
-          "inh": "гӀалгӀай мотт", "kv": "коми кыв",
-          "mh": "kajin M̧ajeļ", "nah": "nāhuatl", "peo": "Pārsa 𐎱𐎠𐎼𐎿",
-          "rar": "Māori Kūki ʻĀirani", "sga": "ogam ᚑᚌᚐᚋ", "sm": "gagana Sāmoa", "tl": "Filipino",
-          "ty": "reo Tahiti", "udm": "удмурт кыл", "uga": "ugrt 𐎜𐎂𐎗𐎚", "xal": "хальмг келн"}
+NATIVE = {"apw": "Ndee biyátiʼ", "ay": "aymar aru", "bi": "Bislama", "ch": "CHamoru",
+          "chm": "марий йылме", "cic": "Chikashshanompaʼ",
+          "cnr": "crnogorski", "cr": "nēhiyawēwin ᓀᐦᐃᔭᐍᐏᐣ", "crh": "qırımtatar tili",
+          "csb": "kaszëbsczi", "fj": "vosa Vakaviti", "gem": "Runic ᚠᚢᚦᚨᚱᚲ",
+          "got": "gutisk 𐌲𐌿𐍄𐌹𐍃𐌺", "inh": "гӀалгӀай мотт", "kv": "коми кыв", "lut": "dxʷləšucid",
+          "mh": "kajin M̧ajeļ", "mus": "Mvskoke", "nah": "nāhuatl",
+          "nez": "nimipuutímt", "peo": "Pārsa 𐎱𐎠𐎼𐎿", "pqm": "Wolastoqey latuwewakon",
+          "rar": "Māori Kūki ʻĀirani", "sga": "ogam ᚑᚌᚐᚋ", "sm": "gagana Sāmoa",
+          "tl": "Filipino", "ty": "reo Tahiti", "udm": "удмурт кыл", "uga": "ugrt 𐎜𐎂𐎗𐎚",
+          "xal": "хальмг келн"}
 # A language that is in another script in one country: keyboard code -> its own name there
 NATIVE_IN = {"az-IR": "تۆرکجه"}
 # ISO 639-3 tag of a second layout -> the code CLDR names the language by.

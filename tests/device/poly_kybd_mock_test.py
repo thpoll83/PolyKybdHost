@@ -177,7 +177,7 @@ class TestPolyKybdMockLanguage(unittest.TestCase):
         self.assertEqual(self.mock.get_current_lang(), "enUS")
 
 
-# The full 282-language firmware list (the cog-generated `languages` table that
+# The full 290-language firmware list (the cog-generated `languages` table that
 # hid_com.c now emits via the packed GET_LANG_LIST_PACKED, cmd 27). Grouped below
 # in the original 15-per-row layout purely for readability.
 _ALL_FIRMWARE_LANGS = (
@@ -199,7 +199,8 @@ _ALL_FIRMWARE_LANGS = (
     "dsDEcbPLszPLatESfuITsxITctUAcvRUosRUfyNLcoFRscITwaBEkwGBgvIM"  # packet 16
     "pzPLrlRStfTRbpBGgpGRilCAutSYopIRfkSEgtUAogIEmnCNjwIDffGNucUZ"  # packet 17
     "sySYolINfaAFykRUacAZozUSmmINmjMYbcBAnsZAljSEajSEnjFItjFIsaIN"  # packet 18
-    "kqINbxINdgINmqINkvRUmaRUxlRUumRUihRUabGEazIRhtHT"      # packet 19
+    "kqINbxINdgINmqINkvRUmaRUxlRUumRUihRUabGEazIRhtHTcwUSciUSmuUS"      # packet 19
+    "apUSnpUSlsUSmcCApqCA"      # packet 20
 )
 
 _ALL_FIRMWARE_LANG_CODES = [
@@ -259,12 +260,13 @@ _ALL_FIRMWARE_LANG_CODES = [
     "bcBA", "nsZA", "ljSE", "ajSE", "njFI", "tjFI", "saIN",
     # packet 19
     "kqIN", "bxIN", "dgIN", "mqIN", "kvRU", "maRU", "xlRU", "umRU",
-    "ihRU", "abGE", "azIR", "htHT",
+    "ihRU", "abGE", "azIR", "htHT", "cwUS", "ciUS", "muUS", "apUS",
+    "npUS", "lsUS", "mcCA", "pqCA",
 ]
 
 
 class TestPolyKybdMockAllFirmwareLanguages(unittest.TestCase):
-    """Mock initialised with the full 282-language set from the firmware."""
+    """Mock initialised with the full 290-language set from the firmware."""
 
     def setUp(self):
         self.mock = make_mock(lang="enUS", langs=_ALL_FIRMWARE_LANGS)
@@ -275,7 +277,7 @@ class TestPolyKybdMockAllFirmwareLanguages(unittest.TestCase):
         self.assertEqual(langs, _ALL_FIRMWARE_LANGS)
 
     def test_lang_list_has_every_entry(self):
-        self.assertEqual(len(self.mock.get_lang_list()), 282)
+        self.assertEqual(len(self.mock.get_lang_list()), 290)
 
     def test_all_language_codes_present(self):
         langs = self.mock.get_lang_list()

@@ -161,7 +161,9 @@ def needed(legends, tables):
             dead = dead.get(system, {} if set(dead) & set(SYSTEMS) else dead)
 
             def shown(level):
-                return letters(legends.norm(keys[row][level]) for row in rows
+                # norm() makes the letter ʼ (U+02BC) an apostrophe, which every layout types
+                return letters(text if (text := keys[row][level]) == "\u02bc" else legends.norm(text)
+                               for row in rows
                                if level not in dead.get(row, ()))
             base = shown("base")
             found = base | shown("shift")
