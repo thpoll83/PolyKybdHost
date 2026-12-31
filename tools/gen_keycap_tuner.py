@@ -362,6 +362,14 @@ def level_glyphs(table: dict, code: str) -> dict:
             for os_name, keys in (table.get(code) or {}).items()}
 
 
+def held_only(table: dict, code: str) -> dict:
+    """{os: [keycode]}: the entries of op.shift_altgr_table() that show only while Shift and
+    AltGr are held (\\x19 HINT_HELD first), so they are no hint."""
+    found = {os_name: [kc for kc, cps in keys.items() if cps[:1] == [op.HINT_HELD]]
+             for os_name, keys in (table.get(code) or {}).items()}
+    return {os_name: keys for os_name, keys in found.items() if keys}
+
+
 ELEMENTS = {"base": "Base", "shift": "Shift", "altgr": "AltGr"}
 
 
@@ -555,7 +563,7 @@ def build_data(qmk: str, codes=None) -> dict:
         # AltGr hint (0 original, 1 small font, 2 half), round-tripped like an offset. `region` groups the
         # layout bar like the keyboard's language menu (from the host's table).
         langs[c] = {"keys": keys, "offsets": offsets, "region": region_of(c), "name": name_of(c), "os": per_os,
-                    "lv": lv, "sa": sa, "ha": ha,
+                    "lv": lv, "sa": sa, "ha": ha, "sh": held_only(op.shift_altgr_table(L), c),
                     # the keys without a hint that show the Shift+AltGr character at rest
                     "rest": op.rest_hint_table(L).get(c) or {},
                     # clipping accepted in an earlier session (lang/bounds_accept.yaml):

@@ -277,6 +277,28 @@ class MissingLettersTest(unittest.TestCase):
                 with self.subTest(lang=lang, system=system):
                     self.assertEqual(layout_of(lang, country, system), layout if system == has else None)
 
+    def test_the_layouts_of_language_set_18(self):
+        """(language, country): the layout of Windows, Linux and macOS, or the close one it offers."""
+        us = ("00000409", "us", "US")
+        layouts = {("me", "ME"): ("00000c1a", "me+cyrillic", "Serbian"),
+                   ("nt", "CA"): ("0002045d", "ca+ike", "Inuktitut-Nattilik"),
+                   ("nk", "CA"): ("0002045d", "ca+ike", "InuttitutNunavik"),
+                   ("kt", "CA"): (us[0], "ca+kut", us[2]), ("sp", "CA"): (us[0], "ca+shs", us[2]),
+                   ("cd", "US"): (us[0], "us+crd", us[2]), ("ax", "US"): (us[0], "us+ats", us[2]),
+                   ("oh", "US"): (us[0], us[1], "Chochenyo"), ("wx", "MX"): ("0000080a", "latam", "Wixarika"),
+                   ("ld", "IT"): ("00000410", "it+lld", "Italian-Pro"),
+                   ("ov", "SE"): ("0000041d", "se+ovd", "Swedish"),
+                   ("ct", "RO"): ("0000041f", "ro+crh_dobruja", "Turkish-QWERTY-PC"),
+                   ("fx", "TW"): (us[0], "tw+indigenous", us[2]), ("xs", "TW"): (us[0], "tw+saisiyat", us[2]),
+                   ("cx", "RU"): ("00020409", "ru+cv_latin", "USInternational-PC"),
+                   ("bl", "BY"): ("00000415", "by+latin", "PolishPro"),
+                   ("pe", "ID"): (None, "id+pegon-phonetic", "Jawi-QWERTY"),
+                   ("gc", "IE"): ("00001809", "ie+CloGaelach", "IrishExtended")}
+        for (lang, country), names in layouts.items():
+            for system, name in zip(("windows", "linux", "macos"), names):
+                with self.subTest(lang=lang, system=system):
+                    self.assertEqual(layout_of(lang, country, system), name)
+
     def test_no_letter_is_missing(self):
         for lang, country, system, layout in (
                 ("id", "ID", "windows", "00000409"), ("ru", "RU", "macos", "RussianWin"),

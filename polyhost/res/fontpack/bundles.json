@@ -17,20 +17,20 @@
       "index": 1,
       "file": "mideast.plyf",
       "content_version": 12,
-      "size": 76088,
+      "size": 76528,
       "slot_offset": 118784,
       "slot_size": 90112,
-      "sha256": "ec4352e02208410a"
+      "sha256": "179d0a7fc629e980"
     },
     {
       "id": "syllabic",
       "index": 2,
       "file": "syllabic.plyf",
       "content_version": 8,
-      "size": 60748,
+      "size": 61844,
       "slot_offset": 208896,
       "slot_size": 73728,
-      "sha256": "15b86f8e8d63d91e"
+      "sha256": "d6952e5cd274ec67"
     },
     {
       "id": "asia",
@@ -77,10 +77,10 @@
       "index": 7,
       "file": "latinbig.plyf",
       "content_version": 4,
-      "size": 187428,
+      "size": 187876,
       "slot_offset": 1347584,
       "slot_size": 225280,
-      "sha256": "f15096eaad3c49ea"
+      "sha256": "b17f323724b5b52c"
     },
     {
       "id": "compose",

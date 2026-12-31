@@ -470,10 +470,22 @@ class SetsFileTest(unittest.TestCase):
     def test_set_17_adds_8_languages(self):
         firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
         set17 = lang_sets.codes_of(lang_sets.load(), 17)
-        self.assertEqual(set17, firmware)
+        self.assertEqual(set17, firmware[:320])
         self.assertEqual(set17[312:], ["buID", "rjID", "fbPH", "mdIQ", "oySO", "mzCN", "xbCN", "oiCN"])
         self.assertEqual(lang_sets.load_tags()[17][312:],
                          ["bug-ID", "rej-ID", "fil-Tglg-PH", "mid-IQ", "so-Osma-SO", "mnc-CN", "sjo-CN", "xal-Mong-CN"])
+
+    def test_set_18_adds_18_languages(self):
+        firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
+        set18 = lang_sets.codes_of(lang_sets.load(), 18)
+        self.assertEqual(set18, firmware)
+        self.assertEqual(set18[320:],
+                         ["meME", "ntCA", "nkCA", "ktCA", "spCA", "cdUS", "axUS", "ohUS", "wxMX",
+                          "ldIT", "ovSE", "ctRO", "fxTW", "xsTW", "cxRU", "blBY", "peID", "gcIE"])
+        self.assertEqual(lang_sets.load_tags()[18][320:],
+                         ["cnr-Cyrl-ME", "iu-Natt-CA", "iu-Nvik-CA", "kut-CA", "shs-CA", "crd-US",
+                          "ats-US", "cst-US", "hch-MX", "lld-IT", "ovd-SE", "crh-RO",
+                          "fox-TW", "xsy-TW", "cv-Latn-RU", "be-Latn-BY", "id-Arab-ID", "ga-Latg-IE"])
 
     def test_known_codes_needs_version_count_and_crc(self):
         sets = [(1, ["enUS", "deDE"]), (2, ["akGH"])]
