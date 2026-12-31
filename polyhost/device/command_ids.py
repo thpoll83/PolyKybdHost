@@ -31,7 +31,7 @@ class HidId(Enum):
 class Cmd(Enum):
     GET_ID = 6
     GET_LANG = 7
-    GET_LANG_LIST = 8  # RETIRED (protocol v2): firmware NACKs it — use GET_LANG_LIST_PACKED (27)
+    GET_LANG_LIST = 8  # RETIRED (protocol v2): firmware NACKs it
     CHANGE_LANG = 9
     SEND_OVERLAY = 10
     OVERLAY_FLAGS_ON = 11
@@ -50,7 +50,7 @@ class Cmd(Enum):
     DISPLAY_OFF = 24
     SET_HANDEDNESS = 25
     SAVE_MRU = 26
-    GET_LANG_LIST_PACKED = 27
+    GET_LANG_LIST_PACKED = 27  # RETIRED (protocol v59): read only from firmware v2..v58; LANG_SET (53) from v46
     IDLE_STYLE = 28  # get/set idle (anti-burn-in) display style (protocol v4+)
     SET_OS = 29  # get/set the active host-OS identity (protocol v7+)
     GLYPH_SCRIPT = 30  # get/set glyph-script override (standard / fantasy, protocol v9+)

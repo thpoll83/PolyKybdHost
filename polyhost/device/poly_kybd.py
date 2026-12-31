@@ -30,10 +30,13 @@ from polyhost.device.prc_packing import PrcReportPacker, prc_record
 from polyhost.services import iso_lang_country, lang_sets
 
 # Minimum firmware PROTOCOL_VERSION required for GET_LANG_LIST_PACKED (the compact
-# 2-byte index encoding of the language list). This is now the *only* way the host
-# reads the list: the legacy ASCII GET_LANG_LIST (cmd 8) has been retired and the
-# firmware NACKs it, so firmware reporting a lower version (or none) is unsupported.
+# 2-byte index encoding of the language list). The legacy ASCII GET_LANG_LIST (cmd 8)
+# has been retired and the firmware NACKs it, so firmware reporting a lower version (or
+# none) is unsupported. From protocol 46 the host reads the list with cmd 53.
 PACKED_LANG_LIST_MIN_PROTOCOL = 2
+# From this protocol the firmware NACKs cmd 27: its one-byte index has no room for another
+# language code, so a list with newer languages is in cmd 53 only.
+PACKED_LANG_LIST_RETIRED_PROTOCOL = 59
 
 # Minimum firmware PROTOCOL_VERSION for the idle-style get/set command (cmd 28).
 IDLE_STYLE_MIN_PROTOCOL = 4
@@ -2650,10 +2653,9 @@ class PolyKybd:
         if self.protocol_version is None:
             self.query_version_info()
 
-        # Protocol v2+ delivers the language list via GET_LANG_LIST_PACKED
-        # (compact 2-byte ISO index pairs). The legacy ASCII GET_LANG_LIST
-        # (cmd 8) has been retired — the firmware NACKs it — so there is no
-        # fallback: firmware older than v2 is simply unsupported here.
+        # Protocol v2 is the first with a list the host can read (cmd 27, and cmd 53
+        # from v46). The legacy ASCII GET_LANG_LIST (cmd 8) has been retired — the
+        # firmware NACKs it — so firmware older than v2 is unsupported here.
         if (self.protocol_version is None
                 or self.protocol_version < PACKED_LANG_LIST_MIN_PROTOCOL):
             return False, (
@@ -2663,7 +2665,8 @@ class PolyKybd:
         return self._enumerate_lang_list()
 
     def _enumerate_lang_list(self) -> tuple[bool, str]:
-        """The language list: cmd 53 from protocol 46, else (or when it fails) cmd 27.
+        """The language list: cmd 53 from protocol 46, else cmd 27. When cmd 53 fails,
+        firmware v46..v58 is asked with cmd 27; from protocol 59 there is no cmd 27.
         Startup and the relist after a user-slot change both read it here, so the two
         never disagree about which languages the keyboard has."""
         self.lang_tags, self._override_tags = {}, {}
@@ -2672,9 +2675,13 @@ class PolyKybd:
         if protocol_supports(self.protocol_version, "lang_set"):
             ok, msg = self._enumerate_lang_set()
             if not ok and protocol_supports(self.protocol_version, "user_lang16"):
-                # cmd 27 lists user languages 0..2 only: read cmd 53 once more first.
+                # cmd 27 lists user languages 0..2 only, and v59 has no cmd 27: read
+                # cmd 53 once more first.
                 logging.warning("Language set (cmd 53) failed (%s); reading it again", msg)
                 ok, msg = self._enumerate_lang_set()
+            if not ok and self.protocol_version >= PACKED_LANG_LIST_RETIRED_PROTOCOL:
+                logging.warning("Language set (cmd 53) failed twice (%s): no language list", msg)
+                return False, msg
             if not ok:
                 logging.warning("Language set (cmd 53) failed (%s); reading the cmd 27 list%s", msg,
                                 " (it leaves out user languages 3..15)"

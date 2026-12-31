@@ -137,7 +137,7 @@ CMD_MIN_PROTOCOL: dict[int, int] = {
     fp.CMD_FONTPACK_STATUS: 6,
 }
 # cmd -> the protocol from which the firmware NACKs it.
-RETIRED_CMDS: dict[int, int] = {Cmd.GET_LANG_LIST.value: 2}
+RETIRED_CMDS: dict[int, int] = {Cmd.GET_LANG_LIST.value: 2, Cmd.GET_LANG_LIST_PACKED.value: 59}
 
 # Wire-format gates that are a FLAG on an existing command rather than a new
 # command. Old firmware does not NACK these -- it misreads them -- so the
@@ -181,7 +181,7 @@ _MAPPING_CMDS = {Cmd.SEND_OVERLAY_MAPPING.value, Cmd.SEND_OVERLAY_MAPPING_W.valu
 def command_known(cmd: int, protocol: int) -> bool:
     """Would firmware at ``protocol`` answer ``cmd`` (rather than NACK it)?"""
     if cmd in RETIRED_CMDS:
-        return protocol < RETIRED_CMDS[cmd]
+        return CMD_MIN_PROTOCOL.get(cmd, 0) <= protocol < RETIRED_CMDS[cmd]
     return cmd in CMD_MIN_PROTOCOL and protocol >= CMD_MIN_PROTOCOL[cmd]
 
 
