@@ -14,6 +14,7 @@ import sys
 import threading
 import time
 
+from PyQt5 import sip
 from PyQt5.QtCore import QObject, Qt, QTimer, pyqtSignal
 from PyQt5.QtWidgets import QApplication, QDialogButtonBox, QMessageBox, QPushButton
 
@@ -57,6 +58,18 @@ def _wait_for_focus_back(foreground, own):
         time.sleep(0.01)
 
 
+def _delete_by_qt(box):
+    """Qt deletes `box` in the event loop after it closed, Python's garbage collector never.
+    Qt sends the closed window one more event when the next window opens. The app's event
+    filter (gui/app_events.py) runs Python code for it, and the collector can start there: a
+    window that it deletes is freed memory for Qt (crashes in CI on Linux and macOS).
+
+    ⚠️ The owner is `box`, not None: with None the collector still clears the Python half of
+    the window, and Qt then calls a slot that is gone."""
+    box.setAttribute(Qt.WA_DeleteOnClose, True)
+    sip.transferto(box, box)
+
+
 class _Button(QPushButton):
     def keyPressEvent(self, event):  # noqa: N802 - Qt name
         if not self.window().drops(event):
@@ -66,10 +79,7 @@ class _Button(QPushButton):
 class _Question(message_box.MessageBox):
     """Drops the keys that are meant for the program the user was typing in: all of them for
     _KEYS_AFTER_MS, and a key that was held down when the window opened. A letter, digit or
-    sign has no use in this window, so it means that the user is still typing.
-
-    ⚠️ No event filter: Python code that runs during a focus event can start the garbage
-    collector, and that deletes a closed window Qt still sends the event to (a crash in CI)."""
+    sign has no use in this window, so it means that the user is still typing."""
 
     on = None                            # the install button: no key presses it
 
@@ -180,7 +190,7 @@ class OsLayoutOffer(QObject):
         never = box.add_button(_f("Keep {layout}", layout=active) if related
                                else _("Don't ask again"), QMessageBox.DestructiveRole, "close")
         box.setWindowFlag(Qt.WindowStaysOnTopHint, True)
-        box.setAttribute(Qt.WA_DeleteOnClose, True)
+        _delete_by_qt(box)
         box.on, box.keyboard, box.later, box.never = on, keyboard, later, never
         box.finished.connect(lambda _r: self._answered(box, code, layout))
         self.box = box
@@ -290,4 +300,5 @@ class OsLayoutOffer(QObject):
     def _tell(self, icon, text):
         # Not modal: a modal window would run the tray's queued events inside this one.
         self.failure = message_box.MessageBox(icon, _("Keyboard layout"), text)
+        _delete_by_qt(self.failure)
         self.failure.show()

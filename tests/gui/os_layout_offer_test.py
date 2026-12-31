@@ -1,4 +1,5 @@
 """gui/os_layout_offer.py: when it asks, and what each button does."""
+import gc
 import os
 import time
 import unittest
@@ -63,6 +64,20 @@ class OfferTest(unittest.TestCase):
         self.helper.turn_on_layout.assert_called_once_with("de")
         self.switch.assert_called_once_with("deDE")
         self.assertIsNone(self.offer.box)
+
+    def test_only_qt_deletes_a_closed_window(self):
+        deleted = []
+        self.offer.offer("deDE")
+        self.offer.box.destroyed.connect(lambda: deleted.append("question"))
+        self.offer._warn("full")
+        self.offer.failure.destroyed.connect(lambda: deleted.append("failure"))
+        self.offer.close()
+        self.offer.failure.close()
+        self.offer.failure = None
+        gc.collect()
+        self.assertEqual(deleted, [])     # Qt can still have an event for them
+        _APP.sendPostedEvents(None, QEvent.DeferredDelete)
+        self.assertEqual(sorted(deleted), ["failure", "question"])
 
     def test_type_from_the_keyboard(self):
         self.saved["type_as_unicode"] = "haw-US"
