@@ -301,6 +301,20 @@ class HostTest(unittest.TestCase):
             self.assertTrue(switch("koKR")[0])
             app.helper.set_language.assert_called_once_with(*layout)
 
+    def test_korean_is_offered_from_the_keyboard_from_protocol_58(self):
+        from polyhost.host import PolyHost
+        for client in (False, True):             # client mode reads the daemon's status
+            for protocol in (57, 58):
+                app, _switch = self._switch_app(protocol=protocol)
+                app._os_typing = {"supported": True, "unicode_ready": True}
+                app._related_layout = None
+                if client:
+                    app.keeb = None
+                    app.core.status_snapshot.return_value = {"protocol": protocol}
+                PolyHost._offer_os_layout(app, "koKR", None)
+                app.os_layout_offer.offer.assert_called_once_with(
+                    "koKR", from_keyboard=protocol >= 58, related=None)
+
     def test_a_user_language_the_keyboard_types_takes_us_english(self):
         app, switch = self._switch_app(installed=("en", "de"))
         self.assertTrue(switch("deDE", "de-DE")[0])               # chosen in the setting
