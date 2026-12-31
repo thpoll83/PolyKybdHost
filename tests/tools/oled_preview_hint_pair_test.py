@@ -288,7 +288,8 @@ class HalfSizeAltGrTest(_RenderedKeys):
                 "sy", "mj",               # Syriac, and Malay in Arabic script
                 "sa", "kq", "bx", "dg", "mq", "jh", "jk",   # seven more languages in Devanagari
                 "mb",                     # Manipuri in Bengali script
-                "my", "mw",               # Burmese and Mon: the Latin letter beside two letters
+                "my", "mw", "hn",         # Burmese, Mon and Shan: the Latin letter beside two letters
+                "tu",                     # Tai Lü: three letters on most keys
                 "se", "lj", "aj", "nj", "tj", "pj", "uj", "dj"}   # Sami (maintainer, 2026-12-30)
         on = {lang for i, lang in enumerate(self.L.langs)
               if self._flag(self.L, "letter", i)}

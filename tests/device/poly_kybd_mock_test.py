@@ -177,7 +177,7 @@ class TestPolyKybdMockLanguage(unittest.TestCase):
         self.assertEqual(self.mock.get_current_lang(), "enUS")
 
 
-# The full 304-language firmware list (the cog-generated `languages` table that
+# The full 312-language firmware list (the cog-generated `languages` table that
 # hid_com.c now emits via the packed GET_LANG_LIST_PACKED, cmd 27). Grouped below
 # in the original 15-per-row layout purely for readability.
 _ALL_FIRMWARE_LANGS = (
@@ -201,7 +201,7 @@ _ALL_FIRMWARE_LANGS = (
     "sySYolINfaAFykRUacAZozUSmmINmjMYbcBAnsZAljSEajSEnjFItjFIsaIN"  # packet 18
     "kqINbxINdgINmqINkvRUmaRUxlRUumRUihRUabGEazIRhtHTcwUSciUSmuUS"      # packet 19
     "apUSnpUSlsUSmcCApqCAjhINjkINsdINmbINgzMDryRSzmLTeoXWpjSEujSE"      # packet 20
-    "djRUuzAFmwMMrhMM"      # packet 21
+    "djRUuzAFmwMMrhMMhnMMlzCNtdCNtuCNsbINhmUSwnINljNO"      # packet 21
 )
 
 _ALL_FIRMWARE_LANG_CODES = [
@@ -265,11 +265,12 @@ _ALL_FIRMWARE_LANG_CODES = [
     "npUS", "lsUS", "mcCA", "pqCA",
     "jhIN", "jkIN", "sdIN", "mbIN", "gzMD", "ryRS", "zmLT", "eoXW",
     "pjSE", "ujSE", "djRU", "uzAF", "mwMM", "rhMM",
+    "hnMM", "lzCN", "tdCN", "tuCN", "sbIN", "hmUS", "wnIN", "ljNO",
 ]
 
 
 class TestPolyKybdMockAllFirmwareLanguages(unittest.TestCase):
-    """Mock initialised with the full 304-language set from the firmware."""
+    """Mock initialised with the full 312-language set from the firmware."""
 
     def setUp(self):
         self.mock = make_mock(lang="enUS", langs=_ALL_FIRMWARE_LANGS)
@@ -280,7 +281,7 @@ class TestPolyKybdMockAllFirmwareLanguages(unittest.TestCase):
         self.assertEqual(langs, _ALL_FIRMWARE_LANGS)
 
     def test_lang_list_has_every_entry(self):
-        self.assertEqual(len(self.mock.get_lang_list()), 304)
+        self.assertEqual(len(self.mock.get_lang_list()), 312)
 
     def test_all_language_codes_present(self):
         langs = self.mock.get_lang_list()
