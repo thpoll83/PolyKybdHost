@@ -37,7 +37,7 @@ def _ancestors(pid: int, depth: int = 8) -> list[int]:
         return [pid] if pid else []
 
 
-def _win32_force_foreground(hwnd: int) -> bool:
+def _win32_force_foreground(hwnd: int, press_alt: bool = True) -> bool:
     """Bring `hwnd` to the front on Windows, and say whether it got there.
 
     ⚠️ Windows refuses SetForegroundWindow from a process that did not receive the
@@ -45,6 +45,8 @@ def _win32_force_foreground(hwnd: int) -> bool:
     then only flashes the taskbar button. The usual way round it: restore a minimized
     window, attach to the foreground thread's input queue for the call, and if that
     is not enough, send a lone Alt press, which makes this process the last input.
+    `press_alt=False` leaves that out, for a window the user did not ask for: the Alt
+    goes to the program they are working in.
     """
     import ctypes
     user32 = ctypes.windll.user32
@@ -55,7 +57,8 @@ def _win32_force_foreground(hwnd: int) -> bool:
     fg = user32.GetForegroundWindow()
     fg_thread = user32.GetWindowThreadProcessId(fg, None) if fg else 0
     me = kernel32.GetCurrentThreadId()
-    attached = bool(fg_thread and fg_thread != me
+    # A thread that does not answer would block this one as well.
+    attached = bool(fg_thread and fg_thread != me and not user32.IsHungAppWindow(fg)
                     and user32.AttachThreadInput(me, fg_thread, True))
     try:
         user32.BringWindowToTop(hwnd)
@@ -65,6 +68,8 @@ def _win32_force_foreground(hwnd: int) -> bool:
             user32.AttachThreadInput(me, fg_thread, False)
     if user32.GetForegroundWindow() == hwnd:
         return True
+    if not press_alt:
+        return False
     user32.keybd_event(VK_MENU, 0, 0, 0)
     user32.keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, 0)
     user32.SetForegroundWindow(hwnd)

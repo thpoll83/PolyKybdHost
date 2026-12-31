@@ -6,7 +6,9 @@ import unittest.mock as mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PyQt5.QtCore import Qt  # noqa: E402
+from PyQt5.QtCore import QEvent, Qt  # noqa: E402
+from PyQt5.QtGui import QKeyEvent  # noqa: E402
+from PyQt5.QtTest import QTest  # noqa: E402
 from PyQt5.QtWidgets import QApplication, QDialog  # noqa: E402
 
 from polyhost.gui import os_layout_offer  # noqa: E402
@@ -50,7 +52,7 @@ class OfferTest(unittest.TestCase):
         box = self.offer.box
         self.assertIn("German", box.text.text())
         self.assertIn("German", box.informative.text())
-        self.assertTrue(box.testAttribute(Qt.WA_ShowWithoutActivating))
+        self.assertFalse(box.testAttribute(Qt.WA_ShowWithoutActivating))
         self.assertFalse(box.isModal())
         self.assertGreaterEqual(box.width(), box.button_box.sizeHint().width())
         self.helper.turn_on_layout.assert_not_called()
@@ -70,6 +72,100 @@ class OfferTest(unittest.TestCase):
         self.assertEqual(self.saved["type_as_unicode"], "de-DE,haw-US")
         self.helper.turn_on_layout.assert_not_called()
         self.switch.assert_called_once_with("deDE")
+
+    def _press(self, *keys, quiet_ms=0):
+        """Press keys in the open question, as the window system would deliver them."""
+        with mock.patch.object(os_layout_offer, "_KEYS_AFTER_MS", quiet_ms):
+            for key in keys:
+                box = self.offer.box
+                if box is None:
+                    return
+                QTest.keyClick(box.focusWidget() or box, key)
+
+    def test_enter_uses_unicode_input_and_esc_is_not_now(self):
+        self.helper.can_install.return_value = True
+        for enter in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
+            self.saved["type_as_unicode"] = ""
+            self.offer.offer("deDE", from_keyboard=True)
+            self._press(enter)
+            self.assertIsNone(self.offer.box)
+            self.assertEqual(self.saved["type_as_unicode"], "de-DE")
+        self.saved["type_as_unicode"] = ""
+        self.offer.offer("ruRU", from_keyboard=True)
+        self._press(Qt.Key_Escape)
+        self.assertIsNone(self.offer.box)
+        self.offer.offer("ruRU", from_keyboard=True)
+        self.assertIsNone(self.offer.box)                 # not again in this run
+        self.assertEqual(self.saved, {os_layout_offer.SETTING: "", "type_as_unicode": ""})
+
+    def test_no_key_installs_a_layout(self):
+        self.helper.can_install.return_value = True
+        moves = (Qt.Key_Tab, Qt.Key_Backtab, Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down)
+        for enter in (Qt.Key_Return, Qt.Key_Space):
+            for from_keyboard in (True, False):
+                for related in (None, ("RussianWin", "ғ")):
+                    for code in ("deDE", "neNP"):         # the system's layout, PolyHost's own
+                        for move in moves:
+                            for times in range(4):
+                                self.offer._not_now.clear()
+                                self.saved[os_layout_offer.SETTING] = ""
+                                self.offer.offer(code, from_keyboard=from_keyboard, related=related)
+                                box = self.offer.box
+                                self._press(*[move] * times)
+                                self.assertIsNot(box.focusWidget(), box.on)
+                                self.assertFalse(box.on.isDefault())
+                                self._press(enter)
+        self._wait(lambda: self.switch.called)
+        self.helper.turn_on_layout.assert_not_called()
+        self.helper.install_layout.assert_not_called()
+
+    def test_enter_does_nothing_when_no_choice_is_harmless(self):
+        self.offer.offer("deDE", related=("RussianWin", "ä"))
+        self._press(Qt.Key_Return)
+        self.assertIsNotNone(self.offer.box)
+        self._press(Qt.Key_Tab, Qt.Key_Return)
+        self.assertIsNone(self.offer.box)                 # "Keep", with the focus on it
+        self.assertEqual(self.saved[os_layout_offer.SETTING], "deDE")
+
+    def test_the_keys_of_someone_who_is_typing_choose_nothing(self):
+        self.offer.offer("deDE", from_keyboard=True)
+        box = self.offer.box
+        self._press(Qt.Key_Return, Qt.Key_Space, Qt.Key_Escape, Qt.Key_Tab, quiet_ms=10000)
+        self.assertIs(self.offer.box, box)
+        self.assertIs(box.focusWidget(), box.keyboard)
+        QTest.qWait(80)
+        self._press(Qt.Key_A, Qt.Key_Space, Qt.Key_Return, quiet_ms=50)
+        self.assertIs(self.offer.box, box)                # still typing
+        held = QKeyEvent(QEvent.KeyPress, Qt.Key_Return, Qt.NoModifier, "\r", True)
+        with mock.patch.object(os_layout_offer, "_KEYS_AFTER_MS", 0):
+            _APP.sendEvent(box.keyboard, held)
+        self.assertIs(self.offer.box, box)
+        QTest.qWait(80)
+        self._press(Qt.Key_Return, quiet_ms=50)
+        self.assertIsNone(self.offer.box)
+
+    def test_the_half_second_starts_again_when_the_window_gets_the_keyboard(self):
+        self.offer.offer("deDE", from_keyboard=True)
+        QTest.qWait(80)
+        _APP.sendEvent(self.offer.box, QEvent(QEvent.WindowActivate))
+        self._press(Qt.Key_Return, quiet_ms=50)
+        self.assertIsNotNone(self.offer.box)
+
+    def test_a_switch_waits_until_the_program_has_the_focus_again(self):
+        """The closed window (7), no window, then the program of the user (9)."""
+        foreground = mock.Mock(side_effect=[7, 0, None, 9, 9])
+        with mock.patch.object(os_layout_offer, "_FOCUS_BACK_MS", 5000):
+            os_layout_offer._wait_for_focus_back(foreground, 7)
+        self.assertEqual(foreground.call_count, 4)
+        foreground = mock.Mock(return_value=7)            # it never comes back
+        with mock.patch.object(os_layout_offer, "_FOCUS_BACK_MS", 30):
+            os_layout_offer._wait_for_focus_back(foreground, 7)
+        self.assertGreater(foreground.call_count, 1)
+
+    def test_the_window_takes_the_keyboard(self):
+        with mock.patch.object(os_layout_offer, "bring_to_front") as front:
+            self.offer.offer("deDE")
+        front.assert_called_once_with(self.offer.box)
 
     def test_japanese_from_the_keyboard_says_that_it_makes_no_kanji(self):
         for code, says in (("jaJP", True), ("koKR", False)):
