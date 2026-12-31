@@ -299,6 +299,24 @@ class MissingLettersTest(unittest.TestCase):
                 with self.subTest(lang=lang, system=system):
                     self.assertEqual(layout_of(lang, country, system), name)
 
+    def test_the_altgr_letters_count_without_an_own_layout(self):
+        """The related layout types every letter of the Normal and Shift legends, and lacks
+        letters that the keycaps show with AltGr."""
+        for lang, country, system, letters in (
+                ("oh", "US", "windows", "áéíñóúčš"), ("oh", "US", "linux", "é"), ("kt", "CA", "windows", "éʔ"),
+                ("cd", "US", "macos", "əʕ"), ("ov", "SE", "windows", "ðłŋ"), ("ov", "SE", "macos", "ðłŋ"),
+                ("ld", "IT", "windows", "ëć"), ("bl", "BY", "windows", "čšŭž"), ("cx", "RU", "macos", "ăğ"),
+                ("gc", "IE", "windows", "ḃċ"), ("nk", "CA", "linux", "ᐁᑌ"), ("kv", "RU", "windows", "ӧ"),
+                ("ma", "RU", "macos", "ҥ")):
+            with self.subTest(lang=lang, system=system):
+                missing = missing_letters(lang, country, system, layout_of(lang, country, system))
+                self.assertLessEqual(set(letters), set(missing))
+        # A dead key of the related layout types them, or the layout is the language's own one
+        for lang, country, system in (("gc", "IE", "macos"), ("sp", "CA", "macos"), ("oh", "US", "macos"),
+                                      ("bl", "BY", "linux"), ("iu", "CA", "linux"), ("de", "DE", "macos")):
+            with self.subTest(lang=lang, system=system):
+                self.assertEqual(missing_letters(lang, country, system, layout_of(lang, country, system)), "")
+
     def test_no_letter_is_missing(self):
         for lang, country, system, layout in (
                 ("id", "ID", "windows", "00000409"), ("ru", "RU", "macos", "RussianWin"),

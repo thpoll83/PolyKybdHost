@@ -377,13 +377,13 @@ const VIEWS=[["normal","Resting","the legend, the Shift preview (blue) and the A
 // character too, unless a legend of the key has it already.
 const PLAIN={esc:[],stack:null,struct:[],dx:0,dy:0};
 function shiftHint(kc,both){const E=(st[kc]||{}).altgr;
- const t=(((DATA.langs[LANG].sa||{})[OS])||{})[kc];let g=null;
- if(!E||E.drop){if(t&&!(E&&E.drop&&!E.odrop))g=t;
+ const t=(((DATA.langs[LANG].sa||{})[OS])||{})[kc],heldEntry=((DATA.langs[LANG].sh||{})[OS]||[]).includes(kc);let g=null;
+ if(!E||E.drop){if(t&&!(E&&E.drop&&!E.odrop)){if(heldEntry&&!both)return null;g=t;}
   else{const d=lvData(kc),s=d&&d.s&&!d.s.miss?d.s.glyph:null,k=st[kc]||{},has=e=>e&&!e.drop&&s&&glyphsOf(e).filter(c=>c>=0x20).join()===s.join();
    if(E&&E.drop&&s&&!has(k.base)&&!has(k.shift))g=s;}
   return g&&g.length?{...PLAIN,glyph:g}:E||null;}
  // An entry of a cell that is as in the firmware says itself whether it is a hint (`sh`: it is not).
- const kept=E.tok===E.otok,same=kept&&E.hold===E.ohold,held=same&&((DATA.langs[LANG].sh||{})[OS]||[]).includes(kc),shown=same&&t!==undefined&&!held;
+ const kept=E.tok===E.otok,same=kept&&E.hold===E.ohold,held=same&&heldEntry,shown=same&&t!==undefined&&!held;
  if(!both&&E.hold&&!shown)return E;
  if(!both&&held)return{...E,hold:true};
  if(kept){if(t===undefined)return E;g=t;}
