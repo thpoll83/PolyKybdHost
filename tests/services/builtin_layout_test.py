@@ -13,6 +13,9 @@ try:
 except XkbError:
     _HAS_XKB = False
 
+#: Keys with a legend of two characters: ꓹꓼ and ꓸꓼ of Lisu, a pair of quotation marks
+TWO_CHARACTERS = {"lzCN": ("KC_W", "KC_S"), "tdCN": ("KC_QUOTE",), "tuCN": ("KC_QUOTE",)}
+
 
 def _cells(lang, country):
     """{(key, variant): what it types} of a language."""
@@ -147,9 +150,11 @@ class LinuxTest(unittest.TestCase):
                 tag = builtin_layout.tag(code[:2], code[2:])
                 layout = xkb_layout.generate(tag, builtin_layout.keys(code[:2], code[2:]))
                 xkb_layout.verify(layout)
-                # The two keys that are one on Linux; every other legend is typed.
+                # The two keys that are one on Linux, and a key that types two characters:
+                # one key types one in xkb. Every other legend is typed.
                 self.assertEqual({(key, why) for key, _level, why in layout.skipped},
-                                 {("KC_NONUS_HASH", xkb_layout.SAME_KEY)})
+                                 {("KC_NONUS_HASH", xkb_layout.SAME_KEY),
+                                  *((key, xkb_layout.SEVERAL_CHARACTERS) for key in TWO_CHARACTERS.get(code, ()))})
                 self.assertEqual(xkb_layout.tag_of(layout.text), tag)
 
     def test_a_composed_letter_that_unicode_splits(self):

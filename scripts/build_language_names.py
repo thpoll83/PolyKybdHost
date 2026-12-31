@@ -37,7 +37,8 @@ ENGLISH_LANGUAGES = {"cnr": "Montenegrin", "nah": "Nahuatl", "bn": "Bengali",
                      "nez": "Nez Perce", "lut": "Lushootseed", "mus": "Muscogee (Creek)",
                      "pqm": "Wolastoqey (Maliseet-Passamaquoddy)",
                      "rsk": "Pannonian Rusyn", "sje": "Pite Sami", "sju": "Ume Sami",
-                     "sjd": "Kildin Sami", "mnw": "Mon", "rhg": "Rohingya"}
+                     "sjd": "Kildin Sami", "mnw": "Mon", "rhg": "Rohingya",
+                     "lis": "Lisu", "tdd": "Tai Nüa", "khb": "Tai Lü", "srb": "Sora"}
 ENGLISH_COUNTRIES = {"TR": "Turkey", "HK": "Hong Kong", "PS": "Palestine",
                      "CD": "DR Congo", "MM": "Myanmar", "BA": "Bosnia and Herzegovina",
                      "XW": "World"}
@@ -47,12 +48,14 @@ NATIVE = {"apw": "Ndee biyátiʼ", "ay": "aymar aru", "bi": "Bislama", "ch": "CH
           "cnr": "crnogorski", "cr": "nēhiyawēwin ᓀᐦᐃᔭᐍᐏᐣ", "crh": "qırımtatar tili",
           "csb": "kaszëbsczi", "fj": "vosa Vakaviti", "gag": "gagauz dili",
           "gem": "Runic ᚠᚢᚦᚨᚱᚲ",
-          "got": "gutisk 𐌲𐌿𐍄𐌹𐍃𐌺", "inh": "гӀалгӀай мотт", "kv": "коми кыв", "lut": "dxʷləšucid",
+          "got": "gutisk 𐌲𐌿𐍄𐌹𐍃𐌺", "hmn": "Hmoob 𖬌𖬣𖬵",
+          "inh": "гӀалгӀай мотт", "khb": "ᦅᧄᦺᦑᦟᦹᧉ", "kv": "коми кыв", "lis": "ꓡꓲ-ꓢꓴ",
+          "lut": "dxʷləšucid",
           "mh": "kajin M̧ajeļ", "mnw": "ဘာသာမန်", "mus": "Mvskoke", "nah": "nāhuatl",
-          "nez": "nimipuutímt", "peo": "Pārsa 𐎱𐎠𐎼𐎿", "pqm": "Wolastoqey latuwewakon",
+          "nez": "nimipuutímt", "nnp": "𞋒𞋀𞋉𞋃𞋕", "peo": "Pārsa 𐎱𐎠𐎼𐎿", "pqm": "Wolastoqey latuwewakon",
           "rar": "Māori Kūki ʻĀirani", "rhg": "Ruáingga 𐴌𐴗𐴥𐴝𐴙𐴚𐴒𐴙𐴝", "rsk": "руски язик", "sga": "ogam ᚑᚌᚐᚋ", "sgs": "žemaitiu kalba",
           "sjd": "кӣллт са̄мь кӣлл", "sje": "bidumsámegiella", "sju": "ubmejesámiengiälla",
-          "sm": "gagana Sāmoa",
+          "sm": "gagana Sāmoa", "srb": "𑃐𑃚𑃝", "tdd": "ᥖᥭᥰ ᥘᥫᥴ",
           "tl": "Filipino", "ty": "reo Tahiti", "udm": "удмурт кыл", "uga": "ugrt 𐎜𐎂𐎗𐎚",
           "xal": "хальмг келн"}
 # A language that is in another script in one country: keyboard code -> its own name there

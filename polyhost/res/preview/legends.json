@@ -1102,9 +1102,17 @@
   "41261": "KCL_UZAF",
   "41262": "KCL_MWMM",
   "41263": "KCL_RHMM",
-  "41264": "KCL_END"
+  "41264": "KCL_HNMM",
+  "41265": "KCL_LZCN",
+  "41266": "KCL_TDCN",
+  "41267": "KCL_TUCN",
+  "41268": "KCL_SBIN",
+  "41269": "KCL_HMUS",
+  "41270": "KCL_WNIN",
+  "41271": "KCL_LJNO",
+  "41272": "KCL_END"
  },
- "fw_version": "1.30.8",
+ "fw_version": "1.32.0",
  "ime": {
   "families": {
    "en-AU": "RALT",
