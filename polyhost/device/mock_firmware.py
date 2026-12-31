@@ -42,7 +42,7 @@ from polyhost.device.key_images import KEY_OVERLAY_BASE, KEY_OVERLAY_COUNT
 from polyhost.device import hid_fontpack as fp
 from polyhost.device import hid_fw_up as fw
 from polyhost.device.command_ids import Cmd, HidId
-from polyhost.device.device_settings import DeviceSettings
+from polyhost.device.device_settings import OVERLAY_POOL_CAPACITY, DeviceSettings
 from polyhost.device.hid_helper import HidHelper
 from polyhost.device.mock_pipe import PIPE_MIN_PROTOCOL, MockPipe
 from polyhost.device.overlay_sim import OVERLAY_BYTES, OverlayFirmwareSim
@@ -125,6 +125,7 @@ CMD_MIN_PROTOCOL: dict[int, int] = {
     Cmd.SCREEN_FX.value: 42,
     Cmd.LANG_SET.value: 46,
     Cmd.REGIONAL_FLAGS.value: 50,
+    Cmd.TEXT_CONVERSION.value: 62,
     fw.CMD_FW_UP_BEGIN: 0,
     fw.CMD_FW_UP_CHUNK: 0,
     fw.CMD_FW_UP_COMMIT: 0,
@@ -713,6 +714,92 @@ class MockFirmware:
             return _reply(Cmd.REGIONAL_FLAGS.value, False)
         return _reply(Cmd.REGIONAL_FLAGS.value,
                       body=getattr(self, "regional_mask", 0).to_bytes(8, "little"))
+
+    # The kana that wait (None: the keyboard makes none now). A test types with ime_type()
+    # and presses keys with ime_ask(); what the computer got is in ime_typed.
+    ime_waiting = None
+    ime_intl = False
+    ime_serial = 0
+    ime_request = (0, 0, 0)          # kind, id, argument
+    ime_list = None                  # (serial, count, page, pages, small slots, large slots)
+    ime_converts = False
+
+    def ime_type(self, waiting):
+        self.ime_waiting = waiting
+        self.ime_serial = (self.ime_serial + 1) & 0xFF
+        if not waiting:
+            self.ime_list = None
+
+    def ime_ask(self, kind, arg=0):
+        if not self.ime_converts:
+            return False
+        self.ime_request = (kind, (self.ime_request[1] + 1) & 0xFF, arg)
+        self.ime_parts = b""
+        return True
+
+    def _text_conversion(self, p):
+        """cmd 55 (protocol v62+), firmware keys_com/ime_candidates.c."""
+        from polyhost.device.command_ids import TextConversion as T
+        from polyhost.util import prc_codec
+        import numpy as np
+        cmd, op = Cmd.TEXT_CONVERSION.value, p[2]
+        text = (self.ime_waiting or "").encode("utf-16-le")
+        kind, ident, arg = self.ime_request
+        if op == T.READ:
+            self.ime_converts = self.ime_waiting is not None and p[4] == 1
+            flags = ((T.MAKES_KANA if self.ime_waiting is not None else 0)
+                     | (T.INTL_HELD if self.ime_intl else 0))
+            return _reply(cmd, body=bytes([
+                flags, self.ime_serial, kind, ident, arg, self.ime_list[0] if self.ime_list else 0,
+                len(text) // 2, p[3]]) + text[2 * p[3]:2 * (p[3] + T.READ_CHARS)])
+        if op == T.PICTURES:
+            at, done = 3, False
+            while at + 7 <= REPORT_SIZE and p[at + 6]:
+                slot, (top, left, h, w, n) = p[at] | p[at + 1] << 8, p[at + 2:at + 7]
+                payload = bytes(p[at + 7:at + 7 + n])
+                at += 7 + n
+                index = slot & ~T.FIRST_STRIP
+                if at > REPORT_SIZE or index >= OVERLAY_POOL_CAPACITY or not h or not w or top + h > FRAME_H or left + w > FRAME_W:
+                    return _reply(cmd, False)
+                old = np.frombuffer(bytes(self.sim.frame(index)), dtype=np.uint8)
+                image = np.unpackbits(old).reshape(FRAME_H, FRAME_W)
+                image[slice(None) if slot & T.FIRST_STRIP else slice(top, top + h)] = 0
+                image[top:top + h, left:left + w] = prc_codec.decode(payload, h, w)
+                self._put(index, bytearray(np.packbits(image).tobytes()), False)
+                done = True
+            return _reply(cmd, done)
+        if op == T.SHOW:
+            slots = [p[i] | p[i + 1] << 8 for i in range(6, 46, 2)]
+            if p[4] > T.KEYS or any(s >= OVERLAY_POOL_CAPACITY and s != T.NO_SLOT for s in slots) or (p[4] and not text):
+                return _reply(cmd, False)
+            if kind in (T.ASK_PAGE_NEXT, T.ASK_PAGE_PREV):
+                self.ime_request = (T.ASK_NOTHING, ident, arg)
+            self.ime_list = (p[3], p[4], p[5] >> 4, p[5] & 0x0F, slots[:p[4]], slots[10:10 + p[4]])
+            return _reply(cmd)
+        if op == T.ANSWER:
+            _id, used, total, at, n = p[3:8]
+            if kind == T.ASK_NOTHING or _id != ident:
+                return _reply(cmd, False)
+            if total:
+                if kind not in (T.ASK_SPACE, T.ASK_PICK):
+                    return _reply(cmd, False)
+                if not at:
+                    self.ime_parts = b""
+                if total > 64 or not n or 2 * at != len(self.ime_parts) or at + n > total:
+                    return _reply(cmd, False)
+                self.ime_parts += bytes(p[8:8 + 2 * n])
+                if len(self.ime_parts) < 2 * total:
+                    return _reply(cmd)
+                typed, rest = self.ime_parts.decode("utf-16-le"), self.ime_waiting[used:]
+            else:
+                typed, rest = "", self.ime_waiting
+            self.ime_request = (T.ASK_NOTHING, ident, arg)
+            if kind == T.ASK_SPACE:              # Space ended the text: the rest goes out as kana
+                typed, rest = typed + rest, ""
+            self.ime_typed = getattr(self, "ime_typed", "") + typed
+            self.ime_type(rest)
+            return _reply(cmd)
+        return _reply(cmd, False)
 
     def _lang_set(self, p):
         """cmd 53 (protocol v46+), firmware lib/hid/hid_com.c hid_cmd_53. The set version
@@ -1816,6 +1903,7 @@ class MockFirmware:
         Cmd.GET_LANG_LIST_PACKED.value: _lang_list_packed,
         Cmd.LANG_SET.value: _lang_set,
         Cmd.REGIONAL_FLAGS.value: _regional_flags,
+        Cmd.TEXT_CONVERSION.value: _text_conversion,
         Cmd.SET_BRIGHTNESS.value: _brightness,
         Cmd.SET_UNICODE_MODE.value: _unicode_mode,
         Cmd.IDLE_STYLE.value: _get_or_set,

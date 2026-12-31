@@ -239,6 +239,15 @@ class OverlayMRUCache:
         """The slot ``content_key`` occupies, or None. Changes nothing (no aging)."""
         return self._cache.get(content_key)
 
+    def rename_aside(self, content_key: tuple, new_key: tuple) -> int | None:
+        """The owner of an aside image puts another one of its images into the same slot.
+        None when the pool no longer holds the first one."""
+        slot = self._cache.pop(content_key, None)
+        if slot is not None:
+            self._cache[new_key] = slot
+            self._version += 1
+        return slot
+
     def allocate_aside(self, content_key: tuple) -> int | None:
         """A slot for an image that no switch maps (an agent card), or None.
 

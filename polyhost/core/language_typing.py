@@ -16,7 +16,8 @@ the keycaps show, also when a layout is installed. The tray then selects US Engl
 of that layout. With US English active the keyboard sends ASCII characters as their US keys
 (TYPE_LEGENDS_US), otherwise as Unicode too (TYPE_LEGENDS). Chinese needs an input
 method, so the choice does not apply to it. Korean syllables follow from the keys alone: a
-keyboard with protocol v58 makes them itself. One with v61 makes Japanese kana, but no kanji.
+keyboard with protocol v58 makes them itself. One with v61 makes Japanese kana, and with v62
+this program turns them into kanji (core/text_conversion.py).
 
 The mode is in the keyboard's RAM. It is sent again after every connect and restart of the
 keyboard. Only the program that switches the computer's layout (host.py) knows whether one
@@ -113,6 +114,11 @@ class LanguageTyping:
         if not tag or (known == lang and typed):
             return UserLang.TYPE_KEYS
         return UserLang.TYPE_ALL if self.unicode_ready() else UserLang.TYPE_REMAP
+
+    def types_text(self, language: str) -> bool:
+        """Does the keyboard show this language ("ja") and make its text itself now?"""
+        return (bool(self._lang) and self._lang[:2] == language
+                and self._sent in (UserLang.TYPE_LEGENDS_US, UserLang.TYPE_LEGENDS))
 
     def apply(self):
         """Send the mode when it differs from the one the keyboard has."""

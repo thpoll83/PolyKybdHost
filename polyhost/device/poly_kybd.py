@@ -13,7 +13,7 @@ from polyhost.settings import PolySettings
 from polyhost.device.bit_packing import (pack_report, pairs_per_report,
                                          plan_mapping_reports)
 from polyhost.device.cmd_composer import compose_cmd, compose_request, expect, compose_cmd_str, compose_roi_header, expectReq
-from polyhost.device.command_ids import (Cmd, Combos, LangSet, ScreenFx, UserLang, HidId, IdleStyle, IdleTimeout, TurnOffTime, OsType, GlyphPlacement, TapTerms,
+from polyhost.device.command_ids import (Cmd, Combos, LangSet, ScreenFx, TextConversion, UserLang, HidId, IdleStyle, IdleTimeout, TurnOffTime, OsType, GlyphPlacement, TapTerms,
                                          GlyphScript, GlyphSize, HostTutorial,
                                          IDLE_STATE_START, IDLE_STATE_STOP, IDLE_STATE_TURN_OFF_NOW,
                                          IDLE_TIMEOUT_WIRE_QUERY, TURN_OFF_WIRE_QUERY, TURN_OFF_WIRE_SET_BASE,
@@ -284,6 +284,9 @@ RGB_SAVE_MIN_PROTOCOL = 57
 HANGUL_TYPING_MIN_PROTOCOL = 58
 # ... and Japanese kana from romaji. Older firmware sends the physical keys of ja-JP.
 KANA_TYPING_MIN_PROTOCOL = 61
+# The host converts the kana that wait on the keyboard into kanji (cmd 55). Firmware v61 NACKs
+# it and types the kana.
+TEXT_CONVERSION_MIN_PROTOCOL = 62
 REGIONAL_OP_GET = 0
 REGIONAL_OP_SET = 1
 REGIONAL_MASK_BITS = 64
@@ -385,6 +388,7 @@ FEATURE_MIN_PROTOCOL = {
     "rgb_save": RGB_SAVE_MIN_PROTOCOL,
     "hangul_typing": HANGUL_TYPING_MIN_PROTOCOL,
     "kana_typing": KANA_TYPING_MIN_PROTOCOL,
+    "text_conversion": TEXT_CONVERSION_MIN_PROTOCOL,
 }
 
 def _cmd40_reply_echo(reply) -> int:
@@ -2142,6 +2146,78 @@ class PolyKybd:
         if got is None:
             return False, "The keyboard refused the regional flag mask"
         return True, got
+
+    # --- text conversion (cmd 55, protocol v62+) -----------------------------
+    # ⚠️ The text is what the user types: never log it, and never put it in a message.
+    def _text_conversion(self, op: int, *payload) -> tuple[bool, Any]:
+        """(True, reply) or (False, message)."""
+        if not self.supports("text_conversion"):
+            return False, (
+                f"Firmware protocol too old for the text conversion "
+                f"(need v{TEXT_CONVERSION_MIN_PROTOCOL}+). Please update the PolyKybd firmware.")
+        result, reply = self.hid.send_and_read_validate(
+            compose_cmd(Cmd.TEXT_CONVERSION, op, *payload), 100, expect(Cmd.TEXT_CONVERSION))
+        if not result:
+            return False, "The keyboard did not answer the text conversion"
+        if bytes(reply[2:3]) != b'.':
+            return False, "The keyboard refused the text conversion"
+        return True, bytes(reply)
+
+    def read_text_conversion(self, converts: bool = True) -> tuple[bool, Any]:
+        """The text that waits and what the typist asked for: (True, dict) or (False, message).
+        `converts` False: the host converts no longer."""
+        text, first = "", None
+        while True:
+            ok, reply = self._text_conversion(TextConversion.READ, len(text), int(converts))
+            if not ok:
+                return False, reply
+            head, total = reply[3:9], reply[9]
+            if first is None:
+                first = head
+            elif head != first or reply[10] != len(text):
+                return False, "The text changed during the read"
+            n = min(TextConversion.READ_CHARS, max(0, total - len(text)))
+            text += reply[11:11 + 2 * n].decode("utf-16-le", "replace")
+            if len(text) >= total or not n:
+                flags, serial, request, ident, arg, shown = head
+                return True, {"kana": bool(flags & TextConversion.MAKES_KANA),
+                              "intl": bool(flags & TextConversion.INTL_HELD),
+                              "serial": serial, "request": request, "id": ident, "arg": arg,
+                              "shown": shown, "text": text}
+
+    def send_conversion_pictures(self, strips) -> tuple[bool, Any]:
+        """One report of strips (slot, first of its picture, top, left, height, width, payload)
+        for both halves."""
+        data = b"".join(
+            (slot | (TextConversion.FIRST_STRIP if first else 0)).to_bytes(2, "little")
+            + bytes([top, left, height, width, len(payload)]) + payload
+            for slot, first, top, left, height, width, payload in strips)
+        if not data or len(data) > self.device_settings.HID_REPORT_SIZE - 3:
+            return False, f"{len(data)} bytes of pictures do not fit one report"
+        return self._text_conversion(TextConversion.PICTURES, *data)
+
+    def show_candidates(self, serial: int, page: int, pages: int, small, large) -> tuple[bool, Any]:
+        """The candidates on the keys 1 to 0 for the text with this serial: the pool slots of
+        their small and large pictures, None for one that is not there yet."""
+        if not (len(small) == len(large) <= TextConversion.KEYS and 0 <= page < 16 and 0 <= pages < 16):
+            return False, "Not a candidate list"
+        slots = b"".join(
+            (TextConversion.NO_SLOT if s is None else s).to_bytes(2, "little")
+            for row in (small, large)
+            for s in (*row, *[None] * (TextConversion.KEYS - len(row))))
+        return self._text_conversion(TextConversion.SHOW, serial & 0xFF, len(small), page << 4 | pages, *slots)
+
+    def answer_conversion(self, ident: int, used: int, text: str) -> tuple[bool, Any]:
+        """Type `text` for the first `used` characters. "": the host has nothing."""
+        data = text.encode("utf-16-le")
+        total, step = len(data) // 2, TextConversion.ANSWER_UNITS
+        for at in range(0, max(total, 1), step):
+            part = data[2 * at:2 * (at + step)]
+            ok, reply = self._text_conversion(
+                TextConversion.ANSWER, ident, used, total, at, len(part) // 2, *part)
+            if not ok:
+                return False, reply
+        return True, "ok"
 
     # --- crash record (cmd 39, protocol v16+) --------------------------------
     def get_crash_record(self, which: int = 0) -> tuple[bool, Any]:

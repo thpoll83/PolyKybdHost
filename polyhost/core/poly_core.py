@@ -490,6 +490,14 @@ class PolyCore(Observable):
         if sys.platform == "darwin":
             self.worker.add_periodic("dark_wake", 1.0, self._dark_wake_periodic)
         self._init_agents()
+        from polyhost.core.text_conversion import TextConversion
+        from polyhost.server.protocol import kanji_picks_path
+        from polyhost.services.ime.picks import Picks
+        self._conversion = TextConversion(
+            self, self._agent_card_cache,
+            Picks(kanji_picks_path() if self._agent_store_on else None, self.log))
+        self._conversion.periodic = self.worker.add_periodic("text_conversion", 0.5,
+                                                             self._conversion.tick)
 
         # Persist the keyboard MRU just before the system sleeps (Linux/logind).
         # The callback fires on the listener's daemon thread; save_mru only
@@ -629,6 +637,9 @@ class PolyCore(Observable):
         store = getattr(self, "_agent_store", None)
         if store is not None:
             store.save_if_changed()     # the agents of this run, for the next start
+        conversion = getattr(self, "_conversion", None)
+        if conversion is not None:
+            conversion.stop()
         self._tick_stop.set()
         if self._tick_thread is not None:
             self._tick_thread.join(timeout=1)
@@ -4038,6 +4049,8 @@ class PolyCore(Observable):
             "host_os": self._os_name(getattr(self, "_last_pushed_os", None)),
             "unicode_mode": getattr(getattr(self, "_last_pushed_unicode_mode", None),
                                     "name", None),
+            # The kanji dictionary: "state" (off, downloading, loading, ready, failed), "percent".
+            "kanji": self._conversion.status() if getattr(self, "_conversion", None) else None,
         }
 
     @staticmethod
@@ -5567,6 +5580,8 @@ class PolyCore(Observable):
         if ((keys is None or {"unicode_send_composition_mode", "type_as_unicode"}.intersection(keys))
                 and getattr(self, "_typing", None) is not None):
             self._typing.apply()
+        if keys is not None and "kanji_conversion" in keys and getattr(self, "_conversion", None) is not None:
+            self._conversion.settings_changed()
         if keys is None or self._GENERIC_ICON_SETTING_KEYS.intersection(keys):
             self._forget_generic_overlays()
         if keys is None or "dev_force_hid_link" in keys:

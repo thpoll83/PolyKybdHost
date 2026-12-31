@@ -203,10 +203,10 @@ class OfferTest(unittest.TestCase):
             self.offer.offer("deDE")
         front.assert_called_once_with(self.offer.box)
 
-    def test_japanese_from_the_keyboard_says_that_it_makes_no_kanji(self):
+    def test_japanese_from_the_keyboard_names_the_kanji_setting(self):
         for code, says in (("jaJP", True), ("koKR", False)):
             self.offer.offer(code, from_keyboard=True)
-            self.assertEqual("without kanji" in self.offer.box.informative.text(), says, code)
+            self.assertEqual("Turn on kanji" in self.offer.box.informative.text(), says, code)
         self.offer.offer("jaJP", from_keyboard=True)
         self.offer.box.keyboard.click()
         self._wait(lambda: self.switch.called)

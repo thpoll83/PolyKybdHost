@@ -103,6 +103,9 @@ DEFAULT_SETTINGS = {
         # Languages the keyboard types itself also when a layout is installed for them
         # ("de-DE,haw-US"), core/language_typing.py.
         "type_as_unicode": "",
+        # Kanji for the Japanese that the keyboard types itself (core/text_conversion.py).
+        # Turning it on downloads 36 MB (services/ime/packages.py).
+        "kanji_conversion": False,
         "brightness_set_daylight_dependent": True,
         "brightness_allow_online_irradiance_request": True,
         "brightness_allow_online_location_lookup": True,

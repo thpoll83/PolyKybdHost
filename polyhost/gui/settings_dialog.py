@@ -84,7 +84,7 @@ SECTIONS = (
         (N_("Tap-Hold Timing"), kbd.TAP_KEYS),
         (N_("Key lighting"), kbd.RGB_KEYS),
         (N_("Unicode input"), ("unicode_send_composition_mode",)),
-        (N_("Keyboard layouts"), ("os_layout_never_offer", "type_as_unicode")),
+        (N_("Keyboard layouts"), ("os_layout_never_offer", "type_as_unicode", "kanji_conversion")),
         (N_("Font packs"), ("fontpack_auto_flash", "fontpack_path")),
         (N_("Emoji search"), ("emoji_search_dict", "emoji_search_dict_file")),
     )),
@@ -147,6 +147,7 @@ ADVANCED_SETTINGS = frozenset((
 SETTING_LABELS = {
     "os_layout_never_offer": N_("Never offer a layout for"),
     "type_as_unicode": N_("Always use Unicode input for"),
+    "kanji_conversion": N_("Kanji for Japanese"),
     "unicode_send_composition_mode": N_("Send Unicode input mode"),
     kbd.BRIGHTNESS: N_("Keycap brightness"),
     kbd.IDLE_STYLE: N_("Idle animation"),
@@ -336,11 +337,16 @@ SETTING_DESCRIPTIONS = {
         "installed for them on this computer, for example de-DE,haw-US. The keyboard "
         "types what its keycaps show, with this computer's Unicode input method. Not for "
         "Chinese. Korean and Japanese need up-to-date keyboard firmware. Japanese is typed as "
-        "hiragana, without kanji. While such a language is active, the app selects "
+        "hiragana, or with kanji when that setting is on. While such a language is active, the app selects "
         "the US English layout on this computer. Letters and shortcuts then work as normal "
         "key presses, and only characters such as ü are sent as Unicode. Without a US "
         "English layout, every character is sent as Unicode: held keys do not repeat, and "
         "some programs do not accept it."),
+    "kanji_conversion": N_(
+        "For Japanese typed by the keyboard itself: the keys 1 to 0 show kanji for the kana "
+        "you typed. Space types the first one, the Intl key with a number types that one, and "
+        "Enter types the kana. Needs a dictionary: turning it on downloads 36 MB from pypi.org "
+        "and uses 103 MB on the disk. Your choices are remembered on this computer only."),
     "brightness_set_daylight_dependent": N_(
         "Sets the keycap brightness from the daylight at your location, every ten "
         "minutes."),

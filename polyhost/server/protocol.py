@@ -314,6 +314,11 @@ def agents_store_path() -> str:
     return os.path.join(_config_dir(), "agents.json")
 
 
+def kanji_picks_path() -> str:
+    """What the user picked while typing Japanese (services/ime/picks.py)."""
+    return os.path.join(_config_dir(), "kanji_picks.json")
+
+
 def agent_hook_log_path() -> str:
     """One line for each agent hook run (services/agents/hook_log.py)."""
     return os.path.join(_config_dir(), "agent_hooks.log")

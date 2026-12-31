@@ -145,7 +145,24 @@ class Cmd(Enum):
     # the regional flag with bit n in res/fontpack/lang_flags.json ("regional").
     # Firmware keys_com/regional_flags.c.
     REGIONAL_FLAGS = 54
+    # Text conversion by the host (protocol v62+): data[2] op (TextConversion). The reports
+    # are in the firmware's docs/protocol/protocol-history.md, v62. Firmware
+    # keys_com/ime_candidates.c.
+    TEXT_CONVERSION = 55
 
+
+
+class TextConversion:
+    """Ops and values of cmd 55."""
+    READ, PICTURES, SHOW, ANSWER = range(4)
+    # What the typist asked for.
+    ASK_NOTHING, ASK_SPACE, ASK_PICK, ASK_PAGE_NEXT, ASK_PAGE_PREV = range(5)
+    MAKES_KANA, INTL_HELD = 1, 2        # flags of a read
+    KEYS = 10
+    NO_SLOT = 0xFFFF
+    FIRST_STRIP = 0x8000                # in the slot of a strip: clear the picture before
+    READ_CHARS = 26
+    ANSWER_UNITS = 28
 
 
 class IdleTimeout(Enum):
