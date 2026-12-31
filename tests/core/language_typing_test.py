@@ -6,7 +6,7 @@ import threading
 import unittest
 import unittest.mock as mock
 
-from polyhost.core.language_typing import SETTING, LanguageTyping, chosen, keys_are_letters
+from polyhost.core.language_typing import SETTING, LanguageTyping, can_type, chosen, keys_are_letters
 from polyhost.device.command_ids import UserLang
 from polyhost.device.device_settings import DeviceSettings
 from polyhost.device.mock_firmware import MockFirmware, MockHidHelper
@@ -106,6 +106,16 @@ class LanguageTypingTest(unittest.TestCase):
         self.assertTrue(keys_are_letters("deDE"))
         for code in ("koKR", "jaJP", "zhTW", None):
             self.assertFalse(keys_are_letters(code), code)
+
+    def test_japanese_needs_a_keyboard_that_makes_the_kana_and_is_not_offered(self):
+        for protocol, want in ((None, False), (58, False), (59, True)):
+            with self.subTest(protocol=protocol):
+                for code, tag in (("jaJP", "ja-JP"), ("jaUS", "ja-US")):
+                    self.assertEqual(chosen(tag, code, None, protocol), want)
+                    self.assertFalse(chosen("ko-KR", code, None, protocol))
+                    self.assertFalse(can_type(code, protocol), "it types no kanji")
+                self.assertFalse(chosen("zh-TW", "zhTW", None, protocol))
+                self.assertFalse(chosen("ja-JP", None, None, protocol))
 
     def test_the_mode_of_a_korean_keyboard(self):
         self.core.poly_settings[SETTING] = "ko-KR"

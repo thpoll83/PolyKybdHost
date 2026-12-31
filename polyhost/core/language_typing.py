@@ -16,7 +16,8 @@ the keycaps show, also when a layout is installed. The tray then selects US Engl
 of that layout. With US English active the keyboard sends ASCII characters as their US keys
 (TYPE_LEGENDS_US), otherwise as Unicode too (TYPE_LEGENDS). Japanese and Chinese need an
 input method, so the choice does not apply to them. Korean syllables follow from the keys
-alone: a keyboard with protocol v58 makes them itself.
+alone: a keyboard with protocol v58 makes them itself. One with v59 makes Japanese kana, but no
+kanji: the setting accepts ja-JP for it, and no window offers it.
 
 The mode is in the keyboard's RAM. It is sent again after every connect and restart of the
 keyboard. Only the program that switches the computer's layout (host.py) knows whether one
@@ -45,11 +46,13 @@ def chosen(setting, code, tag=None, protocol=None) -> bool:
     language of its code."""
     if tag:
         return tag in tags(setting)
-    return can_type(code, protocol) and not tags(setting).isdisjoint({code, f"{code[:2]}-{code[2:]}"})
+    can = can_type(code, protocol) or (bool(code) and code[:2] == "ja" and protocol_supports(protocol, "kana_typing"))
+    return can and not tags(setting).isdisjoint({code, f"{code[:2]}-{code[2:]}"})
 
 
 def can_type(code, protocol) -> bool:
-    """Can a keyboard with this protocol type the built-in language `code` from its keycaps?"""
+    """Can a keyboard with this protocol type all text of the built-in language `code` from its
+    keycaps?"""
     if not code or code[:2] in _INPUT_METHOD:
         return False
     return code[:2] != "ko" or protocol_supports(protocol, "hangul_typing")
