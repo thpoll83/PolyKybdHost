@@ -1,46 +1,46 @@
 {
-  "layout_version": 7,
-  "bundle_count": 10,
+  "layout_version": 8,
+  "bundle_count": 11,
   "bundles": [
     {
       "id": "symbol",
       "index": 0,
       "file": "symbol.plyf",
-      "content_version": 15,
-      "size": 98892,
+      "content_version": 16,
+      "size": 98820,
       "slot_offset": 4096,
       "slot_size": 114688,
-      "sha256": "c21ef15e34e69149"
+      "sha256": "90bc317dbfb95c49"
     },
     {
       "id": "mideast",
       "index": 1,
       "file": "mideast.plyf",
-      "content_version": 11,
-      "size": 73916,
+      "content_version": 12,
+      "size": 71856,
       "slot_offset": 118784,
-      "slot_size": 81920,
-      "sha256": "fc4a875411474d72"
+      "slot_size": 90112,
+      "sha256": "2667337f74b2b1ae"
     },
     {
       "id": "syllabic",
       "index": 2,
       "file": "syllabic.plyf",
       "content_version": 8,
-      "size": 97760,
-      "slot_offset": 200704,
-      "slot_size": 98304,
-      "sha256": "f4f1ab8ed9b3da02"
+      "size": 60748,
+      "slot_offset": 208896,
+      "slot_size": 73728,
+      "sha256": "15b86f8e8d63d91e"
     },
     {
       "id": "asia",
       "index": 3,
       "file": "asia.plyf",
       "content_version": 11,
-      "size": 259560,
-      "slot_offset": 299008,
-      "slot_size": 262144,
-      "sha256": "0bd1babb4687859c"
+      "size": 278428,
+      "slot_offset": 282624,
+      "slot_size": 344064,
+      "sha256": "ad2b18e65ba0cfa7"
     },
     {
       "id": "flags",
@@ -48,9 +48,9 @@
       "file": "flags.plyf",
       "content_version": 12,
       "size": 83896,
-      "slot_offset": 561152,
+      "slot_offset": 954368,
       "slot_size": 131072,
-      "sha256": "cb76af1f463cc700"
+      "sha256": "7384a3f9107d94be"
     },
     {
       "id": "emoji",
@@ -59,7 +59,7 @@
       "content_version": 4,
       "size": 225404,
       "slot_offset": 692224,
-      "slot_size": 393216,
+      "slot_size": 262144,
       "sha256": "f776046be90c2fff"
     },
     {
@@ -76,11 +76,11 @@
       "id": "latinbig",
       "index": 7,
       "file": "latinbig.plyf",
-      "content_version": 3,
-      "size": 184224,
+      "content_version": 4,
+      "size": 187428,
       "slot_offset": 1347584,
       "slot_size": 225280,
-      "sha256": "b6a9947dcc73f1d7"
+      "sha256": "f15096eaad3c49ea"
     },
     {
       "id": "compose",
@@ -103,6 +103,16 @@
       "slot_offset": 1572864,
       "slot_size": 524288,
       "sha256": "66ca2a1d138f5366"
+    },
+    {
+      "id": "ancient",
+      "index": 11,
+      "file": "ancient.plyf",
+      "content_version": 1,
+      "size": 17104,
+      "sha256": "1a2aa98be4d26cbd",
+      "slot_offset": 626688,
+      "slot_size": 65536
     }
   ]
 }
