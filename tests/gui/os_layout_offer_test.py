@@ -71,6 +71,15 @@ class OfferTest(unittest.TestCase):
         self.helper.turn_on_layout.assert_not_called()
         self.switch.assert_called_once_with("deDE")
 
+    def test_japanese_from_the_keyboard_says_that_it_makes_no_kanji(self):
+        for code, says in (("jaJP", True), ("koKR", False)):
+            self.offer.offer(code, from_keyboard=True)
+            self.assertEqual("without kanji" in self.offer.box.informative.text(), says, code)
+        self.offer.offer("jaJP", from_keyboard=True)
+        self.offer.box.keyboard.click()
+        self._wait(lambda: self.switch.called)
+        self.assertEqual(self.saved["type_as_unicode"], "ja-JP")
+
     def test_without_a_layout_only_the_keyboard_is_offered(self):
         self.offer.offer("tyPF", from_keyboard=True)
         self.assertIsNone(self.offer.box.on)
@@ -301,19 +310,20 @@ class HostTest(unittest.TestCase):
             self.assertTrue(switch("koKR")[0])
             app.helper.set_language.assert_called_once_with(*layout)
 
-    def test_korean_is_offered_from_the_keyboard_from_protocol_58(self):
+    def test_korean_and_japanese_are_offered_from_the_keyboard_that_makes_them(self):
         from polyhost.host import PolyHost
         for client in (False, True):             # client mode reads the daemon's status
-            for protocol in (57, 58):
+            for code, protocol, can in (("koKR", 57, False), ("koKR", 58, True), ("jaJP", 58, False),
+                                        ("jaJP", 59, True), ("jaUS", 59, True), ("zhTW", 59, False)):
                 app, _switch = self._switch_app(protocol=protocol)
                 app._os_typing = {"supported": True, "unicode_ready": True}
                 app._related_layout = None
                 if client:
                     app.keeb = None
                     app.core.status_snapshot.return_value = {"protocol": protocol}
-                PolyHost._offer_os_layout(app, "koKR", None)
+                PolyHost._offer_os_layout(app, code, None)
                 app.os_layout_offer.offer.assert_called_once_with(
-                    "koKR", from_keyboard=protocol >= 58, related=None)
+                    code, from_keyboard=can, related=None)
 
     def test_a_user_language_the_keyboard_types_takes_us_english(self):
         app, switch = self._switch_app(installed=("en", "de"))

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-31 10:51+0000\n"
+"POT-Creation-Date: 2026-12-31 12:32+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hans_CN\n"
@@ -3710,57 +3710,61 @@ msgstr "系统中没有适用的布局。PolyHost 可以安装一个按键帽显
 msgid "The keyboard can type the characters itself, as Unicode. That installs nothing, but some programs do not accept it. You can change it later in Settings > Keyboard. The computer then uses its US English layout, if it has one."
 msgstr "键盘也可以自行以 Unicode 输入这些字符。这不会安装任何内容，但有些程序不接受。以后可以在“设置 > 键盘”中更改。此时电脑会使用其英语（美国）布局（如果有）。"
 
-#: polyhost/gui/os_layout_offer.py:96 polyhost/gui/os_layout_offer.py:209
+#: polyhost/gui/os_layout_offer.py:95
+msgid "The keyboard types Japanese as hiragana, without kanji."
+msgstr "键盘以平假名输入日语，不含汉字。"
+
+#: polyhost/gui/os_layout_offer.py:98 polyhost/gui/os_layout_offer.py:211
 msgid "Keyboard layout"
 msgstr "键盘布局"
 
-#: polyhost/gui/os_layout_offer.py:97
+#: polyhost/gui/os_layout_offer.py:99
 #, python-brace-format
 msgid "The keyboard shows {language}, but this computer uses the layout {layout} for it."
 msgstr "键盘显示的是 {language}，但这台电脑为该语言使用的布局是 {layout}。"
 
-#: polyhost/gui/os_layout_offer.py:99
+#: polyhost/gui/os_layout_offer.py:101
 #, python-brace-format
 msgid "The keyboard shows {language}, but no active keyboard layout of this computer types it."
 msgstr "键盘显示的是 {language}，但这台电脑上没有已启用的键盘布局能输入该语言。"
 
-#: polyhost/gui/os_layout_offer.py:103
+#: polyhost/gui/os_layout_offer.py:105
 #, python-brace-format
 msgid "Install {system} layout"
 msgstr "安装 {system} 布局"
 
-#: polyhost/gui/os_layout_offer.py:105
+#: polyhost/gui/os_layout_offer.py:107
 msgid "Install PolyKybd layout"
 msgstr "安装 PolyKybd 布局"
 
-#: polyhost/gui/os_layout_offer.py:107
+#: polyhost/gui/os_layout_offer.py:109
 msgid "Use Unicode input"
 msgstr "使用 Unicode 输入"
 
-#: polyhost/gui/os_layout_offer.py:110
+#: polyhost/gui/os_layout_offer.py:112
 msgid "Not now"
 msgstr "暂不"
 
-#: polyhost/gui/os_layout_offer.py:111
+#: polyhost/gui/os_layout_offer.py:113
 #, python-brace-format
 msgid "Keep {layout}"
 msgstr "保留 {layout}"
 
-#: polyhost/gui/os_layout_offer.py:112
+#: polyhost/gui/os_layout_offer.py:114
 msgid "Don't ask again"
 msgstr "不再询问"
 
-#: polyhost/gui/os_layout_offer.py:148 polyhost/gui/os_layout_offer.py:161
+#: polyhost/gui/os_layout_offer.py:150 polyhost/gui/os_layout_offer.py:163
 #: polyhost/host.py:1761
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "设置已应用，但无法保存到设置文件。可能有其他程序正在占用该文件。请稍后再次更改设置以重试，或查看日志。"
 
-#: polyhost/gui/os_layout_offer.py:195 polyhost/gui/user_layout_dialog.py:297
+#: polyhost/gui/os_layout_offer.py:197 polyhost/gui/user_layout_dialog.py:297
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "还剩一个步骤：{step}"
 
-#: polyhost/gui/os_layout_offer.py:201
+#: polyhost/gui/os_layout_offer.py:203
 #, python-brace-format
 msgid "The layout could not be installed: {error}"
 msgstr "无法安装该布局：{error}"

@@ -107,14 +107,15 @@ class LanguageTypingTest(unittest.TestCase):
         for code in ("koKR", "jaJP", "zhTW", None):
             self.assertFalse(keys_are_letters(code), code)
 
-    def test_japanese_needs_a_keyboard_that_makes_the_kana_and_is_not_offered(self):
+    def test_japanese_needs_a_keyboard_that_makes_the_kana(self):
         for protocol, want in ((None, False), (58, False), (59, True)):
             with self.subTest(protocol=protocol):
                 for code, tag in (("jaJP", "ja-JP"), ("jaUS", "ja-US")):
                     self.assertEqual(chosen(tag, code, None, protocol), want)
                     self.assertFalse(chosen("ko-KR", code, None, protocol))
-                    self.assertFalse(can_type(code, protocol), "it types no kanji")
+                    self.assertEqual(can_type(code, protocol), want)
                 self.assertFalse(chosen("zh-TW", "zhTW", None, protocol))
+                self.assertFalse(can_type("zhTW", protocol))
                 self.assertFalse(chosen("ja-JP", None, None, protocol))
 
     def test_the_mode_of_a_korean_keyboard(self):

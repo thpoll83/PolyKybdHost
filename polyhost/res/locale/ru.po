@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-31 10:51+0000\n"
+"POT-Creation-Date: 2026-12-31 12:32+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ru\n"
@@ -3742,57 +3742,61 @@ msgstr "В системе нет подходящей раскладки. PolyHo
 msgid "The keyboard can type the characters itself, as Unicode. That installs nothing, but some programs do not accept it. You can change it later in Settings > Keyboard. The computer then uses its US English layout, if it has one."
 msgstr "Клавиатура может сама печатать символы как Unicode. При этом ничего не устанавливается, но некоторые программы это не принимают. Это можно изменить позже в разделе «Настройки > Клавиатура». Компьютер тогда использует свою раскладку «английская (США)», если она есть."
 
-#: polyhost/gui/os_layout_offer.py:96 polyhost/gui/os_layout_offer.py:209
+#: polyhost/gui/os_layout_offer.py:95
+msgid "The keyboard types Japanese as hiragana, without kanji."
+msgstr "Клавиатура вводит японский текст хираганой, без кандзи."
+
+#: polyhost/gui/os_layout_offer.py:98 polyhost/gui/os_layout_offer.py:211
 msgid "Keyboard layout"
 msgstr "Раскладка клавиатуры"
 
-#: polyhost/gui/os_layout_offer.py:97
+#: polyhost/gui/os_layout_offer.py:99
 #, python-brace-format
 msgid "The keyboard shows {language}, but this computer uses the layout {layout} for it."
 msgstr "Клавиатура показывает {language}, но этот компьютер использует для этого языка раскладку {layout}."
 
-#: polyhost/gui/os_layout_offer.py:99
+#: polyhost/gui/os_layout_offer.py:101
 #, python-brace-format
 msgid "The keyboard shows {language}, but no active keyboard layout of this computer types it."
 msgstr "Клавиатура показывает {language}, но ни одна активная раскладка этого компьютера не печатает на этом языке."
 
-#: polyhost/gui/os_layout_offer.py:103
+#: polyhost/gui/os_layout_offer.py:105
 #, python-brace-format
 msgid "Install {system} layout"
 msgstr "Установить раскладку {system}"
 
-#: polyhost/gui/os_layout_offer.py:105
+#: polyhost/gui/os_layout_offer.py:107
 msgid "Install PolyKybd layout"
 msgstr "Установить раскладку PolyKybd"
 
-#: polyhost/gui/os_layout_offer.py:107
+#: polyhost/gui/os_layout_offer.py:109
 msgid "Use Unicode input"
 msgstr "Использовать ввод Unicode"
 
-#: polyhost/gui/os_layout_offer.py:110
+#: polyhost/gui/os_layout_offer.py:112
 msgid "Not now"
 msgstr "Не сейчас"
 
-#: polyhost/gui/os_layout_offer.py:111
+#: polyhost/gui/os_layout_offer.py:113
 #, python-brace-format
 msgid "Keep {layout}"
 msgstr "Оставить {layout}"
 
-#: polyhost/gui/os_layout_offer.py:112
+#: polyhost/gui/os_layout_offer.py:114
 msgid "Don't ask again"
 msgstr "Больше не спрашивать"
 
-#: polyhost/gui/os_layout_offer.py:148 polyhost/gui/os_layout_offer.py:161
+#: polyhost/gui/os_layout_offer.py:150 polyhost/gui/os_layout_offer.py:163
 #: polyhost/host.py:1761
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "Настройки применены, но их не удалось сохранить в файл настроек. Возможно, файл открыт другой программой. Чтобы повторить попытку, позже снова измените любую настройку, или посмотрите журнал."
 
-#: polyhost/gui/os_layout_offer.py:195 polyhost/gui/user_layout_dialog.py:297
+#: polyhost/gui/os_layout_offer.py:197 polyhost/gui/user_layout_dialog.py:297
 #, python-brace-format
 msgid "One step is left: {step}"
 msgstr "Остался один шаг: {step}"
 
-#: polyhost/gui/os_layout_offer.py:201
+#: polyhost/gui/os_layout_offer.py:203
 #, python-brace-format
 msgid "The layout could not be installed: {error}"
 msgstr "Не удалось установить раскладку: {error}"

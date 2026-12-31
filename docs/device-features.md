@@ -302,7 +302,7 @@ full wiring, the preview rendering and the label-measurement rules are in
   slot 10 (`docs/fontpack.md`).
   A language in the setting `type_as_unicode` (not Chinese; Korean from v58,
   `"hangul_typing"`: the keyboard makes the syllables; Japanese from v59, `"kana_typing"`: it makes
-  the kana and no kanji, so the layout window does not offer it) gets 3 or 4,
+  the kana and no kanji) gets 3 or 4,
   and the tray selects US English instead of its layout (`us_layout_active` of each input
   helper confirms that). Any other built-in language gets 0. A user language gets 0 when the
   tray reports that an installed layout types it; else 2 when this computer takes Unicode input (WinCompose,

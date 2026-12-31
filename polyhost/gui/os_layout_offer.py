@@ -91,6 +91,8 @@ class OsLayoutOffer(QObject):
                           "installs nothing, but some programs do not accept it. You can "
                           "change it later in Settings > Keyboard. The computer then uses its "
                           "US English layout, if it has one."))
+            if code[:2] == "ja":
+                text.append(_("The keyboard types Japanese as hiragana, without kanji."))
         language = label(f"{code[:2]}-{code[2:]}")
         box = message_box.MessageBox(
             QMessageBox.Question, _("Keyboard layout"),
