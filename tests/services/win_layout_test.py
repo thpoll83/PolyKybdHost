@@ -273,7 +273,8 @@ class WinLayoutTest(unittest.TestCase):
             with self.subTest(tag):
                 keys = builtin_layout.keys(*tag.split("-"))
                 layout = generate("builtin-" + tag, keys)
-                self.assertIn(win_layout.SAME_KEY, {s[2] for s in layout.skipped})
+                if tag != "fb-PH":      # Baybayin has nothing on the two keys that are one
+                    self.assertIn(win_layout.SAME_KEY, {s[2] for s in layout.skipped})
                 self.assertEqual({s for s in layout.skipped if s[2] != win_layout.SAME_KEY},
                                  {(key, "caps", win_layout.NO_CAPS) for key in without_caps(tag, keys)})
                 windows = Windows(Dll(layout.dll("x64"), "x64"))

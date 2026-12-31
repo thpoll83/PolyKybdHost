@@ -266,6 +266,17 @@ class MissingLettersTest(unittest.TestCase):
         self.assertEqual([layout_of("lj", "NO", system) for system in ("windows", "linux", "macos")],
                          ["0001043b", "no+smi", "JulevSami-Norway"])
 
+    def test_the_layouts_of_language_set_17(self):
+        """One system has a layout for each. No other layout is close to these scripts."""
+        own = {"bu": ("ID", "windows", "000b0c00"), "rj": ("ID", "macos", "Rejang-QWERTY"),
+               "fb": ("PH", "linux", "ph+qwerty-bay"), "md": ("IQ", "macos", "Mandaic-Arabic"),
+               "oy": ("SO", "windows", "000e0c00"), "mz": ("CN", "linux", "cn+mon_trad_manchu"),
+               "xb": ("CN", "linux", "cn+mon_trad_xibe"), "oi": ("CN", "linux", "cn+mon_trad_todo")}
+        for lang, (country, has, layout) in own.items():
+            for system in ("windows", "linux", "macos"):
+                with self.subTest(lang=lang, system=system):
+                    self.assertEqual(layout_of(lang, country, system), layout if system == has else None)
+
     def test_no_letter_is_missing(self):
         for lang, country, system, layout in (
                 ("id", "ID", "windows", "00000409"), ("ru", "RU", "macos", "RussianWin"),

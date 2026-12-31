@@ -17,10 +17,10 @@
       "index": 1,
       "file": "mideast.plyf",
       "content_version": 12,
-      "size": 71856,
+      "size": 76088,
       "slot_offset": 118784,
       "slot_size": 90112,
-      "sha256": "2667337f74b2b1ae"
+      "sha256": "ec4352e02208410a"
     },
     {
       "id": "syllabic",
@@ -37,10 +37,10 @@
       "index": 3,
       "file": "asia.plyf",
       "content_version": 11,
-      "size": 278428,
+      "size": 289484,
       "slot_offset": 282624,
       "slot_size": 344064,
-      "sha256": "ad2b18e65ba0cfa7"
+      "sha256": "6f291bb475f9eab2"
     },
     {
       "id": "flags",

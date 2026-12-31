@@ -1110,7 +1110,15 @@
   "41269": "KCL_HMUS",
   "41270": "KCL_WNIN",
   "41271": "KCL_LJNO",
-  "41272": "KCL_END"
+  "41272": "KCL_BUID",
+  "41273": "KCL_RJID",
+  "41274": "KCL_FBPH",
+  "41275": "KCL_MDIQ",
+  "41276": "KCL_OYSO",
+  "41277": "KCL_MZCN",
+  "41278": "KCL_XBCN",
+  "41279": "KCL_OICN",
+  "41280": "KCL_END"
  },
  "fw_version": "1.32.2",
  "ime": {
