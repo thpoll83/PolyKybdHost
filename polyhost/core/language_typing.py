@@ -14,8 +14,9 @@ offers to turn one on (gui/os_layout_offer.py).
 The user's own choice for any language (setting "type_as_unicode"): the keyboard types what
 the keycaps show, also when a layout is installed. The tray then selects US English instead
 of that layout. With US English active the keyboard sends ASCII characters as their US keys
-(TYPE_LEGENDS_US), otherwise as Unicode too (TYPE_LEGENDS). Japanese, Korean and Chinese
-need an input method, so the choice does not apply to them.
+(TYPE_LEGENDS_US), otherwise as Unicode too (TYPE_LEGENDS). Japanese and Chinese need an
+input method, so the choice does not apply to them. Korean syllables follow from the keys
+alone: a keyboard with protocol v58 makes them itself.
 
 The mode is in the keyboard's RAM. It is sent again after every connect and restart of the
 keyboard. Only the program that switches the computer's layout (host.py) knows whether one
@@ -30,7 +31,7 @@ from polyhost.device.poly_kybd import protocol_supports
 SETTING = "type_as_unicode"
 _READY_TTL_S = 15
 _RETRY_S = 30
-_INPUT_METHOD = ("ja", "ko", "zh")
+_INPUT_METHOD = ("ja", "zh")
 
 
 def tags(value) -> set:
@@ -38,17 +39,26 @@ def tags(value) -> set:
     return {t.strip() for t in value.split(",") if t.strip()} if isinstance(value, str) else set()
 
 
-def chosen(setting, code, tag=None) -> bool:
-    """Did the user choose that the keyboard types the language `code` ("deDE")? `tag` is
-    the one of a user language, which replaces the built-in language of its code."""
+def chosen(setting, code, tag=None, protocol=None) -> bool:
+    """Did the user choose that the keyboard types the language `code` ("deDE"), and can one
+    with this protocol? `tag` is the one of a user language, which replaces the built-in
+    language of its code."""
     if tag:
         return tag in tags(setting)
-    return can_type(code) and not tags(setting).isdisjoint({code, f"{code[:2]}-{code[2:]}"})
+    return can_type(code, protocol) and not tags(setting).isdisjoint({code, f"{code[:2]}-{code[2:]}"})
 
 
-def can_type(code) -> bool:
-    """Can the keyboard type the built-in language `code` from its keycaps?"""
-    return bool(code) and code[:2] not in _INPUT_METHOD
+def can_type(code, protocol) -> bool:
+    """Can a keyboard with this protocol type the built-in language `code` from its keycaps?"""
+    if not code or code[:2] in _INPUT_METHOD:
+        return False
+    return code[:2] != "ko" or protocol_supports(protocol, "hangul_typing")
+
+
+def keys_are_letters(code) -> bool:
+    """Is a layout made of the keycap legends enough to type the built-in language `code`? A
+    layout makes no Korean syllables."""
+    return bool(code) and code[:2] not in (*_INPUT_METHOD, "ko")
 
 
 class LanguageTyping:
@@ -94,7 +104,7 @@ class LanguageTyping:
     def mode_for(self, lang) -> int:
         tag = self._core.keeb.user_lang_tag(lang)
         known, typed, us = self._layout
-        if chosen(self._core.poly_settings.get(SETTING), lang, tag):
+        if chosen(self._core.poly_settings.get(SETTING), lang, tag, self._core.keeb.protocol_version):
             return UserLang.TYPE_LEGENDS_US if known == lang and us else UserLang.TYPE_LEGENDS
         if not tag or (known == lang and typed):
             return UserLang.TYPE_KEYS

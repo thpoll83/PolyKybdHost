@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-29 10:24+0000\n"
+"POT-Creation-Date: 2026-12-29 22:28+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hans_CN\n"
@@ -559,7 +559,7 @@ msgstr ""
 "（本机）"
 
 #: polyhost/gui/about_dialog.py:200 polyhost/gui/settings_dialog.py:80
-#: polyhost/host.py:2180
+#: polyhost/host.py:2184
 msgid "Keyboard"
 msgstr "键盘"
 
@@ -1145,7 +1145,7 @@ msgid "ok"
 msgstr "正常"
 
 #. TRANSLATORS: font-pack bundle state in a status table
-#: polyhost/gui/cmd_menu.py:474 polyhost/host.py:2373
+#: polyhost/gui/cmd_menu.py:474 polyhost/host.py:2377
 msgid "stale"
 msgstr "过时"
 
@@ -1165,7 +1165,7 @@ msgstr "随附"
 msgid "PolyKybd commands (*.poly.cmd)"
 msgstr "PolyKybd 命令（*.poly.cmd）"
 
-#: polyhost/gui/cmd_menu.py:485 polyhost/host.py:2504
+#: polyhost/gui/cmd_menu.py:485 polyhost/host.py:2508
 msgid "Open file"
 msgstr "打开文件"
 
@@ -2183,8 +2183,8 @@ msgstr "请注销并重新登录以启动该扩展。"
 msgid "Log out and back in: GNOME starts a new extension only at login."
 msgstr "请注销并重新登录：GNOME 只在登录时启动新扩展。"
 
-#: polyhost/gui/hid_fw_up_dialog.py:170 polyhost/host.py:3066
-#: polyhost/host.py:3110 polyhost/host.py:3153
+#: polyhost/gui/hid_fw_up_dialog.py:170 polyhost/host.py:3070
+#: polyhost/host.py:3114 polyhost/host.py:3157
 msgid "Firmware Update"
 msgstr "固件更新"
 
@@ -2900,7 +2900,7 @@ msgstr "无预览数据（随附或检出副本中均无）"
 msgid "the shipped language table is missing"
 msgstr "随附的语言表缺失"
 
-#: polyhost/gui/layout_dialog/keycap_preview.py:625 polyhost/host.py:3084
+#: polyhost/gui/layout_dialog/keycap_preview.py:625 polyhost/host.py:3088
 msgid "unknown"
 msgstr "未知"
 
@@ -3545,7 +3545,7 @@ msgstr "无匹配项"
 msgid "{index} of {total}"
 msgstr "第 {index} 个，共 {total} 个"
 
-#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:2072
+#: polyhost/gui/mock_board_dialog.py:90 polyhost/host.py:2076
 msgid "Mock keyboard"
 msgstr "模拟键盘"
 
@@ -3751,7 +3751,7 @@ msgid "Don't ask again"
 msgstr "不再询问"
 
 #: polyhost/gui/os_layout_offer.py:148 polyhost/gui/os_layout_offer.py:161
-#: polyhost/host.py:1757
+#: polyhost/host.py:1761
 msgid "The settings are applied, but they could not be saved to the settings file. Another program may be holding it open. Change a setting again later to retry, or see the log."
 msgstr "设置已应用，但无法保存到设置文件。可能有其他程序正在占用该文件。请稍后再次更改设置以重试，或查看日志。"
 
@@ -3917,11 +3917,11 @@ msgstr "键帽"
 msgid "Language flags"
 msgstr "语言旗帜"
 
-#: polyhost/gui/settings_dialog.py:84 polyhost/host.py:1830
+#: polyhost/gui/settings_dialog.py:84 polyhost/host.py:1834
 msgid "Tap-Hold Timing"
 msgstr "点按/按住时间"
 
-#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1826
+#: polyhost/gui/settings_dialog.py:85 polyhost/host.py:1830
 msgid "Key lighting"
 msgstr "按键灯光"
 
@@ -4002,7 +4002,7 @@ msgid "Developer"
 msgstr "开发者"
 
 #: polyhost/gui/settings_dialog.py:129 polyhost/gui/tutorials_dialog.py:38
-#: polyhost/services/lang_regions.py:175
+#: polyhost/services/lang_regions.py:177
 msgid "Other"
 msgstr "其他"
 
@@ -4018,7 +4018,7 @@ msgstr "始终使用 Unicode 输入的语言"
 msgid "Send Unicode input mode"
 msgstr "发送 Unicode 输入模式"
 
-#: polyhost/gui/settings_dialog.py:151 polyhost/host.py:1819
+#: polyhost/gui/settings_dialog.py:151 polyhost/host.py:1823
 msgid "Keycap brightness"
 msgstr "键帽亮度"
 
@@ -4026,23 +4026,23 @@ msgstr "键帽亮度"
 msgid "Idle animation"
 msgstr "空闲动画"
 
-#: polyhost/gui/settings_dialog.py:153 polyhost/host.py:1782
+#: polyhost/gui/settings_dialog.py:153 polyhost/host.py:1786
 msgid "Idle After"
 msgstr "空闲等待时间"
 
-#: polyhost/gui/settings_dialog.py:154 polyhost/host.py:1783
+#: polyhost/gui/settings_dialog.py:154 polyhost/host.py:1787
 msgid "Displays off after"
 msgstr "显示关闭时间"
 
-#: polyhost/gui/settings_dialog.py:155 polyhost/host.py:1784
+#: polyhost/gui/settings_dialog.py:155 polyhost/host.py:1788
 msgid "Keycap Script"
 msgstr "键帽文字"
 
-#: polyhost/gui/settings_dialog.py:156 polyhost/host.py:1785
+#: polyhost/gui/settings_dialog.py:156 polyhost/host.py:1789
 msgid "Script placement"
 msgstr "文字位置"
 
-#: polyhost/gui/settings_dialog.py:157 polyhost/host.py:1786
+#: polyhost/gui/settings_dialog.py:157 polyhost/host.py:1790
 msgid "Keycap Size"
 msgstr "键帽字号"
 
@@ -4444,8 +4444,8 @@ msgid "When the keyboard switches to a language that this computer has no active
 msgstr "当键盘切换到这台电脑没有已启用键盘布局、或只有缺少部分字母的相近布局的语言时，应用会询问是否启用一个。对于此处列出的语言（例如 deDE,ruRU）则不会询问。留空：始终询问。"
 
 #: polyhost/gui/settings_dialog.py:335
-msgid "Languages that the keyboard types itself, even when a keyboard layout is installed for them on this computer, for example de-DE,haw-US. The keyboard types what its keycaps show, with this computer's Unicode input method. Not for Japanese, Korean and Chinese. While such a language is active, the app selects the US English layout on this computer. Letters and shortcuts then work as normal key presses, and only characters such as ü are sent as Unicode. Without a US English layout, every character is sent as Unicode: held keys do not repeat, and some programs do not accept it."
-msgstr "即使这台电脑上已为其安装键盘布局，仍由键盘自行输入的语言，例如 de-DE,haw-US。键盘使用这台电脑的 Unicode 输入法输入键帽上显示的字符。不适用于日语、韩语和中文。此类语言处于活动状态时，应用会在这台电脑上选择英语（美国）布局。这时字母和快捷键按普通按键工作，只有 ü 之类的字符以 Unicode 发送。如果没有英语（美国）布局，所有字符都以 Unicode 发送：按住按键不会重复输入，而且有些程序不接受。"
+msgid "Languages that the keyboard types itself, even when a keyboard layout is installed for them on this computer, for example de-DE,haw-US. The keyboard types what its keycaps show, with this computer's Unicode input method. Not for Japanese and Chinese. Korean needs up-to-date keyboard firmware. While such a language is active, the app selects the US English layout on this computer. Letters and shortcuts then work as normal key presses, and only characters such as ü are sent as Unicode. Without a US English layout, every character is sent as Unicode: held keys do not repeat, and some programs do not accept it."
+msgstr "即使这台电脑上已为其安装键盘布局，仍由键盘自行输入的语言，例如 de-DE,haw-US。键盘使用这台电脑的 Unicode 输入法输入键帽上显示的字符。不适用于日语和中文。韩语需要最新的键盘固件。此类语言处于活动状态时，应用会在这台电脑上选择英语（美国）布局。这时字母和快捷键按普通按键工作，只有 ü 之类的字符以 Unicode 发送。如果没有英语（美国）布局，所有字符都以 Unicode 发送：按住按键不会重复输入，而且有些程序不接受。"
 
 #: polyhost/gui/settings_dialog.py:344
 msgid "Sets the keycap brightness from the daylight at your location, every ten minutes."
@@ -4659,7 +4659,7 @@ msgstr "高级"
 msgid "Shows the settings that most people never change."
 msgstr "显示大多数人从不更改的设置。"
 
-#: polyhost/gui/settings_dialog.py:1045 polyhost/host.py:1800
+#: polyhost/gui/settings_dialog.py:1045 polyhost/host.py:1804
 msgid "PolyKybd Settings"
 msgstr "PolyKybd 设置"
 
@@ -5935,7 +5935,7 @@ msgstr "键盘引擎包已是最新。"
 msgid "Engine pack update failed: {error}"
 msgstr "引擎包更新失败：{error}"
 
-#: polyhost/host.py:349 polyhost/host.py:1408
+#: polyhost/host.py:349 polyhost/host.py:1412
 msgid "Waiting for PolyKybd..."
 msgstr "正在等待 PolyKybd..."
 
@@ -6013,7 +6013,7 @@ msgstr "教程…"
 msgid "Check for host update..."
 msgstr "检查主机端更新..."
 
-#: polyhost/host.py:554 polyhost/host.py:3081 polyhost/host.py:3284
+#: polyhost/host.py:554 polyhost/host.py:3085 polyhost/host.py:3288
 msgid "Check for firmware update…"
 msgstr "检查固件更新…"
 
@@ -6152,68 +6152,68 @@ msgstr "重新连接"
 msgid "Resume"
 msgstr "继续"
 
-#: polyhost/host.py:1242 polyhost/host.py:1334 polyhost/host.py:1389
+#: polyhost/host.py:1242 polyhost/host.py:1338 polyhost/host.py:1393
 #, python-brace-format
 msgid "Could not change OS language {language}."
 msgstr "无法更改操作系统语言 {language}。"
 
 #. TRANSLATORS: file-dialog filter; keep "(*.bin)" unchanged.
-#: polyhost/host.py:1423
+#: polyhost/host.py:1427
 msgid "Firmware image (*.bin)"
 msgstr "固件映像（*.bin）"
 
-#: polyhost/host.py:1424
+#: polyhost/host.py:1428
 msgid "Select firmware .bin"
 msgstr "选择固件 .bin"
 
-#: polyhost/host.py:1473
+#: polyhost/host.py:1477
 msgid "Firmware apply failed"
 msgstr "固件应用失败"
 
-#: polyhost/host.py:1474
+#: polyhost/host.py:1478
 msgid "Firmware flash failed"
 msgstr "固件刷写失败"
 
-#: polyhost/host.py:1545 polyhost/host.py:1596
+#: polyhost/host.py:1549 polyhost/host.py:1600
 #, python-brace-format
 msgid "Selected Language: {language} {country}"
 msgstr "所选语言：{language} {country}"
 
-#: polyhost/host.py:1756
+#: polyhost/host.py:1760
 msgid "PolyHost settings"
 msgstr "PolyHost 设置"
 
-#: polyhost/host.py:1781
+#: polyhost/host.py:1785
 msgid "Idle Display"
 msgstr "空闲显示"
 
-#: polyhost/host.py:1801
+#: polyhost/host.py:1805
 #, python-brace-format
 msgid "The keyboard did not accept this setting: {setting}"
 msgstr "键盘未接受此设置：{setting}"
 
-#: polyhost/host.py:1840 polyhost/host.py:1849
+#: polyhost/host.py:1844 polyhost/host.py:1853
 msgid "Switch to Forwarder"
 msgstr "切换到转发器"
 
-#: polyhost/host.py:1841
+#: polyhost/host.py:1845
 msgid "Use this computer as a forwarder? It will stop controlling a keyboard, and report its windows to the keyboard computer instead. This is for a computer with no keyboard, reached through NoMachine or Remote Desktop. Restart now?"
 msgstr "将这台电脑用作转发器吗？它将不再控制键盘，而是向键盘所在的电脑报告它的窗口。这适用于没有键盘、通过 NoMachine 或远程桌面连接的电脑。立即重新启动吗？"
 
-#: polyhost/forwarder.py:928 polyhost/forwarder.py:968 polyhost/host.py:1850
+#: polyhost/forwarder.py:928 polyhost/forwarder.py:968 polyhost/host.py:1854
 msgid "The settings could not be saved to the settings file, so they will not take effect. Another program may be holding it open. Try again, or see the log."
 msgstr "设置无法保存到设置文件，因此不会生效。可能有其他程序正在占用该文件。请重试，或查看日志。"
 
-#: polyhost/host.py:1952
+#: polyhost/host.py:1956
 #, python-brace-format
 msgid "{side}: unreadable record {record}"
 msgstr "{side}：无法读取的记录 {record}"
 
-#: polyhost/host.py:1955
+#: polyhost/host.py:1959
 msgid "Neither keyboard half holds a crash record."
 msgstr "两个键盘半边均没有崩溃记录。"
 
-#: polyhost/host.py:1957
+#: polyhost/host.py:1961
 #, python-brace-format
 msgid ""
 "Could not read the crash record.\n"
@@ -6224,115 +6224,115 @@ msgstr ""
 "\n"
 "{errors}"
 
-#: polyhost/host.py:1959
+#: polyhost/host.py:1963
 msgid "Keyboard crash record"
 msgstr "键盘崩溃记录"
 
-#: polyhost/host.py:1968
+#: polyhost/host.py:1972
 #, python-brace-format
 msgid "Copied to the clipboard. Not read: {errors}"
 msgstr "已复制到剪贴板。未读取：{errors}"
 
-#: polyhost/host.py:2051
+#: polyhost/host.py:2055
 msgid "MRU Cache"
 msgstr "MRU 缓存"
 
-#: polyhost/host.py:2051
+#: polyhost/host.py:2055
 msgid "MRU cache is not active (device not connected or MRU mode disabled)."
 msgstr "MRU 缓存未激活（设备未连接或 MRU 模式已禁用）。"
 
-#: polyhost/host.py:2114
+#: polyhost/host.py:2118
 msgid "daemon client"
 msgstr "守护进程客户端"
 
-#: polyhost/host.py:2114
+#: polyhost/host.py:2118
 msgid "standalone"
 msgstr "独立运行"
 
 #. TRANSLATORS: keyboard connection state (adjective).
 #. TRANSLATORS: the forwarder's relay state, shown in brackets after its target
-#: polyhost/forwarder.py:1000 polyhost/host.py:2170
+#: polyhost/forwarder.py:1000 polyhost/host.py:2174
 msgid "paused"
 msgstr "已暂停"
 
-#: polyhost/host.py:2172
+#: polyhost/host.py:2176
 msgid "connected"
 msgstr "已连接"
 
-#: polyhost/host.py:2173
+#: polyhost/host.py:2177
 msgid "present — not connected (protocol/version)"
 msgstr "已检测到 — 未连接（协议/版本）"
 
-#: polyhost/host.py:2181
+#: polyhost/host.py:2185
 msgid "No keyboard connected."
 msgstr "未连接键盘。"
 
-#: polyhost/host.py:2185
+#: polyhost/host.py:2189
 msgid "⚠ mismatch"
 msgstr "⚠ 不匹配"
 
-#: polyhost/host.py:2187
+#: polyhost/host.py:2191
 #, python-brace-format
 msgid "{n} languages loaded"
 msgid_plural "{n} languages loaded"
 msgstr[0] "已加载 {n} 种语言"
 
-#: polyhost/host.py:2190
+#: polyhost/host.py:2194
 #, python-brace-format
 msgid "<b>Connected keyboard:</b> {name} {state}"
 msgstr "<b>已连接的键盘：</b>{name} {state}"
 
-#: polyhost/host.py:2192
+#: polyhost/host.py:2196
 #, python-brace-format
 msgid "<b>Firmware:</b> {firmware} &nbsp;·&nbsp; protocol {protocol}"
 msgstr "<b>固件：</b>{firmware} &nbsp;·&nbsp; 协议 {protocol}"
 
-#: polyhost/host.py:2194
+#: polyhost/host.py:2198
 #, python-brace-format
 msgid "<b>Hardware:</b> {hardware}"
 msgstr "<b>硬件：</b>{hardware}"
 
-#: polyhost/host.py:2195
+#: polyhost/host.py:2199
 #, python-brace-format
 msgid "<b>Language:</b> {language}"
 msgstr "<b>语言：</b>{language}"
 
-#: polyhost/host.py:2198
+#: polyhost/host.py:2202
 #, python-brace-format
 msgid "<b>Link:</b> {link}"
 msgstr "<b>链路：</b>{link}"
 
-#: polyhost/host.py:2205
+#: polyhost/host.py:2209
 #, python-brace-format
 msgid "<b>Uptime:</b> {uptime}"
 msgstr "<b>运行时间：</b>{uptime}"
 
-#: polyhost/host.py:2207
+#: polyhost/host.py:2211
 #, python-brace-format
 msgid "<b>Overlay mappings:</b> {n} apps"
 msgid_plural "<b>Overlay mappings:</b> {n} apps"
 msgstr[0] "<b>叠加图标映射：</b>{n} 个应用"
 
-#: polyhost/forwarder.py:1020 polyhost/host.py:2209
+#: polyhost/forwarder.py:1020 polyhost/host.py:2213
 #, python-brace-format
 msgid "<b>Config:</b> {path}"
 msgstr "<b>配置：</b>{path}"
 
-#: polyhost/forwarder.py:1021 polyhost/host.py:2210
+#: polyhost/forwarder.py:1021 polyhost/host.py:2214
 #, python-brace-format
 msgid "<b>Logs:</b> {path}"
 msgstr "<b>日志：</b>{path}"
 
-#: polyhost/forwarder.py:1034 polyhost/host.py:2258
+#: polyhost/forwarder.py:1034 polyhost/host.py:2262
 #, python-brace-format
 msgid "HID protocol P{protocol}"
 msgstr "HID 协议 P{protocol}"
 
-#: polyhost/host.py:2263
+#: polyhost/host.py:2267
 msgid "Host software for the PolyKybd split keyboard with per-keycap OLED displays — tracks the active window and pushes overlays, language and keymap updates to the keyboard."
 msgstr "适用于 PolyKybd 分体键盘（每个键帽都带 OLED 显示屏）的主机端软件 — 跟踪活动窗口，并将叠加图标、语言和键位映射更新推送到键盘。"
 
-#: polyhost/host.py:2287
+#: polyhost/host.py:2291
 #, python-brace-format
 msgid ""
 "Changing input language to '{language}' failed with:\n"
@@ -6341,121 +6341,121 @@ msgstr ""
 "将输入语言更改为“{language}”失败：\n"
 "“{error}”"
 
-#: polyhost/host.py:2306 polyhost/host.py:2323
+#: polyhost/host.py:2310 polyhost/host.py:2327
 #, python-brace-format
 msgid "Could not set {language}: {error}"
 msgstr "无法设置 {language}：{error}"
 
-#: polyhost/host.py:2336
+#: polyhost/host.py:2340
 msgid "Show on the Number Row"
 msgstr "在数字行上显示"
 
-#: polyhost/host.py:2345
+#: polyhost/host.py:2349
 msgid "Remove Agent"
 msgstr "移除智能体"
 
-#: polyhost/host.py:2350
+#: polyhost/host.py:2354
 msgid "Set Up Hooks…"
 msgstr "设置钩子…"
 
-#: polyhost/host.py:2354
+#: polyhost/host.py:2358
 msgid "Connect Cloud Sessions…"
 msgstr "连接云端会话…"
 
-#: polyhost/host.py:2369
+#: polyhost/host.py:2373
 msgid "No agents reported"
 msgstr "没有智能体报告"
 
-#: polyhost/host.py:2372
+#: polyhost/host.py:2376
 msgid "working"
 msgstr "工作中"
 
-#: polyhost/host.py:2372
+#: polyhost/host.py:2376
 msgid "waiting"
 msgstr "等待中"
 
-#: polyhost/host.py:2372
+#: polyhost/host.py:2376
 msgid "done"
 msgstr "已完成"
 
-#: polyhost/host.py:2373
+#: polyhost/host.py:2377
 msgid "idle"
 msgstr "空闲"
 
-#: polyhost/host.py:2376
+#: polyhost/host.py:2380
 #, python-brace-format
 msgid "Key {key}: {name}, {state}, {title}"
 msgstr "按键 {key}：{name}，{state}，{title}"
 
-#: polyhost/host.py:2381
+#: polyhost/host.py:2385
 #, python-brace-format
 msgid "Page {page}, {text}"
 msgstr "第 {page} 页，{text}"
 
-#: polyhost/host.py:2404
+#: polyhost/host.py:2408
 msgid "Remove All Inactive"
 msgstr "移除所有非活动项"
 
-#: polyhost/host.py:2465
+#: polyhost/host.py:2469
 msgid "Open Cloud Session"
 msgstr "打开云端会话"
 
-#: polyhost/host.py:2466
+#: polyhost/host.py:2470
 #, python-brace-format
 msgid "No browser tab or Claude app window shows the cloud session \"{title}\". Open it in the browser?"
 msgstr "没有浏览器标签页或 Claude 应用窗口显示云端会话“{title}”。要在浏览器中打开吗？"
 
-#: polyhost/host.py:2473
+#: polyhost/host.py:2477
 msgid "Open in Browser"
 msgstr "在浏览器中打开"
 
 #. TRANSLATORS: file-dialog filter; keep "(*.poly.yaml)" unchanged.
-#: polyhost/host.py:2503
+#: polyhost/host.py:2507
 msgid "PolyKybd overlay mapping (*.poly.yaml)"
 msgstr "PolyKybd 叠加图标映射（*.poly.yaml）"
 
 #: polyhost/forwarder.py:1071 polyhost/forwarder.py:1082
-#: polyhost/forwarder.py:1088 polyhost/host.py:2586 polyhost/host.py:2715
-#: polyhost/host.py:2729
+#: polyhost/forwarder.py:1088 polyhost/host.py:2590 polyhost/host.py:2719
+#: polyhost/host.py:2733
 msgid "Check for updates..."
 msgstr "检查更新..."
 
-#: polyhost/host.py:2643 polyhost/host.py:3040 polyhost/host.py:3185
-#: polyhost/host.py:3222
+#: polyhost/host.py:2647 polyhost/host.py:3044 polyhost/host.py:3189
+#: polyhost/host.py:3226
 #, python-brace-format
 msgid "Update firmware to v{version}…"
 msgstr "将固件更新到 v{version}…"
 
-#: polyhost/host.py:2667 polyhost/host.py:2722
+#: polyhost/host.py:2671 polyhost/host.py:2726
 #, python-brace-format
 msgid "Update to v{version} available"
 msgstr "有可用更新：v{version}"
 
 #: polyhost/forwarder.py:1084 polyhost/forwarder.py:1090
-#: polyhost/forwarder.py:1101 polyhost/host.py:2678 polyhost/host.py:2713
-#: polyhost/host.py:2730 polyhost/host.py:2753
+#: polyhost/forwarder.py:1101 polyhost/host.py:2682 polyhost/host.py:2717
+#: polyhost/host.py:2734 polyhost/host.py:2757
 msgid "PolyKybdHost Update"
 msgstr "PolyKybdHost 更新"
 
-#: polyhost/host.py:2679
+#: polyhost/host.py:2683
 #, python-brace-format
 msgid "Version {version} is available. Click the tray icon to update."
 msgstr "版本 {version} 已可用。点击托盘图标进行更新。"
 
-#: polyhost/forwarder.py:1058 polyhost/host.py:2702
+#: polyhost/forwarder.py:1058 polyhost/host.py:2706
 msgid "Checking for updates..."
 msgstr "正在检查更新..."
 
-#: polyhost/host.py:2712
+#: polyhost/host.py:2716
 msgid "No updates available"
 msgstr "没有可用的更新"
 
-#: polyhost/forwarder.py:1085 polyhost/host.py:2714
+#: polyhost/forwarder.py:1085 polyhost/host.py:2718
 #, python-brace-format
 msgid "You are running the latest version (v{version})."
 msgstr "您正在运行最新版本（v{version}）。"
 
-#: polyhost/forwarder.py:1091 polyhost/host.py:2731
+#: polyhost/forwarder.py:1091 polyhost/host.py:2735
 #, python-brace-format
 msgid ""
 "Could not check for updates:\n"
@@ -6470,69 +6470,69 @@ msgstr ""
 "\n"
 "使用 --dev 1 运行以查看详细信息。"
 
-#: polyhost/host.py:2736 polyhost/host.py:3114
+#: polyhost/host.py:2740 polyhost/host.py:3118
 #, python-brace-format
 msgid "Released: {date}"
 msgstr "发布日期：{date}"
 
-#: polyhost/forwarder.py:1072 polyhost/host.py:2737
+#: polyhost/forwarder.py:1072 polyhost/host.py:2741
 #, python-brace-format
 msgid "Version {version} is available."
 msgstr "版本 {version} 已可用。"
 
-#: polyhost/forwarder.py:1073 polyhost/host.py:2738
+#: polyhost/forwarder.py:1073 polyhost/host.py:2742
 msgid "Update PolyKybdHost"
 msgstr "更新 PolyKybdHost"
 
-#: polyhost/host.py:2742
+#: polyhost/host.py:2746
 msgid "Download, install, and restart now?"
 msgstr "立即下载、安装并重新启动吗？"
 
-#: polyhost/forwarder.py:1100 polyhost/host.py:2753
+#: polyhost/forwarder.py:1100 polyhost/host.py:2757
 #, python-brace-format
 msgid "Downloading v{version}…"
 msgstr "正在下载 v{version}…"
 
-#: polyhost/forwarder.py:1143 polyhost/host.py:2862
+#: polyhost/forwarder.py:1143 polyhost/host.py:2866
 msgid "Could not start the update relay; the update is incomplete. See the log for details."
 msgstr "无法启动更新中继程序；更新未完成。详细信息请查看日志。"
 
-#: polyhost/forwarder.py:1155 polyhost/host.py:2877
+#: polyhost/forwarder.py:1155 polyhost/host.py:2881
 msgid "Update failed"
 msgstr "更新失败"
 
-#: polyhost/forwarder.py:1155 polyhost/host.py:2877
+#: polyhost/forwarder.py:1155 polyhost/host.py:2881
 msgid "The update did not finish."
 msgstr "更新未完成。"
 
-#: polyhost/host.py:3001
+#: polyhost/host.py:3005
 #, python-brace-format
 msgid "{n} keyboard font bundle is out of date, and Auto Flash is off. Use Updates → Update keyboard fonts."
 msgid_plural "{n} keyboard font bundles are out of date, and Auto Flash is off. Use Updates → Update keyboard fonts."
 msgstr[0] "{n} 个键盘字体包已过期，且自动刷写已关闭。请使用 更新 → 更新键盘字体。"
 
-#: polyhost/host.py:3052
+#: polyhost/host.py:3056
 msgid "PolyKybd Firmware Update"
 msgstr "PolyKybd 固件更新"
 
-#: polyhost/host.py:3053
+#: polyhost/host.py:3057
 #, python-brace-format
 msgid "New firmware v{version} is available. Click the tray icon to update."
 msgstr "新固件 v{version} 已可用。点击托盘图标进行更新。"
 
-#: polyhost/host.py:3067 polyhost/host.py:3111
+#: polyhost/host.py:3071 polyhost/host.py:3115
 msgid "The keyboard must be connected to update the firmware."
 msgstr "必须连接键盘才能更新固件。"
 
-#: polyhost/host.py:3073
+#: polyhost/host.py:3077
 msgid "Checking for firmware update…"
 msgstr "正在检查固件更新…"
 
-#: polyhost/host.py:3088 polyhost/host.py:3098 polyhost/host.py:3101
+#: polyhost/host.py:3092 polyhost/host.py:3102 polyhost/host.py:3105
 msgid "PolyKybd Firmware"
 msgstr "PolyKybd 固件"
 
-#: polyhost/host.py:3089
+#: polyhost/host.py:3093
 #, python-brace-format
 msgid ""
 "Firmware v{version} has been released, but it does not include a downloadable firmware file, so it cannot be installed yet.\n"
@@ -6543,73 +6543,73 @@ msgstr ""
 "\n"
 "您的键盘当前为 v{current}。这通常表示发布版本构建失败 — 修复后，发布页面上会提供固件文件。"
 
-#: polyhost/host.py:3099
+#: polyhost/host.py:3103
 msgid "No firmware release could be found."
 msgstr "找不到固件发行版本。"
 
-#: polyhost/host.py:3102
+#: polyhost/host.py:3106
 #, python-brace-format
 msgid "You are running the latest firmware (v{version})."
 msgstr "您正在运行最新固件（v{version}）。"
 
-#: polyhost/host.py:3116
+#: polyhost/host.py:3120
 #, python-brace-format
 msgid "Installed: v{version}"
 msgstr "已安装：v{version}"
 
-#: polyhost/host.py:3117
+#: polyhost/host.py:3121
 msgid "Installed: unknown (the keyboard did not report its version)"
 msgstr "已安装：未知（键盘未报告其版本）"
 
-#: polyhost/host.py:3118
+#: polyhost/host.py:3122
 #, python-brace-format
 msgid "Firmware {version} is available."
 msgstr "固件 {version} 已可用。"
 
-#: polyhost/host.py:3120
+#: polyhost/host.py:3124
 msgid "Both halves update over HID and reboot automatically."
 msgstr "两个半边都通过 HID 更新并自动重启。"
 
-#: polyhost/host.py:3122
+#: polyhost/host.py:3126
 #, python-brace-format
 msgid "You chose v{old}, but v{version} is the latest release now."
 msgstr "您选择了 v{old}，但现在的最新版本是 v{version}。"
 
-#: polyhost/host.py:3128
+#: polyhost/host.py:3132
 #, python-brace-format
 msgid "Firmware v{newer} has been released without a firmware file, so this offers v{version}, the newest release that has one."
 msgstr "固件 v{newer} 发布时没有附带固件文件，因此这里提供 v{version}，即包含固件文件的最新版本。"
 
-#: polyhost/host.py:3134
+#: polyhost/host.py:3138
 msgid "This update changes your stored keymap once:"
 msgstr "此更新会对已保存的键位映射进行一次性更改："
 
-#: polyhost/host.py:3136
+#: polyhost/host.py:3140
 msgid "Keys you remapped and your macros stay as they are."
 msgstr "你重新映射过的按键和你的宏保持不变。"
 
-#: polyhost/host.py:3137
+#: polyhost/host.py:3141
 msgid "Update PolyKybd Firmware"
 msgstr "更新 PolyKybd 固件"
 
-#: polyhost/host.py:3141
+#: polyhost/host.py:3145
 msgid "Download and flash now?"
 msgstr "立即下载并刷写吗？"
 
-#: polyhost/host.py:3152
+#: polyhost/host.py:3156
 #, python-brace-format
 msgid "Downloading firmware v{version}…"
 msgstr "正在下载固件 v{version}…"
 
-#: polyhost/host.py:3198 polyhost/host.py:3462
+#: polyhost/host.py:3202 polyhost/host.py:3466
 msgid "Cancelling…"
 msgstr "正在取消…"
 
-#: polyhost/host.py:3233
+#: polyhost/host.py:3237
 msgid "Firmware Update Failed"
 msgstr "固件更新失败"
 
-#: polyhost/host.py:3234
+#: polyhost/host.py:3238
 #, python-brace-format
 msgid ""
 "Could not download the firmware:\n"
@@ -6620,11 +6620,11 @@ msgstr ""
 "\n"
 "{error}"
 
-#: polyhost/host.py:3326 polyhost/host.py:3365 polyhost/host.py:3373
+#: polyhost/host.py:3330 polyhost/host.py:3369 polyhost/host.py:3377
 msgid "Allow access to the keyboard"
 msgstr "允许访问键盘"
 
-#: polyhost/host.py:3327
+#: polyhost/host.py:3331
 msgid ""
 "On Linux a udev rule lets this app open the keyboard without root: its HID interface, and its serial port for faster firmware and font-pack updates. The rule file is /etc/udev/rules.d/99-hid.rules.\n"
 "\n"
@@ -6634,7 +6634,7 @@ msgstr ""
 "\n"
 "系统会要求您输入密码（PolicyKit）。之后，请拔下键盘并重新插入。"
 
-#: polyhost/host.py:3366
+#: polyhost/host.py:3370
 msgid ""
 "The udev rule is installed.\n"
 "\n"
@@ -6644,11 +6644,11 @@ msgstr ""
 "\n"
 "请拔下键盘并重新插入，新的权限才会生效。"
 
-#: polyhost/host.py:3374
+#: polyhost/host.py:3378
 msgid "The udev rule was not installed."
 msgstr "udev 规则未能安装。"
 
-#: polyhost/host.py:3375
+#: polyhost/host.py:3379
 #, python-brace-format
 msgid ""
 "{error}\n"
@@ -6661,12 +6661,12 @@ msgstr ""
 "您也可以在终端中运行以下命令：\n"
 "{commands}"
 
-#: polyhost/host.py:3428 polyhost/host.py:3442 polyhost/host.py:3486
-#: polyhost/host.py:3495 polyhost/host.py:3501
+#: polyhost/host.py:3432 polyhost/host.py:3446 polyhost/host.py:3490
+#: polyhost/host.py:3499 polyhost/host.py:3505
 msgid "Install WinCompose"
 msgstr "安装 WinCompose"
 
-#: polyhost/host.py:3429
+#: polyhost/host.py:3433
 msgid ""
 "WinCompose lets your PolyKybd type any unicode character on Windows — emoji, accents and the language layers all go through it. Without it the keyboard falls back to the far more limited native Windows input.\n"
 "\n"
@@ -6676,11 +6676,11 @@ msgstr ""
 "\n"
 "将从 GitHub 下载 PolyKybd 版本的 WinCompose 并启动其安装程序（Windows 会要求您确认）。"
 
-#: polyhost/host.py:3442
+#: polyhost/host.py:3446
 msgid "Looking for the latest WinCompose release…"
 msgstr "正在查找最新的 WinCompose 版本…"
 
-#: polyhost/host.py:3487
+#: polyhost/host.py:3491
 msgid ""
 "No ready-made installer was found for download.\n"
 "\n"
@@ -6690,7 +6690,7 @@ msgstr ""
 "\n"
 "将在浏览器中打开发布页面 — 请从那里下载并运行安装程序。"
 
-#: polyhost/host.py:3496
+#: polyhost/host.py:3500
 #, python-brace-format
 msgid ""
 "The download failed:\n"
@@ -6701,7 +6701,7 @@ msgstr ""
 "\n"
 "{error}"
 
-#: polyhost/host.py:3502
+#: polyhost/host.py:3506
 #, python-brace-format
 msgid ""
 "The installer could not be started:\n"
@@ -6718,7 +6718,7 @@ msgstr ""
 "它已保存到：\n"
 "{path}"
 
-#: polyhost/host.py:3509
+#: polyhost/host.py:3513
 msgid "The WinCompose installer has started. Once it finishes and WinCompose is running, PolyKybd will switch to it automatically."
 msgstr "WinCompose 安装程序已启动。安装完成并运行 WinCompose 后，PolyKybd 会自动切换到它。"
 
@@ -7040,27 +7040,27 @@ msgstr "GDI"
 msgid "Nod"
 msgstr "Nod"
 
-#: polyhost/services/lang_regions.py:181
+#: polyhost/services/lang_regions.py:183
 msgid "Americas"
 msgstr "美洲"
 
-#: polyhost/services/lang_regions.py:182
+#: polyhost/services/lang_regions.py:184
 msgid "Europe"
 msgstr "欧洲"
 
-#: polyhost/services/lang_regions.py:183
+#: polyhost/services/lang_regions.py:185
 msgid "Middle East & Caucasus"
 msgstr "中东 & 高加索"
 
-#: polyhost/services/lang_regions.py:184
+#: polyhost/services/lang_regions.py:186
 msgid "Africa"
 msgstr "非洲"
 
-#: polyhost/services/lang_regions.py:185
+#: polyhost/services/lang_regions.py:187
 msgid "Asia"
 msgstr "亚洲"
 
-#: polyhost/services/lang_regions.py:186
+#: polyhost/services/lang_regions.py:188
 msgid "Oceania"
 msgstr "大洋洲"
 

@@ -274,6 +274,9 @@ USER_LANG_DIRECTION_MIN_PROTOCOL = 56
 # Storing the key lighting (value id 5 of VIA's RGB matrix channel). Older firmware
 # refuses the id: there a change from the host lasts until the keyboard restarts.
 RGB_SAVE_MIN_PROTOCOL = 57
+# The keyboard makes Korean syllables itself in the typing modes 3 and 4 of cmd 51 op 10.
+# Older firmware takes the modes and sends the physical keys of ko-KR.
+HANGUL_TYPING_MIN_PROTOCOL = 58
 REGIONAL_OP_GET = 0
 REGIONAL_OP_SET = 1
 REGIONAL_MASK_BITS = 64
@@ -374,6 +377,7 @@ FEATURE_MIN_PROTOCOL = {
     "user_lang_shift_altgr": USER_LANG_SHIFT_ALTGR_MIN_PROTOCOL,
     "user_lang_direction": USER_LANG_DIRECTION_MIN_PROTOCOL,
     "rgb_save": RGB_SAVE_MIN_PROTOCOL,
+    "hangul_typing": HANGUL_TYPING_MIN_PROTOCOL,
 }
 
 def _cmd40_reply_echo(reply) -> int:

@@ -1285,14 +1285,17 @@ class PolyHost(QApplication):
         """Did the user choose that the keyboard types this language, and can it?"""
         from polyhost.core import language_typing
         return self._keyboard_can_type() and language_typing.chosen(
-            self.core.settings_get(language_typing.SETTING), code, user_tag)
+            self.core.settings_get(language_typing.SETTING), code, user_tag,
+            self._keyboard_protocol())
 
     def _keyboard_can_type(self):
         """Can the connected keyboard type a language itself (protocol 52)?"""
         from polyhost.device.poly_kybd import protocol_supports
-        protocol = self.keeb.protocol_version if self.keeb is not None \
+        return protocol_supports(self._keyboard_protocol(), "user_lang_outputs")
+
+    def _keyboard_protocol(self):
+        return self.keeb.protocol_version if self.keeb is not None \
             else self.core.status_snapshot().get("protocol")
-        return protocol_supports(protocol, "user_lang_outputs")
 
     def _resend_overlay_data(self):
         """The keyboard needs the overlay of the focused program again after a language
@@ -1312,7 +1315,8 @@ class PolyHost(QApplication):
             from polyhost.gui.os_layout_offer import OsLayoutOffer
             self.os_layout_offer = OsLayoutOffer(self.helper, self.core,
                                                  self._os_layout_turned_on)
-        self.os_layout_offer.offer(code, from_keyboard=can_type(code) and bool(
+        self.os_layout_offer.offer(code, from_keyboard=can_type(
+            code, self._keyboard_protocol()) and bool(
             self._os_typing.get("supported") and self._os_typing.get("unicode_ready")),
             related=self._related_layout)
 

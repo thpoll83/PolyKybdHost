@@ -265,6 +265,7 @@ class HostTest(unittest.TestCase):
         app.helper.set_user_language.return_value = (False, "none")
         app.helper.set_generated_language.return_value = (False, "none")
         app.helper.us_layout_active.return_value = us
+        app._keyboard_protocol = lambda: PolyHost._keyboard_protocol(app)
         app._keyboard_can_type = lambda: PolyHost._keyboard_can_type(app)
         app._keyboard_types_by_choice = \
             lambda code, tag: PolyHost._keyboard_types_by_choice(app, code, tag)
@@ -293,6 +294,26 @@ class HostTest(unittest.TestCase):
         self.assertEqual(app._os_typing, {"supported": True})
         self.assertTrue(switch("frFR")[0])                        # not chosen
         app.core.layout_types_language.assert_called_with("frFR", True, False)
+
+    def test_korean_from_the_keyboard_needs_protocol_58(self):
+        for protocol, layout in ((57, ("ko", "KR")), (58, ("en", "US"))):
+            app, switch = self._switch_app(protocol=protocol, setting="ko-KR", installed=("en", "ko"))
+            self.assertTrue(switch("koKR")[0])
+            app.helper.set_language.assert_called_once_with(*layout)
+
+    def test_korean_is_offered_from_the_keyboard_from_protocol_58(self):
+        from polyhost.host import PolyHost
+        for client in (False, True):             # client mode reads the daemon's status
+            for protocol in (57, 58):
+                app, _switch = self._switch_app(protocol=protocol)
+                app._os_typing = {"supported": True, "unicode_ready": True}
+                app._related_layout = None
+                if client:
+                    app.keeb = None
+                    app.core.status_snapshot.return_value = {"protocol": protocol}
+                PolyHost._offer_os_layout(app, "koKR", None)
+                app.os_layout_offer.offer.assert_called_once_with(
+                    "koKR", from_keyboard=protocol >= 58, related=None)
 
     def test_a_user_language_the_keyboard_types_takes_us_english(self):
         app, switch = self._switch_app(installed=("en", "de"))

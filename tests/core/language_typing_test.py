@@ -6,7 +6,7 @@ import threading
 import unittest
 import unittest.mock as mock
 
-from polyhost.core.language_typing import SETTING, LanguageTyping, chosen
+from polyhost.core.language_typing import SETTING, LanguageTyping, chosen, keys_are_letters
 from polyhost.device.command_ids import UserLang
 from polyhost.device.device_settings import DeviceSettings
 from polyhost.device.mock_firmware import MockFirmware, MockHidHelper
@@ -96,6 +96,26 @@ class LanguageTypingTest(unittest.TestCase):
                 ("de-DE", "deDE", "nds-DE", False), ("", None, None, False)):
             with self.subTest(setting=setting, code=code, tag=tag):
                 self.assertEqual(chosen(setting, code, tag), want)
+
+    def test_korean_needs_a_keyboard_that_makes_the_syllables(self):
+        for protocol, want in ((None, False), (57, False), (58, True)):
+            with self.subTest(protocol=protocol):
+                self.assertEqual(chosen("ko-KR", "koKR", None, protocol), want)
+                self.assertFalse(chosen("", "koKR", None, protocol))
+                self.assertFalse(chosen("ja-JP", "jaJP", None, protocol))
+        self.assertTrue(keys_are_letters("deDE"))
+        for code in ("koKR", "jaJP", "zhTW", None):
+            self.assertFalse(keys_are_letters(code), code)
+
+    def test_the_mode_of_a_korean_keyboard(self):
+        self.core.poly_settings[SETTING] = "ko-KR"
+        self.core.keeb.protocol_version = 57
+        self.typing.keyboard_shows("koKR")
+        self.core.keeb.protocol_version = 58          # after the firmware update
+        self.typing.forget_device()
+        self.typing.keyboard_shows("koKR")
+        self.typing.layout_types("koKR", False, us=True)
+        self.assertEqual(self.sent, [KEYS, LEGENDS, LEGENDS_US])
 
     def test_without_unicode_input_only_remaps(self):
         self.core._last_pushed_unicode_mode = InputMethod.Windows

@@ -147,8 +147,8 @@ class InputHelper:
         """Can PolyHost install a layout for this built-in language, which the system has none
         for that types all its letters? The layout is made of the keycap legends
         (services/builtin_layout.py)."""
-        from polyhost.core.language_typing import can_type
-        return (self.INSTALLER is not None and can_type(f"{lang}{country}")
+        from polyhost.core.language_typing import keys_are_letters
+        return (self.INSTALLER is not None and keys_are_letters(f"{lang}{country}")
                 and self.full_layout(lang, country) is None and not self.INSTALLER.unsupported()
                 and self.INSTALLER.desktop() is not None)
 
