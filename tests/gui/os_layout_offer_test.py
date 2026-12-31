@@ -65,6 +65,18 @@ class OfferTest(unittest.TestCase):
         self.switch.assert_called_once_with("deDE")
         self.assertIsNone(self.offer.box)
 
+    def test_a_letter_takes_back_a_space_that_is_held(self):
+        self.offer.offer("deDE", from_keyboard=True)
+        self.now += 1
+        button = self.offer.box.keyboard
+        QTest.keyPress(button, Qt.Key_Space)
+        self.assertTrue(button.isDown())
+        QTest.keyClick(button, Qt.Key_B)
+        QTest.keyRelease(button, Qt.Key_Space)
+        self.assertIsNotNone(self.offer.box)
+        self._press(Qt.Key_Space)
+        self.assertIsNone(self.offer.box)
+
     def test_only_qt_deletes_a_closed_window(self):
         deleted = []
         self.offer.offer("deDE")
@@ -171,14 +183,20 @@ class OfferTest(unittest.TestCase):
 
     def test_a_switch_waits_until_the_program_has_the_focus_again(self):
         """The closed window (7), no window, then the program of the user (9)."""
+        def sleep(seconds):
+            self.now += seconds
+
+        clock = mock.Mock(monotonic=lambda: self.now, sleep=sleep)
         foreground = mock.Mock(side_effect=[7, 0, None, 9, 9])
-        with mock.patch.object(os_layout_offer, "_FOCUS_BACK_MS", 5000):
+        with mock.patch.object(os_layout_offer, "_FOCUS_BACK_MS", 400), \
+             mock.patch.object(os_layout_offer, "time", clock):
             os_layout_offer._wait_for_focus_back(foreground, 7)
-        self.assertEqual(foreground.call_count, 4)
-        foreground = mock.Mock(return_value=7)            # it never comes back
-        with mock.patch.object(os_layout_offer, "_FOCUS_BACK_MS", 30):
+            self.assertEqual(foreground.call_count, 4)
+            start = self.now
+            foreground = mock.Mock(return_value=7)        # it never comes back
             os_layout_offer._wait_for_focus_back(foreground, 7)
         self.assertGreater(foreground.call_count, 1)
+        self.assertAlmostEqual(self.now - start, 0.4, delta=0.011)
 
     def test_the_window_takes_the_keyboard(self):
         with mock.patch.object(os_layout_offer, "bring_to_front") as front:

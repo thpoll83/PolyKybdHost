@@ -99,6 +99,8 @@ class _Question(message_box.MessageBox):
         text = event.text()
         if text.isprintable() and text.strip():
             self._quiet_since = _now()
+            if isinstance(self.focusWidget(), _Button):
+                self.focusWidget().setDown(False)    # a held Space would click on its release
             return True
         return event.isAutoRepeat() or self._quiet()
 
