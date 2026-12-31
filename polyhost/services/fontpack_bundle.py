@@ -38,8 +38,9 @@ def load_bundle_manifest(res: Path | None = None) -> dict | None:
     """Parse polyhost/res/fontpack/bundles.json, or None if not shipped/invalid.
 
     Each bundle entry is annotated with an absolute ``path`` to its .plyf for the
-    flasher. Missing .plyf files are dropped (a partially-shipped manifest still
-    flashes what is present)."""
+    flasher, and each font bundle with ``fonts_total``, the number of fonts of all
+    font bundles together (the firmware has a limit for it). Missing .plyf files are
+    dropped (a partially-shipped manifest still flashes what is present)."""
     d = res or _res_dir()
     mf = d / "bundles.json"
     if not mf.is_file():
@@ -55,6 +56,10 @@ def load_bundle_manifest(res: Path | None = None) -> dict | None:
             bundles.append({**b, "path": str(p)})
     if not bundles:
         return None
+    fonts = [b for b in bundles if b.get("kind", "fonts") == "fonts"]
+    total = sum(hid_fontpack.read_font_count(b["path"]) for b in fonts)
+    for b in fonts:
+        b["fonts_total"] = total
     doc["bundles"] = bundles
     return doc
 

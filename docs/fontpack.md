@@ -191,6 +191,12 @@ autocheck job, the retry/verify logic and `polyctl fontpack` are in
   bundle over 128 KB at BEGIN, so `_bundle_fits_device` sends one only to protocol 43
   or later (gate `asia_slot_256k`); the keyboard keeps its old asia bundle until its
   firmware is updated. The tier 3b bundle is 166,196 B.
+- Firmware holds a limited number of fonts from all packs together: 255 up to version
+  1.29.11, 384 since 1.29.12. The packs have 276 (host 1.44.9). An older firmware refuses
+  the bundle that passes its limit, after BEGIN has erased the slot. In slot order that is
+  `latinbig`, and the host would flash it again at every connect. So
+  `_font_count_fits_device` holds back every font bundle until the firmware is 1.29.12 or
+  later, and the keyboard keeps the packs it has.
 - ⚠️ **A bundle can report a FAILED flash and still read as UP TO DATE, so the version
   comparison alone must never decide what to re-flash.** FONTPACK writes **in place**,
   so a stream whose COMMIT *acknowledgement* was lost leaves a complete, CRC-valid slot

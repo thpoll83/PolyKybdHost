@@ -305,6 +305,11 @@ AGENT_FLAG_EXTRA_CARDS = 0x08
 AGENT_FLAGS_VALID = 0x0F
 LEGACY_ICON_SLOT_SIZE = 0x40000
 LEGACY_ASIA_SLOT_SIZE = 0x20000
+# Fonts of all packs together that the firmware can hold (FONTPACK_MAX_FONTS). It refuses the
+# bundle that passes the limit, after BEGIN has erased the slot. 384 since firmware 1.29.12.
+# That version has the same protocol as 1.29.6, so the gate is the firmware version.
+LEGACY_FONT_LIMIT = 255
+FONT_LIMIT_384_MIN_FIRMWARE = (1, 29, 12)
 # Widest cmd 42 pair the firmware decodes (config.h OVERLAY_MAP_WIDTH_MAX).
 ICON_FILL_MAX_WIDTH = 16
 BOARD_OP_KEEP = 0

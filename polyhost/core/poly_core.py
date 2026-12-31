@@ -31,6 +31,7 @@ from polyhost.core.decisions import decide_probe_publish, decide_reconnect_apply
 from polyhost.device import bulk_pipe
 from polyhost.device.poly_kybd import (MIN_SUPPORTED_PROTOCOL, SPLIT_VBUS_FLAG_MIN_PROTOCOL,
                                        LEGACY_ICON_SLOT_SIZE, LEGACY_ASIA_SLOT_SIZE,
+                                       LEGACY_FONT_LIMIT, FONT_LIMIT_384_MIN_FIRMWARE,
                                      TURN_OFF_REFUSED, protocol_supports)
 from polyhost.device.device_manager import DeviceManager
 from polyhost.device.device_settings import DeviceSettings
@@ -5950,6 +5951,11 @@ class PolyCore(Observable):
                 getattr(self.keeb, "fontpack_bundle_versions", None) or {}, b):
             return False, (f"This keyboard's firmware has no place for the {b['id']} bundle. "
                            f"Update the firmware first.")
+        if not self._font_count_fits_device(b):
+            minimum = ".".join(map(str, FONT_LIMIT_384_MIN_FIRMWARE))
+            return False, (f"The font packs of this version hold {b['fonts_total']} fonts; "
+                           f"this keyboard's firmware holds {LEGACY_FONT_LIMIT}. Update the "
+                           f"firmware to {minimum} or later first.")
         if not self._bundle_fits_device(b):
             protocol, slot = (43, "128 KB") if b.get("id") == "asia" else (27, "256 KB")
             return False, (f"The {b['id']} bundle ({b['size']:,} B) needs firmware with "
@@ -6059,13 +6065,15 @@ class PolyCore(Observable):
         return True, dict_id if dict_id is not None else path
 
     def _bundle_fits_device(self, b) -> bool:
-        """False for a bundle larger than its slot on the connected firmware, which
-        refuses it at BEGIN, on every connect; the keyboard keeps its old bundle
-        until it is updated:
+        """False for a bundle that the connected firmware refuses, on every connect;
+        the keyboard keeps its old bundle until it is updated:
         - an icon library over 256 KB below protocol 27 (font-pack layout v2);
-        - an asia bundle over 128 KB below protocol 43 (font-pack layout v5).
-        Reads the CACHED protocol only (no device I/O), because the status
-        snapshot calls it; an unread protocol counts as too old."""
+        - an asia bundle over 128 KB below protocol 43 (font-pack layout v5);
+        - a font bundle when all packs together have more fonts than the firmware holds.
+        Reads the CACHED protocol and version only (no device I/O), because the
+        status snapshot calls it; an unread value counts as too old."""
+        if not self._font_count_fits_device(b):
+            return False
         protocol = getattr(self.keeb, "protocol_version", None)
         size = b.get("size", 0)
         if b.get("kind") == "icons" and size > LEGACY_ICON_SLOT_SIZE:
@@ -6073,6 +6081,15 @@ class PolyCore(Observable):
         if b.get("id") == "asia" and size > LEGACY_ASIA_SLOT_SIZE:
             return protocol_supports(protocol, "asia_slot_256k")
         return True
+
+    def _font_count_fits_device(self, b) -> bool:
+        """False for every font bundle when the packs together pass the font limit of the
+        connected firmware. All of them wait, not only the last one: a bundle that grew
+        would push out one that the keyboard already has."""
+        if b.get("fonts_total", 0) <= LEGACY_FONT_LIMIT:
+            return True
+        version = getattr(self.keeb, "sw_version_num", None)
+        return bool(version) and tuple(version) >= FONT_LIMIT_384_MIN_FIRMWARE
 
     @staticmethod
     def _find_bundle(manifest, bundle):
@@ -6361,7 +6378,15 @@ class PolyCore(Observable):
                      and hid_fontpack.device_has_slot(device_versions, b)
                      and self._bundle_fits_device(b)]
             targets = sorted(stale + retry, key=lambda b: b["index"])
+        held = [b["id"] for b in hid_fontpack.decide_stale_bundles(device_versions,
+                                                                   manifest["bundles"])
+                if not self._bundle_fits_device(b)]
+        if held:
+            self.log.info("Font pack: %s wait(s) for a firmware update; the keyboard "
+                          "keeps its old bundles.", ", ".join(held))
         if not targets:
+            if held:
+                return
             self.log.info("Font pack auto-check: all %d bundle(s) up to date.",
                           len(manifest["bundles"]))
             return
