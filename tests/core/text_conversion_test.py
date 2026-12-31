@@ -145,6 +145,17 @@ class TextConversionTest(unittest.TestCase):
         self.run_ticks()
         self.assertEqual(self.fw.ime_list[2], 1)
 
+    def test_one_page_for_one_press(self):
+        """The request stays until the list is sent, which takes more than one read."""
+        self.conversion._engine.candidates = lambda text, picked=None: [(1, f"{text}{i}") for i in range(30)]
+        self.fw.ime_type("はし")
+        self.run_ticks()
+        for page in (1, 2, 0):
+            self.fw.ime_ask(T.ASK_PAGE_NEXT)
+            self.assertGreater(self.run_ticks(), 1 if page else 0)
+            self.assertEqual(self.fw.ime_list[2:4], (page, 3))
+            self.check_keys([f"はし{page * 10 + i}" for i in range(10)])
+
     def test_a_pick_from_an_older_list_types_nothing(self):
         self.fw.ime_type("はし")
         self.run_ticks()

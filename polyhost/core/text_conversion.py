@@ -64,6 +64,7 @@ class TextConversion:
         self.periodic = None         # the worker's: its interval changes with the typing
         self._list = None
         self._shown = None           # (serial, text, candidates on the keys) the keyboard has
+        self._page_id = None         # the page request that was done
         self._typed_at = -_TYPING_FOR_S
         self._told = False           # the keyboard waits for this side
         # Pictures that are completely in the pool: key -> slot, the last used one last.
@@ -171,7 +172,10 @@ class TextConversion:
         if current is None or (current.serial, current.text) != (now["serial"], now["text"]):
             current = self._list = _List(now["serial"], now["text"],
                                          self._engine.candidates(now["text"], self._picks.for_reading))
-        if now["request"] in (T.ASK_PAGE_NEXT, T.ASK_PAGE_PREV):
+        if now["request"] not in (T.ASK_PAGE_NEXT, T.ASK_PAGE_PREV):
+            self._page_id = None
+        elif now["id"] != self._page_id:
+            self._page_id = now["id"]        # the request stays until the list is sent
             step = 1 if now["request"] == T.ASK_PAGE_NEXT else -1
             current.page = (current.page + step) % max(current.pages, 1)
             current.sent = None      # also for one page: the list is the answer
