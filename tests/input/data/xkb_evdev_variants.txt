@@ -172,6 +172,7 @@ no smi
 no smi_nodeadkeys
 no winkeys
 nz mao
+ph qwerty-bay
 pk ara
 pk snd
 pk urd-crulp

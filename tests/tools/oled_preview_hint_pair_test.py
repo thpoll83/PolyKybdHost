@@ -285,7 +285,7 @@ class HalfSizeAltGrTest(_RenderedKeys):
                 "iu", "il",               # Inuktitut: a syllable as hint on each letter
                 "op",                     # Old Persian: the word signs
                 "jw",                     # Javanese in its own script
-                "sy", "mj",               # Syriac, and Malay in Arabic script
+                "sy", "md", "mj",         # Syriac, Mandaic, and Malay in Arabic script
                 "sa", "kq", "bx", "dg", "mq", "jh", "jk",   # seven more languages in Devanagari
                 "mb",                     # Manipuri in Bengali script
                 "my", "mw", "hn",         # Burmese, Mon and Shan: the Latin letter beside two letters

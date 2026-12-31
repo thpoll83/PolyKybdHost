@@ -13,8 +13,9 @@ try:
 except XkbError:
     _HAS_XKB = False
 
-#: Keys with a legend of two characters: ꓹꓼ and ꓸꓼ of Lisu, a pair of quotation marks
-TWO_CHARACTERS = {"lzCN": ("KC_W", "KC_S"), "tdCN": ("KC_QUOTE",), "tuCN": ("KC_QUOTE",)}
+#: Keys with a legend of several characters: ꓹꓼ and ꓸꓼ of Lisu, a pair of quotation marks, the letter
+#: iyya of Buginese
+SEVERAL = {"buID": ("KC_A",), "lzCN": ("KC_W", "KC_S"), "tdCN": ("KC_QUOTE",), "tuCN": ("KC_QUOTE",)}
 
 
 def _cells(lang, country):
@@ -35,8 +36,8 @@ class KeysTest(unittest.TestCase):
                 keys = builtin_layout.keys(*tag.split("-"))
                 outputs = user_lang_outputs.split(keys)[1]
                 user_lang_outputs.normalize(keys)
-                # The runes and Ogham have fewer signs than a keyboard has keys: 90 and 77 cells
-                self.assertGreater(len(outputs), {"fk-SE": 85, "og-IE": 70}.get(tag, 90))
+                # The runes, Ogham and Baybayin have fewer signs than a keyboard has keys: 90, 77 and 64 cells
+                self.assertGreater(len(outputs), {"fk-SE": 85, "og-IE": 70, "fb-PH": 60}.get(tag, 90))
         self.assertIsNone(builtin_layout.keys("xx", "XX"))
 
     def test_more_signs_where_the_system_has_no_layout(self):
@@ -150,11 +151,11 @@ class LinuxTest(unittest.TestCase):
                 tag = builtin_layout.tag(code[:2], code[2:])
                 layout = xkb_layout.generate(tag, builtin_layout.keys(code[:2], code[2:]))
                 xkb_layout.verify(layout)
-                # The two keys that are one on Linux, and a key that types two characters:
-                # one key types one in xkb. Every other legend is typed.
+                # The two keys that are one on Linux (Baybayin has nothing on them), and a key that
+                # types several characters: one key types one in xkb. Every other legend is typed.
                 self.assertEqual({(key, why) for key, _level, why in layout.skipped},
-                                 {("KC_NONUS_HASH", xkb_layout.SAME_KEY),
-                                  *((key, xkb_layout.SEVERAL_CHARACTERS) for key in TWO_CHARACTERS.get(code, ()))})
+                                 {*([("KC_NONUS_HASH", xkb_layout.SAME_KEY)] if code != "fbPH" else []),
+                                  *((key, xkb_layout.SEVERAL_CHARACTERS) for key in SEVERAL.get(code, ()))})
                 self.assertEqual(xkb_layout.tag_of(layout.text), tag)
 
     def test_a_composed_letter_that_unicode_splits(self):

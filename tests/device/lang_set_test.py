@@ -462,10 +462,18 @@ class SetsFileTest(unittest.TestCase):
     def test_set_16_adds_8_languages(self):
         firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
         set16 = lang_sets.codes_of(lang_sets.load(), 16)
-        self.assertEqual(set16, firmware)
+        self.assertEqual(set16, firmware[:312])
         self.assertEqual(set16[304:], ["hnMM", "lzCN", "tdCN", "tuCN", "sbIN", "hmUS", "wnIN", "ljNO"])
         self.assertEqual(lang_sets.load_tags()[16][304:],
                          ["shn-MM", "lis-CN", "tdd-CN", "khb-CN", "srb-IN", "hmn-Hmng-US", "nnp-IN", "smj-NO"])
+
+    def test_set_17_adds_8_languages(self):
+        firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
+        set17 = lang_sets.codes_of(lang_sets.load(), 17)
+        self.assertEqual(set17, firmware)
+        self.assertEqual(set17[312:], ["buID", "rjID", "fbPH", "mdIQ", "oySO", "mzCN", "xbCN", "oiCN"])
+        self.assertEqual(lang_sets.load_tags()[17][312:],
+                         ["bug-ID", "rej-ID", "fil-Tglg-PH", "mid-IQ", "so-Osma-SO", "mnc-CN", "sjo-CN", "xal-Mong-CN"])
 
     def test_known_codes_needs_version_count_and_crc(self):
         sets = [(1, ["enUS", "deDE"]), (2, ["akGH"])]

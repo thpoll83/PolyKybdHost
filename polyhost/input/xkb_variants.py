@@ -74,6 +74,10 @@ hn-MM is Shan, `mm(shn)`, and lj-NO, Lule Sámi in Norway, uses `no(smi)` as Nor
 xkb layout has the script of lz-CN (Lisu), td-CN (Tai Nüa), tu-CN (Tai Lü), sb-IN (Sora), hm-US
 (Hmong in Pahawh script) or wn-IN (Wancho).
 
+fb-PH is Filipino in Baybayin, `ph(qwerty-bay)`. mz-CN (Manchu), xb-CN (Xibe) and oi-CN (Oirat in the
+Todo script) are the layouts beside `cn(mon_trad)`. No xkb layout has the script of bu-ID (Buginese),
+rj-ID (Rejang), md-IQ (Mandaic) or oy-SO (Somali in Osmanya).
+
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
 
@@ -183,6 +187,10 @@ XKB_VARIANTS = {
     "mw-MM": ("mm", "mnw"),
     "hn-MM": ("mm", "shn"),
     "lj-NO": ("no", "smi"),
+    "fb-PH": ("ph", "qwerty-bay"),
+    "mz-CN": ("cn", "mon_trad_manchu"),
+    "xb-CN": ("cn", "mon_trad_xibe"),
+    "oi-CN": ("cn", "mon_trad_todo"),
 }
 
 

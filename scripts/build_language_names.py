@@ -38,12 +38,13 @@ ENGLISH_LANGUAGES = {"cnr": "Montenegrin", "nah": "Nahuatl", "bn": "Bengali",
                      "pqm": "Wolastoqey (Maliseet-Passamaquoddy)",
                      "rsk": "Pannonian Rusyn", "sje": "Pite Sami", "sju": "Ume Sami",
                      "sjd": "Kildin Sami", "mnw": "Mon", "rhg": "Rohingya",
-                     "lis": "Lisu", "tdd": "Tai Nüa", "khb": "Tai Lü", "srb": "Sora"}
+                     "lis": "Lisu", "tdd": "Tai Nüa", "khb": "Tai Lü", "srb": "Sora",
+                     "rej": "Rejang", "mid": "Mandaic", "sjo": "Xibe", "mnc": "Manchu", "bug": "Buginese"}
 ENGLISH_COUNTRIES = {"TR": "Turkey", "HK": "Hong Kong", "PS": "Palestine",
                      "CD": "DR Congo", "MM": "Myanmar", "BA": "Bosnia and Herzegovina",
                      "XW": "World"}
 # Each language's own name where CLDR has none. Used for the search only.
-NATIVE = {"apw": "Ndee biyátiʼ", "ay": "aymar aru", "bi": "Bislama", "ch": "CHamoru",
+NATIVE = {"apw": "Ndee biyátiʼ", "ay": "aymar aru", "bi": "Bislama", "bug": "ᨅᨔ ᨕᨘᨁᨗ", "ch": "CHamoru",
           "chm": "марий йылме", "cic": "Chikashshanompaʼ",
           "cnr": "crnogorski", "cr": "nēhiyawēwin ᓀᐦᐃᔭᐍᐏᐣ", "crh": "qırımtatar tili",
           "csb": "kaszëbsczi", "fj": "vosa Vakaviti", "gag": "gagauz dili",
@@ -51,15 +52,16 @@ NATIVE = {"apw": "Ndee biyátiʼ", "ay": "aymar aru", "bi": "Bislama", "ch": "CH
           "got": "gutisk 𐌲𐌿𐍄𐌹𐍃𐌺", "hmn": "Hmoob 𖬌𖬣𖬵",
           "inh": "гӀалгӀай мотт", "khb": "ᦅᧄᦺᦑᦟᦹᧉ", "kv": "коми кыв", "lis": "ꓡꓲ-ꓢꓴ",
           "lut": "dxʷləšucid",
-          "mh": "kajin M̧ajeļ", "mnw": "ဘာသာမန်", "mus": "Mvskoke", "nah": "nāhuatl",
+          "mh": "kajin M̧ajeļ", "mid": "ࡓࡀࡈࡍࡀ", "mnc": "ᠮᠠᠨᠵᡠ ᡤᡳᠰᡠᠨ", "mnw": "ဘာသာမန်", "mus": "Mvskoke", "nah": "nāhuatl",
           "nez": "nimipuutímt", "nnp": "𞋒𞋀𞋉𞋃𞋕", "peo": "Pārsa 𐎱𐎠𐎼𐎿", "pqm": "Wolastoqey latuwewakon",
-          "rar": "Māori Kūki ʻĀirani", "rhg": "Ruáingga 𐴌𐴗𐴥𐴝𐴙𐴚𐴒𐴙𐴝", "rsk": "руски язик", "sga": "ogam ᚑᚌᚐᚋ", "sgs": "žemaitiu kalba",
-          "sjd": "кӣллт са̄мь кӣлл", "sje": "bidumsámegiella", "sju": "ubmejesámiengiälla",
+          "rar": "Māori Kūki ʻĀirani", "rej": "baso Hejang", "rhg": "Ruáingga 𐴌𐴗𐴥𐴝𐴙𐴚𐴒𐴙𐴝", "rsk": "руски язик", "sga": "ogam ᚑᚌᚐᚋ", "sgs": "žemaitiu kalba",
+          "sjd": "кӣллт са̄мь кӣлл", "sje": "bidumsámegiella", "sjo": "ᠰᡞᠪᡝ ᡤᡞᠰᡠᠨ", "sju": "ubmejesámiengiälla",
           "sm": "gagana Sāmoa", "srb": "𑃐𑃚𑃝", "tdd": "ᥖᥭᥰ ᥘᥫᥴ",
           "tl": "Filipino", "ty": "reo Tahiti", "udm": "удмурт кыл", "uga": "ugrt 𐎜𐎂𐎗𐎚",
           "xal": "хальмг келн"}
 # A language that is in another script in one country: keyboard code -> its own name there
-NATIVE_IN = {"az-IR": "تۆرکجه", "sd-IN": "सिन्धी", "uz-AF": "اوزبیک"}
+NATIVE_IN = {"az-IR": "تۆرکجه", "sd-IN": "सिन्धी", "uz-AF": "اوزبیک", "fb-PH": "ᜉᜒᜎᜒᜉᜒᜈᜓ",
+             "oy-SO": "𐒖𐒍 𐒈𐒝𐒑𐒛𐒐𐒘", "oi-CN": "ᡆᡕᡅᠷᠠᡑ"}
 # ISO 639-3 tag of a second layout -> the code CLDR names the language by.
 CLDR_LANGUAGE = {"pol": "pl"}
 # Keyboard code -> the CLDR locale whose own name for itself it uses.

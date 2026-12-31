@@ -126,7 +126,9 @@ class MacLayoutTest(unittest.TestCase):
         for tag in builtin_layout._table().langs:
             with self.subTest(tag):
                 layout = generate("builtin-" + tag, builtin_layout.keys(*tag.split("-")))
-                self.assertEqual({s[2] for s in layout.skipped}, {mac_layout.SAME_KEY})
+                # Baybayin has no legend on the two keys that macOS sees as one.
+                self.assertEqual({s[2] for s in layout.skipped},
+                                 set() if tag == "fb-PH" else {mac_layout.SAME_KEY})
                 keys = Keylayout(layout.text)
                 for (code, level), want in layout.expected.items():
                     if isinstance(want, tuple):
