@@ -1,5 +1,5 @@
 __major__ = 1
-__minor__ = 45
+__minor__ = 46
 __patch__ = 0
 # Keep this line: it lets git merge a protocol change with an automatic patch increase.
 __protocol__ = 58
