@@ -34,9 +34,11 @@ class OfferTest(unittest.TestCase):
         self.switch = mock.Mock()
         self.offer = os_layout_offer.OsLayoutOffer(self.helper, self.core, self.switch)
         self.addCleanup(self.offer.close)
-        patch = mock.patch.object(os_layout_offer, "_FOCUS_BACK_MS", 0)
-        patch.start()
-        self.addCleanup(patch.stop)
+        self.now = 0.0
+        for name, value in (("_FOCUS_BACK_MS", 0), ("_now", lambda: self.now)):
+            patch = mock.patch.object(os_layout_offer, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
 
     @staticmethod
     def _wait(condition):
@@ -73,14 +75,15 @@ class OfferTest(unittest.TestCase):
         self.helper.turn_on_layout.assert_not_called()
         self.switch.assert_called_once_with("deDE")
 
-    def _press(self, *keys, quiet_ms=0):
-        """Press keys in the open question, as the window system would deliver them."""
-        with mock.patch.object(os_layout_offer, "_KEYS_AFTER_MS", quiet_ms):
-            for key in keys:
-                box = self.offer.box
-                if box is None:
-                    return
-                QTest.keyClick(box.focusWidget() or box, key)
+    def _press(self, *keys, after_ms=os_layout_offer._KEYS_AFTER_MS):
+        """Press keys in the open question, as the window system would deliver them. The time
+        goes on by `after_ms` before the first one."""
+        self.now += after_ms / 1000
+        for key in keys:
+            box = self.offer.box
+            if box is None:
+                return
+            QTest.keyClick(box.focusWidget() or box, key)
 
     def test_enter_uses_unicode_input_and_esc_is_not_now(self):
         self.helper.can_install.return_value = True
@@ -121,6 +124,7 @@ class OfferTest(unittest.TestCase):
 
     def test_enter_does_nothing_when_no_choice_is_harmless(self):
         self.offer.offer("deDE", related=("RussianWin", "ä"))
+        self._press(Qt.Key_Escape, after_ms=499)
         self._press(Qt.Key_Return)
         self.assertIsNotNone(self.offer.box)
         self._press(Qt.Key_Tab, Qt.Key_Return)
@@ -130,26 +134,25 @@ class OfferTest(unittest.TestCase):
     def test_the_keys_of_someone_who_is_typing_choose_nothing(self):
         self.offer.offer("deDE", from_keyboard=True)
         box = self.offer.box
-        self._press(Qt.Key_Return, Qt.Key_Space, Qt.Key_Escape, Qt.Key_Tab, quiet_ms=10000)
+        self._press(Qt.Key_Return, Qt.Key_Space, Qt.Key_Escape, Qt.Key_Tab, after_ms=499)
         self.assertIs(self.offer.box, box)
         self.assertIs(box.focusWidget(), box.keyboard)
-        QTest.qWait(80)
-        self._press(Qt.Key_A, Qt.Key_Space, Qt.Key_Return, quiet_ms=50)
+        self._press(Qt.Key_A, Qt.Key_Space, Qt.Key_Return, after_ms=1000)
+        self._press(Qt.Key_Return, after_ms=499)
         self.assertIs(self.offer.box, box)                # still typing
-        held = QKeyEvent(QEvent.KeyPress, Qt.Key_Return, Qt.NoModifier, "\r", True)
-        with mock.patch.object(os_layout_offer, "_KEYS_AFTER_MS", 0):
-            _APP.sendEvent(box.keyboard, held)
+        self.now += 1
+        _APP.sendEvent(box.keyboard,                      # held down since before
+                       QKeyEvent(QEvent.KeyPress, Qt.Key_Return, Qt.NoModifier, "\r", True))
         self.assertIs(self.offer.box, box)
-        QTest.qWait(80)
-        self._press(Qt.Key_Return, quiet_ms=50)
+        self._press(Qt.Key_Return)
         self.assertIsNone(self.offer.box)
 
-    def test_the_half_second_starts_again_when_the_window_gets_the_keyboard(self):
+    def test_no_python_code_runs_during_a_focus_event(self):
+        """It could delete the window that Qt sends the event to."""
         self.offer.offer("deDE", from_keyboard=True)
-        QTest.qWait(80)
-        _APP.sendEvent(self.offer.box, QEvent(QEvent.WindowActivate))
-        self._press(Qt.Key_Return, quiet_ms=50)
-        self.assertIsNotNone(self.offer.box)
+        for cls in (type(self.offer.box), type(self.offer.box.keyboard)):
+            for name in ("event", "eventFilter", "changeEvent", "focusInEvent", "focusOutEvent"):
+                self.assertNotIn(name, vars(cls))
 
     def test_a_switch_waits_until_the_program_has_the_focus_again(self):
         """The closed window (7), no window, then the program of the user (9)."""

@@ -5,7 +5,7 @@ types, or only a related one that lacks letters (Russian for Bashkir). The choic
 the system's layout, when it has one (input/os_layouts.py), else install a layout made of the
 keycap legends (services/builtin_layout.py), or let the keyboard type the characters itself
 (core/language_typing.py), or keep the related layout. The window takes the keyboard. The
-user can be typing in another program when it opens, so _Keys drops what they type.
+user can be typing in another program when it opens, so _Question drops what they type.
 
 ⚠️ Only a mouse click on the install button installs a layout. No key and no MCP tool does it.
 """
@@ -14,10 +14,10 @@ import sys
 import threading
 import time
 
-from PyQt5.QtCore import QElapsedTimer, QEvent, QObject, Qt, QTimer, pyqtSignal
-from PyQt5.QtWidgets import QApplication, QMessageBox, QPushButton, QWidget
+from PyQt5.QtCore import QObject, Qt, QTimer, pyqtSignal
+from PyQt5.QtWidgets import QApplication, QDialogButtonBox, QMessageBox, QPushButton
 
-from polyhost.gui import message_box
+from polyhost.gui import message_box, ui_kit
 from polyhost.core import language_typing
 from polyhost.gui.dialog_util import bring_to_front
 from polyhost.gui.layout_dialog.language_picker import label
@@ -30,9 +30,12 @@ SETTING = "os_layout_never_offer"
 _FOCUS_BACK_MS = 400
 #: How often to look whether the window that blocks the question is closed.
 _BLOCKED_MS = 500
-#: Keys do nothing for this time after the window got the keyboard, or after a letter.
+#: Keys do nothing for this time after the window opened, or after a letter.
 _KEYS_AFTER_MS = 500
 _SYSTEM = {"win32": "Windows", "darwin": "macOS"}.get(sys.platform, "Linux")
+
+
+_now = time.monotonic
 
 
 def declined(core):
@@ -54,33 +57,49 @@ def _wait_for_focus_back(foreground, own):
         time.sleep(0.01)
 
 
-class _Keys(QObject):
+class _Button(QPushButton):
+    def keyPressEvent(self, event):  # noqa: N802 - Qt name
+        if not self.window().drops(event):
+            super().keyPressEvent(event)
+
+
+class _Question(message_box.MessageBox):
     """Drops the keys that are meant for the program the user was typing in: all of them for
     _KEYS_AFTER_MS, and a key that was held down when the window opened. A letter, digit or
-    sign has no use in this window, so it means that the user is still typing."""
+    sign has no use in this window, so it means that the user is still typing.
 
-    def __init__(self, box):
-        super().__init__(box)
-        self._quiet = QElapsedTimer()
-        self._quiet.start()
-        self._box = box
-        for widget in (box, *box.findChildren(QWidget)):
-            widget.installEventFilter(self)
+    ⚠️ No event filter: Python code that runs during a focus event can start the garbage
+    collector, and that deletes a closed window Qt still sends the event to (a crash in CI)."""
 
-    def eventFilter(self, obj, event):  # noqa: N802 - Qt name
-        if event.type() == QEvent.WindowActivate and obj is self._box:
-            self._quiet.restart()
-        if event.type() != QEvent.KeyPress:
-            return False
+    on = None                            # the install button: no key presses it
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._quiet_since = _now()
+
+    def add_button(self, text, role, kind=None):
+        btn = _Button(text)
+        self.button_box.addButton(btn, QDialogButtonBox.ButtonRole(int(role)))
+        return ui_kit.set_button_icon(btn, kind) if kind else btn
+
+    def _quiet(self):
+        return (_now() - self._quiet_since) * 1000 < _KEYS_AFTER_MS
+
+    def drops(self, event):
         text = event.text()
         if text.isprintable() and text.strip():
-            self._quiet.restart()
+            self._quiet_since = _now()
             return True
-        if event.isAutoRepeat() or self._quiet.elapsed() < _KEYS_AFTER_MS:
-            return True
-        # Without a default button Enter is for the button that has the focus only.
-        return event.key() in (Qt.Key_Return, Qt.Key_Enter) and not isinstance(obj, QPushButton) \
-            and not any(b.isDefault() for b in self._box.findChildren(QPushButton))
+        return event.isAutoRepeat() or self._quiet()
+
+    def keyPressEvent(self, event):  # noqa: N802 - Qt name
+        # Qt makes the first accept button the default one when no other is.
+        install = event.key() in (Qt.Key_Return, Qt.Key_Enter) and self.on and self.on.isDefault()
+        if not install and not self.drops(event):
+            super().keyPressEvent(event)
+
+    def focusNextPrevChild(self, forward):  # noqa: N802 - Qt name
+        return not self._quiet() and super().focusNextPrevChild(forward)
 
 
 class OsLayoutOffer(QObject):
@@ -142,7 +161,7 @@ class OsLayoutOffer(QObject):
             if code[:2] == "ja":
                 text.append(_("The keyboard types Japanese as hiragana, without kanji."))
         language = label(f"{code[:2]}-{code[2:]}")
-        box = message_box.MessageBox(
+        box = _Question(
             QMessageBox.Question, _("Keyboard layout"),
             _f("The keyboard shows {language}, but this computer uses the layout {layout} "
                "for it.", language=language, layout=active) if related else
@@ -166,14 +185,12 @@ class OsLayoutOffer(QObject):
         box.finished.connect(lambda _r: self._answered(box, code, layout))
         self.box = box
         if on is not None:
-            on.setAutoDefault(False)     # no key presses it
+            on.setAutoDefault(False)
             on.setFocusPolicy(Qt.NoFocus)
         choice = keyboard or later
         box.set_default(choice)
-        _Keys(box)
         box.show()
         if choice is None:
-            # Qt made the first accept button the default, which is the install button.
             on.setDefault(False)
             box.setFocus()
         _take_keyboard(box)
