@@ -412,8 +412,8 @@ class HostTest(unittest.TestCase):
     def test_korean_and_japanese_are_offered_from_the_keyboard_that_makes_them(self):
         from polyhost.host import PolyHost
         for client in (False, True):             # client mode reads the daemon's status
-            for code, protocol, can in (("koKR", 57, False), ("koKR", 58, True), ("jaJP", 59, False),
-                                        ("jaJP", 60, True), ("jaUS", 60, True), ("zhTW", 60, False)):
+            for code, protocol, can in (("koKR", 57, False), ("koKR", 58, True), ("jaJP", 60, False),
+                                        ("jaJP", 61, True), ("jaUS", 61, True), ("zhTW", 61, False)):
                 app, _switch = self._switch_app(protocol=protocol)
                 app._os_typing = {"supported": True, "unicode_ready": True}
                 app._related_layout = None

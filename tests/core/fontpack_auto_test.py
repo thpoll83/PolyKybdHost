@@ -24,7 +24,7 @@ except Exception:   # noqa: BLE001 — heavy optional deps (numpy/PIL/pvlib/…)
 
 
 def _fake_core(auto=True, in_progress=False, device_versions=None, failed=None,
-               pipe_port=None, protocol=27, firmware=(1, 30, 0), device_abi=hid_fontpack.FONTPACK_ABI_VERSION):
+               pipe_port=None, protocol=60, firmware=(1, 30, 0), device_abi=hid_fontpack.FONTPACK_ABI_VERSION):
     """Minimal stand-in exposing exactly what the two methods touch. ``pipe_port``
     is what pipe_port_for_update() answers: the bundle pass hands it to every
     flash, None meaning HID (no pipe, or dev_force_hid_link on)."""
@@ -111,44 +111,56 @@ class TestIconSlotGate(unittest.TestCase):
         self.assertFalse(PolyCore._bundle_fits_device(core, _BIG_ICONS))
 
 
-_BIG_ASIA = {"id": "asia", "index": 3, "content_version": 4, "size": 165896,
-             "file": "asia.plyf", "path": "/x/asia.plyf"}
+_REGION = [{"id": i, "index": n, "content_version": 12, "size": 70000,
+            "file": f"{i}.plyf", "path": f"/x/{i}.plyf"}
+           for i, n in (("symbol", 0), ("mideast", 1), ("syllabic", 2), ("asia", 3), ("flags", 4),
+                        ("latinbig", 7), ("ancient", 11))]
 
 
 @unittest.skipUnless(_HAVE_CORE, "PolyCore deps not installed")
-class TestAsiaSlotGate(unittest.TestCase):
-    """An asia bundle over 128 KB goes only to firmware with the 256 KB slot (v43)."""
+class TestRegionBundleGate(unittest.TestCase):
+    """The bundles that font-pack layout v8 moved or re-sorted go only to protocol 60."""
 
-    def _flashed(self, protocol):
-        core = _fake_core(device_versions={3: 3}, protocol=protocol)
-        manifest = {"layout_version": 5, "bundles": [dict(_BIG_ASIA)]}
+    def _flashed(self, protocol, versions, force_all=False):
+        core = _fake_core(device_versions=versions, protocol=protocol)
+        emoji = {"id": "emoji", "index": 5, "content_version": 12, "size": 225404,
+                 "file": "emoji.plyf", "path": "/x/emoji.plyf"}
+        manifest = {"layout_version": 8, "bundles": [emoji] + [dict(b) for b in _REGION]}
         with patch("polyhost.services.fontpack_bundle.load_bundle_manifest", return_value=manifest), \
              patch("polyhost.device.hid_fontpack.flash_fontpack",
                    return_value=(True, "ok", "ok")) as ff:
-            PolyCore._fontpack_flash_bundles_job(core, types.SimpleNamespace(is_set=lambda: False))
-        return ff.call_count
+            PolyCore._fontpack_flash_bundles_job(
+                core, types.SimpleNamespace(is_set=lambda: False), force_all=force_all)
+        return sorted(c.kwargs["bundle_id"] for c in ff.call_args_list)
 
-    def test_a_large_asia_bundle_waits_for_protocol_43(self):
-        self.assertEqual(self._flashed(42), 0)
-        self.assertEqual(self._flashed(43), 1)
+    def test_older_firmware_keeps_its_bundles(self):
+        old = {i: 11 for i in range(11)}
+        for force in (False, True):
+            with self.subTest(force_all=force):
+                self.assertEqual(self._flashed(59, old, force), [5])
 
-    def test_an_asia_bundle_that_fits_128_kb_is_not_gated(self):
-        core = _fake_core(protocol=20)
-        self.assertTrue(PolyCore._bundle_fits_device(core, dict(_BIG_ASIA, size=0x20000)))
-        self.assertFalse(PolyCore._bundle_fits_device(core, _BIG_ASIA))
+    def test_protocol_60_gets_all_of_them(self):
+        """After the update the moved bundles read as absent (0)."""
+        versions = {**{i: 11 for i in range(12)}, 2: 0, 3: 0, 4: 0, 11: 0}
+        self.assertEqual(self._flashed(60, versions), [0, 1, 2, 3, 4, 5, 7, 11])
 
-    def test_a_refused_asia_flash_names_protocol_43(self):
-        core = _fake_core(protocol=42)
-        core._bundle_manifest = lambda: {"layout_version": 5, "bundles": [dict(_BIG_ASIA)]}
+    def test_a_refused_flash_names_the_protocol(self):
+        core = _fake_core(protocol=59)
+        core._bundle_manifest = lambda: {"layout_version": 8, "bundles": [dict(b) for b in _REGION]}
         core._find_bundle = PolyCore._find_bundle
-        ok, msg = PolyCore.flash_fontpack_bundle(core, "asia")
-        self.assertFalse(ok)
-        self.assertIn("protocol 43", msg)
-        self.assertIn("128 KB", msg)
+        for name, word in (("asia", "protocol 60"), ("ancient", "no place")):
+            core.keeb.fontpack_bundle_versions = {i: 11 for i in range(11)}
+            ok, msg = PolyCore.flash_fontpack_bundle(core, name)
+            self.assertFalse(ok)
+            self.assertIn(word, msg)
 
-    def test_the_gate_is_for_asia_only(self):
-        core = _fake_core(protocol=20)
-        self.assertTrue(PolyCore._bundle_fits_device(core, dict(_BIG_ASIA, id="mideast", index=1)))
+    def test_the_shipped_list_and_the_gate_name_the_same_bundles(self):
+        """A bundle renamed or added must not slip past the gate."""
+        from polyhost.device.poly_kybd import REGION_BUNDLES
+        from polyhost.services.fontpack_bundle import load_bundle_manifest
+        ids = {b["id"] for b in load_bundle_manifest()["bundles"]}
+        self.assertLessEqual(REGION_BUNDLES, ids)
+        self.assertEqual({b["id"] for b in _REGION}, set(REGION_BUNDLES))
 
 
 @unittest.skipUnless(_HAVE_CORE, "PolyCore deps not installed")

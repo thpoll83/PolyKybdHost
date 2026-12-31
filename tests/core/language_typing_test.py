@@ -108,7 +108,7 @@ class LanguageTypingTest(unittest.TestCase):
             self.assertFalse(keys_are_letters(code), code)
 
     def test_japanese_needs_a_keyboard_that_makes_the_kana(self):
-        for protocol, want in ((None, False), (59, False), (60, True)):
+        for protocol, want in ((None, False), (60, False), (61, True)):
             with self.subTest(protocol=protocol):
                 for code, tag in (("jaJP", "ja-JP"), ("jaUS", "ja-US")):
                     self.assertEqual(chosen(tag, code, None, protocol), want)

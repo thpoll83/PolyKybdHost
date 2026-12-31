@@ -168,6 +168,7 @@ SPLIT_VBUS_FLAG_MIN = 24
 GLYPH_PLACEMENT_MIN = 26
 ICON_BUNDLE_MIN = 20
 COMPOSE_BUNDLE_MIN = 52
+ANCIENT_BUNDLE_MIN = 60
 # 16-bit language numbers (v49): cmd 27 has a 2-byte count, cmd 51 info the 16-bit
 # overridden built-in and slot number at [26..27] and [28..29].
 LANG16_MIN_PROTOCOL = 49
@@ -187,8 +188,11 @@ def command_known(cmd: int, protocol: int) -> bool:
 
 def bundle_slot_count(protocol: int) -> int:
     """Font-pack slots the GET_ID 'V' block lists: eight font bundles, plus the
-    icon library (slot 8) from protocol 20 and, from protocol 52, the dead-key table
-    (slot 10; slot 9 is the emoji search dictionary)."""
+    icon library (slot 8) from protocol 20, from protocol 52 the dead-key table
+    (slot 10; slot 9 is the emoji search dictionary), and from protocol 60 the
+    historical scripts (slot 11)."""
+    if protocol >= ANCIENT_BUNDLE_MIN:
+        return 12
     if protocol >= COMPOSE_BUNDLE_MIN:
         return 11
     return 9 if protocol >= ICON_BUNDLE_MIN else 8

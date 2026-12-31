@@ -16,7 +16,7 @@ the keycaps show, also when a layout is installed. The tray then selects US Engl
 of that layout. With US English active the keyboard sends ASCII characters as their US keys
 (TYPE_LEGENDS_US), otherwise as Unicode too (TYPE_LEGENDS). Chinese needs an input
 method, so the choice does not apply to it. Korean syllables follow from the keys alone: a
-keyboard with protocol v58 makes them itself. One with v60 makes Japanese kana, but no kanji.
+keyboard with protocol v58 makes them itself. One with v61 makes Japanese kana, but no kanji.
 
 The mode is in the keyboard's RAM. It is sent again after every connect and restart of the
 keyboard. Only the program that switches the computer's layout (host.py) knows whether one

@@ -389,7 +389,10 @@ def main(argv=None) -> int:
                  "kind": "icons", "content_version": version, "size": len(data),
                  "slot_offset": SLOT_OFFSET, "slot_size": SLOT_SIZE,
                  "sha256": hashlib.sha256(data).hexdigest()[:16]}
-    bundles = [b for b in manifest["bundles"] if b["id"] != "icons"] + [new_entry]
+    # In its place: reship_bundles.py adds a new font bundle after it.
+    bundles = [new_entry if b["id"] == "icons" else b for b in manifest["bundles"]]
+    if entry is None:
+        bundles.append(new_entry)
     # The layout version belongs to the firmware's fonts.yaml; keep what the file says.
     manifest = {**manifest, "bundle_count": len(bundles), "bundles": bundles}
     manifest_text = json.dumps(manifest, indent=2) + "\n"
