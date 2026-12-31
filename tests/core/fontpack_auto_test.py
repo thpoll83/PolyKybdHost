@@ -24,7 +24,7 @@ except Exception:   # noqa: BLE001 — heavy optional deps (numpy/PIL/pvlib/…)
 
 
 def _fake_core(auto=True, in_progress=False, device_versions=None, failed=None,
-               pipe_port=None, protocol=27, device_abi=hid_fontpack.FONTPACK_ABI_VERSION):
+               pipe_port=None, protocol=27, firmware=(1, 30, 0), device_abi=hid_fontpack.FONTPACK_ABI_VERSION):
     """Minimal stand-in exposing exactly what the two methods touch. ``pipe_port``
     is what pipe_port_for_update() answers: the bundle pass hands it to every
     flash, None meaning HID (no pipe, or dev_force_hid_link on)."""
@@ -35,7 +35,8 @@ def _fake_core(auto=True, in_progress=False, device_versions=None, failed=None,
         poly_settings=types.SimpleNamespace(get=lambda k: settings[k]),
         worker=types.SimpleNamespace(submit=lambda name, fn: submitted.append((name, fn))),
         keeb=types.SimpleNamespace(hid=object(), fontpack_bundle_versions=device_versions or {},
-                                   protocol_version=protocol, anim_state=None),
+                                   protocol_version=protocol, anim_state=None,
+                                   sw_version_num=list(firmware) if firmware else None),
         _fontpack_check_held=False,
         log=types.SimpleNamespace(info=lambda *a, **k: None, warning=lambda *a, **k: None),
         emit=lambda name, payload: emitted.append((name, payload)),
@@ -55,6 +56,7 @@ def _fake_core(auto=True, in_progress=False, device_versions=None, failed=None,
     core._emit_fontpack_summary = lambda *a, **kw: PolyCore._emit_fontpack_summary(core, *a, **kw)
     core._autocheck = lambda cancel: PolyCore._fontpack_autocheck_job(core, cancel)
     core._bundle_fits_device = lambda b: PolyCore._bundle_fits_device(core, b)
+    core._font_count_fits_device = lambda b: PolyCore._font_count_fits_device(core, b)
     # The bundle list without the emoji search dictionary: these tests patch
     # load_bundle_manifest and count bundles. TestEmojiSearchDictionary below
     # covers the real _bundle_manifest().
@@ -147,6 +149,50 @@ class TestAsiaSlotGate(unittest.TestCase):
     def test_the_gate_is_for_asia_only(self):
         core = _fake_core(protocol=20)
         self.assertTrue(PolyCore._bundle_fits_device(core, dict(_BIG_ASIA, id="mideast", index=1)))
+
+
+@unittest.skipUnless(_HAVE_CORE, "PolyCore deps not installed")
+class TestFontLimitGate(unittest.TestCase):
+    """Firmware before 1.29.12 holds 255 fonts from all packs together."""
+
+    def _flashed(self, firmware, total, force_all=False):
+        core = _fake_core(device_versions={0: 1, 5: 2, 8: 4}, firmware=firmware)
+        bundles = [dict(b, fonts_total=total) for b in _MANIFEST["bundles"]]
+        manifest = {"layout_version": 7, "bundles": bundles + [dict(_BIG_ICONS)]}
+        with patch("polyhost.services.fontpack_bundle.load_bundle_manifest", return_value=manifest), \
+             patch("polyhost.device.hid_fontpack.flash_fontpack",
+                   return_value=(True, "ok", "ok")) as ff:
+            PolyCore._fontpack_flash_bundles_job(
+                core, types.SimpleNamespace(is_set=lambda: False), force_all=force_all)
+        return [c.kwargs["bundle_id"] for c in ff.call_args_list]
+
+    def test_more_than_255_fonts_wait_for_firmware_1_29_12(self):
+        self.assertEqual(self._flashed((1, 29, 12), 276), [0, 5, 8])
+        self.assertEqual(self._flashed((1, 30, 0), 276), [0, 5, 8])
+        # The icon library has no fonts, so it does not wait.
+        self.assertEqual(self._flashed((1, 29, 6), 276), [8])
+        self.assertEqual(self._flashed((1, 29, 6), 276, force_all=True), [8])
+        self.assertEqual(self._flashed(None, 276), [8])
+
+    def test_255_fonts_go_to_every_firmware(self):
+        self.assertEqual(self._flashed((1, 29, 6), 255), [0, 5, 8])
+
+    def test_a_refused_flash_names_the_firmware(self):
+        core = _fake_core(firmware=(1, 29, 6))
+        core._bundle_manifest = lambda: {"bundles": [dict(_MANIFEST["bundles"][0], fonts_total=276)]}
+        core._find_bundle = PolyCore._find_bundle
+        ok, msg = PolyCore.flash_fontpack_bundle(core, "symbol")
+        self.assertFalse(ok)
+        self.assertIn("1.29.12", msg)
+        self.assertIn("276", msg)
+
+    def test_the_shipped_manifest_has_the_font_total(self):
+        from polyhost.services.fontpack_bundle import load_bundle_manifest
+        from polyhost.services.fontpack_reader import decode_pack_file
+        fonts = [b for b in load_bundle_manifest()["bundles"] if b.get("kind", "fonts") == "fonts"]
+        total = sum(len(decode_pack_file(b["path"]).fonts) for b in fonts)
+        self.assertGreater(total, 0)
+        self.assertEqual({b["fonts_total"] for b in fonts}, {total})
 
 
 @unittest.skipUnless(_HAVE_CORE, "PolyCore deps not installed")

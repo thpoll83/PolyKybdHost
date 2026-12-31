@@ -167,6 +167,19 @@ def parse_fontpack_header(pack_bytes) -> tuple[bool, dict]:
     }
 
 
+def read_font_count(path) -> int:
+    """The number of fonts in a pack file. Reads the header only; 0 for a file that cannot
+    be read or is not a font pack (the flash itself validates the whole file)."""
+    try:
+        with open(path, "rb") as f:
+            head = f.read(_HEADER_SIZE)
+    except OSError:
+        return 0
+    if len(head) < _HEADER_SIZE or not head.startswith(FONTPACK_MAGIC):
+        return 0
+    return struct.unpack(_HEADER_FMT, head)[4]
+
+
 def validate_fontpack(pack_bytes) -> tuple[bool, str]:
     """(ok, '') if pack_bytes is a well-formed pack within the size cap, else (False, reason)."""
     size = len(pack_bytes)
