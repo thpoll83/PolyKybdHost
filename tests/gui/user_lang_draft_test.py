@@ -53,6 +53,8 @@ class DraftTest(unittest.TestCase):
     def test_the_writing_direction(self):
         latin = {"KC_Q": {"normal": "q"}}
         arabic = {"KC_Q": {"normal": "ض"}}
+        for letter in "\U00010D00\U0001E922":       # Rohingya and Adlam
+            self.assertTrue(Draft(keys={"KC_Q": {"normal": letter}}).right_to_left())
         for keys, direction, mirrored in ((latin, None, False), (latin, "rtl", True), (latin, "ltr", False),
                                           (arabic, None, True), (arabic, "ltr", False)):
             self.assertEqual(Draft(keys=keys, direction=direction).right_to_left(), mirrored)

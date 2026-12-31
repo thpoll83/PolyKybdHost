@@ -156,6 +156,8 @@ class MissingLettersTest(unittest.TestCase):
         self.assertIn("ڠ", missing_letters("mj", "MY", "windows", layout_of("mj", "MY", "windows")))
 
     def test_the_layouts_of_language_set_11(self):
+        with open(LETTERS_PATH, encoding="utf-8") as f:
+            known = json.load(f)["layouts"]
         for lang, country, klid, xkb, mac in (
                 ("lj", "SE", "0002083b", "se+smi", "JulevSami"), ("aj", "SE", "0000083b", "se+smi", "SouthernSami"),
                 ("nj", "FI", "0002083b", "fi+smi", "InariSami"), ("tj", "FI", "0002083b", "fi+smi", "SkoltSami"),
@@ -165,7 +167,87 @@ class MissingLettersTest(unittest.TestCase):
             for system, layout in (("windows", klid), ("linux", xkb), ("macos", mac)):
                 with self.subTest(lang=lang, system=system):
                     self.assertEqual(layout_of(lang, country, system), layout)
+                    # A layout that is not in the table would lack nothing as well
+                    self.assertIn(layout, known[system])
                     self.assertEqual(missing_letters(lang, country, system, layout), "")
+
+    def test_the_layouts_of_language_set_12(self):
+        """One system has the layout. The closest layout of the others lacks letters."""
+        with open(LETTERS_PATH, encoding="utf-8") as f:
+            known = json.load(f)["layouts"]
+        for lang, country, letter, klid, xkb, mac in (
+                ("kv", "RU", "", "00000419", "ru+kom", "RussianWin"), ("ma", "RU", "", "00000419", "ru+chm", "RussianWin"),
+                ("xl", "RU", "ң", "00000419", "ru+xal", "RussianWin"), ("um", "RU", "ӧ", "00000419", "ru+udm", "RussianWin"),
+                ("ih", "RU", "ӏ", "00000419", "ru", "Ingush"), ("ab", "GE", "ҟ", "00000419", "ru+ab", "RussianWin"),
+                ("az", "IR", "ۆ", "00000429", "ir+azb", "Persian"), ("ht", "HT", "ò", "00000409", "us", "Haitian-Creole")):
+            for system, layout in (("windows", klid), ("linux", xkb), ("macos", mac)):
+                with self.subTest(lang=lang, system=system):
+                    self.assertEqual(layout_of(lang, country, system), layout)
+                    self.assertIn(layout, known[system])
+                    missing = missing_letters(lang, country, system, layout)
+                    if layout in ("ru+kom", "ru+chm", "ru+xal", "ru+udm", "Ingush", "ru+ab", "ir+azb", "Haitian-Creole"):
+                        self.assertEqual(missing, "")
+                    else:
+                        self.assertIn(letter, missing)
+
+    def test_the_layouts_of_language_set_13(self):
+        """Only macOS has a layout. The US layout of the other systems lacks letters."""
+        for lang, country, letter, mac in (
+                ("cw", "US", "ʋ", "Choctaw"), ("ci", "US", "ʼ", "Chickasaw"), ("mu", "US", "ē", "Mvskoke"),
+                ("ap", "US", "ł", "Apache"), ("np", "US", "ł", "NezPerce"), ("ls", "US", "ə", "Lushootseed"),
+                ("mc", "CA", "ɨ", "Mikmaw"), ("pq", "CA", "ĩ", "Wolastoqey")):
+            for system, layout in (("windows", "00000409"), ("linux", "us"), ("macos", mac)):
+                with self.subTest(lang=lang, system=system):
+                    self.assertEqual(layout_of(lang, country, system), layout)
+                    missing = missing_letters(lang, country, system, layout)
+                    if system == "macos":
+                        self.assertEqual(missing, "")
+                    else:
+                        self.assertIn(letter, missing)
+
+    def test_the_layouts_of_language_set_14(self):
+        """The systems without a layout get one of a related language, which lacks letters.
+        The Ukrainian layouts have all letters of Pannonian Rusyn, on other keys. The macron of
+        Samogitian is a mark and not a letter, so the Lithuanian layouts count as complete."""
+        for lang, country, letter, windows, linux, mac in (
+                ("jh", "IN", "", "00000439", "in", "Santali-Devanagari"),
+                ("jk", "IN", "ॲ", "00000439", "in", "*Kashmiri-Devanagari"),
+                ("sd", "IN", "ॻ", "00000439", "in", "*Sindhi-Devanagari"),
+                ("mb", "IN", "ৱ", "00020445", "in+ben", "*Manipuri-Bengali"),
+                ("gz", "MD", "ţ", "0000041f", "*md+gag", "Turkish-QWERTY-PC"),
+                ("ry", "RS", "", "00020422", "*rs+rue", "Ukrainian-PC"),
+                ("zm", "LT", "", "00010427", "*lt+sgs", "Lithuanian"),
+                ("eo", "XW", "ĝ", "00000409", "*epo", "US")):
+            for system, layout in (("windows", windows), ("linux", linux), ("macos", mac)):
+                with self.subTest(lang=lang, system=system):
+                    own = layout.lstrip("*")
+                    self.assertEqual(layout_of(lang, country, system), own)
+                    missing = missing_letters(lang, country, system, own)
+                    if own != layout or not letter:
+                        self.assertEqual(missing, "")
+                    else:
+                        self.assertIn(letter, missing)
+
+    def test_the_layouts_of_language_set_15(self):
+        """The Russian layouts lack letters of Kildin Sámi, and the Myanmar ones letters of Mon."""
+        for lang, country, letter, windows, linux, mac in (
+                ("pj", "SE", "", "0002083b", "se+smi", "PiteSami"),
+                ("uj", "SE", "", "0002083b", "se+smi", "UmeSami"),
+                ("dj", "RU", "ӈ", "00000419", "ru", "*KildinSami"),
+                ("uz", "AF", "", "00000463", "af+uz", "AfghanUzbek"),
+                ("mw", "MM", "ၚ", "00130c00", "*mm+mnw", "Myanmar")):
+            for system, layout in (("windows", windows), ("linux", linux), ("macos", mac)):
+                with self.subTest(lang=lang, system=system):
+                    own = layout.lstrip("*")
+                    self.assertEqual(layout_of(lang, country, system), own)
+                    missing = missing_letters(lang, country, system, own)
+                    if own != layout or not letter:
+                        self.assertEqual(missing, "")
+                    else:
+                        self.assertIn(letter, missing)
+        # Only macOS has the Rohingya script, and no layout of another language is close to it
+        self.assertEqual([layout_of("rh", "MM", system) for system in ("windows", "linux", "macos")],
+                         [None, None, "Hanifi-Rohingya-QWERTY"])
 
     def test_no_letter_is_missing(self):
         for lang, country, system, layout in (

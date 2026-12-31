@@ -48,6 +48,13 @@ class DescriptionTest(unittest.TestCase):
         keys["KC_A"]["output"] = {"normal": "legend"}
         self.assertEqual(out.split(keys)[1], outputs)
 
+    def test_a_legend_of_four_characters_is_for_layout_files_only(self):
+        keys = {"KC_1": {"normal": "\uE12F", "shift": "x", "output": "legend"}}     # অ্যা
+        self.assertEqual(out.split(keys)[1][cell("KC_1", "normal")], (out.UNICODE, "\u0985\u09CD\u09AF\u09BE"))
+        self.assertEqual(out.normalize(keys)["KC_1"]["output"], {"normal": "legend", "shift": "legend"})
+        with self.assertRaisesRegex(ul.UserLanguageError, "KC_1 normal: the legend types 4 characters"):
+            stored(keys)
+
     def test_the_firmware_test_vector(self):
         # qmk_firmware base/tests/user_lang_output_tests.cpp kHost has the same bytes.
         keys = {"KC_A": {"normal": "ŧ", "shift": "Ŧ", "output": "legend"},

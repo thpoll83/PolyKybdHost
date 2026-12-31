@@ -53,6 +53,23 @@ lj-SE and aj-SE, Lule and Southern Sámi, use the one Sámi layout of Sweden, `s
 tj-FI, Inari and Skolt Sámi, the one of Finland, `fi(smi)`. sa-IN, kq-IN, bx-IN, dg-IN and mq-IN
 (Sanskrit, Konkani, Bodo, Dogri, Maithili) use the default `in`, which is Devanagari.
 
+kv-RU, ma-RU, xl-RU and um-RU are Komi `ru(kom)`, Mari `ru(chm)`, Kalmyk `ru(xal)` and Udmurt
+`ru(udm)`. ab-GE is Abkhaz, whose layout is in the Russian file: `ru(ab)`. az-IR is Azerbaijani in
+Arabic script, `ir(azb)`. ih-RU (Ingush) and ht-HT (Haitian Creole) have no xkb layout.
+
+cw-US, ci-US, mu-US, ap-US, np-US and ls-US (Choctaw, Chickasaw, Mvskoke, Western Apache, Nez
+Perce, Lushootseed) have no xkb layout, and the default `us` is the closest one. mc-CA (Mi'kmaw)
+and pq-CA (Wolastoqey) have none either; they use `us`, as cr-CA does.
+
+gz-MD, ry-RS and zm-LT are Gagauz `md(gag)`, Pannonian Rusyn `rs(rue)` and Samogitian `lt(sgs)`.
+eo-XW is Esperanto, `epo`. jh-IN, jk-IN and sd-IN (Santali, Kashmiri and Sindhi in Devanagari) use
+the default `in`; mb-IN, Manipuri in Bengali script, uses the Bengali layout as bn-IN does. None of
+the last three has a layout with all of its letters.
+
+pj-SE and uj-SE, Pite and Ume Sámi, use `se(smi)` as Lule Sámi does. uz-AF is Uzbek in Arabic
+script, `af(uz)`, and mw-MM is Mon, `mm(mnw)`. dj-RU (Kildin Sámi) and rh-MM (Rohingya) have no xkb
+layout; the default `ru` is the closest one for Kildin Sámi.
+
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
 
@@ -125,6 +142,8 @@ XKB_VARIANTS = {
     "sw-TZ": ("us", ""),
     "en-CA": ("us", ""),
     "cr-CA": ("us", ""),
+    "mc-CA": ("us", ""),
+    "pq-CA": ("us", ""),
     "en-LK": ("us", ""),
     "en-PK": ("us", ""),
     "ms-MY": ("us", ""),
@@ -143,6 +162,21 @@ XKB_VARIANTS = {
     "aj-SE": ("se", "smi"),
     "nj-FI": ("fi", "smi"),
     "tj-FI": ("fi", "smi"),
+    "kv-RU": ("ru", "kom"),
+    "ma-RU": ("ru", "chm"),
+    "xl-RU": ("ru", "xal"),
+    "um-RU": ("ru", "udm"),
+    "ab-GE": ("ru", "ab"),
+    "az-IR": ("ir", "azb"),
+    "mb-IN": ("in", "ben"),
+    "gz-MD": ("md", "gag"),
+    "ry-RS": ("rs", "rue"),
+    "zm-LT": ("lt", "sgs"),
+    "eo-XW": ("epo", ""),
+    "pj-SE": ("se", "smi"),
+    "uj-SE": ("se", "smi"),
+    "uz-AF": ("af", "uz"),
+    "mw-MM": ("mm", "mnw"),
 }
 
 

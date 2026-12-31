@@ -33,21 +33,37 @@ TAGS_OUT = ROOT / "polyhost" / "res" / "language_tags.json"
 ENGLISH_LANGUAGES = {"cnr": "Montenegrin", "nah": "Nahuatl", "bn": "Bengali",
                      "tl": "Filipino", "kl": "Greenlandic", "ff": "Fulah",
                      "rar": "Cook Islands Māori", "os": "Ossetian",
-                     "gem": "Runes (Futhark)", "sga": "Old Irish (Ogham)"}
+                     "gem": "Runes (Futhark)", "sga": "Old Irish (Ogham)",
+                     "nez": "Nez Perce", "lut": "Lushootseed", "mus": "Muscogee (Creek)",
+                     "pqm": "Wolastoqey (Maliseet-Passamaquoddy)",
+                     "rsk": "Pannonian Rusyn", "sje": "Pite Sami", "sju": "Ume Sami",
+                     "sjd": "Kildin Sami", "mnw": "Mon", "rhg": "Rohingya"}
 ENGLISH_COUNTRIES = {"TR": "Turkey", "HK": "Hong Kong", "PS": "Palestine",
-                     "CD": "DR Congo", "MM": "Myanmar", "BA": "Bosnia and Herzegovina"}
+                     "CD": "DR Congo", "MM": "Myanmar", "BA": "Bosnia and Herzegovina",
+                     "XW": "World"}
 # Each language's own name where CLDR has none. Used for the search only.
-NATIVE = {"ay": "aymar aru", "bi": "Bislama", "ch": "CHamoru", "cnr": "crnogorski",
-          "cr": "nēhiyawēwin ᓀᐦᐃᔭᐍᐏᐣ", "crh": "qırımtatar tili", "csb": "kaszëbsczi",
-          "fj": "vosa Vakaviti", "gem": "Runic ᚠᚢᚦᚨᚱᚲ", "got": "gutisk 𐌲𐌿𐍄𐌹𐍃𐌺",
-          "mh": "kajin M̧ajeļ", "nah": "nāhuatl", "peo": "Pārsa 𐎱𐎠𐎼𐎿",
-          "rar": "Māori Kūki ʻĀirani", "sga": "ogam ᚑᚌᚐᚋ", "sm": "gagana Sāmoa", "tl": "Filipino",
-          "ty": "reo Tahiti", "uga": "ugrt 𐎜𐎂𐎗𐎚"}
+NATIVE = {"apw": "Ndee biyátiʼ", "ay": "aymar aru", "bi": "Bislama", "ch": "CHamoru",
+          "chm": "марий йылме", "cic": "Chikashshanompaʼ",
+          "cnr": "crnogorski", "cr": "nēhiyawēwin ᓀᐦᐃᔭᐍᐏᐣ", "crh": "qırımtatar tili",
+          "csb": "kaszëbsczi", "fj": "vosa Vakaviti", "gag": "gagauz dili",
+          "gem": "Runic ᚠᚢᚦᚨᚱᚲ",
+          "got": "gutisk 𐌲𐌿𐍄𐌹𐍃𐌺", "inh": "гӀалгӀай мотт", "kv": "коми кыв", "lut": "dxʷləšucid",
+          "mh": "kajin M̧ajeļ", "mnw": "ဘာသာမန်", "mus": "Mvskoke", "nah": "nāhuatl",
+          "nez": "nimipuutímt", "peo": "Pārsa 𐎱𐎠𐎼𐎿", "pqm": "Wolastoqey latuwewakon",
+          "rar": "Māori Kūki ʻĀirani", "rhg": "Ruáingga 𐴌𐴗𐴥𐴝𐴙𐴚𐴒𐴙𐴝", "rsk": "руски язик", "sga": "ogam ᚑᚌᚐᚋ", "sgs": "žemaitiu kalba",
+          "sjd": "кӣллт са̄мь кӣлл", "sje": "bidumsámegiella", "sju": "ubmejesámiengiälla",
+          "sm": "gagana Sāmoa",
+          "tl": "Filipino", "ty": "reo Tahiti", "udm": "удмурт кыл", "uga": "ugrt 𐎜𐎂𐎗𐎚",
+          "xal": "хальмг келн"}
+# A language that is in another script in one country: keyboard code -> its own name there
+NATIVE_IN = {"az-IR": "تۆرکجه", "sd-IN": "सिन्धी", "uz-AF": "اوزبیک"}
 # ISO 639-3 tag of a second layout -> the code CLDR names the language by.
 CLDR_LANGUAGE = {"pol": "pl"}
 # Keyboard code -> the CLDR locale whose own name for itself it uses.
 OWN_NAME_LOCALE = {"rl": "sr_Latn", "uc": "uz_Cyrl", "ac": "az_Cyrl", "bc": "bs_Cyrl",
-                   "mm": "mni_Mtei", "mj": "ms_Arab"}
+                   "mm": "mni_Mtei", "mj": "ms_Arab", "jh": "sat_Deva", "jk": "ks_Deva", "mb": "mni_Beng"}
+# The private country code of a language without a country -> its CLDR territory (eo-001)
+TERRITORY = {"XW": "001"}
 
 
 def tags():
@@ -68,8 +84,8 @@ def build():
         ui[entry.code] = {
             "languages": {k: locale.languages[v] for k, v in sorted(languages.items())
                           if v in locale.languages},
-            "countries": {c: locale.territories[c] for c in countries
-                          if c in locale.territories}}
+            "countries": {c: locale.territories[TERRITORY.get(c, c)] for c in countries
+                          if TERRITORY.get(c, c) in locale.territories}}
     ui["en"]["languages"].update({k: ENGLISH_LANGUAGES[v] for k, v in languages.items()
                                   if v in ENGLISH_LANGUAGES})
     ui["en"]["countries"].update(ENGLISH_COUNTRIES)
@@ -86,7 +102,7 @@ def build():
         if not name:
             sys.exit(f"{key} ({lang}): CLDR has no own name for it. Add it to NATIVE.")
         native[key] = name
-    return {"native": native, "ui": ui}
+    return {"native": native | NATIVE_IN, "ui": ui}
 
 
 #: Codes in CLDR's list of countries that are no country, or a test.

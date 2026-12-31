@@ -241,6 +241,11 @@ def encode(outputs: dict, legends: dict) -> bytes:
         if kind == REMAP:
             remaps += bytes([low, payload[0], payload[1] | high])
         elif payload is not None:
+            if len(payload) > MAX_CODEPOINTS:
+                row, v = _level_of(cell)
+                raise UserLanguageError(f"{user_languages.key_names()[row]} {LEVEL_NAMES[v]}: the legend "
+                                        f"types {len(payload)} characters, and the keyboard stores "
+                                        f"at most {MAX_CODEPOINTS}")
             overrides += bytes([low, len(payload) | high])
             overrides += b"".join(ord(c).to_bytes(3, "little") for c in payload)
     body = bytes(kinds)
@@ -352,7 +357,11 @@ def merge(legends: dict, data: bytes) -> dict:
 def normalize(keys: dict) -> dict:
     """The description as it reads back after storing it."""
     legends, outputs = split(keys)
-    return merge(user_languages.decode(user_languages.encode(legends)), encode(outputs, legends))
+    # অ্যা is one legend and four characters, more than the keyboard stores for a user
+    # language. A layout file on this computer has room for them, so the entry stays "legend".
+    kept = {cell: (kind, None if kind == UNICODE and payload and len(payload) > MAX_CODEPOINTS
+                   else payload) for cell, (kind, payload) in outputs.items()}
+    return merge(user_languages.decode(user_languages.encode(legends)), encode(kept, legends))
 
 
 # ---- The store on this computer -------------------------------------------------------

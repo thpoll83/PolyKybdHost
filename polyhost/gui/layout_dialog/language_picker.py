@@ -73,7 +73,8 @@ def _localized(code, ui_code):
 def search_words(code):
     """``(language, country)``: the words that find ``code``, by what they name."""
     lang, _sep, country = code.partition("-")
-    language = [lang, LAYOUT_VARIANTS.get(code, ""), _names()["native"].get(lang, "")]
+    native = _names()["native"]
+    language = [lang, LAYOUT_VARIANTS.get(code, ""), native.get(code) or native.get(lang, "")]
     place = [country]
     for ui_code in {"en", i18n.current_language()}:
         name, where = _localized(code, ui_code)

@@ -125,12 +125,13 @@ The page has three parts: the bar, the keyboard and the editor.
 - Each legend also has a **size**: **Original**, **½** or **Small font**. Use one of the
   two smaller sizes for a legend that does not fit, before you drop it.
   - **½** halves the original glyph.
-  - **Small font** draws the glyph of the small font (the `_*Hint_` fonts, 17 px, Tibetan
-    20 px) as it is. It is offered only where that font has a character of the legend.
+  - **Small font** draws the glyph of the small font (the `_*Hint_` fonts, 17 px, Tibetan,
+    Devanagari, Bengali and Myanmar 20 px) as it is. It is offered only where that font has a character of the legend.
   - In the cell, `\x10` (HINT_SMALL) comes first, e.g. `U"\x10" ORIYA_0B14`: it draws the
     small font where there is a glyph and halves the original elsewhere. **½** on a
     legend the small font has writes `\x10\x1C` (HINT_CUT), which needs a firmware that
-    knows `\x1C`.
+    knows `\x1C`. Of the Latin letters only those of the Sámi layouts have a small glyph. On a
+    layout with other Latin hints use **½**, or the letters get two stroke widths.
   - It works on base, Shift and AltGr. On a Shift or AltGr cell it shrinks only the
     preview: while the modifier is held, the firmware skips the `\x10`, the `\x1C` and
     the 2px nudges right after them, so the held legend has the original size at the
