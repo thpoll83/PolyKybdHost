@@ -79,7 +79,9 @@ Per-platform implementations:
   it by hand. `tests/input/os_layout_contract_test.py` compares the two, and checks that
   each helper selects that layout when several of one language are installed. When
   `set_language` fails, `gui/os_layout_offer.py` offers to turn that layout on
-  (`turn_on_layout` of each helper). Only the user's click does it, no MCP tool. The
+  (`turn_on_layout` of each helper). Only the user's click does it, no key and no MCP tool.
+  The window takes the keyboard: Enter is "Use Unicode input", or "Not now" when that is not
+  offered, and Esc is "Not now". Keys do nothing in the first 500 ms and after a letter. The
   second choice of that window lets the keyboard type the language itself
   (`core/language_typing.py`, keyboard protocol 52).
   It also opens when `set_language` selected a layout of another language that lacks letters

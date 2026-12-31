@@ -14,9 +14,9 @@ offers to turn one on (gui/os_layout_offer.py).
 The user's own choice for any language (setting "type_as_unicode"): the keyboard types what
 the keycaps show, also when a layout is installed. The tray then selects US English instead
 of that layout. With US English active the keyboard sends ASCII characters as their US keys
-(TYPE_LEGENDS_US), otherwise as Unicode too (TYPE_LEGENDS). Japanese and Chinese need an
-input method, so the choice does not apply to them. Korean syllables follow from the keys
-alone: a keyboard with protocol v58 makes them itself.
+(TYPE_LEGENDS_US), otherwise as Unicode too (TYPE_LEGENDS). Chinese needs an input
+method, so the choice does not apply to it. Korean syllables follow from the keys alone: a
+keyboard with protocol v58 makes them itself. One with v61 makes Japanese kana, but no kanji.
 
 The mode is in the keyboard's RAM. It is sent again after every connect and restart of the
 keyboard. Only the program that switches the computer's layout (host.py) knows whether one
@@ -32,6 +32,8 @@ SETTING = "type_as_unicode"
 _READY_TTL_S = 15
 _RETRY_S = 30
 _INPUT_METHOD = ("ja", "zh")
+#: What the keyboard makes itself from the keys: language -> the feature it needs.
+_MADE_BY_KEYBOARD = {"ko": "hangul_typing", "ja": "kana_typing"}
 
 
 def tags(value) -> set:
@@ -49,10 +51,12 @@ def chosen(setting, code, tag=None, protocol=None) -> bool:
 
 
 def can_type(code, protocol) -> bool:
-    """Can a keyboard with this protocol type the built-in language `code` from its keycaps?"""
-    if not code or code[:2] in _INPUT_METHOD:
+    """Can a keyboard with this protocol type the built-in language `code` from its keycaps?
+    Japanese: as kana."""
+    if not code:
         return False
-    return code[:2] != "ko" or protocol_supports(protocol, "hangul_typing")
+    feature = _MADE_BY_KEYBOARD.get(code[:2])
+    return protocol_supports(protocol, feature) if feature else code[:2] not in _INPUT_METHOD
 
 
 def keys_are_letters(code) -> bool:
