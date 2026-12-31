@@ -183,14 +183,12 @@ autocheck job, the retry/verify logic and `polyctl fontpack` are in
 [`docs/fontpack.md`](fontpack.md); firmware-side architecture is in the qmk repo's
 `keyboards/polykybd/docs/display/font-pack.md`.
 
-- Font-pack layout v5 (firmware protocol 43) gives the `asia` slot 256 KB instead of
-  128 KB and moves the `flags`, `emoji`, `fantasy`, `latinbig` and emoji-dictionary
-  slots after it. After a firmware update to v5 the keyboard finds no valid bundle at
-  the moved addresses and reports those slots as missing, so the next connect flashes
-  them again. No host change is needed for that. Older firmware refuses an `asia`
-  bundle over 128 KB at BEGIN, so `_bundle_fits_device` sends one only to protocol 43
-  or later (gate `asia_slot_256k`); the keyboard keeps its old asia bundle until its
-  firmware is updated. The tier 3b bundle is 166,196 B.
+- Font-pack layout v8 (firmware protocol 60) sorts the scripts by region and adds the
+  bundle `ancient`. `syllabic`, `asia` and `flags` have a new start: after the firmware
+  update the keyboard reports them as missing, and the next connect flashes them. The host
+  sends the bundles in `REGION_BUNDLES` (`device/poly_kybd.py`) only to protocol 60 or later
+  (`_bundle_fits_device`). A keyboard with older firmware keeps the ones it has, because a
+  script that moved would be in none of its bundles.
 - Firmware holds a limited number of fonts from all packs together: 255 up to version
   1.29.11, 384 since 1.29.12. The packs have 276 (host 1.44.9). An older firmware refuses
   the bundle that passes its limit, after BEGIN has erased the slot. In slot order that is

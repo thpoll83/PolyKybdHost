@@ -30,7 +30,7 @@ from polyhost.core import events
 from polyhost.core.decisions import decide_probe_publish, decide_reconnect_apply
 from polyhost.device import bulk_pipe
 from polyhost.device.poly_kybd import (MIN_SUPPORTED_PROTOCOL, SPLIT_VBUS_FLAG_MIN_PROTOCOL,
-                                       LEGACY_ICON_SLOT_SIZE, LEGACY_ASIA_SLOT_SIZE,
+                                       LEGACY_ICON_SLOT_SIZE, REGION_BUNDLES, FEATURE_MIN_PROTOCOL,
                                        LEGACY_FONT_LIMIT, FONT_LIMIT_384_MIN_FIRMWARE,
                                      TURN_OFF_REFUSED, protocol_supports)
 from polyhost.device.device_manager import DeviceManager
@@ -4336,7 +4336,6 @@ class PolyCore(Observable):
         protocol 51, 3 on 48..50, 0 below). No HID traffic here: while the protocol is
         not known yet this answers 16, and the device call checks the index again."""
         from polyhost.device.command_ids import UserLang
-        from polyhost.device.poly_kybd import FEATURE_MIN_PROTOCOL
         pv = getattr(self.keeb, "protocol_version", None)
         if not isinstance(pv, int) or isinstance(pv, bool):
             return UserLang.COUNT_V51
@@ -5957,10 +5956,10 @@ class PolyCore(Observable):
                            f"this keyboard's firmware holds {LEGACY_FONT_LIMIT}. Update the "
                            f"firmware to {minimum} or later first.")
         if not self._bundle_fits_device(b):
-            protocol, slot = (43, "128 KB") if b.get("id") == "asia" else (27, "256 KB")
-            return False, (f"The {b['id']} bundle ({b['size']:,} B) needs firmware with "
-                           f"protocol {protocol} or later; this keyboard's slot holds {slot}. "
-                           f"Update the firmware first.")
+            protocol = FEATURE_MIN_PROTOCOL[
+                "region_bundles" if b.get("id") in REGION_BUNDLES else "icon_slot_512k"]
+            return False, (f"The {b['id']} bundle needs firmware with protocol {protocol} or "
+                           f"later. Update the firmware first.")
         return self.flash_fontpack(b["path"], bundle_id=b["index"])
 
     def _bundle_manifest(self):
@@ -6065,10 +6064,10 @@ class PolyCore(Observable):
         return True, dict_id if dict_id is not None else path
 
     def _bundle_fits_device(self, b) -> bool:
-        """False for a bundle that the connected firmware refuses, on every connect;
+        """False for a bundle that does not suit the connected firmware;
         the keyboard keeps its old bundle until it is updated:
         - an icon library over 256 KB below protocol 27 (font-pack layout v2);
-        - an asia bundle over 128 KB below protocol 43 (font-pack layout v5);
+        - a bundle that font-pack layout v8 moved or re-sorted, below protocol 60;
         - a font bundle when all packs together have more fonts than the firmware holds.
         Reads the CACHED protocol and version only (no device I/O), because the
         status snapshot calls it; an unread value counts as too old."""
@@ -6078,8 +6077,8 @@ class PolyCore(Observable):
         size = b.get("size", 0)
         if b.get("kind") == "icons" and size > LEGACY_ICON_SLOT_SIZE:
             return protocol_supports(protocol, "icon_slot_512k")
-        if b.get("id") == "asia" and size > LEGACY_ASIA_SLOT_SIZE:
-            return protocol_supports(protocol, "asia_slot_256k")
+        if b.get("id") in REGION_BUNDLES:
+            return protocol_supports(protocol, "region_bundles")
         return True
 
     def _font_count_fits_device(self, b) -> bool:
