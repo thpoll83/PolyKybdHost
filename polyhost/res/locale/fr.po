@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2026-12-31 12:32+0000\n"
+"POT-Creation-Date: 2026-12-31 13:53+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -4023,7 +4023,7 @@ msgid "Developer"
 msgstr "Développeur"
 
 #: polyhost/gui/settings_dialog.py:129 polyhost/gui/tutorials_dialog.py:38
-#: polyhost/services/lang_regions.py:181
+#: polyhost/services/lang_regions.py:182
 msgid "Other"
 msgstr "Autre"
 
@@ -7068,27 +7068,27 @@ msgstr "GDI"
 msgid "Nod"
 msgstr "Nod"
 
-#: polyhost/services/lang_regions.py:187
+#: polyhost/services/lang_regions.py:188
 msgid "Americas"
 msgstr "Amériques"
 
-#: polyhost/services/lang_regions.py:188
+#: polyhost/services/lang_regions.py:189
 msgid "Europe"
 msgstr "Europe"
 
-#: polyhost/services/lang_regions.py:189
+#: polyhost/services/lang_regions.py:190
 msgid "Middle East & Caucasus"
 msgstr "Moyen-Orient & Caucase"
 
-#: polyhost/services/lang_regions.py:190
+#: polyhost/services/lang_regions.py:191
 msgid "Africa"
 msgstr "Afrique"
 
-#: polyhost/services/lang_regions.py:191
+#: polyhost/services/lang_regions.py:192
 msgid "Asia"
 msgstr "Asie"
 
-#: polyhost/services/lang_regions.py:192
+#: polyhost/services/lang_regions.py:193
 msgid "Oceania"
 msgstr "Océanie"
 

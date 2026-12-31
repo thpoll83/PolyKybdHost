@@ -26,31 +26,31 @@
       "id": "syllabic",
       "index": 2,
       "file": "syllabic.plyf",
-      "content_version": 7,
-      "size": 77148,
+      "content_version": 8,
+      "size": 97760,
       "slot_offset": 200704,
       "slot_size": 98304,
-      "sha256": "b941e7944e6085c5"
+      "sha256": "f4f1ab8ed9b3da02"
     },
     {
       "id": "asia",
       "index": 3,
       "file": "asia.plyf",
-      "content_version": 10,
-      "size": 245164,
+      "content_version": 11,
+      "size": 259560,
       "slot_offset": 299008,
       "slot_size": 262144,
-      "sha256": "7f02fcc801f1e578"
+      "sha256": "0bd1babb4687859c"
     },
     {
       "id": "flags",
       "index": 4,
       "file": "flags.plyf",
-      "content_version": 11,
-      "size": 83488,
+      "content_version": 12,
+      "size": 83896,
       "slot_offset": 561152,
       "slot_size": 131072,
-      "sha256": "d632527c37743436"
+      "sha256": "cb76af1f463cc700"
     },
     {
       "id": "emoji",

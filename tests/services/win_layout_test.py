@@ -3,7 +3,7 @@ tests/input/win_install_test.py loads one on a real Windows."""
 import struct
 import unittest
 
-from polyhost.services import builtin_layout, win_layout
+from polyhost.services import builtin_layout, user_lang_outputs, win_layout
 from polyhost.services.win_layout import BASE, CAPS, OPTION, SHIFT, SHIFT_OPTION, SPACE, generate
 
 Q, W, E, A, Y, Z, ONE, QUOTE, HASH, O = 0x10, 0x11, 0x12, 0x1E, 0x15, 0x2C, 2, 0x28, 0x2B, 0x18
@@ -15,6 +15,17 @@ CAPS_SHIFT, CONTROL = 5, 6
 # The others: Shift types several characters (३ and क्र on 3), and Caps Lock types the digit 3.
 _SEVERAL = ("KC_3", "KC_4", "KC_5", "KC_6", "KC_7", "KC_8")
 WITHOUT_CAPS = {"mc-CA": ("KC_SEMICOLON", "KC_SLASH"), "jk-IN": _SEVERAL, "sd-IN": _SEVERAL, "mb-IN": ("KC_1", *_SEVERAL)}
+# Pahawh Hmong and Wancho: Caps Lock types Latin letters, and Windows has room for one UTF-16
+# unit beside them. A character of these scripts has two.
+LATIN_CAPS = ("hm-US", "wn-IN")
+
+
+def without_caps(tag, keys):
+    if tag not in LATIN_CAPS:
+        return WITHOUT_CAPS.get(tag, ())
+    return [name for name, spec in keys.items()
+            if name != "KC_NONUS_HASH" and spec.get("caps") not in (None, spec["normal"], spec["shift"])
+            and max(user_lang_outputs.typed_text(spec["normal"] + spec["shift"])) > "\uffff"]
 
 
 class Dll:
@@ -264,7 +275,7 @@ class WinLayoutTest(unittest.TestCase):
                 layout = generate("builtin-" + tag, keys)
                 self.assertIn(win_layout.SAME_KEY, {s[2] for s in layout.skipped})
                 self.assertEqual({s for s in layout.skipped if s[2] != win_layout.SAME_KEY},
-                                 {(key, "caps", win_layout.NO_CAPS) for key in WITHOUT_CAPS.get(tag, ())})
+                                 {(key, "caps", win_layout.NO_CAPS) for key in without_caps(tag, keys)})
                 windows = Windows(Dll(layout.dll("x64"), "x64"))
                 for (code, level), want in layout.expected.items():
                     if isinstance(want, tuple):

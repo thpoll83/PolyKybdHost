@@ -26,6 +26,9 @@ LOOKS_THE_SAME = {"\u02bc": "\u2019", "\u2024": ".", "\u02da": "\u00b0", "\u02c6
                   "\u2010": "-", "\ufdfc": "\u0631\u064a\u0627\u0644"}
 #: Dead keys of Greek Polytonic: the keycap shows the accent, Windows names another character.
 DEAD = {("gp-GR", "KC_MINUS")}
+#: Windows types both quotation marks with AltGr. The keyboard reads two characters on AltGr as one
+#: for AltGr and one for Shift+AltGr.
+PAIR = {("td-CN", "KC_QUOTE", "altgr")}
 
 
 def _own_altgr(tag, row, level, typed):
@@ -104,7 +107,7 @@ class SameAsTheSystemTest(unittest.TestCase):
                                 or unicodedata.category(want[0]) == "Co":
                             continue
                         got = user_lang_outputs.typed_text(spec[level])
-                        if _own_altgr(tag, row, level, got):
+                        if _own_altgr(tag, row, level, got) or (tag, row, level) in PAIR and got == want[0]:
                             continue
                         checked += 1
                         if _same(got) != _same(" " if want == "\u2423" else want):

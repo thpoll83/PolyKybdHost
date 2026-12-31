@@ -9,7 +9,8 @@ from polyhost.device.command_ids import Cmd, LangSet, UserLang
 from polyhost.device.hid_fw_up import FW_UP_MAX_SIZE, fw_up_max_size
 from polyhost.device.device_settings import DeviceSettings
 from polyhost.device.mock_firmware import MockFirmware, MockHidHelper
-from polyhost.device.poly_kybd import (FEATURE_MIN_PROTOCOL, USER_LANG16_MIN_PROTOCOL,
+from polyhost.device.poly_kybd import (FEATURE_MIN_PROTOCOL, PACKED_LANG_LIST_RETIRED_PROTOCOL,
+                                       USER_LANG16_MIN_PROTOCOL,
                                        USER_LANG_MIN_PROTOCOL, PolyKybd, protocol_supports)
 from polyhost.services import user_lang_outputs, user_lang_picture
 from polyhost.services import user_languages as ul
@@ -93,7 +94,7 @@ class UserLangWireTest(unittest.TestCase):
         self.keeb = PolyKybd(DeviceSettings(), PolySettings())
         self.keeb.hid = MockHidHelper(self.fw, DeviceSettings())
         self.keeb.protocol_version = __protocol__
-        self.keeb._enumerate_lang_packed()
+        self.keeb._enumerate_lang_list()
         self.sent = []
         real = self.keeb.hid.send_and_read_validate
 
@@ -289,10 +290,11 @@ class UserLangWireTest(unittest.TestCase):
 
     def test_the_mock_sends_more_than_255_languages(self):
         codes = ["enUS", "deDE", "frFR"] * 100
-        fw = MockFirmware(__protocol__, languages=codes)
+        proto = PACKED_LANG_LIST_RETIRED_PROTOCOL - 1      # the last one with cmd 27
+        fw = MockFirmware(proto, languages=codes)
         keeb = PolyKybd(DeviceSettings(), PolySettings())
         keeb.hid = MockHidHelper(fw, DeviceSettings())
-        keeb.protocol_version = __protocol__
+        keeb.protocol_version = proto
         self.assertTrue(keeb._enumerate_lang_packed()[0])
         self.assertEqual(keeb.get_lang_list(), codes)
 

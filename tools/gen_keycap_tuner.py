@@ -482,7 +482,7 @@ def glyph_pool(R: "op.Renderer", used: set) -> dict:
     """Shared codepoint -> GFX glyph metrics + bitmap for every glyph any layout uses."""
     glyphs = {}
     # The hint-face glyph of a character too, for the half-size runs.
-    for cp in sorted(used | {op.HINT_FACE_BASE + c for c in used if 0x20 < c <= 0xFFFF}):
+    for cp in sorted(used | {op.HINT_FACE_BASE + c for c in used if 0x20 < c <= 0x1FFFF}):
         f = R._font(cp)
         if not f or not (f.first <= cp <= f.last):
             continue

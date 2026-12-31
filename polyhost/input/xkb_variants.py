@@ -70,6 +70,10 @@ pj-SE and uj-SE, Pite and Ume Sámi, use `se(smi)` as Lule Sámi does. uz-AF is 
 script, `af(uz)`, and mw-MM is Mon, `mm(mnw)`. dj-RU (Kildin Sámi) and rh-MM (Rohingya) have no xkb
 layout; the default `ru` is the closest one for Kildin Sámi.
 
+hn-MM is Shan, `mm(shn)`, and lj-NO, Lule Sámi in Norway, uses `no(smi)` as Northern Sámi does. No
+xkb layout has the script of lz-CN (Lisu), td-CN (Tai Nüa), tu-CN (Tai Lü), sb-IN (Sora), hm-US
+(Hmong in Pahawh script) or wn-IN (Wancho).
+
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
 
@@ -177,6 +181,8 @@ XKB_VARIANTS = {
     "uj-SE": ("se", "smi"),
     "uz-AF": ("af", "uz"),
     "mw-MM": ("mm", "mnw"),
+    "hn-MM": ("mm", "shn"),
+    "lj-NO": ("no", "smi"),
 }
 
 

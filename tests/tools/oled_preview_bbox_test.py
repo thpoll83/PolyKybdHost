@@ -126,6 +126,12 @@ class FontBboxTest(unittest.TestCase):
         L = op.Renderer([make_base(), latin])
         self.assertEqual(L.bbox([0x10, A]), (1, 9, -13, 1))
         self.assertEqual(L.bbox([0x10, 0x1C, A]), op.Renderer([make_base()]).bbox([0x10, A]))
+        # A character above U+FFFF (Pahawh Hmong, Wancho) takes the hint glyph too
+        cp = 0x16B26
+        high = [make_base(), _font(cp, cp, 40, {cp: (20, 30, 22, 2, -28)}),
+                _font(op.HINT_FACE_BASE + cp, op.HINT_FACE_BASE + cp, 40, {op.HINT_FACE_BASE + cp: (9, 15, 11, 1, -13)})]
+        self.assertEqual(op.Renderer(high).bbox([0x10, cp]), (1, 9, -13, 1))
+        self.assertEqual(op.Renderer(high[:2]).bbox([0x10, cp]), (1, 10, -14, 0))
         # HINT_BASE (\x17) first in a cell of a category with a smaller size: original size
         for prefix in ([0x10], [0x10, 0x1C]):
             self.assertEqual(R.bbox([*prefix, 0x17, 0xF00]), R.bbox([0xF00]))
