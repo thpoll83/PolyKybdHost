@@ -347,8 +347,9 @@ full wiring, the preview rendering and the label-measurement rules are in
   cmd 27 still list at most 3 user languages, so a v51 host reads all of them with
   cmd 53 op 4 (`_read_user_langs`: 4 entries of flags, code and tag per report).
   A new language has the fixed code `qaZZ`..`qpZZ`; only `qaZZ`..`qcZZ` are in the frozen
-  `iso_lang_country` table, which op 4 does not need.
-- **cmd 27 starts with a 2-byte count (LE) from v49 (`"lang16"`)**, one byte before.
+  `iso_lang_country` table, which op 4 does not need. A built-in language after set 15 is not
+  in that table either; only its country must be in `COUNTRY_CODES`.
+- **cmd 27 starts with a 2-byte count (LE) from v49 to v58 (`"lang16"`)**, one byte before.
   `_enumerate_lang_packed` reads the width by protocol and decodes the pairs in groups of
   255 with the frozen `iso_lang_country.decode_packed`. A count above 8192
   (`MAX_LANG_COUNT`, the firmware's language keycode range) is refused before any
@@ -408,8 +409,11 @@ full wiring, the preview rendering and the label-measurement rules are in
   `enumerate_lang` asks for the set version, a CRC32 of the built-in codes, their count and
   the user slots' codes in one report. When `res/lang_sets.json` has that set with that
   count and CRC, the host uses its own list (`services/lang_sets.py`). Otherwise it pages
-  the codes, 14 per report, and checks them against the CRC. A NACK or a mismatch falls
-  back to the cmd 27 list, which firmware below v46 uses. `res/lang_sets.json` is a copy
+  the codes, 14 per report, and checks them against the CRC. After a NACK or a
+  mismatch the host reads cmd 53 again (from v51), then the cmd 27 list, which firmware
+  below v46 uses. From v59 the firmware NACKs cmd 27
+  (`PACKED_LANG_LIST_RETIRED_PROTOCOL`), so the connection has no language list when cmd 53
+  fails twice. `res/lang_sets.json` is a copy
   of the firmware's `lang/lang_sets.json`; add a new set there and copy it here when a
   firmware release adds languages, and release the host first.
 - **Language tags (cmd 53 ops 2 and 3, v47+), gated on `"lang_tags"`.** After the list,

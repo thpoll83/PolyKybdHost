@@ -3,7 +3,7 @@
 The keyboard reports its set version and a CRC32 of its built-in codes. A host whose
 res/lang_sets.json has the set uses its own list and reads one report; a set it does
 not have is paged with op 1 and checked against the CRC; anything that fails falls back
-to the cmd 27 list, which older firmware uses as before.
+to the cmd 27 list, which firmware below v46 uses. From v59 the firmware has no cmd 27.
 """
 import json
 import unittest
@@ -13,8 +13,9 @@ from polyhost.device.command_ids import Cmd, LangSet, HidId
 from polyhost.device.device_settings import DeviceSettings
 from polyhost.device.mock_firmware import MockFirmware, MockHidHelper, _reply
 from polyhost.device.poly_kybd import (PolyKybd, FEATURE_MIN_PROTOCOL, LANG_SET_MIN_PROTOCOL,
-                                       LANG_TAGS_MIN_PROTOCOL, protocol_supports)
-from polyhost.services import lang_sets
+                                       LANG_TAGS_MIN_PROTOCOL, PACKED_LANG_LIST_RETIRED_PROTOCOL,
+                                       protocol_supports)
+from polyhost.services import iso_lang_country, lang_sets
 from tests.device.poly_kybd_mock_test import _ALL_FIRMWARE_LANGS
 
 
@@ -84,6 +85,31 @@ class EnumerateTest(unittest.TestCase):
         self.assertTrue(ok)
         self.assertEqual(kb.get_lang_list(), ["enUS", "deAT"])
         self.assertIn(Cmd.GET_LANG_LIST_PACKED.value, [c[0] for c in _cmds(fw)])
+
+    def test_without_cmd_27_a_failed_read_is_repeated_then_reported(self):
+        """From protocol 59 the firmware NACKs cmd 27: cmd 53 is read twice, then there is
+        no list. One protocol earlier the same keyboard is still listed with cmd 27."""
+        nack = {Cmd.LANG_SET.value: lambda self, p: _reply(Cmd.LANG_SET.value, False)}
+        for protocol, listed in ((PACKED_LANG_LIST_RETIRED_PROTOCOL - 1, True),
+                                 (PACKED_LANG_LIST_RETIRED_PROTOCOL, False)):
+            with self.subTest(protocol=protocol), mock.patch.dict(MockFirmware._HANDLERS, nack):
+                kb, fw = _keyboard(protocol, ["enUS", "deAT"])
+                ok, msg = kb.enumerate_lang()
+                self.assertEqual(ok, listed)
+                self.assertTrue(msg)
+                sent = [c[0] for c in _cmds(fw)]
+                self.assertEqual(sent.count(Cmd.LANG_SET.value), 2)
+                self.assertEqual(Cmd.GET_LANG_LIST_PACKED.value in sent, listed)
+
+    def test_a_language_outside_the_frozen_table_is_listed(self):
+        """A code after set 15 has no index in iso_lang_country.py ("shMM", Shan)."""
+        langs = ["enUS", "shMM", "deAT"]
+        self.assertNotIn("sh", iso_lang_country.LANG_CODES)
+        kb, _fw = _keyboard(PACKED_LANG_LIST_RETIRED_PROTOCOL, langs)
+        ok, _msg = kb.enumerate_lang()
+        self.assertTrue(ok)
+        self.assertEqual(kb.get_lang_list(), langs)
+        self.assertTrue(kb.change_language("shMM")[0])
 
     def test_pages_that_miss_the_crc_fall_back_to_cmd_27(self):
         kb, fw = _keyboard(46, ["enUS", "deAT"])
