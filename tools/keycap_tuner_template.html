@@ -372,20 +372,23 @@ const VIEWS=[["normal","Resting","the legend, the Shift preview (blue) and the A
 // The AltGr legend while Shift is held: translate_keycode_altgr_hint() in lang_lut.c, from
 // lang/shift_altgr.py. A cell changed here is judged by the same rule: one that shows the
 // AltGr character gets the Shift+AltGr one. The size and the "top" mark are the cell's, the
-// nudges are not. null: no legend. A held-only cell has no hint; `both` asks for the legend
+// nudges are not. null: no legend. A held-only cell or entry has no hint; `both` asks for the legend
 // with Shift and AltGr held, which it does have. A key without an AltGr cell shows the
 // character too, unless a legend of the key has it already.
 const PLAIN={esc:[],stack:null,struct:[],dx:0,dy:0};
 function shiftHint(kc,both){const E=(st[kc]||{}).altgr;
- const t=(((DATA.langs[LANG].sa||{})[OS])||{})[kc];let g=null;
- if(!E||E.drop){if(t&&!(E&&E.drop&&!E.odrop))g=t;
+ const t=(((DATA.langs[LANG].sa||{})[OS])||{})[kc],heldEntry=((DATA.langs[LANG].sh||{})[OS]||[]).includes(kc);let g=null;
+ if(!E||E.drop){if(t&&!(E&&E.drop&&!E.odrop)){if(heldEntry&&!both)return null;g=t;}
   else{const d=lvData(kc),s=d&&d.s&&!d.s.miss?d.s.glyph:null,k=st[kc]||{},has=e=>e&&!e.drop&&s&&glyphsOf(e).filter(c=>c>=0x20).join()===s.join();
    if(E&&E.drop&&s&&!has(k.base)&&!has(k.shift))g=s;}
   return g&&g.length?{...PLAIN,glyph:g}:E||null;}
- if(E.hold&&!both)return E;
- if(E.tok===E.otok){if(t===undefined)return E;g=t;}
+ // An entry of a cell that is as in the firmware says itself whether it is a hint (`sh`: it is not).
+ const kept=E.tok===E.otok,same=kept&&E.hold===E.ohold,held=same&&heldEntry,shown=same&&t!==undefined&&!held;
+ if(!both&&E.hold&&!shown)return E;
+ if(!both&&held)return{...E,hold:true};
+ if(kept){if(t===undefined)return E;g=t;}
  else{const d=lvData(kc);if(!d||!lvOfCell(kc,E).a)return E;g=!d.s||d.s.miss?[]:d.s.glyph;}
- return g.length?{...E,glyph:g,stack:null,struct:[],dx:0,dy:0}:null;}
+ return g.length?{...E,hold:E.hold&&!shown,glyph:g,stack:null,struct:[],dx:0,dy:0}:null;}
 // translate_keycode_altgr_held() in lang_lut.c: the legend while AltGr is held, the cell or
 // what AltGr types on a key without one. A cell dropped here makes such a key.
 function heldEl(kc){const k=st[kc]||{},E=k.altgr;if(E&&!E.drop)return E;

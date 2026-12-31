@@ -77,7 +77,7 @@ class HintPairTest(_RenderedKeys):
     # by 13 to 42 px (firmware 1.28.1).
     PULLED = [("te-IN", "KC_SEMICOLON"), ("ne-NP", "KC_RBRC"), ("hi-IN", "KC_P"),
               ("ne-NP", "KC_EQUAL"), ("hi-IN", "KC_K"), ("or-IN", "KC_LBRC"),
-              ("iu-CA", "KC_SLASH"), ("mr-IN", "KC_BACKSLASH")]
+              ("si-LK", "KC_Q"), ("mr-IN", "KC_BACKSLASH")]
 
     # ⚠️ The pull alone does not separate these: with a full-size AltGr hint 16 to
     # 30 px still overlap. The half-size hint is what makes the room.
@@ -142,7 +142,7 @@ class HalfSizeAltGrTest(_RenderedKeys):
 
     # in scope, a letter, and above the mark guard -> halves.
     HALVES = [("ps-AF", "KC_H"), ("ps-AF", "KC_K"),
-              ("si-LK", "KC_C"), ("or-IN", "KC_R"), ("iu-CA", "KC_A")]
+              ("si-LK", "KC_C"), ("or-IN", "KC_R"), ("il-CA", "KC_A")]
     # The small letters of Devanagari and Bengali are 20 px, and the large ones 31 px.
     TWENTY_PX = [("bn-BD", "KC_D"), ("hi-IN", "KC_K"), ("sd-IN", "KC_P")]
     # Each of the three ways OUT of the gate, one fixture apiece.
@@ -282,10 +282,10 @@ class HalfSizeAltGrTest(_RenderedKeys):
                 "kn", "ml", "or", "si",   # Indic, and Sinhala
                 "dv", "nq",               # Thaana, N'Ko: settings from fa-IR
                 "bo",                     # Tibetan: the AltGr+Shift hints (qmk#527)
-                "iu", "il",               # Inuktitut: a syllable as hint on each letter
+                "iu", "il", "nt", "nk",   # Inuktitut: a syllable as hint on each letter
                 "op",                     # Old Persian: the word signs
                 "jw",                     # Javanese in its own script
-                "sy", "md", "mj",         # Syriac, Mandaic, and Malay in Arabic script
+                "sy", "md", "mj", "pe",   # Syriac, Mandaic, and Malay and Indonesian in Arabic script
                 "sa", "kq", "bx", "dg", "mq", "jh", "jk",   # seven more languages in Devanagari
                 "mb",                     # Manipuri in Bengali script
                 "my", "mw", "hn",         # Burmese, Mon and Shan: the Latin letter beside two letters

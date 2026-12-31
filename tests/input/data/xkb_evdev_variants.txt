@@ -4,6 +4,13 @@
 # Of evdev.extras.xml, only the variants that XKB_VARIANTS names:
 ancient uga
 ancient got
+ca kut
+ca shs
+it lld
+ro crh_dobruja
+se ovd
+us ats
+us crd
 # Of evdev.lst:
 af fa-olpc
 af ps
@@ -21,6 +28,7 @@ az cyrillic
 bg bas_phonetic
 bg bekl
 bg phonetic
+by latin
 ca eng
 ca fr-dvorak
 ca fr-legacy
@@ -79,7 +87,9 @@ gr nodeadkeys
 gr polytonic
 gr simple
 id javanese
+id pegon-phonetic
 ie ogam
+ie CloGaelach
 in asm-kagapa
 in ben
 in ben-kagapa
@@ -153,6 +163,7 @@ ma tifinagh-extended
 ma tifinagh-extended-phonetic
 ma tifinagh-phonetic
 md gag
+me cyrillic
 mm mnw
 mm mnw-a1
 mm shn
@@ -230,6 +241,8 @@ tr intl
 tr ku
 tr ku_alt
 tr ku_f
+tw indigenous
+tw saisiyat
 ua crh
 us alt-intl
 us altgr-intl

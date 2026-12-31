@@ -166,5 +166,12 @@ class AcceptTest(unittest.TestCase):
         self.assertEqual(A.apply_accept(data, [("aa-AA", "KC_J", "shift", 0)]), {})
 
 
+class HeldOnlyTest(unittest.TestCase):
+    def test_an_entry_with_the_held_mark_is_no_hint(self):
+        table = {"iu-CA": {"windows": {"KC_Q": [0x19, 0x148C], "KC_V": [0x7B], "KC_G": []}, "linux": {"KC_V": [0x7B]}}}
+        self.assertEqual(G.held_only(table, "iu-CA"), {"windows": ["KC_Q"]})
+        self.assertEqual(G.held_only(table, "en-US"), {})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -87,7 +87,9 @@ Per-platform implementations:
   It also opens when `set_language` selected a layout of another language that lacks letters
   of this one (`related_layout()`, Russian for Bashkir on macOS): install a layout, use
   Unicode input, or keep the related layout. `res/layout_letters.json` has the letters of
-  each language and layout (`scripts/gen_layout_letters.py`). A related layout with all the
+  each language and layout (`scripts/gen_layout_letters.py`). On a system without a layout
+  for the language, the letters that the keycaps show with AltGr count too (é of oh-US on
+  Windows). A related layout with all the
   letters (US English for Indonesian), or one the file does not know, is used without a
   question.
   Where the system has no layout (Windows: am-ET, sd-PK, ti-ER, ti-ET; macOS: ks-IN), the

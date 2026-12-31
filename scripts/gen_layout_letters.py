@@ -12,13 +12,16 @@ Linux is read here through libxkbcommon: every layout and variant of evdev.xml, 
 evdev.extras.xml that os_layouts.json names (Ugaritic, Gothic).
 
 A language needs the letters of its Normal and Shift legends on that system, in lower case,
-and the letters of another script that its Caps Lock legends have (il-CA: Inuktitut).
+and the letters of another script that its Caps Lock legends have (il-CA: Inuktitut). On a
+system that has no layout for the language it also needs the letters that the keycaps show
+with AltGr (oh-US: é), because the layout of another language can lack them.
 A layout types a letter when a key gives it at any level, or a dead key with one of its
 letters. Only letters that a language needs are kept.
 
 "own": the languages whose layout in os_layouts.json lacks a letter, but which no other
 language with that layout types better. The layout is the language's own, for example
-Bulgarian on macOS without the rare ѝ, and the host does not ask about it.
+Bulgarian on macOS without the rare ѝ, and the host does not ask about it. A layout that
+os_layouts.yaml only offers for a language ("none") is never its own.
 """
 import argparse
 import json
@@ -144,10 +147,11 @@ def xkb_levels(gal, xkb, layout, variant):
     return dead, letters(plain)
 
 
-def needed(legends, tables):
+def needed(legends, tables, use):
     """{language code: {system: letters}} from the keycaps. The Latin letters on the keys of
     another script do not count: Hebrew shows capitals there, and "ZWNJ" is a name. Nor does
-    the vowel on a dead key of the Ethiopic layouts: the key types it only with a letter."""
+    the vowel on a dead key of the Ethiopic layouts: the key types it only with a letter.
+    `use`: altgr_use.Use(), the AltGr characters that a writer of the language uses."""
     names, overrides = legends.names_to_cp(), legends.load("os_legends.yaml")
     dead_levels = legends.load("dead_levels.yaml")
     out = {}
@@ -167,6 +171,9 @@ def needed(legends, tables):
                                if level not in dead.get(row, ()))
             base = shown("base")
             found = base | shown("shift")
+            if "none" in (use.contract[tag].get(system) or {}):
+                hints = (use.wanted(tag, system) or {}).values()
+                found |= letters({c for pair in hints for c in pair} & use.used(tag, system))
             if 2 * sum(map(latin, base)) < len(base):
                 found = {c for c in found if not latin(c)}
             else:
@@ -188,10 +195,14 @@ def main():
     a = ap.parse_args()
     lang = os.path.join(a.qmk, "keyboards", "polykybd", "lang")
     sys.path[:0] = [os.path.join(lang, "scripts"), lang]
-    import check_legends_os as legends  # noqa: PLC0415 - from the qmk checkout
+    import altgr_use  # noqa: PLC0415 - from the qmk checkout
+    import check_legends_os as legends  # noqa: PLC0415
     import gen_altgr_levels as gal  # noqa: PLC0415
 
-    languages = needed(legends, legends.tables())
+    use = altgr_use.Use()
+    languages = needed(legends, legends.tables(), use)
+    without = {(tag[:2] + tag[3:], system) for tag, on in use.contract.items()
+               for system in SYSTEMS if "none" in (on.get(system) or {})}
     with open(os.path.join(RES, "os_layouts.json"), encoding="utf-8") as f:
         chosen = json.load(f)
     linux = {on["linux"] for on in chosen.values() if "linux" in on}
@@ -202,7 +213,7 @@ def main():
         lacks = {}                       # {layout: {language: number of letters}}
         for code, need in languages.items():
             layout = chosen[code].get(system)
-            if layout in layouts[system]:
+            if layout in layouts[system] and (code, system) not in without:
                 lacks.setdefault(layout, {})[code] = len(need[system] - layouts[system][layout])
         own[system] = sorted(code for counts in lacks.values() for code, n in counts.items()
                              if n and n == min(counts.values()))
