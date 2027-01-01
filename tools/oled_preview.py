@@ -1548,10 +1548,11 @@ def render_key(L: Lang, R: Renderer, lang: str, kc: str, shift: bool, caps: bool
         alt = L.var(li, row, VAR_ALTGR)
         if corner is not None:
             alt = corner
-        elif alt and alt[0] == HINT_HELD:
-            alt = None              # held-only: no hint
-        elif shift_held:
-            alt = altgr_hint(L, li, row, True)
+        else:
+            if shift_held:
+                alt = altgr_hint(L, li, row, True)
+            if alt and alt[0] == HINT_HELD:
+                alt = None          # held-only: no hint
         if not alt and not shift_held:
             # No AltGr hint: the Shift+AltGr character, with every other line dark.
             alt = rest_hint(L, li, row)

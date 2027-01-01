@@ -17,7 +17,7 @@ _SEVERAL = ("KC_3", "KC_4", "KC_5", "KC_6", "KC_7", "KC_8")
 WITHOUT_CAPS = {"mc-CA": ("KC_SEMICOLON", "KC_SLASH"), "jk-IN": _SEVERAL, "sd-IN": _SEVERAL, "mb-IN": ("KC_1", *_SEVERAL)}
 # Pahawh Hmong and Wancho: Caps Lock types Latin letters, and Windows has room for one UTF-16
 # unit beside them. A character of these scripts has two.
-LATIN_CAPS = ("hm-US", "wn-IN")
+LATIN_CAPS = ("hm-US", "wn-IN", "nt-CA")
 
 
 def without_caps(tag, keys):

@@ -20,7 +20,8 @@ class LanguageTagsTest(unittest.TestCase):
     def test_search_by_name_own_name_country_and_tag(self):
         def tags(text):
             return [tag for tag, _label in language_tags.search(text)]
-        self.assertEqual(language_tags.search("latin"), [("la-VA", "Latin, Vatican City: la-VA")])
+        self.assertEqual(language_tags.search("latin")[0], ("la-VA", "Latin, Vatican City: la-VA"))
+        self.assertEqual(tags("latin"), ["la-VA", "ga-Latg-IE"])       # the language before the script
         self.assertEqual(tags("german aus"), ["de-AT"])
         self.assertIn("de-AT", tags("Deutsch"))
         self.assertEqual(tags("la-va"), ["la-VA"])

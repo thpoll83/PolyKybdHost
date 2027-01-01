@@ -78,6 +78,14 @@ fb-PH is Filipino in Baybayin, `ph(qwerty-bay)`. mz-CN (Manchu), xb-CN (Xibe) an
 Todo script) are the layouts beside `cn(mon_trad)`. No xkb layout has the script of bu-ID (Buginese),
 rj-ID (Rejang), md-IQ (Mandaic) or oy-SO (Somali in Osmanya).
 
+kt-CA, sp-CA, cd-US and ax-US are Kutenai `ca(kut)`, Secwepemctsín `ca(shs)`, Coeur d'Alene `us(crd)`
+and Atsina `us(ats)`. ld-IT is Ladin on the Italian keyboard, `it(lld)`; `it(lldde)` is the German one.
+ov-SE is Elfdalian, `se(ovd)`, and ct-RO the Crimean Tatar of Dobruja, `ro(crh_dobruja)`. fx-TW are the
+indigenous languages of Taiwan, `tw(indigenous)`, and xs-TW one of them, Saisiyat. me-ME, cx-RU, bl-BY,
+pe-ID and gc-IE are the second script of Montenegrin, Chuvash, Belarusian, Indonesian and Irish. No xkb
+layout has the letters of nt-CA and nk-CA (Inuktitut of Nattilik and Nunavik), oh-US (Chochenyo) or
+wx-MX (Wixárika).
+
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
 
@@ -191,6 +199,20 @@ XKB_VARIANTS = {
     "mz-CN": ("cn", "mon_trad_manchu"),
     "xb-CN": ("cn", "mon_trad_xibe"),
     "oi-CN": ("cn", "mon_trad_todo"),
+    "kt-CA": ("ca", "kut"),
+    "sp-CA": ("ca", "shs"),
+    "cd-US": ("us", "crd"),
+    "ax-US": ("us", "ats"),
+    "ld-IT": ("it", "lld"),
+    "ov-SE": ("se", "ovd"),
+    "me-ME": ("me", "cyrillic"),
+    "ct-RO": ("ro", "crh_dobruja"),
+    "fx-TW": ("tw", "indigenous"),
+    "xs-TW": ("tw", "saisiyat"),
+    "cx-RU": ("ru", "cv_latin"),
+    "bl-BY": ("by", "latin"),
+    "pe-ID": ("id", "pegon-phonetic"),
+    "gc-IE": ("ie", "CloGaelach"),
 }
 
 

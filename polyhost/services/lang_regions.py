@@ -132,7 +132,9 @@ LAYOUT_VARIANTS = {"pz-PL": "QWERTZ", "rl-RS": "Latin", "tf-TR": "F",
                    "jh-IN": "Devanagari", "jk-IN": "Devanagari", "sd-IN": "Devanagari",
                    "mb-IN": "Bangla", "uz-AF": "Arabic", "rh-MM": "Hanifi",
                    "hm-US": "Pahawh", "fb-PH": "Baybayin", "oy-SO": "Osmanya",
-                   "oi-CN": "Todo"}
+                   "oi-CN": "Todo", "nt-CA": "Nattilik",
+                   "nk-CA": "Nunavik", "me-ME": "Cyrillic", "cx-RU": "Latin",
+                   "bl-BY": "Latin", "pe-ID": "Pegon", "gc-IE": "Gaelic type"}
 
 # Languages whose "YY" names the OS KEYBOARD LAYOUT rather than a place. Their
 # home country decides where they sort, which region they are listed under and
