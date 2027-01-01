@@ -1,8 +1,9 @@
+import json
+import os
 import unittest
 
-import os
-
 from polyhost.services.lang_regions import CUSTOM_FLAG, custom_flag, home_country, layout_note, region_of
+from polyhost.services.regional_flags import _FLAGS_JSON, load
 
 
 class HomeCountryTest(unittest.TestCase):
@@ -52,6 +53,16 @@ class CustomFlagTest(unittest.TestCase):
         self.assertIsNone(custom_flag("arSY"))
         self.assertIsNone(custom_flag("faIR"))
         self.assertIsNone(custom_flag("svSE"))
+        self.assertEqual([custom_flag(c) for c in ("cuRU", "cpEG", "vqAL")], ["church-slavonic", "coptic", "vithkuqi"])
+        self.assertIsNone(custom_flag("arEG"))
+
+    def test_every_flag_that_the_keyboard_draws_is_known_here(self):
+        """A flag of the firmware is a regional flag or belongs to a language of CUSTOM_FLAG.
+        Without the entry the tray shows the flag of the country."""
+        with open(_FLAGS_JSON, encoding="utf-8") as f:
+            drawn = set(json.load(f)["custom"]["ids"])
+        self.assertIn("gothic", drawn)
+        self.assertEqual(drawn - {f["id"] for f in load()["flags"]}, set(CUSTOM_FLAG.values()))
 
     def test_tamazight_has_no_drawn_icon(self):
         # The Amazigh flag is a regional flag; the host shows only national flags.

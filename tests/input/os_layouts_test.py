@@ -299,6 +299,32 @@ class MissingLettersTest(unittest.TestCase):
                 with self.subTest(lang=lang, system=system):
                     self.assertEqual(layout_of(lang, country, system), name)
 
+    def test_the_layouts_of_language_set_19(self):
+        """One system has a layout for each script of the past. Only Church Slavonic has a close one."""
+        layouts = {("cu", "RU"): ("00000419", "ru+chu", "Russian"), ("cl", "BG"): (None, "pl+glagolica", None),
+                   ("cp", "EG"): (None, "eg+cop", None), ("ot", "TR"): (None, "tr+ot", None),
+                   ("ae", "IR"): (None, "ancient+ave", None), ("ok", "MN"): (None, "tr+otk", None),
+                   ("rv", "HU"): (None, "hu+oldhunlig", None), ("ec", "IT"): ("000f0c00", None, None),
+                   ("gk", "GE"): ("00040437", None, None), ("pg", "CN"): ("000a0c00", None, None),
+                   ("mv", "IN"): (None, "in+modi-kagapa", None), ("vq", "AL"): (None, "al+veqilharxhi", None)}
+        for (lang, country), names in layouts.items():
+            for system, name in zip(("windows", "linux", "macos"), names):
+                with self.subTest(lang=lang, system=system):
+                    self.assertEqual(layout_of(lang, country, system), name)
+        self.assertEqual(missing_letters("cu", "RU", "windows", "00000419"), "єѕіїѡѣѥѧѩѫѭѯѱѳѵѷѻѽѿꙋꙍꙗ")
+
+    def test_the_layouts_of_language_set_20(self):
+        """Linux has a layout for the seven languages. Windows and macOS have a close one."""
+        layouts = {("fr", "TG"): ("0000040c", "tg", "French-PC"), ("tz", "DZ"): ("0000085f", "dz", "Kabyle-AZERTY"),
+                   ("gh", "GH"): ("00000409", "gh+ga", "US"), ("vn", "GH"): ("00000409", "gh+avn", "US"),
+                   ("rf", "MA"): ("00000409", "ma+rif", "US"), ("mx", "CM"): ("00000409", "cm+mmuock", "US"),
+                   ("ag", "CM"): ("00000409", "cm+qwerty", "US")}
+        for (lang, country), names in layouts.items():
+            for system, name in zip(("windows", "linux", "macos"), names):
+                with self.subTest(lang=lang, system=system):
+                    self.assertEqual(layout_of(lang, country, system), name)
+        self.assertEqual(missing_letters("gh", "GH", "windows", "00000409"), "ŋɔɛ")
+
     def test_the_altgr_letters_count_without_an_own_layout(self):
         """The related layout types every letter of the Normal and Shift legends, and lacks
         letters that the keycaps show with AltGr."""

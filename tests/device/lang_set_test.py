@@ -478,7 +478,7 @@ class SetsFileTest(unittest.TestCase):
     def test_set_18_adds_18_languages(self):
         firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
         set18 = lang_sets.codes_of(lang_sets.load(), 18)
-        self.assertEqual(set18, firmware)
+        self.assertEqual(set18, firmware[:338])
         self.assertEqual(set18[320:],
                          ["meME", "ntCA", "nkCA", "ktCA", "spCA", "cdUS", "axUS", "ohUS", "wxMX",
                           "ldIT", "ovSE", "ctRO", "fxTW", "xsTW", "cxRU", "blBY", "peID", "gcIE"])
@@ -486,6 +486,25 @@ class SetsFileTest(unittest.TestCase):
                          ["cnr-Cyrl-ME", "iu-Natt-CA", "iu-Nvik-CA", "kut-CA", "shs-CA", "crd-US",
                           "ats-US", "cst-US", "hch-MX", "lld-IT", "ovd-SE", "crh-RO",
                           "fox-TW", "xsy-TW", "cv-Latn-RU", "be-Latn-BY", "id-Arab-ID", "ga-Latg-IE"])
+
+    def test_set_19_adds_12_scripts_of_the_past(self):
+        firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
+        set19 = lang_sets.codes_of(lang_sets.load(), 19)
+        self.assertEqual(set19, firmware[:350])
+        self.assertEqual(set19[338:],
+                         ["cuRU", "clBG", "cpEG", "otTR", "aeIR", "okMN", "rvHU", "ecIT", "gkGE", "pgCN",
+                          "mvIN", "vqAL"])
+        self.assertEqual(lang_sets.load_tags()[19][338:],
+                         ["cu-RU", "cu-Glag-BG", "cop-EG", "ota-TR", "ae-IR", "otk-MN", "hu-Hung-HU",
+                          "ett-IT", "ka-Geok-GE", "lzh-Phag-CN", "mr-Modi-IN", "sq-Vith-AL"])
+
+    def test_set_20_adds_7_layouts_of_africa(self):
+        firmware = [_ALL_FIRMWARE_LANGS[i:i + 4] for i in range(0, len(_ALL_FIRMWARE_LANGS), 4)]
+        set20 = lang_sets.codes_of(lang_sets.load(), 20)
+        self.assertEqual(set20, firmware)
+        self.assertEqual(set20[350:], ["frTG", "tzDZ", "ghGH", "vnGH", "rfMA", "mxCM", "agCM"])
+        self.assertEqual(lang_sets.load_tags()[20][350:],
+                         ["fr-TG", "tzm-Latn-DZ", "gaa-GH", "avn-GH", "rif-MA", "bai-CM", "mul-CM"])
 
     def test_known_codes_needs_version_count_and_crc(self):
         sets = [(1, ["enUS", "deDE"]), (2, ["akGH"])]

@@ -35,4 +35,5 @@ def choices(builtin_codes, mask: int = 0) -> list[dict]:
 
 
 #: Names of drawn flags whose id is not a name.
-NAMES = {"yi": "Yiddish", "graubunden": "Graubünden", "gwenn-ha-du": "Gwenn-ha-du"}
+NAMES = {"yi": "Yiddish", "graubunden": "Graubünden", "gwenn-ha-du": "Gwenn-ha-du",
+         "phags-pa": "Phags-pa"}

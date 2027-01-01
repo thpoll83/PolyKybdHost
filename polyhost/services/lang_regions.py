@@ -134,7 +134,9 @@ LAYOUT_VARIANTS = {"pz-PL": "QWERTZ", "rl-RS": "Latin", "tf-TR": "F",
                    "hm-US": "Pahawh", "fb-PH": "Baybayin", "oy-SO": "Osmanya",
                    "oi-CN": "Todo", "nt-CA": "Nattilik",
                    "nk-CA": "Nunavik", "me-ME": "Cyrillic", "cx-RU": "Latin",
-                   "bl-BY": "Latin", "pe-ID": "Pegon", "gc-IE": "Gaelic type"}
+                   "bl-BY": "Latin", "pe-ID": "Pegon", "gc-IE": "Gaelic type",
+                   "cl-BG": "Glagolitic", "rv-HU": "Old Hungarian", "gk-GE": "Khutsuri",
+                   "pg-CN": "Phags-pa", "mv-IN": "Modi", "vq-AL": "Vithkuqi"}
 
 # Languages whose "YY" names the OS KEYBOARD LAYOUT rather than a place. Their
 # home country decides where they sort, which region they are listed under and
@@ -160,6 +162,10 @@ CUSTOM_FLAG = {
     "gtUA": "gothic",
     "ogIE": "ogham",
     "eoXW": "esperanto",     # the green star; the language has no country
+    # The scripts of the past of language set 19: a white letter on black
+    "cuRU": "church-slavonic", "clBG": "glagolitic", "cpEG": "coptic", "otTR": "ottoman",
+    "aeIR": "avestan", "okMN": "old-turkic", "rvHU": "old-hungarian", "ecIT": "old-italic",
+    "gkGE": "khutsuri", "pgCN": "phags-pa", "mvIN": "modi", "vqAL": "vithkuqi",
 }
 
 

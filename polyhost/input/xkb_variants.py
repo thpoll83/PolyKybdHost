@@ -86,6 +86,17 @@ pe-ID and gc-IE are the second script of Montenegrin, Chuvash, Belarusian, Indon
 layout has the letters of nt-CA and nk-CA (Inuktitut of Nattilik and Nunavik), oh-US (Chochenyo) or
 wx-MX (Wixárika).
 
+cu-RU (Church Slavonic), cl-BG (the same language in Glagolitic letters), cp-EG (Coptic), ot-TR (Ottoman
+Turkish), ae-IR (Avestan), ok-MN (Old Turkic), rv-HU (Old Hungarian letters), mv-IN (Marathi in Modi
+script) and vq-AL (Albanian in Vithkuqi letters) are scripts of the past. `tr(otkf)` and `tr(otf)` have
+the order of the Turkish F keyboard, `hu(oldhun_sk_sh)` and `hu(oldhun_sk_sz)` the order of the Slovak
+one. No xkb layout has the letters of ec-IT (Old Italic), gk-GE (the old Georgian letters) or pg-CN
+(Phags-pa).
+
+gh-GH is Ga, vn-GH Avatime, rf-MA Tarifit and mx-CM Mmuock, a Bamileke language. ag-CM is the
+layout for all languages of Cameroon in Latin letters, `cm(qwerty)`; `cm(azerty)` and `cm(dvorak)`
+have the same letters in another order. fr-TG (`tg`) and tz-DZ (`dz`) are found by their country.
+
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
 
@@ -213,6 +224,20 @@ XKB_VARIANTS = {
     "bl-BY": ("by", "latin"),
     "pe-ID": ("id", "pegon-phonetic"),
     "gc-IE": ("ie", "CloGaelach"),
+    "cu-RU": ("ru", "chu"),
+    "cl-BG": ("pl", "glagolica"),
+    "cp-EG": ("eg", "cop"),
+    "ot-TR": ("tr", "ot"),
+    "ae-IR": ("ancient", "ave"),
+    "ok-MN": ("tr", "otk"),
+    "rv-HU": ("hu", "oldhunlig"),
+    "mv-IN": ("in", "modi-kagapa"),
+    "vq-AL": ("al", "veqilharxhi"),
+    "gh-GH": ("gh", "ga"),
+    "vn-GH": ("gh", "avn"),
+    "rf-MA": ("ma", "rif"),
+    "mx-CM": ("cm", "mmuock"),
+    "ag-CM": ("cm", "qwerty"),
 }
 
 

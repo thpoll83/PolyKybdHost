@@ -17,8 +17,11 @@ class UserLangFlagsTest(unittest.TestCase):
         found = user_lang_flags.choices([*self.codes, None])
         countries = {f["country"]: f["lang"] for f in found if "country" in f}
         drawn = [{"lang": lang, "name": name} for lang, name in (
-            ("eoXW", "Esperanto"), ("fkSE", "Futhark"), ("gtUA", "Gothic"), ("ogIE", "Ogham"),
-            ("opIR", "Old Persian"), ("utSY", "Ugaritic"), ("yiIL", "Yiddish"))]
+            ("aeIR", "Avestan"), ("cuRU", "Church Slavonic"), ("cpEG", "Coptic"), ("eoXW", "Esperanto"),
+            ("fkSE", "Futhark"), ("clBG", "Glagolitic"), ("gtUA", "Gothic"), ("gkGE", "Khutsuri"),
+            ("mvIN", "Modi"), ("ogIE", "Ogham"), ("rvHU", "Old Hungarian"), ("ecIT", "Old Italic"),
+            ("opIR", "Old Persian"), ("okMN", "Old Turkic"), ("otTR", "Ottoman"), ("pgCN", "Phags-pa"),
+            ("utSY", "Ugaritic"), ("vqAL", "Vithkuqi"), ("yiIL", "Yiddish"))]
         self.assertEqual(found[len(countries):], drawn)
         self.assertEqual(countries["DE"], "deDE")
         self.assertIn(countries["FR"], self.codes)

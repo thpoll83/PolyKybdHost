@@ -11,12 +11,21 @@ ro crh_dobruja
 se ovd
 us ats
 us crd
+ru chu
+pl glagolica
+eg cop
+tr ot
+ancient ave
+tr otk
+hu oldhunlig
+in modi-kagapa
 # Of evdev.lst:
 af fa-olpc
 af ps
 af ps-olpc
 af uz
 af uz-olpc
+al veqilharxhi
 ara azerty
 ara azerty_digits
 ara buckwalter
@@ -273,3 +282,5 @@ us symbolic
 us workman
 us workman-intl
 uz latin
+gh ga
+gh avn

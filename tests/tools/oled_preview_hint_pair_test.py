@@ -275,7 +275,8 @@ class HalfSizeAltGrTest(_RenderedKeys):
 
     def test_the_opted_in_set_is_the_scripts_it_claims(self):
         """The setting, read back: every layout that opted in has an Arabic, Syriac, Indic,
-        Tibetan, Javanese, Canadian syllabic, cuneiform or Myanmar script, or is a Sami layout.
+        Tibetan, Javanese, Canadian syllabic, cuneiform, Myanmar, Tai Lü, Glagolitic, Phags-pa,
+        Ottoman or Avestan script, or is a Sami layout.
         Nothing else would catch a stray 1 on a Latin layout."""
         want = {"ar", "fa", "ur", "ku", "ps", "sd", "ug", "ks",   # Arabic script
                 "hi", "mr", "ne", "bn", "te", "ta", "gu", "pa", "as",
@@ -287,9 +288,11 @@ class HalfSizeAltGrTest(_RenderedKeys):
                 "jw",                     # Javanese in its own script
                 "sy", "md", "mj", "pe",   # Syriac, Mandaic, and Malay and Indonesian in Arabic script
                 "sa", "kq", "bx", "dg", "mq", "jh", "jk",   # seven more languages in Devanagari
-                "mb",                     # Manipuri in Bengali script
+                "mb", "mv",               # Manipuri in Bengali script, Marathi in Modi script
                 "my", "mw", "hn",         # Burmese, Mon and Shan: the Latin letter beside two letters
                 "tu",                     # Tai Lü: three letters on most keys
+                "cl", "pg",               # Glagolitic and Phags-pa: a small letter of another key
+                "ot", "ae",               # Ottoman Turkish and Avestan: settings from fa-IR and sy-SY
                 "se", "lj", "aj", "nj", "tj", "pj", "uj", "dj"}   # Sami (maintainer, 2026-12-30)
         on = {lang for i, lang in enumerate(self.L.langs)
               if self._flag(self.L, "letter", i)}
