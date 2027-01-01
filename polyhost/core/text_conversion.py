@@ -52,13 +52,13 @@ _KANJI = Kind(T.KANA, "Kanji", "ja-1", packages.JAPANESE, packages.FONT,
               "The kanji dictionary could not be loaded. See the log.", SETTING)
 
 
-def _chinese(script):
-    return Kind(script, "Chinese", "zh-1", packages.CHINESE, packages.CHINESE_FONT,
+def _chinese(script, folder="zh-2", files=packages.CHINESE, font=packages.CHINESE_FONT):
+    return Kind(script, "Chinese", folder, files, font,
                 "The files for typing Chinese could not be loaded. See the log.")
 
 
-KINDS = {"jaJP": _KANJI, "jaUS": _KANJI, "zhCN": _chinese(T.PINYIN), "zhTW": _chinese(T.ZHUYIN),
-         "zhHK": _chinese(T.CANGJIE)}
+KINDS = {"jaJP": _KANJI, "jaUS": _KANJI, "zhCN": _chinese(T.PINYIN), "zhHK": _chinese(T.CANGJIE),
+         "zhTW": _chinese(T.ZHUYIN, "zh-tw-2", packages.CHINESE_TW, packages.CHINESE_TW_FONT)}
 
 
 def _load_engine(kind, path):

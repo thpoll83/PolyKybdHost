@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2027-01-01 11:52+0000\n"
+"POT-Creation-Date: 2027-01-01 12:31+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3644,7 +3644,7 @@ msgid "The keyboard types Japanese as hiragana. Turn on kanji in Settings > Keyb
 msgstr ""
 
 #: polyhost/gui/os_layout_offer.py:177
-msgid "For Chinese, PolyHost turns the letters you type into characters and shows them on the keys 1 to 0. It downloads a font and word lists for that (11 MB from pypi.org and github.com)."
+msgid "For Chinese, PolyHost turns the letters you type into characters and shows them on the keys 1 to 0. It downloads a font and word lists for that (up to 9 MB from pypi.org and github.com)."
 msgstr ""
 
 #: polyhost/gui/os_layout_offer.py:182 polyhost/gui/os_layout_offer.py:309
@@ -4386,7 +4386,7 @@ msgid "When the keyboard switches to a language that this computer has no active
 msgstr ""
 
 #: polyhost/gui/settings_dialog.py:336
-msgid "Languages that the keyboard types itself, even when a keyboard layout is installed for them on this computer, for example de-DE,haw-US. The keyboard types what its keycaps show, with this computer's Unicode input method. Korean, Japanese and Chinese need up-to-date keyboard firmware. Japanese is typed as hiragana, or with kanji when that setting is on. Chinese is typed with Pinyin, Zhuyin or Cangjie, and the app downloads a font and word lists for it (11 MB from pypi.org and github.com). While such a language is active, the app selects the US English layout on this computer. Letters and shortcuts then work as normal key presses, and only characters such as ü are sent as Unicode. Without a US English layout, every character is sent as Unicode: held keys do not repeat, and some programs do not accept it."
+msgid "Languages that the keyboard types itself, even when a keyboard layout is installed for them on this computer, for example de-DE,haw-US. The keyboard types what its keycaps show, with this computer's Unicode input method. Korean, Japanese and Chinese need up-to-date keyboard firmware. Japanese is typed as hiragana, or with kanji when that setting is on. Chinese is typed with Pinyin, Zhuyin or Cangjie, and the app downloads a font and word lists for it (up to 9 MB from pypi.org and github.com). While such a language is active, the app selects the US English layout on this computer. Letters and shortcuts then work as normal key presses, and only characters such as ü are sent as Unicode. Without a US English layout, every character is sent as Unicode: held keys do not repeat, and some programs do not accept it."
 msgstr ""
 
 #: polyhost/gui/settings_dialog.py:348

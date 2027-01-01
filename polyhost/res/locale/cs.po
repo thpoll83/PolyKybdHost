@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2027-01-01 11:52+0000\n"
+"POT-Creation-Date: 2027-01-01 12:31+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: cs\n"
@@ -3747,8 +3747,8 @@ msgid "The keyboard types Japanese as hiragana. Turn on kanji in Settings > Keyb
 msgstr "Klávesnice píše japonštinu v hiraganě. Kandži lze zapnout v Nastavení > Klávesnice."
 
 #: polyhost/gui/os_layout_offer.py:177
-msgid "For Chinese, PolyHost turns the letters you type into characters and shows them on the keys 1 to 0. It downloads a font and word lists for that (11 MB from pypi.org and github.com)."
-msgstr "U čínštiny PolyHost převádí napsaná písmena na znaky a zobrazuje je na klávesách 1 až 0. Stáhne k tomu písmo a seznamy slov (11 MB z pypi.org a github.com)."
+msgid "For Chinese, PolyHost turns the letters you type into characters and shows them on the keys 1 to 0. It downloads a font and word lists for that (up to 9 MB from pypi.org and github.com)."
+msgstr "U čínštiny PolyHost převádí napsaná písmena na znaky a zobrazuje je na klávesách 1 až 0. Stáhne k tomu písmo a seznamy slov (až 9 MB z pypi.org a github.com)."
 
 #: polyhost/gui/os_layout_offer.py:182 polyhost/gui/os_layout_offer.py:309
 msgid "Keyboard layout"
@@ -4490,8 +4490,8 @@ msgid "When the keyboard switches to a language that this computer has no active
 msgstr "Když klávesnice přepne na jazyk, pro který tento počítač nemá aktivní rozložení klávesnice nebo má jen podobné, ve kterém chybějí písmena, aplikace nabídne zapnutí vhodného rozložení. Pro jazyky uvedené zde to nedělá, například deDE,ruRU. Prázdné: ptá se vždy."
 
 #: polyhost/gui/settings_dialog.py:336
-msgid "Languages that the keyboard types itself, even when a keyboard layout is installed for them on this computer, for example de-DE,haw-US. The keyboard types what its keycaps show, with this computer's Unicode input method. Korean, Japanese and Chinese need up-to-date keyboard firmware. Japanese is typed as hiragana, or with kanji when that setting is on. Chinese is typed with Pinyin, Zhuyin or Cangjie, and the app downloads a font and word lists for it (11 MB from pypi.org and github.com). While such a language is active, the app selects the US English layout on this computer. Letters and shortcuts then work as normal key presses, and only characters such as ü are sent as Unicode. Without a US English layout, every character is sent as Unicode: held keys do not repeat, and some programs do not accept it."
-msgstr "Jazyky, které klávesnice píše sama, i když je pro ně v tomto počítači nainstalováno rozložení klávesnice, například de-DE,haw-US. Klávesnice píše to, co ukazují její klávesy, metodou zadávání Unicode tohoto počítače. Korejština, japonština a čínština vyžadují aktuální firmware klávesnice. Japonština se píše v hiraganě, nebo s kandži, když je to nastavení zapnuté. Čínština se píše metodou Pinyin, Zhuyin nebo Cangjie a aplikace pro ni stáhne písmo a seznamy slov (11 MB z pypi.org a github.com). Dokud je takový jazyk aktivní, aplikace v tomto počítači vybere rozložení americké angličtiny. Písmena a zkratky pak fungují jako běžné stisky kláves a jako Unicode se posílají jen znaky jako ü. Bez tohoto rozložení se jako Unicode posílá každý znak: klávesy se při podržení neopakují a některé programy to nepřijímají."
+msgid "Languages that the keyboard types itself, even when a keyboard layout is installed for them on this computer, for example de-DE,haw-US. The keyboard types what its keycaps show, with this computer's Unicode input method. Korean, Japanese and Chinese need up-to-date keyboard firmware. Japanese is typed as hiragana, or with kanji when that setting is on. Chinese is typed with Pinyin, Zhuyin or Cangjie, and the app downloads a font and word lists for it (up to 9 MB from pypi.org and github.com). While such a language is active, the app selects the US English layout on this computer. Letters and shortcuts then work as normal key presses, and only characters such as ü are sent as Unicode. Without a US English layout, every character is sent as Unicode: held keys do not repeat, and some programs do not accept it."
+msgstr "Jazyky, které klávesnice píše sama, i když je pro ně v tomto počítači nainstalováno rozložení klávesnice, například de-DE,haw-US. Klávesnice píše to, co ukazují její klávesy, metodou zadávání Unicode tohoto počítače. Korejština, japonština a čínština vyžadují aktuální firmware klávesnice. Japonština se píše v hiraganě, nebo s kandži, když je to nastavení zapnuté. Čínština se píše metodou Pinyin, Zhuyin nebo Cangjie a aplikace pro ni stáhne písmo a seznamy slov (až 9 MB z pypi.org a github.com). Dokud je takový jazyk aktivní, aplikace v tomto počítači vybere rozložení americké angličtiny. Písmena a zkratky pak fungují jako běžné stisky kláves a jako Unicode se posílají jen znaky jako ü. Bez tohoto rozložení se jako Unicode posílá každý znak: klávesy se při podržení neopakují a některé programy to nepřijímají."
 
 #: polyhost/gui/settings_dialog.py:348
 msgid "For Japanese typed by the keyboard itself: the keys 1 to 0 show kanji for the kana you typed. Space types the first one, the Intl key with a number types that one, and Enter types the kana. Needs a dictionary: turning it on downloads 36 MB from pypi.org and uses 103 MB on the disk. Your choices are remembered on this computer only."

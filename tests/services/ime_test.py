@@ -78,7 +78,8 @@ class PackagesTest(Folder):
         self.assertFalse(packages.installed(self.path + "x", self.package))
 
     def test_the_sources_are_pinned(self):
-        for found, font in ((packages.JAPANESE, packages.FONT), (packages.CHINESE, packages.CHINESE_FONT)):
+        for found, font in ((packages.JAPANESE, packages.FONT), (packages.CHINESE, packages.CHINESE_FONT),
+                            (packages.CHINESE_TW, packages.CHINESE_TW_FONT)):
             for p in found:
                 # PyPI never changes a file, and a commit of our own repository cannot change.
                 self.assertRegex(p.url, r"^https://(files\.pythonhosted\.org/packages/"

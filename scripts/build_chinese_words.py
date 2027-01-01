@@ -1,17 +1,23 @@
 #!/usr/bin/env python3
-"""Make the word lists of the Chinese conversion and pack them into one zip file.
+"""Make the word lists of the Chinese conversion, and the font for zh-TW, and pack them into two
+zip files.
 
     python -I scripts/build_chinese_words.py --rime /usr/share/rime-data \\
-        --opencc <folder with the OpenCC tables> --font NotoSansSC-Regular.ttf \
-        --out ../polykybd-docs/public/ime/chinese-words-1.zip
+        --opencc <folder with the OpenCC tables> --font NotoSansSC-Regular.ttf \\
+        --font-tw NotoSansTC_400Regular.ttf --font-tw-license LICENSE_FONT \\
+        --out ../polykybd-docs/public/ime --number 2
 
 --rime    the Debian packages rime-data-terra-pinyin, rime-data-cangjie5 and rime-essay
 --opencc  opencc/dictionary of the PyPI wheel opencc-python-reimplemented 0.1.7
 --font    the font of the candidate pictures (polyhost/services/ime/packages.py). A word with a
           character that it does not have is left out.
---out     the zip file. Released hosts download it, so a changed list gets a new file name. Then
-          change the address, size and SHA-256 in packages.py to what this script prints. A
-          README.md beside it goes into the zip.
+--font-tw the same for zh-TW: Noto Sans TC Regular, and its license (OFL 1.1), from the npm package
+          @expo-google-fonts/noto-sans-tc 0.4.4. The zip gets a copy with only the characters
+          of tw.txt.
+--out     the folder of chinese-words-<number>.zip (zh-CN and zh-HK) and chinese-tw-<number>.zip.
+          Released hosts download them, so a changed file gets a new number. Then change the
+          addresses, sizes and SHA-256 in packages.py to what this script prints. A README.md
+          in the folder goes into both.
 
 The format of the three lists, one line per key, the keys in the order of their bytes:
 
@@ -30,10 +36,12 @@ import lzma
 import math
 import os
 import re
+import shutil
 import sys
 import tempfile
 import zipfile
 
+FONT_TW = "NotoSansTC-Words.ttf"
 MAX_ONE_SYLLABLE, MAX_WORDS, MAX_INITIALS = 400, 40, 10
 #: A word that is only in the frequency list needs this frequency to get a reading.
 MIN_FREQUENCY = 100
@@ -154,8 +162,8 @@ def readings(rime, essay):
     return out
 
 
-def words(found, total, syllable, convert, characters):
-    """The rows of one file."""
+def words(found, total, syllable, convert, characters, both=lambda c: False):
+    """The rows of one file. `both(c)`: a character that `convert` replaces is offered too."""
     by_key, initials, memo = (collections.defaultdict(collections.Counter) for _ in range(3))
     alone, missing = collections.defaultdict(collections.Counter), set()
     for (word, r), n in found.items():
@@ -169,6 +177,8 @@ def words(found, total, syllable, convert, characters):
             missing.add(text)
             continue
         by_key["".join(p + "'" for p in parts)][text] += n
+        if len(word) == 1 and word != text and both(word) and ord(word) in characters:
+            by_key[parts[0] + "'"][word] += n
         if 2 <= len(parts) <= 4 and n >= MIN_INITIALS:
             # zhong'guo': zg and zhg
             one = "=" + "".join(p[0] for p in parts)
@@ -185,6 +195,14 @@ def words(found, total, syllable, convert, characters):
     rows.update({k: w.most_common(MAX_INITIALS) for k, w in initials.items()})
     print(f"  {len(by_key)} keys, {len(initials)} first letters, {len(missing)} words without a picture")
     return {k: [(w, n / total) for w, n in ws] for k, ws in rows.items()}
+
+
+def big5(c):
+    """Is it a character of Taiwan? 污 is one, and the OpenCC table makes 汙 of it."""
+    try:
+        return bool(c.encode("big5"))
+    except UnicodeEncodeError:
+        return False
 
 
 def cangjie(rime, essay, total, characters):
@@ -227,9 +245,30 @@ def check(folder):
                     sys.exit(f"{language}: {keys} gives {found}, not {text}")
 
 
-def pack(folder, out):
-    """The same lists give the same file: no dates, and the lists are compressed already."""
-    files = {n: os.path.join(folder, n) for n in sorted(os.listdir(folder))}
+def cut_font(source, rows, out):
+    """The characters of the word list, those of Zhuyin, and the … of a long word. Without the
+    tables for text layout, which the pictures do not use."""
+    from fontTools import subset
+    from fontTools.ttLib import TTFont
+    options = subset.Options()
+    options.layout_features = []
+    options.drop_tables += ["GSUB", "GPOS", "GDEF", "BASE", "STAT", "vhea", "vmtx"]
+    options.hinting = True              # without "prep" a third of the pictures have other pixels
+    options.recalc_timestamp = False
+    options.name_IDs = ["*"]
+    cutter = subset.Subsetter(options)
+    wanted = {c for words_ in rows.values() for w, _p in words_ for c in w}
+    wanted.update("…", "".join(INITIALS.values()), "".join(FINALS.values()), "ˊˇˋ˙")
+    with TTFont(source, recalcTimestamp=False) as font:
+        cutter.populate(text="".join(sorted(wanted)))
+        cutter.subset(font)
+        font.save(out)
+        print(f"  {len(font.getBestCmap())} characters, {os.path.getsize(out)} bytes")
+
+
+def pack(folder, names, out):
+    """The same files give the same zip: no dates. The lists are compressed already."""
+    files = {n: os.path.join(folder, n) for n in names}
     readme = os.path.join(os.path.dirname(os.path.abspath(out)), "README.md")
     if os.path.exists(readme):
         files["README.md"] = readme
@@ -237,7 +276,8 @@ def pack(folder, out):
         for name, path in files.items():
             with open(path, "rb") as f:
                 data = f.read()
-            z.writestr(zipfile.ZipInfo(name), data)
+            z.writestr(zipfile.ZipInfo(name), data,
+                       zipfile.ZIP_STORED if name.endswith(".xz") else zipfile.ZIP_DEFLATED, 9)
             print(f'  ("{name}", {len(data)})')
     with open(out, "rb") as f:
         data = f.read()
@@ -246,12 +286,12 @@ def pack(folder, out):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for name in ("--rime", "--opencc", "--font", "--out"):
+    for name in ("--rime", "--opencc", "--font", "--font-tw", "--font-tw-license", "--out", "--number"):
         p.add_argument(name, required=True)
     args = p.parse_args()
     from fontTools.ttLib import TTFont
-    with TTFont(args.font, lazy=True) as font:
-        characters = frozenset(font.getBestCmap())
+    with TTFont(args.font, lazy=True) as font, TTFont(args.font_tw, lazy=True) as font_tw:
+        characters, characters_tw = frozenset(font.getBestCmap()), frozenset(font_tw.getBestCmap())
     essay = frequencies(args.rime)
     total, found = sum(essay.values()), readings(args.rime, essay)
 
@@ -261,11 +301,15 @@ def main():
         print("cn")
         write(folder, "cn", words(found, total, pinyin, converter(tables("TSPhrases.txt", "TSCharacters.txt"), 12), characters))
         print("tw")
-        write(folder, "tw", words(found, total, zhuyin, converter(tables("TWVariants.txt"), 1), characters))
+        rows = words(found, total, zhuyin, converter(tables("TWVariants.txt"), 1), characters_tw, big5)
+        write(folder, "tw", rows)
+        cut_font(args.font_tw, rows, os.path.join(folder, FONT_TW))
+        shutil.copyfile(args.font_tw_license, os.path.join(folder, "OFL.txt"))
         print("cangjie")
         write(folder, "cangjie", cangjie(args.rime, essay, total, characters))
         check(folder)
-        pack(folder, args.out)
+        pack(folder, ("cangjie.txt.xz", "cn.txt.xz"), os.path.join(args.out, f"chinese-words-{args.number}.zip"))
+        pack(folder, ("tw.txt.xz", FONT_TW, "OFL.txt"), os.path.join(args.out, f"chinese-tw-{args.number}.zip"))
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2027-01-01 11:52+0000\n"
+"POT-Creation-Date: 2027-01-01 12:31+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: vi\n"
@@ -3715,8 +3715,8 @@ msgid "The keyboard types Japanese as hiragana. Turn on kanji in Settings > Keyb
 msgstr "Bàn phím gõ tiếng Nhật bằng hiragana. Có thể bật kanji trong Cài đặt > Bàn phím."
 
 #: polyhost/gui/os_layout_offer.py:177
-msgid "For Chinese, PolyHost turns the letters you type into characters and shows them on the keys 1 to 0. It downloads a font and word lists for that (11 MB from pypi.org and github.com)."
-msgstr "Với tiếng Trung, PolyHost chuyển các chữ cái bạn gõ thành chữ Hán và hiển thị chúng trên các phím từ 1 đến 0. PolyHost tải về một phông chữ và các danh sách từ cho việc này (11 MB từ pypi.org và github.com)."
+msgid "For Chinese, PolyHost turns the letters you type into characters and shows them on the keys 1 to 0. It downloads a font and word lists for that (up to 9 MB from pypi.org and github.com)."
+msgstr "Với tiếng Trung, PolyHost chuyển các chữ cái bạn gõ thành chữ Hán và hiển thị chúng trên các phím từ 1 đến 0. PolyHost tải về một phông chữ và các danh sách từ cho việc này (tối đa 9 MB từ pypi.org và github.com)."
 
 #: polyhost/gui/os_layout_offer.py:182 polyhost/gui/os_layout_offer.py:309
 msgid "Keyboard layout"
@@ -4456,8 +4456,8 @@ msgid "When the keyboard switches to a language that this computer has no active
 msgstr "Khi bàn phím chuyển sang ngôn ngữ mà máy tính này không có bố cục bàn phím đang bật, hoặc chỉ có một bố cục gần giống nhưng thiếu chữ cái, ứng dụng đề nghị bật một bố cục. Ứng dụng không đề nghị cho các ngôn ngữ ghi ở đây, ví dụ deDE,ruRU. Để trống: luôn hỏi."
 
 #: polyhost/gui/settings_dialog.py:336
-msgid "Languages that the keyboard types itself, even when a keyboard layout is installed for them on this computer, for example de-DE,haw-US. The keyboard types what its keycaps show, with this computer's Unicode input method. Korean, Japanese and Chinese need up-to-date keyboard firmware. Japanese is typed as hiragana, or with kanji when that setting is on. Chinese is typed with Pinyin, Zhuyin or Cangjie, and the app downloads a font and word lists for it (11 MB from pypi.org and github.com). While such a language is active, the app selects the US English layout on this computer. Letters and shortcuts then work as normal key presses, and only characters such as ü are sent as Unicode. Without a US English layout, every character is sent as Unicode: held keys do not repeat, and some programs do not accept it."
-msgstr "Các ngôn ngữ mà bàn phím tự gõ, kể cả khi máy tính này đã cài bố cục bàn phím cho chúng, ví dụ de-DE,haw-US. Bàn phím gõ những gì các phím hiển thị, bằng phương thức nhập Unicode của máy tính này. Tiếng Hàn, tiếng Nhật và tiếng Trung cần firmware bàn phím mới nhất. Tiếng Nhật được gõ bằng hiragana, hoặc có kanji khi cài đặt đó được bật. Tiếng Trung được gõ bằng Pinyin, Zhuyin hoặc Cangjie, và ứng dụng tải về một phông chữ và các danh sách từ cho việc này (11 MB từ pypi.org và github.com). Khi một ngôn ngữ như vậy đang được dùng, ứng dụng chọn bố cục tiếng Anh (Mỹ) trên máy tính này. Chữ cái và phím tắt khi đó hoạt động như các lần nhấn phím thông thường, và chỉ những ký tự như ü được gửi dưới dạng Unicode. Nếu không có bố cục đó, mọi ký tự đều được gửi dưới dạng Unicode: phím không lặp lại khi giữ, và một số chương trình không chấp nhận."
+msgid "Languages that the keyboard types itself, even when a keyboard layout is installed for them on this computer, for example de-DE,haw-US. The keyboard types what its keycaps show, with this computer's Unicode input method. Korean, Japanese and Chinese need up-to-date keyboard firmware. Japanese is typed as hiragana, or with kanji when that setting is on. Chinese is typed with Pinyin, Zhuyin or Cangjie, and the app downloads a font and word lists for it (up to 9 MB from pypi.org and github.com). While such a language is active, the app selects the US English layout on this computer. Letters and shortcuts then work as normal key presses, and only characters such as ü are sent as Unicode. Without a US English layout, every character is sent as Unicode: held keys do not repeat, and some programs do not accept it."
+msgstr "Các ngôn ngữ mà bàn phím tự gõ, kể cả khi máy tính này đã cài bố cục bàn phím cho chúng, ví dụ de-DE,haw-US. Bàn phím gõ những gì các phím hiển thị, bằng phương thức nhập Unicode của máy tính này. Tiếng Hàn, tiếng Nhật và tiếng Trung cần firmware bàn phím mới nhất. Tiếng Nhật được gõ bằng hiragana, hoặc có kanji khi cài đặt đó được bật. Tiếng Trung được gõ bằng Pinyin, Zhuyin hoặc Cangjie, và ứng dụng tải về một phông chữ và các danh sách từ cho việc này (tối đa 9 MB từ pypi.org và github.com). Khi một ngôn ngữ như vậy đang được dùng, ứng dụng chọn bố cục tiếng Anh (Mỹ) trên máy tính này. Chữ cái và phím tắt khi đó hoạt động như các lần nhấn phím thông thường, và chỉ những ký tự như ü được gửi dưới dạng Unicode. Nếu không có bố cục đó, mọi ký tự đều được gửi dưới dạng Unicode: phím không lặp lại khi giữ, và một số chương trình không chấp nhận."
 
 #: polyhost/gui/settings_dialog.py:348
 msgid "For Japanese typed by the keyboard itself: the keys 1 to 0 show kanji for the kana you typed. Space types the first one, the Intl key with a number types that one, and Enter types the kana. Needs a dictionary: turning it on downloads 36 MB from pypi.org and uses 103 MB on the disk. Your choices are remembered on this computer only."

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2027-01-01 11:52+0000\n"
+"POT-Creation-Date: 2027-01-01 12:31+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hant_TW\n"
@@ -3715,8 +3715,8 @@ msgid "The keyboard types Japanese as hiragana. Turn on kanji in Settings > Keyb
 msgstr "鍵盤以平假名輸入日語。可以在「設定 > 鍵盤」中開啟漢字轉換。"
 
 #: polyhost/gui/os_layout_offer.py:177
-msgid "For Chinese, PolyHost turns the letters you type into characters and shows them on the keys 1 to 0. It downloads a font and word lists for that (11 MB from pypi.org and github.com)."
-msgstr "輸入中文時，PolyHost 會把您輸入的字母或注音轉換為漢字，並顯示在 1 到 0 鍵上。為此會下載一個字型和詞庫（從 pypi.org 和 github.com 下載 11 MB）。"
+msgid "For Chinese, PolyHost turns the letters you type into characters and shows them on the keys 1 to 0. It downloads a font and word lists for that (up to 9 MB from pypi.org and github.com)."
+msgstr "輸入中文時，PolyHost 會把您輸入的字母或注音轉換為漢字，並顯示在 1 到 0 鍵上。為此會下載一個字型和詞庫（從 pypi.org 和 github.com 下載最多 9 MB）。"
 
 #: polyhost/gui/os_layout_offer.py:182 polyhost/gui/os_layout_offer.py:309
 msgid "Keyboard layout"
@@ -4456,8 +4456,8 @@ msgid "When the keyboard switches to a language that this computer has no active
 msgstr "當鍵盤切換到這台電腦沒有已啟用鍵盤配置、或只有缺少部分字母的相近配置的語言時，應用程式會詢問是否啟用一個。對於此處列出的語言（例如 deDE,ruRU）則不會詢問。留空：一律詢問。"
 
 #: polyhost/gui/settings_dialog.py:336
-msgid "Languages that the keyboard types itself, even when a keyboard layout is installed for them on this computer, for example de-DE,haw-US. The keyboard types what its keycaps show, with this computer's Unicode input method. Korean, Japanese and Chinese need up-to-date keyboard firmware. Japanese is typed as hiragana, or with kanji when that setting is on. Chinese is typed with Pinyin, Zhuyin or Cangjie, and the app downloads a font and word lists for it (11 MB from pypi.org and github.com). While such a language is active, the app selects the US English layout on this computer. Letters and shortcuts then work as normal key presses, and only characters such as ü are sent as Unicode. Without a US English layout, every character is sent as Unicode: held keys do not repeat, and some programs do not accept it."
-msgstr "即使這台電腦上已為其安裝鍵盤配置，仍由鍵盤自行輸入的語言，例如 de-DE,haw-US。鍵盤使用這台電腦的 Unicode 輸入法輸入鍵帽上顯示的字元。韓語、日語和中文需要最新的鍵盤韌體。日語以平假名輸入，開啟漢字轉換設定後可以輸入漢字。中文使用拼音、注音或倉頡輸入，應用程式會為此下載一個字型和詞庫（從 pypi.org 和 github.com 下載 11 MB）。此類語言處於使用中時，應用程式會在這台電腦上選擇英語（美國）配置。這時字母和快速鍵按一般按鍵運作，只有 ü 之類的字元以 Unicode 傳送。如果沒有英語（美國）配置，所有字元都以 Unicode 傳送：按住按鍵不會重複輸入，而且有些程式不接受。"
+msgid "Languages that the keyboard types itself, even when a keyboard layout is installed for them on this computer, for example de-DE,haw-US. The keyboard types what its keycaps show, with this computer's Unicode input method. Korean, Japanese and Chinese need up-to-date keyboard firmware. Japanese is typed as hiragana, or with kanji when that setting is on. Chinese is typed with Pinyin, Zhuyin or Cangjie, and the app downloads a font and word lists for it (up to 9 MB from pypi.org and github.com). While such a language is active, the app selects the US English layout on this computer. Letters and shortcuts then work as normal key presses, and only characters such as ü are sent as Unicode. Without a US English layout, every character is sent as Unicode: held keys do not repeat, and some programs do not accept it."
+msgstr "即使這台電腦上已為其安裝鍵盤配置，仍由鍵盤自行輸入的語言，例如 de-DE,haw-US。鍵盤使用這台電腦的 Unicode 輸入法輸入鍵帽上顯示的字元。韓語、日語和中文需要最新的鍵盤韌體。日語以平假名輸入，開啟漢字轉換設定後可以輸入漢字。中文使用拼音、注音或倉頡輸入，應用程式會為此下載一個字型和詞庫（從 pypi.org 和 github.com 下載最多 9 MB）。此類語言處於使用中時，應用程式會在這台電腦上選擇英語（美國）配置。這時字母和快速鍵按一般按鍵運作，只有 ü 之類的字元以 Unicode 傳送。如果沒有英語（美國）配置，所有字元都以 Unicode 傳送：按住按鍵不會重複輸入，而且有些程式不接受。"
 
 #: polyhost/gui/settings_dialog.py:348
 msgid "For Japanese typed by the keyboard itself: the keys 1 to 0 show kanji for the kana you typed. Space types the first one, the Intl key with a number types that one, and Enter types the kana. Needs a dictionary: turning it on downloads 36 MB from pypi.org and uses 103 MB on the disk. Your choices are remembered on this computer only."

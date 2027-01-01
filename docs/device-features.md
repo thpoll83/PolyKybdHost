@@ -324,16 +324,18 @@ full wiring, the preview rendering and the label-measurement rules are in
   Chinese keys to the computer as normal key presses.
   ⚠️ The text is what the user types: no log line, error message or status field has it.
   - `services/ime/packages.py` downloads the dictionary of Mozc and the font IPAexGothic
-    (36 MB, 103 MB on disk, cache folder `ime/ja-1`), or for Chinese the font Noto Sans SC
-    and our word lists (11 MB, 16 MB, `ime/zh-1`). The SHA-256 of each is in
-    the source. Noto Sans SC draws traditional characters in the shapes of mainland China.
+    (36 MB, 103 MB on disk, cache folder `ime/ja-1`), for zh-CN and zh-HK the font Noto
+    Sans SC and our word lists (9 MB, 13 MB, `ime/zh-2`), and for zh-TW our word list with a font
+    (6 MB, 8 MB, `ime/zh-tw-2`). The SHA-256 of each is in the source. Noto Sans SC draws
+    traditional characters in the shapes of mainland China, so zh-TW has its own font: Noto Sans
+    TC, cut to the 16,296 characters of its list. zh-HK still uses Noto Sans SC.
   - `services/ime/japanese.py` asks MeCab (`mecab-python3`) for whole sentences and for the
     first words: at most 30 candidates. There is no `mecab-python3` for Windows on ARM and
     Python 3.15; the setting then reports that the dictionary could not be loaded.
-  - `services/ime/chinese.py` needs no package. Its word lists (5 MB) are
-    `public/ime/chinese-words-1.zip` in polykybd-docs, with the sources and licenses beside
-    them. `packages.py` downloads them from one commit of that repository.
-    `scripts/build_chinese_words.py` makes the file. It gives at most
+  - `services/ime/chinese.py` needs no package. Its word lists are
+    `public/ime/chinese-words-2.zip` and `chinese-tw-2.zip` in polykybd-docs, with the sources and
+    licenses beside them. `packages.py` downloads them from one commit of that repository.
+    `scripts/build_chinese_words.py` makes both files. `chinese.py` gives at most
     150 candidates, because one Pinyin syllable can have more than 100 characters. The digit
     keys pick without Intl for Pinyin and Cangjie. In Zhuyin they type letters.
   - `services/ime/picks.py` keeps what was picked in `kanji_picks.json` in the config folder:

@@ -176,7 +176,7 @@ class OsLayoutOffer(QObject):
             if code[:2] == "zh":
                 text.append(_("For Chinese, PolyHost turns the letters you type into characters "
                               "and shows them on the keys 1 to 0. It downloads a font and word "
-                              "lists for that (11 MB from pypi.org and github.com)."))
+                              "lists for that (up to 9 MB from pypi.org and github.com)."))
         language = label(f"{code[:2]}-{code[2:]}")
         box = _Question(
             QMessageBox.Question, _("Keyboard layout"),

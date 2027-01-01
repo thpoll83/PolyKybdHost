@@ -1,7 +1,7 @@
 """The files for the text conversion: for Japanese a dictionary and a font (36 MB to download,
-103 MB on disk), for Chinese a font and word lists (11 MB, 16 MB).
+103 MB on disk), for Chinese a font and word lists (9 MB, 13 MB; for zh-TW 6 MB, 8 MB).
 
-Most are in Python packages on PyPI, whose files never change under one address. Only the
+Three are Python packages on PyPI, whose files never change under one address. Only the
 listed files are unpacked, nothing is installed and no code of them runs:
 
 - mozcpy: the dictionary of Mozc (Google's open-source Japanese input method), compiled for
@@ -10,8 +10,9 @@ listed files are unpacked, nothing is installed and no code of them runs:
 - zhplot: the font Noto Sans SC (OFL 1.1). It has the traditional characters too, in the shapes
   that mainland China uses.
 
-The Chinese word lists are our own file, made by scripts/build_chinese_words.py (sources and
-licenses in the README.md in it). The address names a commit of polykybd-docs, so that its
+The Chinese word lists are our own files, made by scripts/build_chinese_words.py (sources and
+licenses in the README.md in them). The one for zh-TW also has a font, the characters of Noto
+Sans TC (OFL 1.1) that its list uses. The address names a commit of polykybd-docs, so that the
 content cannot change.
 
 The folder appears when everything in it is complete."""
@@ -30,6 +31,9 @@ from polyhost.util.https import ssl_context
 
 FONT = "ipaexg.ttf"
 CHINESE_FONT = "NotoSansSC-Regular.ttf"
+CHINESE_TW_FONT = "NotoSansTC-Words.ttf"
+_OURS = ("https://raw.githubusercontent.com/thpoll83/polykybd-docs/"
+         "40421d346053db06a59a3d04c27e6698ba649e96/public/ime/")
 
 
 @dataclass(frozen=True)
@@ -62,16 +66,20 @@ CHINESE = (
             "zhplot-1.0.0-py3-none-any.whl", 6311725,
             "a5dccc5fc1116eafaa54d99c903ad74836e3ab9f5bdc45d27c29a97202268a2a",
             ((f"zhplot/fonts/{CHINESE_FONT}", 10560616), ("zhplot/fonts/OFL.txt", 4387))),
-    Package("https://raw.githubusercontent.com/thpoll83/polykybd-docs/"
-            "0f82f473f2139ca2c4553798233c9e67226a41cc/public/ime/chinese-words-1.zip", 4976135,
-            "d8e290c90d9bfda6278557f9c2ff11c57ec0338f602b36cfba798026eb3cf2e5",
-            (("cangjie.txt.xz", 134756), ("cn.txt.xz", 2250840), ("tw.txt.xz", 2588824),
-             ("README.md", 1307))),
+    Package(_OURS + "chinese-words-2.zip", 2386842,
+            "5b73f8e3cdbb32310d804337c0d1c97f2e5eab17dfd8fe7c4b0dc14dfce2071a",
+            (("cangjie.txt.xz", 134756), ("cn.txt.xz", 2250840), ("README.md", 1815))),
+)
+
+CHINESE_TW = (
+    Package(_OURS + "chinese-tw-2.zip", 6149453,
+            "4c0ea7fa688fe7060fd467e6b73cfadc19429fc90eddf214f5754019f7da5e96",
+            (("tw.txt.xz", 2554584), (CHINESE_TW_FONT, 5839264), ("OFL.txt", 4388), ("README.md", 1815))),
 )
 
 
 def folder(name: str = "ja-1", root: str | None = None) -> str:
-    """`name`: "ja-1" or "zh-1"."""
+    """`name`: "ja-1", "zh-2" or "zh-tw-2"."""
     return os.path.join(root or os.path.dirname(default_cache_dir()), "ime", name)
 
 

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PolyKybdHost VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/thpoll83/PolyKybdHost/issues\n"
-"POT-Creation-Date: 2027-01-01 11:52+0000\n"
+"POT-Creation-Date: 2027-01-01 12:31+0000\n"
 "PO-Revision-Date: 2026-10-05 16:02+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ko\n"
@@ -3715,8 +3715,8 @@ msgid "The keyboard types Japanese as hiragana. Turn on kanji in Settings > Keyb
 msgstr "키보드는 일본어를 히라가나로 입력합니다. 한자 변환은 설정 > 키보드에서 켤 수 있습니다."
 
 #: polyhost/gui/os_layout_offer.py:177
-msgid "For Chinese, PolyHost turns the letters you type into characters and shows them on the keys 1 to 0. It downloads a font and word lists for that (11 MB from pypi.org and github.com)."
-msgstr "중국어의 경우 PolyHost가 입력한 글자를 한자로 변환하여 1부터 0까지의 키에 표시합니다. 이를 위한 글꼴과 단어 목록을 다운로드합니다(pypi.org 및 github.com에서 11 MB)."
+msgid "For Chinese, PolyHost turns the letters you type into characters and shows them on the keys 1 to 0. It downloads a font and word lists for that (up to 9 MB from pypi.org and github.com)."
+msgstr "중국어의 경우 PolyHost가 입력한 글자를 한자로 변환하여 1부터 0까지의 키에 표시합니다. 이를 위한 글꼴과 단어 목록을 다운로드합니다(pypi.org 및 github.com에서 최대 9 MB)."
 
 #: polyhost/gui/os_layout_offer.py:182 polyhost/gui/os_layout_offer.py:309
 msgid "Keyboard layout"
@@ -4456,8 +4456,8 @@ msgid "When the keyboard switches to a language that this computer has no active
 msgstr "이 컴퓨터에 활성 키보드 레이아웃이 없거나 일부 글자가 빠진 비슷한 레이아웃만 있는 언어로 키보드가 전환되면 앱이 레이아웃을 켤지 묻습니다. 여기에 적은 언어(예: deDE,ruRU)는 묻지 않습니다. 비워 두면 항상 묻습니다."
 
 #: polyhost/gui/settings_dialog.py:336
-msgid "Languages that the keyboard types itself, even when a keyboard layout is installed for them on this computer, for example de-DE,haw-US. The keyboard types what its keycaps show, with this computer's Unicode input method. Korean, Japanese and Chinese need up-to-date keyboard firmware. Japanese is typed as hiragana, or with kanji when that setting is on. Chinese is typed with Pinyin, Zhuyin or Cangjie, and the app downloads a font and word lists for it (11 MB from pypi.org and github.com). While such a language is active, the app selects the US English layout on this computer. Letters and shortcuts then work as normal key presses, and only characters such as ü are sent as Unicode. Without a US English layout, every character is sent as Unicode: held keys do not repeat, and some programs do not accept it."
-msgstr "이 컴퓨터에 키보드 레이아웃이 설치되어 있어도 키보드가 직접 입력하는 언어입니다(예: de-DE,haw-US). 키보드는 키캡에 표시된 문자를 이 컴퓨터의 유니코드 입력 방식으로 입력합니다. 한국어, 일본어, 중국어에는 최신 키보드 펌웨어가 필요합니다. 일본어는 히라가나로 입력되며, 한자 변환 설정이 켜져 있으면 한자로도 입력됩니다. 중국어는 Pinyin, Zhuyin 또는 Cangjie로 입력하며, 앱이 이를 위한 글꼴과 단어 목록을 다운로드합니다(pypi.org 및 github.com에서 11 MB). 이러한 언어가 활성화되어 있는 동안 앱은 이 컴퓨터에서 영어(미국) 레이아웃을 선택합니다. 그러면 글자와 단축키는 일반 키 입력으로 작동하고 ü 같은 문자만 유니코드로 전송됩니다. 영어(미국) 레이아웃이 없으면 모든 문자가 유니코드로 전송됩니다. 이 경우 키를 누르고 있어도 반복되지 않으며 일부 프로그램은 이를 받아들이지 않습니다."
+msgid "Languages that the keyboard types itself, even when a keyboard layout is installed for them on this computer, for example de-DE,haw-US. The keyboard types what its keycaps show, with this computer's Unicode input method. Korean, Japanese and Chinese need up-to-date keyboard firmware. Japanese is typed as hiragana, or with kanji when that setting is on. Chinese is typed with Pinyin, Zhuyin or Cangjie, and the app downloads a font and word lists for it (up to 9 MB from pypi.org and github.com). While such a language is active, the app selects the US English layout on this computer. Letters and shortcuts then work as normal key presses, and only characters such as ü are sent as Unicode. Without a US English layout, every character is sent as Unicode: held keys do not repeat, and some programs do not accept it."
+msgstr "이 컴퓨터에 키보드 레이아웃이 설치되어 있어도 키보드가 직접 입력하는 언어입니다(예: de-DE,haw-US). 키보드는 키캡에 표시된 문자를 이 컴퓨터의 유니코드 입력 방식으로 입력합니다. 한국어, 일본어, 중국어에는 최신 키보드 펌웨어가 필요합니다. 일본어는 히라가나로 입력되며, 한자 변환 설정이 켜져 있으면 한자로도 입력됩니다. 중국어는 Pinyin, Zhuyin 또는 Cangjie로 입력하며, 앱이 이를 위한 글꼴과 단어 목록을 다운로드합니다(pypi.org 및 github.com에서 최대 9 MB). 이러한 언어가 활성화되어 있는 동안 앱은 이 컴퓨터에서 영어(미국) 레이아웃을 선택합니다. 그러면 글자와 단축키는 일반 키 입력으로 작동하고 ü 같은 문자만 유니코드로 전송됩니다. 영어(미국) 레이아웃이 없으면 모든 문자가 유니코드로 전송됩니다. 이 경우 키를 누르고 있어도 반복되지 않으며 일부 프로그램은 이를 받아들이지 않습니다."
 
 #: polyhost/gui/settings_dialog.py:348
 msgid "For Japanese typed by the keyboard itself: the keys 1 to 0 show kanji for the kana you typed. Space types the first one, the Intl key with a number types that one, and Enter types the kana. Needs a dictionary: turning it on downloads 36 MB from pypi.org and uses 103 MB on the disk. Your choices are remembered on this computer only."
