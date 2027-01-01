@@ -18,6 +18,7 @@ healthy run, landing its dump wherever teardown happens to be.
     python scripts/run_tests.py --exclude tests/fuzz   # all but one package
     python scripts/run_tests.py --firmware      # the files that name ../qmk_firmware
     python scripts/run_tests.py --firmware all  # and those that show its keycap preview
+    python scripts/run_tests.py --firmware all --jobs 4   # four files at the same time
     xvfb-run -a python scripts/run_tests.py     # + the GUI-subprocess tests
 
 Use it in place of `python -m unittest discover …` whenever a run might hang;
@@ -53,6 +54,7 @@ import sys
 import time
 import unittest
 import importlib.metadata as metadata
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -183,7 +185,8 @@ def without_package(suite: unittest.TestSuite, package: str) -> unittest.TestSui
 #: out is a test nobody runs with a firmware checkout.
 FIRMWARE_WORDS = ("fw_checkout", "qmk_firmware")
 #: `--firmware all` adds these: the layout editor and the macro keys draw their keycaps
-#: from the checkout and do not name it. They take about 8 minutes, the others one.
+#: from the checkout and do not name it. They take most of the time, so --jobs starts them
+#: first.
 #: Checked on 2026-12-24 by recording the files each test module opens: all that read the
 #: checkout are in one of the two groups.
 PREVIEW_WORDS = ("layout_dialog", "macro_label", "macro_look")
@@ -204,6 +207,50 @@ def firmware_skips(skipped) -> list[str]:
     firmware tests they are failures: the test did not check anything."""
     return [f"{test.id()}: {why}" for test, why in skipped
             if re.search("firmware|checkout", why) and EXPECTED_FIRMWARE_SKIP not in why]
+
+
+def longest_first(modules: list[str]) -> list[str]:
+    """The order to start test files in: those that draw keycaps first, the largest before
+    the others, so that no long file is left for the end."""
+    def size(name):
+        text = REPO_ROOT.joinpath(*name.split(".")).with_suffix(".py").read_text(encoding="utf-8")
+        return any(word in text for word in PREVIEW_WORDS), len(text)
+    return sorted(modules, key=size, reverse=True)
+
+
+def run_in_processes(modules: list[str], jobs: int, timeout: float, current_file: Path) -> int:
+    """Run each test file in its own process, ``jobs`` at a time. Prints the output of a file
+    when it ends, and the files that failed at the end."""
+    def run(name):
+        current = current_file.with_name(f"{current_file.stem}_{name}.txt")
+        started = time.monotonic()
+        # Audit: list form, no shell. This interpreter, this file, and names of test files
+        # found below the start folder.
+        # nosemgrep
+        done = subprocess.run(
+            [sys.executable, str(Path(__file__).resolve()), "--no-install", "--module", name,
+             "--timeout", str(timeout), "--current-file", str(current)],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=REPO_ROOT, check=False)
+        text = done.stdout.decode("utf-8", "replace")
+        if current.exists():         # only a process that died leaves it
+            text += f"\nIt stopped in: {current.read_text(encoding='utf-8')}"
+            current.unlink()
+        return name, done.returncode, text, time.monotonic() - started
+
+    started, failed, tests = time.monotonic(), [], 0
+    with ThreadPoolExecutor(jobs) as pool:
+        for future in as_completed([pool.submit(run, name) for name in longest_first(modules)]):
+            name, code, text, seconds = future.result()
+            print(f"\n==== {name}: {'passed' if code == 0 else 'FAILED'}, {seconds:.1f}s\n"
+                  f"{text.strip()}", flush=True)
+            tests += sum(int(n) for n in re.findall(r"^Ran (\d+) tests? in", text, re.M))
+            if code:
+                failed.append(name)
+    print(f"\n{len(modules)} files, {tests} tests, {jobs} at the same time: "
+          f"elapsed {time.monotonic() - started:.1f}s")
+    if failed:
+        print("FAILED:\n  " + "\n  ".join(sorted(failed)))
+    return 1 if failed else 0
 
 
 class _WatchdogResult(unittest.TextTestResult):
@@ -231,8 +278,12 @@ def main() -> int:
     ap.add_argument("--firmware", nargs="?", const="named", choices=("named", "all"),
                     help="run only the test files that name the qmk_firmware checkout "
                          "beside this repo (about a minute), or with `all` also those that "
-                         "draw keycaps from it (about 9 minutes); a test that skips for a "
-                         "missing firmware file is a failure")
+                         "draw keycaps from it (about 6 minutes, 2 with --jobs 4); a test "
+                         "that skips for a missing firmware file is a failure")
+    ap.add_argument("--jobs", type=int, default=1, metavar="N",
+                    help="with --firmware: run N test files at the same time, each in its "
+                         "own process")
+    ap.add_argument("--module", help=argparse.SUPPRESS)     # one file of a --jobs run
     ap.add_argument("-v", "--verbose", action="count", default=1)
     ap.add_argument("--no-install", action="store_true",
                     help="only report missing test requirements, do not install them")
@@ -248,6 +299,10 @@ def main() -> int:
                     help="seconds ONE test may run before all thread stacks are "
                          "dumped and the run exits (0 disables the watchdog)")
     args = ap.parse_args()
+    if args.jobs != 1 and not args.firmware:
+        ap.error("--jobs needs --firmware: the other tests were not checked side by side")
+    if args.jobs < 1:
+        ap.error("--jobs needs a number from 1")
 
     firmware = REPO_ROOT.parent / "qmk_firmware" / "keyboards" / "polykybd"
     if args.firmware and not firmware.is_dir():
@@ -255,7 +310,12 @@ def main() -> int:
         return 2
     if not check_requirements(install=not args.no_install):
         return 2
-    check_system()
+    if not args.module:
+        check_system()
+    words = FIRMWARE_WORDS + (PREVIEW_WORDS if args.firmware == "all" else ())
+    if args.jobs > 1:
+        return run_in_processes(firmware_modules(args.start_dir, args.pattern, words),
+                                args.jobs, args.timeout, args.current_file)
 
     # all_threads=False: a crash prints the crashing thread only. With every
     # thread, the dump stops at 100 and the crashing thread, often the oldest
@@ -268,11 +328,11 @@ def main() -> int:
         faulthandler.dump_traceback_later(args.timeout, exit=True)
     _WatchdogResult.timeout = args.timeout
 
-    if args.firmware:
+    if args.firmware or args.module:
         sys.path.insert(0, str(REPO_ROOT))
         suite = unittest.TestLoader().loadTestsFromNames(
-            firmware_modules(args.start_dir, args.pattern, FIRMWARE_WORDS + (
-                PREVIEW_WORDS if args.firmware == "all" else ())))
+            [args.module] if args.module
+            else firmware_modules(args.start_dir, args.pattern, words))
     else:
         suite = unittest.TestLoader().discover(
             args.start_dir, pattern=args.pattern, top_level_dir=str(REPO_ROOT))
@@ -286,7 +346,7 @@ def main() -> int:
 
     args.current_file.unlink(missing_ok=True)
     print(f"\nelapsed {time.monotonic() - started:.1f}s")
-    missing = firmware_skips(result.skipped) if args.firmware else []
+    missing = firmware_skips(result.skipped) if args.firmware or args.module else []
     if missing:
         print("Skipped for a missing firmware file:\n  " + "\n  ".join(missing))
     return 0 if result.wasSuccessful() and not missing else 1

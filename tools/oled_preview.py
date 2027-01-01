@@ -1202,25 +1202,46 @@ def shift_preview(L: Lang, li: int, row: int):
     return shift
 
 
+_shift_altgr_output: dict = {}      # {(path, options): (stamp, output)}
+
+
+def _run_shift_altgr(path: str, *options: str) -> dict:
+    """The output of a checkout's lang/shift_altgr.py. One run takes about 7 seconds, so the
+    output is kept until a file it reads changes: lang/, fonts/ and the scripts in dev/tools/.
+
+    ⚠️ Run as a program, not imported: it imports other modules of its checkout by plain
+    names, which two checkouts in one process would share."""
+    import subprocess
+    lang = os.path.dirname(os.path.abspath(path))
+    keyboard = os.path.dirname(lang)
+    files = [os.path.join(folder, f) for top in (lang, os.path.join(keyboard, "fonts"))
+             for folder, _dirs, names in os.walk(top) for f in names if not f.endswith(".pyc")]
+    tools = os.path.join(keyboard, "dev", "tools")
+    if os.path.isdir(tools):
+        files += [os.path.join(tools, f) for f in os.listdir(tools) if f.endswith(".py")]
+    stamp = {f: (st.st_mtime_ns, st.st_size) for f in files for st in (os.stat(f),)}
+    key = (os.path.abspath(path), options)
+    kept = _shift_altgr_output.get(key)
+    if kept is None or kept[0] != stamp:
+        # Audit: a fixed argument list without a shell; the path is a file of the
+        # firmware checkout the caller chose.
+        # nosemgrep
+        out = subprocess.run([sys.executable, path, *options], capture_output=True, check=True)
+        kept = _shift_altgr_output[key] = (stamp, out.stdout)
+    return json.loads(kept[1])
+
+
 def shift_altgr_table(L: Lang) -> dict:
     """{lang: {os: {keycode: codepoints}}}: what the AltGr hint shows while Shift is held,
     [] for no hint. The firmware's own lang/shift_altgr.py decides it (cog builds the C
     table from the same file); a shipped `Lang` carries `shift_altgr`, baked at export.
-    {} on a checkout without the file: the hint then stays the AltGr cell.
-
-    ⚠️ Run as a program, not imported: it imports other modules of its checkout by plain
-    names, which two checkouts in one process would share."""
+    {} on a checkout without the file: the hint then stays the AltGr cell."""
     table = getattr(L, "shift_altgr", None)
     if table is None:
         path = os.path.join(getattr(L, "lang_dir", None) or "", "shift_altgr.py")
         table = {}
         if os.path.exists(path):
-            import subprocess
-            # Audit: a fixed argument list without a shell; the path is a file of the
-            # firmware checkout the caller chose.
-            # nosemgrep
-            out = subprocess.run([sys.executable, path], capture_output=True, check=True)
-            table = json.loads(out.stdout)
+            table = _run_shift_altgr(path)
         L.shift_altgr = table
     return table
 
@@ -1231,10 +1252,7 @@ def typed_levels(lang_dir: str) -> dict:
     path = os.path.join(lang_dir, "shift_altgr.py")
     if not os.path.exists(path):
         return {}
-    import subprocess
-    # nosemgrep
-    out = subprocess.run([sys.executable, path, "--typed"], capture_output=True, check=True)
-    return json.loads(out.stdout)
+    return _run_shift_altgr(path, "--typed")
 
 
 def altgr_hint(L: Lang, li: int, row: int, shift: bool):
@@ -1260,10 +1278,7 @@ def _firmware_table(L: Lang, name: str, option: str, function: str) -> dict:
             with open(path, encoding="utf-8") as f:
                 known = f"def {function}(" in f.read()
             if known:
-                import subprocess
-                # nosemgrep
-                out = subprocess.run([sys.executable, path, option], capture_output=True, check=True)
-                table = json.loads(out.stdout)
+                table = _run_shift_altgr(path, option)
         setattr(L, name, table)
     return table
 

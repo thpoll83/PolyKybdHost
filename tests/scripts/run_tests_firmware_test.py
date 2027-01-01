@@ -46,6 +46,44 @@ class FirmwareTestsTest(unittest.TestCase):
             self.assertEqual(run_tests.main(), 2)
         self.assertIn("No firmware checkout", out.getvalue())
 
+    def run_files(self, files):
+        """run_in_processes() over test files with these texts: (exit code, output)."""
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory(dir=ROOT / "tests", prefix="tmp_jobs_") as tmp, \
+                contextlib.redirect_stdout(out):
+            for name, text in files.items():
+                (Path(tmp) / f"{name}.py").write_text(
+                    "import os, unittest\nclass T(unittest.TestCase):\n" + text, encoding="utf-8")
+            modules = [f"tests.{Path(tmp).name}.{name}" for name in files]
+            code = run_tests.run_in_processes(modules, 2, 60, Path(tmp) / "current.txt")
+            self.assertEqual(list(Path(tmp).glob("current*")), [])
+        return code, out.getvalue()
+
+    def test_files_side_by_side(self):
+        code, out = self.run_files({"a": "    def test_a(self): pass\n",
+                                    "b": "    def test_b(self): pass\n    def test_c(self): pass\n"})
+        self.assertEqual(code, 0, out)
+        self.assertIn("2 files, 3 tests, 2 at the same time", out)
+
+    def test_every_kind_of_failure_is_reported(self):
+        code, out = self.run_files({
+            "good": "    def test_a(self): pass\n",
+            "fails": "    def test_a(self): self.fail('no')\n",
+            "broken": "    this is not Python\n",
+            "dies": "    def test_gone(self): os._exit(3)\n",
+            "skips": "    def test_a(self): self.skipTest('no firmware checkout')\n"})
+        self.assertEqual(code, 1)
+        failed = [line.rsplit(".", 1)[1] for line in out.split("\nFAILED:\n")[1].splitlines()]
+        self.assertEqual(failed, ["broken", "dies", "fails", "skips"])
+        self.assertRegex(out, r"It stopped in: \S*dies\.T\.test_gone")
+
+    def test_the_files_that_draw_keycaps_start_first(self):
+        names = self.names(run_tests.FIRMWARE_WORDS + run_tests.PREVIEW_WORDS)
+        ordered = run_tests.longest_first(names)
+        self.assertEqual(sorted(ordered), names)
+        preview = self.names(run_tests.PREVIEW_WORDS)
+        self.assertEqual(sorted(ordered[:len(preview)]), preview)
+
 
 if __name__ == "__main__":
     unittest.main()

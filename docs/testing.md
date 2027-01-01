@@ -188,8 +188,8 @@ and relative links were adjusted to suit a standalone file.
     after each merge to `main`, with the current firmware. Before a merge, run them
     yourself for a change they cover, with both checkouts side by side (about a minute):
     `xvfb-run -a .venv/bin/python scripts/run_tests.py --firmware --timeout 600`. For a
-    change to the layout editor or the macro keycaps write `--firmware all`, as the
-    workflow does (about 9 minutes).
+    change to the layout editor or the macro keycaps write `--firmware all --jobs 4`, as
+    the workflow does (about 2 minutes). `--jobs` runs each test file in its own process.
     Both runs fail when a test skips because a firmware file is missing.
   - The job has `timeout-minutes: 45` on Linux and macOS and 25 on Windows. In December
     2026 Linux took 16 to 25 minutes, the Intel Mac 34 to 44 and Windows 6 to 11. Raise

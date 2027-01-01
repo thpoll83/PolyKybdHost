@@ -3,7 +3,9 @@ changed keys (gen_keycap_tuner.change_marks, to_check)."""
 import copy
 import os
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "tools"))
 import gen_keycap_tuner as G  # noqa: E402
@@ -206,6 +208,46 @@ class ChoicesTest(unittest.TestCase):
         self.assertEqual(box["none"], 1)
         self.assertEqual(len(box["bits"]), box["w"] * box["cb"])
         self.assertNotIn("66", glyphs)
+
+
+class OutputIsKeptTest(unittest.TestCase):
+    """One run of the firmware's lang/shift_altgr.py takes about 7 seconds."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.keyboard = Path(folder.name)
+        for name in ("lang/lut", "fonts", "dev/tools"):
+            (self.keyboard / name).mkdir(parents=True)
+        self.runs = self.keyboard / "runs.txt"
+        self.script = self.keyboard / "lang" / "shift_altgr.py"
+        self.script.write_text(
+            "import sys, json\n"
+            f"open({str(self.runs)!r}, 'a').write('x')\n"
+            "print(json.dumps({'options': sys.argv[1:]}))\n", encoding="utf-8")
+
+    def run_it(self, *options):
+        table = op._run_shift_altgr(str(self.script), *options)
+        self.assertEqual(table, {"options": list(options)})
+        return table, len(self.runs.read_text())
+
+    def test_the_same_files_need_one_run(self):
+        table, runs = self.run_it("--rest")
+        self.assertEqual(runs, 1)
+        table["changed"] = 1                     # by a caller: the next one does not see it
+        self.assertEqual(self.run_it("--rest")[1], 1)
+        self.assertEqual(self.run_it("--held")[1], 2)
+        self.assertEqual(self.run_it("--rest")[1], 2)
+
+    def test_a_changed_file_needs_a_new_run(self):
+        runs = self.run_it()[1]
+        for name in ("lang/lut/de.yaml", "fonts/a.h", "dev/tools/b.py"):
+            for text in ("new", "longer text"):
+                with self.subTest(name, text=text):
+                    (self.keyboard / name).write_text(text, encoding="utf-8")
+                    runs += 1
+                    self.assertEqual(self.run_it()[1], runs)
+                    self.assertEqual(self.run_it()[1], runs)
 
 
 if __name__ == "__main__":
