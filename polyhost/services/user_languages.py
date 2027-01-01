@@ -93,14 +93,15 @@ def check_legend(text, where: str) -> list[int]:
 
 
 # bidi_rtl_letter() in the firmware has the same ranges.
-_RTL_LETTERS = ((0x590, 0x8FF), (0xFB1D, 0xFDFF), (0xFE70, 0xFEFE), (0x10D00, 0x10D3F), (0x1E900, 0x1E95F))
+_RTL_LETTERS = ((0x590, 0x8FF), (0xFB1D, 0xFDFF), (0xFE70, 0xFEFE),
+                (0x10B00, 0x10B7F), (0x10C00, 0x10D3F), (0x1E900, 0x1E95F))
 
 
 def right_to_left(normal_legends, direction=None) -> bool:
     """The keyboard draws the brackets of the language mirrored. The chosen `direction`
     ("ltr" or "rtl") decides. Without one: more of the legends of KC_A..KC_Z begin with a
-    letter of Hebrew, Arabic, Syriac, Thaana, N'Ko, Rohingya or Adlam than with another one. lang_is_rtl()
-    in the firmware (1.29.0, the choice since protocol 56)."""
+    letter of Hebrew, Arabic, Syriac, Thaana, N'Ko, Rohingya, Adlam, Avestan, Old Turkic or Old
+    Hungarian than with another one. lang_is_rtl() in the firmware (1.29.0, the choice since protocol 56)."""
     if direction:
         return direction == "rtl"
     score = 0

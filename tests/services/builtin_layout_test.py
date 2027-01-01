@@ -14,8 +14,9 @@ except XkbError:
     _HAS_XKB = False
 
 #: Keys with a legend of several characters: ꓹꓼ and ꓸꓼ of Lisu, a pair of quotation marks, the letter
-#: iyya of Buginese
-SEVERAL = {"buID": ("KC_A",), "lzCN": ("KC_W", "KC_S"), "tdCN": ("KC_QUOTE",), "tuCN": ("KC_QUOTE",)}
+#: iyya of Buginese, the joined letters ah, sha, shc and sht of Avestan
+SEVERAL = {"buID": ("KC_A",), "lzCN": ("KC_W", "KC_S"), "tdCN": ("KC_QUOTE",), "tuCN": ("KC_QUOTE",),
+           "aeIR": ("KC_H", "KC_K", "KC_C", "KC_L")}
 
 
 def _cells(lang, country):
@@ -36,8 +37,9 @@ class KeysTest(unittest.TestCase):
                 keys = builtin_layout.keys(*tag.split("-"))
                 outputs = user_lang_outputs.split(keys)[1]
                 user_lang_outputs.normalize(keys)
-                # The runes, Ogham and Baybayin have fewer signs than a keyboard has keys: 90, 77 and 64 cells
-                self.assertGreater(len(outputs), {"fk-SE": 85, "og-IE": 70, "fb-PH": 60}.get(tag, 90))
+                # The runes, Ogham, Baybayin and Old Italic have fewer signs than a keyboard has keys: 90, 77, 64
+                # and 75 cells
+                self.assertGreater(len(outputs), {"fk-SE": 85, "og-IE": 70, "fb-PH": 60, "ec-IT": 70}.get(tag, 90))
         self.assertIsNone(builtin_layout.keys("xx", "XX"))
 
     def test_more_signs_where_the_system_has_no_layout(self):
@@ -154,7 +156,7 @@ class LinuxTest(unittest.TestCase):
                 # The two keys that are one on Linux (Baybayin has nothing on them), and a key that
                 # types several characters: one key types one in xkb. Every other legend is typed.
                 self.assertEqual({(key, why) for key, _level, why in layout.skipped},
-                                 {*([("KC_NONUS_HASH", xkb_layout.SAME_KEY)] if code != "fbPH" else []),
+                                 {*([("KC_NONUS_HASH", xkb_layout.SAME_KEY)] if code not in ("fbPH", "ecIT") else []),
                                   *((key, xkb_layout.SEVERAL_CHARACTERS) for key in SEVERAL.get(code, ()))})
                 self.assertEqual(xkb_layout.tag_of(layout.text), tag)
 

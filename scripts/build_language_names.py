@@ -43,21 +43,24 @@ ENGLISH_LANGUAGES = {"cnr": "Montenegrin", "nah": "Nahuatl", "bn": "Bengali",
                      "kut": "Kutenai", "shs": "Secwepemctsín (Shuswap)", "crd": "Coeur d'Alene",
                      "ats": "Atsina (Gros Ventre)", "cst": "Chochenyo", "hch": "Wixárika (Huichol)",
                      "lld": "Ladin", "ovd": "Elfdalian", "fox": "Indigenous languages of Taiwan",
-                     "xsy": "Saisiyat"}
+                     "xsy": "Saisiyat", "otk": "Old Turkic", "cu": "Church Slavonic",
+                     "ett": "Old Italic (Etruscan)"}
 ENGLISH_COUNTRIES = {"TR": "Turkey", "HK": "Hong Kong", "PS": "Palestine",
                      "CD": "DR Congo", "MM": "Myanmar", "BA": "Bosnia and Herzegovina",
                      "XW": "World"}
 # Each language's own name where CLDR has none. Used for the search only.
-NATIVE = {"apw": "Ndee biyátiʼ", "ats": "ʔɔʔɔɔɔniiih", "ay": "aymar aru", "bi": "Bislama", "bug": "ᨅᨔ ᨕᨘᨁᨗ", "ch": "CHamoru",
-          "chm": "марий йылме", "cic": "Chikashshanompaʼ",
+NATIVE = {"ae": "Avestan", "apw": "Ndee biyátiʼ", "ats": "ʔɔʔɔɔɔniiih", "ay": "aymar aru", "bi": "Bislama", "bug": "ᨅᨔ ᨕᨘᨁᨗ", "ch": "CHamoru",
+          "chm": "марий йылме", "cic": "Chikashshanompaʼ", "cop": "ϯⲙⲉⲧⲣⲉⲙⲛ̀ⲭⲏⲙⲓ",
           "cnr": "crnogorski", "cr": "nēhiyawēwin ᓀᐦᐃᔭᐍᐏᐣ", "crh": "qırımtatar tili",
-          "crd": "snchitsuʼumshtsn", "csb": "kaszëbsczi", "cst": "Chochenyo", "fj": "vosa Vakaviti", "gag": "gagauz dili",
+          "crd": "snchitsuʼumshtsn", "csb": "kaszëbsczi", "cst": "Chochenyo", "ett": "Etruscan",
+          "fj": "vosa Vakaviti", "gag": "gagauz dili",
           "fox": "原住民族語言", "gem": "Runic ᚠᚢᚦᚨᚱᚲ",
           "got": "gutisk 𐌲𐌿𐍄𐌹𐍃𐌺", "hch": "Wixárika", "hmn": "Hmoob 𖬌𖬣𖬵",
           "inh": "гӀалгӀай мотт", "khb": "ᦅᧄᦺᦑᦟᦹᧉ", "kut": "Ktunaxa", "kv": "коми кыв", "lis": "ꓡꓲ-ꓢꓴ",
-          "lld": "ladin", "lut": "dxʷləšucid",
+          "lld": "ladin", "lut": "dxʷləšucid", "lzh": "文言",
           "mh": "kajin M̧ajeļ", "mid": "ࡓࡀࡈࡍࡀ", "mnc": "ᠮᠠᠨᠵᡠ ᡤᡳᠰᡠᠨ", "mnw": "ဘာသာမန်", "mus": "Mvskoke", "nah": "nāhuatl",
-          "nez": "nimipuutímt", "nnp": "𞋒𞋀𞋉𞋃𞋕", "ovd": "övdalsk", "peo": "Pārsa 𐎱𐎠𐎼𐎿", "pqm": "Wolastoqey latuwewakon",
+          "nez": "nimipuutímt", "nnp": "𞋒𞋀𞋉𞋃𞋕", "ota": "لسان عثمانى", "otk": "𐱅𐰇𐰼𐰜",
+          "ovd": "övdalsk", "peo": "Pārsa 𐎱𐎠𐎼𐎿", "pqm": "Wolastoqey latuwewakon",
           "rar": "Māori Kūki ʻĀirani", "rej": "baso Hejang", "rhg": "Ruáingga 𐴌𐴗𐴥𐴝𐴙𐴚𐴒𐴙𐴝", "rsk": "руски язик", "sga": "ogam ᚑᚌᚐᚋ", "sgs": "žemaitiu kalba",
           "shs": "Secwepemctsín",
           "sjd": "кӣллт са̄мь кӣлл", "sje": "bidumsámegiella", "sjo": "ᠰᡞᠪᡝ ᡤᡞᠰᡠᠨ", "sju": "ubmejesámiengiälla",
@@ -68,7 +71,8 @@ NATIVE = {"apw": "Ndee biyátiʼ", "ats": "ʔɔʔɔɔɔniiih", "ay": "aymar aru"
 NATIVE_IN = {"az-IR": "تۆرکجه", "sd-IN": "सिन्धी", "uz-AF": "اوزبیک", "fb-PH": "ᜉᜒᜎᜒᜉᜒᜈᜓ",
              "oy-SO": "𐒖𐒍 𐒈𐒝𐒑𐒛𐒐𐒘", "oi-CN": "ᡆᡕᡅᠷᠠᡑ", "nt-CA": "ᓇᑦᓯᓕᖕᒥᐅᑐᑦ", "nk-CA": "ᓄᓇᕕᒻᒥᐅᑎᑐᑦ",
              "me-ME": "црногорски", "ct-RO": "tatarşa", "cx-RU": "çăvaş çĕlhi", "bl-BY": "biełaruskaja",
-             "pe-ID": "بهاسا ايندونيسيا"}
+             "pe-ID": "بهاسا ايندونيسيا", "cl-BG": "ⱄⰾⱁⰲⱑⱀⱐⱄⰽⱏ ⱗⰸⱏⰺⰽⱏ",
+             "rv-HU": "𐲘𐳀𐳎𐳀𐳢", "gk-GE": "ⴕⴀⴐⴇⴓⴊⴈ", "mv-IN": "𑘦𑘨𑘰𑘙𑘲"}
 # ISO 639-3 tag of a second layout -> the code CLDR names the language by.
 CLDR_LANGUAGE = {"pol": "pl"}
 # Keyboard code -> the CLDR locale whose own name for itself it uses.
