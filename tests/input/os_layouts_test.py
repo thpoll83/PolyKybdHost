@@ -313,6 +313,18 @@ class MissingLettersTest(unittest.TestCase):
                     self.assertEqual(layout_of(lang, country, system), name)
         self.assertEqual(missing_letters("cu", "RU", "windows", "00000419"), "єѕіїѡѣѥѧѩѫѭѯѱѳѵѷѻѽѿꙋꙍꙗ")
 
+    def test_the_layouts_of_language_set_20(self):
+        """Linux has a layout for the seven languages. Windows and macOS have a close one."""
+        layouts = {("fr", "TG"): ("0000040c", "tg", "French-PC"), ("tz", "DZ"): ("0000085f", "dz", "Kabyle-AZERTY"),
+                   ("gh", "GH"): ("00000409", "gh+ga", "US"), ("vn", "GH"): ("00000409", "gh+avn", "US"),
+                   ("rf", "MA"): ("00000409", "ma+rif", "US"), ("mx", "CM"): ("00000409", "cm+mmuock", "US"),
+                   ("ag", "CM"): ("00000409", "cm+qwerty", "US")}
+        for (lang, country), names in layouts.items():
+            for system, name in zip(("windows", "linux", "macos"), names):
+                with self.subTest(lang=lang, system=system):
+                    self.assertEqual(layout_of(lang, country, system), name)
+        self.assertEqual(missing_letters("gh", "GH", "windows", "00000409"), "ŋɔɛ")
+
     def test_the_altgr_letters_count_without_an_own_layout(self):
         """The related layout types every letter of the Normal and Shift legends, and lacks
         letters that the keycaps show with AltGr."""

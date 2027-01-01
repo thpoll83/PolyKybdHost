@@ -1148,9 +1148,16 @@
   "41307": "KCL_PGCN",
   "41308": "KCL_MVIN",
   "41309": "KCL_VQAL",
-  "41310": "KCL_END"
+  "41310": "KCL_FRTG",
+  "41311": "KCL_TZDZ",
+  "41312": "KCL_GHGH",
+  "41313": "KCL_VNGH",
+  "41314": "KCL_RFMA",
+  "41315": "KCL_MXCM",
+  "41316": "KCL_AGCM",
+  "41317": "KCL_END"
  },
- "fw_version": "1.32.6",
+ "fw_version": "1.32.7",
  "ime": {
   "families": {
    "en-AU": "RALT",

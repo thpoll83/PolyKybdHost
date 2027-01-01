@@ -46,11 +46,11 @@
       "id": "flags",
       "index": 4,
       "file": "flags.plyf",
-      "content_version": 12,
-      "size": 88828,
+      "content_version": 13,
+      "size": 89240,
       "slot_offset": 954368,
       "slot_size": 131072,
-      "sha256": "77a2a004b1f5f67a"
+      "sha256": "927f7370e15b5681"
     },
     {
       "id": "emoji",
@@ -76,11 +76,11 @@
       "id": "latinbig",
       "index": 7,
       "file": "latinbig.plyf",
-      "content_version": 4,
-      "size": 195308,
+      "content_version": 5,
+      "size": 196436,
       "slot_offset": 1347584,
       "slot_size": 225280,
-      "sha256": "95bd92a778c6bd0f"
+      "sha256": "efff8f44dc41bcde"
     },
     {
       "id": "compose",
