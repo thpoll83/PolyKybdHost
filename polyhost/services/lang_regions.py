@@ -162,6 +162,10 @@ CUSTOM_FLAG = {
     "gtUA": "gothic",
     "ogIE": "ogham",
     "eoXW": "esperanto",     # the green star; the language has no country
+    # The scripts of the past of language set 19: a white letter on black
+    "cuRU": "church-slavonic", "clBG": "glagolitic", "cpEG": "coptic", "otTR": "ottoman",
+    "aeIR": "avestan", "okMN": "old-turkic", "rvHU": "old-hungarian", "ecIT": "old-italic",
+    "gkGE": "khutsuri", "pgCN": "phags-pa", "mvIN": "modi", "vqAL": "vithkuqi",
 }
 
 

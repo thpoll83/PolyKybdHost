@@ -153,8 +153,9 @@ class LinuxTest(unittest.TestCase):
                 tag = builtin_layout.tag(code[:2], code[2:])
                 layout = xkb_layout.generate(tag, builtin_layout.keys(code[:2], code[2:]))
                 xkb_layout.verify(layout)
-                # The two keys that are one on Linux (Baybayin has nothing on them), and a key that
-                # types several characters: one key types one in xkb. Every other legend is typed.
+                # The two keys that are one on Linux (Baybayin and Old Italic have nothing on
+                # them), and a key that types several characters: one key types one in xkb. Every
+                # other legend is typed.
                 self.assertEqual({(key, why) for key, _level, why in layout.skipped},
                                  {*([("KC_NONUS_HASH", xkb_layout.SAME_KEY)] if code not in ("fbPH", "ecIT") else []),
                                   *((key, xkb_layout.SEVERAL_CHARACTERS) for key in SEVERAL.get(code, ()))})

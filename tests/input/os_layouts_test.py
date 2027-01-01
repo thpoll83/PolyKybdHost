@@ -311,7 +311,7 @@ class MissingLettersTest(unittest.TestCase):
             for system, name in zip(("windows", "linux", "macos"), names):
                 with self.subTest(lang=lang, system=system):
                     self.assertEqual(layout_of(lang, country, system), name)
-        self.assertLessEqual(set("ѧѡѿ"), set(missing_letters("cu", "RU", "windows", "00000419")))
+        self.assertEqual(missing_letters("cu", "RU", "windows", "00000419"), "єѕіїѡѣѥѧѩѫѭѯѱѳѵѷѻѽѿꙋꙍꙗ")
 
     def test_the_altgr_letters_count_without_an_own_layout(self):
         """The related layout types every letter of the Normal and Shift legends, and lacks
