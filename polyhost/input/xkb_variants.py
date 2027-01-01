@@ -93,6 +93,10 @@ the order of the Turkish F keyboard, `hu(oldhun_sk_sh)` and `hu(oldhun_sk_sz)` t
 one. No xkb layout has the letters of ec-IT (Old Italic), gk-GE (the old Georgian letters) or pg-CN
 (Phags-pa).
 
+gh-GH is Ga, vn-GH Avatime, rf-MA Tarifit and mx-CM Mmuock, a Bamileke language. ag-CM is the
+layout for all languages of Cameroon in Latin letters, `cm(qwerty)`; `cm(azerty)` and `cm(dvorak)`
+have the same letters in another order. fr-TG (`tg`) and tz-DZ (`dz`) are found by their country.
+
 ha-NG is left out on purpose: xkb `ng(hausa)` has no ɓ or ƙ, so it cannot type Hausa.
 """
 
@@ -229,6 +233,11 @@ XKB_VARIANTS = {
     "rv-HU": ("hu", "oldhunlig"),
     "mv-IN": ("in", "modi-kagapa"),
     "vq-AL": ("al", "veqilharxhi"),
+    "gh-GH": ("gh", "ga"),
+    "vn-GH": ("gh", "avn"),
+    "rf-MA": ("ma", "rif"),
+    "mx-CM": ("cm", "mmuock"),
+    "ag-CM": ("cm", "qwerty"),
 }
 
 
