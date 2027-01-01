@@ -685,7 +685,7 @@ class PolyKybdMock:
         return self._wire.get_regional_mask()
 
     # Not in the call log: read_text_conversion() runs up to 50 times a second.
-    def read_text_conversion(self, converts: bool = True) -> tuple[bool, Any]:
+    def read_text_conversion(self, converts: int) -> tuple[bool, Any]:
         return self._wire.read_text_conversion(converts)
 
     def send_conversion_pictures(self, strips) -> tuple[bool, Any]:

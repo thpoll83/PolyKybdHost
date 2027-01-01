@@ -4049,7 +4049,7 @@ class PolyCore(Observable):
             "host_os": self._os_name(getattr(self, "_last_pushed_os", None)),
             "unicode_mode": getattr(getattr(self, "_last_pushed_unicode_mode", None),
                                     "name", None),
-            # The kanji dictionary: "state" (off, downloading, loading, ready, failed), "percent".
+            # The files for kanji or Chinese: "state" (off, downloading, loading, ready, failed), "percent".
             "kanji": self._conversion.status() if getattr(self, "_conversion", None) else None,
         }
 

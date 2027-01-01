@@ -718,6 +718,7 @@ class MockFirmware:
     # The kana that wait (None: the keyboard makes none now). A test types with ime_type()
     # and presses keys with ime_ask(); what the computer got is in ime_typed.
     ime_waiting = None
+    ime_script = 1                   # TextConversion.KANA ...: what the letters are
     ime_intl = False
     ime_serial = 0
     ime_request = (0, 0, 0)          # kind, id, argument
@@ -746,8 +747,8 @@ class MockFirmware:
         text = (self.ime_waiting or "").encode("utf-16-le")
         kind, ident, arg = self.ime_request
         if op == T.READ:
-            self.ime_converts = self.ime_waiting is not None and p[4] == 1
-            flags = ((T.MAKES_KANA if self.ime_waiting is not None else 0)
+            self.ime_converts = self.ime_waiting is not None and bool(p[4] & self.ime_script)
+            flags = (self.ime_script << 4 | (T.MAKES_KANA if self.ime_waiting is not None else 0)
                      | (T.INTL_HELD if self.ime_intl else 0))
             return _reply(cmd, body=bytes([
                 flags, self.ime_serial, kind, ident, arg, self.ime_list[0] if self.ime_list else 0,
@@ -794,7 +795,8 @@ class MockFirmware:
             else:
                 typed, rest = "", self.ime_waiting
             self.ime_request = (T.ASK_NOTHING, ident, arg)
-            if kind == T.ASK_SPACE:              # Space ended the text: the rest goes out as kana
+            # Space ended the text: the rest goes out as kana. Chinese letters wait again.
+            if kind == T.ASK_SPACE and (self.ime_script == T.KANA or not total):
                 typed, rest = typed + rest, ""
             self.ime_typed = getattr(self, "ime_typed", "") + typed
             self.ime_type(rest)

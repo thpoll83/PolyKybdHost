@@ -31,7 +31,7 @@ class WireTest(unittest.TestCase):
         self.assertFalse(protocol_supports(61, "text_conversion"))
         self.assertTrue(protocol_supports(62, "text_conversion"))
         self.keeb.protocol_version = 61
-        for ok, message in (self.keeb.read_text_conversion(), self.keeb.answer_conversion(1, 1, "a"),
+        for ok, message in (self.keeb.read_text_conversion(1), self.keeb.answer_conversion(1, 1, "a"),
                             self.keeb.show_candidates(1, 0, 1, [1], [2]),
                             self.keeb.send_conversion_pictures([(1, True, 0, 0, 1, 1, b"\x00")])):
             self.assertFalse(ok)
@@ -40,12 +40,12 @@ class WireTest(unittest.TestCase):
 
     def test_read(self):
         self.keeb.hid.send_and_read_validate.return_value = (
-            True, b"P\x37." + bytes([3, 7, 2, 9, 4, 6, 2, 0]) + "はし".encode("utf-16-le") + bytes(49))
-        self.assertEqual(self.keeb.read_text_conversion(), (True, {
-            "kana": True, "intl": True, "serial": 7, "request": 2, "id": 9, "arg": 4, "shown": 6,
+            True, b"P\x37." + bytes([0x23, 7, 2, 9, 4, 6, 2, 0]) + "はし".encode("utf-16-le") + bytes(49))
+        self.assertEqual(self.keeb.read_text_conversion(T.PINYIN), (True, {
+            "kana": True, "intl": True, "script": T.PINYIN, "serial": 7, "request": 2, "id": 9, "arg": 4, "shown": 6,
             "text": "はし"}))
-        self.keeb.read_text_conversion(False)
-        self.assertEqual(self.sent(), [b"P\x37\x00\x00\x01", b"P\x37\x00\x00\x00"])
+        self.keeb.read_text_conversion(0)
+        self.assertEqual(self.sent(), [b"P\x37\x00\x00\x02", b"P\x37\x00\x00\x00"])
 
     def test_pictures(self):
         self.keeb.send_conversion_pictures([(0x123, True, 4, 36, 2, 9, b"\xaa\xbb"),
@@ -79,11 +79,11 @@ class RoundTripTest(unittest.TestCase):
     def test_a_long_text_takes_more_reads(self):
         text = "".join(chr(0x3042 + i) for i in range(64))
         self.fw.ime_type(text)
-        self.assertEqual(self.keeb.read_text_conversion()[1]["text"], text)
+        self.assertEqual(self.keeb.read_text_conversion(T.KANA)[1]["text"], text)
 
     def test_a_long_answer_takes_more_reports(self):
         self.fw.ime_type("あいう")
-        self.keeb.read_text_conversion()
+        self.keeb.read_text_conversion(T.KANA)
         self.assertTrue(self.fw.ime_ask(T.ASK_PICK, 0))
         answer = "橋" * 63
         self.assertTrue(self.keeb.answer_conversion(self.fw.ime_request[1], 2, answer)[0])

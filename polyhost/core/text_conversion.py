@@ -1,9 +1,11 @@
-"""Kana into kanji for a keyboard that makes the kana itself (HID cmd 55, protocol v62).
+"""Kana into kanji, and Pinyin, Zhuyin and Cangjie into Chinese, for a keyboard that types its
+language itself (HID cmd 55, protocol v62).
 
 The keyboard keeps the text that waits. This side reads it, sends the pictures of the
 candidates into the overlay pool, and answers what the typist asked for: Space (the first
-candidate), a key with Intl held (that candidate) or a page arrow. The keyboard then types
-the answer. When this side stops reading, the keyboard types the kana as they are.
+candidate), a key with Intl held (that candidate) or a page arrow. With Pinyin and Cangjie
+the digits pick without Intl too. The keyboard then types the answer. When this side stops
+reading, the keyboard types the kana as they are, and sends Chinese keys to the computer.
 
 Everything here runs on the device worker, except loading and downloading the files, which
 have a thread of their own. ⚠️ The text is what the user types: it goes into no log line."""
@@ -12,6 +14,7 @@ from __future__ import annotations
 import threading
 import time
 from collections import OrderedDict
+from dataclasses import dataclass
 
 from polyhost.device.command_ids import TextConversion as T
 from polyhost.device.poly_kybd import protocol_supports
@@ -33,6 +36,39 @@ _DONE, _MORE, _FAILED = range(3)
 OFF, LOADING, DOWNLOADING, READY, FAILED = "off", "loading", "downloading", "ready", "failed"
 
 
+@dataclass(frozen=True)
+class Kind:
+    """What the letters of a language are, and the files for them."""
+    script: int
+    name: str                    # in the log
+    folder: str
+    packages: tuple
+    font: str
+    failed: str
+    setting: str | None = None
+
+
+_KANJI = Kind(T.KANA, "Kanji", "ja-1", packages.JAPANESE, packages.FONT,
+              "The kanji dictionary could not be loaded. See the log.", SETTING)
+
+
+def _chinese(script):
+    return Kind(script, "Chinese", "zh-1", packages.CHINESE, packages.CHINESE_FONT,
+                "The files for typing Chinese could not be loaded. See the log.")
+
+
+KINDS = {"jaJP": _KANJI, "jaUS": _KANJI, "zhCN": _chinese(T.PINYIN), "zhTW": _chinese(T.ZHUYIN),
+         "zhHK": _chinese(T.CANGJIE)}
+
+
+def _load_engine(kind, path):
+    if kind is _KANJI:
+        from polyhost.services.ime import japanese
+        return japanese.load(path)
+    from polyhost.services.ime import chinese
+    return chinese.load(next(code for code, k in KINDS.items() if k is kind))
+
+
 class _List:
     """The candidates of one text."""
 
@@ -51,15 +87,17 @@ class _List:
 
 class TextConversion:
     def __init__(self, core, cache, picks, path=None, clock=time.monotonic):
-        """`cache()`: the overlay cache of the keyboard, or None."""
+        """`cache()`: the overlay cache of the keyboard, or None. `path`: the folder of the
+        files, for tests."""
         self._core, self._cache, self._picks, self._clock = core, cache, picks, clock
-        self._path = path or packages.folder()
-        self._engine = self._pictures = None
+        self._path = path
+        # Of the language that was typed last.
+        self._kind, self._engine, self._pictures = _KANJI, None, None
         self._lock = threading.Lock()
         self._thread = None
         self._cancel = threading.Event()
         self._stopped = False
-        self._retry_at = 0.0
+        self._retry_at: dict = {}    # kind -> when a failed download is tried again
         self.state, self.percent = OFF, 0
         self.periodic = None         # the worker's: its interval changes with the typing
         self._list = None
@@ -81,65 +119,76 @@ class TextConversion:
 
     def settings_changed(self):
         """The user turned it on or off: a failed download is tried again at once."""
-        self._retry_at = 0.0
-        if not self._core.poly_settings.get(SETTING):
+        self._retry_at.clear()
+        if self._wanted() not in (None, _KANJI):
+            return                       # the next tick
+        if self._core.poly_settings.get(SETTING):
+            self._prepare(_KANJI)
+        elif self._kind is _KANJI:
             self._cancel.set()
-        else:
-            self._prepare()
 
-    def _prepare(self) -> bool:
-        """Load the files, and download them first when they are not there. True when ready."""
-        if self._engine is not None:
+    def _prepare(self, kind) -> bool:
+        """Load the files, and download them first when they are not there. True when ready.
+        Another kind waits until the thread of the one before it is done."""
+        if self._engine is not None and self._kind is kind:
             return True
         with self._lock:
-            if self._stopped or self._thread is not None or self._clock() < self._retry_at:
+            if self._stopped or self._thread is not None or self._clock() < self._retry_at.get(kind, 0.0):
                 return False
             self._cancel = threading.Event()
-            self._thread = threading.Thread(target=self._load, args=(self._cancel,),
-                                            name="kanji-files", daemon=True)
+            self._kind, self._engine, self._pictures = kind, None, None
+            self._thread = threading.Thread(target=self._load, args=(kind, self._cancel),
+                                            name="conversion-files", daemon=True)
             self._thread.start()
         return False
 
-    def _load(self, cancel):
+    def _load(self, kind, cancel):
         log = self._core.log
+        path = self._path or packages.folder(kind.folder)
         try:
-            import MeCab  # noqa: F401 - without it the 36 MB are of no use
-            from polyhost.services.ime import japanese, pictures
-            if not packages.installed(self._path):
+            if kind is _KANJI:
+                import MeCab  # noqa: F401 - without it the 36 MB are of no use
+            from polyhost.services.ime import pictures
+            if not packages.installed(path, kind.packages):
                 self.state, self.percent = DOWNLOADING, 0
-                log.info("Kanji: downloading the dictionary and the font")
+                log.info("%s: downloading %s", kind.name,
+                         ", ".join(p.url.rsplit("/", 1)[1] for p in kind.packages))
 
                 def progress(done, total):
                     self.percent = 100 * done // total
-                packages.install(self._path, progress=progress, cancel=cancel)
+                packages.install(path, kind.packages, progress=progress, cancel=cancel)
             self.state = LOADING
-            engine, drawer = japanese.load(self._path), pictures.Pictures(self._path)
+            engine, drawer = _load_engine(kind, path), pictures.Pictures(path, kind.font)
         except packages.DownloadCancelled:
             self.state = OFF
-        except Exception as e:  # noqa: BLE001 - the keyboard types kana then
-            self.state, self._retry_at = FAILED, self._clock() + _RETRY_S
-            log.warning("Kanji: not available: %s: %s", type(e).__name__, str(e).strip()[:300])
-            self._core.emit("overlay_warning", "The kanji dictionary could not be loaded. See the log.")
+        except Exception as e:  # noqa: BLE001 - the keyboard does without it then
+            self.state, self._retry_at[kind] = FAILED, self._clock() + _RETRY_S
+            log.warning("%s: not available: %s: %s", kind.name, type(e).__name__, str(e).strip()[:300])
+            self._core.emit("overlay_warning", kind.failed)
         else:
             self.state, self._engine, self._pictures = READY, engine, drawer
-            log.info("Kanji: ready")
+            log.info("%s: ready", kind.name)
         finally:
             with self._lock:
                 self._thread = None
 
     # --- the keyboard -------------------------------------------------------
-    def _wanted(self) -> bool:
+    def _wanted(self) -> Kind | None:
+        """What to convert now."""
         core = self._core
-        return (bool(core.poly_settings.get(SETTING)) and core.connected and not core.paused
-                and not core.safe_mode
-                and protocol_supports(core.keeb.protocol_version, "text_conversion")
-                and core._typing.types_text("ja"))
+        kind = KINDS.get(core._typing.typed_language())
+        if (kind is None or not core.connected or core.paused or core.safe_mode
+                or (kind.setting and not core.poly_settings.get(kind.setting))
+                or not protocol_supports(core.keeb.protocol_version, "text_conversion")):
+            return None
+        return kind
 
     def tick(self, cancel=None):
         """The worker's periodic."""
         wait = OFF_S
         try:
-            if self._wanted() and self._prepare():
+            kind = self._wanted()
+            if kind is not None and self._prepare(kind):
                 wait = self._serve(cancel)
             else:
                 self._leave()
@@ -148,15 +197,15 @@ class TextConversion:
                 self.periodic.interval_s = wait
 
     def _leave(self):
-        """Tell the keyboard once that nobody converts: Space then types kana at once."""
+        """Tell the keyboard once that nobody converts: it then does without at once."""
         told, self._told, self._list, self._shown = self._told, False, None, None
         core = self._core
         if told and core.connected and not core.paused and not core.safe_mode:
-            core.keeb.read_text_conversion(False)
+            core.keeb.read_text_conversion(0)
 
     def _serve(self, cancel) -> float:
         keeb = self._core.keeb
-        ok, now = keeb.read_text_conversion(True)
+        ok, now = keeb.read_text_conversion(self._kind.script)
         if not ok:
             return WAITING_S
         self._told = True
@@ -170,8 +219,7 @@ class TextConversion:
         self._typed_at = self._clock()
         current = self._list
         if current is None or (current.serial, current.text) != (now["serial"], now["text"]):
-            current = self._list = _List(now["serial"], now["text"],
-                                         self._engine.candidates(now["text"], self._picks.for_reading))
+            current = self._list = _List(now["serial"], now["text"], self._candidates(now["text"]))
         if now["request"] not in (T.ASK_PAGE_NEXT, T.ASK_PAGE_PREV):
             self._page_id = None
         elif now["id"] != self._page_id:
@@ -183,10 +231,13 @@ class TextConversion:
             return TYPING_S
         return 0.0 if self._show(current, now["intl"]) == _MORE else TYPING_S
 
+    def _candidates(self, text) -> list:
+        return self._engine.candidates(text, self._picks.for_reading)
+
     def _answer(self, now):
         keeb, used, text = self._core.keeb, 0, ""
         if now["request"] == T.ASK_SPACE:
-            found = self._engine.candidates(now["text"], self._picks.for_reading)
+            found = self._candidates(now["text"])
             if found:
                 used, text = found[0]
         else:
@@ -195,11 +246,19 @@ class TextConversion:
                 used, text = keys[now["arg"]]
                 if now["text"][:used] != listed[:used]:
                     used, text = 0, ""
+                elif self._kind is not _KANJI and now["text"] != listed:
+                    # Picked from the list of "nih", and "ao" was typed since: 你好 takes all five.
+                    used = next((n for n, t in self._candidates(now["text"]) if t == text), used)
+            # A digit without Intl: a fast typist does not wait for the pictures.
+            if not text and self._kind.script in (T.PINYIN, T.CANGJIE):
+                keys = self._candidates(now["text"])[:T.KEYS]
+                used, text = keys[now["arg"]] if now["arg"] < len(keys) else (0, "")
+        self._shown = None               # the list of a text that is gone
         ok, msg = keeb.answer_conversion(now["id"], used, text)
         if not ok:
-            self._core.log.debug("Kanji: %s", msg)
+            self._core.log.debug("%s: %s", self._kind.name, msg)
         elif text and now["request"] == T.ASK_PICK:
-            self._picks.add(now["text"][:used], text)
+            self._picks.add(now["text"][:used].rstrip("'"), text)
 
     def _show(self, current, intl) -> int:
         """Send what is missing, a few reports at a time: _DONE, _MORE or _FAILED."""
@@ -207,7 +266,7 @@ class TextConversion:
         if cache is None:
             return _DONE
         texts = [text for _used, text in current.keys()]
-        rows = {size: [("kanji", size, shown(t, size)) for t in texts] for size in (SMALL, LARGE)}
+        rows = {size: [(self._kind.folder, size, shown(t, size)) for t in texts] for size in (SMALL, LARGE)}
         needed = [*rows[SMALL], *rows[LARGE]]
         missing = [k for k in dict.fromkeys(needed) if self._slot(cache, k) is None]
         done = self._upload(cache, missing, needed)
@@ -260,7 +319,7 @@ class TextConversion:
                 if ok:
                     self._there[key] = slot
             if not ok:
-                self._core.log.debug("Kanji: %s", msg)
+                self._core.log.debug("%s: %s", self._kind.name, msg)
             report, ends, size = [], [], 0
             return ok
 

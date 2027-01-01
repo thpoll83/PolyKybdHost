@@ -56,8 +56,8 @@ class Core:
         self.connected = True
         self.log = logging.getLogger("test")
         self.events = []
-        self.japanese = True
-        self._typing = mock.Mock(types_text=lambda language: self.japanese and language == "ja")
+        self.language = "jaJP"
+        self._typing = mock.Mock(typed_language=lambda: self.language)
 
     def emit(self, *event):
         self.events.append(event)
@@ -201,11 +201,77 @@ class TextConversionTest(unittest.TestCase):
         self.run_ticks()
         self.check_keys([f"はし{i}" for i in range(10)])
 
+    def chinese(self, code, script):
+        self.core.language, self.fw.ime_script = code, script
+        self.core.poly_settings[tc.SETTING] = False          # only for kanji
+        self.conversion._kind = tc.KINDS[code]
+        self.fw.ime_type("")
+        self.conversion.tick()                               # it converts from now on
+
+    def test_chinese_needs_no_setting(self):
+        self.chinese("zhTW", T.ZHUYIN)
+        self.fw.ime_type("は")
+        self.run_ticks()
+        self.assertTrue(self.fw.ime_converts)
+        self.check_keys([f"は{i}" for i in range(10)])
+        self.fw.ime_ask(T.ASK_SPACE)
+        self.conversion.tick()
+        self.assertEqual((self.fw.ime_typed, self.fw.ime_waiting), ("は0", ""))
+
+    def test_what_space_does_not_cover_waits_again_in_chinese(self):
+        self.chinese("zhCN", T.PINYIN)
+        self.fw.ime_type("はx")
+        self.fw.ime_ask(T.ASK_SPACE)
+        self.conversion.tick()
+        self.assertEqual((self.fw.ime_typed, self.fw.ime_waiting), ("はx0", "x"))
+
+    def test_a_digit_before_the_list(self):
+        for code, script, typed in (("zhCN", T.PINYIN, "は2"), ("zhHK", T.CANGJIE, "は2"), ("zhTW", T.ZHUYIN, "")):
+            self.setUp()
+            self.chinese(code, script)
+            self.fw.ime_type("は")
+            self.fw.ime_ask(T.ASK_PICK, 2)
+            self.conversion.tick()
+            self.assertEqual(getattr(self.fw, "ime_typed", ""), typed, code)
+
+    def test_letters_typed_after_the_list_go_with_the_word(self):
+        found = {"nih": [(3, "你好"), (3, "你会")], "nihao": [(5, "你好"), (2, "你")]}
+        for arg, typed, rest in ((0, "你好", ""), (1, "你会", "ao")):
+            self.setUp()
+            self.chinese("zhCN", T.PINYIN)
+            self.conversion._engine.candidates = lambda text, picked=None: found[text]
+            self.fw.ime_type("nih")
+            self.conversion.tick()
+            self.run_ticks()
+            self.fw.ime_type("nihao")
+            self.fw.ime_ask(T.ASK_PICK, arg)
+            self.conversion.tick()
+            self.assertEqual((self.fw.ime_typed, self.fw.ime_waiting), (typed, rest))
+
+    def test_an_apostrophe_at_the_end_is_not_learned(self):
+        self.chinese("zhCN", T.PINYIN)
+        self.conversion._engine.candidates = lambda text, picked=None: [(3, "西")]
+        self.fw.ime_type("xi'an")
+        self.fw.ime_ask(T.ASK_PICK, 0)
+        self.conversion.tick()
+        self.assertEqual(self.picks.for_reading("xi"), ("西",))
+
+    def test_another_kind_loads_its_own_files(self):
+        self.fw.ime_type("はし")
+        self.run_ticks()
+        self.chinese("zhCN", T.PINYIN)
+        self.conversion._kind = tc.KINDS["jaJP"]
+        with mock.patch.object(tc.TextConversion, "_load") as load:
+            self.conversion.tick()
+        self.assertEqual(load.call_args.args[0], tc.KINDS["zhCN"])
+        self.assertFalse(self.fw.ime_converts)
+        self.assertIsNone(self.conversion._engine)
+
     def test_another_language_ends_it_at_once(self):
         self.fw.ime_type("はし")
         self.run_ticks()
         self.assertTrue(self.fw.ime_converts)
-        self.core.japanese = False
+        self.core.language = None
         self.conversion.tick()
         self.assertFalse(self.fw.ime_converts)
         self.assertEqual(self.conversion.periodic.interval_s, tc.OFF_S)
@@ -258,6 +324,24 @@ class FilesTest(unittest.TestCase):
             self.wait()
             self.assertEqual(install.call_count, 2)
 
+    def test_a_failed_kanji_download_does_not_hold_up_chinese(self):
+        with mock.patch.dict("sys.modules", {"MeCab": mock.Mock()}), \
+                mock.patch.object(packages, "install", side_effect=OSError("no net")) as install:
+            self.conversion.tick()
+            self.wait()
+            self.core.language = "zhCN"
+            self.conversion.tick()
+            self.wait()
+        self.assertEqual([c.args[1] for c in install.call_args_list], [packages.JAPANESE, packages.CHINESE])
+
+    def test_another_setting_does_not_unload_chinese(self):
+        self.core.language = "zhCN"
+        self.conversion._kind, self.conversion._engine = tc.KINDS["zhCN"], mock.Mock()
+        with mock.patch.object(tc.TextConversion, "_load") as load:
+            self.conversion.settings_changed()
+        load.assert_not_called()
+        self.assertIsNotNone(self.conversion._engine)
+
     def test_without_the_mecab_package_nothing_is_downloaded(self):
         with mock.patch.dict("sys.modules", {"MeCab": None}), \
                 mock.patch.object(packages, "install") as install:
@@ -267,7 +351,7 @@ class FilesTest(unittest.TestCase):
         self.assertEqual(self.conversion.state, tc.FAILED)
 
     def test_turning_it_off_cancels_the_download(self):
-        def install(_path, progress, cancel):
+        def install(_path, _packages, progress, cancel):
             progress(50, 100)
             cancel.wait(10)
             raise packages.DownloadCancelled()

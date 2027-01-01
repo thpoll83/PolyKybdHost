@@ -78,12 +78,13 @@ class PackagesTest(Folder):
         self.assertFalse(packages.installed(self.path + "x", self.package))
 
     def test_the_sources_are_pinned(self):
-        for p in packages.JAPANESE:
-            self.assertTrue(p.url.startswith("https://files.pythonhosted.org/packages/"))
-            self.assertRegex(p.sha256, "^[0-9a-f]{64}$")
-        names = [os.path.basename(n) for p in packages.JAPANESE for n, _size in p.files]
-        self.assertEqual(len(names), len(set(names)))
-        self.assertIn(packages.FONT, names)
+        for found, font in ((packages.JAPANESE, packages.FONT), (packages.CHINESE, packages.CHINESE_FONT)):
+            for p in found:
+                self.assertTrue(p.url.startswith("https://files.pythonhosted.org/packages/"))
+                self.assertRegex(p.sha256, "^[0-9a-f]{64}$")
+            names = [os.path.basename(n) for p in found for n, _size in p.files]
+            self.assertEqual(len(names), len(set(names)))
+            self.assertIn(font, names)
 
 
 class _Tagger:

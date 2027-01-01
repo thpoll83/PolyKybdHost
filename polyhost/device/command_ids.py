@@ -157,7 +157,8 @@ class TextConversion:
     READ, PICTURES, SHOW, ANSWER = range(4)
     # What the typist asked for.
     ASK_NOTHING, ASK_SPACE, ASK_PICK, ASK_PAGE_NEXT, ASK_PAGE_PREV = range(5)
-    MAKES_KANA, INTL_HELD = 1, 2        # flags of a read
+    MAKES_KANA, INTL_HELD = 1, 2        # flags of a read; its bits 4 to 7 are one of these:
+    KANA, PINYIN, ZHUYIN, CANGJIE = 1, 2, 4, 8      # what the letters that wait are
     KEYS = 10
     NO_SLOT = 0xFFFF
     FIRST_STRIP = 0x8000                # in the slot of a strip: clear the picture before

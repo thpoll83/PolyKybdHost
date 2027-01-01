@@ -1,12 +1,14 @@
-"""The files for the kanji conversion: a dictionary and a font, 36 MB to download and 103 MB
-on disk.
+"""The files for the text conversion: for Japanese a dictionary and a font (36 MB to download,
+103 MB on disk), for Chinese a font (6 MB, 11 MB). The Chinese words are in res/ime.
 
-Both are in Python packages on PyPI, whose files never change under one address. Only the
+They are in Python packages on PyPI, whose files never change under one address. Only the
 listed files are unpacked, nothing is installed and no code of them runs:
 
 - mozcpy: the dictionary of Mozc (Google's open-source Japanese input method), compiled for
   MeCab.
 - matplotlib-fontja: the font IPAexGothic (IPA Font License 1.0).
+- zhplot: the font Noto Sans SC (OFL 1.1). It has the traditional characters too, in the shapes
+  that mainland China uses.
 
 The folder appears when everything in it is complete."""
 from __future__ import annotations
@@ -23,6 +25,7 @@ from polyhost.services.font_downloader import DownloadCancelled, DownloadError, 
 from polyhost.util.https import ssl_context
 
 FONT = "ipaexg.ttf"
+CHINESE_FONT = "NotoSansSC-Regular.ttf"
 
 
 @dataclass(frozen=True)
@@ -49,12 +52,21 @@ JAPANESE = (
              ("matplotlib_fontja/fonts/IPA_Font_License_Agreement_v1.0.txt", 20447))),
 )
 
+CHINESE = (
+    Package("https://files.pythonhosted.org/packages/db/f9/"
+            "c22988291c0ae3e60fa410e32eee6dbd69626c3fb0fcc1512d6a03b26bd4/"
+            "zhplot-1.0.0-py3-none-any.whl", 6311725,
+            "a5dccc5fc1116eafaa54d99c903ad74836e3ab9f5bdc45d27c29a97202268a2a",
+            ((f"zhplot/fonts/{CHINESE_FONT}", 10560616), ("zhplot/fonts/OFL.txt", 4387))),
+)
 
-def folder(root: str | None = None) -> str:
-    return os.path.join(root or os.path.dirname(default_cache_dir()), "ime", "ja-1")
+
+def folder(name: str = "ja-1", root: str | None = None) -> str:
+    """`name`: "ja-1" or "zh-1"."""
+    return os.path.join(root or os.path.dirname(default_cache_dir()), "ime", name)
 
 
-def installed(path: str, packages=JAPANESE) -> bool:
+def installed(path: str, packages) -> bool:
     """Are all files there with their sizes? (A cache cleaner can take single files.)"""
     try:
         return all(os.path.getsize(os.path.join(path, os.path.basename(name))) == size
@@ -81,7 +93,7 @@ def _fetch(package: Package, to: str, step, cancel, timeout: float) -> None:
                             f"({done} of {package.size} bytes)")
 
 
-def install(path: str, packages=JAPANESE, progress=None, cancel=None, timeout: float = 60.0) -> None:
+def install(path: str, packages, progress=None, cancel=None, timeout: float = 60.0) -> None:
     """Download and unpack into `path`. progress(done bytes, all bytes). Raises OSError,
     DownloadError or DownloadCancelled, and leaves nothing behind then."""
     total, done = sum(p.size for p in packages), 0

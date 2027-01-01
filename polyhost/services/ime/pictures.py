@@ -3,6 +3,7 @@ Intl held. Drawn in whole pixels at the size it is shown (docs/display-artwork.m
 polykybd-claude), 1 bit, one square cell per character."""
 from __future__ import annotations
 
+import math
 import os
 from functools import lru_cache
 
@@ -14,6 +15,8 @@ from polyhost.util import prc_codec
 W, H = 72, 40
 SMALL, LARGE = "small", "large"
 MAX_SMALL, MAX_LARGE = 4, 8
+#: The baseline of a character, from the top of its cell.
+_ASCENT = 0.88
 _SMALL_LEFT = 36                    # the digit is left of it
 #: The bytes of one strip: a report of 64 without its header (3) and the strip's own (7).
 STRIP_HDR = 7
@@ -30,8 +33,8 @@ def shown(text: str, size: str) -> str:
 
 
 class Pictures:
-    def __init__(self, path: str):
-        self._path = os.path.join(path, packages.FONT)
+    def __init__(self, path: str, font: str = packages.FONT):
+        self._path = os.path.join(path, font)
         self._fonts: dict = {}
         self.strips = lru_cache(maxsize=512)(self._strips)
 
@@ -43,7 +46,8 @@ class Pictures:
         image = Image.new("1", (3 * px, 3 * px))
         draw = ImageDraw.Draw(image)
         draw.fontmode = "1"
-        draw.text((px, px), char, font=font, fill=1)
+        # On the baseline: Noto Sans has 20 % more room above the characters than IPAexGothic.
+        draw.text((px, px + math.ceil(_ASCENT * px)), char, font=font, fill=1, anchor="ls")
         return np.array(image, dtype=bool)
 
     def mask(self, text: str, size: str):

@@ -300,9 +300,9 @@ full wiring, the preview rendering and the label-measurement rules are in
   outputs, 3 for a computer with US English active. `core/language_typing.py` chooses it.
   In modes 2 to 4 a dead key adds its accent to the next letter; the pairs are in font-pack
   slot 10 (`docs/fontpack.md`).
-  A language in the setting `type_as_unicode` (not Chinese; Korean from v58,
+  A language in the setting `type_as_unicode` (Korean from v58,
   `"hangul_typing"`: the keyboard makes the syllables; Japanese from v61, `"kana_typing"`: it makes
-  the kana; for kanji see the next point) gets 3 or 4,
+  the kana; for kanji and for Chinese, from v62, see the next point) gets 3 or 4,
   and the tray selects US English instead of its layout (`us_layout_active` of each input
   helper confirms that). Any other built-in language gets 0. A user language gets 0 when the
   tray reports that an installed layout types it; else 2 when this computer takes Unicode input (WinCompose,
@@ -311,20 +311,29 @@ full wiring, the preview rendering and the label-measurement rules are in
   kept in `user_language_outputs/` for an older keyboard move to the keyboard on the
   first connect at v52. The largest firmware image is
   `FW_UP_MAX_SIZE` 0x1D3000 bytes from v52.
-- **The host turns the kana into kanji from v62 (`"text_conversion"`, cmd 55).** The setting
-  `kanji_conversion` (off by default) turns it on. `core/text_conversion.py` runs as a
-  periodic of the device worker while the keyboard shows Japanese and types it itself
-  (mode 3 or 4). It reads the text that waits on the keyboard every 20 ms, 50 ms when none
+- **The host turns kana into kanji, and Pinyin, Zhuyin and Cangjie into Chinese, from v62
+  (`"text_conversion"`, cmd 55).** The setting `kanji_conversion` (off by default) turns kanji
+  on. Chinese needs no second setting: the language in `type_as_unicode` is enough.
+  `core/text_conversion.py` runs as a periodic of the device worker while the keyboard shows
+  one of these languages and types it itself (mode 3 or 4). `KINDS` has the files of each
+  language, and the files of one language are in memory at a time. It reads the text that waits on the keyboard every 20 ms, 50 ms when none
   waits and 0.5 s for other languages, and sends the candidates as pictures into the overlay
   pool (at most 120 slots, as "aside" entries like the agent cards) and as a list of slots for
   the keys 1 to 0. Space, a key with Intl held and the page arrows are requests that the next
-  read returns. The keyboard types the kana when no read comes for 1 second.
+  read returns. When no read comes for 1 second, the keyboard types the kana, and sends the
+  Chinese keys to the computer as normal key presses.
   ⚠️ The text is what the user types: no log line, error message or status field has it.
   - `services/ime/packages.py` downloads the dictionary of Mozc and the font IPAexGothic
-    (36 MB, 103 MB on disk, cache folder `ime/ja-1`). The SHA-256 of both is in the source.
+    (36 MB, 103 MB on disk, cache folder `ime/ja-1`), or for Chinese the font Noto Sans SC
+    (6 MB, 11 MB, `ime/zh-1`). The SHA-256 of each is in the source. Noto Sans SC draws
+    traditional characters in the shapes of mainland China.
   - `services/ime/japanese.py` asks MeCab (`mecab-python3`) for whole sentences and for the
     first words: at most 30 candidates. There is no `mecab-python3` for Windows on ARM and
     Python 3.15; the setting then reports that the dictionary could not be loaded.
+  - `services/ime/chinese.py` needs no package. Its word lists are in `res/ime/` (5 MB; sources
+    and licenses in the README there, made by `scripts/build_chinese_words.py`). It gives at most
+    150 candidates, because one Pinyin syllable can have more than 100 characters. The digit
+    keys pick without Intl for Pinyin and Cangjie. In Zhuyin they type letters.
   - `services/ime/picks.py` keeps what was picked in `kanji_picks.json` in the config folder:
     5000 readings with 3 texts each. The log bundle does not have the file.
   - `services/ime/pictures.py` draws a candidate at its final size, and each strip of it is

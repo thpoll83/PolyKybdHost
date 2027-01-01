@@ -335,13 +335,14 @@ SETTING_DESCRIPTIONS = {
     "type_as_unicode": N_(
         "Languages that the keyboard types itself, even when a keyboard layout is "
         "installed for them on this computer, for example de-DE,haw-US. The keyboard "
-        "types what its keycaps show, with this computer's Unicode input method. Not for "
-        "Chinese. Korean and Japanese need up-to-date keyboard firmware. Japanese is typed as "
-        "hiragana, or with kanji when that setting is on. While such a language is active, the app selects "
-        "the US English layout on this computer. Letters and shortcuts then work as normal "
-        "key presses, and only characters such as ü are sent as Unicode. Without a US "
-        "English layout, every character is sent as Unicode: held keys do not repeat, and "
-        "some programs do not accept it."),
+        "types what its keycaps show, with this computer's Unicode input method. "
+        "Korean, Japanese and Chinese need up-to-date keyboard firmware. Japanese is typed as "
+        "hiragana, or with kanji when that setting is on. Chinese is typed with Pinyin, Zhuyin "
+        "or Cangjie, and the app downloads a font for it (6 MB from pypi.org). While such a "
+        "language is active, the app selects the US English layout on this computer. Letters "
+        "and shortcuts then work as normal key presses, and only characters such as ü are sent "
+        "as Unicode. Without a US English layout, every character is sent as Unicode: held keys "
+        "do not repeat, and some programs do not accept it."),
     "kanji_conversion": N_(
         "For Japanese typed by the keyboard itself: the keys 1 to 0 show kanji for the kana "
         "you typed. Space types the first one, the Intl key with a number types that one, and "

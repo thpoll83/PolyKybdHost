@@ -2163,12 +2163,12 @@ class PolyKybd:
             return False, "The keyboard refused the text conversion"
         return True, bytes(reply)
 
-    def read_text_conversion(self, converts: bool = True) -> tuple[bool, Any]:
+    def read_text_conversion(self, converts: int) -> tuple[bool, Any]:
         """The text that waits and what the typist asked for: (True, dict) or (False, message).
-        `converts` False: the host converts no longer."""
+        `converts`: what the host converts (TextConversion.KANA, PINYIN ...), 0 for nothing."""
         text, first = "", None
         while True:
-            ok, reply = self._text_conversion(TextConversion.READ, len(text), int(converts))
+            ok, reply = self._text_conversion(TextConversion.READ, len(text), converts)
             if not ok:
                 return False, reply
             head, total = reply[3:9], reply[9]
@@ -2181,7 +2181,7 @@ class PolyKybd:
             if len(text) >= total or not n:
                 flags, serial, request, ident, arg, shown = head
                 return True, {"kana": bool(flags & TextConversion.MAKES_KANA),
-                              "intl": bool(flags & TextConversion.INTL_HELD),
+                              "intl": bool(flags & TextConversion.INTL_HELD), "script": flags >> 4,
                               "serial": serial, "request": request, "id": ident, "arg": arg,
                               "shown": shown, "text": text}
 

@@ -173,6 +173,10 @@ class OsLayoutOffer(QObject):
             if code[:2] == "ja":
                 text.append(_("The keyboard types Japanese as hiragana. Turn on kanji in "
                               "Settings > Keyboard."))
+            if code[:2] == "zh":
+                text.append(_("For Chinese, PolyHost turns the letters you type into characters "
+                              "and shows them on the keys 1 to 0. It downloads a font for that "
+                              "(6 MB from pypi.org)."))
         language = label(f"{code[:2]}-{code[2:]}")
         box = _Question(
             QMessageBox.Question, _("Keyboard layout"),

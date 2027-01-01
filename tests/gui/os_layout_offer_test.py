@@ -212,6 +212,11 @@ class OfferTest(unittest.TestCase):
         self._wait(lambda: self.switch.called)
         self.assertEqual(self.saved["type_as_unicode"], "ja-JP")
 
+    def test_chinese_from_the_keyboard_names_the_download(self):
+        for code, says in (("zhCN", True), ("zhHK", True), ("jaJP", False)):
+            self.offer.offer(code, from_keyboard=True)
+            self.assertEqual("6 MB" in self.offer.box.informative.text(), says, code)
+
     def test_without_a_layout_only_the_keyboard_is_offered(self):
         self.offer.offer("tyPF", from_keyboard=True)
         self.assertIsNone(self.offer.box.on)
@@ -442,11 +447,12 @@ class HostTest(unittest.TestCase):
             self.assertTrue(switch("koKR")[0])
             app.helper.set_language.assert_called_once_with(*layout)
 
-    def test_korean_and_japanese_are_offered_from_the_keyboard_that_makes_them(self):
+    def test_what_the_keyboard_makes_is_offered_from_the_version_that_can(self):
         from polyhost.host import PolyHost
         for client in (False, True):             # client mode reads the daemon's status
             for code, protocol, can in (("koKR", 57, False), ("koKR", 58, True), ("jaJP", 60, False),
-                                        ("jaJP", 61, True), ("jaUS", 61, True), ("zhTW", 61, False)):
+                                        ("jaJP", 61, True), ("jaUS", 61, True), ("zhTW", 61, False),
+                                        ("zhTW", 62, True)):
                 app, _switch = self._switch_app(protocol=protocol)
                 app._os_typing = {"supported": True, "unicode_ready": True}
                 app._related_layout = None

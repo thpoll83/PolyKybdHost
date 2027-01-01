@@ -114,9 +114,22 @@ class LanguageTypingTest(unittest.TestCase):
                     self.assertEqual(chosen(tag, code, None, protocol), want)
                     self.assertFalse(chosen("ko-KR", code, None, protocol))
                     self.assertEqual(can_type(code, protocol), want)
-                self.assertFalse(chosen("zh-TW", "zhTW", None, protocol))
-                self.assertFalse(can_type("zhTW", protocol))
                 self.assertFalse(chosen("ja-JP", None, None, protocol))
+
+    def test_chinese_needs_the_conversion_by_this_program(self):
+        for protocol, want in ((None, False), (61, False), (62, True)):
+            with self.subTest(protocol=protocol):
+                for code, tag in (("zhCN", "zh-CN"), ("zhTW", "zh-TW"), ("zhHK", "zh-HK")):
+                    self.assertEqual(chosen(tag, code, None, protocol), want)
+                    self.assertEqual(can_type(code, protocol), want)
+
+    def test_the_language_that_is_typed(self):
+        self.core.keeb.protocol_version = 62
+        self.typing.keyboard_shows("zhTW")
+        self.assertIsNone(self.typing.typed_language())
+        self.core.poly_settings[SETTING] = "zh-TW"
+        self.typing.keyboard_shows("zhTW")
+        self.assertEqual(self.typing.typed_language(), "zhTW")
 
     def test_the_mode_of_a_korean_keyboard(self):
         self.core.poly_settings[SETTING] = "ko-KR"

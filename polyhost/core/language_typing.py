@@ -14,10 +14,10 @@ offers to turn one on (gui/os_layout_offer.py).
 The user's own choice for any language (setting "type_as_unicode"): the keyboard types what
 the keycaps show, also when a layout is installed. The tray then selects US English instead
 of that layout. With US English active the keyboard sends ASCII characters as their US keys
-(TYPE_LEGENDS_US), otherwise as Unicode too (TYPE_LEGENDS). Chinese needs an input
-method, so the choice does not apply to it. Korean syllables follow from the keys alone: a
-keyboard with protocol v58 makes them itself. One with v61 makes Japanese kana, and with v62
-this program turns them into kanji (core/text_conversion.py).
+(TYPE_LEGENDS_US), otherwise as Unicode too (TYPE_LEGENDS). Korean syllables follow from the
+keys alone: a keyboard with protocol v58 makes them itself. One with v61 makes Japanese kana.
+With v62 this program turns the kana into kanji, and Pinyin, Zhuyin and Cangjie into Chinese
+(core/text_conversion.py).
 
 The mode is in the keyboard's RAM. It is sent again after every connect and restart of the
 keyboard. Only the program that switches the computer's layout (host.py) knows whether one
@@ -34,7 +34,7 @@ _READY_TTL_S = 15
 _RETRY_S = 30
 _INPUT_METHOD = ("ja", "zh")
 #: What the keyboard makes itself from the keys: language -> the feature it needs.
-_MADE_BY_KEYBOARD = {"ko": "hangul_typing", "ja": "kana_typing"}
+_MADE_BY_KEYBOARD = {"ko": "hangul_typing", "ja": "kana_typing", "zh": "text_conversion"}
 
 
 def tags(value) -> set:
@@ -53,11 +53,11 @@ def chosen(setting, code, tag=None, protocol=None) -> bool:
 
 def can_type(code, protocol) -> bool:
     """Can a keyboard with this protocol type the built-in language `code` from its keycaps?
-    Japanese: as kana."""
+    Japanese: as kana. Chinese: with this program."""
     if not code:
         return False
     feature = _MADE_BY_KEYBOARD.get(code[:2])
-    return protocol_supports(protocol, feature) if feature else code[:2] not in _INPUT_METHOD
+    return protocol_supports(protocol, feature) if feature else True
 
 
 def keys_are_letters(code) -> bool:
@@ -115,10 +115,10 @@ class LanguageTyping:
             return UserLang.TYPE_KEYS
         return UserLang.TYPE_ALL if self.unicode_ready() else UserLang.TYPE_REMAP
 
-    def types_text(self, language: str) -> bool:
-        """Does the keyboard show this language ("ja") and make its text itself now?"""
-        return (bool(self._lang) and self._lang[:2] == language
-                and self._sent in (UserLang.TYPE_LEGENDS_US, UserLang.TYPE_LEGENDS))
+    def typed_language(self) -> str | None:
+        """The language ("jaJP") that the keyboard shows and types from its keycaps now."""
+        typing = self._sent in (UserLang.TYPE_LEGENDS_US, UserLang.TYPE_LEGENDS)
+        return self._lang if typing else None
 
     def apply(self):
         """Send the mode when it differs from the one the keyboard has."""
