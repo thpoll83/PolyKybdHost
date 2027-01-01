@@ -1,8 +1,9 @@
 """Pinyin, Zhuyin and Cangjie to Chinese candidates.
 
 A candidate is (letters used, text), as for Japanese. The words and how often they are used come
-from the lists in res/ime. The order: the best two sentences for the whole text, then the words at
-its start, the longest first. What the user picked for the same letters comes first in its group.
+from the lists that packages.py downloads. The order: the best two sentences for the whole text,
+then the words at its start, the longest first. What the user picked for the same letters comes
+first in its group.
 
 A syllable at the end of the text can be unfinished: `nih` finds 你好. Letters that make no
 syllables are read as the first letters of a word: `nh` finds 你好."""
@@ -26,7 +27,6 @@ _PER_WORD, _UNFINISHED = -5, 15
 _MAX_KEYS = 40000
 _WORD = re.compile(r"([^\d ]+)(\d+)")
 CANGJIE_LETTERS = "日月金木水火土竹戈十大中一弓人心手口尸廿山女田難卜重"
-_FOLDER = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "res", "ime")
 
 
 class WordList:
@@ -68,8 +68,8 @@ class WordList:
         return self.words(i) if i < len(self) and self.key(i) == key else []
 
 
-def read(name: str) -> WordList:
-    with lzma.open(os.path.join(_FOLDER, name + ".txt.xz")) as f:
+def read(path: str, name: str) -> WordList:
+    with lzma.open(os.path.join(path, name + ".txt.xz")) as f:
         return WordList(f.read())
 
 
@@ -246,8 +246,8 @@ class Cangjie:
         return [(end, best[end][2])] if end else []
 
 
-def load(language: str):
-    """"zhCN", "zhTW" or "zhHK"."""
+def load(language: str, path: str):
+    """"zhCN", "zhTW" or "zhHK". `path`: the folder with the lists."""
     if language == "zhHK":
-        return Cangjie(read("cangjie"))
-    return Syllables(read("cn" if language == "zhCN" else "tw"))
+        return Cangjie(read(path, "cangjie"))
+    return Syllables(read(path, "cn" if language == "zhCN" else "tw"))

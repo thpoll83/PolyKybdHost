@@ -215,7 +215,7 @@ class OfferTest(unittest.TestCase):
     def test_chinese_from_the_keyboard_names_the_download(self):
         for code, says in (("zhCN", True), ("zhHK", True), ("jaJP", False)):
             self.offer.offer(code, from_keyboard=True)
-            self.assertEqual("6 MB" in self.offer.box.informative.text(), says, code)
+            self.assertEqual("11 MB" in self.offer.box.informative.text(), says, code)
 
     def test_without_a_layout_only_the_keyboard_is_offered(self):
         self.offer.offer("tyPF", from_keyboard=True)

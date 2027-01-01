@@ -1,4 +1,7 @@
-"""services/ime/chinese.py: small lists for the rules, and the shipped lists."""
+"""services/ime/chinese.py: small lists for the rules."""
+import lzma
+import os
+import tempfile
 import unittest
 
 from polyhost.services.ime import chinese
@@ -98,31 +101,24 @@ class CangjieTest(unittest.TestCase):
         self.assertEqual(found[:2], [(2, "冐"), (2, "明")])
 
 
-class ShippedListsTest(unittest.TestCase):
-    """The first candidate, or one of the first ten."""
+class LoadTest(unittest.TestCase):
+    """The lists are in the folder of the download."""
 
-    def check(self, engine, first, top=()):
-        for typed, text in first:
-            self.assertEqual(engine.candidates(typed)[0], (len(typed), text), typed)
-        for typed, text in top:
-            self.assertIn(text, [t for _n, t in engine.candidates(typed)[:10]], typed)
+    def test_each_language_reads_its_list(self):
+        lists = {"cn": "ni'\t你30", "tw": "ㄋㄧˇ'\t妳30", "cangjie": "onf\t你30"}
+        with tempfile.TemporaryDirectory() as folder:
+            for name, text in lists.items():
+                with lzma.open(os.path.join(folder, name + ".txt.xz"), "wb") as f:
+                    f.write(text.encode())
+            for language, typed, found in (("zhCN", "ni", "你"), ("zhTW", "ㄋㄧˇ", "妳"),
+                                           ("zhHK", CangjieTest.keys("onf"), "你")):
+                self.assertEqual(chinese.load(language, folder).candidates(typed), [(len(typed), found)])
 
-    def test_pinyin(self):
-        engine = chinese.load("zhCN")
-        self.check(engine, [("nihao", "你好"), ("womingtianqushanghai", "我明天去上海"), ("xi'an", "西安"),
-                            ("nvhai", "女孩"), ("lvse", "绿色"), ("shi", "是")],
-                   [("zg", "中国"), ("zhongg", "中国")])
+    def test_one_syllable_has_at_most_150_candidates(self):
+        engine = Syllables(words("shi'\t" + " ".join(f"{chr(0x4e00 + i)}{i}" for i in range(400))))
         found = engine.candidates("shi")
         self.assertEqual(len(found), chinese.MAX_CANDIDATES)
-        self.assertEqual(len({t for _n, t in found}), len(found))
-
-    def test_zhuyin(self):
-        self.check(chinese.load("zhTW"), [("ㄋㄧˇㄏㄠˇ", "你好"), ("ㄒㄧㄝˋㄒㄧㄝ˙", "謝謝"), ("ㄓㄨㄥ ㄨㄣˊ", "中文"),
-                                          ("ㄋㄧˇㄏ", "你好")])
-
-    def test_cangjie(self):
-        self.check(chinese.load("zhHK"), [(CangjieTest.keys("vnd"), "好"), (CangjieTest.keys("onf"), "你"),
-                                          (CangjieTest.keys("onfvnd"), "你好")])
+        self.assertEqual(found[:2], [(3, "一"), (3, "丁")])
 
 
 if __name__ == "__main__":

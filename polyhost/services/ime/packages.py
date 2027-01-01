@@ -1,7 +1,7 @@
 """The files for the text conversion: for Japanese a dictionary and a font (36 MB to download,
-103 MB on disk), for Chinese a font (6 MB, 11 MB). The Chinese words are in res/ime.
+103 MB on disk), for Chinese a font and word lists (11 MB, 16 MB).
 
-They are in Python packages on PyPI, whose files never change under one address. Only the
+Most are in Python packages on PyPI, whose files never change under one address. Only the
 listed files are unpacked, nothing is installed and no code of them runs:
 
 - mozcpy: the dictionary of Mozc (Google's open-source Japanese input method), compiled for
@@ -9,6 +9,10 @@ listed files are unpacked, nothing is installed and no code of them runs:
 - matplotlib-fontja: the font IPAexGothic (IPA Font License 1.0).
 - zhplot: the font Noto Sans SC (OFL 1.1). It has the traditional characters too, in the shapes
   that mainland China uses.
+
+The Chinese word lists are our own file, made by scripts/build_chinese_words.py (sources and
+licenses in the README.md in it). The address names a commit of polykybd-docs, so that its
+content cannot change.
 
 The folder appears when everything in it is complete."""
 from __future__ import annotations
@@ -58,6 +62,11 @@ CHINESE = (
             "zhplot-1.0.0-py3-none-any.whl", 6311725,
             "a5dccc5fc1116eafaa54d99c903ad74836e3ab9f5bdc45d27c29a97202268a2a",
             ((f"zhplot/fonts/{CHINESE_FONT}", 10560616), ("zhplot/fonts/OFL.txt", 4387))),
+    Package("https://raw.githubusercontent.com/thpoll83/polykybd-docs/"
+            "0f82f473f2139ca2c4553798233c9e67226a41cc/public/ime/chinese-words-1.zip", 4976135,
+            "d8e290c90d9bfda6278557f9c2ff11c57ec0338f602b36cfba798026eb3cf2e5",
+            (("cangjie.txt.xz", 134756), ("cn.txt.xz", 2250840), ("tw.txt.xz", 2588824),
+             ("README.md", 1307))),
 )
 
 

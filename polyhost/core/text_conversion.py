@@ -66,7 +66,7 @@ def _load_engine(kind, path):
         from polyhost.services.ime import japanese
         return japanese.load(path)
     from polyhost.services.ime import chinese
-    return chinese.load(next(code for code, k in KINDS.items() if k is kind))
+    return chinese.load(next(code for code, k in KINDS.items() if k is kind), path)
 
 
 class _List:
